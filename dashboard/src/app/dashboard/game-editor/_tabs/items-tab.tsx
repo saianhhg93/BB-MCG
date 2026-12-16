@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { ArrowRightLeft, Pencil, Plus, Search, Trash2 } from "lucide-react"
+import { ArrowRightLeft, PackageOpen, Pencil, Plus, Search, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
 import {
@@ -55,6 +55,7 @@ import {
     AssetMediaPicker,
     ItemIconThumb,
 } from "../_components/asset-media-picker"
+import { BoxAwardsPanel } from "../_components/box-awards-panel"
 import { ClassPicker } from "../_components/class-picker"
 import { EffectSelector } from "../_components/effect-selector"
 import { PaginationBar } from "../_components/pagination-bar"
@@ -88,6 +89,7 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
     const [editSource, setEditSource] = useState<ItemSourceType>("item")
     const [form, setForm] = useState<Record<string, string>>({})
     const [saving, setSaving] = useState(false)
+    const [showBoxAwards, setShowBoxAwards] = useState(false)
 
     const [deleteTarget, setDeleteTarget] = useState<GameItemRecord | null>(null)
     const [deleting, setDeleting] = useState(false)
@@ -130,6 +132,7 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
     const openCreate = () => {
         setEditing(null)
         setEditSource(group === "equipment" ? "equipment" : "item")
+        setShowBoxAwards(false)
         setForm({
             id: "",
             name: "",
@@ -174,6 +177,12 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
     const openEdit = (row: GameItemRecord) => {
         setEditing(row)
         setEditSource(source)
+        const isBoxItem =
+            source === "item" &&
+            (group === "box" ||
+                Number(row.use_type) === 1 ||
+                [508, 550, 551, 552].includes(Number(row.type)))
+        setShowBoxAwards(isBoxItem)
         const nextForm: Record<string, string> = {}
         for (const [k, v] of Object.entries(row)) {
             nextForm[k] = v === null || v === undefined ? "" : String(v)
@@ -564,7 +573,7 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                     if (!open) setEditing(null)
                 }}
             >
-                <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+                <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle>
                             {editing
@@ -782,6 +791,31 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                                         )
                                     )}
                                 </div>
+                                {editing ? (
+                                    showBoxAwards ? (
+                                        <BoxAwardsPanel
+                                            boxId={editing.id}
+                                            onOverrideUpdated={
+                                                onOverrideUpdated
+                                            }
+                                        />
+                                    ) : (
+                                        <div className="sm:col-span-2">
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() =>
+                                                    setShowBoxAwards(true)
+                                                }
+                                            >
+                                                <PackageOpen className="h-3.5 w-3.5" />
+                                                Cấu hình vật phẩm rơi ra (nếu là
+                                                túi quà)
+                                            </Button>
+                                        </div>
+                                    )
+                                ) : null}
                             </>
                         ) : (
                             <>
