@@ -175,3 +175,35 @@ UPDATE data.data_tbl_item_template
 SET info = 'Nhấp đôi mở túi quà',
     description = 'Mô hình nhân vật phiên bản giới hạn kỷ niệm Học Viện Phép Thuật, có thể mở để nhận quà lưu niệm.'
 WHERE id BETWEEN 6758 AND 6764;
+
+UPDATE data.data_tbl_item_template
+SET name = 'Mưu Kế Tình Ái',
+    info = 'Dùng tại Luyện Hóa - Kỹ Năng Pet',
+    description = 'Sách kỹ năng pet hệ Ác Ma trung cấp, chủ động - tấn công ma pháp'
+WHERE id = 1320;
+
+UPDATE data.data_tbl_item_template SET description = 'Pha lê vàng' WHERE id = 1841;
+UPDATE data.data_tbl_item_template SET description = 'Pha lê tím' WHERE id = 1842;
+
+UPDATE data.data_tbl_item_template
+SET name = 'Chữ (Xuân)',
+    description = 'Thu thập tổ hợp chữ sự kiện Tết Nguyên Đán để đổi phần thưởng tại Sứ Giả Sự Kiện Tết ở Đông Huyền Thành'
+WHERE id = 2090;
+
+UPDATE data.data_tbl_item_template
+SET name = 'Chữ (Tiết)',
+    description = 'Thu thập tổ hợp chữ sự kiện Tết Nguyên Đán để đổi phần thưởng tại Sứ Giả Sự Kiện Tết ở Đông Huyền Thành'
+WHERE id = 2091;
+
+UPDATE data.data_tbl_item_template SET name = 'Năng Lượng Hộ Giáp' WHERE id = 2248;
+UPDATE data.data_tbl_item_template SET name = 'Kim Cang Hộ Thể' WHERE id = 2249;
+
+UPDATE data.data_tbl_item_template
+SET name = 'Máy Dò Tìm',
+    info = 'Nhấp đôi sử dụng',
+    description = 'Đạo cụ dùng để dò tìm lông thú'
+WHERE id = 4050;
+
+UPDATE data.data_tbl_item_template
+SET info = 'Ghi chép bí mật Kho Báu Thành Phố Trên Không'
+WHERE id = 5991;

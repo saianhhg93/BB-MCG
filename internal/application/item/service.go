@@ -57,6 +57,10 @@ type BuffAwardService interface {
 	AddOrRefresh(ctx context.Context, characterID int64, req appbuff.AddRequest) (*domainbuff.Buff, error)
 }
 
+type MonsterHeartGranter interface {
+	AddHeartToBag(ctx context.Context, charID int64, heartType, heartTemplateID, count int) (map[string]interface{}, error)
+}
+
 type Service struct {
 	itemRepo            item.Repository
 	charRepo            character.Repository
@@ -66,6 +70,7 @@ type Service struct {
 	skillService        SkillAwardService
 	buffService         BuffAwardService
 	medalGranter        MedalGranter
+	monsterHeartGranter MonsterHeartGranter
 	charBonusProvider   CharacterBonusProvider
 	extraBonusProviders []CharacterBonusProvider
 	gameDataRec         *gamedata.Manager
@@ -195,6 +200,10 @@ func (s *Service) SetPetService(ps PetContractService) {
 
 func (s *Service) SetTitleService(service TitleGrantService) {
 	s.titleService = service
+}
+
+func (s *Service) SetMonsterHeartService(granter MonsterHeartGranter) {
+	s.monsterHeartGranter = granter
 }
 
 func (s *Service) SetSkillService(service SkillAwardService) {
@@ -1227,6 +1236,15 @@ func (s *Service) effectResultToMap(r *ItemEffectResult) map[string]interface{} 
 	}
 	if len(r.GrantedMedals) > 0 {
 		result["granted_medals"] = r.GrantedMedals
+	}
+	if r.TeleportMapID > 0 {
+		result["teleport_map_id"] = r.TeleportMapID
+	}
+	if r.SystemSay != "" {
+		result["system_say"] = r.SystemSay
+	}
+	if r.MonsterHeartWire != nil {
+		result["monster_heart_wire"] = r.MonsterHeartWire
 	}
 	if r.GiftBox != nil {
 		result["gift_box"] = r.GiftBox

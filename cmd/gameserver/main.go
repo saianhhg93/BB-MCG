@@ -679,6 +679,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	warSpriteHandler.RegisterHandlers(dispatcher)
 
 	monsterHeartService := appmonsterheart.NewService(statFeatureRepo, log)
+	itemService.SetMonsterHeartService(monsterHeartService)
 	monsterHeartHandler := monsterhearthandler.NewHandler(monsterHeartService, log)
 	monsterHeartHandler.SetItemService(itemService)
 	monsterHeartHandler.SetCharacterService(charService)

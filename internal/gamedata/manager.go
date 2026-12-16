@@ -103,6 +103,14 @@ func (m *Manager) GetEquipment(id int) *models.EquiptTemplateTemplate {
 	return m.cache.GetEquipment(id)
 }
 
+func (m *Manager) GetAllEquipment() []*models.EquiptTemplateTemplate {
+	return m.cache.GetAllEquipment()
+}
+
+func (m *Manager) GetAllCreatureHearts() []*models.CreaturehHeartTemplate {
+	return m.cache.GetAllCreatureHearts()
+}
+
 func (m *Manager) GetItem(id int) *models.ItemTemplateTemplate {
 	return m.cache.GetItem(id)
 }

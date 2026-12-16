@@ -127,3 +127,27 @@ func (s *Service) RemoveSlot(ctx context.Context, charID int64, holePos, box int
 
 	return state, nil
 }
+
+func (s *Service) AddToBag(ctx context.Context, charID int64, heartType, heartTemplateID, count int) (*State, error) {
+	if heartTemplateID <= 0 || count <= 0 {
+		return nil, ErrInvalidBox
+	}
+	state, err := s.Load(ctx, charID)
+	if err != nil {
+		return nil, err
+	}
+	cat := CategoryFromHeartType(heartType)
+	state.AddBagItem(cat, heartTemplateID, count)
+	if err := s.saveState(ctx, charID, state); err != nil {
+		return nil, fmt.Errorf("monsterheart: save after add bag: %w", err)
+	}
+	return state, nil
+}
+
+func (s *Service) AddHeartToBag(ctx context.Context, charID int64, heartType, heartTemplateID, count int) (map[string]interface{}, error) {
+	state, err := s.AddToBag(ctx, charID, heartType, heartTemplateID, count)
+	if err != nil {
+		return nil, err
+	}
+	return state.Encode(), nil
+}

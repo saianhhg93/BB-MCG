@@ -21,8 +21,8 @@ type SuitPropEntry struct {
 type DecoSuitPropResult struct {
 	ActName         string
 	SuitIdObj       map[string]interface{}
-	SuitProp        map[string]interface{}
-	ActArr          map[string]interface{}
+	SuitProp        []interface{}
+	ActArr          []interface{}
 	ActFlag         bool
 	LinkProp        interface{}
 	LinkFlag        bool
@@ -40,7 +40,7 @@ func (s *Service) GetDecoSuitProp(suitID, linkSuitID, linkID int) *DecoSuitPropR
 		ActName:         actName,
 		SuitIdObj:       suitIdObj,
 		SuitProp:        suitProp,
-		ActArr:          map[string]interface{}{},
+		ActArr:          []interface{}{},
 		ActFlag:         false,
 		LinkProp:        "null",
 		LinkFlag:        false,
@@ -54,7 +54,7 @@ func (s *Service) GetDecoSuitProp(suitID, linkSuitID, linkID int) *DecoSuitPropR
 			result.ActLinkSuitName = extractSuitName(linkShows)
 			linkProps := buildLinkProps(linkShows, linkID)
 			if len(linkProps) > 0 {
-				result.LinkProp = buildIndexedPropMap(linkProps)
+				result.LinkProp = buildPropSlice(linkProps)
 			}
 		}
 	} else {
@@ -105,23 +105,23 @@ func accumulateSuitProps(shows []*models.DecoShowTemplate) []SuitPropEntry {
 	return out
 }
 
-func buildSuitProps(shows []*models.DecoShowTemplate) map[string]interface{} {
-	return buildIndexedPropMap(accumulateSuitProps(shows))
+func buildSuitProps(shows []*models.DecoShowTemplate) []interface{} {
+	return buildPropSlice(accumulateSuitProps(shows))
 }
 
 func buildLinkProps(shows []*models.DecoShowTemplate, linkID int) []SuitPropEntry {
 	return accumulateSuitProps(shows)
 }
 
-func buildIndexedPropMap(props []SuitPropEntry) map[string]interface{} {
-	m := make(map[string]interface{}, len(props))
-	for i, p := range props {
-		m[strconv.Itoa(i)] = map[string]interface{}{
+func buildPropSlice(props []SuitPropEntry) []interface{} {
+	arr := make([]interface{}, 0, len(props))
+	for _, p := range props {
+		arr = append(arr, map[string]interface{}{
 			"t":       p.T,
 			"propVal": p.PropVal,
-		}
+		})
 	}
-	return m
+	return arr
 }
 
 func extractSuitName(shows []*models.DecoShowTemplate) string {

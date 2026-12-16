@@ -263,3 +263,42 @@ func (s *State) GetHoleItem(box, hole int) int {
 	}
 	return v
 }
+
+func CategoryFromHeartType(heartType int) string {
+	switch heartType {
+	case 1:
+		return "ren"
+	case 2:
+		return "shou"
+	case 3:
+		return "zhi"
+	case 4:
+		return "ji"
+	case 5:
+		return "mo"
+	case 6:
+		return "lon"
+	default:
+		return "te"
+	}
+}
+
+func (s *State) AddBagItem(cat string, itemID, count int) {
+	if s == nil || itemID <= 0 || count <= 0 {
+		return
+	}
+	if _, ok := validBagCategories[cat]; !ok {
+		cat = "te"
+	}
+	if s.Bag == nil {
+		s.Bag = make(map[string]map[int]BagEntry)
+	}
+	if s.Bag[cat] == nil {
+		s.Bag[cat] = make(map[int]BagEntry)
+	}
+	prev := s.Bag[cat][itemID]
+	s.Bag[cat][itemID] = BagEntry{
+		ItemID: itemID,
+		N:      prev.N + count,
+	}
+}

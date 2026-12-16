@@ -63,6 +63,7 @@ type Handler struct {
 	ppveService      *apppet.PPVEService
 	logger           *zap.Logger
 	rewardStates     sync.Map
+	findBackStates   sync.Map
 	sendCombineMu    sync.Mutex
 	sendCombineBuy   map[int64]map[string]int
 	rtmpServer       *rtmp.Server
@@ -168,6 +169,14 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("takeSPGift", h.TakeSPGift)
 	dispatcher.Register("getOfflineExp", h.GetOfflineExp)
 	dispatcher.Register("getPetOfflineExp", h.GetPetOfflineExp)
+	dispatcher.Register("getFindBackData", h.GetFindBackData)
+	dispatcher.Register("findBackXiuXing", h.FindBackXiuXing)
+	dispatcher.Register("findBackXueYuan", h.FindBackXueYuan)
+	dispatcher.Register("findBackChongWu", h.FindBackChongWu)
+	dispatcher.Register("findBackPanJun", h.FindBackPanJun)
+	dispatcher.Register("findBackFeiMo", h.FindBackFeiMo)
+	dispatcher.Register("findBackXuanShangFree", h.FindBackXuanShangFree)
+	dispatcher.Register("findBackXuanShangByBanner", h.FindBackXuanShangByBanner)
 	dispatcher.Register("getXCDSData", h.GetXCDSData)
 	dispatcher.Register("XCDSGetRank", h.XCDSGetRank)
 	dispatcher.Register("getConsumeNoticeData", h.GetConsumeNoticeData)

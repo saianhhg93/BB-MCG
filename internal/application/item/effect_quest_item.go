@@ -33,6 +33,10 @@ func (h *questItemEffectHandler) Apply(ctx context.Context, uctx *UseContext, ch
 		return h.awardHandler.Apply(ctx, uctx, char, it, tpl)
 	}
 
+	if specialRes, handled, err := h.tryApplySpecialItem(ctx, char, tpl); handled || err != nil {
+		return specialRes, err
+	}
+
 	if h.giftBoxHandler != nil && h.giftBoxHandler.CanHandle(tpl) {
 		result, err := h.giftBoxHandler.Apply(ctx, uctx, char, it, tpl)
 		if err != nil {

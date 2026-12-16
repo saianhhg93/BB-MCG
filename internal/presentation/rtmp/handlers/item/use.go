@@ -190,6 +190,11 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		}
 
 		h.sendEffectCallbacks(ctx, result, char)
+		if teleportMapID, ok := result["teleport_map_id"].(int); ok && teleportMapID > 0 {
+			if terr := h.performTransport(ctx, characterID, teleportMapID, false, it.TemplateID); terr != nil {
+				h.logger.Warn("Failed to teleport via item", zap.Int("map_id", teleportMapID), zap.Error(terr))
+			}
+		}
 	}
 
 	h.logger.Info("Item used successfully",
@@ -365,6 +370,12 @@ func (h *Handler) sendEffectCallbacks(ctx *rtmp.RPCContext, result map[string]in
 
 	if msg, ok := result["message"].(string); ok && msg != "" {
 		ctx.Connection.SendCallback("onSystemMidMsgOrNote", msg)
+	}
+	if sysSay, ok := result["system_say"].(string); ok && sysSay != "" {
+		ctx.Connection.SendCallback("onSystemSay", sysSay)
+	}
+	if mhWire, ok := result["monster_heart_wire"].(map[string]interface{}); ok && mhWire != nil {
+		ctx.Connection.SendCallback("updateMonsterHeartPanel", mhWire)
 	}
 	if grantedItems, ok := result["granted_items"].([]*appitem.GrantedItemResult); ok {
 		for _, gi := range grantedItems {

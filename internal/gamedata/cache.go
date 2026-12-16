@@ -986,6 +986,26 @@ func (c *Cache) GetEquipment(id int) *models.EquiptTemplateTemplate {
 	return c.equipment[id]
 }
 
+func (c *Cache) GetAllEquipment() []*models.EquiptTemplateTemplate {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	out := make([]*models.EquiptTemplateTemplate, 0, len(c.equipment))
+	for _, eq := range c.equipment {
+		out = append(out, eq)
+	}
+	return out
+}
+
+func (c *Cache) GetAllCreatureHearts() []*models.CreaturehHeartTemplate {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	out := make([]*models.CreaturehHeartTemplate, 0, len(c.creatureHeart))
+	for _, h := range c.creatureHeart {
+		out = append(out, h)
+	}
+	return out
+}
+
 func (c *Cache) GetDress(id int) *models.DressTemplate {
 	c.mu.RLock()
 	defer c.mu.RUnlock()

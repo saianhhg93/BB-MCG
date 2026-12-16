@@ -36,6 +36,11 @@ type planEntry struct {
 	r  float64
 }
 
+type titleEntry struct {
+	id   int
+	name string
+}
+
 type awardRow struct {
 	itemID     int
 	awardID    int
@@ -94,15 +99,15 @@ func isGiftBoxCandidate(it itemEntry) bool {
 
 	if containsAny(ln, []string{
 		"chứng nhận", "thẻ ly hôn", "thẻ hối cải", "bó hoa", "tiên hoa",
-		"chìa khóa", "thẻ người tuyết",
-	}) {
+		"chìa khóa", "thẻ người tuyết", "mảnh vỡ",
+	}) || strings.HasPrefix(ln, "ma tâm (") {
 		return false
 	}
 
 	if containsAny(ln, []string{
 		"túi", "gói", "hộp", "rương", "lễ bao", "bảo rương", "bộ quà",
 		"vip", "trứng", "mô hình", "huy chương", "hoàng kim lễ",
-		"ngân phiếu lễ", "bạch ngân lễ", "chocolate",
+		"ngân phiếu lễ", "bạch ngân lễ", "chocolate", "thời trang", "mảnh dũng khí",
 	}) {
 		return true
 	}
@@ -143,6 +148,9 @@ func isPetBoxCandidate(it itemEntry, petNames []string) bool {
 
 func parseCurrencyOrExpBox(it itemEntry) []awardRow {
 	ln := strings.ToLower(it.name)
+	if it.id == 5353 || strings.Contains(strings.ToLower(it.desc), "dũng khí thạch") {
+		return []awardRow{{itemID: it.id, awardID: 229, awardType: 35, count: 50, rate: 100, guaranteed: true}}
+	}
 	if !containsAny(ln, []string{"hoàng kim lễ", "ngân phiếu lễ", "bạch ngân lễ", "túi tiền", "bảo rương kinh nghiệm"}) {
 		return nil
 	}
@@ -306,6 +314,8 @@ type itemPools struct {
 	congThuc         []int
 	consumables      []int
 	medals           []int
+	flyers           []int
+	materials        []int
 	equiptHigh       []int
 }
 
@@ -370,6 +380,12 @@ func buildItemPools(items []itemEntry, equipts []equiptEntry) itemPools {
 		}
 		if strings.Contains(ln, "huy chương") && !isContainer && len(p.medals) < 16 {
 			p.medals = append(p.medals, it.id)
+		}
+		if (it.itemType == 1401 || it.itemType == 1402 || it.itemType == 1403 || it.itemType == 1404) && !isContainer {
+			p.flyers = append(p.flyers, it.id)
+		}
+		if it.itemType >= 600 && it.itemType <= 612 && !isContainer && len(p.materials) < 20 {
+			p.materials = append(p.materials, it.id)
 		}
 	}
 	for _, eq := range equipts {
@@ -473,6 +489,10 @@ func buildAccurateThemePool(box itemEntry, pools itemPools, planByST map[string]
 		return makePoolRows(box.id, 29, []int{3805, 6273}, 2)
 	case strings.Contains(combined, "lông vũ") && len(pools.longVu) > 0:
 		return makePoolRows(box.id, 29, pools.longVu, 1)
+	case strings.Contains(combined, "phi hành") && len(pools.flyers) > 0:
+		return makePoolRows(box.id, 29, pools.flyers, 1)
+	case strings.Contains(combined, "nguyên liệu") && len(pools.materials) > 0:
+		return makePoolRows(box.id, 29, pools.materials, 5)
 	case (strings.Contains(combined, "cánh") || strings.Contains(combined, "phi hành")) && len(pools.canhEquipt) > 0:
 		return makePoolRows(box.id, 19, pools.canhEquipt, 1)
 	case strings.Contains(combined, "thời trang") && len(pools.thoiTrang) > 0:
@@ -578,11 +598,117 @@ func loadPlans(path string) (map[string][]planEntry, error) {
 	return byST, scanner.Err()
 }
 
+func loadTitles(path string) ([]titleEntry, error) {
+	if strings.TrimSpace(path) == "" {
+		return nil, nil
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var list []titleEntry
+	scanner := bufio.NewScanner(bytes.NewReader(data))
+	for scanner.Scan() {
+		parts := strings.Split(strings.TrimSpace(scanner.Text()), "\t")
+		if len(parts) < 2 {
+			continue
+		}
+		id, err1 := strconv.Atoi(strings.TrimSpace(parts[0]))
+		name := strings.TrimSpace(parts[1])
+		if err1 != nil || id <= 0 || name == "" {
+			continue
+		}
+		list = append(list, titleEntry{id: id, name: name})
+	}
+	sort.Slice(list, func(i, j int) bool {
+		ri, rj := len([]rune(list[i].name)), len([]rune(list[j].name))
+		if ri == rj {
+			return list[i].id < list[j].id
+		}
+		return ri > rj
+	})
+	return list, scanner.Err()
+}
+
+func parseTitleMedalBox(it itemEntry, titles []titleEntry) []awardRow {
+	ln := strings.ToLower(it.name)
+	ld := strings.ToLower(it.desc)
+	if !strings.Contains(ln, "huy chương") && !strings.Contains(ln, "danh hiệu") {
+		return nil
+	}
+	if !strings.Contains(ld, "danh hiệu") && !strings.Contains(ln, "danh hiệu") {
+		return nil
+	}
+	combined := " " + ln + " " + ld + " "
+	for _, t := range titles {
+		tn := strings.ToLower(strings.TrimSpace(t.name))
+		if len([]rune(tn)) < 4 {
+			continue
+		}
+		if strings.Contains(combined, tn) {
+			return []awardRow{{itemID: it.id, awardID: t.id, awardType: 33, count: 1, rate: 100, guaranteed: true}}
+		}
+	}
+	return nil
+}
+
+func parseFashionBox(it itemEntry, equipts []equiptEntry) []awardRow {
+	ln := strings.ToLower(it.name)
+	ld := strings.ToLower(it.desc)
+	if !strings.Contains(ln, "thời trang") {
+		return nil
+	}
+	var fashionEqs []equiptEntry
+	for _, eq := range equipts {
+		if eq.itemType == 1100 && strings.TrimSpace(eq.name) != "" {
+			fashionEqs = append(fashionEqs, eq)
+		}
+	}
+	sort.Slice(fashionEqs, func(i, j int) bool {
+		ri, rj := len([]rune(fashionEqs[i].name)), len([]rune(fashionEqs[j].name))
+		if ri == rj {
+			return fashionEqs[i].id < fashionEqs[j].id
+		}
+		return ri > rj
+	})
+
+	cleanName := strings.TrimSpace(strings.TrimPrefix(ln, "túi quà "))
+	cleanName = strings.TrimSpace(strings.TrimPrefix(cleanName, "túi "))
+	for _, eq := range fashionEqs {
+		eqn := strings.ToLower(strings.TrimSpace(eq.name))
+		if eqn == ln || eqn == cleanName {
+			return []awardRow{{itemID: it.id, awardID: eq.id, awardType: 19, count: 1, rate: 100, guaranteed: true}}
+		}
+	}
+
+	var rows []awardRow
+	seen := make(map[int]bool)
+	remaining := ld
+	for _, eq := range fashionEqs {
+		eqn := strings.ToLower(strings.TrimSpace(eq.name))
+		if len([]rune(eqn)) < 6 {
+			continue
+		}
+		idx := strings.Index(remaining, eqn)
+		if idx < 0 || seen[eq.id] {
+			continue
+		}
+		remaining = remaining[:idx] + strings.Repeat(" ", len(eqn)) + remaining[idx+len(eqn):]
+		seen[eq.id] = true
+		rows = append(rows, awardRow{itemID: it.id, awardID: eq.id, awardType: 19, count: 1, rate: 100, guaranteed: false})
+	}
+	if len(rows) == 1 && !strings.Contains(ld, "ngẫu nhiên") && !strings.Contains(ld, "hoặc") {
+		rows[0].guaranteed = true
+	}
+	return rows
+}
+
 func main() {
 	outPath := flag.String("out", "supabase/seeds/zz_gift_box_loot_accurate.sql", "output SQL path")
 	creaturesPath := flag.String("creatures", "", "TSV path of creature names (id, name)")
 	equiptPath := flag.String("equipt", "", "TSV path of equipt templates (id, name, type, color)")
 	planPath := flag.String("plan", "", "TSV path of data_tbl_plan (st, ti, ii, n, r)")
+	titlesPath := flag.String("titles", "", "TSV path of data_tbl_title (id, n)")
 	flag.Parse()
 
 	petNames, err := loadPetNames(*creaturesPath)
@@ -598,6 +724,11 @@ func main() {
 	planByST, err := loadPlans(*planPath)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "load plan: %v\n", err)
+		os.Exit(1)
+	}
+	titles, err := loadTitles(*titlesPath)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "load titles: %v\n", err)
 		os.Exit(1)
 	}
 
@@ -662,6 +793,16 @@ func main() {
 		if cur := parseCurrencyOrExpBox(it); len(cur) > 0 {
 			currencyBoxes++
 			awards = append(awards, cur...)
+			continue
+		}
+		if tAwards := parseTitleMedalBox(it, titles); len(tAwards) > 0 {
+			explicitBoxes++
+			awards = append(awards, tAwards...)
+			continue
+		}
+		if fAwards := parseFashionBox(it, equipts); len(fAwards) > 0 {
+			explicitBoxes++
+			awards = append(awards, fAwards...)
 			continue
 		}
 		if explicit := parseExplicitAwards(it, sortedByNameLen); len(explicit) > 0 {

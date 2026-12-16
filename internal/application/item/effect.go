@@ -42,6 +42,9 @@ type ItemEffectResult struct {
 	GrantedBuffs         []*domainbuff.Buff
 	GrantedCurrencies    []GrantedCurrencyResult
 	GrantedMedals        []GrantedMedalResult
+	TeleportMapID        int
+	SystemSay            string
+	MonsterHeartWire     map[string]interface{}
 	Message              string
 	ConsumeItem          bool
 	RefreshCharacterView bool
