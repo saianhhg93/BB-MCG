@@ -120,34 +120,34 @@ export default function DashboardPage() {
         <div className="space-y-6 p-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-2xl font-bold">Gateway Lines</h1>
+                    <h1 className="text-2xl font-bold">Danh sách Kênh / Line</h1>
                     <p className="text-sm text-muted-foreground">
-                        Live operator config for the line list served via getLineInfo. Changes propagate in &lt;1s.
-                        Flipping a line to offline/maintenance kicks all connected players on that line.
+                        Cấu hình trực tiếp cho danh sách kênh qua getLineInfo. Thay đổi có hiệu lực trong &lt;1 giây.
+                        Chuyển kênh sang bảo trì/tắt sẽ ngắt kết nối người chơi đang ở kênh đó.
                     </p>
                 </div>
                 <Button asChild>
-                    <Link href="/dashboard/lines/new">New Line</Link>
+                    <Link href="/dashboard/lines/new">Thêm Kênh mới</Link>
                 </Button>
             </div>
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Global maintenance</CardTitle>
+                    <CardTitle>Bảo trì toàn máy chủ</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <div className="flex items-center justify-between gap-4">
                         <div className="space-y-1">
                             <p className="text-sm font-medium">
-                                Maintenance mode
+                                Chế độ bảo trì
                                 {maintenance === true ? (
-                                    <Badge variant="destructive" className="ml-2">enabled</Badge>
+                                    <Badge variant="destructive" className="ml-2">đang bật</Badge>
                                 ) : maintenance === false ? (
-                                    <Badge variant="secondary" className="ml-2">disabled</Badge>
+                                    <Badge variant="secondary" className="ml-2">đang tắt</Badge>
                                 ) : null}
                             </p>
                             <p className="text-sm text-muted-foreground">
-                                When enabled, all logins are blocked and every connected player is kicked.
+                                Khi bật, toàn bộ đăng nhập mới bị chặn và người chơi đang online sẽ bị đẩy ra.
                             </p>
                         </div>
                         <Switch
@@ -161,27 +161,27 @@ export default function DashboardPage() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Configured lines ({lines.length})</CardTitle>
+                    <CardTitle>Các kênh đã cấu hình ({lines.length})</CardTitle>
                 </CardHeader>
                 <CardContent>
                     {loading ? (
-                        <p className="text-sm text-muted-foreground">Loading…</p>
+                        <p className="text-sm text-muted-foreground">Đang tải…</p>
                     ) : lines.length === 0 ? (
                         <p className="text-sm text-muted-foreground">
-                            No lines yet. Create one to start advertising channels to the Flash client.
+                            Chưa có kênh nào. Hãy tạo kênh mới để hiển thị cho Flash client.
                         </p>
                     ) : (
                         <Table>
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>ID</TableHead>
-                                    <TableHead>Name</TableHead>
+                                    <TableHead>Tên kênh</TableHead>
                                     <TableHead>URL</TableHead>
-                                    <TableHead className="text-right">Max</TableHead>
-                                    <TableHead>Auction</TableHead>
-                                    <TableHead>Guild</TableHead>
-                                    <TableHead>Status</TableHead>
-                                    <TableHead className="text-right">Actions</TableHead>
+                                    <TableHead className="text-right">Tối đa</TableHead>
+                                    <TableHead>Đấu giá</TableHead>
+                                    <TableHead>Bang hội</TableHead>
+                                    <TableHead>Trạng thái</TableHead>
+                                    <TableHead className="text-right">Thao tác</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -193,12 +193,12 @@ export default function DashboardPage() {
                                         <TableCell className="text-right">{line.max_clients}</TableCell>
                                         <TableCell>
                                             <Badge variant={line.auction ? "default" : "outline"}>
-                                                {line.auction ? "yes" : "no"}
+                                                {line.auction ? "có" : "không"}
                                             </Badge>
                                         </TableCell>
                                         <TableCell>
                                             <Badge variant={line.guild ? "default" : "outline"}>
-                                                {line.guild ? "yes" : "no"}
+                                                {line.guild ? "có" : "không"}
                                             </Badge>
                                         </TableCell>
                                         <TableCell>
@@ -224,14 +224,14 @@ export default function DashboardPage() {
                                         </TableCell>
                                         <TableCell className="text-right space-x-2">
                                             <Button variant="outline" size="sm" asChild>
-                                                <Link href={`/dashboard/lines/${line.id}`}>Edit</Link>
+                                                <Link href={`/dashboard/lines/${line.id}`}>Sửa</Link>
                                             </Button>
                                             <Button
                                                 variant="destructive"
                                                 size="sm"
                                                 onClick={() => setDeleteTarget(line)}
                                             >
-                                                Delete
+                                                Xóa
                                             </Button>
                                         </TableCell>
                                     </TableRow>
@@ -245,15 +245,14 @@ export default function DashboardPage() {
             <AlertDialog open={deleteTarget !== null} onOpenChange={open => !open && setDeleteTarget(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Delete line {deleteTarget?.id}?</AlertDialogTitle>
+                        <AlertDialogTitle>Xóa kênh {deleteTarget?.id}?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            The Flash client will stop advertising this line within ~1 second. Already-connected
-                            players are not kicked. This action is irreversible.
+                            Flash client sẽ ngừng hiển thị kênh này trong ~1 giây. Người chơi đang kết nối không bị đẩy ra. Thao tác này không thể hoàn tác.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+                        <AlertDialogCancel>Hủy</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDelete}>Xóa</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
@@ -266,19 +265,19 @@ export default function DashboardPage() {
                     <AlertDialogHeader>
                         <AlertDialogTitle>
                             {pendingMaintenance
-                                ? "Enable maintenance mode?"
-                                : "Disable maintenance mode?"}
+                                ? "Bật chế độ bảo trì?"
+                                : "Tắt chế độ bảo trì?"}
                         </AlertDialogTitle>
                         <AlertDialogDescription>
                             {pendingMaintenance
-                                ? "All currently-connected players will be kicked within ~1 second, and new logins will be rejected with a 'server not ready' message until this is turned off."
-                                : "Logins will be re-enabled immediately. Connected players (if any) are unaffected."}
+                                ? "Tất cả người chơi đang kết nối sẽ bị đẩy ra trong ~1 giây và các lượt đăng nhập mới sẽ bị từ chối cho đến khi tắt bảo trì."
+                                : "Cho phép đăng nhập trở lại ngay lập tức."}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel disabled={maintenanceBusy}>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel disabled={maintenanceBusy}>Hủy</AlertDialogCancel>
                         <AlertDialogAction onClick={commitMaintenance} disabled={maintenanceBusy}>
-                            {maintenanceBusy ? "Applying…" : "Confirm"}
+                            {maintenanceBusy ? "Đang áp dụng…" : "Xác nhận"}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

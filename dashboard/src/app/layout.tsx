@@ -9,8 +9,8 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 const inter = Inter({ subsets: ["latin"] })
 
 export const metadata: Metadata = {
-    title: "GM Dashboard - Game Server Admin",
-    description: "Admin dashboard for game server management",
+    title: "Quản trị GM - Magic Campus (Vibe)",
+    description: "Bảng điều khiển quản trị máy chủ game Magic Campus Tiếng Việt",
 }
 
 export default function RootLayout({
@@ -19,7 +19,7 @@ export default function RootLayout({
     children: React.ReactNode
 }) {
     return (
-        <html lang="en" suppressHydrationWarning>
+        <html lang="vi" suppressHydrationWarning>
             <body className={inter.className}>
                 <QueryProvider>
                     <ThemeProvider

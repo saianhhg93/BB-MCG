@@ -736,6 +736,8 @@ services:
       - ./nginx/rtmp.conf:/etc/nginx/nginx.conf:ro
       - ../frontend/s:/usr/share/nginx/html/s:ro
       - ../frontend/crossdomain.xml:/usr/share/nginx/html/crossdomain.xml:ro
+      - ../frontend/index.html:/usr/share/nginx/html/index.html:ro
+      - ../frontend/register.html:/usr/share/nginx/html/register.html:ro
 
 volumes:
   db-config:

@@ -88,8 +88,8 @@
    - Gỡ bỏ fallback `DefaultSecondaryPasswordMD5` trong `internal/domain/auth/account.go`, bật hỗ trợ bcrypt cho mật khẩu cấp 2.
    - Port 4 bản vá Go (`db_line_provider`, `characters`, `login_callbacks`, `icon_panels`, không inline comment theo `CLAUDE.md`) + `cmd/launcher`; kiểm tra quy tắc chống ghi đè `last-wins` trong `stub/handler.go` & `backlog_panels.go`, giữ RPC logging bật (không thêm vào `quietMethods`).
    - Chạy `go build`, `go vet ./...`, `go test -count=1` cho các package Phase 3 và rebuild `mcgame-server`.
-- [ ] **Phase 4 — Cổng Đăng ký / Đổi mật khẩu & Dashboard Tiếng Việt (`FIX_04_PORTAL_AND_VI_DASHBOARD.md`):**
-   - Thêm hàm `public.verify_account_password` (capture bằng `supabase db diff --db-url "$DB_URL" -f ...`), port `/api/register`, `/api/change-password`, `/api/accounts`, `index.html`, `register.html`, proxy Nginx + Dashboard Tiếng Việt.
+- [x] **Phase 4 — Cổng Đăng ký / Đổi mật khẩu & Dashboard Tiếng Việt *(Đã hoàn thành — `FIX_04_PORTAL_AND_VI_DASHBOARD.md`)*:**
+   - Thêm hàm `public.verify_account_password` (capture bằng `supabase db diff --db-url "$DB_URL" -f account_password_verify_fn`), port `/api/register`, `/api/change-password`, `/api/accounts`, `index.html`, `register.html`, proxy Nginx + Dashboard Tiếng Việt.
 - [ ] **Phase 5 — Rà soát Tài liệu & Kiểm thử End-to-End (`FIX_05_E2E_VERIFICATION.md`):**
    - Rà soát và sửa mọi liên kết chết (nếu có) trong `docs/PROJECT_KNOWLEDGE_BASE.md`.
    - Kiểm tra toàn bộ luồng từ đăng ký -> đăng nhập Flash client -> chọn kênh -> vào game -> Dashboard GM Tiếng Việt.

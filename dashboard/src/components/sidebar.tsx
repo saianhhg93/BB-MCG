@@ -16,6 +16,7 @@ import {
     Settings,
     Shield,
     Swords,
+    UserCog,
     Users,
 } from "lucide-react"
 
@@ -31,59 +32,64 @@ type NavItem = {
 
 const navItems: NavItem[] = [
     {
-        title: "Lines",
+        title: "Quản lý tài khoản",
+        href: "/dashboard/accounts",
+        icon: UserCog,
+    },
+    {
+        title: "Kênh / Line",
         href: "/dashboard",
         icon: Network,
         children: [
             {
-                title: "Game Config",
+                title: "Cấu hình trò chơi",
                 href: "/dashboard/game-config",
                 icon: Settings,
             },
         ],
     },
     {
-        title: "Player Management",
+        title: "Quản lý người chơi",
         href: "/dashboard/players",
         icon: Users,
     },
     {
-        title: "Gift Codes",
+        title: "Mã quà tặng (Gift Code)",
         href: "/dashboard/gift-codes",
         icon: Gift,
     },
     {
-        title: "Item Management",
+        title: "Quản lý vật phẩm",
         href: "/dashboard/items",
         icon: Package,
     },
     {
-        title: "Box Items",
+        title: "Vật phẩm rương",
         href: "/dashboard/box-items",
         icon: PackageOpen,
     },
     {
-        title: "Drop Tables",
+        title: "Tỷ lệ rơi đồ",
         href: "/dashboard/loot",
         icon: Swords,
     },
     {
-        title: "Boss Loot",
+        title: "Quà rơi Boss",
         href: "/dashboard/boss-loot",
         icon: Swords,
     },
     {
-        title: "Activities",
+        title: "Hoạt động",
         href: "/dashboard/activities",
         icon: CalendarDays,
     },
     {
-        title: "Daily Sign-In Rewards",
+        title: "Điểm danh hàng ngày",
         href: "/dashboard/daily-signin-rewards",
         icon: CalendarCheck,
     },
     {
-        title: "Scene Items",
+        title: "Vật phẩm bản đồ",
         href: "/dashboard/scene-items",
         icon: MapPin,
     },
@@ -115,7 +121,7 @@ export function Sidebar({ adminUser }: SidebarProps) {
                 {!collapsed ? (
                     <div className="flex items-center gap-2">
                         <Shield className="h-6 w-6 text-primary" />
-                        <span className="text-lg font-bold">GM Dashboard</span>
+                        <span className="text-lg font-bold">Quản trị GM</span>
                     </div>
                 ) : null}
                 <Button
@@ -147,7 +153,7 @@ export function Sidebar({ adminUser }: SidebarProps) {
             <div className="border-t p-4">
                 {!collapsed ? (
                     <div className="text-xs text-muted-foreground">
-                        <p>Logged in as:</p>
+                        <p>Đăng nhập với:</p>
                         <p className="font-medium text-foreground">
                             {adminUser}
                         </p>

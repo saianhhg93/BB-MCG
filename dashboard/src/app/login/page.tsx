@@ -35,18 +35,14 @@ export default async function LoginPage() {
             <div className="relative z-10 grid w-full max-w-5xl gap-10 lg:grid-cols-[1.1fr_0.9fr]">
                 <section className="space-y-6 self-center">
                     <p className="text-sm font-medium uppercase tracking-[0.35em] text-cyan-300/80">
-                        Game Master Access
+                        Quyền truy cập Game Master
                     </p>
                     <div className="space-y-4">
                         <h1 className="max-w-2xl text-4xl font-semibold leading-tight text-white md:text-5xl">
-                            Sign in to the admin dashboard for realtime
-                            operations.
+                            Đăng nhập bảng điều khiển vận hành máy chủ.
                         </h1>
                         <p className="max-w-xl text-base leading-7 text-slate-300">
-                            After signing in, your session is managed by
-                            Supabase Auth and automatically proxied to the game
-                            server admin APIs, including the realtime player
-                            list and HTTP admin chat.
+                            Phiên đăng nhập được quản lý qua Supabase Auth và kết nối trực tiếp tới API quản trị máy chủ game Magic Campus (Vibe).
                         </p>
                     </div>
 

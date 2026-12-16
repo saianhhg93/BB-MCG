@@ -1,0 +1,5 @@
+# Player Portal & Vietnamese Admin Dashboard
+
+- **Database verification RPC:** `public.verify_account_password(p_username text, p_md5_password text)` (`SECURITY INVOKER`, `SET search_path = ''`, granted to `service_role` only), captured via `supabase db diff` in `supabase/migrations/20261216025147_account_password_verify_fn.sql`. Supports both legacy MD5 and `$2*` bcrypt (`extensions.crypt`).
+- **Player portal (`http://localhost:8888/` & `/register`):** Static Vietnamese HTML (`frontend/index.html`, `frontend/register.html`) mounted into `mcgame-rtmp-edge`; Nginx (`docker/nginx/rtmp.conf`) proxies `/api/(register|change-password)` to `http://dashboard:3000`.
+- **Dashboard APIs & UI (`http://localhost:3000`):** Added `/api/register`, `/api/change-password`, `/api/accounts`, and `/dashboard/accounts` (`AccountsManager`), and localized the shell (`layout.tsx`, `sidebar.tsx`, `header.tsx`, `login/page.tsx`, `dashboard/page.tsx`) into Vietnamese while preserving `luthebao/mcgame`'s `admin-session.ts`.

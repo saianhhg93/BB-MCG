@@ -23,77 +23,95 @@ import { APP_ROUTES } from "@/lib/routes"
 const PAGE_HEADER_META: Record<string, { title: string; description: string }> =
     {
         "/dashboard": {
-            title: "Dashboard",
-            description: "Overview of your game server statistics",
+            title: "Tổng quan Kênh / Line",
+            description: "Quản lý kênh kết nối và chế độ bảo trì máy chủ",
+        },
+        "/dashboard/accounts": {
+            title: "Quản lý tài khoản",
+            description: "Tạo tài khoản, đặt lại mật khẩu và khóa/mở khóa người chơi",
+        },
+        "/dashboard/game-config": {
+            title: "Cấu hình trò chơi",
+            description: "Điều chỉnh tỷ lệ EXP, rơi đồ, vàng và tính năng máy chủ",
         },
         "/dashboard/players": {
-            title: "Player Management",
-            description: "Search and view detailed player information",
+            title: "Quản lý người chơi",
+            description: "Tìm kiếm và xem thông tin chi tiết nhân vật",
         },
         "/dashboard/items": {
-            title: "Item Management",
-            description: "Browse all in-game items",
+            title: "Quản lý vật phẩm",
+            description: "Tra cứu và gửi vật phẩm trong game",
         },
         "/dashboard/box-items": {
-            title: "Box Item Management",
-            description:
-                "Browse usable items and open each item's reward configuration workspace",
+            title: "Vật phẩm rương",
+            description: "Cấu hình danh sách phần thưởng khi mở rương / túi quà",
+        },
+        "/dashboard/loot": {
+            title: "Tỷ lệ rơi đồ",
+            description: "Quản lý bảng rơi vật phẩm theo quái vật",
+        },
+        "/dashboard/activities": {
+            title: "Hoạt động",
+            description: "Quản lý lịch và trạng thái hoạt động trong game",
+        },
+        "/dashboard/daily-signin-rewards": {
+            title: "Điểm danh hàng ngày",
+            description: "Cấu hình phần thưởng điểm danh hàng tháng",
+        },
+        "/dashboard/scene-items": {
+            title: "Vật phẩm bản đồ",
+            description: "Quản lý tọa độ vật phẩm xuất hiện trên bản đồ",
         },
         "/dashboard/economy": {
-            title: "Economy Management",
-            description:
-                "Monitor transactions, manage shops, and review economy alerts",
+            title: "Quản lý kinh tế",
+            description: "Theo dõi giao dịch, cửa hàng và cảnh báo kinh tế",
         },
         "/dashboard/events": {
-            title: "Event Management",
-            description: "Configure and manage in-game events",
+            title: "Quản lý sự kiện",
+            description: "Cấu hình và vận hành các sự kiện trong game",
         },
         "/dashboard/gift-codes": {
-            title: "Gift Code Management",
-            description: "Create and manage gift codes",
+            title: "Quản lý Mã quà tặng",
+            description: "Tạo và quản lý Gift Code",
         },
         "/dashboard/server": {
-            title: "Server Management",
-            description: "Monitor and manage game server status",
+            title: "Quản lý máy chủ",
+            description: "Giám sát và điều khiển trạng thái máy chủ game",
         },
         "/dashboard/actions": {
-            title: "GM Actions",
-            description: "Perform player management actions",
+            title: "Thao tác GM",
+            description: "Thực hiện các lệnh quản trị người chơi",
         },
         "/dashboard/map-viewer": {
-            title: "Map Tile Viewer",
-            description:
-                "View and inspect game map tiles with coordinate information",
+            title: "Xem bản đồ",
+            description: "Kiểm tra ô bản đồ và thông tin tọa độ",
         },
     }
 
 function resolvePageMeta(pathname: string) {
     if (pathname.startsWith("/dashboard/box-items/")) {
         return {
-            title: "Box Item Rewards",
-            description:
-                "Manage the reward list for the selected usable item with inline editing",
+            title: "Phần thưởng Rương vật phẩm",
+            description: "Chỉnh sửa danh sách phần thưởng cho vật phẩm đã chọn",
         }
     }
     if (pathname === "/dashboard/boss-loot") {
         return {
-            title: "Boss Loot",
-            description:
-                "Configure schedule + daily boss loot — items, wallet currencies, and experience",
+            title: "Quà rơi Boss",
+            description: "Cấu hình phần thưởng Boss định kỳ và Boss hàng ngày",
         }
     }
     if (pathname.startsWith("/dashboard/boss-loot/")) {
         return {
-            title: "Boss Loot Editor",
-            description:
-                "Tune drop rates, qty range, tier/source filters, and reward types for this boss",
+            title: "Chỉnh sửa Quà rơi Boss",
+            description: "Điều chỉnh tỷ lệ rơi, số lượng và loại phần thưởng Boss",
         }
     }
 
     return (
         PAGE_HEADER_META[pathname] ?? {
-            title: "Admin Dashboard",
-            description: "Game system administration and operations",
+            title: "Bảng điều khiển GM",
+            description: "Hệ thống quản trị và vận hành máy chủ game",
         }
     )
 }
@@ -140,7 +158,7 @@ export function Header({ adminUser }: HeaderProps) {
                         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             type="search"
-                            placeholder="Search players, items, transactions..."
+                            placeholder="Tìm kiếm người chơi, vật phẩm, giao dịch..."
                             className="pl-10"
                         />
                     </div>
@@ -163,44 +181,18 @@ export function Header({ adminUser }: HeaderProps) {
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-80">
-                            <DropdownMenuLabel>Notifications</DropdownMenuLabel>
+                            <DropdownMenuLabel>Thông báo</DropdownMenuLabel>
                             <DropdownMenuSeparator />
                             <div className="max-h-96 overflow-y-auto">
                                 <DropdownMenuItem className="flex flex-col items-start gap-1">
                                     <div className="flex items-center gap-2">
-                                        <Badge variant="warning">Warning</Badge>
+                                        <Badge variant="outline">Hệ thống</Badge>
                                         <span className="text-xs text-muted-foreground">
-                                            2 min ago
+                                            Sẵn sàng
                                         </span>
                                     </div>
                                     <p className="text-sm">
-                                        Suspicious transaction detected from
-                                        player xXGamerXx
-                                    </p>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem className="flex flex-col items-start gap-1">
-                                    <div className="flex items-center gap-2">
-                                        <Badge variant="success">Success</Badge>
-                                        <span className="text-xs text-muted-foreground">
-                                            15 min ago
-                                        </span>
-                                    </div>
-                                    <p className="text-sm">
-                                        Server maintenance completed
-                                        successfully
-                                    </p>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem className="flex flex-col items-start gap-1">
-                                    <div className="flex items-center gap-2">
-                                        <Badge variant="destructive">
-                                            Alert
-                                        </Badge>
-                                        <span className="text-xs text-muted-foreground">
-                                            1 hour ago
-                                        </span>
-                                    </div>
-                                    <p className="text-sm">
-                                        Server 2 CPU usage above 90%
+                                        Bảng quản trị GM Tiếng Việt đã sẵn sàng hoạt động.
                                     </p>
                                 </DropdownMenuItem>
                             </div>
@@ -225,7 +217,7 @@ export function Header({ adminUser }: HeaderProps) {
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-56">
-                            <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                            <DropdownMenuLabel>Tài khoản của tôi</DropdownMenuLabel>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem disabled>
                                 <User className="mr-2 h-4 w-4" />
@@ -233,7 +225,7 @@ export function Header({ adminUser }: HeaderProps) {
                             </DropdownMenuItem>
                             <DropdownMenuItem disabled>
                                 <Bell className="mr-2 h-4 w-4" />
-                                <span>Admin Session Active</span>
+                                <span>Phiên quản trị đang hoạt động</span>
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
@@ -242,8 +234,8 @@ export function Header({ adminUser }: HeaderProps) {
                             >
                                 <span>
                                     {isLoggingOut
-                                        ? "Logging out..."
-                                        : "Log out"}
+                                        ? "Đang đăng xuất..."
+                                        : "Đăng xuất"}
                                 </span>
                             </DropdownMenuItem>
                         </DropdownMenuContent>

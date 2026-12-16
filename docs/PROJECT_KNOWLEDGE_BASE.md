@@ -19,6 +19,7 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 - [JSON Naming Convention](memory/json-naming.md) — camelCase rules for Flash compatibility.
 - [Docker & Nginx Edge Infrastructure](memory/docker-nginx-infra.md) — compose log rotation, stdout logging, Nginx CORS/cache headers, Windows `bin\game.exe` lifecycle.
 - [RTMP Bugfixes, Secondary Password Security & Launcher](memory/rtmp-bugfixes-security.md) — F4 secondary password hardening, 4 RTMP callback/wireID fixes, `GOARCH=amd64` host build note, and `cmd/launcher`.
+- [Player Portal & Vietnamese Admin Dashboard](memory/portal-and-vi-dashboard.md) — `verify_account_password` RPC, `/register` & `/change-password` Nginx proxy, `/dashboard/accounts`, and Vietnamese Dashboard shell.
 
 ## Battle, Combat & Skills
 
