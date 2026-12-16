@@ -248,3 +248,10 @@ Open questions (combat-resolution stub):
 - Live capture shows result arg1=-1 which client routes into `addPPLog`. The exact meaning of -1 (win/loss/replay code) is not confirmed.
 - No kp reward on floor advance is implemented yet; kp management is deferred.
 - `onUpdatePPVEPanel` and `GetPPVERank` still return partial/empty data — fixing those is a separate task.
+
+## FIX_16 Pet Innate Skills, UI-Combat Stat Parity & Silent Preload
+
+- **Innate skill seeding order (`internal/application/pet/contract.go`):** `seedDefaultPetSkills` must collect unique skill IDs in order from `data_tbl_creature_handbook` (`skill_id1..4` via `GetCreatureHandbookByCreatureID`) -> `data_tbl_creature_skill` -> `creature.skill`, then call `syncPetSkillBonuses`, `RecalculateStats()`, and initialize `CurrentHP = MaxHP`, `CurrentMP = MaxMP`.
+- **UI-Combat stat parity (`internal/application/combat/encounter.go`):** `combat.Service.getBattlePet` uses `BattlePetProvider.GetActivePet` (wired via `SetPetService`) so battle participants receive the exact same `enrichPet` bonuses (equipment, soul, talent, contract, guard, sublimation, stone, passive skills) shown in `PetManagerPanel`.
+- **Skill multiplier fallback (`internal/application/combat/skill_adapter.go`):** Attack skills with `dex_skill <= 0` (e.g. `7017`, `7038`, `6712`, `6984`) resolve `Multiplier` from `tpl.Description` via `resolveDescriptionMultiplier` (defaulting to `1.0`) instead of `0`.
+- **Silent template preload (`internal/infrastructure/rtmp/connection_creature_cache.go`):** `PreloadCreatureTemplates` sends `onSay` on `channelId = 4` (`MSG_CHANNEL_BATTLE`) with `msg = ""`, triggering Flash `TextUtil.decodeChatMsg` -> `gdc(12, tid)` without printing to World chat (`channelId = 1`).

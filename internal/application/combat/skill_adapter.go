@@ -6,6 +6,10 @@
 package combat
 
 import (
+	"regexp"
+	"strconv"
+	"strings"
+
 	"mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/domain/skill"
 	"mcgame-server/internal/gamedata"
@@ -25,6 +29,13 @@ const (
 	gamedataTypeDefender    = 10
 
 	defaultObservedImpactEffect = 2080130010008
+)
+
+var (
+	reDamageTimesPrefix = regexp.MustCompile(`(?i)(?:gây(?:\s+ra)?|sát thương)\s*[x×]\s*(\d+(?:\.\d+)?)`)
+	reDamagePctBefore   = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*%\s*(?:sát thương|lực tấn công)`)
+	reDamagePctAfter    = regexp.MustCompile(`(?i)(?:gây(?:\s+ra)?(?:\s+sát thương)?)\s*(\d+(?:\.\d+)?)\s*%`)
+	reGenericTimes      = regexp.MustCompile(`(?i)[x×]\s*(\d+(?:\.\d+)?)`)
 )
 
 type GamedataSkillAdapter struct {
@@ -73,9 +84,11 @@ func buildSkillInfoFromGamedata(tpl *gamedatamodels.SkillTemplate) *combat.Skill
 		Description:   tpl.Description,
 	}
 
-	if st.BaseDamage == 0 && st.Multiplier == 0 {
+	if st.Multiplier <= 0 {
+		st.Multiplier = resolveDescriptionMultiplier(tpl.Description)
+	}
+	if st.BaseDamage == 0 {
 		st.BaseDamage = 10
-		st.Multiplier = 1.0
 	}
 
 	return &combat.SkillInfo{
@@ -229,6 +242,43 @@ func resolveMultiplier(dexSkill float64) float64 {
 		return dexSkill / 100.0
 	}
 	return dexSkill
+}
+
+func resolveDescriptionMultiplier(description string) float64 {
+	desc := strings.TrimSpace(description)
+	if desc == "" {
+		return 1.0
+	}
+	clampMult := func(v float64) float64 {
+		if v < 0.25 {
+			return 0.25
+		}
+		if v > 5.0 {
+			return 5.0
+		}
+		return v
+	}
+	if m := reDamagePctBefore.FindStringSubmatch(desc); len(m) == 2 {
+		if v, err := strconv.ParseFloat(m[1], 64); err == nil && v > 0 {
+			return clampMult(v / 100.0)
+		}
+	}
+	if m := reDamagePctAfter.FindStringSubmatch(desc); len(m) == 2 {
+		if v, err := strconv.ParseFloat(m[1], 64); err == nil && v > 0 {
+			return clampMult(v / 100.0)
+		}
+	}
+	if m := reDamageTimesPrefix.FindStringSubmatch(desc); len(m) == 2 {
+		if v, err := strconv.ParseFloat(m[1], 64); err == nil && v > 0 {
+			return clampMult(v)
+		}
+	}
+	if m := reGenericTimes.FindStringSubmatch(desc); len(m) == 2 {
+		if v, err := strconv.ParseFloat(m[1], 64); err == nil && v > 0 {
+			return clampMult(v)
+		}
+	}
+	return 1.0
 }
 
 func resolveAttackCount(attackNum float64) int {

@@ -407,6 +407,10 @@ func (m *Manager) GetAllCreatureHandbooks() []*models.CreatureHandbookTemplate {
 	return m.cache.GetAllCreatureHandbooks()
 }
 
+func (m *Manager) GetCreatureHandbookByCreatureID(cid int) *models.CreatureHandbookTemplate {
+	return m.cache.GetCreatureHandbookByCreatureID(cid)
+}
+
 func (m *Manager) GetRecipePlan(id int) *models.RecipePlanTemplate {
 	return m.cache.GetRecipePlan(id)
 }

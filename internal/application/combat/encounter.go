@@ -147,6 +147,18 @@ func (s *Service) buildPetParticipantFromPet(battlePet *domainpet.Pet, charID in
 }
 
 func (s *Service) getBattlePet(ctx context.Context, charID int64) (*domainpet.Pet, error) {
+	if s.battlePetProvider != nil {
+		pet, err := s.battlePetProvider.GetActivePet(ctx, charID)
+		if err != nil {
+			return nil, err
+		}
+		if pet == nil || pet.Life <= 0 {
+			return nil, nil
+		}
+		s.populateBattlePetCreatureData(pet)
+		return pet, nil
+	}
+
 	pets, err := s.petRepo.FindByCharacterID(ctx, charID)
 	if err != nil {
 		return nil, err

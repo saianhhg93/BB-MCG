@@ -5,6 +5,8 @@ package pet
 import (
 	"context"
 	"fmt"
+	"strconv"
+	"strings"
 
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/gamedata/models"
@@ -108,17 +110,50 @@ func (s *Service) seedDefaultPetSkills(p *domainpet.Pet) {
 	if p == nil || s.gameDataManager == nil {
 		return
 	}
+	skillIDs := make([]int, 0, petSkillDefaultOpenSlots)
+	seen := make(map[int]bool, petSkillDefaultOpenSlots)
+	appendSkill := func(skillID int) {
+		if skillID <= 0 || seen[skillID] || len(skillIDs) >= petSkillDefaultOpenSlots {
+			return
+		}
+		seen[skillID] = true
+		skillIDs = append(skillIDs, skillID)
+	}
+
+	if handbook := s.gameDataManager.GetCreatureHandbookByCreatureID(int(p.TemplateID)); handbook != nil {
+		appendSkill(int(handbook.SkillId1))
+		appendSkill(int(handbook.SkillId2))
+		appendSkill(int(handbook.SkillId3))
+		appendSkill(int(handbook.SkillId4))
+	}
+
 	creatureSkills := s.gameDataManager.GetCreatureSkills(int(p.TemplateID))
-	for index, creatureSkill := range creatureSkills {
-		slot := index + 1
-		if slot > petSkillDefaultOpenSlots {
-			break
+	for _, creatureSkill := range creatureSkills {
+		appendSkill(int(creatureSkill.Sid))
+	}
+
+	if len(skillIDs) < petSkillDefaultOpenSlots {
+		if creature := s.gameDataManager.GetCreature(int(p.TemplateID)); creature != nil && strings.TrimSpace(creature.Skill) != "" {
+			for _, part := range strings.FieldsFunc(creature.Skill, func(r rune) bool {
+				return r == ',' || r == ';' || r == '|' || r == ' '
+			}) {
+				if parsed, err := strconv.Atoi(strings.TrimSpace(part)); err == nil {
+					appendSkill(parsed)
+				}
+			}
 		}
-		skillID := int(creatureSkill.Sid)
-		if skillID <= 0 {
-			continue
-		}
-		setPetSkillSlotValue(p, slot, skillID)
+	}
+
+	for index, skillID := range skillIDs {
+		setPetSkillSlotValue(p, index+1, skillID)
+	}
+	s.syncPetSkillBonuses(p)
+	p.RecalculateStats()
+	if p.MaxHP > 0 {
+		p.CurrentHP = p.MaxHP
+	}
+	if p.MaxMP > 0 {
+		p.CurrentMP = p.MaxMP
 	}
 }
 

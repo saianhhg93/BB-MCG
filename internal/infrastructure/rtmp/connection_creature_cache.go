@@ -2,7 +2,6 @@
 package rtmp
 
 import (
-	"fmt"
 	"time"
 )
 
@@ -161,11 +160,11 @@ func PreloadCreatureTemplates(conn *Connection, creatures map[int]string, waitTi
 			continue
 		}
 		_ = conn.SendCallback("onSay", map[string]interface{}{
-			"channelId": 1,
+			"channelId": 4,
 			"type":      12,
 			"id":        tid,
 			"name":      name,
-			"msg":       fmt.Sprintf("Đồng bộ dữ liệu pet %s!", name),
+			"msg":       "",
 			"pmLevel":   0,
 		})
 		missing = append(missing, tid)

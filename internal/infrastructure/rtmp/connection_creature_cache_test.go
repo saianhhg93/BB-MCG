@@ -1,6 +1,8 @@
 package rtmp
 
 import (
+	"context"
+	"sync"
 	"testing"
 	"time"
 )
@@ -40,5 +42,73 @@ func TestSkillTemplateCacheTracking(t *testing.T) {
 	}
 	if !conn.HasLoadedSkillTemplate(7065) {
 		t.Fatalf("expected skill 7065 to be cached")
+	}
+}
+
+type capturedCommand struct {
+	method string
+	args   []interface{}
+}
+
+type captureTransport struct {
+	mu       sync.Mutex
+	commands []capturedCommand
+}
+
+func (t *captureTransport) WriteCommand(ctx context.Context, method string, args []interface{}) error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.commands = append(t.commands, capturedCommand{method: method, args: args})
+	return nil
+}
+
+func (t *captureTransport) WriteCommandSync(ctx context.Context, method string, args []interface{}) error {
+	return t.WriteCommand(ctx, method, args)
+}
+
+func (t *captureTransport) WriteResult(ctx context.Context, txID int64, result interface{}) error {
+	return nil
+}
+
+func (t *captureTransport) WriteError(ctx context.Context, txID int64, err error) error {
+	return nil
+}
+
+func (t *captureTransport) Kind() string {
+	return "mock"
+}
+
+func (t *captureTransport) Close() error {
+	return nil
+}
+
+func TestPreloadCreatureTemplates_SilentBattleChannel(t *testing.T) {
+	tr := &captureTransport{}
+	conn := NewConnection(1, &mockConn{}, nil, nil)
+	conn.SetTransport(tr)
+
+	PreloadCreatureTemplates(conn, map[int]string{2331: "Kim Lan Tinh Trạch"}, 15*time.Millisecond)
+
+	tr.mu.Lock()
+	defer tr.mu.Unlock()
+	if len(tr.commands) != 1 {
+		t.Fatalf("expected 1 callback command, got %d", len(tr.commands))
+	}
+	cmd := tr.commands[0]
+	if cmd.method != "onSay" {
+		t.Fatalf("expected onSay callback, got %q", cmd.method)
+	}
+	if len(cmd.args) != 1 {
+		t.Fatalf("expected 1 arg in onSay, got %d", len(cmd.args))
+	}
+	payload, ok := cmd.args[0].(map[string]interface{})
+	if !ok {
+		t.Fatalf("expected map payload in onSay, got %T", cmd.args[0])
+	}
+	if payload["channelId"] != 4 {
+		t.Fatalf("expected channelId=4 (MSG_CHANNEL_BATTLE), got %v", payload["channelId"])
+	}
+	if payload["msg"] != "" {
+		t.Fatalf("expected empty msg to avoid chat spam, got %v", payload["msg"])
 	}
 }

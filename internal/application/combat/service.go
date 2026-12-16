@@ -33,6 +33,10 @@ type EquipmentStatsProvider interface {
 	GetBattleEquipmentInfo(ctx context.Context, charID int64, gender int) (weaponResCode int64, star int)
 }
 
+type BattlePetProvider interface {
+	GetActivePet(ctx context.Context, charID int64) (*domainpet.Pet, error)
+}
+
 type Service struct {
 	battleRepo         combat.BattleRepository
 	battleLogRepo      combat.BattleLogRepository
@@ -41,6 +45,7 @@ type Service struct {
 	npcRepo            npc.Repository
 	petRepo            domainpet.Repository
 	equipStatsProvider EquipmentStatsProvider
+	battlePetProvider  BattlePetProvider
 	itemService        *appitem.Service
 	petService         *apppet.Service
 	questService       *appquest.Service
@@ -97,10 +102,16 @@ func (s *Service) SetItemService(itemService *appitem.Service) {
 func (s *Service) SetPetService(petService *apppet.Service) {
 	s.petService = petService
 	if petService == nil {
+		s.battlePetProvider = nil
 		s.catchHandler = nil
 		return
 	}
+	s.battlePetProvider = petService
 	s.catchHandler = newCombatCatchHandler(s)
+}
+
+func (s *Service) SetBattlePetProvider(provider BattlePetProvider) {
+	s.battlePetProvider = provider
 }
 
 func (s *Service) SetQuestService(questService *appquest.Service) {
