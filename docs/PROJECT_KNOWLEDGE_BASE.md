@@ -210,7 +210,6 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 
 ## Live-Log Wire-Protocol Study
 
-- [Live-Log Protocol Overview](research/2026-05-29_01_LIVELOG_PROTOCOL_OVERVIEW_RESEARCH.md) — master index for the max-level (PigHero0206) RTMPE/AMF0 capture study: source & method, direction semantics, login→play sequence, OUT/IN catalog, links to the 13 sub-docs (#02–13), the Go parity gap matrix (#14), and the implementation plan.
 
 ---
 
@@ -219,5 +218,5 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 - After implementing a feature, find the matching `docs/memory/*.md` file and append/update the relevant section.
 - If a feature does not have a memory file yet, create a new file under `docs/memory/<feature-name>.md` and add a one-line entry to this index above.
 - Do not embed feature notes back into this index file — the index is intentionally short and link-only so it stays scannable.
-- Cross-feature notes (e.g. a battle change that also touches pets) should be split: put each feature's part in its own memory file and cross-link with relative paths like `[Pet System](pet-system.md)`.
+- Cross-feature notes (e.g. a battle change that also touches pets) should be split: put each feature's part in its own memory file and cross-link with relative paths like `[Pet System](memory/pet-system.md)`.
 - Security-sensitive learnings live in `docs/research/2026-05-02_01_SECURITY_EXPLOIT_VALIDATION.md` and `docs/research/2026-05-02_02_FMS_CLIENT_SQLI_EXPLOITS.md`; the rules they encode appear in `CLAUDE.md` / `AGENTS.md`.

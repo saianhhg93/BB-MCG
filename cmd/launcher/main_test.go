@@ -65,3 +65,25 @@ func TestFindFlashPlayerPriority(t *testing.T) {
 		t.Fatalf("expected release %q priority, got %q (err=%v)", releaseExe, got, err)
 	}
 }
+
+func TestFindFlashPlayerRepoDocsFallback(t *testing.T) {
+	root := t.TempDir()
+	binDir := filepath.Join(root, "bin")
+	docsFPDir := filepath.Join(root, "docs", "flashplayer")
+	if err := os.MkdirAll(binDir, 0o755); err != nil {
+		t.Fatalf("mkdir bin failed: %v", err)
+	}
+	if err := os.MkdirAll(docsFPDir, 0o755); err != nil {
+		t.Fatalf("mkdir docs/flashplayer failed: %v", err)
+	}
+
+	debugExe := filepath.Join(docsFPDir, "flashplayer_32_sa_debug.exe")
+	if err := os.WriteFile(debugExe, []byte("stub"), 0o644); err != nil {
+		t.Fatalf("write docs debug exe failed: %v", err)
+	}
+
+	got, err := findFlashPlayer(binDir)
+	if err != nil || got != debugExe {
+		t.Fatalf("expected fallback %q, got %q (err=%v)", debugExe, got, err)
+	}
+}

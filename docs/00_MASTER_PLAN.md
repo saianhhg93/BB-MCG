@@ -90,6 +90,6 @@
    - Chạy `go build`, `go vet ./...`, `go test -count=1` cho các package Phase 3 và rebuild `mcgame-server`.
 - [x] **Phase 4 — Cổng Đăng ký / Đổi mật khẩu & Dashboard Tiếng Việt *(Đã hoàn thành — `FIX_04_PORTAL_AND_VI_DASHBOARD.md`)*:**
    - Thêm hàm `public.verify_account_password` (capture bằng `supabase db diff --db-url "$DB_URL" -f account_password_verify_fn`), port `/api/register`, `/api/change-password`, `/api/accounts`, `index.html`, `register.html`, proxy Nginx + Dashboard Tiếng Việt.
-- [ ] **Phase 5 — Rà soát Tài liệu & Kiểm thử End-to-End (`FIX_05_E2E_VERIFICATION.md`):**
-   - Rà soát và sửa mọi liên kết chết (nếu có) trong `docs/PROJECT_KNOWLEDGE_BASE.md`.
-   - Kiểm tra toàn bộ luồng từ đăng ký -> đăng nhập Flash client -> chọn kênh -> vào game -> Dashboard GM Tiếng Việt.
+- [x] **Phase 5 — Rà soát Tài liệu & Kiểm thử End-to-End *(Đã hoàn thành — `FIX_05_E2E_VERIFICATION.md`)*:**
+   - Rà soát và sửa mọi liên kết chết trong `docs/PROJECT_KNOWLEDGE_BASE.md` (`119` links, `0` link chết).
+   - Kiểm tra toàn bộ luồng từ đăng ký -> đăng nhập Flash client -> chọn kênh -> vào game -> Dashboard GM Tiếng Việt & nghiệm thu dung lượng (`2.29 GB`).

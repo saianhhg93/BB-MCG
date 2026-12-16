@@ -48,6 +48,8 @@ func findFlashPlayer(baseDir string) (string, error) {
 	candidates := []string{
 		filepath.Join(baseDir, "flashplayer", "flashplayer_32_sa.exe"),
 		filepath.Join(baseDir, "flashplayer", "flashplayer_32_sa_debug.exe"),
+		filepath.Join(baseDir, "..", "docs", "flashplayer", "flashplayer_32_sa.exe"),
+		filepath.Join(baseDir, "..", "docs", "flashplayer", "flashplayer_32_sa_debug.exe"),
 	}
 	for _, candidate := range candidates {
 		info, err := os.Stat(candidate)
