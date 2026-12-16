@@ -2,10 +2,51 @@ export const ITEM_GROUP_OPTIONS = [
     { value: "all", label: "Tất cả" },
     { value: "equipment", label: "Trang bị" },
     { value: "consumable", label: "Dược phẩm" },
+    { value: "gem", label: "Bảo thạch" },
     { value: "box", label: "Túi quà" },
     { value: "material", label: "Nguyên liệu" },
     { value: "skillbook", label: "Sách kỹ năng" },
     { value: "other", label: "Khác" },
+] as const
+
+export const ITEM_TRANSFER_TARGETS = [
+    {
+        group: "consumable",
+        label: "Dược phẩm",
+        kind: 5,
+        type: 501,
+    },
+    {
+        group: "gem",
+        label: "Bảo thạch",
+        kind: 5,
+        type: 503,
+    },
+    {
+        group: "box",
+        label: "Túi quà",
+        kind: 5,
+        type: 550,
+        use_type: 1,
+    },
+    {
+        group: "material",
+        label: "Nguyên liệu",
+        kind: 6,
+        type: 612,
+    },
+    {
+        group: "skillbook",
+        label: "Sách kỹ năng",
+        kind: 5,
+        type: 505,
+    },
+    {
+        group: "other",
+        label: "Khác",
+        kind: 5,
+        type: 500,
+    },
 ] as const
 
 export const COLOR_QUALITY_LABELS: Record<number, string> = {
@@ -57,11 +98,78 @@ export const BUFF_PROP_LABELS: Record<number, string> = {
 }
 
 export const CLASS_LABELS: Record<number, string> = {
-    1: "Kiếm Khách",
-    2: "Thuật Sĩ",
-    3: "Xạ Thủ",
-    4: "Thích Khách",
-    5: "Y Sư",
+    1: "Chiến Binh",
+    2: "Nhạc Công",
+    3: "Danh Y",
+    4: "Xạ Thủ",
+    5: "Thợ Săn",
+    6: "Hiệp Sĩ",
+}
+
+export const CLASS_OPTIONS = [
+    { id: 1, name: "Chiến Binh" },
+    { id: 6, name: "Hiệp Sĩ" },
+    { id: 5, name: "Thợ Săn" },
+    { id: 3, name: "Danh Y" },
+    { id: 4, name: "Xạ Thủ" },
+    { id: 2, name: "Nhạc Công" },
+] as const
+
+export function parseReqClass(raw: string | null | undefined): {
+    classIds: number[]
+    extraTokens: string[]
+} {
+    const str = String(raw ?? "").trim()
+    if (!str) return { classIds: [], extraTokens: [] }
+
+    const tokens = str
+        .split(/[|,;\s]+/)
+        .map(t => t.trim())
+        .filter(Boolean)
+
+    const classSet = new Set<number>()
+    const extraTokens: string[] = []
+
+    for (const tok of tokens) {
+        const num = Number.parseInt(tok, 10)
+        if (String(num) === tok && num >= 1 && num <= 6) {
+            classSet.add(num)
+        } else {
+            extraTokens.push(tok)
+        }
+    }
+
+    return {
+        classIds: Array.from(classSet),
+        extraTokens,
+    }
+}
+
+export function serializeReqClass(
+    classIds: number[],
+    extraTokens: string[] = []
+): string {
+    const uniqueIds = Array.from(
+        new Set(classIds.filter(id => id >= 1 && id <= 6))
+    ).sort((a, b) => a - b)
+    const parts = [
+        ...uniqueIds.map(id => String(id)),
+        ...extraTokens.filter(Boolean),
+    ]
+    if (parts.length === 0) return ""
+    return `|${parts.join("|")}|`
+}
+
+export function formatReqClassNames(raw: string | null | undefined): string {
+    const { classIds, extraTokens } = parseReqClass(raw)
+    if (classIds.length === 0 && extraTokens.length === 0) {
+        return "Tất cả nghề"
+    }
+    if (classIds.length === 6 && extraTokens.length === 0) {
+        return "Tất cả 6 nghề"
+    }
+    const names = classIds.map(id => CLASS_LABELS[id] || `Nghề ${id}`)
+    return [...names, ...extraTokens].join(", ")
 }
 
 export function formatColorLabel(color: number | null | undefined): string {

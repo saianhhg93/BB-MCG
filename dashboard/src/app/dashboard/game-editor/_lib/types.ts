@@ -60,6 +60,7 @@ export type BoxSummary = {
     i3: number
     t: number
     awardCount: number
+    i1ItemName?: string | null
 }
 
 export type BoxAwardRecord = {
@@ -67,6 +68,7 @@ export type BoxAwardRecord = {
     itemId: number
     awardId: number
     awardName: string
+    awardIconCode?: number
     type: number
     typeName: string
     count: number

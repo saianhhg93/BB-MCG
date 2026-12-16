@@ -40,6 +40,7 @@ import {
     AssetMediaPicker,
     ItemIconThumb,
 } from "../_components/asset-media-picker"
+import { ClassPicker } from "../_components/class-picker"
 import { EffectSelector } from "../_components/effect-selector"
 import { EntityCombobox, type ComboboxOption } from "../_components/entity-combobox"
 import { PaginationBar } from "../_components/pagination-bar"
@@ -639,27 +640,38 @@ export function SkillsTab({ onOverrideUpdated }: SkillsTabProps) {
                             />
                         </div>
 
+                        <div className="sm:col-span-2">
+                            <ClassPicker
+                                value={form.req_class ?? ""}
+                                onChange={val => setField("req_class", val)}
+                            />
+                        </div>
+
                         <div className="grid grid-cols-1 gap-3 rounded-md border bg-muted/20 p-3 sm:col-span-2 sm:grid-cols-2">
                             <div className="col-span-full text-xs font-semibold uppercase text-muted-foreground">
                                 Hiệu ứng chiến đấu (Visual Effects SWF)
                             </div>
                             <EffectSelector
                                 label="Hiệu ứng xuất chiêu (front_eff_id)"
+                                previewIconCode={Number(form.icon_code || 0)}
                                 value={form.front_eff_id ?? "0"}
                                 onChange={v => setField("front_eff_id", v)}
                             />
                             <EffectSelector
                                 label="Hiệu ứng đánh trúng (attack_eff_id)"
+                                previewIconCode={Number(form.icon_code || 0)}
                                 value={form.attack_eff_id ?? "0"}
                                 onChange={v => setField("attack_eff_id", v)}
                             />
                             <EffectSelector
                                 label="Hiệu ứng toàn cảnh (skill_eff_id)"
+                                previewIconCode={Number(form.icon_code || 0)}
                                 value={form.skill_eff_id ?? "0"}
                                 onChange={v => setField("skill_eff_id", v)}
                             />
                             <EffectSelector
                                 label="Đạn bay (bullet_id)"
+                                previewIconCode={Number(form.icon_code || 0)}
                                 value={form.bullet_id ?? "0"}
                                 onChange={v => setField("bullet_id", v)}
                             />

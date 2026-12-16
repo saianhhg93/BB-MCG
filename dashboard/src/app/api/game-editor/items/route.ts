@@ -21,6 +21,7 @@ const ITEM_GROUP_VALUES = new Set([
     "all",
     "equipment",
     "consumable",
+    "gem",
     "box",
     "material",
     "skillbook",
@@ -111,17 +112,41 @@ export async function GET(request: NextRequest) {
             .from(tableName)
             .select("*", { count: "exact" })
 
+        if (!isEquipment && group === "box") {
+            const { data: boxRows, error: boxErr } = await admin.rpc(
+                "list_gift_boxes",
+                {
+                    p_q: q,
+                    p_limit: pageSize,
+                    p_offset: from,
+                }
+            )
+            if (boxErr) throw new Error(boxErr.message)
+            const rows = (boxRows || []) as Array<Record<string, unknown>>
+            const total = rows.length > 0 ? asInt(rows[0].total_count, 0) : 0
+            return NextResponse.json({
+                ok: true,
+                source: "item",
+                items: rows,
+                total,
+                page,
+                pageSize,
+            })
+        }
+
         if (!isEquipment) {
             if (group === "consumable") {
-                query = query.in("type", [500, 501, 502, 503, 504])
-            } else if (group === "box") {
-                query = query.or("type.in.(508,550,551,552),use_type.eq.1")
+                query = query.in("type", [501, 502])
+            } else if (group === "gem") {
+                query = query.in("type", [503, 504, 507])
             } else if (group === "material") {
                 query = query.eq("kind", 6)
             } else if (group === "skillbook") {
                 query = query.in("type", [505, 506])
             } else if (group === "other") {
-                query = query.eq("kind", 14)
+                query = query
+                    .neq("kind", 6)
+                    .not("type", "in", "(501,502,503,504,505,506,507,550,551,552)")
             }
         }
 

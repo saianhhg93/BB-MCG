@@ -27,6 +27,7 @@ type EffectAssetItem = {
     label: string
     logicalPath: string
     category: "effect" | "bullet"
+    swfUrl: string
 }
 
 let cachedEffects: EffectAssetItem[] | null = null
@@ -127,6 +128,7 @@ async function scanEffectAssets(): Promise<EffectAssetItem[]> {
                         label: `${g.word1}${g.w2Prefix}${suf}`,
                         logicalPath: `resource/${rel}`,
                         category: g.category,
+                        swfUrl: `/api/game-editor/swf/${id}`,
                     })
                 }
             }
@@ -152,14 +154,20 @@ export async function GET(request: NextRequest) {
             const logicalPath =
                 match?.logicalPath || buildIconRelativePath(inspectCode)
             const isImage = /\.(png|jpe?g|webp)$/i.test(logicalPath)
+            const isSwf = /\.swf$/i.test(logicalPath)
             return NextResponse.json({
                 ok: true,
                 code: inspectCode,
                 logicalPath,
                 exists: Boolean(match),
                 isImage,
+                isSwf,
                 previewUrl:
                     match && isImage ? `/api/icons/${inspectCode}` : null,
+                swfUrl:
+                    match && isSwf
+                        ? `/api/game-editor/swf/${inspectCode}`
+                        : null,
             })
         }
 
@@ -186,6 +194,73 @@ export async function GET(request: NextRequest) {
         }
 
         const admin = createAdminClient()
+
+        if (kind === "equipment_model" || kind === "creature_model") {
+            const tableName =
+                kind === "equipment_model"
+                    ? "data_tbl_equipt_template"
+                    : "data_tbl_creature"
+            let mQuery = admin
+                .schema("data")
+                .from(tableName)
+                .select("id, name, icon_code, res_code")
+                .gt("res_code", 0)
+
+            if (q) {
+                const numeric = Number.parseInt(q, 10)
+                if (/^\d+$/.test(q) && Number.isFinite(numeric)) {
+                    mQuery = mQuery.or(
+                        `id.eq.${numeric},res_code.eq.${numeric},name.ilike.%${q}%`
+                    )
+                } else {
+                    mQuery = mQuery.ilike("name", `%${q}%`)
+                }
+            }
+
+            const { data: modelRows, error: modelErr } = await mQuery
+                .order("id", { ascending: true })
+                .limit(120)
+
+            if (modelErr) throw new Error(modelErr.message)
+
+            const seenRes = new Set<number>()
+            const items: Array<{
+                id: number
+                iconCode: number
+                label: string
+                logicalPath: string
+                previewUrl: string | null
+                swfUrl: string
+            }> = []
+
+            for (const row of (modelRows || []) as Array<{
+                id: number
+                name: string | null
+                icon_code: number
+                res_code: number
+            }>) {
+                const resCode = asInt(row.res_code)
+                const iconCode = asInt(row.icon_code)
+                if (resCode <= 0 || seenRes.has(resCode)) continue
+                seenRes.add(resCode)
+                items.push({
+                    id: resCode,
+                    iconCode,
+                    label: row.name || `#${row.id}`,
+                    logicalPath: buildIconRelativePath(resCode),
+                    previewUrl: iconCode > 0 ? `/api/icons/${iconCode}` : null,
+                    swfUrl: `/api/game-editor/swf/${resCode}`,
+                })
+                if (items.length >= limit) break
+            }
+
+            return NextResponse.json({
+                ok: true,
+                kind,
+                items,
+                total: items.length,
+            })
+        }
         let tableName = "data_tbl_item_template"
         if (kind === "equipment") tableName = "data_tbl_equipt_template"
         else if (kind === "skill") tableName = "data_tbl_skill"

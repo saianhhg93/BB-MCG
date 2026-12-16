@@ -83,11 +83,13 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
         description: "",
         use_type: "1",
         i1: "0",
-        i2: "0",
+        i2: "1",
         i3: "0",
         t: "-1",
         icon_code: "0",
     })
+    const [simpleRewardName, setSimpleRewardName] = useState("")
+    const [simpleRewardIcon, setSimpleRewardIcon] = useState(0)
     const [savingBoxMeta, setSavingBoxMeta] = useState(false)
 
     const [createBoxOpen, setCreateBoxOpen] = useState(false)
@@ -99,6 +101,9 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
         use_type: "1",
         color: "2",
         icon_code: "0",
+        i1: "0",
+        i1Name: "",
+        i2: "1",
     })
     const [creatingBox, setCreatingBox] = useState(false)
 
@@ -166,13 +171,20 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
             }
             const b = data.box as BoxSummary | null
             setBoxDetail(b)
+            const sr = data.simpleRewardItem as {
+                id: number
+                name: string
+                icon_code: number
+            } | null
+            setSimpleRewardName(sr?.name || "")
+            setSimpleRewardIcon(sr?.icon_code || 0)
             if (b) {
                 setBoxMetaForm({
                     name: b.name || "",
                     description: b.description || "",
                     use_type: String(b.use_type ?? 1),
                     i1: String(b.i1 ?? 0),
-                    i2: String(b.i2 ?? 0),
+                    i2: String(b.i2 ?? 1),
                     i3: String(b.i3 ?? 0),
                     t: String(b.t ?? -1),
                     icon_code: String(b.icon_code ?? 0),
@@ -229,6 +241,29 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
         [awardForm.type]
     )
 
+    const searchRewardItems = useCallback(
+        async (query: string): Promise<ComboboxOption[]> => {
+            const res = await fetch(
+                buildDashboardAPIPath(
+                    `${DASHBOARD_API_ENDPOINTS.boxItemAwardOptions}?type=29&q=${encodeURIComponent(query)}&limit=20`
+                ),
+                { cache: "no-store" }
+            )
+            const data = await res.json()
+            if (!res.ok || !data.ok) return []
+            return ((data.options || []) as Array<{
+                id: number
+                name: string
+                sublabel?: string
+            }>).map(opt => ({
+                id: opt.id,
+                label: opt.name,
+                sublabel: opt.sublabel,
+            }))
+        },
+        []
+    )
+
     const handleCreateBox = async () => {
         setCreatingBox(true)
         try {
@@ -246,6 +281,8 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
                         use_type: Number(newBoxForm.use_type || 1),
                         color: Number(newBoxForm.color || 2),
                         icon_code: Number(newBoxForm.icon_code || 0),
+                        i1: Number(newBoxForm.i1 || 0),
+                        i2: Number(newBoxForm.i2 || 1),
                     }),
                 }
             )
@@ -263,6 +300,9 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
                 use_type: "1",
                 color: "2",
                 icon_code: "0",
+                i1: "0",
+                i1Name: "",
+                i2: "1",
             })
             onOverrideUpdated()
             if (data.box?.id) {
@@ -515,7 +555,11 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
                                     </div>
                                 </div>
                                 <Badge variant="secondary" className="shrink-0">
-                                    {b.awardCount} quà
+                                    {b.awardCount > 0
+                                        ? `${b.awardCount} quà`
+                                        : b.i1ItemName
+                                          ? `1 món`
+                                          : "0 quà"}
                                 </Badge>
                             </button>
                         ))
@@ -644,49 +688,79 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
                                         }
                                     />
                                 </div>
-                                <div className="grid grid-cols-3 gap-2 sm:col-span-3">
-                                    <div className="space-y-1">
-                                        <Label className="text-xs">
-                                            i1 (Item đơn)
+                                <div className="space-y-2 rounded-md border bg-background p-2.5 sm:col-span-4">
+                                    <div className="flex items-center justify-between">
+                                        <Label className="text-xs font-semibold">
+                                            Vật phẩm nhận trực tiếp khi mở (Simple Box i1 / i2)
                                         </Label>
-                                        <Input
-                                            type="number"
-                                            value={boxMetaForm.i1}
-                                            onChange={e =>
-                                                setBoxMetaForm(prev => ({
-                                                    ...prev,
-                                                    i1: e.target.value,
-                                                }))
-                                            }
-                                        />
+                                        {Number(boxMetaForm.i1 || 0) > 0 ? (
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="ghost"
+                                                className="h-6 px-2 text-[11px]"
+                                                onClick={() => {
+                                                    setBoxMetaForm(prev => ({
+                                                        ...prev,
+                                                        i1: "0",
+                                                        i2: "0",
+                                                    }))
+                                                    setSimpleRewardName("")
+                                                    setSimpleRewardIcon(0)
+                                                }}
+                                            >
+                                                Xóa quà trực tiếp
+                                            </Button>
+                                        ) : null}
                                     </div>
-                                    <div className="space-y-1">
-                                        <Label className="text-xs">
-                                            i2 (Số lượng)
-                                        </Label>
-                                        <Input
-                                            type="number"
-                                            value={boxMetaForm.i2}
-                                            onChange={e =>
-                                                setBoxMetaForm(prev => ({
-                                                    ...prev,
-                                                    i2: e.target.value,
-                                                }))
-                                            }
-                                        />
-                                    </div>
-                                    <div className="space-y-1">
-                                        <Label className="text-xs">i3</Label>
-                                        <Input
-                                            type="number"
-                                            value={boxMetaForm.i3}
-                                            onChange={e =>
-                                                setBoxMetaForm(prev => ({
-                                                    ...prev,
-                                                    i3: e.target.value,
-                                                }))
-                                            }
-                                        />
+                                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+                                        <div className="flex items-center gap-2 sm:col-span-3">
+                                            <ItemIconThumb
+                                                iconCode={simpleRewardIcon}
+                                                size={34}
+                                            />
+                                            <div className="flex-1">
+                                                <EntityCombobox
+                                                    placeholder="Chọn vật phẩm nhận được khi mở..."
+                                                    selectedLabel={
+                                                        Number(
+                                                            boxMetaForm.i1 || 0
+                                                        ) > 0
+                                                            ? `#${boxMetaForm.i1} — ${simpleRewardName || "Vật phẩm"}`
+                                                            : "Chưa gắn (dùng bảng phần thưởng bên dưới)"
+                                                    }
+                                                    onSearch={searchRewardItems}
+                                                    onSelect={opt => {
+                                                        setBoxMetaForm(prev => ({
+                                                            ...prev,
+                                                            i1: String(opt.id),
+                                                            i2:
+                                                                Number(
+                                                                    prev.i2 || 0
+                                                                ) > 0
+                                                                    ? prev.i2
+                                                                    : "1",
+                                                        }))
+                                                        setSimpleRewardName(
+                                                            opt.label
+                                                        )
+                                                    }}
+                                                />
+                                            </div>
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Input
+                                                type="number"
+                                                value={boxMetaForm.i2}
+                                                onChange={e =>
+                                                    setBoxMetaForm(prev => ({
+                                                        ...prev,
+                                                        i2: e.target.value,
+                                                    }))
+                                                }
+                                                placeholder="Số lượng (i2)"
+                                            />
+                                        </div>
                                     </div>
                                 </div>
                                 <div className="flex items-end justify-end">
@@ -759,11 +833,22 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
                                                         {a.typeName}
                                                     </TableCell>
                                                     <TableCell>
-                                                        <div className="text-sm font-medium">
-                                                            {a.awardName}
-                                                        </div>
-                                                        <div className="font-mono text-[11px] text-muted-foreground">
-                                                            award_id: {a.awardId} · row #{a.id}
+                                                        <div className="flex items-center gap-2">
+                                                            <ItemIconThumb
+                                                                iconCode={
+                                                                    a.awardIconCode
+                                                                }
+                                                                alt={a.awardName}
+                                                                size={32}
+                                                            />
+                                                            <div>
+                                                                <div className="text-sm font-medium">
+                                                                    {a.awardName}
+                                                                </div>
+                                                                <div className="font-mono text-[11px] text-muted-foreground">
+                                                                    award_id: {a.awardId} · row #{a.id}
+                                                                </div>
+                                                            </div>
                                                         </div>
                                                     </TableCell>
                                                     <TableCell>{a.count}</TableCell>
@@ -895,6 +980,42 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
                                     }))
                                 }
                             />
+                        </div>
+                        <div className="grid grid-cols-1 gap-2 rounded-md border bg-muted/20 p-2.5 sm:grid-cols-4">
+                            <div className="space-y-1 sm:col-span-3">
+                                <Label className="text-xs">
+                                    Vật phẩm nhận được khi mở (tùy chọn)
+                                </Label>
+                                <EntityCombobox
+                                    placeholder="Tìm vật phẩm sẽ nhận..."
+                                    selectedLabel={
+                                        Number(newBoxForm.i1 || 0) > 0
+                                            ? `#${newBoxForm.i1} — ${newBoxForm.i1Name}`
+                                            : undefined
+                                    }
+                                    onSearch={searchRewardItems}
+                                    onSelect={opt =>
+                                        setNewBoxForm(prev => ({
+                                            ...prev,
+                                            i1: String(opt.id),
+                                            i1Name: opt.label,
+                                        }))
+                                    }
+                                />
+                            </div>
+                            <div className="space-y-1">
+                                <Label className="text-xs">Số lượng</Label>
+                                <Input
+                                    type="number"
+                                    value={newBoxForm.i2}
+                                    onChange={e =>
+                                        setNewBoxForm(prev => ({
+                                            ...prev,
+                                            i2: e.target.value,
+                                        }))
+                                    }
+                                />
+                            </div>
                         </div>
                     </div>
                     <DialogFooter>

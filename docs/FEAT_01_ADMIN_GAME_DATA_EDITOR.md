@@ -76,3 +76,18 @@ Toàn bộ 8 route đều được bảo vệ bởi `readAdminSessionFromRequest
   - Cập nhật `dashboard/src/lib/icons/resolver.ts` với đầy đủ bảng `RES_URL_WORD2` (fix 404 icon Pet `NPC_CRE_*.jpg` -> HTTP 200) và `resource/` hash candidates.
   - Thêm `/api/game-editor/assets` + component `AssetMediaPicker` (xem trước, chọn từ thư viện lưới, tải ảnh PNG/JPG/WEBP trực tiếp vào `frontend/s/res`) và `EffectSelector` (chọn hiệu ứng SWF `front_eff_id`, `attack_eff_id`, `skill_eff_id`, `bullet_id`, `res_code`, `bright_code`).
   - Tab **Danh hiệu** bổ sung **Banner xem trước màu + khung ký hiệu** trực tiếp (`0xff3737|◆|◆`) kèm bộ chọn màu và preset khung.
+
+---
+
+## 6. Cập nhật `FEAT_01C` (Nghề nghiệp, Xem Hình & Hiệu ứng SWF Trực quan, Lọc Chuẩn Túi quà & Chuyển Nhóm)
+
+- **Tên nghề nghiệp trực quan**: `constants.ts` + `ClassPicker` (`_components/class-picker.tsx`) ánh xạ đầy đủ 6 nghề (`1`: Chiến Binh, `2`: Nhạc Công, `3`: Danh Y, `4`: Xạ Thủ, `5`: Thợ Săn, `6`: Hiệp Sĩ) cho `req_class` (`|1|`) trên cả Vật phẩm, Trang bị và Kỹ năng.
+- **Xem trước Hình ảnh + Hiệu ứng SWF trực tiếp**:
+  - Cài `@ruffle-rs/ruffle` (self-hosted tại `dashboard/public/ruffle/`, copy vào Docker runner) + `SwfPreview` (`_components/swf-preview.tsx`) + endpoint `GET /api/game-editor/swf/[code]`.
+  - `EffectSelector` nâng cấp hiển thị đồng thời **Hình ảnh minh họa** + **Hiệu ứng SWF động** (hoặc hào quang phát sáng cho `bright_code` số) cho `res_code`, `bright_code` và các hiệu ứng kỹ năng.
+- **Lọc chuẩn Túi quà thực thụ**:
+  - Thêm hàm SQL `public.list_gift_boxes` (migration `supabase/migrations/20261216121750_list_gift_boxes_fn.sql`) chỉ lấy các vật phẩm có phần thưởng trong `data_tbl_item_award` hoặc mở trực tiếp `use_type=1 AND i1>0` (`3,363` túi quà).
+  - Tab **Túi quà** cho chọn trực tiếp vật phẩm nhận được bằng `EntityCombobox` + thumbnail cho cả Simple Box (`i1`/`i2`) và Award Box.
+- **Tách Bảo thạch & Chuyển nhóm Vật phẩm**:
+  - Tách riêng nhóm **Bảo thạch** (`type IN (503, 504, 507)`, 102 món) khỏi **Dược phẩm** (`type IN (501, 502)`, 250 món).
+  - Thêm nút **Chuyển nhóm** (`ArrowRightLeft`) trên mỗi dòng vật phẩm để chuyển nhanh giữa Dược phẩm, Bảo thạch, Túi quà, Nguyên liệu, Sách kỹ năng và Khác (lưu DB + `zz_admin_panel_overrides.sql`).

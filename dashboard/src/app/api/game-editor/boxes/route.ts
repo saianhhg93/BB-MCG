@@ -57,7 +57,7 @@ async function resolveAwardNames(
     admin: ReturnType<typeof createAdminClient>,
     awards: Array<{ award_id: number; type: number }>
 ) {
-    const nameMap = new Map<string, string>()
+    const nameMap = new Map<string, { name: string; iconCode: number }>()
     if (awards.length === 0) return nameMap
 
     const itemIDs: number[] = []
@@ -100,30 +100,30 @@ async function resolveAwardNames(
         await Promise.all([
             itemIDs.length > 0
                 ? admin
-                      .from("vw_item_source")
-                      .select("item_id, name")
-                      .eq("template_table_id", 29)
-                      .in("item_id", Array.from(new Set(itemIDs)))
+                      .schema("data")
+                      .from("data_tbl_item_template")
+                      .select("id, name, icon_code")
+                      .in("id", Array.from(new Set(itemIDs)))
                 : Promise.resolve({ data: null, error: null }),
             equipmentIDs.length > 0
                 ? admin
-                      .from("vw_item_source")
-                      .select("item_id, name")
-                      .eq("template_table_id", 19)
-                      .in("item_id", Array.from(new Set(equipmentIDs)))
+                      .schema("data")
+                      .from("data_tbl_equipt_template")
+                      .select("id, name, icon_code")
+                      .in("id", Array.from(new Set(equipmentIDs)))
                 : Promise.resolve({ data: null, error: null }),
             petIDs.length > 0
                 ? admin
                       .schema("data")
                       .from("data_tbl_creature")
-                      .select("id, name")
+                      .select("id, name, icon_code")
                       .in("id", Array.from(new Set(petIDs)))
                 : Promise.resolve({ data: null, error: null }),
             buffIDs.length > 0
                 ? admin
                       .schema("data")
                       .from("data_tbl_buff")
-                      .select("id, name")
+                      .select("id, name, icon_code")
                       .in("id", Array.from(new Set(buffIDs)))
                 : Promise.resolve({ data: null, error: null }),
             titleIDs.length > 0
@@ -137,45 +137,86 @@ async function resolveAwardNames(
                 ? admin
                       .schema("data")
                       .from("data_tbl_skill")
-                      .select("id, name")
+                      .select("id, name, icon_code")
                       .in("id", Array.from(new Set(skillIDs)))
                 : Promise.resolve({ data: null, error: null }),
         ])
 
-    for (const row of (itemRes.data || []) as Array<{ item_id: number; name: string }>) {
-        nameMap.set(awardKey(29, asInt(row.item_id)), row.name)
+    for (const row of (itemRes.data || []) as Array<{
+        id: number
+        name: string
+        icon_code: number
+    }>) {
+        nameMap.set(awardKey(29, asInt(row.id)), {
+            name: row.name,
+            iconCode: asInt(row.icon_code),
+        })
     }
-    for (const row of (equipRes.data || []) as Array<{ item_id: number; name: string }>) {
-        nameMap.set(awardKey(19, asInt(row.item_id)), row.name)
+    for (const row of (equipRes.data || []) as Array<{
+        id: number
+        name: string
+        icon_code: number
+    }>) {
+        nameMap.set(awardKey(19, asInt(row.id)), {
+            name: row.name,
+            iconCode: asInt(row.icon_code),
+        })
     }
-    for (const row of (petRes.data || []) as Array<{ id: number; name: string }>) {
-        nameMap.set(awardKey(12, asInt(row.id)), row.name)
+    for (const row of (petRes.data || []) as Array<{
+        id: number
+        name: string
+        icon_code: number
+    }>) {
+        nameMap.set(awardKey(12, asInt(row.id)), {
+            name: row.name,
+            iconCode: asInt(row.icon_code),
+        })
     }
-    for (const row of (buffRes.data || []) as Array<{ id: number; name: string }>) {
-        nameMap.set(awardKey(32, asInt(row.id)), row.name)
+    for (const row of (buffRes.data || []) as Array<{
+        id: number
+        name: string
+        icon_code: number
+    }>) {
+        nameMap.set(awardKey(32, asInt(row.id)), {
+            name: row.name,
+            iconCode: asInt(row.icon_code),
+        })
     }
     for (const row of (titleRes.data || []) as Array<{ id: number; n: string }>) {
-        nameMap.set(awardKey(33, asInt(row.id)), row.n)
+        nameMap.set(awardKey(33, asInt(row.id)), {
+            name: row.n,
+            iconCode: 0,
+        })
     }
-    for (const row of (skillRes.data || []) as Array<{ id: number; name: string }>) {
-        nameMap.set(awardKey(34, asInt(row.id)), row.name)
+    for (const row of (skillRes.data || []) as Array<{
+        id: number
+        name: string
+        icon_code: number
+    }>) {
+        nameMap.set(awardKey(34, asInt(row.id)), {
+            name: row.name,
+            iconCode: asInt(row.icon_code),
+        })
     }
 
     return nameMap
 }
 
-function mapAwardRow(row: DbAwardRow, nameMap: Map<string, string>) {
+function mapAwardRow(
+    row: DbAwardRow,
+    nameMap: Map<string, { name: string; iconCode: number }>
+) {
     const aid = asInt(row.award_id)
     const aType = normalizeBoxItemAwardType(asInt(row.type))
     const payload = normalizeBoxItemAwardPayload(row.payload)
     const durationDays = asInt(payload.durationDays ?? payload.t, 0)
+    const meta = nameMap.get(awardKey(aType, aid))
     return {
         id: asInt(row.id),
         itemId: asInt(row.item_id),
         awardId: aid,
-        awardName:
-            nameMap.get(awardKey(aType, aid)) ||
-            boxItemAwardFallbackName(aType, aid),
+        awardName: meta?.name || boxItemAwardFallbackName(aType, aid),
+        awardIconCode: meta?.iconCode || 0,
         type: aType,
         typeName: boxItemAwardTypeName(aType),
         count: asInt(row.count),
@@ -221,68 +262,73 @@ export async function GET(request: NextRequest) {
             const awardRows = (awardsRes.data || []) as DbAwardRow[]
             const nameMap = await resolveAwardNames(admin, awardRows)
 
+            const boxData = boxRes.data as Record<string, unknown> | null
+            let simpleRewardItem: {
+                id: number
+                name: string
+                icon_code: number
+            } | null = null
+            const i1Val = asInt(boxData?.i1, 0)
+            if (i1Val > 0) {
+                const { data: i1Row } = await admin
+                    .schema("data")
+                    .from("data_tbl_item_template")
+                    .select("id, name, icon_code")
+                    .eq("id", i1Val)
+                    .maybeSingle()
+                if (i1Row) {
+                    simpleRewardItem = i1Row as {
+                        id: number
+                        name: string
+                        icon_code: number
+                    }
+                }
+            }
+
             return NextResponse.json({
                 ok: true,
-                box: boxRes.data || null,
+                box: boxData,
+                simpleRewardItem,
                 awards: awardRows.map(r => mapAwardRow(r, nameMap)),
             })
         }
 
         const q = (sp.get("q") || "").trim()
-        const { page, pageSize, from, to } = parsePagination(sp, 20)
+        const { page, pageSize, from } = parsePagination(sp, 20)
 
-        let query = admin
-            .schema("data")
-            .from("data_tbl_item_template")
-            .select(
-                "id, name, description, type, kind, use_type, color, icon_code, res_code, i1, i2, i3, t",
-                { count: "exact" }
-            )
-
-        if (q) {
-            const numericId = Number.parseInt(q, 10)
-            if (/^\d+$/.test(q) && Number.isFinite(numericId)) {
-                query = query.or(`id.eq.${numericId},name.ilike.%${q}%`)
-            } else {
-                query = query.ilike("name", `%${q}%`)
-            }
-        } else {
-            query = query.or("type.in.(508,550,551,552),use_type.eq.1")
-        }
-
-        const { data: boxRows, count, error } = await query
-            .order("id", { ascending: true })
-            .range(from, to)
+        const { data: boxRows, error } = await admin.rpc("list_gift_boxes", {
+            p_q: q,
+            p_limit: pageSize,
+            p_offset: from,
+        })
 
         if (error) throw new Error(error.message)
 
-        const ids = (boxRows || []).map(r => asInt((r as { id: number }).id))
-        const countMap = new Map<number, number>()
-        if (ids.length > 0) {
-            const { data: awardLinks } = await admin
-                .schema("data")
-                .from("data_tbl_item_award")
-                .select("item_id")
-                .in("item_id", ids)
-            for (const row of (awardLinks || []) as Array<{ item_id: number }>) {
-                const bid = asInt(row.item_id)
-                countMap.set(bid, (countMap.get(bid) || 0) + 1)
-            }
-        }
+        const rows = (boxRows || []) as Array<Record<string, unknown>>
+        const total = rows.length > 0 ? asInt(rows[0].total_count, 0) : 0
 
-        const items = (boxRows || []).map(row => {
-            const rec = row as Record<string, unknown>
-            const id = asInt(rec.id)
-            return {
-                ...rec,
-                awardCount: countMap.get(id) || 0,
-            }
-        })
+        const items = rows.map(rec => ({
+            id: asInt(rec.id),
+            name: rec.name,
+            description: rec.description,
+            type: asInt(rec.type),
+            kind: asInt(rec.kind),
+            use_type: asInt(rec.use_type),
+            color: asInt(rec.color),
+            icon_code: asInt(rec.icon_code),
+            res_code: asInt(rec.res_code),
+            i1: asInt(rec.i1),
+            i2: asInt(rec.i2),
+            i3: asInt(rec.i3),
+            t: asInt(rec.t),
+            awardCount: asInt(rec.award_count),
+            i1ItemName: rec.i1_item_name ? String(rec.i1_item_name) : null,
+        }))
 
         return NextResponse.json({
             ok: true,
             items,
-            total: count ?? 0,
+            total,
             page,
             pageSize,
         })

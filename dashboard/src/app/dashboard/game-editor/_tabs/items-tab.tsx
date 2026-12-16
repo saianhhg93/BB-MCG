@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { Pencil, Plus, Search, Trash2 } from "lucide-react"
+import { ArrowRightLeft, Pencil, Plus, Search, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
 import {
@@ -23,6 +23,14 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog"
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -47,13 +55,16 @@ import {
     AssetMediaPicker,
     ItemIconThumb,
 } from "../_components/asset-media-picker"
+import { ClassPicker } from "../_components/class-picker"
 import { EffectSelector } from "../_components/effect-selector"
 import { PaginationBar } from "../_components/pagination-bar"
 import {
     COLOR_BADGE_CLASSES,
     COLOR_QUALITY_LABELS,
     ITEM_GROUP_OPTIONS,
+    ITEM_TRANSFER_TARGETS,
     formatColorLabel,
+    formatReqClassNames,
 } from "../_lib/constants"
 import type { GameItemRecord, ItemSourceType } from "../_lib/types"
 
@@ -279,6 +290,42 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
         }
     }
 
+    const handleTransferGroup = async (
+        row: GameItemRecord,
+        target: (typeof ITEM_TRANSFER_TARGETS)[number]
+    ) => {
+        try {
+            const payload: Record<string, unknown> = {
+                id: row.id,
+                source: "item",
+                kind: target.kind,
+                type: target.type,
+            }
+            if ("use_type" in target && target.use_type !== undefined) {
+                payload.use_type = target.use_type
+            }
+            const res = await fetch(
+                buildDashboardAPIPath(DASHBOARD_API_ENDPOINTS.gameEditorItems),
+                {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload),
+                }
+            )
+            const data = await res.json()
+            if (!res.ok || !data.ok) {
+                throw new Error(data.message || "Không thể chuyển nhóm")
+            }
+            toast.success(
+                `Đã chuyển #${row.id} (${row.name}) sang nhóm "${target.label}"`
+            )
+            onOverrideUpdated()
+            void loadItems()
+        } catch (err) {
+            toast.error(err instanceof Error ? err.message : "Lỗi chuyển nhóm")
+        }
+    }
+
     const setField = (key: string, val: string) =>
         setForm(prev => ({ ...prev, [key]: val }))
 
@@ -400,6 +447,11 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                                         <div className="line-clamp-1 text-xs text-muted-foreground">
                                             {row.description || "—"}
                                         </div>
+                                        {row.req_class ? (
+                                            <div className="mt-0.5 text-[11px] text-sky-600 dark:text-sky-400">
+                                                Nghề: {formatReqClassNames(row.req_class)}
+                                            </div>
+                                        ) : null}
                                     </TableCell>
                                     <TableCell>
                                         <Badge
@@ -430,6 +482,45 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <div className="flex justify-end gap-1">
+                                            {source === "item" ? (
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="ghost"
+                                                            title="Chuyển sang nhóm / tab khác"
+                                                        >
+                                                            <ArrowRightLeft className="h-3.5 w-3.5" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuLabel>
+                                                            Chuyển sang nhóm
+                                                        </DropdownMenuLabel>
+                                                        <DropdownMenuSeparator />
+                                                        {ITEM_TRANSFER_TARGETS.map(
+                                                            target => (
+                                                                <DropdownMenuItem
+                                                                    key={
+                                                                        target.group
+                                                                    }
+                                                                    onClick={() =>
+                                                                        void handleTransferGroup(
+                                                                            row,
+                                                                            target
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    {
+                                                                        target.label
+                                                                    }
+                                                                </DropdownMenuItem>
+                                                            )
+                                                        )}
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            ) : null}
                                             <Button
                                                 type="button"
                                                 size="sm"
@@ -579,13 +670,10 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                                 }
                             />
                         </div>
-                        <div className="space-y-1">
-                            <Label>Nghề nghiệp yêu cầu (req_class)</Label>
-                            <Input
+                        <div className="sm:col-span-2">
+                            <ClassPicker
                                 value={form.req_class ?? ""}
-                                onChange={e =>
-                                    setField("req_class", e.target.value)
-                                }
+                                onChange={val => setField("req_class", val)}
                             />
                         </div>
                         <div className="space-y-1">
@@ -699,11 +787,19 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                             <>
                                 <EffectSelector
                                     label="Mã hình ngoài / Model (res_code)"
+                                    mode="equipment_model"
+                                    previewIconCode={Number(
+                                        form.icon_code || 0
+                                    )}
                                     value={form.res_code ?? "0"}
                                     onChange={v => setField("res_code", v)}
                                 />
                                 <EffectSelector
                                     label="Hiệu ứng phát sáng (bright_code)"
+                                    mode="bright"
+                                    previewIconCode={Number(
+                                        form.icon_code || 0
+                                    )}
                                     value={form.bright_code ?? "0"}
                                     onChange={v => setField("bright_code", v)}
                                 />

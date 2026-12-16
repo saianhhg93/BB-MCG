@@ -109,6 +109,10 @@ const RES_URL_WORD2: Record<number, string> = {
     330: "MC2_",
     340: "MC3_",
     350: "MC4_",
+    360: "MC5_",
+    370: "MC6_",
+    380: "FLY_",
+    390: "WING_",
 }
 
 function md5(input: string): string {

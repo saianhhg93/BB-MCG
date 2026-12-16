@@ -581,11 +581,15 @@ export function CreaturesTab({ onOverrideUpdated }: CreaturesTabProps) {
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <EffectSelector
                                 label="Model ngoài (res_code)"
+                                mode="creature_model"
+                                previewIconCode={Number(form.icon_code || 0)}
                                 value={form.res_code ?? "0"}
                                 onChange={v => setField("res_code", v)}
                             />
                             <EffectSelector
                                 label="Hào quang / Phát sáng (bright_code)"
+                                mode="bright"
+                                previewIconCode={Number(form.icon_code || 0)}
                                 value={form.bright_code ?? "0"}
                                 onChange={v => setField("bright_code", v)}
                             />
