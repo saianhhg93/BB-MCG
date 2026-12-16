@@ -83,16 +83,23 @@ This file is the single source of truth for AI coding assistants in this repo (C
 - `docs/memory/*.{md,html}` — authoritative per-feature knowledge.
 - `docs/research/*.{md,html}`, `docs/plans/*.{md,html}` — research notes and feature proposals.
 
-## Subagents
+## Subagents & Model Routing (Antigravity IDE Override)
 
-Spawn subagents to isolate context, parallelize independent work, or offload bulk mechanical tasks. Don't spawn when the parent needs the reasoning, when synthesis requires holding things together, or when spawn overhead dominates.
+Spawn subagents to isolate context, parallelize independent work, or offload bulk mechanical tasks. Parent/Orchestrator (`Gemini 4 Neon High`) owns final output and cross-spawn synthesis.
 
-Pick the cheapest model that can do the subtask well (if using claude code):
+Pick the optimal model tier on Antigravity IDE for each subtask:
+- **Gemini 4 Hydrogen (Medium)**: Bulk mechanical work, no heavy judgment (e.g., batch XML/JSON scanning, file diffing, asset syncing, boilerplate updates).
+- **Gemini 4 Carbon (Medium)**: Scoped research, code exploration, in-scope synthesis (e.g., tracing `docs/client/*.as`, writing standard RPC handlers, SQL function drafting).
+- **Gemini 4 Neon (Medium / High)**: Subtasks needing real architectural planning, complex debugging, or tradeoffs (e.g., RTMPE/AMF0 protocol fixes, database schema design, master planning).
 
-- Haiku: bulk mechanical work, no judgment
-- Sonnet: scoped research, code exploration, in-scope synthesis
-- Opus: subtasks needing real planning or tradeoffs
+If a subagent realizes it needs a higher tier than itself, return to the parent orchestrator.
 
-If a subagent realizes it needs a higher tier than itself, return to the parent.
+## Project Customization & Vietnamese Localization Rules (User Overrides)
 
-Parent owns final output and cross-spawn synthesis. User instructions override.
+- **Override Git Rule:** Allow local `git commit` after completing each verified milestone/fix to maintain safe rollback points (still never `git push` without explicit approval).
+- **Vietnamese Localization & Encoding:**
+  - All game data, items, quests, maps, NPCs, and system messages must support full Vietnamese UTF-8 without font/encoding corruption.
+  - Sync updated Vietnamese assets and config XML/JSON/SWF cleanly from `mcgame.beyonderluu.com` and verified patches from the old server reference without bloating the repository.
+- **Docs & Fix Reporting Workflow (Aligned with Repo Structure):**
+  - Store the master upgrade/localization plan in `docs/plans/<YYYY-MM-DD>_01_VIETNAMESE_SERVER_REBUILD.md`.
+  - After every bug fix or feature sync, update the corresponding feature memory file in `docs/memory/<feature>.md` (and link it in `docs/PROJECT_KNOWLEDGE_BASE.md`), and append a concise entry to `docs/CHANGELOG_FIXES.md` detailing: Problem, Root Cause, Modified Files, and Verification steps.
