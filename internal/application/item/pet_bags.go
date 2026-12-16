@@ -290,7 +290,7 @@ func normalizePetSummonText(value string) string {
 		return ""
 	}
 
-	lowered := strings.ToLower(vietnameseSummonReplacer.Replace(value))
+	lowered := vietnameseSummonReplacer.Replace(strings.ToLower(value))
 	var builder strings.Builder
 	builder.Grow(len(lowered) + 2)
 	builder.WriteByte(' ')

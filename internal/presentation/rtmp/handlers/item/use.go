@@ -487,7 +487,11 @@ func (h *Handler) SelMultiItemByIdx(ctx *rtmp.RPCContext, args []interface{}) (i
 		}
 		sendOnAddPetSafe(ctx.Connection, pets[0].ToDTO())
 	} else {
-		newItem, addErr := h.itemService.AddItem(ctx.Context, characterID, choice.ID, domainitem.ItemTypeConsumable, choice.StackNum)
+		itemType := domainitem.ItemTypeConsumable
+		if choice.TableType == 19 {
+			itemType = domainitem.ItemTypeEquipment
+		}
+		newItem, addErr := h.itemService.AddItem(ctx.Context, characterID, choice.ID, itemType, choice.StackNum)
 		if addErr != nil {
 			return -1, nil
 		}
