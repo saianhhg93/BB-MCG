@@ -5,3 +5,4 @@
 - **Port bindings:** `redis` (`127.0.0.1:6379`) and `mcgame-server` metrics (`127.0.0.1:2112`) are bound to localhost; public edge ports are `1935` (RTMPE with `proxy_protocol on`), `8888` (HTTP static/assets), `3000` (Dashboard), `8000` (Supabase Envoy).
 - **Nginx caching & CORS (`docker/nginx/rtmp.conf`):** `/s/res/` and `/s/sv/res/` are `1y immutable`; `/s/sv/profile/` is `no-store`; `GameLoaders.swf` and `6a41a5ba5c0006ab4e0c1321a2b05027` are `no-cache, must-revalidate`; all `/s/` and `/crossdomain.xml` routes send `Access-Control-Allow-Origin: *`.
 - **Supabase CLI compatibility:** `supabase/config.toml` uses `[local_smtp]` (required by Supabase CLI v3.6.0+).
+- **Windows quick-ops scripts:** `scripts/start_server.ps1`, `scripts/stop_server.ps1`, and `scripts/backup_db.ps1` (UTF-8 `pg_dump` to `docker/backups/`, rotating to keep the 7 newest files).

@@ -31,6 +31,14 @@
 - **[`frontend/crossdomain.xml`](../frontend/crossdomain.xml):** Bổ sung `<site-control permitted-cross-domain-policies="all" />` và `to-ports="*" secure="false"`.
 - **[`supabase/config.toml`](../supabase/config.toml):** Đổi `[inbucket]` thành `[local_smtp]` (tương thích Supabase CLI v3.6.0).
 - **[`.gitignore`](../.gitignore) & [`.dockerignore`](../.dockerignore):** Loại trừ `_old/`, `output/`, `tmp_vi_xml/`, `temp/`, `*.log`, `docker/volumes/db/data/`, `docker/volumes/storage/`, `dashboard/node_modules/`, `dashboard/.next/`.
+- **Bộ script vận hành nhanh trên Windows:**
+  - [`scripts/start_server.ps1`](../scripts/start_server.ps1): Tự build `bin\game.exe` nếu thiếu, chạy `setup` nếu chưa có `docker/.env` và khởi động toàn bộ stack qua `bin\game.exe -y up`.
+  - [`scripts/stop_server.ps1`](../scripts/stop_server.ps1): Dừng toàn bộ stack gọn gàng qua `bin\game.exe -y down`.
+  - [`scripts/backup_db.ps1`](../scripts/backup_db.ps1): Dump PostgreSQL chuẩn `UTF8` qua `pg_dump` vào `docker/backups/mcgame_<timestamp>.sql` (đã gitignore) và tự xoay vòng giữ 7 bản mới nhất.
+- **Kiểm tra Baseline Bảo mật & Hiệu năng (Phase 1):**
+  - `CachedCharacterRepository.Update()` ([`cached_character_repo.go`](../internal/infrastructure/cache/cached_character_repo.go)): Đã xác nhận dùng **write-behind cache** (`data.SetCharacter(char)`), không ghi thẳng DB mỗi lần đánh quái/lên cấp.
+  - Lockout chống brute-force (`public.gm_settings`): Đã bật sẵn `login_lockout_attempts = 5`, `login_lockout_minutes = 15`.
+  - Ghi nhận [`account.go`](../internal/domain/auth/account.go) ở `da07d97` vẫn còn `DefaultSecondaryPasswordMD5` — đã đưa vào danh sách gỡ bỏ triệt để ở **Phase 3**.
 
 ---
 
@@ -53,3 +61,7 @@
    - `HEAD http://localhost:8888/s/sv/GameLoaders.swf` → `200`, `Content-Type: application/x-shockwave-flash`, `Cache-Control: no-cache, must-revalidate`, `CORS: *`.
    - `Test-NetConnection 127.0.0.1 -Port 1935` → `TcpTestSucceeded=True`.
    - `GET http://localhost:3000` → `307` (Dashboard Next.js hoạt động bình thường).
+5. **Windows Ops Scripts & Baseline Security/Performance:**
+   - AST Parse Check trên `start_server.ps1`, `stop_server.ps1`, `backup_db.ps1`: `ParseErrors=0` cho cả 3 script.
+   - Chạy thử `scripts\backup_db.ps1`: tạo thành công `docker/backups/mcgame_20261216_092028.sql` (`14,113,684 bytes`), không bị track bởi `git status`.
+   - `docker exec -i supabase-db psql -U postgres -d postgres -t -A -c "SELECT key, value FROM public.gm_settings ORDER BY key;"` → `login_lockout_attempts|5`, `login_lockout_minutes|15`.
