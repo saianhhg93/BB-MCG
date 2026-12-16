@@ -45,7 +45,7 @@ func (m *Manager) PetStoneExSkillPool() (passive []int, special []int) {
 }
 
 func (m *Manager) buildPetStoneExSkillPool() petStoneExSkillPool {
-	skills := m.cache.GetAllSkills()
+	skills := m.cache.Load().GetAllSkills()
 	known := make(map[int]struct{}, len(skills))
 	for _, s := range skills {
 		if s == nil {

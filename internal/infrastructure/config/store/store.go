@@ -141,6 +141,10 @@ func (s *Store) FeatureEnabled(name string) bool {
 	return true
 }
 
+func (s *Store) Reload(ctx context.Context) error {
+	return s.refreshAll(ctx)
+}
+
 func (s *Store) refreshAll(ctx context.Context) error {
 	if err := s.refreshGateway(ctx); err != nil {
 		return fmt.Errorf("gateway_config: %w", err)

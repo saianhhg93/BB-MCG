@@ -1,0 +1,500 @@
+import { NextRequest, NextResponse } from "next/server"
+
+import {
+    boxItemAwardAllowsPersistedZeroAwardId,
+    boxItemAwardFallbackName,
+    boxItemAwardSupportsPreNameType,
+    boxItemAwardSupportsQuality,
+    boxItemAwardTypeName,
+    boxItemAwardUsesFixedCount,
+    normalizeBoxItemAwardPayload,
+    normalizeBoxItemAwardPreNameType,
+    normalizeBoxItemAwardQuality,
+    normalizeBoxItemAwardType,
+} from "@/lib/box-item-awards"
+import {
+    recordRowDeleteOverride,
+    recordRowUpsertOverride,
+} from "@/lib/server/admin-overrides-seed"
+import {
+    asInt,
+    asString,
+    badRequest,
+    internalError,
+    parsePagination,
+    requireAdminSession,
+} from "@/lib/server/game-editor-utils"
+import { createAdminClient } from "@/lib/supabase/admin"
+
+export const dynamic = "force-dynamic"
+
+type DbAwardRow = {
+    id: number
+    item_id: number
+    award_id: number
+    type: number
+    count: number
+    rate: number
+    quality: number
+    pre_name_type: number
+    payload: Record<string, unknown> | null
+}
+
+function awardKey(type: number, awardId: number): string {
+    return `${normalizeBoxItemAwardType(type)}:${awardId}`
+}
+
+function canPersistAward(type: number, awardId: number): boolean {
+    const normalizedType = normalizeBoxItemAwardType(type)
+    if (boxItemAwardAllowsPersistedZeroAwardId(normalizedType)) {
+        return normalizedType === 31 || (awardId >= 0 && awardId <= 2)
+    }
+    return awardId > 0
+}
+
+async function resolveAwardNames(
+    admin: ReturnType<typeof createAdminClient>,
+    awards: Array<{ award_id: number; type: number }>
+) {
+    const nameMap = new Map<string, string>()
+    if (awards.length === 0) return nameMap
+
+    const itemIDs: number[] = []
+    const equipmentIDs: number[] = []
+    const petIDs: number[] = []
+    const buffIDs: number[] = []
+    const titleIDs: number[] = []
+    const skillIDs: number[] = []
+
+    for (const award of awards) {
+        const awardId = asInt(award.award_id)
+        const awardType = normalizeBoxItemAwardType(asInt(award.type))
+        if (!canPersistAward(awardType, awardId) || awardId <= 0) continue
+
+        switch (awardType) {
+            case 12:
+                petIDs.push(awardId)
+                break
+            case 19:
+                equipmentIDs.push(awardId)
+                break
+            case 32:
+                buffIDs.push(awardId)
+                break
+            case 33:
+                titleIDs.push(awardId)
+                break
+            case 34:
+                skillIDs.push(awardId)
+                break
+            case 29:
+                itemIDs.push(awardId)
+                break
+            default:
+                break
+        }
+    }
+
+    const [itemRes, equipRes, petRes, buffRes, titleRes, skillRes] =
+        await Promise.all([
+            itemIDs.length > 0
+                ? admin
+                      .from("vw_item_source")
+                      .select("item_id, name")
+                      .eq("template_table_id", 29)
+                      .in("item_id", Array.from(new Set(itemIDs)))
+                : Promise.resolve({ data: null, error: null }),
+            equipmentIDs.length > 0
+                ? admin
+                      .from("vw_item_source")
+                      .select("item_id, name")
+                      .eq("template_table_id", 19)
+                      .in("item_id", Array.from(new Set(equipmentIDs)))
+                : Promise.resolve({ data: null, error: null }),
+            petIDs.length > 0
+                ? admin
+                      .schema("data")
+                      .from("data_tbl_creature")
+                      .select("id, name")
+                      .in("id", Array.from(new Set(petIDs)))
+                : Promise.resolve({ data: null, error: null }),
+            buffIDs.length > 0
+                ? admin
+                      .schema("data")
+                      .from("data_tbl_buff")
+                      .select("id, name")
+                      .in("id", Array.from(new Set(buffIDs)))
+                : Promise.resolve({ data: null, error: null }),
+            titleIDs.length > 0
+                ? admin
+                      .schema("data")
+                      .from("data_tbl_title")
+                      .select("id, n")
+                      .in("id", Array.from(new Set(titleIDs)))
+                : Promise.resolve({ data: null, error: null }),
+            skillIDs.length > 0
+                ? admin
+                      .schema("data")
+                      .from("data_tbl_skill")
+                      .select("id, name")
+                      .in("id", Array.from(new Set(skillIDs)))
+                : Promise.resolve({ data: null, error: null }),
+        ])
+
+    for (const row of (itemRes.data || []) as Array<{ item_id: number; name: string }>) {
+        nameMap.set(awardKey(29, asInt(row.item_id)), row.name)
+    }
+    for (const row of (equipRes.data || []) as Array<{ item_id: number; name: string }>) {
+        nameMap.set(awardKey(19, asInt(row.item_id)), row.name)
+    }
+    for (const row of (petRes.data || []) as Array<{ id: number; name: string }>) {
+        nameMap.set(awardKey(12, asInt(row.id)), row.name)
+    }
+    for (const row of (buffRes.data || []) as Array<{ id: number; name: string }>) {
+        nameMap.set(awardKey(32, asInt(row.id)), row.name)
+    }
+    for (const row of (titleRes.data || []) as Array<{ id: number; n: string }>) {
+        nameMap.set(awardKey(33, asInt(row.id)), row.n)
+    }
+    for (const row of (skillRes.data || []) as Array<{ id: number; name: string }>) {
+        nameMap.set(awardKey(34, asInt(row.id)), row.name)
+    }
+
+    return nameMap
+}
+
+function mapAwardRow(row: DbAwardRow, nameMap: Map<string, string>) {
+    const aid = asInt(row.award_id)
+    const aType = normalizeBoxItemAwardType(asInt(row.type))
+    const payload = normalizeBoxItemAwardPayload(row.payload)
+    const durationDays = asInt(payload.durationDays ?? payload.t, 0)
+    return {
+        id: asInt(row.id),
+        itemId: asInt(row.item_id),
+        awardId: aid,
+        awardName:
+            nameMap.get(awardKey(aType, aid)) ||
+            boxItemAwardFallbackName(aType, aid),
+        type: aType,
+        typeName: boxItemAwardTypeName(aType),
+        count: asInt(row.count),
+        rate: asInt(row.rate),
+        quality: boxItemAwardSupportsQuality(aType) ? asInt(row.quality) : 0,
+        preNameType: boxItemAwardSupportsPreNameType(aType)
+            ? asInt(row.pre_name_type)
+            : 0,
+        guaranteed: payload.guaranteed === true,
+        durationDays,
+        payload,
+    }
+}
+
+export async function GET(request: NextRequest) {
+    const auth = await requireAdminSession(request)
+    if (auth.errorResponse) return auth.errorResponse
+
+    try {
+        const sp = request.nextUrl.searchParams
+        const boxId = asInt(sp.get("boxId"), 0)
+        const admin = createAdminClient()
+
+        if (boxId > 0) {
+            const [boxRes, awardsRes] = await Promise.all([
+                admin
+                    .schema("data")
+                    .from("data_tbl_item_template")
+                    .select("*")
+                    .eq("id", boxId)
+                    .maybeSingle(),
+                admin
+                    .schema("data")
+                    .from("data_tbl_item_award")
+                    .select("*")
+                    .eq("item_id", boxId)
+                    .order("id", { ascending: true }),
+            ])
+
+            if (boxRes.error) throw new Error(boxRes.error.message)
+            if (awardsRes.error) throw new Error(awardsRes.error.message)
+
+            const awardRows = (awardsRes.data || []) as DbAwardRow[]
+            const nameMap = await resolveAwardNames(admin, awardRows)
+
+            return NextResponse.json({
+                ok: true,
+                box: boxRes.data || null,
+                awards: awardRows.map(r => mapAwardRow(r, nameMap)),
+            })
+        }
+
+        const q = (sp.get("q") || "").trim()
+        const { page, pageSize, from, to } = parsePagination(sp, 20)
+
+        let query = admin
+            .schema("data")
+            .from("data_tbl_item_template")
+            .select(
+                "id, name, description, type, kind, use_type, color, i1, i2, i3, t",
+                { count: "exact" }
+            )
+
+        if (q) {
+            const numericId = Number.parseInt(q, 10)
+            if (/^\d+$/.test(q) && Number.isFinite(numericId)) {
+                query = query.or(`id.eq.${numericId},name.ilike.%${q}%`)
+            } else {
+                query = query.ilike("name", `%${q}%`)
+            }
+        } else {
+            query = query.or(
+                "type.in.(508,550,551,552),use_type.eq.1"
+            )
+        }
+
+        const { data: boxRows, count, error } = await query
+            .order("id", { ascending: true })
+            .range(from, to)
+
+        if (error) throw new Error(error.message)
+
+        const ids = (boxRows || []).map(r => asInt((r as { id: number }).id))
+        const countMap = new Map<number, number>()
+        if (ids.length > 0) {
+            const { data: awardLinks } = await admin
+                .schema("data")
+                .from("data_tbl_item_award")
+                .select("item_id")
+                .in("item_id", ids)
+            for (const row of (awardLinks || []) as Array<{ item_id: number }>) {
+                const bid = asInt(row.item_id)
+                countMap.set(bid, (countMap.get(bid) || 0) + 1)
+            }
+        }
+
+        const items = (boxRows || []).map(row => {
+            const rec = row as Record<string, unknown>
+            const id = asInt(rec.id)
+            return {
+                ...rec,
+                awardCount: countMap.get(id) || 0,
+            }
+        })
+
+        return NextResponse.json({
+            ok: true,
+            items,
+            total: count ?? 0,
+            page,
+            pageSize,
+        })
+    } catch (error) {
+        return internalError(error, "Không thể tải danh sách túi quà")
+    }
+}
+
+export async function POST(request: NextRequest) {
+    const auth = await requireAdminSession(request)
+    if (auth.errorResponse) return auth.errorResponse
+
+    let body: Record<string, unknown>
+    try {
+        body = (await request.json()) as Record<string, unknown>
+    } catch {
+        return badRequest("Payload JSON không hợp lệ")
+    }
+
+    const itemId = asInt(body.itemId)
+    if (itemId <= 0) {
+        return badRequest("ID túi quà không hợp lệ")
+    }
+
+    const awardType = normalizeBoxItemAwardType(asInt(body.type, 29))
+    const awardId =
+        awardType === 31
+            ? 0
+            : boxItemAwardAllowsPersistedZeroAwardId(awardType)
+              ? asInt(body.awardId)
+              : Math.max(0, asInt(body.awardId))
+
+    if (!canPersistAward(awardType, awardId)) {
+        return badRequest("Loại phần thưởng hoặc ID phần thưởng không hợp lệ")
+    }
+
+    try {
+        const admin = createAdminClient()
+        let targetId = asInt(body.id)
+        if (targetId <= 0) {
+            const { data: maxRow } = await admin
+                .schema("data")
+                .from("data_tbl_item_award")
+                .select("id")
+                .order("id", { ascending: false })
+                .limit(1)
+                .maybeSingle()
+            targetId = asInt(maxRow?.id) + 1
+        }
+
+        const basePayload = normalizeBoxItemAwardPayload(body.payload)
+        if (body.guaranteed !== undefined) {
+            if (body.guaranteed) {
+                basePayload.guaranteed = true
+            } else {
+                delete basePayload.guaranteed
+            }
+        }
+        const durationDays = asInt(body.durationDays, 0)
+        if (durationDays > 0) {
+            basePayload.durationDays = durationDays
+        } else if (body.durationDays !== undefined) {
+            delete basePayload.durationDays
+        }
+
+        const row = {
+            id: targetId,
+            item_id: itemId,
+            award_id: awardId,
+            type: awardType,
+            count: boxItemAwardUsesFixedCount(awardType)
+                ? 1
+                : Math.max(1, asInt(body.count, 1)),
+            rate: Math.max(0, asInt(body.rate, 100)),
+            quality: boxItemAwardSupportsQuality(awardType)
+                ? normalizeBoxItemAwardQuality(body.quality)
+                : 0,
+            pre_name_type: boxItemAwardSupportsPreNameType(awardType)
+                ? normalizeBoxItemAwardPreNameType(body.preNameType)
+                : 0,
+            payload: basePayload,
+        }
+
+        const { data: saved, error } = await admin
+            .schema("data")
+            .from("data_tbl_item_award")
+            .upsert(row, { onConflict: "id" })
+            .select("*")
+            .single()
+
+        if (error) throw new Error(error.message)
+
+        await recordRowUpsertOverride({
+            schema: "data",
+            table: "data_tbl_item_award",
+            conflictColumn: "id",
+            row: saved as Record<string, unknown>,
+            jsonbColumns: ["payload"],
+        })
+
+        const savedRow = saved as DbAwardRow
+        const nameMap = await resolveAwardNames(admin, [savedRow])
+
+        return NextResponse.json({
+            ok: true,
+            award: mapAwardRow(savedRow, nameMap),
+            message: `Đã lưu phần thưởng #${savedRow.id} vào túi quà #${itemId}`,
+        })
+    } catch (error) {
+        return internalError(error, "Không thể lưu phần thưởng túi quà")
+    }
+}
+
+export async function PATCH(request: NextRequest) {
+    const auth = await requireAdminSession(request)
+    if (auth.errorResponse) return auth.errorResponse
+
+    let body: Record<string, unknown>
+    try {
+        body = (await request.json()) as Record<string, unknown>
+    } catch {
+        return badRequest("Payload JSON không hợp lệ")
+    }
+
+    const id = asInt(body.id)
+    if (id <= 0) {
+        return badRequest("ID túi quà không hợp lệ")
+    }
+
+    const updateData: Record<string, unknown> = {}
+    if (body.name !== undefined) updateData.name = asString(body.name)
+    if (body.description !== undefined)
+        updateData.description = asString(body.description)
+    for (const numField of ["use_type", "i1", "i2", "i3", "t", "color"]) {
+        if (body[numField] !== undefined) {
+            updateData[numField] = asInt(body[numField])
+        }
+    }
+
+    if (Object.keys(updateData).length === 0) {
+        return badRequest("Không có thông tin túi quà cần cập nhật")
+    }
+
+    try {
+        const admin = createAdminClient()
+        const { data: updated, error } = await admin
+            .schema("data")
+            .from("data_tbl_item_template")
+            .update(updateData)
+            .eq("id", id)
+            .select("*")
+            .single()
+
+        if (error) throw new Error(error.message)
+
+        await recordRowUpsertOverride({
+            schema: "data",
+            table: "data_tbl_item_template",
+            conflictColumn: "id",
+            row: updated as Record<string, unknown>,
+        })
+
+        return NextResponse.json({
+            ok: true,
+            box: updated,
+            message: `Đã cập nhật cấu hình túi quà #${id}`,
+        })
+    } catch (error) {
+        return internalError(error, "Không thể cập nhật túi quà")
+    }
+}
+
+export async function DELETE(request: NextRequest) {
+    const auth = await requireAdminSession(request)
+    if (auth.errorResponse) return auth.errorResponse
+
+    let body: Record<string, unknown>
+    try {
+        body = (await request.json()) as Record<string, unknown>
+    } catch {
+        return badRequest("Payload JSON không hợp lệ")
+    }
+
+    const id = asInt(body.id)
+    if (id <= 0) {
+        return badRequest("ID dòng phần thưởng không hợp lệ")
+    }
+
+    try {
+        const admin = createAdminClient()
+        const { error } = await admin
+            .schema("data")
+            .from("data_tbl_item_award")
+            .delete()
+            .eq("id", id)
+
+        if (error) throw new Error(error.message)
+
+        await recordRowDeleteOverride({
+            schema: "data",
+            table: "data_tbl_item_award",
+            pkColumn: "id",
+            pkValue: id,
+        })
+
+        return NextResponse.json({
+            ok: true,
+            deletedId: id,
+            message: `Đã xóa dòng phần thưởng #${id}`,
+        })
+    } catch (error) {
+        return internalError(error, "Không thể xóa phần thưởng")
+    }
+}

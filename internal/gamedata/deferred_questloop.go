@@ -37,11 +37,11 @@ func (c *Cache) GetAllQuestLoops() []*models.QuestLoopTemplate {
 }
 
 func (m *Manager) GetQuestLoop(id int) *models.QuestLoopTemplate {
-	return m.cache.GetQuestLoop(id)
+	return m.cache.Load().GetQuestLoop(id)
 }
 
 func (m *Manager) GetAllQuestLoops() []*models.QuestLoopTemplate {
-	return m.cache.GetAllQuestLoops()
+	return m.cache.Load().GetAllQuestLoops()
 }
 
 var (
@@ -63,7 +63,7 @@ func (m *Manager) CreatureHasMapSpawn(cid int) bool {
 	set, ok := spawnableCidCache[m]
 	if !ok {
 		set = make(map[int]bool)
-		for _, mc := range m.cache.GetAllMapCreatures() {
+		for _, mc := range m.cache.Load().GetAllMapCreatures() {
 			if mc != nil {
 				set[int(mc.Cid)] = true
 			}
@@ -89,7 +89,7 @@ func (m *Manager) GetLoopChildren(pool int) []*models.QuestTemplate {
 
 func (m *Manager) buildLoopChildPoolIndex() map[int][]*models.QuestTemplate {
 	index := make(map[int][]*models.QuestTemplate)
-	for _, q := range m.cache.GetAllQuests() {
+	for _, q := range m.cache.Load().GetAllQuests() {
 		if q == nil || int(q.Type) != questTypeLoopChild {
 			continue
 		}

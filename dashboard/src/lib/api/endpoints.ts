@@ -110,6 +110,14 @@ export const DASHBOARD_API_ENDPOINTS = {
     gameConfigServer: "/game-config/server",
     gameConfigTuning: "/game-config/tuning",
     gameConfigGM: "/game-config/gm",
+    gameEditorItems: "/game-editor/items",
+    gameEditorBoxes: "/game-editor/boxes",
+    gameEditorSkills: "/game-editor/skills",
+    gameEditorCreatures: "/game-editor/creatures",
+    gameEditorTitles: "/game-editor/titles",
+    gameEditorCharacters: "/game-editor/characters",
+    gameEditorConfig: "/game-editor/config",
+    gameEditorReload: "/game-editor/reload",
 } as const
 
 export const ADMIN_SERVER_ENDPOINTS = {
@@ -119,6 +127,7 @@ export const ADMIN_SERVER_ENDPOINTS = {
     playerSessions: "/api/admin/players/sessions",
     playerSendItem: "/api/admin/players/send-item",
     playerAction: "/api/admin/players/action",
+    gamedataReload: "/api/admin/gamedata/reload",
 } as const
 
 export function buildDashboardAPIPath(pathname: string): string {

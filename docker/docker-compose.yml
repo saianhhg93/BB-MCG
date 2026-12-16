@@ -640,7 +640,9 @@ services:
       - ${ADMIN_DASHBOARD_PORT:-3000}:3000
     volumes:
       - ../frontend/s/res:/app/frontend/s/res:ro
+      - ../supabase/seeds:/app/supabase/seeds
     environment:
+      - ADMIN_OVERRIDES_SEED_PATH=/app/supabase/seeds/zz_admin_panel_overrides.sql
       - GAME_SERVER_HTTP_URL=http://mcgame-server:8080
       - ADMIN_SERVER_API_URL=http://mcgame-server:8080
       - GM_ICON_DIR=/app/frontend/s/res

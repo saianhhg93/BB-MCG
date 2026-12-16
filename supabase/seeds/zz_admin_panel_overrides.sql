@@ -1,0 +1,2 @@
+-- Admin Dashboard Game Data & Config Overrides (auto-maintained by /dashboard/game-editor)
+-- Encoding: UTF-8 without BOM. Safe for repeated execution (idempotent UPSERT/DELETE).

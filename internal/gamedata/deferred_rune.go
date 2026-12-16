@@ -16,5 +16,5 @@ func (c *Cache) GetRuneChipDeferred(id int) *models.RuneChipTemplate {
 }
 
 func (m *Manager) GetRuneChip(id int) *models.RuneChipTemplate {
-	return m.cache.GetRuneChipDeferred(id)
+	return m.cache.Load().GetRuneChipDeferred(id)
 }

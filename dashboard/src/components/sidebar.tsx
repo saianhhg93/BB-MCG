@@ -15,6 +15,7 @@ import {
     PackageOpen,
     Settings,
     Shield,
+    SlidersHorizontal,
     Swords,
     UserCog,
     Users,
@@ -47,6 +48,11 @@ const navItems: NavItem[] = [
                 icon: Settings,
             },
         ],
+    },
+    {
+        title: "Cấu hình Dữ liệu Game",
+        href: "/dashboard/game-editor",
+        icon: SlidersHorizontal,
     },
     {
         title: "Quản lý người chơi",

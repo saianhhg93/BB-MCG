@@ -13,6 +13,7 @@ import (
 	"go.uber.org/zap"
 
 	appactivity "mcgame-server/internal/application/activity"
+	apptitle "mcgame-server/internal/application/title"
 	"mcgame-server/internal/domain/character"
 	"mcgame-server/internal/domain/item"
 	"mcgame-server/internal/domain/pet"
@@ -96,6 +97,23 @@ type RelationshipStore interface {
 	GetCharacterIDByName(ctx context.Context, name string) (int64, string, error)
 }
 
+type GameDataReloader interface {
+	ReloadAll(ctx context.Context) (int, int, error)
+	Stats() map[string]int
+}
+
+type ConfigReloader interface {
+	Reload(ctx context.Context) error
+}
+
+type PetGranter interface {
+	ContractPetsWithAwardQuality(ctx context.Context, charID int64, templateIDs []int, quality float64) ([]*pet.Pet, error)
+}
+
+type TitleGranter interface {
+	GrantTitle(ctx context.Context, characterID int64, titleID int) (apptitle.GrantResult, error)
+}
+
 type Server struct {
 	config                config.AdminHTTPConfig
 	environment           string
@@ -114,6 +132,11 @@ type Server struct {
 	statFeatureStore      StatFeatureStore
 	relationshipStore     RelationshipStore
 	activityService       *appactivity.StartedActivityService
+	gameDataReloader      GameDataReloader
+	configReloader        ConfigReloader
+	petGranter            PetGranter
+	titleGranter          TitleGranter
+	onGameDataReload      func()
 	server                *http.Server
 }
 
@@ -178,12 +201,33 @@ func NewServer(
 	}
 }
 
+func (s *Server) SetGameDataReloader(reloader GameDataReloader) {
+	s.gameDataReloader = reloader
+}
+
+func (s *Server) SetConfigReloader(reloader ConfigReloader) {
+	s.configReloader = reloader
+}
+
+func (s *Server) SetPetGranter(granter PetGranter) {
+	s.petGranter = granter
+}
+
+func (s *Server) SetTitleGranter(granter TitleGranter) {
+	s.titleGranter = granter
+}
+
+func (s *Server) SetOnGameDataReload(fn func()) {
+	s.onGameDataReload = fn
+}
+
 func (s *Server) Start() error {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/admin/players/sessions", s.handlePlayerSessions)
 	mux.HandleFunc("/api/admin/players/send-item", s.handlePlayerSendItem)
 	mux.HandleFunc("/api/admin/players/action", s.handlePlayerAction)
 	mux.HandleFunc("/api/admin/activities/broadcast", s.handleActivityBroadcast)
+	mux.HandleFunc("/api/admin/gamedata/reload", s.handleGameDataReload)
 	mux.HandleFunc("/health", s.handleHealth)
 
 	s.server = &http.Server{

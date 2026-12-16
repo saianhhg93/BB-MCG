@@ -14,19 +14,19 @@ package gamedata
 import "mcgame-server/internal/gamedata/models"
 
 func (m *Manager) MysGetRecipe(id int) *models.MystreRecipeTemplate {
-	return m.cache.MysGetRecipe(id)
+	return m.cache.Load().MysGetRecipe(id)
 }
 
 func (m *Manager) MysGetMystre(id int) *models.MystreTemplate {
-	return m.cache.MysGetMystre(id)
+	return m.cache.Load().MysGetMystre(id)
 }
 
 func (m *Manager) MysGetRuneChip(id int) *models.RuneChipTemplate {
-	return m.cache.MysGetRuneChip(id)
+	return m.cache.Load().MysGetRuneChip(id)
 }
 
 func (m *Manager) MysListMystreByKindLevel(kind, level int) []*models.MystreTemplate {
-	return m.cache.MysListMystreByKindLevel(kind, level)
+	return m.cache.Load().MysListMystreByKindLevel(kind, level)
 }
 
 func (c *Cache) MysGetRecipe(id int) *models.MystreRecipeTemplate {

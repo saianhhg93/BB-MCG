@@ -1,0 +1,241 @@
+export type ItemSourceType = "item" | "equipment"
+
+export type GameItemRecord = {
+    id: number
+    name: string | null
+    description: string | null
+    info?: string | null
+    color: number
+    color_code?: number | null
+    req_level: number
+    req_class?: string | null
+    price: number
+    gold: number
+    honor?: number | null
+    t?: number
+    type?: number
+    kind: number
+    use_type?: number
+    prop_type?: number
+    propl_num?: number
+    i1?: number
+    i2?: number
+    i3?: number
+    n1?: number
+    n2?: number
+    n3?: number
+    stack_max?: number
+    bind_type?: number | null
+    tradable?: number
+    skill_id?: number
+    position?: number
+    endure_max?: number
+    hole_num?: number
+    main_prop1?: number
+    main_prop_num1?: number
+    main_prop2?: number
+    main_prop_num2?: number
+    prop1?: number
+    prop_num1?: number
+    prop2?: number
+    prop_num2?: number
+    item_level?: number
+}
+
+export type BoxSummary = {
+    id: number
+    name: string | null
+    description: string | null
+    type: number
+    kind: number
+    use_type: number
+    color: number
+    i1: number
+    i2: number
+    i3: number
+    t: number
+    awardCount: number
+}
+
+export type BoxAwardRecord = {
+    id: number
+    itemId: number
+    awardId: number
+    awardName: string
+    type: number
+    typeName: string
+    count: number
+    rate: number
+    quality: number
+    preNameType: number
+    guaranteed: boolean
+    durationDays: number
+    payload: Record<string, unknown>
+}
+
+export type SkillRecord = {
+    id: number
+    name: string | null
+    description: string | null
+    info: string | null
+    type: number
+    kind: number
+    level: number
+    req_level: number
+    req_class: string | null
+    use_mp: number
+    use_sp: number
+    use_hp: number
+    exp_skill: number
+    dex_skill: number
+    attack_num: number
+    multi_attack: number
+    area_attack: number
+    target_type: number
+    target_num: number
+    buff_id: number
+    buff_name?: string
+    buff_rate: number
+    buff_round: number | null
+    price: number
+}
+
+export type CreatureRecord = {
+    id: number
+    name: string | null
+    msg: string | null
+    element: number
+    color_code: number
+    q_level: number
+    grow_base: number
+    use_lv: number
+    life: number
+    catchable: number
+    is_bind: number
+    att_stamina: number
+    att_strength: number
+    att_agility: number
+    att_intelligence: number
+    att_energy: number
+    att_luck: number
+    apt_stamina: number
+    apt_strength: number
+    apt_agility: number
+    apt_intelligence: number
+    apt_energy: number
+    prop_hit: number
+    prop_dodge: number
+    prop_critical: number
+    prop_speed: number
+    prop_combo: number
+    prop_counter: number
+    prop_defy: number
+    prop_reborn: number
+    skill: string | null
+}
+
+export type CreatureSkillRecord = {
+    id: number
+    cid: number
+    sid: number
+    position: number | null
+    skillName: string
+    skillDescription: string
+    useMp: number
+}
+
+export type TitleBuffRecord = {
+    id: number
+    name: string | null
+    description: string | null
+    effect_time: number
+    percent_flag: number
+    prop1: number
+    prop_num1: number
+    prop2: number
+    prop_num2: number
+    prop3: number
+    prop_num3: number
+    prop4: number
+    prop_num4: number
+}
+
+export type TitleRecord = {
+    id: number
+    n: string | null
+    i: string | null
+    a: string | null
+    b: number
+    buff_id: number | null
+    effectiveBuffId: number
+    k: number
+    l: number
+    s: number
+    t: number
+    buff: TitleBuffRecord | null
+}
+
+export type CharacterRow = {
+    id: number
+    account_id: string
+    username: string
+    name: string
+    class_id: number
+    gender: number
+    map_id: number
+    gm_level: number
+    vip_type: number
+    online: boolean
+    channelId: number | null
+    progression: {
+        level: number
+        experience: number
+        class_rank: number
+        rebirth_level: number
+        soul_level: number
+    } | null
+    wallet: {
+        gold: number
+        gold_bind: number
+        money: number
+        money_bind: number
+        honor: number
+    } | null
+    resources: {
+        move_points: number
+        max_move_points: number
+        activity_points: number
+        max_activity_points: number
+        vigor: number
+        max_vigor: number
+        bag_slots: number
+        bank_slots: number
+        pet_slots: number
+    } | null
+    attributes: {
+        attr_points: number
+        current_hp: number
+        current_mp: number
+        current_sp: number
+        strength: number
+        agility: number
+        stamina: number
+        intelligence: number
+        spirit: number
+    } | null
+}
+
+export type ConfigKVRow = {
+    key: string
+    value: unknown
+    description: string | null
+    category?: string | null
+    updated_at: string
+}
+
+export type OverrideSummary = {
+    filePath: string
+    overrideCount: number
+    updatedAt: string | null
+    exists: boolean
+}

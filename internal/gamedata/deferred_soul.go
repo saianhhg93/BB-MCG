@@ -23,5 +23,5 @@ func (c *Cache) SoulAllPetSouls() []*models.PetSoulTemplate {
 }
 
 func (m *Manager) SoulAllPetSouls() []*models.PetSoulTemplate {
-	return m.cache.SoulAllPetSouls()
+	return m.cache.Load().SoulAllPetSouls()
 }

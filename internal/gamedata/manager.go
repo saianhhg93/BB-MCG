@@ -4,6 +4,7 @@ package gamedata
 
 import (
 	"context"
+	"sync/atomic"
 
 	"go.uber.org/zap"
 
@@ -13,28 +14,37 @@ import (
 // Manager provides access to all game data templates
 type Manager struct {
 	repo   Repository
-	cache  *Cache
+	cache  atomic.Pointer[Cache]
 	logger *zap.Logger
 }
 
 // NewManager creates a new GameDataManager
 func NewManager(repo Repository, logger *zap.Logger) *Manager {
-	return &Manager{
+	if logger == nil {
+		logger = zap.NewNop()
+	}
+	m := &Manager{
 		repo:   repo,
-		cache:  NewCache(logger),
 		logger: logger,
 	}
+	m.cache.Store(NewCache(logger))
+	return m
 }
 
-// LoadAll loads all game data from the repository into the cache
 func (m *Manager) LoadAll(ctx context.Context) error {
+	_, _, err := m.ReloadAll(ctx)
+	return err
+}
+
+func (m *Manager) ReloadAll(ctx context.Context) (int, int, error) {
 	m.logger.Info("Loading game data into cache...")
 
 	tableNames, err := m.repo.GetTableNames(ctx)
 	if err != nil {
-		return err
+		return 0, 0, err
 	}
 
+	nextCache := NewCache(m.logger)
 	totalRecords := 0
 	for _, tableName := range tableNames {
 		records, err := m.repo.GetAllByTable(ctx, tableName)
@@ -45,7 +55,7 @@ func (m *Manager) LoadAll(ctx context.Context) error {
 			continue
 		}
 
-		if err := m.cache.LoadTable(tableName, records); err != nil {
+		if err := nextCache.LoadTable(tableName, records); err != nil {
 			m.logger.Warn("Failed to cache table",
 				zap.String("table", tableName),
 				zap.Error(err))
@@ -55,16 +65,17 @@ func (m *Manager) LoadAll(ctx context.Context) error {
 		totalRecords += len(records)
 	}
 
+	m.cache.Store(nextCache)
 	m.logger.Info("Game data loaded",
 		zap.Int("tables", len(tableNames)),
 		zap.Int("total_records", totalRecords))
 
-	return nil
+	return len(tableNames), totalRecords, nil
 }
 
 // GetCache returns the underlying cache for direct access
 func (m *Manager) GetCache() *Cache {
-	return m.cache
+	return m.cache.Load()
 }
 
 // GetRepository returns the underlying repository
@@ -74,292 +85,292 @@ func (m *Manager) GetRepository() Repository {
 
 // Stats returns statistics about loaded data
 func (m *Manager) Stats() map[string]int {
-	return m.cache.Stats()
+	return m.cache.Load().Stats()
 }
 
 // Lookup methods - delegate to cache
 
 func (m *Manager) GetClass(id int) *models.ClassTemplate {
-	return m.cache.GetClass(id)
+	return m.cache.Load().GetClass(id)
 }
 
 func (m *Manager) GetAllClasses() []*models.ClassTemplate {
-	return m.cache.GetAllClasses()
+	return m.cache.Load().GetAllClasses()
 }
 
 func (m *Manager) GetCreature(id int) *models.CreatureTemplate {
-	return m.cache.GetCreature(id)
+	return m.cache.Load().GetCreature(id)
 }
 
 func (m *Manager) GetAllCreatures() []*models.CreatureTemplate {
-	return m.cache.GetAllCreatures()
+	return m.cache.Load().GetAllCreatures()
 }
 
 func (m *Manager) GetCreatureLootByCreatureID(creatureID int) []*models.CreatureLootTemplate {
-	return m.cache.GetCreatureLootByCreatureID(creatureID)
+	return m.cache.Load().GetCreatureLootByCreatureID(creatureID)
 }
 
 func (m *Manager) GetEquipment(id int) *models.EquiptTemplateTemplate {
-	return m.cache.GetEquipment(id)
+	return m.cache.Load().GetEquipment(id)
 }
 
 func (m *Manager) GetAllEquipment() []*models.EquiptTemplateTemplate {
-	return m.cache.GetAllEquipment()
+	return m.cache.Load().GetAllEquipment()
 }
 
 func (m *Manager) GetAllCreatureHearts() []*models.CreaturehHeartTemplate {
-	return m.cache.GetAllCreatureHearts()
+	return m.cache.Load().GetAllCreatureHearts()
 }
 
 func (m *Manager) GetItem(id int) *models.ItemTemplateTemplate {
-	return m.cache.GetItem(id)
+	return m.cache.Load().GetItem(id)
 }
 
 func (m *Manager) GetAllItems() []*models.ItemTemplateTemplate {
-	return m.cache.GetAllItems()
+	return m.cache.Load().GetAllItems()
 }
 
 func (m *Manager) GetArtifactUpgrade(tid, level int) *models.ArtifactTemplate {
-	return m.cache.GetArtifactUpgrade(tid, level)
+	return m.cache.Load().GetArtifactUpgrade(tid, level)
 }
 
 func (m *Manager) GetArtifactUpgradesByTid(tid int) []*models.ArtifactTemplate {
-	return m.cache.GetArtifactUpgradesByTid(tid)
+	return m.cache.Load().GetArtifactUpgradesByTid(tid)
 }
 
 func (m *Manager) ArtifactCumulativeSpirit(tid, throughLevel int) int64 {
-	return m.cache.ArtifactCumulativeSpirit(tid, throughLevel)
+	return m.cache.Load().ArtifactCumulativeSpirit(tid, throughLevel)
 }
 
 func (m *Manager) GetSkillIDsByUseEnv(useEnv int) []int {
-	return m.cache.GetSkillIDsByUseEnv(useEnv)
+	return m.cache.Load().GetSkillIDsByUseEnv(useEnv)
 }
 
 func (m *Manager) GetMineralTemplate(id int) *models.MineralTemplateTemplate {
-	return m.cache.GetMineralTemplate(id)
+	return m.cache.Load().GetMineralTemplate(id)
 }
 
 func (m *Manager) GetDiary(id int) *models.DiaryTemplate {
-	return m.cache.GetDiary(id)
+	return m.cache.Load().GetDiary(id)
 }
 
 func (m *Manager) GetMap(id int) *models.MapTemplate {
-	return m.cache.GetMap(id)
+	return m.cache.Load().GetMap(id)
 }
 
 func (m *Manager) GetAllMaps() []*models.MapTemplate {
-	return m.cache.GetAllMaps()
+	return m.cache.Load().GetAllMaps()
 }
 
 func (m *Manager) GetNPC(id int) *models.NpcTemplate {
-	return m.cache.GetNPC(id)
+	return m.cache.Load().GetNPC(id)
 }
 
 func (m *Manager) GetNPCsByMapID(mapID int) []*models.NpcTemplate {
-	return m.cache.GetNPCsByMapID(mapID)
+	return m.cache.Load().GetNPCsByMapID(mapID)
 }
 
 func (m *Manager) GetNPCsByName(name string) []*models.NpcTemplate {
-	return m.cache.GetNPCsByName(name)
+	return m.cache.Load().GetNPCsByName(name)
 }
 
 func (m *Manager) GetBuilding(id int) *models.BuildingTemplate {
-	return m.cache.GetBuilding(id)
+	return m.cache.Load().GetBuilding(id)
 }
 
 func (m *Manager) GetExtendPositionsByMapID(mapID int) []*models.ExtendPositionTemplate {
-	return m.cache.GetExtendPositionsByMapID(mapID)
+	return m.cache.Load().GetExtendPositionsByMapID(mapID)
 }
 
 func (m *Manager) GetSkill(id int) *models.SkillTemplate {
-	return m.cache.GetSkill(id)
+	return m.cache.Load().GetSkill(id)
 }
 
 func (m *Manager) GetAllSkills() []*models.SkillTemplate {
-	return m.cache.GetAllSkills()
+	return m.cache.Load().GetAllSkills()
 }
 
 func (m *Manager) GetCreatureSkills(cid int) []*models.CreatureSkillTemplate {
-	return m.cache.GetCreatureSkills(cid)
+	return m.cache.Load().GetCreatureSkills(cid)
 }
 
 func (m *Manager) GetQuest(id int) *models.QuestTemplate {
-	return m.cache.GetQuest(id)
+	return m.cache.Load().GetQuest(id)
 }
 
 func (m *Manager) GetAllQuests() []*models.QuestTemplate {
-	return m.cache.GetAllQuests()
+	return m.cache.Load().GetAllQuests()
 }
 
 func (m *Manager) GetQuestAwards(questID int) []*models.QuestAwardTemplate {
-	return m.cache.GetQuestAwards(questID)
+	return m.cache.Load().GetQuestAwards(questID)
 }
 
 func (m *Manager) GetItemAwardsByItemID(itemID int) []*models.ItemAwardTemplate {
-	return m.cache.GetItemAwardsByItemID(itemID)
+	return m.cache.Load().GetItemAwardsByItemID(itemID)
 }
 
 func (m *Manager) GetQuestPre(questID int) []*models.QuestPreTemplate {
-	return m.cache.GetQuestPre(questID)
+	return m.cache.Load().GetQuestPre(questID)
 }
 
 func (m *Manager) GetQuestRequire(questID int) []*models.QuestRequireTemplate {
-	return m.cache.GetQuestRequire(questID)
+	return m.cache.Load().GetQuestRequire(questID)
 }
 
 func (m *Manager) GetBuff(id int) *models.BuffTemplate {
-	return m.cache.GetBuff(id)
+	return m.cache.Load().GetBuff(id)
 }
 
 func (m *Manager) GetShop(id int) *models.ShopTemplate {
-	return m.cache.GetShop(id)
+	return m.cache.Load().GetShop(id)
 }
 
 func (m *Manager) GetShopSlot(id int) *models.ShopSlotTemplate {
-	return m.cache.GetShopSlot(id)
+	return m.cache.Load().GetShopSlot(id)
 }
 
 func (m *Manager) GetPmRight(id int) *models.PmRightTemplate {
-	return m.cache.GetPmRight(id)
+	return m.cache.Load().GetPmRight(id)
 }
 
 func (m *Manager) GetAllPmRights() []*models.PmRightTemplate {
-	return m.cache.GetAllPmRights()
+	return m.cache.Load().GetAllPmRights()
 }
 
 func (m *Manager) GetShopSlotsBySid(sid int) []*models.ShopSlotTemplate {
-	return m.cache.GetShopSlotsBySid(sid)
+	return m.cache.Load().GetShopSlotsBySid(sid)
 }
 
 func (m *Manager) GetMount(id int) *models.MountTemplate {
-	return m.cache.GetMount(id)
+	return m.cache.Load().GetMount(id)
 }
 
 func (m *Manager) FindMountByTypeAndLevel(mountType int, level int) *models.MountTemplate {
-	return m.cache.FindMountByTypeAndLevel(mountType, level)
+	return m.cache.Load().FindMountByTypeAndLevel(mountType, level)
 }
 
 func (m *Manager) GetMountDress(id int) *models.MountDressTemplate {
-	return m.cache.GetMountDress(id)
+	return m.cache.Load().GetMountDress(id)
 }
 
 func (m *Manager) GetPetTalent(id int) *models.PetTalentTemplate {
-	return m.cache.GetPetTalent(id)
+	return m.cache.Load().GetPetTalent(id)
 }
 
 func (m *Manager) GetAllPetTalents() []*models.PetTalentTemplate {
-	return m.cache.GetAllPetTalents()
+	return m.cache.Load().GetAllPetTalents()
 }
 
 func (m *Manager) FindPetTalentBySidLv(sid, lv int) *models.PetTalentTemplate {
-	return m.cache.FindPetTalentBySidLv(sid, lv)
+	return m.cache.Load().FindPetTalentBySidLv(sid, lv)
 }
 
 func (m *Manager) GetPetSoul(id int) *models.PetSoulTemplate {
-	return m.cache.GetPetSoul(id)
+	return m.cache.Load().GetPetSoul(id)
 }
 
 func (m *Manager) GetAchievement(id int) *models.AchievementTemplate {
-	return m.cache.GetAchievement(id)
+	return m.cache.Load().GetAchievement(id)
 }
 
 func (m *Manager) GetAllAchievements() []*models.AchievementTemplate {
-	return m.cache.GetAllAchievements()
+	return m.cache.Load().GetAllAchievements()
 }
 
 func (m *Manager) GetAchievementRequiresByAchievementID(achievementID int) []*models.AchievementRequireTemplate {
-	return m.cache.GetAchievementRequiresByAchievementID(achievementID)
+	return m.cache.Load().GetAchievementRequiresByAchievementID(achievementID)
 }
 
 func (m *Manager) GetTitle(id int) *models.TitleTemplate {
-	return m.cache.GetTitle(id)
+	return m.cache.Load().GetTitle(id)
 }
 
 func (m *Manager) FindPetGuardByLevSid(level, sid int) *models.PetGuardTemplate {
-	return m.cache.FindPetGuardByLevSid(level, sid)
+	return m.cache.Load().FindPetGuardByLevSid(level, sid)
 }
 
 func (m *Manager) GetAllTitles() []*models.TitleTemplate {
-	return m.cache.GetAllTitles()
+	return m.cache.Load().GetAllTitles()
 }
 
 func (m *Manager) FindUniqueTitleByName(name string) *models.TitleTemplate {
-	return m.cache.FindUniqueTitleByName(name)
+	return m.cache.Load().FindUniqueTitleByName(name)
 }
 
 func (m *Manager) GetPetStone(id int) *models.PetStoneTemplate {
-	return m.cache.GetPetStone(id)
+	return m.cache.Load().GetPetStone(id)
 }
 
 func (m *Manager) GetAllPetStones() []*models.PetStoneTemplate {
-	return m.cache.GetAllPetStones()
+	return m.cache.Load().GetAllPetStones()
 }
 
 func (m *Manager) GetFairyTempalte(id int) *models.FairyTempalteTemplate {
-	return m.cache.GetFairyTempalte(id)
+	return m.cache.Load().GetFairyTempalte(id)
 }
 
 func (m *Manager) GetAllFairyTempaltes() []*models.FairyTempalteTemplate {
-	return m.cache.GetAllFairyTempaltes()
+	return m.cache.Load().GetAllFairyTempaltes()
 }
 
 func (m *Manager) GetStarsTemplate(id int) *models.StarsTemplateTemplate {
-	return m.cache.GetStarsTemplate(id)
+	return m.cache.Load().GetStarsTemplate(id)
 }
 
 func (m *Manager) FindStarsTemplateByTypeAndLevel(starType int, level int) *models.StarsTemplateTemplate {
-	return m.cache.FindStarsTemplateByTypeAndLevel(starType, level)
+	return m.cache.Load().FindStarsTemplateByTypeAndLevel(starType, level)
 }
 
 func (m *Manager) GetAwakening(id int) *models.AwakeningTemplate {
-	return m.cache.GetAwakening(id)
+	return m.cache.Load().GetAwakening(id)
 }
 
 func (m *Manager) GetAwakeningSkill(id int) *models.AwakeningSkillTemplate {
-	return m.cache.GetAwakeningSkill(id)
+	return m.cache.Load().GetAwakeningSkill(id)
 }
 
 func (m *Manager) GetSoul(id int) *models.SoulTemplate {
-	return m.cache.GetSoul(id)
+	return m.cache.Load().GetSoul(id)
 }
 
 func (m *Manager) GetMedal(id int) *models.MedalTemplate {
-	return m.cache.GetMedal(id)
+	return m.cache.Load().GetMedal(id)
 }
 
 func (m *Manager) GetExplorerMedal(id int) *models.ExplorerMedalTemplate {
-	return m.cache.GetExplorerMedal(id)
+	return m.cache.Load().GetExplorerMedal(id)
 }
 
 func (m *Manager) GetWarSprite(id int) *models.WarSpriteTemplate {
-	return m.cache.GetWarSprite(id)
+	return m.cache.Load().GetWarSprite(id)
 }
 
 func (m *Manager) GetPrsTree(id int) *models.PrsTreeTemplate {
-	return m.cache.GetPrsTree(id)
+	return m.cache.Load().GetPrsTree(id)
 }
 
 func (m *Manager) GetPrsShow(id int) *models.PrsShowTemplate {
-	return m.cache.GetPrsShow(id)
+	return m.cache.Load().GetPrsShow(id)
 }
 
 func (m *Manager) GetPrsChip(id int) *models.PrsChipTemplate {
-	return m.cache.GetPrsChip(id)
+	return m.cache.Load().GetPrsChip(id)
 }
 
 func (m *Manager) GetSceneItemInstance(id int) *models.SceneitemInstanceTemplate {
-	return m.cache.GetSceneItemInstance(id)
+	return m.cache.Load().GetSceneItemInstance(id)
 }
 
 func (m *Manager) GetSceneItemInstanceByTid(tid int) *models.SceneitemInstanceTemplate {
-	return m.cache.GetSceneItemInstanceByTid(tid)
+	return m.cache.Load().GetSceneItemInstanceByTid(tid)
 }
 
 // Query methods
 
 // GetQuestsByLevel returns all quests available for a level range
 func (m *Manager) GetQuestsByLevel(minLevel, maxLevel int) []*models.QuestTemplate {
-	all := m.cache.GetAllQuests()
+	all := m.cache.Load().GetAllQuests()
 	result := make([]*models.QuestTemplate, 0)
 	for _, q := range all {
 		qMinLevel := int(q.MinLevel)
@@ -373,10 +384,10 @@ func (m *Manager) GetQuestsByLevel(minLevel, maxLevel int) []*models.QuestTempla
 // GetCreaturesByMap returns all creatures that spawn on a map
 // Note: This requires looking up TBL_MAP_CREATURE table
 func (m *Manager) GetCreaturesByMap(mapID int) []*models.CreatureTemplate {
-	mapCreatures := m.cache.GetMapCreaturesByMapID(mapID)
+	mapCreatures := m.cache.Load().GetMapCreaturesByMapID(mapID)
 	result := make([]*models.CreatureTemplate, 0, len(mapCreatures))
 	for _, mc := range mapCreatures {
-		if creature := m.cache.GetCreature(int(mc.Cid)); creature != nil {
+		if creature := m.cache.Load().GetCreature(int(mc.Cid)); creature != nil {
 			result = append(result, creature)
 		}
 	}
@@ -384,97 +395,97 @@ func (m *Manager) GetCreaturesByMap(mapID int) []*models.CreatureTemplate {
 }
 
 func (m *Manager) GetAllMapCreatures() []*models.MapCreatureTemplate {
-	return m.cache.GetAllMapCreatures()
+	return m.cache.Load().GetAllMapCreatures()
 }
 
 func (m *Manager) GetAllNpcCreatures() []*models.NpcCreatureTemplate {
-	return m.cache.GetAllNpcCreatures()
+	return m.cache.Load().GetAllNpcCreatures()
 }
 
 func (m *Manager) GetMapCreaturesByMapID(mapID int) []*models.MapCreatureTemplate {
-	return m.cache.GetMapCreaturesByMapID(mapID)
+	return m.cache.Load().GetMapCreaturesByMapID(mapID)
 }
 
 func (m *Manager) GetNpcCreaturesByNid(nid int) []*models.NpcCreatureTemplate {
-	return m.cache.GetNpcCreaturesByNid(nid)
+	return m.cache.Load().GetNpcCreaturesByNid(nid)
 }
 
 func (m *Manager) GetCreatureHandbookByMapID(mapID int) []*models.CreatureHandbookTemplate {
-	return m.cache.GetCreatureHandbookByMapID(mapID)
+	return m.cache.Load().GetCreatureHandbookByMapID(mapID)
 }
 
 func (m *Manager) GetAllCreatureHandbooks() []*models.CreatureHandbookTemplate {
-	return m.cache.GetAllCreatureHandbooks()
+	return m.cache.Load().GetAllCreatureHandbooks()
 }
 
 func (m *Manager) GetCreatureHandbookByCreatureID(cid int) *models.CreatureHandbookTemplate {
-	return m.cache.GetCreatureHandbookByCreatureID(cid)
+	return m.cache.Load().GetCreatureHandbookByCreatureID(cid)
 }
 
 func (m *Manager) GetRecipePlan(id int) *models.RecipePlanTemplate {
-	return m.cache.GetRecipePlan(id)
+	return m.cache.Load().GetRecipePlan(id)
 }
 
 func (m *Manager) GetDress(id int) *models.DressTemplate {
-	return m.cache.GetDress(id)
+	return m.cache.Load().GetDress(id)
 }
 
 func (m *Manager) GetAllDresses() []*models.DressTemplate {
-	return m.cache.GetAllDresses()
+	return m.cache.Load().GetAllDresses()
 }
 
 func (m *Manager) GetRecipe(id int) *models.RecipeTemplate {
-	return m.cache.GetRecipe(id)
+	return m.cache.Load().GetRecipe(id)
 }
 
 func (m *Manager) GetAllRecipes() []*models.RecipeTemplate {
-	return m.cache.GetAllRecipes()
+	return m.cache.Load().GetAllRecipes()
 }
 
 func (m *Manager) GetRecipePlansByRecipeID(recipeID int) []*models.RecipePlanTemplate {
-	return m.cache.GetRecipePlansByRecipeID(recipeID)
+	return m.cache.Load().GetRecipePlansByRecipeID(recipeID)
 }
 
 func (m *Manager) PlansByType(t int) []*models.PlanTemplate {
-	return m.cache.PlansByType(t)
+	return m.cache.Load().PlansByType(t)
 }
 
 func (m *Manager) GetCarveAward(id int) *models.CarveAwardTemplate {
-	return m.cache.GetCarveAward(id)
+	return m.cache.Load().GetCarveAward(id)
 }
 
 func (m *Manager) GetDecoHole(id int) *models.DecoHoleTemplate {
-	return m.cache.GetDecoHole(id)
+	return m.cache.Load().GetDecoHole(id)
 }
 
 func (m *Manager) GetDecoRune(id int) *models.DecoRuneTemplate {
-	return m.cache.GetDecoRune(id)
+	return m.cache.Load().GetDecoRune(id)
 }
 
 func (m *Manager) GetDecoShow(id int) *models.DecoShowTemplate {
-	return m.cache.GetDecoShow(id)
+	return m.cache.Load().GetDecoShow(id)
 }
 
 func (m *Manager) GetDecoShowsBySuitID(suitID int) []*models.DecoShowTemplate {
-	return m.cache.GetDecoShowsBySuitID(suitID)
+	return m.cache.Load().GetDecoShowsBySuitID(suitID)
 }
 
 func (m *Manager) GetAllHeiyaoshiPoints() []*models.HeiyaoshiPointTemplate {
-	return m.cache.GetAllHeiyaoshiPoints()
+	return m.cache.Load().GetAllHeiyaoshiPoints()
 }
 
 func (m *Manager) GetAllHeiyaoshiPointLinks() []*models.HeiyaoshiPointLinkTemplate {
-	return m.cache.GetAllHeiyaoshiPointLinks()
+	return m.cache.Load().GetAllHeiyaoshiPointLinks()
 }
 
 func (m *Manager) GetAllHeiyaoshiAreas() []*models.HeiyaoshiAreaTemplate {
-	return m.cache.GetAllHeiyaoshiAreas()
+	return m.cache.Load().GetAllHeiyaoshiAreas()
 }
 
 func (m *Manager) GetAllHeiyaoshiAreaAttrs() []*models.HeiyaoshiAreaAttributeTemplate {
-	return m.cache.GetAllHeiyaoshiAreaAttrs()
+	return m.cache.Load().GetAllHeiyaoshiAreaAttrs()
 }
 
 func (m *Manager) GetAllHeiyaoshiFullBuffs() []*models.HeiyaoshiFullBuffTemplate {
-	return m.cache.GetAllHeiyaoshiFullBuffs()
+	return m.cache.Load().GetAllHeiyaoshiFullBuffs()
 }
