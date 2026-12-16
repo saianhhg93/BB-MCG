@@ -222,20 +222,22 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
         async (query: string): Promise<ComboboxOption[]> => {
             const res = await fetch(
                 buildDashboardAPIPath(
-                    `${DASHBOARD_API_ENDPOINTS.boxItemAwardOptions}?type=${awardForm.type}&q=${encodeURIComponent(query)}&limit=20`
+                    `${DASHBOARD_API_ENDPOINTS.boxItemAwardOptions}?type=${awardForm.type}&search=${encodeURIComponent(query)}&limit=20`
                 ),
                 { cache: "no-store" }
             )
             const data = await res.json()
             if (!res.ok || !data.ok) return []
-            return ((data.options || []) as Array<{
+            return ((data.items || []) as Array<{
                 id: number
                 name: string
-                sublabel?: string
+                iconId?: number
+                subtitle?: string
             }>).map(opt => ({
                 id: opt.id,
                 label: opt.name,
-                sublabel: opt.sublabel,
+                sublabel: opt.subtitle,
+                iconCode: opt.iconId,
             }))
         },
         [awardForm.type]
@@ -245,20 +247,22 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
         async (query: string): Promise<ComboboxOption[]> => {
             const res = await fetch(
                 buildDashboardAPIPath(
-                    `${DASHBOARD_API_ENDPOINTS.boxItemAwardOptions}?type=29&q=${encodeURIComponent(query)}&limit=20`
+                    `${DASHBOARD_API_ENDPOINTS.boxItemAwardOptions}?type=29&search=${encodeURIComponent(query)}&limit=20`
                 ),
                 { cache: "no-store" }
             )
             const data = await res.json()
             if (!res.ok || !data.ok) return []
-            return ((data.options || []) as Array<{
+            return ((data.items || []) as Array<{
                 id: number
                 name: string
-                sublabel?: string
+                iconId?: number
+                subtitle?: string
             }>).map(opt => ({
                 id: opt.id,
                 label: opt.name,
-                sublabel: opt.sublabel,
+                sublabel: opt.subtitle,
+                iconCode: opt.iconId,
             }))
         },
         []

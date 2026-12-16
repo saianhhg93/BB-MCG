@@ -92,7 +92,11 @@ function normalizeQuery(request: NextRequest): AwardOptionQuery {
     const searchParams = request.nextUrl.searchParams
     return {
         type: asInt(searchParams.get("type")),
-        search: (searchParams.get("search") || "").trim(),
+        search: (
+            searchParams.get("search") ||
+            searchParams.get("q") ||
+            ""
+        ).trim(),
         limit: Math.min(
             MAX_LIMIT,
             Math.max(1, asInt(searchParams.get("limit"), DEFAULT_LIMIT))

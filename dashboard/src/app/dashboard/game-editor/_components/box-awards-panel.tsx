@@ -127,7 +127,7 @@ export function BoxAwardsPanel({
                 limit: "20",
             })
             if (query.trim()) {
-                params.set("q", query.trim())
+                params.set("search", query.trim())
             }
             const res = await fetch(
                 buildDashboardAPIPath(
@@ -137,11 +137,17 @@ export function BoxAwardsPanel({
             )
             const data = await res.json()
             if (!res.ok || !data.ok) return []
-            return (data.options || []).map(
-                (opt: { id: number; name: string; sublabel?: string }) => ({
+            return (data.items || []).map(
+                (opt: {
+                    id: number
+                    name: string
+                    iconId?: number
+                    subtitle?: string
+                }) => ({
                     id: opt.id,
                     label: opt.name,
-                    sublabel: opt.sublabel,
+                    sublabel: opt.subtitle,
+                    iconCode: opt.iconId,
                 })
             )
         },

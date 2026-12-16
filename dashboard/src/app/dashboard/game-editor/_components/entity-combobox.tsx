@@ -7,10 +7,13 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
+import { ItemIconThumb } from "./asset-media-picker"
+
 export type ComboboxOption = {
     id: number
     label: string
     sublabel?: string
+    iconCode?: number
 }
 
 type EntityComboboxProps = {
@@ -110,8 +113,17 @@ export function EntityCombobox({
                                     setOpen(false)
                                 }}
                             >
-                                <span className="truncate font-medium">
-                                    #{opt.id} — {opt.label}
+                                <span className="flex min-w-0 items-center gap-2">
+                                    {opt.iconCode ? (
+                                        <ItemIconThumb
+                                            iconCode={opt.iconCode}
+                                            alt={opt.label}
+                                            size={22}
+                                        />
+                                    ) : null}
+                                    <span className="truncate font-medium">
+                                        #{opt.id} — {opt.label}
+                                    </span>
                                 </span>
                                 {opt.sublabel ? (
                                     <span className="ml-2 shrink-0 text-[11px] text-muted-foreground">
