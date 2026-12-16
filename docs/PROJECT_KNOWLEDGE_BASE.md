@@ -7,6 +7,7 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 ## Game-Data Tables (full reference)
 
 - [Game-Data Table Index](database/INDEX.md) — master index of **all 133 tables** in `docs/database/game_data/`, grouped by category, each linking to a per-table doc in `docs/database/details/<TBL>.md` documenting every key/column (type + function). Recovered from the Flash client (`docs/client/`) + JSON dumps. Gold-standard format: [TBL_MAP](database/details/TBL_MAP.md). The per-feature bullets below link individual table docs where relevant.
+- [Vietnamese Data & Asset Deep Sync](memory/vietnamese-data-sync.md) — `fetch_vi_xml.go` / `import_vi_xml.go` full UPSERT pipeline from `mcgame.beyonderluu.com`, `z_vietnamese_deep_sync.sql` seed ordering, and Vietnamese priority rules.
 
 ## Architecture & Protocol
 
