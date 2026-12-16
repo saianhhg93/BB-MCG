@@ -30,6 +30,14 @@ docs/tools/
 *.md
 !docs/data/
 
-# Local config
+# Local config & bloat dirs
 *.local.*
 .env
+_old/
+.gocache/
+output/
+tmp_vi_xml/
+temp/
+*.log
+dashboard/node_modules/
+dashboard/.next/

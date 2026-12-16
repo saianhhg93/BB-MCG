@@ -16,6 +16,7 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 - [Application Services](memory/application-services.md) — full list of `internal/application/*` services and responsibilities.
 - [RPC Reference](memory/rpc-reference.md) — rate limits, settings RPC, pet element payloads.
 - [JSON Naming Convention](memory/json-naming.md) — camelCase rules for Flash compatibility.
+- [Docker & Nginx Edge Infrastructure](memory/docker-nginx-infra.md) — compose log rotation, stdout logging, Nginx CORS/cache headers, Windows `bin\game.exe` lifecycle.
 
 ## Battle, Combat & Skills
 

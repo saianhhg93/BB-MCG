@@ -8,11 +8,16 @@ __pycache__/
 api/proto/lineserver/v1/lineserver.proto
 cmd/scripts/downloaded/**/*
 docker/data-*/**/*
-.gocache/
+docker/volumes/db/data/
+docker/volumes/storage/
 temp/*.log
 temp/*.json
 temp/**/*/*.json
 temp/exported-resources/
+tmp_vi_xml/
+output/
+_old/
+*.log
 .codex/
 *_bug.swf
 .worktrees/
