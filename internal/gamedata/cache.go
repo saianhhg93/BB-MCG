@@ -926,6 +926,16 @@ func (c *Cache) GetNpcCreaturesByNid(nid int) []*models.NpcCreatureTemplate {
 	return result
 }
 
+func (c *Cache) GetAllNpcCreatures() []*models.NpcCreatureTemplate {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	result := make([]*models.NpcCreatureTemplate, 0, len(c.npcCreatures))
+	for _, nc := range c.npcCreatures {
+		result = append(result, nc)
+	}
+	return result
+}
+
 func (c *Cache) GetAllMapCreatures() []*models.MapCreatureTemplate {
 	c.mu.RLock()
 	defer c.mu.RUnlock()

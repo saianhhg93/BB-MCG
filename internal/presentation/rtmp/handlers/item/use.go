@@ -3,7 +3,9 @@
 package item
 
 import (
+	"fmt"
 	"strconv"
+	"time"
 
 	appitem "mcgame-server/internal/application/item"
 	"mcgame-server/internal/domain/character"
@@ -373,7 +375,7 @@ func (h *Handler) sendEffectCallbacks(ctx *rtmp.RPCContext, result map[string]in
 	}
 	if pets, ok := result["pets"].([]map[string]interface{}); ok {
 		for _, petDTO := range pets {
-			ctx.Connection.SendCallback("onAddPet", petDTO)
+			sendOnAddPetSafe(ctx.Connection, petDTO)
 		}
 	}
 	if updatedPets, ok := result["updated_pets"].([]*domainpet.Pet); ok && len(updatedPets) > 0 {
@@ -393,6 +395,41 @@ func (h *Handler) sendEffectCallbacks(ctx *rtmp.RPCContext, result map[string]in
 		ctx.Connection.SendCallback("warnTemporaryBag", items)
 	}
 	h.sendStructuredRewardCallbacks(ctx, result, char)
+}
+
+func sendOnAddPetSafe(conn *rtmp.Connection, petDTO map[string]interface{}) {
+	if conn == nil || petDTO == nil {
+		return
+	}
+	tid := 0
+	petName := ""
+	if dataMap, ok := petDTO["data"].(map[string]interface{}); ok && dataMap != nil {
+		if parsedTID, ok := parseFlexibleInt64(dataMap["tid"]); ok {
+			tid = int(parsedTID)
+		}
+		if name, ok := dataMap["petName"].(string); ok {
+			petName = name
+		}
+	}
+	if conn.GetTransport() == nil || conn.HasLoadedCreatureTemplate(tid) {
+		conn.SendCallback("onAddPet", petDTO)
+		return
+	}
+
+	_ = conn.SendCallback("onSay", map[string]interface{}{
+		"channelId": 1,
+		"type":      12,
+		"id":        tid,
+		"name":      petName,
+		"msg":       fmt.Sprintf("Triệu hồi pet %s!", petName),
+		"pmLevel":   0,
+	})
+
+	go func() {
+		conn.WaitForCreatureTemplateLoaded(tid, 600*time.Millisecond)
+		time.Sleep(80 * time.Millisecond)
+		_ = conn.SendCallback("onAddPet", petDTO)
+	}()
 }
 
 func (h *Handler) SelMultiItemByIdx(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -448,7 +485,7 @@ func (h *Handler) SelMultiItemByIdx(ctx *rtmp.RPCContext, args []interface{}) (i
 		if contractErr != nil || len(pets) == 0 {
 			return -1, nil
 		}
-		ctx.Connection.SendCallback("onAddPet", pets[0].ToDTO())
+		sendOnAddPetSafe(ctx.Connection, pets[0].ToDTO())
 	} else {
 		newItem, addErr := h.itemService.AddItem(ctx.Context, characterID, choice.ID, domainitem.ItemTypeConsumable, choice.StackNum)
 		if addErr != nil {

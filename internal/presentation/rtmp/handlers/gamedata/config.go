@@ -153,6 +153,9 @@ func (h *Handler) getSingleDataConfig(ctx *rtmp.RPCContext, rpcCtx context.Conte
 		recordData["itemId"] = recordID
 
 	}
+	if tableType == 12 && ctx != nil && ctx.Connection != nil {
+		ctx.Connection.MarkCreatureTemplateLoaded(recordID)
+	}
 
 	return map[string]interface{}{
 		"type":  tableType,

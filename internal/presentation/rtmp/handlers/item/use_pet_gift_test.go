@@ -7,12 +7,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"testing"
+	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/gamedata/models"
+	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
+
+	"go.uber.org/zap"
 )
 
 type itemGiftTestPetService struct {
@@ -248,5 +252,54 @@ func TestItemHandler_UseItem_ItemMultitoSelPackItemListIsOrderedArray(t *testing
 	}
 	if pending.Choices[0].ID != 735 || pending.Choices[1].ID != 776 || pending.Choices[2].ID != 876 || pending.Choices[3].ID != 903 {
 		t.Fatalf("expected deterministic ID-sorted choices [735 776 876 903], got %+v", pending.Choices)
+	}
+}
+
+func TestPetDTO_AndCreatureCacheTrackerFor2331(t *testing.T) {
+	p := &domainpet.Pet{
+		ID:          9,
+		CharacterID: 1,
+		TemplateID:  2331,
+		Name:        "Kim Lan Tinh Trạch",
+		Level:       1,
+		GrowRate:    1.9,
+		Property:    map[string]interface{}{"state": 3},
+	}
+	dto := p.ToDTO()
+	data, ok := dto["data"].(map[string]interface{})
+	if !ok || data == nil {
+		t.Fatalf("expected non-nil dto.data")
+	}
+	if _, ok := data["creatureData"].(map[string]interface{}); !ok {
+		t.Fatalf("expected non-nil creatureData in dto.data, got %#v", data["creatureData"])
+	}
+	if _, ok := data["property"].(map[string]interface{}); !ok {
+		t.Fatalf("expected non-nil property in dto.data")
+	}
+	if _, ok := data["pi"].(map[string]interface{}); !ok {
+		t.Fatalf("expected non-nil pi in dto.data")
+	}
+	if _, ok := data["soulInfo"].(map[string]interface{}); !ok {
+		t.Fatalf("expected non-nil soulInfo in dto.data")
+	}
+
+	conn := rtmp.NewConnection(1, nil, nil, zap.NewNop())
+	if !conn.HasLoadedCreatureTemplate(2292) {
+		t.Fatalf("expected embedded SWF creature 2292 to be marked loaded")
+	}
+	if conn.HasLoadedCreatureTemplate(2331) {
+		t.Fatalf("expected non-SWF creature 2331 to require preload before gdc(12, 2331)")
+	}
+	done := make(chan bool, 1)
+	go func() {
+		done <- conn.WaitForCreatureTemplateLoaded(2331, time.Second)
+	}()
+	time.Sleep(20 * time.Millisecond)
+	conn.MarkCreatureTemplateLoaded(2331)
+	if !<-done {
+		t.Fatalf("expected WaitForCreatureTemplateLoaded(2331) to wake up")
+	}
+	if !conn.HasLoadedCreatureTemplate(2331) {
+		t.Fatalf("expected creature 2331 to be cached after MarkCreatureTemplateLoaded")
 	}
 }

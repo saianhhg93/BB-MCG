@@ -105,23 +105,43 @@ func (h *giftBoxEffectHandler) Apply(ctx context.Context, uctx *UseContext, char
 	if !isNonPetBoxTemplate(tpl) && !isExplicitItemChoiceBox(tpl) {
 		cat := buildCreatureCatalog(h.gameData)
 		seenCreature := make(map[int]bool)
-		for _, cand := range matchCreaturesInText(text, cat) {
-			if seenCreature[cand.TemplateID] {
+		for _, cid := range resolveDirectTemplateCreatureIDs(tpl, cat) {
+			if seenCreature[cid] {
 				continue
 			}
-			seenCreature[cand.TemplateID] = true
+			seenCreature[cid] = true
 			quality := tierQuality
 			if quality <= 0 {
-				if c := cat.byID[cand.TemplateID]; c != nil {
+				if c := cat.byID[cid]; c != nil {
 					quality = int(c.GrowBase * 10)
 				}
 			}
 			choices = append(choices, &GiftBoxChoice{
 				TableType: 12,
-				ID:        cand.TemplateID,
+				ID:        cid,
 				StackNum:  1,
 				Quality:   quality,
 			})
+		}
+		if len(choices) == 0 {
+			for _, cand := range matchCreaturesInText(text, cat) {
+				if seenCreature[cand.TemplateID] {
+					continue
+				}
+				seenCreature[cand.TemplateID] = true
+				quality := tierQuality
+				if quality <= 0 {
+					if c := cat.byID[cand.TemplateID]; c != nil {
+						quality = int(c.GrowBase * 10)
+					}
+				}
+				choices = append(choices, &GiftBoxChoice{
+					TableType: 12,
+					ID:        cand.TemplateID,
+					StackNum:  1,
+					Quality:   quality,
+				})
+			}
 		}
 	}
 

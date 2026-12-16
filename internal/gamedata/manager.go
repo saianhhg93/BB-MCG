@@ -375,6 +375,14 @@ func (m *Manager) GetCreaturesByMap(mapID int) []*models.CreatureTemplate {
 	return result
 }
 
+func (m *Manager) GetAllMapCreatures() []*models.MapCreatureTemplate {
+	return m.cache.GetAllMapCreatures()
+}
+
+func (m *Manager) GetAllNpcCreatures() []*models.NpcCreatureTemplate {
+	return m.cache.GetAllNpcCreatures()
+}
+
 func (m *Manager) GetMapCreaturesByMapID(mapID int) []*models.MapCreatureTemplate {
 	return m.cache.GetMapCreaturesByMapID(mapID)
 }

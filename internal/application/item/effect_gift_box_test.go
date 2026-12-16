@@ -190,3 +190,37 @@ func TestGiftBoxEffectHandler_UnknownNonPetReturnsCannotUseItem(t *testing.T) {
 		t.Fatalf("err = %v, want ErrCannotUseItem", err)
 	}
 }
+
+func TestGiftBoxEffectHandler_SuperBox6050ExcludesMapAndDungeonCreatures(t *testing.T) {
+	mgr := mustNewGiftBoxGameDataManager(t, map[string][]string{
+		"TBL_CREATURE": {
+			`{"id":10,"name":"Quai Map","grow_base":0.8,"show_able":-1,"catchable":1,"use_lv":10,"q_level":1}`,
+			`{"id":11,"name":"Quai Phu Ban","grow_base":0.8,"show_able":1,"use_lv":50,"q_level":3}`,
+			`{"id":12,"name":"Quai NPC","grow_base":0.8,"show_able":1,"use_lv":50,"q_level":3}`,
+			`{"id":13,"name":"Pet Dac Biet","grow_base":0.8,"show_able":1,"use_lv":50,"q_level":3}`,
+		},
+		"TBL_MAP_CREATURE": {
+			`{"id":1,"mid":100,"cid":10}`,
+			`{"id":2,"mid":101,"cid":11}`,
+		},
+		"TBL_NPC_CREATURE": {
+			`{"id":1,"nid":200,"cid":12}`,
+		},
+	})
+	handler := &giftBoxEffectHandler{gameData: mgr}
+	tpl := &models.ItemTemplateTemplate{
+		ID:          6050,
+		Name:        "Túi Quà Pet Siêu Cấp",
+		Type:        550,
+		UseType:     1,
+		Description: "Chứa 12 pet lam (tự chọn 1 loại) và 1 Nội Đơn Tinh Linh",
+	}
+
+	res, err := handler.Apply(context.Background(), nil, character.NewCharacter(uuid.New(), "tester", 1, 0), &domainitem.Item{ID: 5, TemplateID: 6050}, tpl)
+	if err != nil {
+		t.Fatalf("Apply(6050) error = %v", err)
+	}
+	if res.GiftBox == nil || len(res.GiftBox.Choices) != 1 || res.GiftBox.Choices[0].ID != 13 {
+		t.Fatalf("expected only special pet [13], got %+v", res.GiftBox)
+	}
+}

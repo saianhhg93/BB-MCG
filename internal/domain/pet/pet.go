@@ -753,7 +753,7 @@ func creatureDataFloat(data map[string]interface{}, key string) float64 {
 
 func normalizePetCreatureData(source map[string]interface{}) map[string]interface{} {
 	if source == nil {
-		return nil
+		return map[string]interface{}{}
 	}
 
 	cloned := make(map[string]interface{}, len(source))

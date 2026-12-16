@@ -58,6 +58,9 @@ type Connection struct {
 	randomEncounterUntil    time.Time
 	offlineSeconds          int64
 	playerInFront           bool
+	creatureCacheMu         sync.Mutex
+	loadedCreatureTemplates map[int]bool
+	creatureTemplateWaiters map[int][]chan struct{}
 }
 
 type SessionContext struct {

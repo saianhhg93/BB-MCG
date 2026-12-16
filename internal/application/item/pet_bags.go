@@ -35,14 +35,18 @@ func (s *Service) tryApplyPetBagEffect(ctx context.Context, char *character.Char
 		return nil, true, pkgerrors.ErrSystemError
 	}
 
-	templateIDs, quality, err := s.resolvePetBagTemplateIDsAndQuality(tpl)
+	templateIDs, exactQuality, err := s.resolvePetBagTemplateIDsAndQuality(tpl)
 	if err != nil {
 		return nil, true, err
 	}
 
 	var pets []*domainpet.Pet
-	if quality > 0 {
-		pets, err = s.petService.ContractPetsWithQuality(ctx, char.ID, templateIDs, quality)
+	if exactQuality > 0 {
+		if awardPetSvc, ok := s.petService.(petAwardQualityContractService); ok {
+			pets, err = awardPetSvc.ContractPetsWithAwardQuality(ctx, char.ID, templateIDs, exactQuality)
+		} else {
+			pets, err = s.petService.ContractPetsWithQuality(ctx, char.ID, templateIDs, int(exactQuality*10+0.5))
+		}
 	} else {
 		pets, err = s.petService.ContractPets(ctx, char.ID, templateIDs)
 	}
@@ -94,7 +98,7 @@ func (s *Service) resolvePetBagTemplateIDs(tpl *models.ItemTemplateTemplate) ([]
 	return templateIDs, err
 }
 
-func (s *Service) resolvePetBagTemplateIDsAndQuality(tpl *models.ItemTemplateTemplate) ([]int, int, error) {
+func (s *Service) resolvePetBagTemplateIDsAndQuality(tpl *models.ItemTemplateTemplate) ([]int, float64, error) {
 	text := normalizePetSummonText(tpl.Name + " " + tpl.Description)
 	if text == "" {
 		return nil, 0, pkgerrors.ErrCannotUseItem
@@ -107,6 +111,12 @@ func (s *Service) resolvePetBagTemplateIDsAndQuality(tpl *models.ItemTemplateTem
 	}
 
 	cat := buildCreatureCatalog(s.gameDataRec)
+	exactQuality := parseExactPetQuality(tpl)
+
+	if directIDs := resolveDirectTemplateCreatureIDs(tpl, cat); len(directIDs) > 0 {
+		return directIDs, exactQuality, nil
+	}
+
 	descText := normalizePetSummonText(tpl.Description)
 	matched := matchCreaturesInText(descText, cat)
 	if len(matched) == 0 {
@@ -114,16 +124,6 @@ func (s *Service) resolvePetBagTemplateIDsAndQuality(tpl *models.ItemTemplateTem
 	}
 	if len(matched) == 0 {
 		return nil, 0, pkgerrors.ErrCannotUseItem
-	}
-
-	quality := 0
-	if q := parseDescriptionQuality(tpl.Description); q > 0 {
-		quality = q
-	} else if m := descriptionTrailingQualityPattern.FindStringSubmatch(strings.ToLower(tpl.Description)); len(m) >= 2 {
-		sNum := strings.ReplaceAll(m[1], ",", ".")
-		if f, err := strconv.ParseFloat(sNum, 64); err == nil && f > 0 {
-			quality = int(f*10 + 0.5)
-		}
 	}
 
 	hasExplicit := false
@@ -136,7 +136,7 @@ func (s *Service) resolvePetBagTemplateIDsAndQuality(tpl *models.ItemTemplateTem
 
 	if strings.Contains(text, " hoac ") && !hasExplicit {
 		selected := matched[s.randomIntInclusive(0, len(matched)-1)]
-		return []int{selected.TemplateID}, quality, nil
+		return []int{selected.TemplateID}, exactQuality, nil
 	}
 
 	templateIDs := make([]int, 0)
@@ -150,7 +150,7 @@ func (s *Service) resolvePetBagTemplateIDsAndQuality(tpl *models.ItemTemplateTem
 		return nil, 0, pkgerrors.ErrCannotUseItem
 	}
 
-	return templateIDs, quality, nil
+	return templateIDs, exactQuality, nil
 }
 
 func collectPetSummonCandidates(text string, creatures []*models.CreatureTemplate) []petSummonCandidate {

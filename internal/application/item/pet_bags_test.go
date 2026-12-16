@@ -19,6 +19,7 @@ import (
 
 type petBagTestPetService struct {
 	templateIDs        []int
+	lastQuality        float64
 	pets               []*domainpet.Pet
 	err                error
 	hasCapacity        bool
@@ -48,6 +49,12 @@ func (s *petBagTestPetService) ContractPets(ctx context.Context, charID int64, t
 }
 
 func (s *petBagTestPetService) ContractPetsWithQuality(ctx context.Context, charID int64, templateIDs []int, quality int) ([]*domainpet.Pet, error) {
+	s.lastQuality = float64(quality) / 10
+	return s.ContractPets(ctx, charID, templateIDs)
+}
+
+func (s *petBagTestPetService) ContractPetsWithAwardQuality(ctx context.Context, charID int64, templateIDs []int, quality float64) ([]*domainpet.Pet, error) {
+	s.lastQuality = quality
 	return s.ContractPets(ctx, charID, templateIDs)
 }
 
@@ -580,6 +587,105 @@ func TestUseItem_NonPetWordDirectBagsAndMountExclusion(t *testing.T) {
 	repo.items[mountItem.ID] = mountItem
 	if _, _, err := svc.UseItem(context.Background(), &domainchar.Character{ID: 1, Level: 50}, mountItem.ID, nil); err == nil {
 		t.Fatalf("expected mount box 6492 not to be handled as pet summon box")
+	}
+}
+
+func TestUseItem_BirthdayPetBox7028_AppliesBlueQuality(t *testing.T) {
+	logger := zap.NewNop()
+	repo := newItemServiceTestRepo()
+	svc := NewService(repo, logger)
+
+	manager := gamedata.NewManager(nil, logger)
+	loadItemTemplate(t, manager, models.ItemTemplateTemplate{
+		ID:          7028,
+		Name:        "Gói Thần Thú Sinh Nhật",
+		Type:        550,
+		UseType:     1,
+		Color:       4,
+		Description: "Chứa 3 Bạch Hổ và 3 Kim Dực Chu Linh, phẩm chất xanh dương",
+	})
+	loadCreatureTemplate(t, manager, models.CreatureTemplate{ID: 2279, Name: "Kim Tước", ShowAble: 1, UseLv: 50, GrowBase: 0.8})
+	loadCreatureTemplate(t, manager, models.CreatureTemplate{ID: 2290, Name: "Bạch Hổ Cuồng Nộ", ShowAble: 1, UseLv: 50, GrowBase: 0.8})
+
+	petSvc := &petBagTestPetService{}
+	svc.SetGameDataManager(manager)
+	svc.SetPetService(petSvc)
+
+	bagItem := &domainitem.Item{
+		ID:          31,
+		CharacterID: 1,
+		TemplateID:  7028,
+		ItemType:    domainitem.ItemTypeConsumable,
+		SlotType:    domainitem.SlotTypeBag,
+		SlotIndex:   0,
+		StackCount:  1,
+	}
+	repo.items[bagItem.ID] = bagItem
+
+	_, _, err := svc.UseItem(context.Background(), &domainchar.Character{ID: 1, Level: 50}, bagItem.ID, nil)
+	if err != nil {
+		t.Fatalf("UseItem(7028) error = %v", err)
+	}
+	if petSvc.lastQuality != 1.5 {
+		t.Fatalf("expected blue quality 1.5, got %v", petSvc.lastQuality)
+	}
+	counts := map[int]int{}
+	for _, cid := range petSvc.templateIDs {
+		counts[cid]++
+	}
+	if counts[2290] != 3 || counts[2279] != 3 {
+		t.Fatalf("expected 3x 2290 and 3x 2279, got %v", counts)
+	}
+}
+
+func TestUseItem_ExactCreatureNameBeatsAliasAndColorWords(t *testing.T) {
+	logger := zap.NewNop()
+	repo := newItemServiceTestRepo()
+	svc := NewService(repo, logger)
+
+	manager := gamedata.NewManager(nil, logger)
+	loadItemTemplate(t, manager, models.ItemTemplateTemplate{
+		ID:          8801,
+		Name:        "Túi Quà Bạch Hổ Lam",
+		Type:        550,
+		UseType:     1,
+		Description: "Chứa 1 Bạch Hổ",
+	})
+	loadItemTemplate(t, manager, models.ItemTemplateTemplate{
+		ID:          7316,
+		Name:        "Túi Kim Lan Tinh Trạch Tím",
+		Type:        550,
+		UseType:     1,
+		Description: "Chứa 1 Kim Lan Tinh Trạch phẩm chất 1.9 (Cấp độ mang theo là 50)",
+	})
+	loadCreatureTemplate(t, manager, models.CreatureTemplate{ID: 2290, Name: "Bạch Hổ Cuồng Nộ", ShowAble: 1, UseLv: 50})
+	loadCreatureTemplate(t, manager, models.CreatureTemplate{ID: 3001, Name: "Bạch Hổ", ShowAble: 1, UseLv: 50})
+	loadCreatureTemplate(t, manager, models.CreatureTemplate{ID: 2331, Name: "Kim Lan Tinh Trạch", ShowAble: 1, UseLv: 50})
+
+	petSvc := &petBagTestPetService{}
+	svc.SetGameDataManager(manager)
+	svc.SetPetService(petSvc)
+
+	exactItem := &domainitem.Item{ID: 41, CharacterID: 1, TemplateID: 8801, ItemType: domainitem.ItemTypeConsumable, SlotType: domainitem.SlotTypeBag, StackCount: 1}
+	repo.items[exactItem.ID] = exactItem
+	if _, _, err := svc.UseItem(context.Background(), &domainchar.Character{ID: 1, Level: 50}, exactItem.ID, nil); err != nil {
+		t.Fatalf("UseItem(8801) error = %v", err)
+	}
+	if len(petSvc.templateIDs) != 1 || petSvc.templateIDs[0] != 3001 {
+		t.Fatalf("expected exact creature 3001, got %v", petSvc.templateIDs)
+	}
+	if petSvc.lastQuality != 1.5 {
+		t.Fatalf("expected name-derived quality 1.5, got %v", petSvc.lastQuality)
+	}
+
+	petSvc.lastQuality = 0
+	kimLanItem := &domainitem.Item{ID: 42, CharacterID: 1, TemplateID: 7316, ItemType: domainitem.ItemTypeConsumable, SlotType: domainitem.SlotTypeBag, StackCount: 1}
+	repo.items[kimLanItem.ID] = kimLanItem
+	if _, _, err := svc.UseItem(context.Background(), &domainchar.Character{ID: 1, Level: 50}, kimLanItem.ID, nil); err != nil {
+		t.Fatalf("UseItem(7316) error = %v", err)
+	}
+	if len(petSvc.templateIDs) != 1 || petSvc.templateIDs[0] != 2331 || petSvc.lastQuality != 1.9 {
+		t.Fatalf("expected [2331] quality 1.9, got %v quality %v", petSvc.templateIDs, petSvc.lastQuality)
 	}
 }
 

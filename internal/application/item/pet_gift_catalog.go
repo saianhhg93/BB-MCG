@@ -2,6 +2,7 @@
 package item
 
 import (
+	"math"
 	"regexp"
 	"sort"
 	"strconv"
@@ -42,6 +43,7 @@ type creatureMatchCandidate struct {
 	TemplateID int
 	Alias      string
 	Tier       int
+	Exact      bool
 	Count      int
 	Start      int
 	End        int
@@ -51,6 +53,7 @@ type creatureCatalog struct {
 	byID          map[int]*models.CreatureTemplate
 	handbookIDs   map[int]bool
 	playablePets  []*models.CreatureTemplate
+	exactEntries  []creatureMatchCandidate
 	aliasEntries  []creatureMatchCandidate
 	curatedTarget map[string]int
 }
@@ -86,17 +89,7 @@ func buildCreatureCatalog(mgr *gamedata.Manager) *creatureCatalog {
 		}
 	}
 
-	bestByAlias := make(map[string]creatureMatchCandidate)
-	for alias, targetID := range cat.curatedTarget {
-		if c, ok := cat.byID[targetID]; ok && c != nil {
-			bestByAlias[alias] = creatureMatchCandidate{
-				TemplateID: targetID,
-				Alias:      alias,
-				Tier:       0,
-			}
-		}
-	}
-
+	bestExact := make(map[string]creatureMatchCandidate)
 	for _, c := range creatures {
 		if c == nil || c.ID <= 0 || strings.TrimSpace(c.Name) == "" {
 			continue
@@ -106,31 +99,54 @@ func buildCreatureCatalog(mgr *gamedata.Manager) *creatureCatalog {
 			if len(alias) < 3 {
 				continue
 			}
-			existing, exists := bestByAlias[alias]
+			existing, exists := bestExact[alias]
 			if !exists || tier < existing.Tier || (tier == existing.Tier && int(c.ID) < existing.TemplateID) {
-				bestByAlias[alias] = creatureMatchCandidate{
+				bestExact[alias] = creatureMatchCandidate{
 					TemplateID: int(c.ID),
 					Alias:      alias,
 					Tier:       tier,
+					Exact:      true,
 				}
 			}
 		}
 	}
 
-	entries := make([]creatureMatchCandidate, 0, len(bestByAlias))
-	for _, entry := range bestByAlias {
-		entries = append(entries, entry)
+	exactEntries := make([]creatureMatchCandidate, 0, len(bestExact))
+	for _, entry := range bestExact {
+		exactEntries = append(exactEntries, entry)
 	}
-	sort.Slice(entries, func(i, j int) bool {
-		if len(entries[i].Alias) != len(entries[j].Alias) {
-			return len(entries[i].Alias) > len(entries[j].Alias)
+	sort.Slice(exactEntries, func(i, j int) bool {
+		if len(exactEntries[i].Alias) != len(exactEntries[j].Alias) {
+			return len(exactEntries[i].Alias) > len(exactEntries[j].Alias)
 		}
-		if entries[i].Tier != entries[j].Tier {
-			return entries[i].Tier < entries[j].Tier
+		if exactEntries[i].Tier != exactEntries[j].Tier {
+			return exactEntries[i].Tier < exactEntries[j].Tier
 		}
-		return entries[i].TemplateID < entries[j].TemplateID
+		return exactEntries[i].TemplateID < exactEntries[j].TemplateID
 	})
-	cat.aliasEntries = entries
+	cat.exactEntries = exactEntries
+
+	aliasEntries := make([]creatureMatchCandidate, 0, len(cat.curatedTarget))
+	for alias, targetID := range cat.curatedTarget {
+		if _, exists := bestExact[alias]; exists {
+			continue
+		}
+		if c, ok := cat.byID[targetID]; ok && c != nil {
+			aliasEntries = append(aliasEntries, creatureMatchCandidate{
+				TemplateID: targetID,
+				Alias:      alias,
+				Tier:       10,
+				Exact:      false,
+			})
+		}
+	}
+	sort.Slice(aliasEntries, func(i, j int) bool {
+		if len(aliasEntries[i].Alias) != len(aliasEntries[j].Alias) {
+			return len(aliasEntries[i].Alias) > len(aliasEntries[j].Alias)
+		}
+		return aliasEntries[i].TemplateID < aliasEntries[j].TemplateID
+	})
+	cat.aliasEntries = aliasEntries
 	return cat
 }
 
@@ -199,20 +215,9 @@ func stripBaoBaoSuffix(alias string) string {
 	return strings.TrimSpace(trimmed)
 }
 
-func isWordBoundaryAt(text string, idx int) bool {
-	if idx <= 0 || idx >= len(text) {
-		return true
-	}
-	return text[idx] == ' '
-}
-
-func matchCreaturesInText(text string, cat *creatureCatalog) []creatureMatchCandidate {
-	if strings.TrimSpace(text) == "" || cat == nil {
-		return nil
-	}
-
+func findCandidatesInText(text string, entries []creatureMatchCandidate) []creatureMatchCandidate {
 	raw := make([]creatureMatchCandidate, 0)
-	for _, entry := range cat.aliasEntries {
+	for _, entry := range entries {
 		alias := stripBaoBaoSuffix(entry.Alias)
 		if len(alias) < 3 {
 			continue
@@ -237,6 +242,7 @@ func matchCreaturesInText(text string, cat *creatureCatalog) []creatureMatchCand
 				TemplateID: entry.TemplateID,
 				Alias:      alias,
 				Tier:       entry.Tier,
+				Exact:      entry.Exact,
 				Count:      cnt,
 				Start:      m[0],
 				End:        m[1],
@@ -255,43 +261,84 @@ func matchCreaturesInText(text string, cat *creatureCatalog) []creatureMatchCand
 				TemplateID: entry.TemplateID,
 				Alias:      alias,
 				Tier:       entry.Tier,
+				Exact:      entry.Exact,
 				Count:      1,
 				Start:      m[0],
 				End:        m[1],
 			})
 		}
 	}
+	return raw
+}
 
-	if len(raw) == 0 {
-		return nil
+func overlapsSpan(start int, end int, occupied [][2]int) bool {
+	for _, span := range occupied {
+		if start < span[1] && end > span[0] {
+			return true
+		}
 	}
+	return false
+}
 
-	sort.Slice(raw, func(i, j int) bool {
-		if raw[i].Start != raw[j].Start {
-			return raw[i].Start < raw[j].Start
+func selectNonOverlappingCandidates(candidates []creatureMatchCandidate, occupied *[][2]int) []creatureMatchCandidate {
+	sort.Slice(candidates, func(i, j int) bool {
+		if candidates[i].Start != candidates[j].Start {
+			return candidates[i].Start < candidates[j].Start
 		}
-		if len(raw[i].Alias) != len(raw[j].Alias) {
-			return len(raw[i].Alias) > len(raw[j].Alias)
+		if len(candidates[i].Alias) != len(candidates[j].Alias) {
+			return len(candidates[i].Alias) > len(candidates[j].Alias)
 		}
-		if raw[i].Count != raw[j].Count {
-			return raw[i].Count > raw[j].Count
+		if candidates[i].Count != candidates[j].Count {
+			return candidates[i].Count > candidates[j].Count
 		}
-		if raw[i].Tier != raw[j].Tier {
-			return raw[i].Tier < raw[j].Tier
+		if candidates[i].Tier != candidates[j].Tier {
+			return candidates[i].Tier < candidates[j].Tier
 		}
-		return raw[i].TemplateID < raw[j].TemplateID
+		return candidates[i].TemplateID < candidates[j].TemplateID
 	})
 
 	selected := make([]creatureMatchCandidate, 0)
-	coveredUntil := -1
-	for _, cand := range raw {
-		if cand.Start < coveredUntil {
+	for _, cand := range candidates {
+		if overlapsSpan(cand.Start, cand.End, *occupied) {
 			continue
 		}
 		selected = append(selected, cand)
-		coveredUntil = cand.End
+		*occupied = append(*occupied, [2]int{cand.Start, cand.End})
 	}
 	return selected
+}
+
+func matchCreaturesInText(text string, cat *creatureCatalog) []creatureMatchCandidate {
+	if strings.TrimSpace(text) == "" || cat == nil {
+		return nil
+	}
+
+	occupied := make([][2]int, 0)
+	exactMatches := selectNonOverlappingCandidates(findCandidatesInText(text, cat.exactEntries), &occupied)
+	aliasMatches := selectNonOverlappingCandidates(findCandidatesInText(text, cat.aliasEntries), &occupied)
+
+	combined := append(exactMatches, aliasMatches...)
+	sort.Slice(combined, func(i, j int) bool {
+		return combined[i].Start < combined[j].Start
+	})
+	return combined
+}
+
+func resolveDirectTemplateCreatureIDs(tpl *models.ItemTemplateTemplate, cat *creatureCatalog) []int {
+	if tpl == nil || cat == nil {
+		return nil
+	}
+	rawIDs := []int{int(tpl.I1), int(tpl.I2), int(tpl.I3)}
+	result := make([]int, 0, 3)
+	for _, cid := range rawIDs {
+		if cid <= 0 {
+			continue
+		}
+		if c, ok := cat.byID[cid]; ok && c != nil && isPlayablePetTemplate(c, cat.handbookIDs) {
+			result = append(result, cid)
+		}
+	}
+	return result
 }
 
 func isNonPetBoxTemplate(tpl *models.ItemTemplateTemplate) bool {
@@ -328,23 +375,93 @@ func isExplicitItemChoiceBox(tpl *models.ItemTemplateTemplate) bool {
 		strings.Contains(ld, "sách kỹ năng pet")
 }
 
-func parseGiftBoxQuality(tpl *models.ItemTemplateTemplate) int {
+func parseExactPetQuality(tpl *models.ItemTemplateTemplate) float64 {
 	if tpl == nil {
-		return 15
+		return 0
 	}
-	if q := parseDescriptionQuality(tpl.Description); q > 0 {
-		return q
+	if m := descriptionQualityPattern.FindStringSubmatch(tpl.Description); len(m) >= 2 {
+		s := strings.ReplaceAll(m[1], ",", ".")
+		if f, err := strconv.ParseFloat(s, 64); err == nil && f > 0 && f <= 25 {
+			return f
+		}
 	}
 	if m := descriptionTrailingQualityPattern.FindStringSubmatch(strings.ToLower(tpl.Description)); len(m) >= 2 {
 		s := strings.ReplaceAll(m[1], ",", ".")
-		if f, err := strconv.ParseFloat(s, 64); err == nil && f > 0 {
-			q := int(f*10 + 0.5)
-			if q > 0 && q <= 250 {
-				return q
-			}
+		if f, err := strconv.ParseFloat(s, 64); err == nil && f > 0 && f <= 25 {
+			return f
 		}
 	}
+
+	normDesc := normalizePetSummonText(tpl.Description)
+	if strings.Contains(normDesc, " pham chat cam ") || strings.Contains(normDesc, " mau cam ") || strings.Contains(normDesc, " pet cam ") || strings.Contains(normDesc, " ao hoa cam ") || strings.Contains(normDesc, " bao bao cam ") || strings.Contains(normDesc, " cam ") {
+		return 2.5
+	}
+	if strings.Contains(normDesc, " pham chat tim ") || strings.Contains(normDesc, " mau tim ") || strings.Contains(normDesc, " pet tim ") || strings.Contains(normDesc, " tim ") {
+		return 1.9
+	}
+	if strings.Contains(normDesc, " pham chat xanh duong ") || strings.Contains(normDesc, " mau xanh duong ") || strings.Contains(normDesc, " xanh duong ") || strings.Contains(normDesc, " xanh lam ") || strings.Contains(normDesc, " pet lam ") || strings.Contains(normDesc, " mau lam ") || strings.Contains(normDesc, " lam ") {
+		return 1.5
+	}
+	if strings.Contains(normDesc, " pham chat luc ") || strings.Contains(normDesc, " mau luc ") || strings.Contains(normDesc, " xanh la ") || strings.Contains(normDesc, " pet luc ") {
+		return 1.3
+	}
+	if strings.Contains(normDesc, " mau xanh ") {
+		return 1.4
+	}
+
+	normName := normalizePetSummonText(tpl.Name)
+	if strings.Contains(normName, " cam ") {
+		return 2.5
+	}
+	if strings.Contains(normName, " tim ") {
+		return 1.9
+	}
+	if strings.Contains(normName, " lam ") || strings.Contains(normName, " xanh duong ") {
+		return 1.5
+	}
+	if strings.Contains(normName, " luc ") {
+		return 1.3
+	}
+
+	switch int(tpl.Color) {
+	case 1:
+		return 1.3
+	case 2:
+		return 1.5
+	case 3:
+		return 1.9
+	case 4:
+		return 2.5
+	}
+	return 0
+}
+
+func parseGiftBoxQuality(tpl *models.ItemTemplateTemplate) int {
+	if q := parseExactPetQuality(tpl); q > 0 {
+		return int(math.Round(q * 10))
+	}
+	if tpl == nil {
+		return 15
+	}
 	return parsePetTierQuality(normalizePetSummonText(tpl.Name+" "+tpl.Description), 0)
+}
+
+func collectExcludedMapDungeonCreatureIDs(mgr *gamedata.Manager) map[int]bool {
+	excluded := make(map[int]bool)
+	if mgr == nil {
+		return excluded
+	}
+	for _, mc := range mgr.GetAllMapCreatures() {
+		if mc != nil && mc.Cid > 0 {
+			excluded[int(mc.Cid)] = true
+		}
+	}
+	for _, nc := range mgr.GetAllNpcCreatures() {
+		if nc != nil && nc.Cid > 0 {
+			excluded[int(nc.Cid)] = true
+		}
+	}
+	return excluded
 }
 
 func collectCoveredPetTemplateIDs(mgr *gamedata.Manager, cat *creatureCatalog) map[int]bool {
@@ -361,6 +478,9 @@ func collectCoveredPetTemplateIDs(mgr *gamedata.Manager, cat *creatureCatalog) m
 		}
 		if isNonPetBoxTemplate(tpl) || isExplicitItemChoiceBox(tpl) {
 			continue
+		}
+		for _, cid := range resolveDirectTemplateCreatureIDs(tpl, cat) {
+			covered[cid] = true
 		}
 		text := normalizePetSummonText(tpl.Description)
 		if text == "" {
@@ -387,38 +507,49 @@ func hasPetBoxSignal(tpl *models.ItemTemplateTemplate) bool {
 	if parseDescriptionQuality(tpl.Description) > 0 {
 		return true
 	}
-	return descriptionTrailingQualityPattern.MatchString(strings.ToLower(tpl.Description))
+	if descriptionTrailingQualityPattern.MatchString(strings.ToLower(tpl.Description)) {
+		return true
+	}
+	normDesc := normalizePetSummonText(tpl.Description)
+	if (strings.Contains(normDesc, " chua ") || strings.Contains(normDesc, " mo nhan ")) && parseExactPetQuality(tpl) > 0 {
+		return true
+	}
+	return false
 }
 
 func buildSuperPetChoices(mgr *gamedata.Manager, tierQuality int) []*GiftBoxChoice {
 	cat := buildCreatureCatalog(mgr)
 	covered := collectCoveredPetTemplateIDs(mgr, cat)
+	excludedMapDungeon := collectExcludedMapDungeonCreatureIDs(mgr)
 
 	candidates := make([]*models.CreatureTemplate, 0)
 	for _, c := range cat.playablePets {
-		if !covered[int(c.ID)] {
-			candidates = append(candidates, c)
+		if int(c.ShowAble) != 1 {
+			continue
+		}
+		if excludedMapDungeon[int(c.ID)] || covered[int(c.ID)] {
+			continue
+		}
+		candidates = append(candidates, c)
+	}
+
+	if len(candidates) == 0 {
+		for _, c := range cat.playablePets {
+			if int(c.ShowAble) == 1 && !excludedMapDungeon[int(c.ID)] {
+				candidates = append(candidates, c)
+			}
 		}
 	}
 
 	if len(candidates) == 0 {
-		candidates = append(candidates, cat.playablePets...)
-	}
-
-	if len(candidates) == 0 {
 		for _, c := range mgr.GetAllCreatures() {
-			if c != nil && c.ID > 0 && strings.TrimSpace(c.Name) != "" && c.GrowBase > 0 {
+			if c != nil && c.ID > 0 && strings.TrimSpace(c.Name) != "" && c.GrowBase > 0 && !excludedMapDungeon[int(c.ID)] {
 				candidates = append(candidates, c)
 			}
 		}
 	}
 
 	sort.Slice(candidates, func(i, j int) bool {
-		ti := creatureResolutionTier(candidates[i], cat.handbookIDs)
-		tj := creatureResolutionTier(candidates[j], cat.handbookIDs)
-		if ti != tj {
-			return ti < tj
-		}
 		if candidates[i].QLevel != candidates[j].QLevel {
 			return candidates[i].QLevel > candidates[j].QLevel
 		}
