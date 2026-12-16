@@ -134,14 +134,13 @@ async function upsertOverrideBlock(key: string, sql: string): Promise<void> {
     })
 }
 
-export async function recordRowUpsertOverride(params: {
+export function buildRowUpsertSql(params: {
     schema: "data" | "public"
     table: string
     conflictColumn: string
     row: Record<string, unknown>
     jsonbColumns?: string[]
-    overrideKey?: string
-}): Promise<void> {
+}): string {
     const schemaIdent = quoteIdent(params.schema)
     const tableIdent = quoteIdent(params.table)
     const conflictIdent = quoteIdent(params.conflictColumn)
@@ -151,7 +150,7 @@ export async function recordRowUpsertOverride(params: {
         col => params.row[col] !== undefined
     )
     if (columns.length === 0) {
-        return
+        return ""
     }
 
     const colIdents = columns.map(quoteIdent).join(", ")
@@ -167,7 +166,19 @@ export async function recordRowUpsertOverride(params: {
                   .join(", ")}`
             : "DO NOTHING"
 
-    const sql = `INSERT INTO ${schemaIdent}.${tableIdent} (${colIdents}) VALUES (${values}) ON CONFLICT (${conflictIdent}) ${updateClause};`
+    return `INSERT INTO ${schemaIdent}.${tableIdent} (${colIdents}) VALUES (${values}) ON CONFLICT (${conflictIdent}) ${updateClause};`
+}
+
+export async function recordRowUpsertOverride(params: {
+    schema: "data" | "public"
+    table: string
+    conflictColumn: string
+    row: Record<string, unknown>
+    jsonbColumns?: string[]
+    overrideKey?: string
+}): Promise<void> {
+    const sql = buildRowUpsertSql(params)
+    if (!sql) return
     const pkVal = params.row[params.conflictColumn]
     const key =
         params.overrideKey || `${params.schema}.${params.table}:${String(pkVal)}`

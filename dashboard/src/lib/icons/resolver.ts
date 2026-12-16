@@ -71,7 +71,45 @@ const RES_URL_WORD1: Record<number, string> = {
     140: "SKILL_",
 }
 
-const RES_URL_WORD2: Record<number, string> = { 10: "", 200: "NORMAL_" }
+const RES_URL_WORD2: Record<number, string> = {
+    10: "",
+    15: "FOLDER_",
+    16: "FLOWER_",
+    20: "TREE_",
+    30: "HOUSE_",
+    40: "SPAWN_",
+    50: "DESERT_",
+    60: "FOREST_",
+    70: "MALE_",
+    80: "FEMALE_",
+    90: "FUNC_",
+    100: "CRE_",
+    110: "WEAPON_",
+    120: "SCENE_",
+    130: "PLAYER_",
+    140: "SIDE_",
+    150: "SCREEN_",
+    160: "NPC_",
+    170: "UI_",
+    180: "EFF_",
+    190: "FIRE_",
+    200: "NORMAL_",
+    210: "LOCAL_",
+    220: "GLOBAL_",
+    230: "STAGE_",
+    240: "BATTLE_",
+    250: "LOADING_",
+    260: "FC1_",
+    270: "FC2_",
+    280: "FC3_",
+    290: "FC4_",
+    300: "FC5_",
+    310: "FC6_",
+    320: "MC1_",
+    330: "MC2_",
+    340: "MC3_",
+    350: "MC4_",
+}
 
 function md5(input: string): string {
     return createHash("md5").update(input, "utf8").digest("hex")
@@ -110,14 +148,29 @@ function buildHashedIconCandidates(iconCode: number): string[] {
         new Set(
             [
                 `icon/${normalized}`,
+                `resource/${normalized}`,
                 normalized,
                 `icon/${normalized}`.toLowerCase(),
+                `resource/${normalized}`.toLowerCase(),
                 normalized.toLowerCase(),
                 `res/${normalized}`,
                 `assets/${normalized}`,
             ].map(value => md5(value))
         )
     )
+}
+
+export function computeIconHashedFilename(
+    iconCode: number,
+    prefix: "icon" | "resource" = "icon"
+): { logicalPath: string; hash: string } | null {
+    const relativePath = buildIconRelativePath(iconCode)
+    if (!relativePath) return null
+    const logicalPath = `${prefix}/${relativePath.replace(/\\/g, "/")}`
+    return {
+        logicalPath,
+        hash: md5(logicalPath),
+    }
 }
 
 export async function resolveIconDirectory(): Promise<string> {

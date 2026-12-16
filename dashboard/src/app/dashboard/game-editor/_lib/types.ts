@@ -40,6 +40,9 @@ export type GameItemRecord = {
     prop2?: number
     prop_num2?: number
     item_level?: number
+    icon_code?: number
+    res_code?: number | null
+    bright_code?: number
 }
 
 export type BoxSummary = {
@@ -50,6 +53,8 @@ export type BoxSummary = {
     kind: number
     use_type: number
     color: number
+    icon_code?: number
+    res_code?: number | null
     i1: number
     i2: number
     i3: number
@@ -95,9 +100,17 @@ export type SkillRecord = {
     target_num: number
     buff_id: number
     buff_name?: string
+    buff_icon_code?: number
     buff_rate: number
     buff_round: number | null
     price: number
+    element?: number
+    use_env?: number
+    icon_code: number
+    front_eff_id: number
+    attack_eff_id: number
+    skill_eff_id: number
+    bullet_id: number
 }
 
 export type CreatureRecord = {
@@ -132,6 +145,9 @@ export type CreatureRecord = {
     prop_defy: number
     prop_reborn: number
     skill: string | null
+    icon_code: number
+    res_code: number
+    bright_code: number
 }
 
 export type CreatureSkillRecord = {
@@ -142,12 +158,14 @@ export type CreatureSkillRecord = {
     skillName: string
     skillDescription: string
     useMp: number
+    iconCode?: number
 }
 
 export type TitleBuffRecord = {
     id: number
     name: string | null
     description: string | null
+    icon_code?: number
     effect_time: number
     percent_flag: number
     prop1: number
@@ -225,12 +243,15 @@ export type CharacterRow = {
     } | null
 }
 
-export type ConfigKVRow = {
-    key: string
-    value: unknown
-    description: string | null
-    category?: string | null
-    updated_at: string
+export type DeletedBackupItem = {
+    backupId: string
+    deletedAt: string
+    entityType: "item" | "equipment" | "box" | "skill" | "creature" | "title"
+    table: string
+    id: number
+    name: string
+    relatedTable?: string
+    relatedRows?: Array<Record<string, unknown>>
 }
 
 export type OverrideSummary = {

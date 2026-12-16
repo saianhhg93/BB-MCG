@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server"
 
-import { recordRowUpsertOverride } from "@/lib/server/admin-overrides-seed"
+import { appendDeleteBackup } from "@/lib/server/admin-delete-backup"
+import {
+    recordRowDeleteOverride,
+    recordRowUpsertOverride,
+} from "@/lib/server/admin-overrides-seed"
 import {
     asInt,
     asString,
@@ -61,9 +65,7 @@ export async function GET(request: NextRequest) {
         const rows = (data || []) as Array<Record<string, unknown>>
         const buffIds = Array.from(
             new Set(
-                rows
-                    .map(r => asInt(r.buff_id ?? r.b))
-                    .filter(id => id > 0)
+                rows.map(r => asInt(r.buff_id ?? r.b)).filter(id => id > 0)
             )
         )
 
@@ -73,7 +75,7 @@ export async function GET(request: NextRequest) {
                 .schema("data")
                 .from("data_tbl_buff")
                 .select(
-                    "id, name, description, effect_time, percent_flag, prop1, prop_num1, prop2, prop_num2, prop3, prop_num3, prop4, prop_num4"
+                    "id, name, description, icon_code, effect_time, percent_flag, prop1, prop_num1, prop2, prop_num2, prop3, prop_num3, prop4, prop_num4"
                 )
                 .in("id", buffIds)
             for (const b of (buffRows || []) as Array<Record<string, unknown>>) {
@@ -99,6 +101,90 @@ export async function GET(request: NextRequest) {
         })
     } catch (error) {
         return internalError(error, "Không thể tải danh sách danh hiệu")
+    }
+}
+
+export async function POST(request: NextRequest) {
+    const auth = await requireAdminSession(request)
+    if (auth.errorResponse) return auth.errorResponse
+
+    let body: Record<string, unknown>
+    try {
+        body = (await request.json()) as Record<string, unknown>
+    } catch {
+        return badRequest("Payload JSON không hợp lệ")
+    }
+
+    const n = asString(body.n).trim()
+    if (!n) {
+        return badRequest("Tên danh hiệu không được để trống")
+    }
+
+    try {
+        const admin = createAdminClient()
+        let id = asInt(body.id, 0)
+        if (id <= 0) {
+            const { data: maxRow } = await admin
+                .schema("data")
+                .from("data_tbl_title")
+                .select("id")
+                .order("id", { ascending: false })
+                .limit(1)
+                .maybeSingle()
+            id = asInt(maxRow?.id, 0) + 1
+        } else {
+            const { data: existing } = await admin
+                .schema("data")
+                .from("data_tbl_title")
+                .select("id")
+                .eq("id", id)
+                .maybeSingle()
+            if (existing) {
+                return badRequest(`ID danh hiệu #${id} đã tồn tại`)
+            }
+        }
+
+        const insertRow = {
+            id,
+            n,
+            i: asString(body.i),
+            a: asString(body.a, "0xff3737|◆|◆"),
+            b: asInt(body.b, 0),
+            buff_id:
+                body.buff_id === null ||
+                body.buff_id === undefined ||
+                body.buff_id === ""
+                    ? null
+                    : asInt(body.buff_id),
+            k: asInt(body.k, 1),
+            l: asInt(body.l, 1),
+            s: asInt(body.s, -1),
+            t: asInt(body.t, 0),
+        }
+
+        const { data: created, error } = await admin
+            .schema("data")
+            .from("data_tbl_title")
+            .insert(insertRow)
+            .select("*")
+            .single()
+
+        if (error) throw new Error(error.message)
+
+        await recordRowUpsertOverride({
+            schema: "data",
+            table: "data_tbl_title",
+            conflictColumn: "id",
+            row: created as Record<string, unknown>,
+        })
+
+        return NextResponse.json({
+            ok: true,
+            title: created,
+            message: `Đã tạo mới danh hiệu #${id}`,
+        })
+    } catch (error) {
+        return internalError(error, "Không thể tạo mới danh hiệu")
     }
 }
 
@@ -176,9 +262,7 @@ export async function PATCH(request: NextRequest) {
             updatedTitle = data as Record<string, unknown>
         }
 
-        const effectiveBuffId = asInt(
-            updatedTitle.buff_id ?? updatedTitle.b
-        )
+        const effectiveBuffId = asInt(updatedTitle.buff_id ?? updatedTitle.b)
         let updatedBuff: Record<string, unknown> | null = null
 
         if (buffProps && effectiveBuffId > 0) {
@@ -222,5 +306,68 @@ export async function PATCH(request: NextRequest) {
         })
     } catch (error) {
         return internalError(error, "Không thể cập nhật danh hiệu")
+    }
+}
+
+export async function DELETE(request: NextRequest) {
+    const auth = await requireAdminSession(request)
+    if (auth.errorResponse) return auth.errorResponse
+
+    let body: Record<string, unknown>
+    try {
+        body = (await request.json()) as Record<string, unknown>
+    } catch {
+        return badRequest("Payload JSON không hợp lệ")
+    }
+
+    const id = asInt(body.id)
+    if (id <= 0) {
+        return badRequest("ID danh hiệu không hợp lệ")
+    }
+
+    try {
+        const admin = createAdminClient()
+        const { data: existing, error: findErr } = await admin
+            .schema("data")
+            .from("data_tbl_title")
+            .select("*")
+            .eq("id", id)
+            .maybeSingle()
+
+        if (findErr) throw new Error(findErr.message)
+        if (!existing) {
+            return badRequest(`Không tìm thấy danh hiệu #${id}`)
+        }
+
+        const backup = await appendDeleteBackup({
+            entityType: "title",
+            table: "data_tbl_title",
+            id,
+            name: asString((existing as Record<string, unknown>).n, `#${id}`),
+            row: existing as Record<string, unknown>,
+        })
+
+        const { error: delErr } = await admin
+            .schema("data")
+            .from("data_tbl_title")
+            .delete()
+            .eq("id", id)
+        if (delErr) throw new Error(delErr.message)
+
+        await recordRowDeleteOverride({
+            schema: "data",
+            table: "data_tbl_title",
+            pkColumn: "id",
+            pkValue: id,
+        })
+
+        return NextResponse.json({
+            ok: true,
+            deletedId: id,
+            backupId: backup.backupId,
+            message: `Đã xóa danh hiệu #${id} và lưu vào Backup`,
+        })
+    } catch (error) {
+        return internalError(error, "Không thể xóa danh hiệu")
     }
 }

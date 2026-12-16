@@ -173,13 +173,10 @@ Migration `supabase/migrations/20260530150118_relationships_admin_functions.sql`
 
 Dashboard: `_tabs/relationships-tab.tsx` + `hooks/use-relationships.ts` (`["relationships", id]`, `refetchOnWindowFocus:false`) + `Relationship` type/`RELATIONSHIP_TYPES` in `types/player-management.ts`. New **Social** nav category. Table + per-row edit dialog + delete + create form (other id/name, type select, optional group/nickname/intimacy, mirror toggle via the existing `Switch` — no Checkbox primitive in repo). Bidirectionality: rows are one-directional; symmetric types (Friend/Couple/Brother) use the `mirror` flag to also write the reverse row.
 
-## Game Data & Balance Editor (`FEAT_01`, 2026-12-16)
+## Game Data & Balance Editor (`FEAT_01` & `FEAT_01B`, 2026-12-16)
 
-- Route: `/dashboard/game-editor` (sidebar link: "Cấu hình Dữ liệu Game") with 7 Vietnamese tabs: Items (`data_tbl_item_template`/`data_tbl_equipt_template`), Gift Boxes (`data_tbl_item_award`), Skills (`data_tbl_skill`), Creatures & Skills (`data_tbl_creature`/`data_tbl_creature_skill`), Titles & Buffs (`data_tbl_title`/`data_tbl_buff`), Characters & Quick-Grant (`player.characters`/`character_progression`/`character_wallet`/`character_resources`/`character_attributes`), and Server Config (`public.game_tuning`/`server_settings`/`gm_settings`).
-- API routes under `dashboard/src/app/api/game-editor/{items,boxes,skills,creatures,titles,characters,config,reload}/route.ts`, gated by `readAdminSessionFromRequest`.
-- Override persistence: `dashboard/src/lib/server/admin-overrides-seed.ts` writes idempotent `INSERT ... ON CONFLICT DO UPDATE` / `DELETE` blocks (UTF-8 without BOM) into `supabase/seeds/zz_admin_panel_overrides.sql` (mounted at `/app/supabase/seeds` in `docker/docker-compose.yml`).
-- Hot-reload & quick-grant in `mcgame-server`:
-  - `gamedata.Manager` stores `atomic.Pointer[Cache]` and exposes `ReloadAll(ctx) (int, int, error)` for atomic cache replacement.
-  - `config/store.Store` exposes `Reload(ctx)`.
-  - `POST /api/admin/gamedata/reload` (`internal/infrastructure/adminhttp/gamedata_reload.go`) reloads both gamedata cache (plus `appheiyaoshi.InitFromGameData`) and runtime config store.
-  - `POST /api/admin/players/action` adds `grant_pet` and `grant_title` (`player_action_grants.go`) with live RTMP callbacks (`onAddPet` / `onAddTitle` / `onAddActTitle`).
+- Route: `/dashboard/game-editor` (sidebar link: "Cấu hình Dữ liệu Game") with 5 Vietnamese tabs (Tabs 6 & 7 removed since Player & Server management already exist elsewhere): Items (`data_tbl_item_template`/`data_tbl_equipt_template`), Gift Boxes (`data_tbl_item_template` + `data_tbl_item_award`), Skills (`data_tbl_skill`), Creatures & Skills (`data_tbl_creature`/`data_tbl_creature_skill`), and Titles & Buffs (`data_tbl_title`/`data_tbl_buff`).
+- Full CRUD across all 5 tabs: Create (`POST` with full NOT NULL defaults), Update (`PATCH`), and Delete (`DELETE`) with automatic backup to `supabase/seeds/backups/deleted_records_backup.{json,sql}` (`admin-delete-backup.ts`) + 1-click restore via `/api/game-editor/backups` (`BackupDrawerDialog`).
+- Visual Media & Effects: `lib/icons/resolver.ts` expanded with full `RES_URL_WORD2` table (`CRE_`, `PLAYER_`, `EFF_`, `FIRE_`, etc.) + `resource/` hash candidates; `/api/game-editor/assets` supports gallery browsing, SWF effect scanning, code inspection, and image upload (PNG/JPG/WEBP) directly to `/app/frontend/s/res` (mounted rw in `docker-compose.yml`). Titles include a live color + frame banner preview.
+- Override persistence: `dashboard/src/lib/server/admin-overrides-seed.ts` writes idempotent `INSERT ... ON CONFLICT DO UPDATE` / `DELETE` blocks (UTF-8 without BOM) into `supabase/seeds/zz_admin_panel_overrides.sql`.
+- Hot-reload in `mcgame-server`: `gamedata.Manager.ReloadAll` (atomic pointer swap), `config/store.Store.Reload`, and `POST /api/admin/gamedata/reload`.

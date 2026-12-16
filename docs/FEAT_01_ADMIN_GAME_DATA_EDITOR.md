@@ -63,3 +63,16 @@ Toàn bộ 8 route đều được bảo vệ bởi `readAdminSessionFromRequest
   - Thử `PATCH /api/game-editor/items` (item `#110`) và `PATCH /api/game-editor/config` (`exp_multiplier`), xác nhận DB cập nhật và `zz_admin_panel_overrides.sql` ghi UTF-8 không BOM (`HAS_BOM=False`), dry-run SQL trong `BEGIN; ... ROLLBACK;` trên `supabase-db` thành công, sau đó hoàn nguyên về giá trị gốc.
   - `POST /api/game-editor/reload` → HTTP 200 (`tablesLoaded: 92`, `totalRecords: 179810`, `configReloaded: true`).
   - *Lưu ý*: Kiểm thử trình duyệt tương tác trực tiếp bằng `browser` subagent không thể kết nối do Chrome trên máy chưa bật Remote Debugging (`DevToolsActivePort` ENOENT); toàn bộ trang SSR và API được xác minh trực tiếp qua HTTP và PostgreSQL.
+
+---
+
+## 5. Cập nhật `FEAT_01B` (Thêm mới, Xóa có Backup & Khôi phục, Hình minh họa & Hiệu ứng, Bỏ Tab 6–7)
+
+- **Gọn 5 Tab chuyên biệt**: Gỡ bỏ Tab 6 (Nhân vật) và Tab 7 (Cấu hình Server) cùng `api/game-editor/{characters,config}` vì các phân hệ quản lý người chơi và cấu hình đã có sẵn trong Admin Panel.
+- **Thêm mới (`POST`) & Xóa có Backup (`DELETE`)**:
+  - Cả 5 tab (**Vật phẩm / Trang bị**, **Túi quà**, **Kỹ năng**, **Pet & Sinh vật**, **Danh hiệu**) đều có nút **"+ Thêm mới"** (tự điền đầy đủ giá trị mặc định cho toàn bộ cột `NOT NULL`) và nút **"Xóa"** (kèm `AlertDialog` xác nhận).
+  - Mọi thao tác xóa đều tự động sao lưu bản ghi chính + bản ghi con (`data_tbl_item_award`, `data_tbl_creature_skill`) vào `supabase/seeds/backups/deleted_records_backup.{json,sql}` (`dashboard/src/lib/server/admin-delete-backup.ts`) và cho phép khôi phục 1-click qua nút **"Kho Backup"** (`GET/POST /api/game-editor/backups`).
+- **Xem, Chọn & Tải lên Hình minh họa & Hiệu ứng**:
+  - Cập nhật `dashboard/src/lib/icons/resolver.ts` với đầy đủ bảng `RES_URL_WORD2` (fix 404 icon Pet `NPC_CRE_*.jpg` -> HTTP 200) và `resource/` hash candidates.
+  - Thêm `/api/game-editor/assets` + component `AssetMediaPicker` (xem trước, chọn từ thư viện lưới, tải ảnh PNG/JPG/WEBP trực tiếp vào `frontend/s/res`) và `EffectSelector` (chọn hiệu ứng SWF `front_eff_id`, `attack_eff_id`, `skill_eff_id`, `bullet_id`, `res_code`, `bright_code`).
+  - Tab **Danh hiệu** bổ sung **Banner xem trước màu + khung ký hiệu** trực tiếp (`0xff3737|◆|◆`) kèm bộ chọn màu và preset khung.

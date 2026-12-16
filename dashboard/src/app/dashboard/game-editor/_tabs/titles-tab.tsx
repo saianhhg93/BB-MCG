@@ -1,9 +1,19 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { Pencil, Search } from "lucide-react"
+import { Pencil, Plus, Search, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -33,6 +43,7 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { DASHBOARD_API_ENDPOINTS, buildDashboardAPIPath } from "@/lib/api/endpoints"
 
+import { ItemIconThumb } from "../_components/asset-media-picker"
 import { EntityCombobox, type ComboboxOption } from "../_components/entity-combobox"
 import { PaginationBar } from "../_components/pagination-bar"
 import { BUFF_PROP_LABELS } from "../_lib/constants"
@@ -40,6 +51,24 @@ import type { TitleRecord } from "../_lib/types"
 
 type TitlesTabProps = {
     onOverrideUpdated: () => void
+}
+
+function parseTitleBanner(a: string | null | undefined, name: string | null | undefined) {
+    const parts = String(a || "0xff3737|◆|◆").split("|")
+    const rawColor = (parts[0] || "0xff3737").trim()
+    const hexColor = /^0x[0-9a-f]{6}$/i.test(rawColor)
+        ? `#${rawColor.slice(2)}`
+        : /^#[0-9a-f]{6}$/i.test(rawColor)
+          ? rawColor
+          : "#ff3737"
+    const left = parts[1] ?? ""
+    const right = parts[2] ?? ""
+    return {
+        hexColor,
+        left,
+        right,
+        displayText: `${left}${name || "Tên Danh Hiệu"}${right}`,
+    }
 }
 
 function summarizeTitleBuff(row: TitleRecord): string {
@@ -59,6 +88,15 @@ function summarizeTitleBuff(row: TitleRecord): string {
     return parts.length > 0 ? parts.join(", ") : `Buff #${b.id}`
 }
 
+const FRAME_PRESETS = [
+    { label: "◆ ◆", left: "◆", right: "◆" },
+    { label: "★ ★", left: "★", right: "★" },
+    { label: "【 】", left: "【", right: "】" },
+    { label: "〖 〗", left: "〖", right: "〗" },
+    { label: "≮ ≯", left: "≮", right: "≯" },
+    { label: "Không khung", left: "", right: "" },
+]
+
 export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
     const [q, setQ] = useState("")
     const [searchInput, setSearchInput] = useState("")
@@ -68,10 +106,14 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
     const [titles, setTitles] = useState<TitleRecord[]>([])
     const [total, setTotal] = useState(0)
 
+    const [dialogOpen, setDialogOpen] = useState(false)
     const [editing, setEditing] = useState<TitleRecord | null>(null)
     const [form, setForm] = useState<Record<string, string>>({})
     const [buffForm, setBuffForm] = useState<Record<string, string>>({})
     const [saving, setSaving] = useState(false)
+
+    const [deleteTarget, setDeleteTarget] = useState<TitleRecord | null>(null)
+    const [deleting, setDeleting] = useState(false)
 
     const loadTitles = useCallback(async () => {
         setLoading(true)
@@ -125,12 +167,41 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
         []
     )
 
+    const openCreate = () => {
+        setEditing(null)
+        setForm({
+            id: "",
+            n: "",
+            i: "",
+            a: "0xff3737|◆|◆",
+            b: "0",
+            buff_id: "",
+            k: "1",
+            l: "1",
+            s: "-1",
+            t: "0",
+        })
+        setBuffForm({
+            prop1: "0",
+            prop_num1: "0",
+            prop2: "0",
+            prop_num2: "0",
+            prop3: "0",
+            prop_num3: "0",
+            prop4: "0",
+            prop_num4: "0",
+            effect_time: "0",
+            percent_flag: "0",
+        })
+        setDialogOpen(true)
+    }
+
     const openEdit = (row: TitleRecord) => {
         setEditing(row)
         setForm({
             n: row.n || "",
             i: row.i || "",
-            a: row.a || "",
+            a: row.a || "0xff3737|◆|◆",
             b: String(row.b ?? 0),
             buff_id:
                 row.buff_id === null || row.buff_id === undefined
@@ -154,15 +225,14 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
             effect_time: String(b?.effect_time ?? 0),
             percent_flag: String(b?.percent_flag ?? 0),
         })
+        setDialogOpen(true)
     }
 
     const handleSave = async () => {
-        if (!editing) return
         setSaving(true)
         try {
             const effectiveBuffId = Number(form.buff_id || form.b || 0)
             const payload: Record<string, unknown> = {
-                id: editing.id,
                 n: form.n,
                 i: form.i,
                 a: form.a,
@@ -174,25 +244,30 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
                 t: Number(form.t || 0),
             }
 
-            if (effectiveBuffId > 0) {
-                payload.buffProps = {
-                    prop1: Number(buffForm.prop1 || 0),
-                    prop_num1: Number(buffForm.prop_num1 || 0),
-                    prop2: Number(buffForm.prop2 || 0),
-                    prop_num2: Number(buffForm.prop_num2 || 0),
-                    prop3: Number(buffForm.prop3 || 0),
-                    prop_num3: Number(buffForm.prop_num3 || 0),
-                    prop4: Number(buffForm.prop4 || 0),
-                    prop_num4: Number(buffForm.prop_num4 || 0),
-                    effect_time: Number(buffForm.effect_time || 0),
-                    percent_flag: Number(buffForm.percent_flag || 0),
+            if (editing) {
+                payload.id = editing.id
+                if (effectiveBuffId > 0) {
+                    payload.buffProps = {
+                        prop1: Number(buffForm.prop1 || 0),
+                        prop_num1: Number(buffForm.prop_num1 || 0),
+                        prop2: Number(buffForm.prop2 || 0),
+                        prop_num2: Number(buffForm.prop_num2 || 0),
+                        prop3: Number(buffForm.prop3 || 0),
+                        prop_num3: Number(buffForm.prop_num3 || 0),
+                        prop4: Number(buffForm.prop4 || 0),
+                        prop_num4: Number(buffForm.prop_num4 || 0),
+                        effect_time: Number(buffForm.effect_time || 0),
+                        percent_flag: Number(buffForm.percent_flag || 0),
+                    }
                 }
+            } else if (form.id && Number(form.id) > 0) {
+                payload.id = Number(form.id)
             }
 
             const res = await fetch(
                 buildDashboardAPIPath(DASHBOARD_API_ENDPOINTS.gameEditorTitles),
                 {
-                    method: "PATCH",
+                    method: editing ? "PATCH" : "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(payload),
                 }
@@ -201,7 +276,8 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
             if (!res.ok || !data.ok) {
                 throw new Error(data.message || "Không thể lưu danh hiệu")
             }
-            toast.success(data.message || "Đã cập nhật danh hiệu")
+            toast.success(data.message || "Đã lưu danh hiệu")
+            setDialogOpen(false)
             setEditing(null)
             onOverrideUpdated()
             void loadTitles()
@@ -211,6 +287,35 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
             setSaving(false)
         }
     }
+
+    const handleDelete = async () => {
+        if (!deleteTarget) return
+        setDeleting(true)
+        try {
+            const res = await fetch(
+                buildDashboardAPIPath(DASHBOARD_API_ENDPOINTS.gameEditorTitles),
+                {
+                    method: "DELETE",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ id: deleteTarget.id }),
+                }
+            )
+            const data = await res.json()
+            if (!res.ok || !data.ok) {
+                throw new Error(data.message || "Không thể xóa danh hiệu")
+            }
+            toast.success(data.message || "Đã xóa và lưu vào Backup")
+            setDeleteTarget(null)
+            onOverrideUpdated()
+            void loadTitles()
+        } catch (err) {
+            toast.error(err instanceof Error ? err.message : "Lỗi xóa danh hiệu")
+        } finally {
+            setDeleting(false)
+        }
+    }
+
+    const preview = parseTitleBanner(form.a, form.n)
 
     return (
         <div className="space-y-4">
@@ -239,6 +344,10 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
                 >
                     Tìm kiếm
                 </Button>
+                <Button type="button" variant="secondary" onClick={openCreate}>
+                    <Plus className="h-4 w-4" />
+                    Thêm danh hiệu mới
+                </Button>
             </div>
 
             <div className="rounded-lg border bg-card">
@@ -246,18 +355,17 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
                     <TableHeader>
                         <TableRow>
                             <TableHead className="w-20">ID</TableHead>
-                            <TableHead>Tên danh hiệu (n)</TableHead>
+                            <TableHead>Xem trước Danh hiệu</TableHead>
                             <TableHead>Điều kiện / Mô tả (i)</TableHead>
-                            <TableHead className="w-28">Thời hạn / Loại</TableHead>
                             <TableHead className="w-48">Chỉ số Buff</TableHead>
-                            <TableHead className="w-20 text-right">Thao tác</TableHead>
+                            <TableHead className="w-36 text-right">Thao tác</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {loading ? (
                             <TableRow>
                                 <TableCell
-                                    colSpan={6}
+                                    colSpan={5}
                                     className="py-8 text-center text-muted-foreground"
                                 >
                                     Đang tải danh sách danh hiệu...
@@ -266,45 +374,76 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
                         ) : titles.length === 0 ? (
                             <TableRow>
                                 <TableCell
-                                    colSpan={6}
+                                    colSpan={5}
                                     className="py-8 text-center text-muted-foreground"
                                 >
                                     Không tìm thấy danh hiệu nào
                                 </TableCell>
                             </TableRow>
                         ) : (
-                            titles.map(t => (
-                                <TableRow key={t.id}>
-                                    <TableCell className="font-mono text-xs">
-                                        #{t.id}
-                                    </TableCell>
-                                    <TableCell className="font-medium">
-                                        {t.n || "(Chưa đặt tên)"}
-                                    </TableCell>
-                                    <TableCell className="max-w-md text-xs text-muted-foreground">
-                                        {t.i || "—"}
-                                    </TableCell>
-                                    <TableCell className="font-mono text-xs">
-                                        t:{t.t} / s:{t.s}
-                                    </TableCell>
-                                    <TableCell className="text-xs">
-                                        <Badge variant="outline">
-                                            {summarizeTitleBuff(t)}
-                                        </Badge>
-                                    </TableCell>
-                                    <TableCell className="text-right">
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() => openEdit(t)}
-                                        >
-                                            <Pencil className="h-3.5 w-3.5" />
-                                            Sửa
-                                        </Button>
-                                    </TableCell>
-                                </TableRow>
-                            ))
+                            titles.map(t => {
+                                const banner = parseTitleBanner(t.a, t.n)
+                                return (
+                                    <TableRow key={t.id}>
+                                        <TableCell className="font-mono text-xs">
+                                            #{t.id}
+                                        </TableCell>
+                                        <TableCell>
+                                            <div className="flex items-center gap-2">
+                                                {t.buff?.icon_code ? (
+                                                    <ItemIconThumb
+                                                        iconCode={
+                                                            t.buff.icon_code
+                                                        }
+                                                        size={28}
+                                                    />
+                                                ) : null}
+                                                <span
+                                                    style={{
+                                                        color: banner.hexColor,
+                                                        textShadow:
+                                                            "0 1px 2px rgba(0,0,0,0.65)",
+                                                    }}
+                                                    className="rounded bg-slate-900/90 px-2.5 py-0.5 text-sm font-semibold"
+                                                >
+                                                    {banner.displayText}
+                                                </span>
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="max-w-md text-xs text-muted-foreground">
+                                            {t.i || "—"}
+                                        </TableCell>
+                                        <TableCell className="text-xs">
+                                            <Badge variant="outline">
+                                                {summarizeTitleBuff(t)}
+                                            </Badge>
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                            <div className="flex justify-end gap-1">
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() => openEdit(t)}
+                                                >
+                                                    <Pencil className="h-3.5 w-3.5" />
+                                                    Sửa
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="destructive"
+                                                    onClick={() =>
+                                                        setDeleteTarget(t)
+                                                    }
+                                                >
+                                                    <Trash2 className="h-3.5 w-3.5" />
+                                                </Button>
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                )
+                            })
                         )}
                     </TableBody>
                 </Table>
@@ -319,19 +458,51 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
             </div>
 
             <Dialog
-                open={Boolean(editing)}
+                open={dialogOpen}
                 onOpenChange={open => {
+                    setDialogOpen(open)
                     if (!open) setEditing(null)
                 }}
             >
                 <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle>
-                            Chỉnh sửa Danh hiệu #{editing?.id}
+                            {editing
+                                ? `Chỉnh sửa Danh hiệu #${editing.id}`
+                                : "Thêm mới Danh hiệu"}
                         </DialogTitle>
                     </DialogHeader>
 
+                    <div className="flex items-center justify-center rounded-lg border bg-slate-950 p-4">
+                        <span
+                            style={{
+                                color: preview.hexColor,
+                                textShadow: `0 0 10px ${preview.hexColor}66`,
+                            }}
+                            className="text-lg font-bold tracking-wide"
+                        >
+                            {preview.displayText}
+                        </span>
+                    </div>
+
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {!editing ? (
+                            <div className="space-y-1 sm:col-span-2">
+                                <Label>ID Danh hiệu (để trống = tự tăng)</Label>
+                                <Input
+                                    type="number"
+                                    value={form.id ?? ""}
+                                    onChange={e =>
+                                        setForm(p => ({
+                                            ...p,
+                                            id: e.target.value,
+                                        }))
+                                    }
+                                    placeholder="Tự động cấp max(id)+1"
+                                />
+                            </div>
+                        ) : null}
+
                         <div className="space-y-1 sm:col-span-2">
                             <Label>Tên danh hiệu (n)</Label>
                             <Input
@@ -351,14 +522,48 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
                                 }
                             />
                         </div>
-                        <div className="space-y-1">
-                            <Label>Khung màu & ký hiệu (a)</Label>
-                            <Input
-                                value={form.a ?? ""}
-                                onChange={e =>
-                                    setForm(p => ({ ...p, a: e.target.value }))
-                                }
-                            />
+                        <div className="space-y-1 sm:col-span-2">
+                            <Label>Màu sắc & Khung ký hiệu (a)</Label>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <input
+                                    type="color"
+                                    value={preview.hexColor}
+                                    onChange={e => {
+                                        const hex = `0x${e.target.value.slice(1)}`
+                                        setForm(p => ({
+                                            ...p,
+                                            a: `${hex}|${preview.left}|${preview.right}`,
+                                        }))
+                                    }}
+                                    className="h-9 w-12 cursor-pointer rounded border bg-background p-0.5"
+                                />
+                                <Input
+                                    value={form.a ?? ""}
+                                    onChange={e =>
+                                        setForm(p => ({
+                                            ...p,
+                                            a: e.target.value,
+                                        }))
+                                    }
+                                    className="flex-1 font-mono text-xs"
+                                />
+                                {FRAME_PRESETS.map(preset => (
+                                    <Button
+                                        key={preset.label}
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() =>
+                                            setForm(p => ({
+                                                ...p,
+                                                a: `0x${preview.hexColor.slice(1)}|${preset.left}|${preset.right}`,
+                                            }))
+                                        }
+                                    >
+                                        {preset.label}
+                                    </Button>
+                                ))}
+                            </div>
                         </div>
                         <div className="space-y-1">
                             <Label>Thời hạn / Nhóm (t)</Label>
@@ -380,7 +585,7 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
                                 }
                             />
                         </div>
-                        <div className="space-y-1">
+                        <div className="space-y-1 sm:col-span-2">
                             <Label>ID Buff (b / buff_id)</Label>
                             <EntityCombobox
                                 placeholder="Tìm Buff chỉ số..."
@@ -422,7 +627,7 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
                         </div>
                     </div>
 
-                    {Number(form.buff_id || form.b || 0) > 0 ? (
+                    {editing && Number(form.buff_id || form.b || 0) > 0 ? (
                         <div className="space-y-3 rounded-md border bg-muted/20 p-3">
                             <div className="text-xs font-semibold uppercase text-muted-foreground">
                                 Chỉ số cộng thêm của Buff #{form.buff_id || form.b} (prop1..prop4)
@@ -483,7 +688,7 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => setEditing(null)}
+                            onClick={() => setDialogOpen(false)}
                         >
                             Hủy
                         </Button>
@@ -492,11 +697,48 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
                             disabled={saving}
                             onClick={() => void handleSave()}
                         >
-                            {saving ? "Đang lưu..." : "Lưu danh hiệu"}
+                            {saving
+                                ? "Đang lưu..."
+                                : editing
+                                  ? "Lưu danh hiệu"
+                                  : "Tạo mới"}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            <AlertDialog
+                open={Boolean(deleteTarget)}
+                onOpenChange={open => {
+                    if (!open) setDeleteTarget(null)
+                }}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>
+                            Xác nhận xóa & đưa vào Backup?
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Danh hiệu #{deleteTarget?.id} —{" "}
+                            <strong>{deleteTarget?.n}</strong> sẽ bị xóa khỏi
+                            bảng dữ liệu và được sao lưu tự động vào{" "}
+                            <code>supabase/seeds/backups/</code>.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Hủy</AlertDialogCancel>
+                        <AlertDialogAction
+                            disabled={deleting}
+                            onClick={e => {
+                                e.preventDefault()
+                                void handleDelete()
+                            }}
+                        >
+                            {deleting ? "Đang xóa..." : "Xóa & Sao lưu"}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     )
 }

@@ -12,6 +12,7 @@ import {
     normalizeBoxItemAwardQuality,
     normalizeBoxItemAwardType,
 } from "@/lib/box-item-awards"
+import { appendDeleteBackup } from "@/lib/server/admin-delete-backup"
 import {
     recordRowDeleteOverride,
     recordRowUpsertOverride,
@@ -234,7 +235,7 @@ export async function GET(request: NextRequest) {
             .schema("data")
             .from("data_tbl_item_template")
             .select(
-                "id, name, description, type, kind, use_type, color, i1, i2, i3, t",
+                "id, name, description, type, kind, use_type, color, icon_code, res_code, i1, i2, i3, t",
                 { count: "exact" }
             )
 
@@ -246,9 +247,7 @@ export async function GET(request: NextRequest) {
                 query = query.ilike("name", `%${q}%`)
             }
         } else {
-            query = query.or(
-                "type.in.(508,550,551,552),use_type.eq.1"
-            )
+            query = query.or("type.in.(508,550,551,552),use_type.eq.1")
         }
 
         const { data: boxRows, count, error } = await query
@@ -301,6 +300,99 @@ export async function POST(request: NextRequest) {
         body = (await request.json()) as Record<string, unknown>
     } catch {
         return badRequest("Payload JSON không hợp lệ")
+    }
+
+    if (body.mode === "create_box") {
+        const name = asString(body.name).trim()
+        if (!name) {
+            return badRequest("Tên túi quà không được để trống")
+        }
+        try {
+            const admin = createAdminClient()
+            let id = asInt(body.id, 0)
+            if (id <= 0) {
+                const { data: maxRow } = await admin
+                    .schema("data")
+                    .from("data_tbl_item_template")
+                    .select("id")
+                    .order("id", { ascending: false })
+                    .limit(1)
+                    .maybeSingle()
+                id = asInt(maxRow?.id, 0) + 1
+            } else {
+                const { data: existing } = await admin
+                    .schema("data")
+                    .from("data_tbl_item_template")
+                    .select("id")
+                    .eq("id", id)
+                    .maybeSingle()
+                if (existing) {
+                    return badRequest(`ID túi quà #${id} đã tồn tại`)
+                }
+            }
+
+            const insertRow = {
+                id,
+                name,
+                description: asString(body.description),
+                info: "",
+                req_class: "",
+                color: asInt(body.color, 2),
+                color_code: asInt(body.color, 2),
+                req_level: asInt(body.req_level, 1),
+                price: asInt(body.price, 0),
+                gold: asInt(body.gold, 0),
+                honor: 0,
+                t: asInt(body.t, -1),
+                type: asInt(body.type, 550),
+                kind: 5,
+                use_type: asInt(body.use_type, 1),
+                prop_type: 0,
+                propl_num: 0,
+                i1: asInt(body.i1, 0),
+                i2: asInt(body.i2, 0),
+                i3: asInt(body.i3, 0),
+                n1: 0,
+                n2: 0,
+                n3: 0,
+                stack_max: 99,
+                bind_type: 0,
+                tradable: 1,
+                skill_id: 0,
+                icon_code: asInt(body.icon_code, 0),
+                res_code: asInt(body.res_code, 0),
+                is_test: 0,
+                item_level: 1,
+                level: 1,
+                makable: 0,
+                next_jewel_tid: 0,
+                single_flag: 0,
+            }
+
+            const { data: created, error } = await admin
+                .schema("data")
+                .from("data_tbl_item_template")
+                .insert(insertRow)
+                .select("*")
+                .single()
+
+            if (error) throw new Error(error.message)
+
+            await recordRowUpsertOverride({
+                schema: "data",
+                table: "data_tbl_item_template",
+                conflictColumn: "id",
+                row: created as Record<string, unknown>,
+            })
+
+            return NextResponse.json({
+                ok: true,
+                box: created,
+                message: `Đã tạo mới túi quà #${id}`,
+            })
+        } catch (error) {
+            return internalError(error, "Không thể tạo mới túi quà")
+        }
     }
 
     const itemId = asInt(body.itemId)
@@ -417,7 +509,16 @@ export async function PATCH(request: NextRequest) {
     if (body.name !== undefined) updateData.name = asString(body.name)
     if (body.description !== undefined)
         updateData.description = asString(body.description)
-    for (const numField of ["use_type", "i1", "i2", "i3", "t", "color"]) {
+    for (const numField of [
+        "use_type",
+        "i1",
+        "i2",
+        "i3",
+        "t",
+        "color",
+        "icon_code",
+        "res_code",
+    ]) {
         if (body[numField] !== undefined) {
             updateData[numField] = asInt(body[numField])
         }
@@ -467,13 +568,102 @@ export async function DELETE(request: NextRequest) {
         return badRequest("Payload JSON không hợp lệ")
     }
 
+    const admin = createAdminClient()
+
+    if (body.mode === "delete_box") {
+        const boxId = asInt(body.boxId)
+        if (boxId <= 0) {
+            return badRequest("ID túi quà không hợp lệ")
+        }
+
+        try {
+            const [boxRes, awardsRes] = await Promise.all([
+                admin
+                    .schema("data")
+                    .from("data_tbl_item_template")
+                    .select("*")
+                    .eq("id", boxId)
+                    .maybeSingle(),
+                admin
+                    .schema("data")
+                    .from("data_tbl_item_award")
+                    .select("*")
+                    .eq("item_id", boxId)
+                    .order("id", { ascending: true }),
+            ])
+
+            if (boxRes.error) throw new Error(boxRes.error.message)
+            if (awardsRes.error) throw new Error(awardsRes.error.message)
+            if (!boxRes.data) {
+                return badRequest(`Không tìm thấy túi quà #${boxId}`)
+            }
+
+            const relatedRows = (awardsRes.data || []) as Array<
+                Record<string, unknown>
+            >
+            const backup = await appendDeleteBackup({
+                entityType: "box",
+                table: "data_tbl_item_template",
+                id: boxId,
+                name: asString(
+                    (boxRes.data as Record<string, unknown>).name,
+                    `#${boxId}`
+                ),
+                row: boxRes.data as Record<string, unknown>,
+                relatedTable: "data_tbl_item_award",
+                relatedJsonbColumns: ["payload"],
+                relatedRows,
+            })
+
+            if (relatedRows.length > 0) {
+                const { error: delAwardsErr } = await admin
+                    .schema("data")
+                    .from("data_tbl_item_award")
+                    .delete()
+                    .eq("item_id", boxId)
+                if (delAwardsErr) throw new Error(delAwardsErr.message)
+
+                for (const r of relatedRows) {
+                    await recordRowDeleteOverride({
+                        schema: "data",
+                        table: "data_tbl_item_award",
+                        pkColumn: "id",
+                        pkValue: asInt(r.id),
+                    })
+                }
+            }
+
+            const { error: delBoxErr } = await admin
+                .schema("data")
+                .from("data_tbl_item_template")
+                .delete()
+                .eq("id", boxId)
+            if (delBoxErr) throw new Error(delBoxErr.message)
+
+            await recordRowDeleteOverride({
+                schema: "data",
+                table: "data_tbl_item_template",
+                pkColumn: "id",
+                pkValue: boxId,
+            })
+
+            return NextResponse.json({
+                ok: true,
+                deletedBoxId: boxId,
+                backupId: backup.backupId,
+                message: `Đã xóa túi quà #${boxId} (${relatedRows.length} phần thưởng con) và đưa vào Backup`,
+            })
+        } catch (error) {
+            return internalError(error, "Không thể xóa túi quà")
+        }
+    }
+
     const id = asInt(body.id)
     if (id <= 0) {
         return badRequest("ID dòng phần thưởng không hợp lệ")
     }
 
     try {
-        const admin = createAdminClient()
         const { error } = await admin
             .schema("data")
             .from("data_tbl_item_award")

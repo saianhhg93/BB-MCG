@@ -4,6 +4,16 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { PackageOpen, Plus, Save, Search, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -41,6 +51,10 @@ import {
 } from "@/lib/box-item-awards"
 import { DASHBOARD_API_ENDPOINTS, buildDashboardAPIPath } from "@/lib/api/endpoints"
 
+import {
+    AssetMediaPicker,
+    ItemIconThumb,
+} from "../_components/asset-media-picker"
 import { EntityCombobox, type ComboboxOption } from "../_components/entity-combobox"
 import { PaginationBar } from "../_components/pagination-bar"
 import { COLOR_QUALITY_LABELS, formatColorLabel } from "../_lib/constants"
@@ -72,8 +86,24 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
         i2: "0",
         i3: "0",
         t: "-1",
+        icon_code: "0",
     })
     const [savingBoxMeta, setSavingBoxMeta] = useState(false)
+
+    const [createBoxOpen, setCreateBoxOpen] = useState(false)
+    const [newBoxForm, setNewBoxForm] = useState({
+        id: "",
+        name: "",
+        description: "",
+        type: "550",
+        use_type: "1",
+        color: "2",
+        icon_code: "0",
+    })
+    const [creatingBox, setCreatingBox] = useState(false)
+
+    const [deleteBoxOpen, setDeleteBoxOpen] = useState(false)
+    const [deletingBox, setDeletingBox] = useState(false)
 
     const [awardDialogOpen, setAwardDialogOpen] = useState(false)
     const [editingAwardId, setEditingAwardId] = useState<number | null>(null)
@@ -145,6 +175,7 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
                     i2: String(b.i2 ?? 0),
                     i3: String(b.i3 ?? 0),
                     t: String(b.t ?? -1),
+                    icon_code: String(b.icon_code ?? 0),
                 })
             }
             setAwards((data.awards || []) as BoxAwardRecord[])
@@ -198,6 +229,85 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
         [awardForm.type]
     )
 
+    const handleCreateBox = async () => {
+        setCreatingBox(true)
+        try {
+            const res = await fetch(
+                buildDashboardAPIPath(DASHBOARD_API_ENDPOINTS.gameEditorBoxes),
+                {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        mode: "create_box",
+                        id: newBoxForm.id ? Number(newBoxForm.id) : 0,
+                        name: newBoxForm.name,
+                        description: newBoxForm.description,
+                        type: Number(newBoxForm.type || 550),
+                        use_type: Number(newBoxForm.use_type || 1),
+                        color: Number(newBoxForm.color || 2),
+                        icon_code: Number(newBoxForm.icon_code || 0),
+                    }),
+                }
+            )
+            const data = await res.json()
+            if (!res.ok || !data.ok) {
+                throw new Error(data.message || "Không thể tạo túi quà")
+            }
+            toast.success(data.message || "Đã tạo túi quà mới")
+            setCreateBoxOpen(false)
+            setNewBoxForm({
+                id: "",
+                name: "",
+                description: "",
+                type: "550",
+                use_type: "1",
+                color: "2",
+                icon_code: "0",
+            })
+            onOverrideUpdated()
+            if (data.box?.id) {
+                setSelectedBoxId(Number(data.box.id))
+            }
+            void loadBoxes()
+        } catch (err) {
+            toast.error(err instanceof Error ? err.message : "Lỗi tạo túi quà")
+        } finally {
+            setCreatingBox(false)
+        }
+    }
+
+    const handleDeleteBox = async () => {
+        if (!selectedBoxId) return
+        setDeletingBox(true)
+        try {
+            const res = await fetch(
+                buildDashboardAPIPath(DASHBOARD_API_ENDPOINTS.gameEditorBoxes),
+                {
+                    method: "DELETE",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        mode: "delete_box",
+                        boxId: selectedBoxId,
+                    }),
+                }
+            )
+            const data = await res.json()
+            if (!res.ok || !data.ok) {
+                throw new Error(data.message || "Không thể xóa túi quà")
+            }
+            toast.success(data.message || "Đã xóa túi quà và đưa vào Backup")
+            setDeleteBoxOpen(false)
+            setSelectedBoxId(null)
+            setBoxDetail(null)
+            onOverrideUpdated()
+            void loadBoxes()
+        } catch (err) {
+            toast.error(err instanceof Error ? err.message : "Lỗi xóa túi quà")
+        } finally {
+            setDeletingBox(false)
+        }
+    }
+
     const openAddAward = () => {
         setEditingAwardId(null)
         setAwardForm({
@@ -248,6 +358,7 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
                         i2: Number(boxMetaForm.i2 || 0),
                         i3: Number(boxMetaForm.i3 || 0),
                         t: Number(boxMetaForm.t ?? -1),
+                        icon_code: Number(boxMetaForm.icon_code || 0),
                     }),
                 }
             )
@@ -334,8 +445,8 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
     return (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             <div className="space-y-3 rounded-lg border bg-card p-4 lg:col-span-5">
-                <div className="flex gap-2">
-                    <div className="relative flex-1">
+                <div className="flex flex-wrap gap-2">
+                    <div className="relative min-w-[180px] flex-1">
                         <Search className="pointer-events-none absolute top-2.5 left-2.5 h-4 w-4 text-muted-foreground" />
                         <Input
                             value={searchInput}
@@ -346,7 +457,7 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
                                     setQ(searchInput.trim())
                                 }
                             }}
-                            placeholder="Tìm ID hoặc tên túi quà / rương..."
+                            placeholder="Tìm ID hoặc tên túi quà..."
                             className="pl-8"
                         />
                     </div>
@@ -358,6 +469,14 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
                         }}
                     >
                         Tìm
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => setCreateBoxOpen(true)}
+                    >
+                        <Plus className="h-4 w-4" />
+                        Tạo túi quà
                     </Button>
                 </div>
 
@@ -376,16 +495,23 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
                                 key={b.id}
                                 type="button"
                                 onClick={() => setSelectedBoxId(b.id)}
-                                className={`flex w-full items-center justify-between gap-2 p-3 text-left transition-colors hover:bg-accent/50 ${
+                                className={`flex w-full items-center justify-between gap-2 p-2.5 text-left transition-colors hover:bg-accent/50 ${
                                     selectedBoxId === b.id ? "bg-accent" : ""
                                 }`}
                             >
-                                <div className="min-w-0">
-                                    <div className="truncate text-sm font-medium">
-                                        #{b.id} — {b.name || "(Chưa đặt tên)"}
-                                    </div>
-                                    <div className="truncate text-xs text-muted-foreground">
-                                        Type {b.type} · use_type {b.use_type}
+                                <div className="flex min-w-0 items-center gap-2.5">
+                                    <ItemIconThumb
+                                        iconCode={b.icon_code}
+                                        alt={b.name || String(b.id)}
+                                        size={34}
+                                    />
+                                    <div className="min-w-0">
+                                        <div className="truncate text-sm font-medium">
+                                            #{b.id} — {b.name || "(Chưa đặt tên)"}
+                                        </div>
+                                        <div className="truncate text-xs text-muted-foreground">
+                                            Type {b.type} · use_type {b.use_type}
+                                        </div>
                                     </div>
                                 </div>
                                 <Badge variant="secondary" className="shrink-0">
@@ -415,124 +541,168 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
                 ) : (
                     <>
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-                            <div>
-                                <h3 className="text-base font-semibold">
-                                    #{boxDetail.id} — {boxDetail.name}
-                                </h3>
-                                <p className="text-xs text-muted-foreground">
-                                    Quản lý cấu hình túi quà và danh sách phần thưởng rơi ra
-                                </p>
-                            </div>
-                            <Button type="button" size="sm" onClick={openAddAward}>
-                                <Plus className="h-4 w-4" />
-                                Thêm phần thưởng
-                            </Button>
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-3 rounded-md border bg-muted/30 p-3 sm:grid-cols-4">
-                            <div className="space-y-1 sm:col-span-2">
-                                <Label className="text-xs">Tên túi quà</Label>
-                                <Input
-                                    value={boxMetaForm.name}
-                                    onChange={e =>
-                                        setBoxMetaForm(prev => ({
-                                            ...prev,
-                                            name: e.target.value,
-                                        }))
-                                    }
+                            <div className="flex items-center gap-3">
+                                <ItemIconThumb
+                                    iconCode={boxDetail.icon_code}
+                                    alt={boxDetail.name || String(boxDetail.id)}
+                                    size={44}
                                 />
-                            </div>
-                            <div className="space-y-1">
-                                <Label className="text-xs">use_type</Label>
-                                <Input
-                                    type="number"
-                                    value={boxMetaForm.use_type}
-                                    onChange={e =>
-                                        setBoxMetaForm(prev => ({
-                                            ...prev,
-                                            use_type: e.target.value,
-                                        }))
-                                    }
-                                />
-                            </div>
-                            <div className="space-y-1">
-                                <Label className="text-xs">Thời hạn (t)</Label>
-                                <Input
-                                    type="number"
-                                    value={boxMetaForm.t}
-                                    onChange={e =>
-                                        setBoxMetaForm(prev => ({
-                                            ...prev,
-                                            t: e.target.value,
-                                        }))
-                                    }
-                                />
-                            </div>
-                            <div className="space-y-1 sm:col-span-4">
-                                <Label className="text-xs">Mô tả túi quà</Label>
-                                <Textarea
-                                    rows={2}
-                                    value={boxMetaForm.description}
-                                    onChange={e =>
-                                        setBoxMetaForm(prev => ({
-                                            ...prev,
-                                            description: e.target.value,
-                                        }))
-                                    }
-                                />
-                            </div>
-                            <div className="grid grid-cols-3 gap-2 sm:col-span-3">
-                                <div className="space-y-1">
-                                    <Label className="text-xs">i1 (Item đơn)</Label>
-                                    <Input
-                                        type="number"
-                                        value={boxMetaForm.i1}
-                                        onChange={e =>
-                                            setBoxMetaForm(prev => ({
-                                                ...prev,
-                                                i1: e.target.value,
-                                            }))
-                                        }
-                                    />
-                                </div>
-                                <div className="space-y-1">
-                                    <Label className="text-xs">i2 (Số lượng)</Label>
-                                    <Input
-                                        type="number"
-                                        value={boxMetaForm.i2}
-                                        onChange={e =>
-                                            setBoxMetaForm(prev => ({
-                                                ...prev,
-                                                i2: e.target.value,
-                                            }))
-                                        }
-                                    />
-                                </div>
-                                <div className="space-y-1">
-                                    <Label className="text-xs">i3</Label>
-                                    <Input
-                                        type="number"
-                                        value={boxMetaForm.i3}
-                                        onChange={e =>
-                                            setBoxMetaForm(prev => ({
-                                                ...prev,
-                                                i3: e.target.value,
-                                            }))
-                                        }
-                                    />
+                                <div>
+                                    <h3 className="text-base font-semibold">
+                                        #{boxDetail.id} — {boxDetail.name}
+                                    </h3>
+                                    <p className="text-xs text-muted-foreground">
+                                        Quản lý cấu hình túi quà và danh sách phần thưởng rơi ra
+                                    </p>
                                 </div>
                             </div>
-                            <div className="flex items-end justify-end">
+                            <div className="flex gap-2">
                                 <Button
                                     type="button"
                                     size="sm"
-                                    variant="secondary"
-                                    disabled={savingBoxMeta}
-                                    onClick={() => void handleSaveBoxMeta()}
+                                    variant="destructive"
+                                    onClick={() => setDeleteBoxOpen(true)}
                                 >
-                                    <Save className="h-3.5 w-3.5" />
-                                    {savingBoxMeta ? "Đang lưu..." : "Lưu túi quà"}
+                                    <Trash2 className="h-4 w-4" />
+                                    Xóa túi quà
                                 </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    onClick={openAddAward}
+                                >
+                                    <Plus className="h-4 w-4" />
+                                    Thêm phần thưởng
+                                </Button>
+                            </div>
+                        </div>
+
+                        <div className="space-y-3 rounded-md border bg-muted/30 p-3">
+                            <AssetMediaPicker
+                                category="item"
+                                label="Hình minh họa túi quà (icon_code)"
+                                value={boxMetaForm.icon_code}
+                                onChange={val =>
+                                    setBoxMetaForm(prev => ({
+                                        ...prev,
+                                        icon_code: val,
+                                    }))
+                                }
+                            />
+
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+                                <div className="space-y-1 sm:col-span-2">
+                                    <Label className="text-xs">Tên túi quà</Label>
+                                    <Input
+                                        value={boxMetaForm.name}
+                                        onChange={e =>
+                                            setBoxMetaForm(prev => ({
+                                                ...prev,
+                                                name: e.target.value,
+                                            }))
+                                        }
+                                    />
+                                </div>
+                                <div className="space-y-1">
+                                    <Label className="text-xs">use_type</Label>
+                                    <Input
+                                        type="number"
+                                        value={boxMetaForm.use_type}
+                                        onChange={e =>
+                                            setBoxMetaForm(prev => ({
+                                                ...prev,
+                                                use_type: e.target.value,
+                                            }))
+                                        }
+                                    />
+                                </div>
+                                <div className="space-y-1">
+                                    <Label className="text-xs">Thời hạn (t)</Label>
+                                    <Input
+                                        type="number"
+                                        value={boxMetaForm.t}
+                                        onChange={e =>
+                                            setBoxMetaForm(prev => ({
+                                                ...prev,
+                                                t: e.target.value,
+                                            }))
+                                        }
+                                    />
+                                </div>
+                                <div className="space-y-1 sm:col-span-4">
+                                    <Label className="text-xs">
+                                        Mô tả túi quà
+                                    </Label>
+                                    <Textarea
+                                        rows={2}
+                                        value={boxMetaForm.description}
+                                        onChange={e =>
+                                            setBoxMetaForm(prev => ({
+                                                ...prev,
+                                                description: e.target.value,
+                                            }))
+                                        }
+                                    />
+                                </div>
+                                <div className="grid grid-cols-3 gap-2 sm:col-span-3">
+                                    <div className="space-y-1">
+                                        <Label className="text-xs">
+                                            i1 (Item đơn)
+                                        </Label>
+                                        <Input
+                                            type="number"
+                                            value={boxMetaForm.i1}
+                                            onChange={e =>
+                                                setBoxMetaForm(prev => ({
+                                                    ...prev,
+                                                    i1: e.target.value,
+                                                }))
+                                            }
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label className="text-xs">
+                                            i2 (Số lượng)
+                                        </Label>
+                                        <Input
+                                            type="number"
+                                            value={boxMetaForm.i2}
+                                            onChange={e =>
+                                                setBoxMetaForm(prev => ({
+                                                    ...prev,
+                                                    i2: e.target.value,
+                                                }))
+                                            }
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label className="text-xs">i3</Label>
+                                        <Input
+                                            type="number"
+                                            value={boxMetaForm.i3}
+                                            onChange={e =>
+                                                setBoxMetaForm(prev => ({
+                                                    ...prev,
+                                                    i3: e.target.value,
+                                                }))
+                                            }
+                                        />
+                                    </div>
+                                </div>
+                                <div className="flex items-end justify-end">
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="secondary"
+                                        disabled={savingBoxMeta}
+                                        onClick={() => void handleSaveBoxMeta()}
+                                    >
+                                        <Save className="h-3.5 w-3.5" />
+                                        {savingBoxMeta
+                                            ? "Đang lưu..."
+                                            : "Lưu túi quà"}
+                                    </Button>
+                                </div>
                             </div>
                         </div>
 
@@ -545,8 +715,12 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
                                         <TableHead className="w-16">SL</TableHead>
                                         <TableHead className="w-24">Phẩm chất</TableHead>
                                         <TableHead className="w-20">Hạn (ngày)</TableHead>
-                                        <TableHead className="w-28">Trọng số / Tỷ lệ</TableHead>
-                                        <TableHead className="w-28 text-right">Thao tác</TableHead>
+                                        <TableHead className="w-28">
+                                            Trọng số / Tỷ lệ
+                                        </TableHead>
+                                        <TableHead className="w-28 text-right">
+                                            Thao tác
+                                        </TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -651,6 +825,124 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
                     </>
                 )}
             </div>
+
+            <Dialog open={createBoxOpen} onOpenChange={setCreateBoxOpen}>
+                <DialogContent className="max-w-xl">
+                    <DialogHeader>
+                        <DialogTitle>Tạo mới Túi quà / Rương báu</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-3">
+                        <AssetMediaPicker
+                            category="item"
+                            label="Hình minh họa túi quà (icon_code)"
+                            value={newBoxForm.icon_code}
+                            onChange={val =>
+                                setNewBoxForm(prev => ({
+                                    ...prev,
+                                    icon_code: val,
+                                }))
+                            }
+                        />
+                        <div className="grid grid-cols-2 gap-3">
+                            <div className="space-y-1">
+                                <Label>ID (để trống = tự tăng)</Label>
+                                <Input
+                                    type="number"
+                                    value={newBoxForm.id}
+                                    onChange={e =>
+                                        setNewBoxForm(prev => ({
+                                            ...prev,
+                                            id: e.target.value,
+                                        }))
+                                    }
+                                />
+                            </div>
+                            <div className="space-y-1">
+                                <Label>Loại (type)</Label>
+                                <Input
+                                    type="number"
+                                    value={newBoxForm.type}
+                                    onChange={e =>
+                                        setNewBoxForm(prev => ({
+                                            ...prev,
+                                            type: e.target.value,
+                                        }))
+                                    }
+                                />
+                            </div>
+                        </div>
+                        <div className="space-y-1">
+                            <Label>Tên túi quà</Label>
+                            <Input
+                                value={newBoxForm.name}
+                                onChange={e =>
+                                    setNewBoxForm(prev => ({
+                                        ...prev,
+                                        name: e.target.value,
+                                    }))
+                                }
+                            />
+                        </div>
+                        <div className="space-y-1">
+                            <Label>Mô tả</Label>
+                            <Textarea
+                                rows={2}
+                                value={newBoxForm.description}
+                                onChange={e =>
+                                    setNewBoxForm(prev => ({
+                                        ...prev,
+                                        description: e.target.value,
+                                    }))
+                                }
+                            />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setCreateBoxOpen(false)}
+                        >
+                            Hủy
+                        </Button>
+                        <Button
+                            type="button"
+                            disabled={creatingBox}
+                            onClick={() => void handleCreateBox()}
+                        >
+                            {creatingBox ? "Đang tạo..." : "Tạo túi quà"}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <AlertDialog open={deleteBoxOpen} onOpenChange={setDeleteBoxOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>
+                            Xóa túi quà #{boxDetail?.id} & đưa vào Backup?
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Túi quà <strong>{boxDetail?.name}</strong> cùng toàn
+                            bộ <strong>{awards.length}</strong> dòng phần thưởng
+                            con sẽ bị xóa và được sao lưu tự động vào{" "}
+                            <code>supabase/seeds/backups/</code>.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Hủy</AlertDialogCancel>
+                        <AlertDialogAction
+                            disabled={deletingBox}
+                            onClick={e => {
+                                e.preventDefault()
+                                void handleDeleteBox()
+                            }}
+                        >
+                            {deletingBox ? "Đang xóa..." : "Xóa & Sao lưu"}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
 
             <Dialog open={awardDialogOpen} onOpenChange={setAwardDialogOpen}>
                 <DialogContent className="max-w-lg">

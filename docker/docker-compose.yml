@@ -639,7 +639,7 @@ services:
     ports:
       - ${ADMIN_DASHBOARD_PORT:-3000}:3000
     volumes:
-      - ../frontend/s/res:/app/frontend/s/res:ro
+      - ../frontend/s/res:/app/frontend/s/res
       - ../supabase/seeds:/app/supabase/seeds
     environment:
       - ADMIN_OVERRIDES_SEED_PATH=/app/supabase/seeds/zz_admin_panel_overrides.sql

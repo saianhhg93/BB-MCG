@@ -46,10 +46,17 @@ export async function GET(
         return new NextResponse(null, { status: 404 })
     }
 
-    const { dir, index } = await getIndex()
+    let { dir, index } = await getIndex()
     if (!dir) return new NextResponse(null, { status: 404 })
 
-    const match = resolveHashedIcon(dir, index, iconCode)
+    let match = resolveHashedIcon(dir, index, iconCode)
+    if (!match) {
+        cachedIndex = null
+        const refreshed = await getIndex()
+        dir = refreshed.dir
+        index = refreshed.index
+        match = resolveHashedIcon(dir, index, iconCode)
+    }
     if (!match) return new NextResponse(null, { status: 404 })
 
     try {

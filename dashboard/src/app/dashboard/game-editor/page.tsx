@@ -3,15 +3,14 @@
 import { Suspense, useCallback, useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import {
+    ArchiveRestore,
     Award,
     Database,
     Gift,
     Package,
     RefreshCw,
-    Settings,
     Sparkles,
     Swords,
-    UserCog,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -20,9 +19,8 @@ import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { DASHBOARD_API_ENDPOINTS, buildDashboardAPIPath } from "@/lib/api/endpoints"
 
+import { BackupDrawerDialog } from "./_components/backup-drawer-dialog"
 import { BoxesTab } from "./_tabs/boxes-tab"
-import { CharactersTab } from "./_tabs/characters-tab"
-import { ConfigTab } from "./_tabs/config-tab"
 import { CreaturesTab } from "./_tabs/creatures-tab"
 import { ItemsTab } from "./_tabs/items-tab"
 import { SkillsTab } from "./_tabs/skills-tab"
@@ -35,8 +33,6 @@ const VALID_TABS = [
     "skills",
     "creatures",
     "titles",
-    "characters",
-    "config",
 ] as const
 
 type EditorTab = (typeof VALID_TABS)[number]
@@ -54,18 +50,35 @@ function GameEditorWorkspace() {
     const activeTab = normalizeTab(searchParams.get("tab"))
 
     const [summary, setSummary] = useState<OverrideSummary | null>(null)
+    const [backupCount, setBackupCount] = useState(0)
+    const [backupOpen, setBackupOpen] = useState(false)
+    const [refreshKey, setRefreshKey] = useState(0)
     const [reloading, setReloading] = useState(false)
     const [lastReloadInfo, setLastReloadInfo] = useState<string | null>(null)
 
     const fetchSummary = useCallback(async () => {
         try {
-            const res = await fetch(
-                buildDashboardAPIPath(DASHBOARD_API_ENDPOINTS.gameEditorReload),
-                { cache: "no-store" }
-            )
-            const data = await res.json()
-            if (res.ok && data.ok && data.summary) {
-                setSummary(data.summary as OverrideSummary)
+            const [reloadRes, backupRes] = await Promise.all([
+                fetch(
+                    buildDashboardAPIPath(
+                        DASHBOARD_API_ENDPOINTS.gameEditorReload
+                    ),
+                    { cache: "no-store" }
+                ),
+                fetch(
+                    buildDashboardAPIPath(
+                        DASHBOARD_API_ENDPOINTS.gameEditorBackups
+                    ),
+                    { cache: "no-store" }
+                ),
+            ])
+            const reloadData = await reloadRes.json()
+            if (reloadRes.ok && reloadData.ok && reloadData.summary) {
+                setSummary(reloadData.summary as OverrideSummary)
+            }
+            const backupData = await backupRes.json()
+            if (backupRes.ok && backupData.ok) {
+                setBackupCount(Number(backupData.total ?? 0))
             }
         } catch {
             // ignore non-critical summary fetch errors
@@ -127,7 +140,7 @@ function GameEditorWorkspace() {
                         </Badge>
                     </div>
                     <p className="text-sm text-muted-foreground">
-                        Tra cứu, cân bằng thông số vật phẩm, túi quà, kỹ năng, pet, danh hiệu, nhân vật và cấu hình server trực tiếp. Mọi thay đổi được tự động lưu vào seed bảo lưu để chống mất dữ liệu khi rebuild.
+                        Thêm mới, chỉnh sửa, xem/tải lên hình minh họa & hiệu ứng, hoặc xóa (có sao lưu khôi phục) cho vật phẩm, túi quà, kỹ năng, pet và danh hiệu.
                     </p>
                     {lastReloadInfo ? (
                         <p className="text-xs font-medium text-emerald-600">
@@ -136,20 +149,28 @@ function GameEditorWorkspace() {
                     ) : null}
                 </div>
 
-                <Button
-                    type="button"
-                    size="lg"
-                    disabled={reloading}
-                    onClick={() => void handleReloadCache()}
-                    className="shrink-0"
-                >
-                    <RefreshCw
-                        className={`h-4 w-4 ${reloading ? "animate-spin" : ""}`}
-                    />
-                    {reloading
-                        ? "Đang nạp lại Cache..."
-                        : "Áp dụng / Reload Cache Server"}
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setBackupOpen(true)}
+                    >
+                        <ArchiveRestore className="h-4 w-4" />
+                        Kho Backup ({backupCount})
+                    </Button>
+                    <Button
+                        type="button"
+                        disabled={reloading}
+                        onClick={() => void handleReloadCache()}
+                    >
+                        <RefreshCw
+                            className={`h-4 w-4 ${reloading ? "animate-spin" : ""}`}
+                        />
+                        {reloading
+                            ? "Đang nạp lại Cache..."
+                            : "Áp dụng / Reload Cache Server"}
+                    </Button>
+                </div>
             </div>
 
             <Tabs
@@ -178,38 +199,48 @@ function GameEditorWorkspace() {
                         <Award className="h-4 w-4" />
                         5. Danh hiệu
                     </TabsTrigger>
-                    <TabsTrigger value="characters" className="gap-1.5">
-                        <UserCog className="h-4 w-4" />
-                        6. Nhân vật & Ví tiền
-                    </TabsTrigger>
-                    <TabsTrigger value="config" className="gap-1.5">
-                        <Settings className="h-4 w-4" />
-                        7. Cấu hình Server
-                    </TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="items">
-                    <ItemsTab onOverrideUpdated={fetchSummary} />
+                    <ItemsTab
+                        key={`items-${refreshKey}`}
+                        onOverrideUpdated={fetchSummary}
+                    />
                 </TabsContent>
                 <TabsContent value="boxes">
-                    <BoxesTab onOverrideUpdated={fetchSummary} />
+                    <BoxesTab
+                        key={`boxes-${refreshKey}`}
+                        onOverrideUpdated={fetchSummary}
+                    />
                 </TabsContent>
                 <TabsContent value="skills">
-                    <SkillsTab onOverrideUpdated={fetchSummary} />
+                    <SkillsTab
+                        key={`skills-${refreshKey}`}
+                        onOverrideUpdated={fetchSummary}
+                    />
                 </TabsContent>
                 <TabsContent value="creatures">
-                    <CreaturesTab onOverrideUpdated={fetchSummary} />
+                    <CreaturesTab
+                        key={`creatures-${refreshKey}`}
+                        onOverrideUpdated={fetchSummary}
+                    />
                 </TabsContent>
                 <TabsContent value="titles">
-                    <TitlesTab onOverrideUpdated={fetchSummary} />
-                </TabsContent>
-                <TabsContent value="characters">
-                    <CharactersTab />
-                </TabsContent>
-                <TabsContent value="config">
-                    <ConfigTab onOverrideUpdated={fetchSummary} />
+                    <TitlesTab
+                        key={`titles-${refreshKey}`}
+                        onOverrideUpdated={fetchSummary}
+                    />
                 </TabsContent>
             </Tabs>
+
+            <BackupDrawerDialog
+                open={backupOpen}
+                onOpenChange={setBackupOpen}
+                onRestored={() => {
+                    void fetchSummary()
+                    setRefreshKey(k => k + 1)
+                }}
+            />
         </div>
     )
 }
