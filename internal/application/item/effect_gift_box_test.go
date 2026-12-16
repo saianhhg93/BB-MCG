@@ -78,10 +78,14 @@ func mustNewGiftBoxGameDataManager(t *testing.T, rawTables map[string][]string) 
 func TestGiftBoxEffectHandler_GenericPetBox6050(t *testing.T) {
 	creatures := make([]string, 0, len(preferredPetGiftBoxCIDs))
 	for i, cid := range preferredPetGiftBoxCIDs {
-		creatures = append(creatures, fmt.Sprintf(`{"id":%d,"name":"Pet %d","grow_base":1.5}`, cid, i+1))
+		creatures = append(creatures, fmt.Sprintf(`{"id":%d,"name":"Pet %d","grow_base":1.5,"show_able":1,"icon_code":3060100100020,"res_code":2060100100020,"q_level":3}`, cid, i+1))
 	}
 	mgr := mustNewGiftBoxGameDataManager(t, map[string][]string{
 		"TBL_CREATURE": creatures,
+		"TBL_ITEM_TEMPLATE": {
+			`{"id":3014,"name":"Nội Đơn Tinh Linh","type":507,"use_type":1,"color":4}`,
+			`{"id":3847,"name":"Túi Quà Pet Cam","type":550,"use_type":1,"description":"Chọn nhận 1 pet Pet 1 phẩm chất cam 2.5"}`,
+		},
 	})
 	handler := &giftBoxEffectHandler{gameData: mgr}
 	tpl := &models.ItemTemplateTemplate{
@@ -100,12 +104,15 @@ func TestGiftBoxEffectHandler_GenericPetBox6050(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Apply(6050) error = %v", err)
 	}
-	if res.GiftBox == nil || len(res.GiftBox.Choices) != 12 {
-		t.Fatalf("choices len = %d, want 12", len(res.GiftBox.Choices))
+	if res.GiftBox == nil || len(res.GiftBox.Choices) != len(preferredPetGiftBoxCIDs)-1 {
+		t.Fatalf("choices len = %d, want %d", len(res.GiftBox.Choices), len(preferredPetGiftBoxCIDs)-1)
 	}
 	for _, ch := range res.GiftBox.Choices {
 		if ch.TableType != 12 || ch.Quality != 15 {
 			t.Fatalf("unexpected choice %+v, want TableType=12 Quality=15", ch)
+		}
+		if ch.ID == preferredPetGiftBoxCIDs[0] {
+			t.Fatalf("expected covered pet %d to be excluded from 6050", preferredPetGiftBoxCIDs[0])
 		}
 	}
 }

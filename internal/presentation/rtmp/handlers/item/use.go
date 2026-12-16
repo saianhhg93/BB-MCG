@@ -3,7 +3,6 @@
 package item
 
 import (
-	"fmt"
 	"strconv"
 
 	appitem "mcgame-server/internal/application/item"
@@ -140,14 +139,20 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 			zap.Int64("item_id", usedItem.ID))
 	} else {
 		if giftBox, ok := result["gift_box"].(*appitem.GiftBoxData); ok && giftBox != nil {
-			packItemList := map[string]interface{}{}
-			for i, choice := range giftBox.Choices {
-				packItemList[fmt.Sprintf("%d", i)] = map[string]interface{}{
+			packItemList := make([]interface{}, 0, len(giftBox.Choices))
+			choicesByIdx := make(map[int]*appitem.GiftBoxChoice, len(giftBox.Choices))
+			for _, choice := range giftBox.Choices {
+				if choice == nil {
+					continue
+				}
+				idx := len(packItemList)
+				packItemList = append(packItemList, map[string]interface{}{
 					"ti": choice.TableType,
 					"ii": choice.ID,
 					"n":  choice.StackNum,
 					"q":  choice.Quality,
-				}
+				})
+				choicesByIdx[idx] = choice
 			}
 			data := map[string]interface{}{
 				"packItemList": packItemList,
@@ -158,10 +163,11 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 
 			h.pendingGiftBoxesMu.Lock()
 			h.pendingGiftBoxes[characterID] = &pendingGiftBox{
-				ItemID:  usedItem.ID,
-				SlotSID: slotSID,
-				Choices: giftBox.Choices,
-				GetNum:  giftBox.GetNum,
+				ItemID:       usedItem.ID,
+				SlotSID:      slotSID,
+				Choices:      giftBox.Choices,
+				ChoicesByIdx: choicesByIdx,
+				GetNum:       giftBox.GetNum,
 			}
 			h.pendingGiftBoxesMu.Unlock()
 			return map[string]interface{}{"success": true}, nil
@@ -394,6 +400,11 @@ func (h *Handler) SelMultiItemByIdx(ctx *rtmp.RPCContext, args []interface{}) (i
 		return -1, pkgerrors.ErrInvalidArgs
 	}
 
+	packItemID, ok := parseFlexibleInt64(args[0])
+	if !ok {
+		return -1, pkgerrors.ErrInvalidArgs
+	}
+
 	selectedIdx, ok := parseFlexibleInt64(args[1])
 	if !ok {
 		return -1, pkgerrors.ErrInvalidArgs
@@ -410,11 +421,20 @@ func (h *Handler) SelMultiItemByIdx(ctx *rtmp.RPCContext, args []interface{}) (i
 	if !hasPending || pending == nil {
 		return -1, nil
 	}
-	if int(selectedIdx) < 0 || int(selectedIdx) >= len(pending.Choices) {
+	if packItemID > 0 && pending.ItemID > 0 && packItemID != pending.ItemID {
 		return -1, nil
 	}
 
-	choice := pending.Choices[int(selectedIdx)]
+	idx := int(selectedIdx)
+	var choice *appitem.GiftBoxChoice
+	if pending.ChoicesByIdx != nil {
+		choice = pending.ChoicesByIdx[idx]
+	} else if idx >= 0 && idx < len(pending.Choices) {
+		choice = pending.Choices[idx]
+	}
+	if choice == nil {
+		return -1, nil
+	}
 
 	if choice.TableType == 12 {
 		petSvc := h.itemService.GetPetService()
@@ -438,9 +458,17 @@ func (h *Handler) SelMultiItemByIdx(ctx *rtmp.RPCContext, args []interface{}) (i
 	}
 
 	pending.GetNum--
-	pending.Choices = append(pending.Choices[:int(selectedIdx)], pending.Choices[int(selectedIdx)+1:]...)
+	if pending.ChoicesByIdx != nil {
+		delete(pending.ChoicesByIdx, idx)
+	} else if idx >= 0 && idx < len(pending.Choices) {
+		pending.Choices = append(pending.Choices[:idx], pending.Choices[idx+1:]...)
+	}
 
-	if pending.GetNum <= 0 || len(pending.Choices) == 0 {
+	remainingChoices := len(pending.ChoicesByIdx)
+	if pending.ChoicesByIdx == nil {
+		remainingChoices = len(pending.Choices)
+	}
+	if pending.GetNum <= 0 || remainingChoices == 0 {
 		h.itemService.ConsumeItemByID(ctx.Context, characterID, pending.ItemID)
 		if remaining, getErr := h.itemService.GetItemByID(ctx.Context, characterID, pending.ItemID); getErr == nil && remaining != nil && remaining.StackCount > 0 {
 			ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(remaining))

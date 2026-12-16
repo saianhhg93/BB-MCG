@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"regexp"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -16,7 +15,7 @@ import (
 	pkgerrors "mcgame-server/pkg/errors"
 )
 
-var descriptionQualityPattern = regexp.MustCompile(`phẩm chất\s+(\d+(?:[.,]\d+)?)`)
+var descriptionQualityPattern = regexp.MustCompile(`phẩm chất\s+(?:[a-zA-ZÀ-ỹ]+\s+)?(\d+(?:[.,]\d+)?)`)
 
 var preferredPetGiftBoxCIDs = []int{903, 776, 876, 735, 488, 721, 953, 902, 921, 1177, 1151, 1088}
 
@@ -67,11 +66,15 @@ func (h *giftBoxEffectHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool 
 	if int(tpl.Type) != 508 && int(tpl.Type) != 550 {
 		return false
 	}
+	if int(tpl.ID) == superPetGiftBoxTemplateID {
+		return true
+	}
 	text := normalizePetSummonText(tpl.Name + " " + tpl.Description)
 	return strings.Contains(text, " chon nhan ") ||
 		strings.Contains(text, " tu chon ") ||
 		strings.Contains(text, " 1 trong ") ||
-		strings.Contains(text, " mo chon nhan ")
+		strings.Contains(text, " mo chon nhan ") ||
+		strings.Contains(text, " chon 1 ")
 }
 
 func (h *giftBoxEffectHandler) Apply(ctx context.Context, uctx *UseContext, char *character.Character, it *domainitem.Item, tpl *models.ItemTemplateTemplate) (*ItemEffectResult, error) {
@@ -82,44 +85,46 @@ func (h *giftBoxEffectHandler) Apply(ctx context.Context, uctx *UseContext, char
 		return nil, fmt.Errorf("gamedata manager not available")
 	}
 
-	creatures := h.gameData.GetAllCreatures()
-	sort.Slice(creatures, func(i, j int) bool {
-		return creatures[i].ID < creatures[j].ID
-	})
+	tierQuality := parseGiftBoxQuality(tpl)
+	if int(tpl.ID) == superPetGiftBoxTemplateID {
+		choices := buildSuperPetChoices(h.gameData, tierQuality)
+		if len(choices) == 0 {
+			return nil, pkgerrors.ErrCannotUseItem
+		}
+		result.GiftBox = &GiftBoxData{
+			Choices: choices,
+			GetNum:  1,
+		}
+		return result, nil
+	}
 
 	combinedText := normalizePetSummonText(tpl.Name + " " + tpl.Description)
 	text := normalizePetSummonText(tpl.Description)
-	descQuality := parseDescriptionQuality(tpl.Description)
-
 	choices := make([]*GiftBoxChoice, 0)
-	seenCreature := make(map[int]bool)
-	for _, creature := range creatures {
-		if creature == nil || creature.ID <= 0 || strings.TrimSpace(creature.Name) == "" {
-			continue
-		}
-		matched := false
-		for _, alias := range creatureSummonAliases(creature.Name) {
-			if strings.Contains(text, " "+alias+" ") || strings.Contains(text, " pet "+alias+" ") {
-				matched = true
-				break
+
+	if !isNonPetBoxTemplate(tpl) && !isExplicitItemChoiceBox(tpl) {
+		cat := buildCreatureCatalog(h.gameData)
+		seenCreature := make(map[int]bool)
+		for _, cand := range matchCreaturesInText(text, cat) {
+			if seenCreature[cand.TemplateID] {
+				continue
 			}
-		}
-		if matched && !seenCreature[int(creature.ID)] {
-			seenCreature[int(creature.ID)] = true
-			quality := descQuality
+			seenCreature[cand.TemplateID] = true
+			quality := tierQuality
 			if quality <= 0 {
-				quality = int(creature.GrowBase * 10)
+				if c := cat.byID[cand.TemplateID]; c != nil {
+					quality = int(c.GrowBase * 10)
+				}
 			}
 			choices = append(choices, &GiftBoxChoice{
 				TableType: 12,
-				ID:        int(creature.ID),
+				ID:        cand.TemplateID,
 				StackNum:  1,
 				Quality:   quality,
 			})
 		}
 	}
 
-	isPetBox := strings.Contains(combinedText, " pet ")
 	if len(choices) == 0 {
 		seenItem := make(map[int]bool)
 		for _, itemTpl := range h.gameData.GetAllItems() {
@@ -142,49 +147,9 @@ func (h *giftBoxEffectHandler) Apply(ctx context.Context, uctx *UseContext, char
 		}
 	}
 
+	isPetBox := !isNonPetBoxTemplate(tpl) && (strings.Contains(combinedText, " pet ") || strings.Contains(combinedText, " than thu "))
 	if len(choices) == 0 && isPetBox {
-		tierQuality := parsePetTierQuality(text, descQuality)
-		byID := make(map[int]*models.CreatureTemplate, len(creatures))
-		for _, creature := range creatures {
-			if creature != nil && creature.ID > 0 && strings.TrimSpace(creature.Name) != "" {
-				byID[int(creature.ID)] = creature
-			}
-		}
-		for _, cid := range preferredPetGiftBoxCIDs {
-			if _, ok := byID[cid]; ok && !seenCreature[cid] {
-				seenCreature[cid] = true
-				choices = append(choices, &GiftBoxChoice{
-					TableType: 12,
-					ID:        cid,
-					StackNum:  1,
-					Quality:   tierQuality,
-				})
-				if len(choices) >= 12 {
-					break
-				}
-			}
-		}
-		if len(choices) < 12 {
-			for _, creature := range creatures {
-				if creature == nil || creature.ID <= 0 || strings.TrimSpace(creature.Name) == "" || creature.GrowBase <= 0 {
-					continue
-				}
-				cid := int(creature.ID)
-				if seenCreature[cid] {
-					continue
-				}
-				seenCreature[cid] = true
-				choices = append(choices, &GiftBoxChoice{
-					TableType: 12,
-					ID:        cid,
-					StackNum:  1,
-					Quality:   tierQuality,
-				})
-				if len(choices) >= 12 {
-					break
-				}
-			}
-		}
+		choices = buildSuperPetChoices(h.gameData, tierQuality)
 	}
 
 	if len(choices) == 0 {

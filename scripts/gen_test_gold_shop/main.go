@@ -54,25 +54,48 @@ func containsAny(s string, keywords []string) bool {
 	return false
 }
 
-func isPetGiftBox(name, desc string) bool {
+func isNonPetGiftName(ln string) bool {
+	return containsAny(ln, []string{
+		"phù văn", "thú cưỡi", "phi hành", "cánh", "thời trang",
+		"sách kỹ năng", "yếu quyết", "trang bị", "bảo thạch",
+		"nội đơn", "thuốc", "tẩy tủy", "trứng gà",
+		"trứng bạch ngân", "trứng hoàng kim", "trứng bạch kim",
+		"túi quà mộng mơ", "túi quà sắc cam", "tự chọn 11/11",
+		"điểm đấu pet", "tinh linh cầu", "kẹp bắt thú", "huấn luyện",
+		"mở rộng túi đựng pet", "thức ăn", "đá thiên phú",
+	})
+}
+
+func isPetGiftBox(name, desc string, petNames []string) bool {
 	ln := strings.ToLower(name)
 	ld := strings.ToLower(desc)
-	if strings.Contains(ln, "phù văn") {
+	if isNonPetGiftName(ln) {
 		return false
 	}
-	if strings.Contains(ln, "trứng") && !strings.Contains(ln, "cá đuối") && !strings.Contains(ln, "trứng gà") {
+	if strings.Contains(ln, "trứng") && !strings.Contains(ln, "cá đuối") && containsAny(ld, []string{"pet", "phẩm chất", "bảo bảo"}) {
 		return true
 	}
-	if strings.Contains(ln, "pet") && containsAny(ln, []string{"túi", "hộp", "rương", "gói", "quà"}) {
+	if strings.Contains(ln, "pet") && containsAny(ln, []string{"túi", "hộp", "rương", "gói", "quà", "chứng nhận"}) {
 		return true
 	}
-	if containsAny(ld, []string{"chứa 1 pet", "chứa pet", "chứa 3 pet", "chứa 4 pet", "chứa 5 pet", "chứa 12 pet", "nhận được pet", "chọn nhận 1 pet"}) {
+	if containsAny(ln, []string{"thần thú", "thú ảo hóa"}) && containsAny(ln, []string{"túi", "hộp", "rương", "gói", "quà"}) && !containsAny(ld, []string{"sách huấn luyện pet", "túi quà mộng mơ"}) {
 		return true
+	}
+	if containsAny(ld, []string{"chứa 1 pet", "chứa pet", "chứa 3 pet", "chứa 4 pet", "chứa 5 pet", "chứa 12 pet", "gồm 12 pet", "nhận được pet", "nhận được 1 pet", "chọn nhận 1 pet", "chọn 1 trong"}) {
+		return true
+	}
+	hasQualitySignal := containsAny(ld, []string{"phẩm chất", "cam", "tím", "xanh dương", "1.3", "1.4", "1.5", "1.63", "1.9", "2.0", "2.3", "2.5", "chứa 1 ", "chứa 3 ", "chứa 12 ", "mở nhận 1 "})
+	if hasQualitySignal && containsAny(ln, []string{"túi", "gói", "hộp", "chứng nhận"}) {
+		for _, pn := range petNames {
+			if strings.Contains(ld, pn) || strings.Contains(ln, pn) {
+				return true
+			}
+		}
 	}
 	return false
 }
 
-func classifyGoldShopSid(itemType int, name, desc string) int {
+func classifyGoldShopSid(itemType int, name, desc string, petNames []string) int {
 	switch itemType {
 	case 505:
 		return sidBook
@@ -97,7 +120,7 @@ func classifyGoldShopSid(itemType int, name, desc string) int {
 		if strings.Contains(ln, "phù văn") {
 			return sidJewel
 		}
-		if isPetGiftBox(name, desc) || containsAny(ln, []string{"pet", "trứng", "thú cưng", "nội đơn", "thú hồn", "linh thú", "bảo bảo", "kẹp bắt thú", "tinh linh cầu", "tẩy tủy", "huấn luyện", "khế ước"}) {
+		if isPetGiftBox(name, desc, petNames) || containsAny(ln, []string{"pet", "trứng", "thú cưng", "nội đơn", "thú hồn", "linh thú", "bảo bảo", "kẹp bắt thú", "tinh linh cầu", "tẩy tủy", "huấn luyện", "khế ước"}) {
 			return sidPet
 		}
 		if containsAny(ln, []string{"cánh", "vũ dực", "lông vũ", "phi hành", "thú cưỡi", "tọa kỵ", "kiếm bay", "chổi bay", "thảm bay", "phi thuyền", "khinh khí cầu", "mô tô", "máy bay", "yên cương"}) {
@@ -184,10 +207,65 @@ func loadExcludeIDs(path string) (map[int]bool, error) {
 	return excluded, nil
 }
 
+func loadPetNames(path string) ([]string, error) {
+	defaults := []string{
+		"thỏ baby", "momo", "nhím xanh", "kim hổ", "hoàng tử thiên sứ",
+		"công chúa ác ma", "kỳ kỳ", "hắc nhân mã", "đại thánh chí tôn",
+		"võ sĩ shiba", "burin", "jery", "camy", "loni", "pony", "nấm điện",
+		"linh long", "tiểu linh long", "dứa mật", "dê con", "kim ngưu",
+		"y tá mm", "lôi lân ảnh", "kim lan tinh trạch", "bạch hổ cuồng nộ",
+		"huyền minh linh vũ", "long tiểu thanh", "kim tước", "moltres",
+		"bạo liệt long", "hỏa cơ giáp", "thợ săn eskimos", "bàn thạch long",
+		"bàng thạch long", "ma thạch tượng", "bách biến chí tôn", "nai xanh",
+		"nấm yêu", "tinh linh hộ thú", "tiểu lương tử", "thiên sứ mít ướt",
+		"ác ma quấy phá", "hổ bì dương", "đinh long", "thần long viễn cổ",
+		"huyền minh linh võ", "bạch hổ",
+	}
+	seen := make(map[string]bool, len(defaults))
+	names := make([]string, 0, len(defaults))
+	for _, d := range defaults {
+		if !seen[d] {
+			seen[d] = true
+			names = append(names, d)
+		}
+	}
+	if strings.TrimSpace(path) == "" {
+		return names, nil
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	scanner := bufio.NewScanner(bytes.NewReader(data))
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" {
+			continue
+		}
+		parts := strings.Split(line, "\t")
+		if len(parts) < 2 {
+			continue
+		}
+		n := strings.ToLower(strings.TrimSpace(parts[1]))
+		if idx := strings.IndexAny(n, "([【"); idx > 0 {
+			n = strings.TrimSpace(n[:idx])
+		}
+		if len([]rune(n)) >= 4 && !seen[n] {
+			seen[n] = true
+			names = append(names, n)
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		return nil, err
+	}
+	return names, nil
+}
+
 func main() {
 	outPath := flag.String("out", "supabase/seeds/zz_test_gold_shop.sql", "output SQL seed path")
 	existingPath := flag.String("existing", "", "optional TSV path of active legacy slots (slot_id, sid, item_id)")
 	excludePath := flag.String("exclude", "", "optional path of item IDs to exclude (NPC/credit shops)")
+	creaturesPath := flag.String("creatures", "", "optional TSV path of playable pet names (id, name)")
 	flag.Parse()
 
 	keptByItem, err := loadLegacyActiveSlots(*existingPath)
@@ -198,6 +276,11 @@ func main() {
 	excludeIDs, err := loadExcludeIDs(*excludePath)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "load exclude ids: %v\n", err)
+		os.Exit(1)
+	}
+	petNames, err := loadPetNames(*creaturesPath)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "load creatures: %v\n", err)
 		os.Exit(1)
 	}
 
@@ -231,7 +314,7 @@ func main() {
 		if id <= 0 || name == "" || itemType == 508 {
 			continue
 		}
-		protected := xmlPetIDs[id] || isPetGiftBox(name, desc)
+		protected := xmlPetIDs[id] || isPetGiftBox(name, desc, petNames)
 		if excludeIDs[id] && !protected {
 			excludedCount++
 			continue
@@ -265,7 +348,7 @@ func main() {
 	countsBySid := make(map[int]int)
 	var newItems []itemRow
 	for _, it := range items {
-		targetSid := classifyGoldShopSid(it.itemType, it.name, it.description)
+		targetSid := classifyGoldShopSid(it.itemType, it.name, it.description, petNames)
 		if xmlPetIDs[it.id] {
 			targetSid = sidPet
 		}
@@ -318,7 +401,7 @@ func main() {
 		out.WriteString("INSERT INTO data.data_tbl_shop_slot (id, sid, item_id, type, gold, money, point, price_all, gt, sale, amount, quality, r, position, st, p_type1, p_num1, p_type2, p_num2) VALUES\n")
 		for i := start; i < end; i++ {
 			it := newItems[i]
-			sid := classifyGoldShopSid(it.itemType, it.name, it.description)
+			sid := classifyGoldShopSid(it.itemType, it.name, it.description, petNames)
 			posBySid[sid]++
 			countsBySid[sid]++
 			quality := 0

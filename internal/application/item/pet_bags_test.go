@@ -522,6 +522,67 @@ func TestUseItem_ChoiceBagReturnsGiftBoxData(t *testing.T) {
 	}
 }
 
+func TestUseItem_NonPetWordDirectBagsAndMountExclusion(t *testing.T) {
+	logger := zap.NewNop()
+	repo := newItemServiceTestRepo()
+	svc := NewService(repo, logger)
+
+	manager := gamedata.NewManager(nil, logger)
+	loadItemTemplate(t, manager, models.ItemTemplateTemplate{
+		ID:          7035,
+		Name:        "Túi Lôi Lân Ảnh Tím",
+		Type:        550,
+		UseType:     1,
+		Description: "Chứa 1 Lôi Lân Ảnh phẩm chất 1.9 (Cấp độ mang theo là 50)",
+	})
+	loadItemTemplate(t, manager, models.ItemTemplateTemplate{
+		ID:          6492,
+		Name:        "Túi Quà Thú Cưỡi Burin",
+		Type:        550,
+		UseType:     1,
+		Description: "Mở nhận 1 thú cưỡi Burin.",
+	})
+	loadCreatureTemplate(t, manager, models.CreatureTemplate{ID: 2292, Name: "Lôi Lân Ảnh", ShowAble: 1, UseLv: 50})
+	loadCreatureTemplate(t, manager, models.CreatureTemplate{ID: 2249, Name: "Burin", ShowAble: 1, UseLv: 50})
+
+	petSvc := &petBagTestPetService{}
+	svc.SetGameDataManager(manager)
+	svc.SetPetService(petSvc)
+
+	bagItem := &domainitem.Item{
+		ID:          21,
+		CharacterID: 1,
+		TemplateID:  7035,
+		ItemType:    domainitem.ItemTypeConsumable,
+		SlotType:    domainitem.SlotTypeBag,
+		SlotIndex:   0,
+		StackCount:  1,
+	}
+	repo.items[bagItem.ID] = bagItem
+
+	_, _, err := svc.UseItem(context.Background(), &domainchar.Character{ID: 1, Level: 50}, bagItem.ID, nil)
+	if err != nil {
+		t.Fatalf("UseItem(7035) error = %v", err)
+	}
+	if len(petSvc.templateIDs) != 1 || petSvc.templateIDs[0] != 2292 {
+		t.Fatalf("expected [2292], got %v", petSvc.templateIDs)
+	}
+
+	mountItem := &domainitem.Item{
+		ID:          22,
+		CharacterID: 1,
+		TemplateID:  6492,
+		ItemType:    domainitem.ItemTypeConsumable,
+		SlotType:    domainitem.SlotTypeBag,
+		SlotIndex:   1,
+		StackCount:  1,
+	}
+	repo.items[mountItem.ID] = mountItem
+	if _, _, err := svc.UseItem(context.Background(), &domainchar.Character{ID: 1, Level: 50}, mountItem.ID, nil); err == nil {
+		t.Fatalf("expected mount box 6492 not to be handled as pet summon box")
+	}
+}
+
 func loadItemTemplate(t *testing.T, manager *gamedata.Manager, template models.ItemTemplateTemplate) {
 	t.Helper()
 	raw, err := json.Marshal(template)

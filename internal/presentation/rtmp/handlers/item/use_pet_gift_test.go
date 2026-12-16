@@ -181,6 +181,7 @@ func TestItemHandler_UseItem_MultiPetGiftSendsItemIDInItemMultitoSel(t *testing.
 	if len(pending.Choices) != 12 {
 		t.Fatalf("len(pending.Choices) = %d, want 12", len(pending.Choices))
 	}
+	expectedCID := pending.Choices[0].ID
 
 	selResp, err := handler.SelMultiItemByIdx(ctx, []interface{}{float64(giftItem.ID), float64(0)})
 	if err != nil {
@@ -189,10 +190,63 @@ func TestItemHandler_UseItem_MultiPetGiftSendsItemIDInItemMultitoSel(t *testing.
 	if selResp != 0 {
 		t.Fatalf("SelMultiItemByIdx() = %#v, want 0", selResp)
 	}
-	if len(petService.templateIDs) != 1 || petService.templateIDs[0] != 903 {
-		t.Fatalf("ContractPets() templateIDs = %v, want [903]", petService.templateIDs)
+	if len(petService.templateIDs) != 1 || petService.templateIDs[0] != expectedCID {
+		t.Fatalf("ContractPets() templateIDs = %v, want [%d]", petService.templateIDs, expectedCID)
 	}
 	if _, err := handler.itemService.GetItemByID(ctx.Context, char.ID, giftItem.ID); !pkgerrors.Is(err, pkgerrors.ErrItemNotFound) {
 		t.Fatalf("expected gift item to be consumed, got %v", err)
+	}
+}
+
+func TestItemHandler_UseItem_ItemMultitoSelPackItemListIsOrderedArray(t *testing.T) {
+	char := &domainchar.Character{ID: 1, Name: "tester", Level: 10}
+	giftItem := &domainitem.Item{
+		ID:          77,
+		CharacterID: char.ID,
+		TemplateID:  6050,
+		ItemType:    domainitem.ItemTypeConsumable,
+		SlotType:    domainitem.SlotTypeBag,
+		SlotIndex:   0,
+		StackCount:  1,
+	}
+
+	handler, ctx := buildItemTestHandler(t, char, giftItem)
+	loadItemHandlerGiftTemplate(t, handler, models.ItemTemplateTemplate{
+		ID:          6050,
+		Name:        "Túi Quà Pet Siêu Cấp",
+		Type:        550,
+		UseType:     1,
+		Description: "Chứa 12 pet lam (tự chọn 1 loại) và 1 Nội Đơn Tinh Linh",
+	})
+	for _, cid := range []int{903, 776, 876, 735} {
+		loadItemHandlerCreatureTemplate(t, handler, models.CreatureTemplate{
+			ID:       int64(cid),
+			Name:     fmt.Sprintf("Pet_%d", cid),
+			ShowAble: 1,
+			UseLv:    50,
+			QLevel:   3,
+			IconCode: 3060100100020,
+			ResCode:  2060100100020,
+			GrowBase: 1.5,
+		})
+	}
+
+	resp, err := handler.UseItem(ctx, []interface{}{float64(1), float64(-1), float64(giftItem.ID)})
+	if err != nil {
+		t.Fatalf("UseItem() error = %v", err)
+	}
+	result, _ := resp.(map[string]interface{})
+	if success, _ := result["success"].(bool); !success {
+		t.Fatalf("expected success=true, got %#v", result)
+	}
+
+	handler.pendingGiftBoxesMu.Lock()
+	pending := handler.pendingGiftBoxes[char.ID]
+	handler.pendingGiftBoxesMu.Unlock()
+	if pending == nil || len(pending.Choices) != 4 || len(pending.ChoicesByIdx) != 4 {
+		t.Fatalf("unexpected pending gift box state: %+v", pending)
+	}
+	if pending.Choices[0].ID != 735 || pending.Choices[1].ID != 776 || pending.Choices[2].ID != 876 || pending.Choices[3].ID != 903 {
+		t.Fatalf("expected deterministic ID-sorted choices [735 776 876 903], got %+v", pending.Choices)
 	}
 }

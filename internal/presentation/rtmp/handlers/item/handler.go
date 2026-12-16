@@ -30,10 +30,11 @@ import (
 )
 
 type pendingGiftBox struct {
-	ItemID  int64
-	SlotSID int
-	Choices []*appitem.GiftBoxChoice
-	GetNum  int
+	ItemID       int64
+	SlotSID      int
+	Choices      []*appitem.GiftBoxChoice
+	ChoicesByIdx map[int]*appitem.GiftBoxChoice
+	GetNum       int
 }
 
 type MWSkillGranter interface {

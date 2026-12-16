@@ -35,12 +35,17 @@ func (s *Service) tryApplyPetBagEffect(ctx context.Context, char *character.Char
 		return nil, true, pkgerrors.ErrSystemError
 	}
 
-	templateIDs, err := s.resolvePetBagTemplateIDs(tpl)
+	templateIDs, quality, err := s.resolvePetBagTemplateIDsAndQuality(tpl)
 	if err != nil {
 		return nil, true, err
 	}
 
-	pets, err := s.petService.ContractPets(ctx, char.ID, templateIDs)
+	var pets []*domainpet.Pet
+	if quality > 0 {
+		pets, err = s.petService.ContractPetsWithQuality(ctx, char.ID, templateIDs, quality)
+	} else {
+		pets, err = s.petService.ContractPets(ctx, char.ID, templateIDs)
+	}
 	if err != nil {
 		return nil, true, err
 	}
@@ -74,44 +79,78 @@ func isPetSummonBoxTemplate(tpl *models.ItemTemplateTemplate) bool {
 	if int(tpl.Type) != 508 && int(tpl.Type) != 550 {
 		return false
 	}
+	if isNonPetBoxTemplate(tpl) || isExplicitItemChoiceBox(tpl) {
+		return false
+	}
 	text := normalizePetSummonText(tpl.Name + " " + tpl.Description)
-	return strings.Contains(text, " pet ")
+	if strings.Contains(text, " pet ") {
+		return true
+	}
+	return hasPetBoxSignal(tpl)
 }
 
 func (s *Service) resolvePetBagTemplateIDs(tpl *models.ItemTemplateTemplate) ([]int, error) {
+	templateIDs, _, err := s.resolvePetBagTemplateIDsAndQuality(tpl)
+	return templateIDs, err
+}
+
+func (s *Service) resolvePetBagTemplateIDsAndQuality(tpl *models.ItemTemplateTemplate) ([]int, int, error) {
 	text := normalizePetSummonText(tpl.Name + " " + tpl.Description)
 	if text == "" {
-		return nil, pkgerrors.ErrCannotUseItem
+		return nil, 0, pkgerrors.ErrCannotUseItem
 	}
-	if strings.Contains(text, " chon nhan ") || strings.Contains(text, " tu chon ") || strings.Contains(text, " 1 trong ") || strings.Contains(text, " mo chon nhan ") {
-		return nil, pkgerrors.ErrCannotUseItem
+	if strings.Contains(text, " chon nhan ") || strings.Contains(text, " tu chon ") || strings.Contains(text, " 1 trong ") || strings.Contains(text, " mo chon nhan ") || strings.Contains(text, " chon 1 ") {
+		return nil, 0, pkgerrors.ErrCannotUseItem
 	}
 	if strings.Contains(text, " pet he ") {
-		return nil, pkgerrors.ErrCannotUseItem
+		return nil, 0, pkgerrors.ErrCannotUseItem
 	}
 
-	candidates := collectPetSummonCandidates(text, s.gameDataRec.GetAllCreatures())
-	if len(candidates) == 0 {
-		return nil, pkgerrors.ErrCannotUseItem
+	cat := buildCreatureCatalog(s.gameDataRec)
+	descText := normalizePetSummonText(tpl.Description)
+	matched := matchCreaturesInText(descText, cat)
+	if len(matched) == 0 {
+		matched = matchCreaturesInText(text, cat)
+	}
+	if len(matched) == 0 {
+		return nil, 0, pkgerrors.ErrCannotUseItem
 	}
 
-	if strings.Contains(text, " hoac ") && !hasExplicitPetCount(candidates) {
-		selected := candidates[s.randomIntInclusive(0, len(candidates)-1)]
-		return []int{selected.TemplateID}, nil
+	quality := 0
+	if q := parseDescriptionQuality(tpl.Description); q > 0 {
+		quality = q
+	} else if m := descriptionTrailingQualityPattern.FindStringSubmatch(strings.ToLower(tpl.Description)); len(m) >= 2 {
+		sNum := strings.ReplaceAll(m[1], ",", ".")
+		if f, err := strconv.ParseFloat(sNum, 64); err == nil && f > 0 {
+			quality = int(f*10 + 0.5)
+		}
+	}
+
+	hasExplicit := false
+	for _, m := range matched {
+		if m.Count > 1 {
+			hasExplicit = true
+			break
+		}
+	}
+
+	if strings.Contains(text, " hoac ") && !hasExplicit {
+		selected := matched[s.randomIntInclusive(0, len(matched)-1)]
+		return []int{selected.TemplateID}, quality, nil
 	}
 
 	templateIDs := make([]int, 0)
-	for _, candidate := range candidates {
+	for _, candidate := range matched {
 		for remaining := 0; remaining < candidate.Count; remaining++ {
 			templateIDs = append(templateIDs, candidate.TemplateID)
 		}
 	}
 
 	if len(templateIDs) == 0 {
-		return nil, pkgerrors.ErrCannotUseItem
+		return nil, 0, pkgerrors.ErrCannotUseItem
 	}
 
-	return templateIDs, nil
+	return templateIDs, quality, nil
 }
 
 func collectPetSummonCandidates(text string, creatures []*models.CreatureTemplate) []petSummonCandidate {
@@ -306,7 +345,8 @@ func (h *petBagEffectHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool {
 	if strings.Contains(text, " chon nhan ") ||
 		strings.Contains(text, " tu chon ") ||
 		strings.Contains(text, " 1 trong ") ||
-		strings.Contains(text, " mo chon nhan ") {
+		strings.Contains(text, " mo chon nhan ") ||
+		strings.Contains(text, " chon 1 ") {
 		return false
 	}
 	return true
