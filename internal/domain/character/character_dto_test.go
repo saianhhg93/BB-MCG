@@ -277,3 +277,16 @@ if attackWithPoints == 0 || attackWithClassApt == 0 {
 t.Fatalf("both attack values should be positive: points=%d classApt=%d", attackWithPoints, attackWithClassApt)
 }
 }
+
+func TestNewCharacter_DefaultGoldIsOneBillion(t *testing.T) {
+	char := NewCharacter(uuid.New(), "tester", 1, 0)
+
+	if char.Gold != 1_000_000_000 {
+		t.Fatalf("Gold = %d, want 1000000000", char.Gold)
+	}
+
+	dto := char.ToDTO()
+	if got, ok := dto["gold"].(int64); !ok || got != 1_000_000_000 {
+		t.Fatalf("dto[\"gold\"] = %v (%T), want int64(1000000000)", dto["gold"], dto["gold"])
+	}
+}

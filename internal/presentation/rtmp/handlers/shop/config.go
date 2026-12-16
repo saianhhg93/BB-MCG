@@ -4,10 +4,19 @@
 package shop
 
 import (
+	"fmt"
+	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
 )
+
+const (
+	testShopSlotIDThreshold = 2000000
+	shopConfigBatchSize     = 400
+)
+
+var systemGoldShopIDs = []int{35, 36, 65, 66, 67, 81, 88, 89}
 
 func getCurrencyName(currencyType int) string {
 	switch currencyType {
@@ -101,11 +110,82 @@ func getCurrencyKey(currencyType int) string {
 	}
 }
 
+func buildSystemShopConfigEntries(gd *gamedata.Manager) []string {
+	if gd == nil {
+		return nil
+	}
+
+	hasTestSlots := false
+	for _, sid := range systemGoldShopIDs {
+		for _, slot := range gd.GetShopSlotsBySid(sid) {
+			if slot.ID >= testShopSlotIDThreshold {
+				hasTestSlots = true
+				break
+			}
+		}
+		if hasTestSlots {
+			break
+		}
+	}
+	if !hasTestSlots {
+		return nil
+	}
+
+	var entries []string
+	for _, sid := range systemGoldShopIDs {
+		for _, slot := range gd.GetShopSlotsBySid(sid) {
+			if slot.ID < testShopSlotIDThreshold && int(slot.St) == 5 {
+				entries = append(entries, fmt.Sprintf("0;obj.id=%d;obj.sid=%d;obj.st=5;", slot.ID, int(slot.Sid)))
+				continue
+			}
+			if slot.ID >= testShopSlotIDThreshold {
+				entries = append(entries, fmt.Sprintf(
+					"0;obj.id=%d;obj.sid=%d;obj.itemId=%d;obj.type=%d;obj.gold=%d;obj.money=%d;obj.point=%d;obj.gt=%d;obj.sale=%d;obj.amount=%d;obj.quality=%d;obj.r=%d;obj.position=%d;obj.st=%d;obj.shopType=1;",
+					slot.ID,
+					int(slot.Sid),
+					int(slot.ItemID),
+					int(slot.Type),
+					int64(slot.Gold),
+					int64(slot.Money),
+					int64(slot.Point),
+					int(slot.Gt),
+					int(slot.Sale),
+					int(slot.Amount),
+					int(slot.Quality),
+					int(slot.R),
+					int(slot.Position),
+					int(slot.St),
+				))
+			}
+		}
+	}
+	return entries
+}
+
 func (h *Handler) GetShopConfig(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	
-	result := []interface{}{0, "", []interface{}{}}
-	if err := ctx.Connection.SendCallback("onGetShopConfig", result); err != nil {
-		h.logger.Error("Failed to send onGetShopConfig callback", zap.Uint32("conn_id", ctx.ConnID), zap.Error(err))
+	entries := buildSystemShopConfigEntries(h.gameData)
+	if len(entries) == 0 {
+		result := []interface{}{0, "", []interface{}{}}
+		if err := ctx.Connection.SendCallback("onGetShopConfig", result); err != nil {
+			h.logger.Error("Failed to send onGetShopConfig callback", zap.Uint32("conn_id", ctx.ConnID), zap.Error(err))
+		}
+		return nil, nil
+	}
+
+	for start := 0; start < len(entries); start += shopConfigBatchSize {
+		end := start + shopConfigBatchSize
+		if end > len(entries) {
+			end = len(entries)
+		}
+		batch := make([]interface{}, 0, end-start)
+		for _, entry := range entries[start:end] {
+			batch = append(batch, entry)
+		}
+		result := []interface{}{0, "", batch}
+		if err := ctx.Connection.SendCallback("onGetShopConfig", result); err != nil {
+			h.logger.Error("Failed to send onGetShopConfig callback", zap.Uint32("conn_id", ctx.ConnID), zap.Error(err))
+			break
+		}
 	}
 
 	return nil, nil

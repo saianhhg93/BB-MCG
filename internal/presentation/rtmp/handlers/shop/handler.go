@@ -7,6 +7,7 @@ import (
 	appquest "mcgame-server/internal/application/quest"
 	appshop "mcgame-server/internal/application/shop"
 	domainauth "mcgame-server/internal/domain/auth"
+	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/infrastructure/rtmp"
 	questhandler "mcgame-server/internal/presentation/rtmp/handlers/quest"
 
@@ -19,6 +20,7 @@ type Handler struct {
 	questService *appquest.Service
 	questNotify  *questhandler.QuestNotifyHelper
 	accountRepo  domainauth.AccountRepository
+	gameData     *gamedata.Manager
 }
 
 func NewHandler(logger *zap.Logger, shopService appshop.ShopService) *Handler {
@@ -38,6 +40,10 @@ func (h *Handler) SetQuestNotifyHelper(qnh *questhandler.QuestNotifyHelper) {
 
 func (h *Handler) SetAccountRepository(accountRepo domainauth.AccountRepository) {
 	h.accountRepo = accountRepo
+}
+
+func (h *Handler) SetGameDataManager(gd *gamedata.Manager) {
+	h.gameData = gd
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {

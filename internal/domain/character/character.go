@@ -399,7 +399,7 @@ func NewCharacter(accountID uuid.UUID, name string, classID, gender int) *Charac
 		PosX:         170,
 		PosY:         1230,
 		Money:        0,
-		Gold:         0,
+		Gold:         1_000_000_000,
 		// Initialize all currency fields to 0
 		ArenaPoints:      0,
 		PetArenaPoint:    0,

@@ -18,3 +18,19 @@ Shop purchases can touch more than one bag slot in a single operation. A large b
 The Flash client only stays visually correct if the server sends `onAddCharactorSlot` for every changed bag slot, not just the last modified item. `internal/application/shop/purchase_sync.go` now snapshots matching bag items by `templateID`, `itemType`, and `isBound`, then returns `AddedItemDTOs` for every changed slot after `BuyItem`, `BuySystemItem`, and `BuySystemItemMulti`.
 
 This keeps immediate shop updates aligned with later `bagSort` results and preserves the bind-state rule: stack only into slots with the same bound/unbound state, and send separate slot updates when the purchase creates a new remainder stack.
+
+## Dynamic Gold Mall Config (`getShopConfig` / `onGetShopConfig`)
+
+`SystemShopPanel.as` reads `TBL_SHOP_SLOT` from the Flash SWF on startup and merges server-pushed slot definitions sent by `getShopConfig` -> `onGetShopConfig` (`CallBackGlobal.parseAndSetShopSlot`).
+
+- When `data.data_tbl_shop_slot` contains sandbox slots (`id >= 2000000`), `internal/presentation/rtmp/handlers/shop/config.go` (`buildSystemShopConfigEntries`) emits batched `0;obj.id=...;` records (`400` entries per `onGetShopConfig` callback) for the 8 System Gold Mall shop IDs:
+  - `35`: Shop Quyển Trục (`Sách`)
+  - `36`: Shop Bảo Thạch (`B.thạch`)
+  - `65`: Shop Bảo Vật (`Quý`)
+  - `66`: Shop Nguyên Liệu (`Ng.liệu`)
+  - `67`: Shop Pet (`Pet`)
+  - `81`: Shop Sách Kỹ Năng (`Skill`)
+  - `88`: Shop Thời Trang (`Thời trang`)
+  - `89`: Shop Phi Hành (`Vật phẩm bay`)
+- Legacy slots with `st = 5` are emitted as `0;obj.id=<id>;obj.sid=<sid>;obj.st=5;` so the client hides overridden entries cleanly without modifying `.as`/`.swf`.
+- When no `id >= 2000000` slots exist (production/after `scripts/rollback_test_mode.ps1`), `GetShopConfig` falls back to returning `[]interface{}{}`.
