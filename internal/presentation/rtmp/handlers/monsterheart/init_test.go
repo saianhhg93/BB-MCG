@@ -28,4 +28,9 @@ func TestInitMonsterHeartData_ReturnsEmptyCollections(t *testing.T) {
 	if _, ok := payload["bag"].(map[string]interface{}); !ok {
 		t.Fatalf("bag type = %T, want map[string]interface{}", payload["bag"])
 	}
+	data := payload["data"].(map[string]interface{})
+	levs, ok := data["heartBoxLev"].(map[string]interface{})
+	if !ok || levs["1"] != 1 {
+		t.Fatalf("expected heartBoxLev[1] = 1, got %#v", data["heartBoxLev"])
+	}
 }

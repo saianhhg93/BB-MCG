@@ -55,6 +55,16 @@ type State struct {
 	HeartBoxLev   map[int]int
 }
 
+func normalizeBoxLevel(lev int) int {
+	if lev < 1 {
+		return 1
+	}
+	if lev > 6 {
+		return 6
+	}
+	return lev
+}
+
 func NewState() *State {
 	bag := make(map[string]map[int]BagEntry, len(validBagCategories))
 	for cat := range validBagCategories {
@@ -76,7 +86,7 @@ func NewState() *State {
 
 	heartBoxLev := make(map[int]int, BoxCount)
 	for box := 1; box <= BoxCount; box++ {
-		heartBoxLev[box] = 0
+		heartBoxLev[box] = 1
 	}
 
 	return &State{
@@ -88,8 +98,9 @@ func NewState() *State {
 }
 
 func (s *State) Encode() map[string]interface{} {
-	bag := make(map[string]interface{}, len(s.Bag))
-	for cat, entries := range s.Bag {
+	bag := make(map[string]interface{}, len(validBagCategories))
+	for cat := range validBagCategories {
+		entries := s.Bag[cat]
 		catMap := make(map[string]interface{}, len(entries))
 		for itemID, entry := range entries {
 			key := intKey(itemID)
@@ -102,16 +113,24 @@ func (s *State) Encode() map[string]interface{} {
 	}
 
 	hadActHole := make(map[string]interface{}, BoxCount)
-	for box, holes := range s.HadActHole {
+	for box := 1; box <= BoxCount; box++ {
+		holes := s.HadActHole[box]
 		holeMap := make(map[string]interface{}, HoleCount)
-		for hole, itemID := range holes {
-			holeMap[intKey(hole)] = itemID
+		for hole := 1; hole <= HoleCount; hole++ {
+			val := EmptySlot
+			if holes != nil {
+				if v, ok := holes[hole]; ok {
+					val = v
+				}
+			}
+			holeMap[intKey(hole)] = val
 		}
 		hadActHole[intKey(box)] = holeMap
 	}
 
 	hadActCombine := make(map[string]interface{}, BoxCount)
-	for box, items := range s.HadActCombine {
+	for box := 1; box <= BoxCount; box++ {
+		items := s.HadActCombine[box]
 		itemMap := make(map[string]interface{}, len(items))
 		for itemID, entry := range items {
 			itemMap[intKey(itemID)] = map[string]interface{}{
@@ -123,8 +142,8 @@ func (s *State) Encode() map[string]interface{} {
 	}
 
 	heartBoxLev := make(map[string]interface{}, BoxCount)
-	for box, lev := range s.HeartBoxLev {
-		heartBoxLev[intKey(box)] = lev
+	for box := 1; box <= BoxCount; box++ {
+		heartBoxLev[intKey(box)] = normalizeBoxLevel(s.HeartBoxLev[box])
 	}
 
 	return map[string]interface{}{
@@ -203,7 +222,7 @@ func DecodeState(raw map[string]interface{}) *State {
 		if _, ok := validBoxes[box]; !ok {
 			continue
 		}
-		s.HeartBoxLev[box] = anyInt(levVal)
+		s.HeartBoxLev[box] = normalizeBoxLevel(anyInt(levVal))
 	}
 
 	return s

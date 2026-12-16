@@ -26,6 +26,12 @@ func (h *questItemEffectHandler) tryApplySpecialItem(
 	if res, handled := tryHandleFestivalFragment(tpl); handled {
 		return res, true, nil
 	}
+	if res, handled := tryHandleClassPromotionCertItem(tpl); handled {
+		return res, true, nil
+	}
+	if res, handled := tryHandleSpouseTeleportItem(tpl); handled {
+		return res, true, nil
+	}
 	if res, handled, err := h.tryHandleMonsterHeartItem(ctx, char, tpl); handled || err != nil {
 		return res, handled, err
 	}
@@ -51,6 +57,39 @@ func tryHandleFestivalFragment(tpl *models.ItemTemplateTemplate) (*ItemEffectRes
 		return nil, false
 	}
 	msg := "Hãy mang đủ mảnh vỡ đến gặp Phúc Lợi Viên tại Đông Huyền Thành để đổi danh hiệu."
+	res := NewEffectResult()
+	res.ConsumeItem = false
+	res.SystemSay = msg
+	res.Message = msg
+	return res, true
+}
+
+func tryHandleClassPromotionCertItem(tpl *models.ItemTemplateTemplate) (*ItemEffectResult, bool) {
+	ln := strings.ToLower(tpl.Name)
+	ld := strings.ToLower(tpl.Description)
+	if !strings.Contains(ln, "chứng nhận") {
+		return nil, false
+	}
+	if !strings.Contains(ld, "chứng nhận thăng cấp") &&
+		!strings.Contains(ld, "chứng nhận phổ cập") &&
+		!strings.Contains(ld, "tư cách thăng") &&
+		!strings.Contains(ld, "giấy chứng nhận") {
+		return nil, false
+	}
+	msg := "Đây là vật phẩm chứng nhận thăng cấp nghề, hãy mang theo trong túi đồ và đến gặp NPC chuyển chức để thăng cấp."
+	res := NewEffectResult()
+	res.ConsumeItem = false
+	res.SystemSay = msg
+	res.Message = msg
+	return res, true
+}
+
+func tryHandleSpouseTeleportItem(tpl *models.ItemTemplateTemplate) (*ItemEffectResult, bool) {
+	ln := strings.ToLower(tpl.Name)
+	if !strings.Contains(ln, "hình ảnh bất ly") {
+		return nil, false
+	}
+	msg := "Bạn chưa kết hôn hoặc bạn đời hiện không trực tuyến, không thể dịch chuyển bằng Hình Ảnh Bất Ly."
 	res := NewEffectResult()
 	res.ConsumeItem = false
 	res.SystemSay = msg
@@ -189,10 +228,16 @@ func (h *questItemEffectHandler) tryHandleTitleMedalItem(
 	ln := strings.ToLower(tpl.Name)
 	ld := strings.ToLower(tpl.Description)
 	li := strings.ToLower(tpl.Info)
-	if (!strings.Contains(ln, "huy chương") && !strings.Contains(ln, "danh hiệu")) || strings.Contains(ln, "mảnh vỡ") {
+	isMedalLike := strings.Contains(ln, "huy chương") ||
+		strings.Contains(ln, "danh hiệu") ||
+		strings.Contains(ln, "cúp thủy tinh") ||
+		strings.Contains(ln, "nhẫn kết hôn")
+	if !isMedalLike || strings.Contains(ln, "mảnh vỡ") {
 		return nil, false, nil
 	}
-	if !strings.Contains(ld, "danh hiệu") && !strings.Contains(li, "danh hiệu") && !strings.Contains(ln, "danh hiệu") {
+	if !strings.Contains(ld, "danh hiệu") && !strings.Contains(li, "danh hiệu") &&
+		!strings.Contains(ln, "danh hiệu") && !strings.Contains(ln, "huy chương") &&
+		!strings.Contains(ln, "cúp thủy tinh") && !strings.Contains(ln, "nhẫn kết hôn") {
 		return nil, false, nil
 	}
 	matchedTitle := findMatchingTitleTemplate(h.gameData, tpl)

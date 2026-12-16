@@ -340,7 +340,13 @@ SELECT
     WHEN a.type = 30 AND a.award_id = 4 THEN 'Kim Phiếu (Vàng khóa)'
     WHEN a.type = 31 THEN 'Kinh nghiệm (EXP)'
     WHEN a.type = 35 AND a.award_id = 1 THEN 'Chiến tích'
+    WHEN a.type = 35 AND a.award_id = 19 THEN 'Điểm Đấu Trường Thú'
+    WHEN a.type = 35 AND a.award_id = 214 THEN 'Điểm Dũng Khí'
+    WHEN a.type = 35 AND a.award_id = 219 THEN 'Điểm Anh Hùng'
+    WHEN a.type = 35 AND a.award_id = 223 THEN 'Điểm Đổi Thưởng'
+    WHEN a.type = 35 AND a.award_id = 227 THEN 'Kết Tinh Thần Dụ'
     WHEN a.type = 35 AND a.award_id = 229 THEN 'Dũng Khí Thạch'
+    WHEN a.type = 35 AND a.award_id = 241 THEN 'Linh Lực'
     ELSE 'Phần thưởng loại ' || a.type::text
   END AS reward_name,
   COALESCE(a.quality, 0)::int,
@@ -349,6 +355,7 @@ SELECT
   COALESCE(src.t, -1)::bigint,
   a.rate::bigint,
   COALESCE((a.payload->>'guaranteed')::boolean, false),
+  COALESCE((a.payload->>'choose')::boolean, false),
   COALESCE((a.payload->>'class_id')::int, 0)
 FROM data.data_tbl_item_award a
 JOIN data.data_tbl_item_template src ON src.id = a.item_id
@@ -370,14 +377,16 @@ ORDER BY a.item_id, a.id;`
 		var boxID, awardID, count, tSec, rate int64
 		var aQuality, fallbackColor, classID int
 		var boxName, boxDesc, rewardName string
-		var guaranteed bool
-		if err := rows1.Scan(&boxID, &boxName, &boxDesc, &awardID, &rewardName, &aQuality, &fallbackColor, &count, &tSec, &rate, &guaranteed, &classID); err != nil {
+		var guaranteed, choose bool
+		if err := rows1.Scan(&boxID, &boxName, &boxDesc, &awardID, &rewardName, &aQuality, &fallbackColor, &count, &tSec, &rate, &guaranteed, &choose, &classID); err != nil {
 			fmt.Fprintf(os.Stderr, "scan sheet1: %v\n", err)
 			os.Exit(1)
 		}
 		awardedMap[int(boxID)] = true
 		mech := fmt.Sprintf("Ngẫu nhiên (weight=%d)", rate)
-		if guaranteed && classID > 0 {
+		if choose {
+			mech = "Tự chọn 1 vật phẩm (MultiItemPanel)"
+		} else if guaranteed && classID > 0 {
 			mech = "Nhận theo tộc tương ứng (100%)"
 		} else if guaranteed {
 			mech = "Nhận chắc chắn (100%)"

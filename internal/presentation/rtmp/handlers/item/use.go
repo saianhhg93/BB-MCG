@@ -374,9 +374,6 @@ func (h *Handler) sendEffectCallbacks(ctx *rtmp.RPCContext, result map[string]in
 	if sysSay, ok := result["system_say"].(string); ok && sysSay != "" {
 		ctx.Connection.SendCallback("onSystemSay", sysSay)
 	}
-	if mhWire, ok := result["monster_heart_wire"].(map[string]interface{}); ok && mhWire != nil {
-		ctx.Connection.SendCallback("updateMonsterHeartPanel", mhWire)
-	}
 	if grantedItems, ok := result["granted_items"].([]*appitem.GrantedItemResult); ok {
 		for _, gi := range grantedItems {
 			if gi.Item != nil {
@@ -502,7 +499,16 @@ func (h *Handler) SelMultiItemByIdx(ctx *rtmp.RPCContext, args []interface{}) (i
 		if choice.TableType == 19 {
 			itemType = domainitem.ItemTypeEquipment
 		}
-		newItem, addErr := h.itemService.AddItem(ctx.Context, characterID, choice.ID, itemType, choice.StackNum)
+		var (
+			newItem *domainitem.Item
+			addErr  error
+		)
+		if choice.Quality > 0 {
+			colorCode := domainitem.EquipmentColorCodeFromQuality(choice.Quality)
+			newItem, addErr = h.itemService.AddItemWithColor(ctx.Context, characterID, choice.ID, itemType, choice.StackNum, colorCode)
+		} else {
+			newItem, addErr = h.itemService.AddItem(ctx.Context, characterID, choice.ID, itemType, choice.StackNum)
+		}
 		if addErr != nil {
 			return -1, nil
 		}

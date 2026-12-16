@@ -79,6 +79,33 @@ func (h *awardEffectHandler) Apply(ctx context.Context, uctx *UseContext, char *
 		return result, nil
 	}
 
+	if hasChooseAward(awards) {
+		choices := make([]*GiftBoxChoice, 0, len(awards))
+		for _, a := range awards {
+			if a == nil {
+				continue
+			}
+			cnt := int(a.Count)
+			if cnt <= 0 {
+				cnt = 1
+			}
+			choices = append(choices, &GiftBoxChoice{
+				TableType: int(a.Type),
+				ID:        int(a.AwardID),
+				StackNum:  cnt,
+				Quality:   normalizeAwardQuality(int(a.Quality)),
+			})
+		}
+		if len(choices) > 0 {
+			result.ConsumeItem = false
+			result.GiftBox = &GiftBoxData{
+				Choices: choices,
+				GetNum:  1,
+			}
+			return result, nil
+		}
+	}
+
 	charClassID := 0
 	if char != nil {
 		charClassID = char.ClassID
@@ -531,6 +558,27 @@ func (h *awardEffectHandler) grantMedalAward(ctx context.Context, charID int64, 
 		return false, 0, 0, err
 	}
 	return true, slot, total, nil
+}
+
+func hasChooseAward(awards []*models.ItemAwardTemplate) bool {
+	for _, a := range awards {
+		if a != nil && awardPayloadBool(a.Payload, "choose") {
+			return true
+		}
+	}
+	return false
+}
+
+func awardPayloadBool(payload map[string]interface{}, key string) bool {
+	if payload == nil {
+		return false
+	}
+	v, ok := payload[key]
+	if !ok {
+		return false
+	}
+	b, ok := v.(bool)
+	return ok && b
 }
 
 func awardPayloadInt(payload map[string]interface{}, key string) (int, bool) {
