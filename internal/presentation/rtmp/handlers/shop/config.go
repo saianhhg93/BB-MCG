@@ -134,12 +134,26 @@ func buildSystemShopConfigEntries(gd *gamedata.Manager) []string {
 	var entries []string
 	for _, sid := range systemGoldShopIDs {
 		for _, slot := range gd.GetShopSlotsBySid(sid) {
-			if slot.ID < testShopSlotIDThreshold && int(slot.St) == 5 {
-				entries = append(entries, fmt.Sprintf("0;obj.id=%d;obj.sid=%d;obj.st=5;", slot.ID, int(slot.Sid)))
+			if slot.ID < testShopSlotIDThreshold {
+				if int(slot.St) == 5 {
+					entries = append(entries, fmt.Sprintf("0;obj.id=%d;obj.sid=%d;obj.st=5;", slot.ID, int(slot.Sid)))
+				} else {
+					entries = append(entries, fmt.Sprintf(
+						"0;obj.id=%d;obj.sid=%d;obj.gold=%d;obj.money=%d;obj.point=%d;obj.gt=%d;obj.sale=%d;obj.amount=%d;obj.st=%d;",
+						slot.ID,
+						int(slot.Sid),
+						int64(slot.Gold),
+						int64(slot.Money),
+						int64(slot.Point),
+						int(slot.Gt),
+						int(slot.Sale),
+						int(slot.Amount),
+						int(slot.St),
+					))
+				}
 				continue
 			}
-			if slot.ID >= testShopSlotIDThreshold {
-				entries = append(entries, fmt.Sprintf(
+			entries = append(entries, fmt.Sprintf(
 					"0;obj.id=%d;obj.sid=%d;obj.itemId=%d;obj.type=%d;obj.gold=%d;obj.money=%d;obj.point=%d;obj.gt=%d;obj.sale=%d;obj.amount=%d;obj.quality=%d;obj.r=%d;obj.position=%d;obj.st=%d;obj.shopType=1;",
 					slot.ID,
 					int(slot.Sid),
@@ -156,7 +170,6 @@ func buildSystemShopConfigEntries(gd *gamedata.Manager) []string {
 					int(slot.Position),
 					int(slot.St),
 				))
-			}
 		}
 	}
 	return entries

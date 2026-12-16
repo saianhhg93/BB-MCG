@@ -61,6 +61,27 @@ func (h *Handler) GetJXHDList(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	return activities, nil
 }
 
+func (h *Handler) GetJXHDAward(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	activityKey := ""
+	if len(args) > 0 {
+		if s, ok := args[0].(string); ok {
+			activityKey = s
+		}
+	}
+
+	result := []interface{}{activityKey, []interface{}{}}
+	if ctx.Connection != nil {
+		if err := ctx.Connection.SendCallback("onGetJXHDAward", result); err != nil {
+			h.logger.Error("GetJXHDAward: failed to send callback",
+				zap.Uint32("conn_id", ctx.ConnID),
+				zap.String("activity_key", activityKey),
+				zap.Error(err))
+		}
+	}
+
+	return result, nil
+}
+
 func (h *Handler) InitPmData(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	_, characterID, err := h.characterID(ctx, "InitPmData")
 	if err != nil {

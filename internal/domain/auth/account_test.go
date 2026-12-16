@@ -33,16 +33,19 @@ func TestCheckSecondaryPassword_RejectsUnsetAccount(t *testing.T) {
 	}
 }
 
-func TestNewAccount_StartsWithoutSecondaryPassword(t *testing.T) {
+func TestNewAccount_StartsWithInitialSecondaryPassword(t *testing.T) {
 	account, err := NewAccount("alice", "secret", "alice@example.com")
 	if err != nil {
 		t.Fatalf("NewAccount() error = %v", err)
 	}
-	if account.SecondaryPassword != "" {
-		t.Fatalf("expected empty SecondaryPassword, got %q", account.SecondaryPassword)
+	if account.SecondaryPassword != InitialSecondaryPasswordMD5 {
+		t.Fatalf("expected SecondaryPassword %q, got %q", InitialSecondaryPasswordMD5, account.SecondaryPassword)
 	}
-	if account.CheckSecondaryPassword(testLegacyDefaultMD5) {
-		t.Fatalf("expected newly created account not to accept default 123456 secondary password")
+	if !account.CheckSecondaryPassword(testLegacyDefaultMD5) {
+		t.Fatalf("expected newly created account to accept initial 123456 secondary password")
+	}
+	if account.CheckSecondaryPassword(testCustomPassMD5) {
+		t.Fatalf("expected newly created account to reject wrong secondary password")
 	}
 }
 

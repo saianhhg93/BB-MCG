@@ -16,6 +16,8 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+const InitialSecondaryPasswordMD5 = "e10adc3949ba59abbe56e057f20f883e"
+
 func IsBcryptHash(hash string) bool {
 	return len(hash) > 4 && hash[0] == '$' && hash[1] == '2'
 }
@@ -46,7 +48,7 @@ func NewAccount(username, password, email string) (*Account, error) {
 		ID:                uuid.New(),
 		Username:          username,
 		PasswordHash:      string(hash),
-		SecondaryPassword: "",
+		SecondaryPassword: InitialSecondaryPasswordMD5,
 		Email:             email,
 		VIPLevel:          0,
 		Gold:              0,

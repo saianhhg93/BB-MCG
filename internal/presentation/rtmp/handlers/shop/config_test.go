@@ -77,15 +77,16 @@ func TestBuildSystemShopConfigEntries_EmptyWithoutTestSlots(t *testing.T) {
 	}
 }
 
-func TestBuildSystemShopConfigEntries_FormatsHiddenAndTestSlots(t *testing.T) {
+func TestBuildSystemShopConfigEntries_FormatsHiddenActiveAndTestSlots(t *testing.T) {
 	mgr := mustLoadShopSlotManager(t, []string{
 		`{"id":100,"sid":36,"item_id":1001,"type":29,"gold":10,"money":0,"point":0,"gt":0,"sale":0,"amount":-1,"quality":0,"r":1,"position":1,"st":5}`,
-		`{"id":2000001,"sid":36,"item_id":50301,"type":29,"gold":1,"money":0,"point":0,"gt":1,"sale":0,"amount":-1,"quality":15,"r":1,"position":1,"st":0}`,
+		`{"id":101,"sid":67,"item_id":3624,"type":29,"gold":1,"money":0,"point":0,"gt":1,"sale":0,"amount":-1,"quality":0,"r":1,"position":2,"st":0}`,
+		`{"id":2000001,"sid":36,"item_id":50301,"type":29,"gold":1,"money":0,"point":0,"gt":1,"sale":0,"amount":-1,"quality":15,"r":1,"position":101,"st":0}`,
 	})
 
 	entries := buildSystemShopConfigEntries(mgr)
-	if len(entries) != 2 {
-		t.Fatalf("len(entries) = %d, want 2", len(entries))
+	if len(entries) != 3 {
+		t.Fatalf("len(entries) = %d, want 3", len(entries))
 	}
 
 	if entries[0] != "0;obj.id=100;obj.sid=36;obj.st=5;" {
@@ -105,6 +106,12 @@ func TestBuildSystemShopConfigEntries_FormatsHiddenAndTestSlots(t *testing.T) {
 	} {
 		if !strings.Contains(entries[1], want) {
 			t.Fatalf("entries[1] = %q missing %q", entries[1], want)
+		}
+	}
+
+	for _, want := range []string{"obj.id=101;", "obj.sid=67;", "obj.gold=1;", "obj.gt=1;", "obj.st=0;"} {
+		if !strings.Contains(entries[2], want) {
+			t.Fatalf("entries[2] = %q missing %q", entries[2], want)
 		}
 	}
 }

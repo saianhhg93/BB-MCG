@@ -894,6 +894,19 @@ func (c *Cache) GetAllCreatures() []*models.CreatureTemplate {
 	return result
 }
 
+func (c *Cache) GetAllItems() []*models.ItemTemplateTemplate {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	result := make([]*models.ItemTemplateTemplate, 0, len(c.items))
+	for _, v := range c.items {
+		result = append(result, v)
+	}
+	sort.Slice(result, func(i, j int) bool {
+		return result[i].ID < result[j].ID
+	})
+	return result
+}
+
 func (c *Cache) GetCreatureLootByCreatureID(creatureID int) []*models.CreatureLootTemplate {
 	c.mu.RLock()
 	defer c.mu.RUnlock()

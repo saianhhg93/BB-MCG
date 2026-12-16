@@ -34,3 +34,4 @@ This keeps immediate shop updates aligned with later `bagSort` results and prese
   - `89`: Shop Phi Hành (`Vật phẩm bay`)
 - Legacy slots with `st = 5` are emitted as `0;obj.id=<id>;obj.sid=<sid>;obj.st=5;` so the client hides overridden entries cleanly without modifying `.as`/`.swf`.
 - When no `id >= 2000000` slots exist (production/after `scripts/rollback_test_mode.ps1`), `GetShopConfig` falls back to returning `[]interface{}{}`.
+- **Preserving `GameIntroPanel.initPets()` (`FIX_07`):** `GameIntroPanel.as` iterates the static `GameData.d[TBL_SHOP_SLOT]` array checking `st != 5 && sid == 67` for the 19 `xmlPet` entries. Never set `st = 5` on all legacy `sid = 67` slots; keep 1 active legacy slot (`id < 2000000`, `st = 0`) per item and push updated `gold = 1`, `gt = 1` via `onGetShopConfig` (`0;obj.id=<id>;obj.sid=<sid>;obj.gold=1;...;obj.st=0;`).

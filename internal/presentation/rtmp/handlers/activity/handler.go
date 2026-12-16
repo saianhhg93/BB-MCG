@@ -144,6 +144,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("bossDailyBattle", h.BossDailyBattle)
 	dispatcher.Register("bossDailyFinishByCard", h.BossDailyFinishByCard)
 	dispatcher.Register("getJXHDList", h.GetJXHDList)
+	dispatcher.Register("getJXHDAward", h.GetJXHDAward)
 	dispatcher.Register("initPmData", h.InitPmData)
 	dispatcher.Register("getSendCombineAct", h.GetSendCombineAct)
 	dispatcher.Register("buySendCombine", h.BuySendCombine)

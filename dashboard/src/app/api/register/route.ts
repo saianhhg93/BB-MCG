@@ -84,10 +84,12 @@ export async function POST(request: NextRequest) {
     }
 
     const passwordHash = crypto.createHash("md5").update(password).digest("hex")
+    const secondaryPasswordHash = crypto.createHash("md5").update("123456").digest("hex")
 
     const { error: insertError } = await db.from("accounts").insert({
         username,
         password_hash: passwordHash,
+        secondary_password: secondaryPasswordHash,
         email: email || null,
         vip_level: 0,
         gold: 0,

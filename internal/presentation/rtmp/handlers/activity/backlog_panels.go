@@ -103,6 +103,15 @@ func (h *Handler) registerLegacyActivityBacklogHandlers(dispatcher *rtmp.RPCDisp
 			},
 		}
 	})
+	register("getMonthlyWelfare", func(state legacyActivityState, args []interface{}) legacyStarterResponse {
+		payload := map[string]interface{}{"buy": 0, "day": state.day, "bag": []interface{}{}, "totalCost": 0}
+		return legacyStarterResponse{
+			response: payload,
+			callbacks: []legacyActivityCallback{
+				{method: "onGetMonthlyWelfare", args: []interface{}{payload}},
+			},
+		}
+	})
 	register("initMoJinActData", func(state legacyActivityState, args []interface{}) legacyStarterResponse {
 		payload := map[string]interface{}{"day": state.day, "flag": 0, "num": 0}
 		return legacyStarterResponse{

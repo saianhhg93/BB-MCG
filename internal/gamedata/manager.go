@@ -107,6 +107,10 @@ func (m *Manager) GetItem(id int) *models.ItemTemplateTemplate {
 	return m.cache.GetItem(id)
 }
 
+func (m *Manager) GetAllItems() []*models.ItemTemplateTemplate {
+	return m.cache.GetAllItems()
+}
+
 func (m *Manager) GetArtifactUpgrade(tid, level int) *models.ArtifactTemplate {
 	return m.cache.GetArtifactUpgrade(tid, level)
 }
