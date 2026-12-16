@@ -5,6 +5,7 @@ package pet
 import (
 	"fmt"
 	"strconv"
+	"time"
 
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -13,6 +14,21 @@ import (
 
 	"go.uber.org/zap"
 )
+
+func preloadMissingPetCreatures(conn *rtmp.Connection, pets []*domainpet.Pet, timeout time.Duration) {
+	if conn == nil || len(pets) == 0 {
+		return
+	}
+	missing := make(map[int]string)
+	for _, p := range pets {
+		if p != nil && p.TemplateID > 2330 && !conn.HasLoadedCreatureTemplate(p.TemplateID) {
+			missing[p.TemplateID] = p.Name
+		}
+	}
+	if len(missing) > 0 {
+		rtmp.PreloadCreatureTemplates(conn, missing, timeout)
+	}
+}
 
 func (h *Handler) InitViewPetMngP(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	characterID, err := currentCharacterID(ctx)
@@ -24,6 +40,8 @@ func (h *Handler) InitViewPetMngP(ctx *rtmp.RPCContext, args []interface{}) (int
 	if err != nil {
 		return rtmp.ErrorToResponse(err), nil
 	}
+
+	preloadMissingPetCreatures(ctx.Connection, pets, 400*time.Millisecond)
 
 	petDTOs := make(map[string]interface{}, len(pets))
 	for _, p := range pets {
@@ -310,6 +328,7 @@ func (h *Handler) ChangePetState(ctx *rtmp.RPCContext, args []interface{}) (inte
 			pets = []*domainpet.Pet{p}
 		}
 
+		preloadMissingPetCreatures(ctx.Connection, pets, 400*time.Millisecond)
 		h.sendPetUpdates(ctx, buildPetStateUpdatesForChange(pets, p.ID))
 		sendPetPropRefresh(ctx, p)
 	}

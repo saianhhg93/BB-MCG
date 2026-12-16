@@ -486,11 +486,14 @@ func (p *Pet) ToDTO() map[string]interface{} {
 	dto["aptIntelligenceEx"] = p.AptIntelligenceEx
 	dto["aptEnergyEx"] = p.AptEnergyEx
 
-	// Skills handling (skill1 - skill15)
 	for i := 1; i <= 15; i++ {
 		key := fmt.Sprintf("skill%d", i)
 		if val, ok := p.Property[key]; ok {
-			dto[key] = val
+			if sid, parsed := parsePetSkillInt(val); parsed && sid > 0 {
+				dto[key] = SWFSafeSkillID(sid)
+			} else {
+				dto[key] = val
+			}
 		} else {
 			dto[key] = -1
 		}
@@ -1176,4 +1179,56 @@ func (p *Pet) SetCreatureData(template *models.CreatureTemplate) {
 	creatureData["msg"] = template.Msg
 
 	p.CreatureData = creatureData
+}
+
+var swfSkillCompatMap = map[int]int{
+	7059:  7044,
+	7060:  7045,
+	7061:  7046,
+	7065:  7050,
+	7066:  7051,
+	7067:  7052,
+	7068:  7044,
+	7069:  7045,
+	7070:  7046,
+	7071:  7044,
+	7072:  7045,
+	7073:  7046,
+	7074:  7054,
+	7075:  7055,
+	7076:  7056,
+	7077:  7050,
+	7078:  7051,
+	7079:  7052,
+	7080:  7054,
+	72005: 7054,
+}
+
+func SWFSafeSkillID(skillID int) int {
+	if skillID <= 0 {
+		return skillID
+	}
+	if mapped, ok := swfSkillCompatMap[skillID]; ok {
+		return mapped
+	}
+	if skillID >= 7057 && skillID <= 7099 {
+		return 7054
+	}
+	return skillID
+}
+
+func parsePetSkillInt(val interface{}) (int, bool) {
+	switch v := val.(type) {
+	case int:
+		return v, true
+	case int64:
+		return int(v), true
+	case float64:
+		return int(v), true
+	case string:
+		n, err := strconv.Atoi(v)
+		return n, err == nil
+	default:
+		return 0, false
+	}
 }

@@ -61,6 +61,8 @@ type Connection struct {
 	creatureCacheMu         sync.Mutex
 	loadedCreatureTemplates map[int]bool
 	creatureTemplateWaiters map[int][]chan struct{}
+	loadedSkillTemplates    map[int]bool
+	skillTemplateWaiters    map[int][]chan struct{}
 }
 
 type SessionContext struct {

@@ -5,6 +5,7 @@ package item
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
@@ -62,7 +63,38 @@ func (h *questItemEffectHandler) Apply(ctx context.Context, uctx *UseContext, ch
 		return h.petBagHandler.Apply(ctx, uctx, char, it, tpl)
 	}
 
+	if isGenericGiftBoxName(tpl.Name) && char != nil {
+		result := NewEffectResult()
+		result.ConsumeItem = true
+		newTotal, applied := char.AddBasicCurrency(character.BasicCurrencyMoney, 50000)
+		if applied {
+			desc, _ := character.BasicCurrencyDescriptor(character.BasicCurrencyMoney)
+			result.GrantedCurrencies = append(result.GrantedCurrencies, GrantedCurrencyResult{
+				ClientKey: desc.ClientKey,
+				Delta:     50000,
+				Total:     float64(newTotal),
+				Label:     desc.Label,
+			})
+			result.RefreshCharacterView = true
+		}
+		result.Message = fmt.Sprintf("Mở %s nhận được 50000 Bạc!", tpl.Name)
+		return result, nil
+	}
+
 	return nil, pkgerrors.ErrCannotUseItem
+}
+
+func isGenericGiftBoxName(name string) bool {
+	ln := strings.ToLower(strings.TrimSpace(name))
+	if ln == "" || strings.Contains(ln, "thú cưỡi") || strings.Contains(ln, "tọa kỵ") {
+		return false
+	}
+	for _, kw := range []string{"túi", "gói", "hộp", "rương", "lễ bao", "bảo rương", "bộ quà", "vip", "mô hình", "trứng"} {
+		if strings.Contains(ln, kw) {
+			return true
+		}
+	}
+	return false
 }
 
 func (h *questItemEffectHandler) tryAutoContractPets(ctx context.Context, char *character.Character, giftBox *GiftBoxData) ([]*domainpet.Pet, error) {

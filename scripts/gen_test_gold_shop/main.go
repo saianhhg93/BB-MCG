@@ -19,6 +19,8 @@ type itemRow struct {
 	kind        int
 	color       int
 	description string
+	useType     int
+	info        string
 }
 
 type legacySlot struct {
@@ -95,7 +97,38 @@ func isPetGiftBox(name, desc string, petNames []string) bool {
 	return false
 }
 
-func classifyGoldShopSid(itemType int, name, desc string, petNames []string) int {
+func isPetUpgradeOrSpecialSkillItem(id, itemType, useType int, name, info, desc string) bool {
+	ln := strings.ToLower(name)
+	li := strings.ToLower(info)
+	ld := strings.ToLower(desc)
+
+	if strings.Contains(ln, "thú cưỡi") {
+		return false
+	}
+	if id == 1564 || id == 3239 || id == 6831 {
+		return true
+	}
+	if itemType == 550 && useType == 2 {
+		return true
+	}
+	if itemType == 506 || itemType == 507 || itemType == 512 || itemType == 513 || itemType == 521 {
+		return true
+	}
+	petKeywords := []string{
+		"tăng trưởng pet", "tư chất", "tẩy tủy", "linh giáp", "nội đơn",
+		"thú hồn", "thú thạch", "kỹ năng pet", "đấu pet", "mở rộng túi đựng pet",
+		"mở rộng kho đựng pet", "x3 exp pet", "trì độn (pet)", "linh hoạt (pet)",
+		"luyện pet", "vạn linh bội", "cà rốt thần kỳ", "bá thể vô song",
+		"tuệ nguyên đan", "chìa khóa tiến hóa", "sách kỹ năng pet",
+	}
+	return containsAny(ln, petKeywords) || containsAny(li, petKeywords) || containsAny(ld, petKeywords)
+}
+
+func classifyGoldShopSid(id, itemType, useType int, name, info, desc string, petNames []string) int {
+	if isPetUpgradeOrSpecialSkillItem(id, itemType, useType, name, info, desc) {
+		return sidPet
+	}
+
 	switch itemType {
 	case 505:
 		return sidBook
@@ -311,10 +344,18 @@ func main() {
 		if len(parts) >= 6 {
 			desc = strings.TrimSpace(parts[5])
 		}
+		useType := 0
+		if len(parts) >= 7 {
+			useType, _ = strconv.Atoi(strings.TrimSpace(parts[6]))
+		}
+		info := ""
+		if len(parts) >= 8 {
+			info = strings.TrimSpace(parts[7])
+		}
 		if id <= 0 || name == "" || itemType == 508 {
 			continue
 		}
-		protected := xmlPetIDs[id] || isPetGiftBox(name, desc, petNames)
+		protected := xmlPetIDs[id] || isPetGiftBox(name, desc, petNames) || isPetUpgradeOrSpecialSkillItem(id, itemType, useType, name, info, desc)
 		if excludeIDs[id] && !protected {
 			excludedCount++
 			continue
@@ -326,6 +367,8 @@ func main() {
 			kind:        kind,
 			color:       color,
 			description: desc,
+			useType:     useType,
+			info:        info,
 		})
 	}
 	if err := scanner.Err(); err != nil {
@@ -348,7 +391,7 @@ func main() {
 	countsBySid := make(map[int]int)
 	var newItems []itemRow
 	for _, it := range items {
-		targetSid := classifyGoldShopSid(it.itemType, it.name, it.description, petNames)
+		targetSid := classifyGoldShopSid(it.id, it.itemType, it.useType, it.name, it.info, it.description, petNames)
 		if xmlPetIDs[it.id] {
 			targetSid = sidPet
 		}
@@ -401,7 +444,7 @@ func main() {
 		out.WriteString("INSERT INTO data.data_tbl_shop_slot (id, sid, item_id, type, gold, money, point, price_all, gt, sale, amount, quality, r, position, st, p_type1, p_num1, p_type2, p_num2) VALUES\n")
 		for i := start; i < end; i++ {
 			it := newItems[i]
-			sid := classifyGoldShopSid(it.itemType, it.name, it.description, petNames)
+			sid := classifyGoldShopSid(it.id, it.itemType, it.useType, it.name, it.info, it.description, petNames)
 			posBySid[sid]++
 			countsBySid[sid]++
 			quality := 0

@@ -7,6 +7,8 @@
 package auth
 
 import (
+	"strconv"
+
 	"mcgame-server/internal/domain/character"
 	"mcgame-server/internal/infrastructure/rtmp"
 
@@ -127,5 +129,44 @@ func (h *Handler) sendLoginStateCallbacks(ctx *rtmp.RPCContext, payload map[stri
 		h.logger.Warn("Failed to send initMountTimer",
 			zap.Uint32("conn_id", ctx.ConnID),
 			zap.Error(err))
+	}
+
+	preloadLoginPets(ctx.Connection, payload)
+}
+
+func preloadLoginPets(conn *rtmp.Connection, payload map[string]interface{}) {
+	if conn == nil || payload == nil {
+		return
+	}
+	petList, ok := payload["petList"].(map[string]interface{})
+	if !ok || len(petList) == 0 {
+		return
+	}
+	missing := make(map[int]string)
+	for _, raw := range petList {
+		petMap, ok := raw.(map[string]interface{})
+		if !ok || petMap == nil {
+			continue
+		}
+		tid := 0
+		switch v := petMap["tid"].(type) {
+		case int:
+			tid = v
+		case int64:
+			tid = int(v)
+		case float64:
+			tid = int(v)
+		case string:
+			if parsed, err := strconv.Atoi(v); err == nil {
+				tid = parsed
+			}
+		}
+		if tid > 2330 && !conn.HasLoadedCreatureTemplate(tid) {
+			name, _ := petMap["petName"].(string)
+			missing[tid] = name
+		}
+	}
+	if len(missing) > 0 {
+		rtmp.PreloadCreatureTemplates(conn, missing, 0)
 	}
 }

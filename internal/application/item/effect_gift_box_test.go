@@ -224,3 +224,29 @@ func TestGiftBoxEffectHandler_SuperBox6050ExcludesMapAndDungeonCreatures(t *test
 		t.Fatalf("expected only special pet [13], got %+v", res.GiftBox)
 	}
 }
+
+func TestQuestItemGenericGiftBoxFallback(t *testing.T) {
+	mgr := mustNewGiftBoxGameDataManager(t, map[string][]string{
+		"TBL_ITEM_TEMPLATE": {
+			`{"id":6483,"name":"Gói Quà VIP Đặc Quyền 18-10 (1 Sao)","type":550,"use_type":1,"description":"Gói quà VIP đặc quyền"}`,
+		},
+	})
+	svc := NewService(nil, nil)
+	svc.SetGameDataManager(mgr)
+	h := &questItemEffectHandler{
+		gameData:       mgr,
+		giftBoxHandler: &giftBoxEffectHandler{gameData: mgr},
+		awardHandler:   &awardEffectHandler{gameData: mgr, itemService: svc},
+		petBagHandler:  &petBagEffectHandler{service: svc},
+		service:        svc,
+	}
+	char := character.NewCharacter(uuid.New(), "tester", 1, 0)
+	tpl := &models.ItemTemplateTemplate{ID: 6483, Name: "Gói Quà VIP Đặc Quyền 18-10 (1 Sao)", Type: 550, UseType: 1}
+	res, err := h.Apply(context.Background(), nil, char, &domainitem.Item{ID: 1, TemplateID: 6483}, tpl)
+	if err != nil {
+		t.Fatalf("Apply(6483) error = %v", err)
+	}
+	if !res.ConsumeItem || len(res.GrantedCurrencies) == 0 || res.Message == "" {
+		t.Fatalf("expected fallback reward for generic VIP box, got %+v", res)
+	}
+}
