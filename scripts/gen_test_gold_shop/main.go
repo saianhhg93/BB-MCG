@@ -1,4 +1,4 @@
-// Generates supabase/seeds/zz_test_gold_shop.sql preserving one active legacy slot per item across the 8 Gold Mall tabs.
+// Generates supabase/seeds/zz_test_gold_shop.sql with accurate 8-tab classification, excluding NPC/credit shop duplicates while preserving xmlPet and pet gift boxes.
 package main
 
 import (
@@ -13,11 +13,12 @@ import (
 )
 
 type itemRow struct {
-	id       int
-	name     string
-	itemType int
-	kind     int
-	color    int
+	id          int
+	name        string
+	itemType    int
+	kind        int
+	color       int
+	description string
 }
 
 type legacySlot struct {
@@ -37,41 +38,85 @@ const (
 	sidFlyer    = 89
 )
 
-func classifyGoldShopSid(itemType int, name string) int {
+var xmlPetIDs = map[int]bool{
+	3624: true, 3254: true, 3615: true, 3616: true, 3402: true, 3312: true,
+	2815: true, 2789: true, 2516: true, 2262: true, 2128: true, 1532: true,
+	2084: true, 1310: true, 3574: true, 4190: true, 5937: true, 6132: true,
+	6297: true,
+}
+
+func containsAny(s string, keywords []string) bool {
+	for _, kw := range keywords {
+		if strings.Contains(s, kw) {
+			return true
+		}
+	}
+	return false
+}
+
+func isPetGiftBox(name, desc string) bool {
+	ln := strings.ToLower(name)
+	ld := strings.ToLower(desc)
+	if strings.Contains(ln, "phù văn") {
+		return false
+	}
+	if strings.Contains(ln, "trứng") && !strings.Contains(ln, "cá đuối") && !strings.Contains(ln, "trứng gà") {
+		return true
+	}
+	if strings.Contains(ln, "pet") && containsAny(ln, []string{"túi", "hộp", "rương", "gói", "quà"}) {
+		return true
+	}
+	if containsAny(ld, []string{"chứa 1 pet", "chứa pet", "chứa 3 pet", "chứa 4 pet", "chứa 5 pet", "chứa 12 pet", "nhận được pet", "chọn nhận 1 pet"}) {
+		return true
+	}
+	return false
+}
+
+func classifyGoldShopSid(itemType int, name, desc string) int {
 	switch itemType {
-	case 503, 504, 510, 511, 513, 514, 519, 522, 523, 524, 525, 526, 527, 551, 552, 1401, 1402, 1403, 1404:
-		return sidJewel
-	case 505, 506, 521:
+	case 505:
 		return sidBook
+	case 506, 507, 521:
+		return sidPet
+	case 518, 1401, 1402, 1403, 1404:
+		return sidFlyer
 	case 500, 516, 1400:
 		return sidScroll
-	case 512, 515, 600, 601, 602, 603, 604, 605, 610, 611, 612:
+	case 503, 552:
+		return sidJewel
+	case 504, 510, 511, 512, 513, 514, 515, 519, 522, 523, 524, 525, 526, 527, 551, 600, 601, 602, 603, 604, 605, 610, 611, 612:
 		return sidMaterial
-	case 507:
-		return sidPet
-	case 518:
-		return sidDress
+	case 501, 502, 509, 517:
+		return sidTreasure
 	}
 
 	if itemType == 550 {
-		lower := strings.ToLower(name)
-		petKeywords := []string{"pet", "trứng", "thú cưng", "thú hồn", "bảo bảo", "linh thú", "ấp", "nhẫn thú", "đá tiến hóa", "thức ăn thú"}
-		for _, kw := range petKeywords {
-			if strings.Contains(lower, kw) {
-				return sidPet
-			}
+		ln := strings.ToLower(name)
+		ld := strings.ToLower(desc)
+
+		if strings.Contains(ln, "phù văn") {
+			return sidJewel
 		}
-		flyerKeywords := []string{"phi hành", "thú cưỡi", "tọa kỵ", "kiếm bay", "chổi bay", "thảm bay", "cánh bay", "mô tô", "phi thuyền", "khinh khí cầu"}
-		for _, kw := range flyerKeywords {
-			if strings.Contains(lower, kw) {
-				return sidFlyer
-			}
+		if isPetGiftBox(name, desc) || containsAny(ln, []string{"pet", "trứng", "thú cưng", "nội đơn", "thú hồn", "linh thú", "bảo bảo", "kẹp bắt thú", "tinh linh cầu", "tẩy tủy", "huấn luyện", "khế ước"}) {
+			return sidPet
 		}
-		dressKeywords := []string{"thời trang", "trang phục", "vũ dực", "cánh ", "danh hiệu", "huy chương", "biến thân", "trang sức", "áo choàng", "vương miện", "bộ đồ"}
-		for _, kw := range dressKeywords {
-			if strings.Contains(lower, kw) {
-				return sidDress
-			}
+		if containsAny(ln, []string{"cánh", "vũ dực", "lông vũ", "phi hành", "thú cưỡi", "tọa kỵ", "kiếm bay", "chổi bay", "thảm bay", "phi thuyền", "khinh khí cầu", "mô tô", "máy bay", "yên cương"}) {
+			return sidFlyer
+		}
+		if containsAny(ln, []string{"thời trang", "trang phục", "áo ", "mũ ", "bộ đồ", "ngoại trang", "biến thân", "vương miện", "áo choàng", "mặt nạ", "kiểu tóc"}) {
+			return sidDress
+		}
+		if containsAny(ln, []string{"sách kỹ năng", "mật thư", "cấm kỵ", "tuyệt kỹ"}) {
+			return sidBook
+		}
+		if containsAny(ln, []string{"bảo thạch", "thiên phú thạch", "đá thuộc tính", "tụ linh", "hắc diệu thạch", "mệnh hồn", "tinh thạch", "ngọc "}) {
+			return sidJewel
+		}
+		if containsAny(ln, []string{"nguyên liệu", "mảnh ", "tinh hoa", "tinh túy", "hồn thạch", "đá cường hóa", "thăng tinh", "khoáng", "thảo", "bụi "}) {
+			return sidMaterial
+		}
+		if containsAny(ln, []string{"thẻ ", "quyển", "bí kíp", "công thức", "bản vẽ", "phù "}) || containsAny(ld, []string{"bí kíp", "công thức"}) {
+			return sidScroll
 		}
 	}
 
@@ -113,9 +158,36 @@ func loadLegacyActiveSlots(path string) (map[int]legacySlot, error) {
 	return keptByItem, nil
 }
 
+func loadExcludeIDs(path string) (map[int]bool, error) {
+	excluded := make(map[int]bool)
+	if strings.TrimSpace(path) == "" {
+		return excluded, nil
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	scanner := bufio.NewScanner(bytes.NewReader(data))
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" {
+			continue
+		}
+		id, err := strconv.Atoi(line)
+		if err == nil && id > 0 {
+			excluded[id] = true
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		return nil, err
+	}
+	return excluded, nil
+}
+
 func main() {
 	outPath := flag.String("out", "supabase/seeds/zz_test_gold_shop.sql", "output SQL seed path")
 	existingPath := flag.String("existing", "", "optional TSV path of active legacy slots (slot_id, sid, item_id)")
+	excludePath := flag.String("exclude", "", "optional path of item IDs to exclude (NPC/credit shops)")
 	flag.Parse()
 
 	keptByItem, err := loadLegacyActiveSlots(*existingPath)
@@ -123,13 +195,18 @@ func main() {
 		fmt.Fprintf(os.Stderr, "load existing slots: %v\n", err)
 		os.Exit(1)
 	}
+	excludeIDs, err := loadExcludeIDs(*excludePath)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "load exclude ids: %v\n", err)
+		os.Exit(1)
+	}
 
 	scanner := bufio.NewScanner(os.Stdin)
 	buf := make([]byte, 0, 64*1024)
-	scanner.Buffer(buf, 1024*1024)
+	scanner.Buffer(buf, 2*1024*1024)
 
 	var items []itemRow
-	eligibleSet := make(map[int]bool)
+	excludedCount := 0
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
 		if line == "" {
@@ -147,16 +224,25 @@ func main() {
 			continue
 		}
 		name := strings.TrimSpace(parts[1])
+		desc := ""
+		if len(parts) >= 6 {
+			desc = strings.TrimSpace(parts[5])
+		}
 		if id <= 0 || name == "" || itemType == 508 {
 			continue
 		}
-		eligibleSet[id] = true
+		protected := xmlPetIDs[id] || isPetGiftBox(name, desc)
+		if excludeIDs[id] && !protected {
+			excludedCount++
+			continue
+		}
 		items = append(items, itemRow{
-			id:       id,
-			name:     name,
-			itemType: itemType,
-			kind:     kind,
-			color:    color,
+			id:          id,
+			name:        name,
+			itemType:    itemType,
+			kind:        kind,
+			color:       color,
+			description: desc,
 		})
 	}
 	if err := scanner.Err(); err != nil {
@@ -171,42 +257,48 @@ func main() {
 		return items[i].itemType < items[j].itemType
 	})
 
-	var keptSlotIDs []int
+	type keptUpdate struct {
+		slotID int
+		sid    int
+	}
+	var keptUpdates []keptUpdate
 	countsBySid := make(map[int]int)
 	var newItems []itemRow
 	for _, it := range items {
-		if legacy, ok := keptByItem[it.id]; ok && eligibleSet[it.id] {
-			keptSlotIDs = append(keptSlotIDs, legacy.slotID)
-			countsBySid[legacy.sid]++
+		targetSid := classifyGoldShopSid(it.itemType, it.name, it.description)
+		if xmlPetIDs[it.id] {
+			targetSid = sidPet
+		}
+		if legacy, ok := keptByItem[it.id]; ok {
+			keptUpdates = append(keptUpdates, keptUpdate{slotID: legacy.slotID, sid: targetSid})
+			countsBySid[targetSid]++
 		} else {
 			newItems = append(newItems, it)
 		}
 	}
-	sort.Ints(keptSlotIDs)
+	sort.Slice(keptUpdates, func(i, j int) bool {
+		return keptUpdates[i].slotID < keptUpdates[j].slotID
+	})
 
 	var out bytes.Buffer
 	out.WriteString("-- Test Sandbox Gold Shop Seed (auto-generated by scripts/gen_test_gold_shop)\n")
 	out.WriteString("BEGIN;\n\n")
 	out.WriteString("DELETE FROM data.data_tbl_shop_slot WHERE id >= 2000000;\n")
 
-	if len(keptSlotIDs) > 0 {
+	if len(keptUpdates) > 0 {
 		out.WriteString("UPDATE data.data_tbl_shop_slot SET st = 5 WHERE id < 2000000 AND sid IN (35, 36, 65, 66, 67, 81, 88, 89) AND id NOT IN (")
-		for i, id := range keptSlotIDs {
+		for i, u := range keptUpdates {
 			if i > 0 {
 				out.WriteString(", ")
 			}
-			fmt.Fprintf(&out, "%d", id)
-		}
-		out.WriteString(");\n")
-
-		out.WriteString("UPDATE data.data_tbl_shop_slot SET gold = 1, money = 0, point = 0, price_all = NULL, gt = 1, sale = 0, amount = -1, st = 0, p_type1 = 0, p_num1 = 0, p_type2 = 0, p_num2 = 0 WHERE id IN (")
-		for i, id := range keptSlotIDs {
-			if i > 0 {
-				out.WriteString(", ")
-			}
-			fmt.Fprintf(&out, "%d", id)
+			fmt.Fprintf(&out, "%d", u.slotID)
 		}
 		out.WriteString(");\n\n")
+
+		for _, u := range keptUpdates {
+			fmt.Fprintf(&out, "UPDATE data.data_tbl_shop_slot SET sid = %d, gold = 1, money = 0, point = 0, price_all = NULL, gt = 1, sale = 0, amount = -1, st = 0, p_type1 = 0, p_num1 = 0, p_type2 = 0, p_num2 = 0 WHERE id = %d;\n", u.sid, u.slotID)
+		}
+		out.WriteString("\n")
 	} else {
 		out.WriteString("UPDATE data.data_tbl_shop_slot SET st = 5 WHERE id < 2000000 AND sid IN (35, 36, 65, 66, 67, 81, 88, 89);\n\n")
 	}
@@ -226,7 +318,7 @@ func main() {
 		out.WriteString("INSERT INTO data.data_tbl_shop_slot (id, sid, item_id, type, gold, money, point, price_all, gt, sale, amount, quality, r, position, st, p_type1, p_num1, p_type2, p_num2) VALUES\n")
 		for i := start; i < end; i++ {
 			it := newItems[i]
-			sid := classifyGoldShopSid(it.itemType, it.name)
+			sid := classifyGoldShopSid(it.itemType, it.name, it.description)
 			posBySid[sid]++
 			countsBySid[sid]++
 			quality := 0
@@ -269,9 +361,9 @@ func main() {
 		os.Exit(1)
 	}
 
-	fmt.Printf("Generated %d test gold shop slots (%d kept legacy, %d new) into %s\n",
-		len(items), len(keptSlotIDs), len(newItems), *outPath)
-	sids := []int{sidJewel, sidBook, sidScroll, sidMaterial, sidPet, sidFlyer, sidDress, sidTreasure}
+	fmt.Printf("Generated %d test gold shop slots (%d kept legacy, %d new, %d excluded NPC/credit) into %s\n",
+		len(items), len(keptUpdates), len(newItems), excludedCount, *outPath)
+	sids := []int{sidScroll, sidJewel, sidTreasure, sidMaterial, sidPet, sidBook, sidDress, sidFlyer}
 	for _, sid := range sids {
 		fmt.Printf("  sid=%d: %d items\n", sid, countsBySid[sid])
 	}

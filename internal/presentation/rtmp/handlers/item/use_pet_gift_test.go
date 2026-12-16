@@ -5,6 +5,7 @@ package item
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"testing"
 
 	domainchar "mcgame-server/internal/domain/character"
@@ -113,5 +114,85 @@ func loadItemHandlerCreatureTemplate(t *testing.T, handler *Handler, template mo
 	}
 	if err := handler.gameData.GetCache().LoadTable(models.TableCreature, []json.RawMessage{raw}); err != nil {
 		t.Fatalf("load creature template: %v", err)
+	}
+}
+
+func TestItemHandler_UseItem_MultiPetGiftSendsItemIDInItemMultitoSel(t *testing.T) {
+	char := &domainchar.Character{ID: 1, Name: "tester", Level: 10}
+	giftItem := &domainitem.Item{
+		ID:          42,
+		CharacterID: char.ID,
+		TemplateID:  6050,
+		ItemType:    domainitem.ItemTypeConsumable,
+		SlotType:    domainitem.SlotTypeBag,
+		SlotIndex:   0,
+		StackCount:  1,
+	}
+
+	handler, ctx := buildItemTestHandler(t, char, giftItem)
+	loadItemHandlerGiftTemplate(t, handler, models.ItemTemplateTemplate{
+		ID:          6050,
+		Name:        "Túi Quà Pet Siêu Cấp",
+		Type:        550,
+		UseType:     1,
+		Description: "Chứa 12 pet lam (tự chọn 1 loại) và 1 Nội Đơn Tinh Linh",
+	})
+	preferredCIDs := []int{903, 776, 876, 735, 488, 721, 953, 902, 921, 1177, 1151, 1088}
+	for _, cid := range preferredCIDs {
+		loadItemHandlerCreatureTemplate(t, handler, models.CreatureTemplate{
+			ID:       int64(cid),
+			Name:     fmt.Sprintf("Pet_%d", cid),
+			GrowBase: 1.5,
+		})
+	}
+
+	petService := &itemGiftTestPetService{
+		pets: []*domainpet.Pet{{
+			ID:          9003,
+			CharacterID: char.ID,
+			TemplateID:  903,
+			Name:        "Tho Baby",
+			Property:    map[string]interface{}{"state": 3},
+		}},
+	}
+	handler.itemService.SetPetService(petService)
+
+	resp, err := handler.UseItem(ctx, []interface{}{float64(1), float64(-1), float64(giftItem.ID)})
+	if err != nil {
+		t.Fatalf("UseItem() error = %v", err)
+	}
+	result, ok := resp.(map[string]interface{})
+	if !ok {
+		t.Fatalf("expected map response, got %T", resp)
+	}
+	if success, _ := result["success"].(bool); !success {
+		t.Fatalf("expected success=true, got %#v", result["success"])
+	}
+
+	handler.pendingGiftBoxesMu.Lock()
+	pending := handler.pendingGiftBoxes[char.ID]
+	handler.pendingGiftBoxesMu.Unlock()
+	if pending == nil {
+		t.Fatalf("expected pending gift box for char %d", char.ID)
+	}
+	if pending.ItemID != giftItem.ID {
+		t.Fatalf("pending.ItemID = %d, want %d", pending.ItemID, giftItem.ID)
+	}
+	if len(pending.Choices) != 12 {
+		t.Fatalf("len(pending.Choices) = %d, want 12", len(pending.Choices))
+	}
+
+	selResp, err := handler.SelMultiItemByIdx(ctx, []interface{}{float64(giftItem.ID), float64(0)})
+	if err != nil {
+		t.Fatalf("SelMultiItemByIdx() error = %v", err)
+	}
+	if selResp != 0 {
+		t.Fatalf("SelMultiItemByIdx() = %#v, want 0", selResp)
+	}
+	if len(petService.templateIDs) != 1 || petService.templateIDs[0] != 903 {
+		t.Fatalf("ContractPets() templateIDs = %v, want [903]", petService.templateIDs)
+	}
+	if _, err := handler.itemService.GetItemByID(ctx.Context, char.ID, giftItem.ID); !pkgerrors.Is(err, pkgerrors.ErrItemNotFound) {
+		t.Fatalf("expected gift item to be consumed, got %v", err)
 	}
 }

@@ -154,7 +154,7 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 				"packGetNum":   giftBox.GetNum,
 			}
 			slotSID := int(usedItem.CalculateSID())
-			ctx.Connection.SendCallback("itemMultitoSel", data, slotSID)
+			ctx.Connection.SendCallback("itemMultitoSel", data, usedItem.ID)
 
 			h.pendingGiftBoxesMu.Lock()
 			h.pendingGiftBoxes[characterID] = &pendingGiftBox{
@@ -442,7 +442,11 @@ func (h *Handler) SelMultiItemByIdx(ctx *rtmp.RPCContext, args []interface{}) (i
 
 	if pending.GetNum <= 0 || len(pending.Choices) == 0 {
 		h.itemService.ConsumeItemByID(ctx.Context, characterID, pending.ItemID)
-		ctx.Connection.SendCallback("onDelCharactorSlot", pending.ItemID, pending.SlotSID)
+		if remaining, getErr := h.itemService.GetItemByID(ctx.Context, characterID, pending.ItemID); getErr == nil && remaining != nil && remaining.StackCount > 0 {
+			ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(remaining))
+		} else {
+			ctx.Connection.SendCallback("onDelCharactorSlot", pending.ItemID, pending.SlotSID)
+		}
 		h.pendingGiftBoxesMu.Lock()
 		delete(h.pendingGiftBoxes, characterID)
 		h.pendingGiftBoxesMu.Unlock()
