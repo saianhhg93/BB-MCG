@@ -2,11 +2,13 @@ package main
 
 import (
 	"archive/zip"
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/xml"
 	"flag"
 	"fmt"
+	"net/url"
 	"os"
 	"strings"
 
@@ -39,7 +41,7 @@ func colorLabel(color int) string {
 	}
 }
 
-func durationLabel(tSec int) string {
+func durationLabel(tSec int64) string {
 	if tSec <= 0 {
 		return "Vĩnh viễn"
 	}
@@ -241,17 +243,79 @@ func writeXLSX(outPath string, sheets []xlsxSheet) error {
 	return os.WriteFile(outPath, buf.Bytes(), 0644)
 }
 
+func awardQualityColor(aQuality, fallbackColor int) int {
+	switch {
+	case aQuality >= 21:
+		return 4
+	case aQuality >= 16:
+		return 3
+	case aQuality >= 11:
+		return 2
+	case aQuality >= 6:
+		return 1
+	case aQuality >= 1:
+		return 0
+	default:
+		return fallbackColor
+	}
+}
+
+func resolveExportDSN(flagDSN string) (string, error) {
+	if strings.TrimSpace(flagDSN) != "" {
+		return flagDSN, nil
+	}
+	if envDSN := strings.TrimSpace(os.Getenv("DATABASE_URL")); envDSN != "" {
+		return envDSN, nil
+	}
+	f, err := os.Open("docker/.env")
+	if err != nil {
+		return "", fmt.Errorf("cannot open docker/.env and DATABASE_URL is empty: %w", err)
+	}
+	defer f.Close()
+	pass := ""
+	port := "54322"
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		line := strings.TrimSpace(sc.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		if k, v, ok := strings.Cut(line, "="); ok {
+			k = strings.TrimSpace(k)
+			v = strings.Trim(strings.TrimSpace(v), `"'`)
+			switch k {
+			case "POSTGRES_PASSWORD":
+				pass = v
+			case "POSTGRES_DIRECT_PORT":
+				if v != "" {
+					port = v
+				}
+			}
+		}
+	}
+	if err := sc.Err(); err != nil {
+		return "", err
+	}
+	if pass == "" {
+		return "", fmt.Errorf("POSTGRES_PASSWORD not found in docker/.env")
+	}
+	return fmt.Sprintf("postgres://postgres:%s@127.0.0.1:%s/postgres?sslmode=disable", url.QueryEscape(pass), port), nil
+}
+
 func main() {
 	outPath := flag.String("out", "docs/Bao_Cao_Vat_Pham_Va_Tui_Qua.xlsx", "output xlsx file path")
-	dsn := flag.String("dsn", os.Getenv("DATABASE_URL"), "PostgreSQL connection string")
+	dsnFlag := flag.String("dsn", "", "PostgreSQL connection string")
+	maxBoxID := flag.Int("max-box-id", 0, "optional max item_id filter for Sheet 1 (0 = all)")
 	flag.Parse()
 
-	if strings.TrimSpace(*dsn) == "" {
-		*dsn = "postgres://postgres:postgres@127.0.0.1:54322/postgres?sslmode=disable"
+	dsn, err := resolveExportDSN(*dsnFlag)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "resolve dsn: %v\n", err)
+		os.Exit(1)
 	}
 
 	ctx := context.Background()
-	conn, err := pgx.Connect(ctx, *dsn)
+	conn, err := pgx.Connect(ctx, dsn)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "connect db: %v\n", err)
 		os.Exit(1)
@@ -260,10 +324,10 @@ func main() {
 
 	awardRowsQuery := `
 SELECT
-  a.item_id,
+  a.item_id::bigint,
   COALESCE(src.name, ''),
   REPLACE(COALESCE(src.description, ''), E'\n', ' '),
-  a.award_id,
+  a.award_id::bigint,
   CASE
     WHEN a.type = 29 THEN COALESCE(it.name, 'Item #' || a.award_id::text)
     WHEN a.type = 19 THEN COALESCE(eq.name, 'Trang bị #' || a.award_id::text)
@@ -272,24 +336,30 @@ SELECT
     WHEN a.type = 30 AND a.award_id = 0 THEN 'Bạc'
     WHEN a.type = 30 AND a.award_id = 1 THEN 'Vàng'
     WHEN a.type = 30 AND a.award_id = 2 THEN 'Danh vọng'
+    WHEN a.type = 30 AND a.award_id = 3 THEN 'Ngân Phiếu (Bạc khóa)'
+    WHEN a.type = 30 AND a.award_id = 4 THEN 'Kim Phiếu (Vàng khóa)'
     WHEN a.type = 31 THEN 'Kinh nghiệm (EXP)'
+    WHEN a.type = 35 AND a.award_id = 1 THEN 'Chiến tích'
     WHEN a.type = 35 AND a.award_id = 229 THEN 'Dũng Khí Thạch'
     ELSE 'Phần thưởng loại ' || a.type::text
   END AS reward_name,
-  COALESCE(it.color, eq.color, src.color, 0)::int,
-  a.count::int,
-  COALESCE(src.t, -1)::int,
-  a.rate::int,
-  COALESCE((a.payload->>'guaranteed')::boolean, false)
+  COALESCE(a.quality, 0)::int,
+  COALESCE(it.color, eq.color, src.color, -1)::int,
+  a.count::bigint,
+  COALESCE(src.t, -1)::bigint,
+  a.rate::bigint,
+  COALESCE((a.payload->>'guaranteed')::boolean, false),
+  COALESCE((a.payload->>'class_id')::int, 0)
 FROM data.data_tbl_item_award a
 JOIN data.data_tbl_item_template src ON src.id = a.item_id
 LEFT JOIN data.data_tbl_item_template it ON a.type = 29 AND it.id = a.award_id
 LEFT JOIN data.data_tbl_equipt_template eq ON a.type = 19 AND eq.id = a.award_id
 LEFT JOIN data.data_tbl_title tt ON a.type = 33 AND tt.id = a.award_id
 LEFT JOIN data.data_tbl_creature cr ON a.type = 12 AND cr.id = a.award_id
+WHERE ($1 <= 0 OR a.item_id <= $1)
 ORDER BY a.item_id, a.id;`
 
-	rows1, err := conn.Query(ctx, awardRowsQuery)
+	rows1, err := conn.Query(ctx, awardRowsQuery, *maxBoxID)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "query sheet1: %v\n", err)
 		os.Exit(1)
@@ -297,18 +367,22 @@ ORDER BY a.item_id, a.id;`
 	var sheet1Rows [][]string
 	awardedMap := make(map[int]bool)
 	for rows1.Next() {
-		var boxID, awardID, color, count, tSec, rate int
+		var boxID, awardID, count, tSec, rate int64
+		var aQuality, fallbackColor, classID int
 		var boxName, boxDesc, rewardName string
 		var guaranteed bool
-		if err := rows1.Scan(&boxID, &boxName, &boxDesc, &awardID, &rewardName, &color, &count, &tSec, &rate, &guaranteed); err != nil {
+		if err := rows1.Scan(&boxID, &boxName, &boxDesc, &awardID, &rewardName, &aQuality, &fallbackColor, &count, &tSec, &rate, &guaranteed, &classID); err != nil {
 			fmt.Fprintf(os.Stderr, "scan sheet1: %v\n", err)
 			os.Exit(1)
 		}
-		awardedMap[boxID] = true
+		awardedMap[int(boxID)] = true
 		mech := fmt.Sprintf("Ngẫu nhiên (weight=%d)", rate)
-		if guaranteed {
+		if guaranteed && classID > 0 {
+			mech = "Nhận theo tộc tương ứng (100%)"
+		} else if guaranteed {
 			mech = "Nhận chắc chắn (100%)"
 		}
+		color := awardQualityColor(aQuality, fallbackColor)
 		sheet1Rows = append(sheet1Rows, []string{
 			fmt.Sprintf("%d", boxID),
 			boxName,
@@ -320,6 +394,10 @@ ORDER BY a.item_id, a.id;`
 			durationLabel(tSec),
 			mech,
 		})
+	}
+	if err := rows1.Err(); err != nil {
+		fmt.Fprintf(os.Stderr, "iterate sheet1: %v\n", err)
+		os.Exit(1)
 	}
 	rows1.Close()
 

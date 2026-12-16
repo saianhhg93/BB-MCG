@@ -168,7 +168,7 @@ func classifyGoldShopSid(id, itemType, useType int, name, info, desc string, pet
 		if containsAny(ln, []string{"bảo thạch", "thiên phú thạch", "đá thuộc tính", "tụ linh", "hắc diệu thạch", "mệnh hồn", "tinh thạch", "ngọc "}) {
 			return sidJewel
 		}
-		if containsAny(ln, []string{"nguyên liệu", "mảnh ", "tinh hoa", "tinh túy", "hồn thạch", "đá cường hóa", "thăng tinh", "khoáng", "thảo", "bụi "}) {
+		if containsAny(ln, []string{"nguyên liệu", "mảnh ", "tinh hoa", "tinh túy", "hồn thạch", "đá cường hóa", "thăng tinh", "khoáng", "thảo", "bụi ", "túi quà gỗ", "túi quà ngọc", "túi quà vải", "túi quà pha lê"}) {
 			return sidMaterial
 		}
 		if containsAny(ln, []string{"thẻ ", "quyển", "bí kíp", "công thức", "bản vẽ", "phù "}) || containsAny(ld, []string{"bí kíp", "công thức"}) {
@@ -298,6 +298,7 @@ func main() {
 	outPath := flag.String("out", "supabase/seeds/zz_test_gold_shop.sql", "output SQL seed path")
 	existingPath := flag.String("existing", "", "optional TSV path of active legacy slots (slot_id, sid, item_id)")
 	excludePath := flag.String("exclude", "", "optional path of item IDs to exclude (NPC/credit shops)")
+	includePath := flag.String("include", "", "optional path of item IDs to force-include even if type=508 or in exclude")
 	creaturesPath := flag.String("creatures", "", "optional TSV path of playable pet names (id, name)")
 	flag.Parse()
 
@@ -309,6 +310,11 @@ func main() {
 	excludeIDs, err := loadExcludeIDs(*excludePath)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "load exclude ids: %v\n", err)
+		os.Exit(1)
+	}
+	forceIncludeIDs, err := loadExcludeIDs(*includePath)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "load include ids: %v\n", err)
 		os.Exit(1)
 	}
 	petNames, err := loadPetNames(*creaturesPath)
@@ -352,10 +358,10 @@ func main() {
 		if len(parts) >= 8 {
 			info = strings.TrimSpace(parts[7])
 		}
-		if id <= 0 || name == "" || itemType == 508 {
+		if id <= 0 || name == "" || (itemType == 508 && !forceIncludeIDs[id]) {
 			continue
 		}
-		protected := xmlPetIDs[id] || isPetGiftBox(name, desc, petNames) || isPetUpgradeOrSpecialSkillItem(id, itemType, useType, name, info, desc)
+		protected := forceIncludeIDs[id] || xmlPetIDs[id] || isPetGiftBox(name, desc, petNames) || isPetUpgradeOrSpecialSkillItem(id, itemType, useType, name, info, desc)
 		if excludeIDs[id] && !protected {
 			excludedCount++
 			continue

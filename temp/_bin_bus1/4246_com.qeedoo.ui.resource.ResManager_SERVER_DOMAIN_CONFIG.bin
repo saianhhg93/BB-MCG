@@ -1,0 +1,331 @@
+<?XML version="1.0" encoding="UTF-8"?>
+<config>
+<server domain="s1.lezi.com">	
+	<ip sp="tel">
+  		202.91.249.140
+	</ip>	
+	<ip sp="cnc">
+  		202.91.228.185
+	</ip>
+</server>
+<server domain="s2.lezi.com">
+	<ip sp="tel">
+		202.91.249.141
+	</ip>
+	<ip sp="cnc">
+		202.91.228.186
+	</ip>
+</server>
+<server domain="s4.lezi.com">
+	<ip sp="tel">
+		202.91.249.38
+	</ip>
+	<ip sp="cnc">
+		202.91.239.22
+	</ip>
+</server>
+
+<server domain="s5.lezi.com">
+	<ip sp="cnc">
+		202.91.249.39
+	</ip>
+	<ip sp="tel">
+		202.91.239.23
+	</ip>
+</server>
+<server domain="s6.lezi.com">
+	<ip sp="tel">
+		202.91.249.40
+	</ip>
+	<ip sp="cnc">
+		202.91.239.24
+	</ip>
+</server>
+		
+<server domain="s7.lezi.com">
+	<ip sp="tel">
+		202.91.249.41
+	</ip>
+	<ip sp="cnc">
+		202.91.239.25
+	</ip>
+</server>
+	
+<server domain="s8.lezi.com">
+	<ip sp="tel">
+		202.91.249.60
+	</ip>
+	<ip sp="cnc">
+		202.91.239.44
+	</ip>
+</server>
+		
+<server domain="s9.lezi.com">
+	<ip sp="tel">
+		202.91.249.61
+	</ip>
+	<ip sp="cnc">
+		202.91.239.45
+	</ip>
+</server>
+<server domain="s10.lezi.com">
+	<ip sp="tel">
+		202.91.251.203
+	</ip>
+	<ip sp="cnc">
+		202.91.232.235
+	</ip>
+</server>
+<server domain="s11.lezi.com">
+	<ip sp="tel">
+		202.91.250.97
+	</ip>
+	<ip sp="cnc">
+		202.91.228.76
+	</ip>
+</server>		
+		
+<server domain="s15.lezi.com">
+	<ip sp="tel">
+		202.91.251.194
+	</ip>
+	<ip sp="cnc">
+		202.91.232.226
+	</ip>
+</server>		
+
+<server domain="s16.lezi.com">
+	<ip sp="tel">
+		202.91.251.195
+	</ip>
+	<ip sp="cnc">
+		202.91.232.227
+	</ip>
+</server>
+<server domain="s17.lezi.com">
+	<ip sp="tel">
+		202.91.251.196
+	</ip>
+	<ip sp="cnc">
+		202.91.232.228
+	</ip>
+</server>		
+		
+<server domain="s18.lezi.com">
+	<ip sp="tel">
+		202.91.251.197
+	</ip>
+	<ip sp="cnc">
+		202.91.232.229
+	</ip>
+</server>
+		
+<server domain="s19.lezi.com">
+	<ip sp="tel">
+		202.91.251.198
+	</ip>
+	<ip sp="cnc">
+		202.91.232.230
+	</ip>
+</server>
+
+<server domain="s20.lezi.com">
+	<ip sp="tel">
+		202.91.251.199
+	</ip>
+	<ip sp="cnc">
+		202.91.232.231
+	</ip>
+</server>
+
+<server domain="s21.lezi.com">
+	<ip sp="tel">
+		202.91.251.200
+	</ip>
+	<ip sp="cnc">
+		202.91.232.232
+	</ip>
+</server>		
+		
+<server domain="s22.lezi.com">
+	<ip sp="tel">
+		202.91.251.201
+	</ip>
+	<ip sp="cnc">
+		202.91.232.233
+	</ip>
+</server>
+
+<server domain="s23.lezi.com">
+	<ip sp="tel">
+		202.91.251.202
+	</ip>
+	<ip sp="cnc">
+		202.91.232.234
+	</ip>
+</server>
+		
+<server domain="s24.lezi.com">
+	<ip sp="tel">
+		202.91.251.203
+	</ip>
+	<ip sp="cnc">
+		202.91.232.235
+	</ip>
+</server>
+		
+<server domain="s25.lezi.com">
+	<ip sp="tel">
+		202.91.251.204
+	</ip>
+	<ip sp="cnc">
+		202.91.232.236
+	</ip>
+</server>		
+
+<server domain="s26.lezi.com">
+	<ip sp="tel">
+		202.91.251.205
+	</ip>
+	<ip sp="cnc">
+		202.91.232.237
+	</ip>
+</server>
+
+<server domain="s27.lezi.com">
+	<ip sp="tel">
+		202.91.251.206
+	</ip>
+	<ip sp="cnc">
+		202.91.232.238
+	</ip>
+</server>
+		
+<server domain="s28.lezi.com">
+	<ip sp="tel">
+		202.91.251.207
+	</ip>
+	<ip sp="cnc">
+		202.91.232.239
+	</ip>
+</server>		
+
+<server domain="s29.lezi.com">
+	<ip sp="tel">
+		202.91.251.208
+	</ip>
+	<ip sp="cnc">
+		202.91.232.240
+	</ip>
+</server>		
+
+<server domain="s30.lezi.com">
+	<ip sp="tel">
+		202.91.251.209
+	</ip>
+	<ip sp="cnc">
+		202.91.232.241
+	</ip>
+</server>
+
+<server domain="s31.lezi.com">
+	<ip sp="tel">
+		202.91.251.210
+	</ip>
+	<ip sp="cnc">
+		202.91.232.242
+	</ip>
+</server>
+		
+<server domain="s32.lezi.com">
+	<ip sp="tel">
+		202.91.251.211
+	</ip>
+	<ip sp="cnc">
+		202.91.232.243
+	</ip>
+</server>
+		
+<server domain="s33.lezi.com">
+	<ip sp="tel">
+		202.91.251.212
+	</ip>
+	<ip sp="cnc">
+		202.91.232.244
+	</ip>
+</server>		
+<server domain="s34.lezi.com">
+	<ip sp="tel">
+		202.91.251.213
+	</ip>
+	<ip sp="cnc">
+		202.91.232.245
+	</ip>
+</server>
+
+
+<server domain="s49.lezi.com">
+	<ip sp="tel">
+		202.91.251.214
+	</ip>
+	<ip sp="cnc">
+		202.91.232.246
+	</ip>
+</server>
+<server domain="s50.lezi.com">
+	<ip sp="tel">
+		202.91.251.215
+	</ip>
+	<ip sp="cnc">
+		202.91.232.247
+	</ip>
+</server>
+<server domain="s51.lezi.com">
+	<ip sp="tel">
+		202.91.251.216
+	</ip>
+	<ip sp="cnc">
+		202.91.232.248
+	</ip>
+</server>
+<server domain="s52.lezi.com">
+	<ip sp="tel">
+		202.91.251.217
+	</ip>
+	<ip sp="cnc">
+		202.91.232.249
+	</ip>
+</server>
+<server domain="s53.lezi.com">
+	<ip sp="tel">
+		202.91.251.218
+	</ip>
+	<ip sp="cnc">
+		202.91.232.250
+	</ip>
+</server>
+<server domain="s54.lezi.com">
+	<ip sp="tel">
+		202.91.251.219
+	</ip>
+	<ip sp="cnc">
+		202.91.232.251
+	</ip>
+</server>
+<server domain="s55.lezi.com">
+	<ip sp="tel">
+		202.91.251.220
+	</ip>
+	<ip sp="cnc">
+		202.91.232.252
+	</ip>
+</server>
+<server domain="s56.lezi.com">
+	<ip sp="tel">
+		202.91.251.221
+	</ip>
+	<ip sp="cnc">
+		202.91.232.253
+	</ip>
+</server>
+</config>

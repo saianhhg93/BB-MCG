@@ -94,3 +94,34 @@ func TestCurrencyAccessor_RoundTripsScalarAndBigCurrencies(t *testing.T) {
 func NewCurrencyTestCharacter() *Character {
 	return NewCharacter(uuid.New(), "tester", 1, 0)
 }
+
+func TestBasicCurrency_BoundMoneyAndGold(t *testing.T) {
+	char := NewCurrencyTestCharacter()
+
+	dMoney, ok := BasicCurrencyDescriptor(BasicCurrencyMoneyBind)
+	if !ok || dMoney.ClientKey != "moneyBind" {
+		t.Fatalf("expected BasicCurrencyMoneyBind -> moneyBind, got ok=%v desc=%+v", ok, dMoney)
+	}
+	dGold, ok := BasicCurrencyDescriptor(BasicCurrencyGoldBind)
+	if !ok || dGold.ClientKey != "goldBind" {
+		t.Fatalf("expected BasicCurrencyGoldBind -> goldBind, got ok=%v desc=%+v", ok, dGold)
+	}
+
+	totMoney, applied := char.AddBasicCurrency(BasicCurrencyMoneyBind, 100000)
+	if !applied || totMoney != 100000 || char.MoneyBind != 100000 {
+		t.Fatalf("AddBasicCurrency(MoneyBind) failed: applied=%v tot=%d field=%d", applied, totMoney, char.MoneyBind)
+	}
+	gotMoney, ok := char.GetBasicCurrencyTotal(BasicCurrencyMoneyBind)
+	if !ok || gotMoney != 100000 {
+		t.Fatalf("GetBasicCurrencyTotal(MoneyBind) = %d, ok=%v", gotMoney, ok)
+	}
+
+	totGold, applied := char.AddBasicCurrency(BasicCurrencyGoldBind, 500)
+	if !applied || totGold != 500 || char.GoldBind != 500 {
+		t.Fatalf("AddBasicCurrency(GoldBind) failed: applied=%v tot=%d field=%d", applied, totGold, char.GoldBind)
+	}
+	gotGold, ok := char.GetBasicCurrencyTotal(BasicCurrencyGoldBind)
+	if !ok || gotGold != 500 {
+		t.Fatalf("GetBasicCurrencyTotal(GoldBind) = %d, ok=%v", gotGold, ok)
+	}
+}

@@ -79,7 +79,11 @@ func (h *awardEffectHandler) Apply(ctx context.Context, uctx *UseContext, char *
 		return result, nil
 	}
 
-	selectedAwards := h.resolveAwards(int(tpl.ID), awards)
+	charClassID := 0
+	if char != nil {
+		charClassID = char.ClassID
+	}
+	selectedAwards := h.resolveAwards(int(tpl.ID), charClassID, awards)
 	if err := h.ensureAwardCapacity(ctx, char.ID, selectedAwards); err != nil {
 		return nil, err
 	}
@@ -204,14 +208,45 @@ func (h *awardEffectHandler) Apply(ctx context.Context, uctx *UseContext, char *
 	return result, nil
 }
 
-func (h *awardEffectHandler) resolveAwards(itemID int, awards []*models.ItemAwardTemplate) []resolvedItemAward {
+func filterAwardsByClass(awards []*models.ItemAwardTemplate, charClassID int) []*models.ItemAwardTemplate {
+	hasClassSpecific := false
+	for _, a := range awards {
+		if a == nil {
+			continue
+		}
+		if cid, ok := awardPayloadInt(a.Payload, "class_id"); ok && cid > 0 {
+			hasClassSpecific = true
+			break
+		}
+	}
+	if !hasClassSpecific {
+		return awards
+	}
+	filtered := make([]*models.ItemAwardTemplate, 0, len(awards))
+	for _, a := range awards {
+		if a == nil {
+			continue
+		}
+		cid, ok := awardPayloadInt(a.Payload, "class_id")
+		if !ok || cid <= 0 || cid == charClassID {
+			filtered = append(filtered, a)
+		}
+	}
+	if len(filtered) == 0 {
+		return awards
+	}
+	return filtered
+}
+
+func (h *awardEffectHandler) resolveAwards(itemID int, charClassID int, awards []*models.ItemAwardTemplate) []resolvedItemAward {
 	var rng func(minValue, maxValue int) int
 	var log *zap.Logger
 	if h.itemService != nil {
 		rng = h.itemService.randomIntInclusive
 		log = h.itemService.logger
 	}
-	chosen := newAwardPicker(rng, log).Pick(itemID, awards)
+	filtered := filterAwardsByClass(awards, charClassID)
+	chosen := newAwardPicker(rng, log).Pick(itemID, filtered)
 
 	selectedAwards := make([]resolvedItemAward, 0, len(chosen))
 	for _, award := range chosen {

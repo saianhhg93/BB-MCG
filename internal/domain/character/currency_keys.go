@@ -16,15 +16,19 @@ type CurrencyDescriptor struct {
 }
 
 const (
-	BasicCurrencyMoney = 0
-	BasicCurrencyGold  = 1
-	BasicCurrencyHonor = 2
+	BasicCurrencyMoney     = 0
+	BasicCurrencyGold      = 1
+	BasicCurrencyHonor     = 2
+	BasicCurrencyMoneyBind = 3
+	BasicCurrencyGoldBind  = 4
 )
 
 var basicCurrencyDescriptors = map[int]CurrencyDescriptor{
-	BasicCurrencyMoney: {TypeID: BasicCurrencyMoney, ClientKey: "money", Label: "Bạc"},
-	BasicCurrencyGold:  {TypeID: BasicCurrencyGold, ClientKey: "gold", Label: "Vàng"},
-	BasicCurrencyHonor: {TypeID: BasicCurrencyHonor, ClientKey: "honor", Label: "Danh vọng"},
+	BasicCurrencyMoney:     {TypeID: BasicCurrencyMoney, ClientKey: "money", Label: "Bạc"},
+	BasicCurrencyGold:      {TypeID: BasicCurrencyGold, ClientKey: "gold", Label: "Vàng"},
+	BasicCurrencyHonor:     {TypeID: BasicCurrencyHonor, ClientKey: "honor", Label: "Danh vọng"},
+	BasicCurrencyMoneyBind: {TypeID: BasicCurrencyMoneyBind, ClientKey: "moneyBind", Label: "Bạc khóa"},
+	BasicCurrencyGoldBind:  {TypeID: BasicCurrencyGoldBind, ClientKey: "goldBind", Label: "Vàng khóa"},
 }
 
 var gameCurrencyDescriptors = map[int]CurrencyDescriptor{
@@ -112,6 +116,10 @@ func (c *Character) GetBasicCurrencyTotal(id int) (int64, bool) {
 		return c.Gold, true
 	case BasicCurrencyHonor:
 		return int64(c.Honor), true
+	case BasicCurrencyMoneyBind:
+		return c.MoneyBind, true
+	case BasicCurrencyGoldBind:
+		return c.GoldBind, true
 	}
 	return 0, false
 }
@@ -143,6 +151,12 @@ func (c *Character) AddBasicCurrency(id int, amount int64) (int64, bool) {
 	case BasicCurrencyHonor:
 		c.Honor += int(amount)
 		return int64(c.Honor), true
+	case BasicCurrencyMoneyBind:
+		c.MoneyBind += amount
+		return c.MoneyBind, true
+	case BasicCurrencyGoldBind:
+		c.GoldBind += amount
+		return c.GoldBind, true
 	}
 	return 0, false
 }
@@ -191,7 +205,7 @@ func init() {
 		Set:        func(c *Character, v int64) { c.Money = v },
 	})
 	register(CurrencyAccessor{
-		Descriptor: CurrencyDescriptor{TypeID: BasicCurrencyMoney, ClientKey: "moneyBind", Label: "Bạc khóa"},
+		Descriptor: basicCurrencyDescriptors[BasicCurrencyMoneyBind],
 		Get:        func(c *Character) int64 { return c.MoneyBind },
 		Set:        func(c *Character, v int64) { c.MoneyBind = v },
 	})
@@ -201,7 +215,7 @@ func init() {
 		Set:        func(c *Character, v int64) { c.Gold = v },
 	})
 	register(CurrencyAccessor{
-		Descriptor: CurrencyDescriptor{TypeID: BasicCurrencyGold, ClientKey: "goldBind", Label: "Vàng khóa"},
+		Descriptor: basicCurrencyDescriptors[BasicCurrencyGoldBind],
 		Get:        func(c *Character) int64 { return c.GoldBind },
 		Set:        func(c *Character, v int64) { c.GoldBind = v },
 	})
