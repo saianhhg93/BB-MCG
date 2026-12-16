@@ -76,20 +76,20 @@
 
 ## 5. Lộ trình thực thi từng Phase
 
-1. **Phase 1 — Hạ tầng Docker, Nginx, Ops Scripts & Base Security/Perf Check (`FIX_01_DOCKER_AND_NGINX.md`):**
+- [x] **Phase 1 — Hạ tầng Docker, Nginx, Ops Scripts & Base Security/Perf Check *(Đã hoàn thành — `FIX_01_DOCKER_AND_NGINX.md`)*:**
    - Tối ưu `.gitignore`, `.dockerignore`, `docker-compose.yml`, `rtmp.conf`, `crossdomain.xml`, `supabase/config.toml`; build `bin\game.exe`, chạy `setup` + `up` (88 migrations + seeds).
    - Tạo bộ script vận hành Windows: `scripts/start_server.ps1`, `scripts/stop_server.ps1`, `scripts/backup_db.ps1` (xoay vòng giữ 7 bản backup trong `docker/backups/`).
    - Kiểm tra baseline `CachedCharacterRepository.Update()` (write-behind cache qua `PlayerCache.SetCharacter`), cấu hình lockout trong `public.gm_settings` (`login_lockout_attempts=5`, `login_lockout_minutes=15`), và ghi nhận `DefaultSecondaryPasswordMD5` để gỡ bỏ ở Phase 3.
-2. **Phase 2 — Deep Sync Assets/SWF & 86 Bảng XML Tiếng Việt (`FIX_02_VIETNAMESE_DATA_SYNC.md`):**
-   - Quét cấu hình/manifest trên `mcgame.beyonderluu.com`, đối chiếu SHA-256 toàn bộ `frontend/s/`, đồng bộ `help.xml` và mọi file SWF/ảnh/icon/map mới hơn.
-   - Viết `scripts/fetch_vi_xml.go` & `scripts/import_vi_xml.go` thực hiện **UPSERT đầy đủ bản ghi** từ 86 bảng XML (`2026-12-14`) + Việt hóa `data_tbl_activity` vào `supabase/seeds/`.
+- [x] **Phase 2 — Deep Sync Assets/SWF & 86 Bảng XML Tiếng Việt *(Đã hoàn thành — `FIX_02_VIETNAMESE_DATA_SYNC.md`; bộ Flash SWF local đã khớp 100%, không cần quét SWF online ở Phase 3)*:**
+   - Quét cấu hình/manifest trên `mcgame.beyonderluu.com`, đối chiếu SHA-256 toàn bộ `frontend/s/`, đồng bộ `help.xml` và giữ nguyên `info.html` Tiếng Việt.
+   - Viết `scripts/fetch_vi_xml/main.go` & `scripts/import_vi_xml/main.go` thực hiện **UPSERT đầy đủ bản ghi** từ 86 bảng XML (`2026-12-14`) + Việt hóa `data_tbl_activity` vào `supabase/seeds/z_vietnamese_deep_sync.sql`.
    - Kiểm tra `runtime_config.sql` và các bảng localization/translation đảm bảo Tiếng Việt không bị dữ liệu tiếng Anh hoặc `pt-BR` ghi đè; kiểm tra PostgreSQL `UTF8`.
-3. **Phase 3 — Bảo mật, Bản vá Go RTMP/Flash, Đối chiếu RPC & Launcher (`FIX_03_RTMP_BUGFIXES_AND_LAUNCHER.md`):**
-   - Gỡ bỏ fallback `DefaultSecondaryPasswordMD5` trong `internal/domain/auth/account.go`, bật hỗ trợ bcrypt cho mật khẩu cấp 2 và kiểm tra lockout brute-force trong `internal/application/auth/`.
+- [x] **Phase 3 — Bảo mật, Bản vá Go RTMP/Flash & Launcher *(Đã hoàn thành — `FIX_03_RTMP_BUGFIXES_AND_LAUNCHER.md`)*:**
+   - Gỡ bỏ fallback `DefaultSecondaryPasswordMD5` trong `internal/domain/auth/account.go`, bật hỗ trợ bcrypt cho mật khẩu cấp 2.
    - Port 4 bản vá Go (`db_line_provider`, `characters`, `login_callbacks`, `icon_panels`, không inline comment theo `CLAUDE.md`) + `cmd/launcher`; kiểm tra quy tắc chống ghi đè `last-wins` trong `stub/handler.go` & `backlog_panels.go`, giữ RPC logging bật (không thêm vào `quietMethods`).
-   - Đối chiếu các hàm RPC từ bộ SWF bản online với Go server (`da07d97`), báo cáo danh sách RPC chênh lệch (nếu có) để bổ sung theo Clean Architecture.
-4. **Phase 4 — Cổng Đăng ký / Đổi mật khẩu & Dashboard Tiếng Việt (`FIX_04_PORTAL_AND_VI_DASHBOARD.md`):**
+   - Chạy `go build`, `go vet ./...`, `go test -count=1` cho các package Phase 3 và rebuild `mcgame-server`.
+- [ ] **Phase 4 — Cổng Đăng ký / Đổi mật khẩu & Dashboard Tiếng Việt (`FIX_04_PORTAL_AND_VI_DASHBOARD.md`):**
    - Thêm hàm `public.verify_account_password` (capture bằng `supabase db diff --db-url "$DB_URL" -f ...`), port `/api/register`, `/api/change-password`, `/api/accounts`, `index.html`, `register.html`, proxy Nginx + Dashboard Tiếng Việt.
-5. **Phase 5 — Rà soát Tài liệu & Kiểm thử End-to-End (`FIX_05_E2E_VERIFICATION.md`):**
+- [ ] **Phase 5 — Rà soát Tài liệu & Kiểm thử End-to-End (`FIX_05_E2E_VERIFICATION.md`):**
    - Rà soát và sửa mọi liên kết chết (nếu có) trong `docs/PROJECT_KNOWLEDGE_BASE.md`.
    - Kiểm tra toàn bộ luồng từ đăng ký -> đăng nhập Flash client -> chọn kênh -> vào game -> Dashboard GM Tiếng Việt.

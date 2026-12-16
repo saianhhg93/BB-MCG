@@ -1,6 +1,7 @@
 // Open-sourced by BaoLT
 
 // Activity icon panel handlers return safe starter payloads for client panels opened from startedActList.
+// Empty callback method names are skipped in sendActivityCallback to prevent Flash ReferenceError #1069.
 package activity
 
 import (
@@ -272,7 +273,7 @@ func (h *Handler) loadActivityCharacter(ctx *rtmp.RPCContext, method string) (in
 }
 
 func (h *Handler) sendActivityCallback(ctx *rtmp.RPCContext, method string, args ...interface{}) {
-	if ctx == nil || ctx.Connection == nil {
+	if ctx == nil || ctx.Connection == nil || method == "" {
 		return
 	}
 	if err := ctx.Connection.SendCallback(method, args...); err != nil {

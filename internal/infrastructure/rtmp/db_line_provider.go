@@ -25,15 +25,30 @@ func NewDBLineProvider(s *store.Store, connTracker ConnectionTracker) *DBLinePro
 
 func (p *DBLineProvider) GetLineList(ctx context.Context) ([]map[string]interface{}, error) {
 	lines := p.store.GatewayLines()
+	return buildLineListDTOs(lines, p.connTracker), nil
+}
+
+func buildLineListDTOs(lines []store.GatewayLine, connTracker ConnectionTracker) []map[string]interface{} {
+	hasZeroID := false
+	for _, line := range lines {
+		if line.ID == 0 {
+			hasZeroID = true
+			break
+		}
+	}
 	out := make([]map[string]interface{}, 0, len(lines))
 	for _, line := range lines {
 		clients := 0
-		if p.connTracker != nil {
-			clients = p.connTracker.GetChannelConnectionCount(line.ID)
+		if connTracker != nil {
+			clients = connTracker.GetChannelConnectionCount(line.ID)
+		}
+		wireID := line.ID - 1
+		if hasZeroID {
+			wireID = line.ID
 		}
 
 		out = append(out, map[string]interface{}{
-			"id":      line.ID,
+			"id":      wireID,
 			"name":    line.Name,
 			"url":     line.URL,
 			"clients": clients,
@@ -43,7 +58,7 @@ func (p *DBLineProvider) GetLineList(ctx context.Context) ([]map[string]interfac
 			"guild":   line.Guild,
 		})
 	}
-	return out, nil
+	return out
 }
 
 func statusCodeFor(status string) int {

@@ -20,10 +20,7 @@
 // to a future single-transaction PG function.
 //
 // Secondary-password gate: both RPCs call account.CheckSecondaryPassword consistent with
-// all other secondary-password sinks in the codebase. Accounts still using
-// DefaultSecondaryPasswordMD5 (the "123456" default) pass the gate — this is the
-// pre-existing platform-wide F4 issue (see cmd/secpoc/f4_default_secondary) and is
-// intentionally NOT special-cased here; it must be fixed at the account layer.
+// all other secondary-password sinks in the codebase (F4 default fallback removed).
 //
 // OPEN QUESTION (economic stubs):
 // MysteryExchangeItem crystal yield per item: no server-side table exists yet.

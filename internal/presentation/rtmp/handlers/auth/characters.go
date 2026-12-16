@@ -1,5 +1,7 @@
 // Open-sourced by BaoLT
 
+// Character selection and line info RPC handlers.
+// GetLineInfo returns channel DTOs only and does not emit onIcl on the global connection.
 package auth
 
 import (
@@ -15,10 +17,6 @@ import (
 )
 
 func (h *Handler) GetLineInfo(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if h.charService != nil {
-		h.sendCharacterListCallback(ctx)
-	}
-
 	if h.lineListProvider == nil {
 		h.logger.Error("Line list provider not configured", zap.Uint32("conn_id", ctx.ConnID))
 		return []map[string]interface{}{}, nil

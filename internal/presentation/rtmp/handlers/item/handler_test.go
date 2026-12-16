@@ -91,6 +91,8 @@ type itemTestRepo struct {
 	items map[int64]*domainitem.Item
 }
 
+const testItemSecondaryPassMD5 = "e10adc3949ba59abbe56e057f20f883e"
+
 type itemTestAccountRepo struct {
 	account *domainauth.Account
 	byIDErr error
@@ -297,7 +299,7 @@ func buildItemTestHandlerWithRepo(t *testing.T, char *domainchar.Character, item
 	itemService.SetCharacterRepository(charRepo)
 	charService := appchar.NewService(charRepo, logger)
 	accountID := uuid.New()
-	accountRepo := &itemTestAccountRepo{account: &domainauth.Account{ID: accountID, SecondaryPassword: domainauth.DefaultSecondaryPasswordMD5}}
+	accountRepo := &itemTestAccountRepo{account: &domainauth.Account{ID: accountID, SecondaryPassword: testItemSecondaryPassMD5}}
 
 	handler := NewHandler(itemService, nil, charService, nil, manager, logger)
 	handler.SetAccountRepository(accountRepo)
@@ -363,7 +365,7 @@ func TestItemHandler_DropItem_AcceptsNumericStringItemID(t *testing.T) {
 	it := &domainitem.Item{ID: 101, CharacterID: 1, TemplateID: 1001, ItemType: domainitem.ItemTypeConsumable, SlotType: domainitem.SlotTypeBag, SlotIndex: 1, StackCount: 1}
 	handler, ctx := buildItemTestHandler(t, char, it)
 
-	resp, err := handler.DropItem(ctx, []interface{}{"101", domainauth.DefaultSecondaryPasswordMD5})
+	resp, err := handler.DropItem(ctx, []interface{}{"101", testItemSecondaryPassMD5})
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}

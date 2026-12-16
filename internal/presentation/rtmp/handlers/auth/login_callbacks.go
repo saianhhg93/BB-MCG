@@ -3,6 +3,7 @@
 // Callback senders for the OnConnectAuth and ChooseCharacter RPC paths.
 // Handles sending onLogin, updateAccount, onReadCharData, onChooseCharactor,
 // updateUserBar, initLongBuff, initMountTimer, and other post-login callbacks.
+// updateWSPPanel is omitted from ChooseCharacter callbacks because the client WSP UI is not ready yet.
 package auth
 
 import (
@@ -126,13 +127,5 @@ func (h *Handler) sendLoginStateCallbacks(ctx *rtmp.RPCContext, payload map[stri
 		h.logger.Warn("Failed to send initMountTimer",
 			zap.Uint32("conn_id", ctx.ConnID),
 			zap.Error(err))
-	}
-
-	if warSpriteState, ok := payload["warSpritePanel"].(map[string]interface{}); ok {
-		if err := ctx.Connection.SendCallback("updateWSPPanel", warSpriteState); err != nil {
-			h.logger.Warn("Failed to send updateWSPPanel",
-				zap.Uint32("conn_id", ctx.ConnID),
-				zap.Error(err))
-		}
 	}
 }

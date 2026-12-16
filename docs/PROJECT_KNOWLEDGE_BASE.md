@@ -18,6 +18,7 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 - [RPC Reference](memory/rpc-reference.md) — rate limits, settings RPC, pet element payloads.
 - [JSON Naming Convention](memory/json-naming.md) — camelCase rules for Flash compatibility.
 - [Docker & Nginx Edge Infrastructure](memory/docker-nginx-infra.md) — compose log rotation, stdout logging, Nginx CORS/cache headers, Windows `bin\game.exe` lifecycle.
+- [RTMP Bugfixes, Secondary Password Security & Launcher](memory/rtmp-bugfixes-security.md) — F4 secondary password hardening, 4 RTMP callback/wireID fixes, `GOARCH=amd64` host build note, and `cmd/launcher`.
 
 ## Battle, Combat & Skills
 
