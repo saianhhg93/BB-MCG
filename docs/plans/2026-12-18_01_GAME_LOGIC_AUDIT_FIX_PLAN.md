@@ -13,7 +13,7 @@
 
 | Đợt | Tên đợt | Trạng thái | Local Commit | Hồ sơ xuất ra | Ghi chú |
 |---|---|---|---|---|---|
-| **Đợt 1 (`FIX_18`)** | P0 Bảo mật, Chống Dupe & Chống Mất Dữ Liệu | `[x]` Đã hoàn thành & Verify | *(đã commit cục bộ)* | `docs/FIX_18_SECURITY_ANTI_DUPE_AND_SHUTDOWN.md`, `logs/build_test_fix18_20261218.log` | Dừng chờ duyệt trước Đợt 2 |
+| **Đợt 1 (`FIX_18`)** | P0 Bảo mật, Chống Dupe & Chống Mất Dữ Liệu | `[x]` Đã hoàn thành & Verify | `a33e5df` | `docs/FIX_18_SECURITY_ANTI_DUPE_AND_SHUTDOWN.md`, `logs/build_test_fix18_20261218.log` | Dừng chờ duyệt trước Đợt 2 |
 | **Đợt 2 (`FIX_19`)** | P0 Combat, World Boss & Pet/Skill Cốt Lõi | `[ ]` Chờ triển khai | — | `docs/FIX_19_*.md`, `logs/build_test_fix19_20261218.log` | Seed `zzz_flash_asset_compat`, `turn_executor`, `detectBossKills`, `finalizeTimedOutBattle` |
 | **Đợt 3 (`FIX_20`)** | P1 Protocol Parity Flash/H5, Dispatcher, Cache Pet & Stats | `[ ]` Chờ triển khai | — | `docs/FIX_20_*.md`, `logs/build_test_fix20_20261218.log` | 6 duplicate RPC + `backlog_panels`, `ws_notify_rpcs`, `send_item`, `CachedPetRepository`, Skill Gem `"on"`, H5 XML |
 | **Đợt 4 (`FIX_21`)** | P1/P2 Múi giờ ICT, Persistence RAM-only & Schedulers | `[ ]` Chờ triển khai | — | `docs/FIX_21_*.md`, `logs/build_test_fix21_20261218.log` | `pkg/gametime` ICT, persist `sendCombineBuy`/`rewardStates`/`findBackStates`, schedulers |
