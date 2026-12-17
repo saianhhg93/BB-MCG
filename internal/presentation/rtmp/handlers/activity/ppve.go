@@ -91,3 +91,31 @@ func buildPPVERankList(entries []apppet.PPVERankEntry) []interface{} {
 	}
 	return out
 }
+
+func (h *Handler) PPLevelUpPetIcon(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	_, characterID, err := h.characterID(ctx, "PPLevelUpPetIcon")
+	if err != nil || h.ppveService == nil || len(args) < 1 {
+		return nil, nil
+	}
+	req, ok := args[0].(map[string]interface{})
+	if !ok {
+		return nil, nil
+	}
+	partIdx, ok1 := parseIntArg(req["partIndex"])
+	iconIdx, ok2 := parseIntArg(req["iconIndex"])
+	if !ok1 || !ok2 {
+		return nil, nil
+	}
+	state, opErr := h.ppveService.LevelUpPetIcon(ctx.Context, characterID, partIdx, iconIdx)
+	if opErr != nil {
+		h.logger.Warn("PPLevelUpPetIcon failed", zap.Int64("char_id", characterID), zap.Error(opErr))
+		return nil, nil
+	}
+	h.sendActivityCallback(ctx, "onUpdatePPVEPanel",
+		h.ppveService.KPData(state),
+		h.ppveService.PPVEData(state),
+		nil,
+		false,
+	)
+	return nil, nil
+}

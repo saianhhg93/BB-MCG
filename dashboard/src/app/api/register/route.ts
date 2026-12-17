@@ -4,6 +4,14 @@ import { jsonError, jsonSuccess } from "@/lib/api/response"
 import { createAdminClient } from "@/lib/supabase/admin"
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9_]{4,20}$/
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function isValidAccountIDOrEmail(value: string): boolean {
+    if (USERNAME_PATTERN.test(value)) {
+        return true
+    }
+    return value.length <= 50 && EMAIL_PATTERN.test(value)
+}
 
 export async function POST(request: NextRequest) {
     let body: {
@@ -27,11 +35,11 @@ export async function POST(request: NextRequest) {
     const confirmPassword = body.confirmPassword ?? ""
     const email = (body.email ?? "").trim()
 
-    if (!USERNAME_PATTERN.test(username)) {
+    if (!isValidAccountIDOrEmail(username)) {
         return jsonError({
             code: "INVALID_USERNAME",
             message:
-                "Tên tài khoản phải dài từ 4 đến 20 ký tự, chỉ gồm chữ cái, số hoặc dấu gạch dưới (_).",
+                "ID/Email phải là tên tài khoản (4–20 ký tự chữ, số, _) hoặc email hợp lệ tối đa 50 ký tự.",
             status: 400,
         })
     }
@@ -52,7 +60,7 @@ export async function POST(request: NextRequest) {
         })
     }
 
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (email && !EMAIL_PATTERN.test(email)) {
         return jsonError({
             code: "INVALID_EMAIL",
             message: "Địa chỉ email không đúng định dạng.",
@@ -64,7 +72,10 @@ export async function POST(request: NextRequest) {
     const { data: existing, error: lookupError } = await db
         .from("accounts")
         .select("id")
-        .ilike("username", username)
+        .or(
+            `username.ilike.${username.replace(/[%(),*\\]/g, "")},email.ilike.${username.replace(/[%(),*\\]/g, "")}`
+        )
+        .limit(1)
         .maybeSingle()
 
     if (lookupError) {
@@ -86,11 +97,14 @@ export async function POST(request: NextRequest) {
     const passwordHash = crypto.createHash("md5").update(password).digest("hex")
     const secondaryPasswordHash = crypto.createHash("md5").update("123456").digest("hex")
 
+    const resolvedEmail =
+        email || (EMAIL_PATTERN.test(username) ? username : null)
+
     const { error: insertError } = await db.from("accounts").insert({
         username,
         password_hash: passwordHash,
         secondary_password: secondaryPasswordHash,
-        email: email || null,
+        email: resolvedEmail,
         vip_level: 0,
         gold: 0,
         is_banned: false,

@@ -45,6 +45,7 @@ func (h *Handler) RegisterHandlers(d *rtmp.RPCDispatcher) {
 	d.Register("soulLevelUp", h.SoulLevelUp)
 	d.Register("putInToExp", h.PutInToExp)
 	d.Register("transformExp", h.TransformExp)
+	d.Register("transformExpInPanel", h.TransformExpInPanel)
 	d.Register("preySoul", h.PreySoul)
 	d.Register("exchangeSoul", h.ExchangeSoul)
 	d.Register("putSoulToBag", h.PutSoulToBag)
@@ -172,6 +173,38 @@ func (h *Handler) TransformExp(ctx *rtmp.RPCContext, args []interface{}) (interf
 		return rtmp.ErrorToResponse(err), nil
 	}
 	_ = ctx.Connection.SendCallback("onTransformExp", payload)
+	return nil, nil
+}
+
+func (h *Handler) TransformExpInPanel(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	charID, ok := charIDFromCtx(ctx)
+	if !ok || len(args) < 1 {
+		return nil, nil
+	}
+	if boolArg(args, 1) {
+		threshold, err := parseIntArg(args[0])
+		if err != nil {
+			threshold = 1
+		}
+		payload, err := h.service.TransformAllTempByColor(ctx.Context, charID, threshold)
+		if err != nil {
+			_ = h.sendCallback(ctx.Connection, "onTransAllExpInPanel", map[string]interface{}{"error": true})
+			return nil, nil
+		}
+		_ = h.sendCallback(ctx.Connection, "onTransAllExpInPanel", payload)
+		return nil, nil
+	}
+	slot, err := parseIntArg(args[0])
+	if err != nil {
+		_ = h.sendCallback(ctx.Connection, "onTransformExpInPanel", map[string]interface{}{"error": true})
+		return nil, nil
+	}
+	payload, err := h.service.TransformTempSlot(ctx.Context, charID, slot)
+	if err != nil {
+		_ = h.sendCallback(ctx.Connection, "onTransformExpInPanel", map[string]interface{}{"error": true})
+		return nil, nil
+	}
+	_ = h.sendCallback(ctx.Connection, "onTransformExpInPanel", payload)
 	return nil, nil
 }
 

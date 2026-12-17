@@ -276,6 +276,7 @@ func (s *Service) syncPetEquipmentBonuses(ctx context.Context, p *domainpet.Pet)
 		}
 
 		addPetEquipmentItemBonuses(&bonuses, item, template)
+		s.addPetSublimationBonus(&bonuses, item, template)
 	}
 
 	p.SetEquipmentBonuses(bonuses)

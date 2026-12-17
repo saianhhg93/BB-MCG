@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Magic Campus (Vibe) — Cổng Thông Tin &amp; Đăng Ký</title>
+  <title>BB MCG — Cổng Thông Tin &amp; Đăng Ký</title>
   <style>
     :root {
       color-scheme: dark;
@@ -92,6 +92,12 @@
       box-shadow: 0 10px 24px rgba(14, 165, 233, 0.28);
     }
     .btn-primary:hover { background: linear-gradient(135deg, #0369a1, #38bdf8); }
+    .btn-h5 {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      color: #020617;
+      box-shadow: 0 10px 24px rgba(245, 158, 11, 0.28);
+    }
+    .btn-h5:hover { background: linear-gradient(135deg, #b45309, #fbbf24); }
     .btn-secondary {
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid var(--border);
@@ -144,36 +150,53 @@
 <body>
   <main class="container">
     <section class="hero">
-      <span class="badge">Vua Pháp Thuật • Máy Chủ Tiếng Việt</span>
-      <h1>Magic Campus (Vibe)</h1>
+      <span class="badge">BB MCG • Vua Pháp Thuật Tiếng Việt</span>
+      <h1>BB MCG</h1>
       <p class="lead">
-        Chào mừng bạn đến với cổng thông tin chính thức của <strong>Magic Campus (Vibe)</strong>.
+        Chào mừng bạn đến với cổng thông tin chính thức của <strong>BB MCG</strong>.
         Tại đây bạn có thể đăng ký tài khoản chơi game mới, đổi mật khẩu và truy cập nhanh hệ thống quản trị máy chủ.
       </p>
       <div class="actions">
+        <a class="btn btn-h5" href="/h5/">Chơi bản H5 (Trình duyệt)</a>
         <a class="btn btn-primary" href="/register">Đăng ký tài khoản mới</a>
         <a class="btn btn-secondary" href="/register#change-password">Đổi mật khẩu</a>
-        <a class="btn btn-secondary" href="http://localhost:3000" target="_blank" rel="noopener">Bảng quản trị GM</a>
+        <a class="btn btn-secondary" id="gmAdminLink" href="http://localhost:3000" target="_blank" rel="noopener">Bảng quản trị GM</a>
       </div>
     </section>
 
     <section class="grid">
       <article class="card">
         <h2>1. Tạo tài khoản</h2>
-        <p>Đăng ký tài khoản nhanh bằng tên đăng nhập (4–20 ký tự) và mật khẩu. Tài khoản được kích hoạt ngay lập tức.</p>
+        <p>Đăng ký tài khoản nhanh bằng ID/Email và mật khẩu. Tài khoản được kích hoạt ngay lập tức.</p>
       </article>
       <article class="card">
         <h2>2. Mở Game Client</h2>
         <p>Chạy tệp <strong>MCGameLauncher.exe</strong> hoặc mở trực tiếp Flash Player 32 với liên kết:</p>
-        <span class="code">http://localhost:8888/s/sv/GameLoaders.swf?isExpand=true</span>
+        <span class="code" id="flashGameUrl">http://localhost:8888/s/sv/GameLoaders.swf?isExpand=true</span>
       </article>
       <article class="card">
-        <h2>3. Kênh kết nối RTMP</h2>
-        <p>Máy chủ trò chơi đang phục vụ tài nguyên tĩnh qua cổng <code>8888</code> và kết nối game qua cổng <code>1935</code>.</p>
+        <h2>3. Kênh kết nối RTMP &amp; H5</h2>
+        <p>Máy chủ trò chơi phục vụ tài nguyên Web/H5 qua cổng HTTP hiện tại và kết nối game qua cổng RTMP cấu hình trong <code>.env</code>.</p>
       </article>
     </section>
 
-    <footer>Magic Campus (Vibe) &bull; Hệ thống cổng tài nguyên &amp; đăng ký người chơi</footer>
+    <footer>BB MCG &bull; Hệ thống cổng tài nguyên &amp; đăng ký người chơi</footer>
   </main>
+  <script>
+    (function () {
+      var loc = window.location;
+      var proto = loc.protocol || "http:";
+      var host = loc.hostname || "localhost";
+      var origin = loc.origin.replace(/\/+$/, "");
+      var flashEl = document.getElementById("flashGameUrl");
+      if (flashEl) {
+        flashEl.textContent = origin + "/s/sv/GameLoaders.swf?isExpand=true";
+      }
+      var gmEl = document.getElementById("gmAdminLink");
+      if (gmEl) {
+        gmEl.href = proto + "//" + host + ":3000";
+      }
+    })();
+  </script>
 </body>
 </html>

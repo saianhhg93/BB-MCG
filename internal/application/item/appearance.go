@@ -5,6 +5,7 @@ package item
 
 import (
 	"context"
+	"encoding/json"
 	"strconv"
 	"time"
 
@@ -78,6 +79,31 @@ func (a CharacterAppearance) Apply(target map[string]interface{}) map[string]int
 	return target
 }
 
+func resolveWingAppearanceResCode(props map[string]interface{}, tpl *models.EquiptTemplateTemplate) int64 {
+	if rawFlag, ok := props["flag"].(string); ok && rawFlag != "" {
+		var parsed map[string]interface{}
+		if err := json.Unmarshal([]byte(rawFlag), &parsed); err == nil {
+			if rawRes, exists := parsed["curRescode"]; exists {
+				switch v := rawRes.(type) {
+				case float64:
+					if v > 0 {
+						return int64(v)
+					}
+				case int:
+					if v > 0 {
+						return int64(v)
+					}
+				case int64:
+					if v > 0 {
+						return v
+					}
+				}
+			}
+		}
+	}
+	return int64(tpl.ResCode)
+}
+
 func (s *Service) BuildCharacterAppearance(ctx context.Context, charID int64, gender int) CharacterAppearance {
 	appearance := CharacterAppearance{
 		EquiptList: map[string]interface{}{},
@@ -115,7 +141,7 @@ func (s *Service) BuildCharacterAppearance(ctx context.Context, charID int64, ge
 				appearance.Star = equippedItem.StarLevel
 			}
 		case equipmentPositionWing:
-			appearance.WingResCode = resolveEquipmentResCode(tpl, gender)
+			appearance.WingResCode = resolveWingAppearanceResCode(equippedItem.Properties, tpl)
 		}
 	}
 

@@ -7,8 +7,18 @@ Panel system where the player drags monster-heart items from a bag into a 5-box 
 ## Protocol
 
 - `initMonsterHeartData` → `_result {bag, data}` (NOT a push; uses Responder in AS3).
-- `monsterHeartSet [bagItemID, holePos, box, type]` → no Responder; server pushes `onInitViewProp` then `updateMonsterHeartPanel [{bag, data}]`.
-- `monsterHeartReMove [holePos, box]` → no Responder; server pushes `onInitViewProp` then `updateMonsterHeartPanel [{bag, data}]`.
+- `monsterHeartSet [bagItemID, holePos, box, type]` → no Responder; server pushes `onInitViewProp` then `updateMonsterHeartPanel [{bag, data}]`, and recalculates active combinations (`recomputeCombines` via `TBL_CREATUREH_COMBINE`).
+- `monsterHeartReMove [holePos, box]` → no Responder; server pushes `onInitViewProp` then `updateMonsterHeartPanel [{bag, data}]`, and recalculates active combinations (`recomputeCombines`).
+- `openHoleMonsterHeart [box, holePos]` (`FEAT_04`) → unlocks hole by Gold (`TBL_CREATUREH_POINT.goldnum`), persists `hadActHole[box][holePos] = -1`, pushes `onUPP({gold})` + `updateMonsterHeartPanel`.
+- `openHoleMonsterHeartJingang [box, holePos, hintItemID?]` (`FEAT_04`) → unlocks hole by Diamond (`item_id=16`, `TBL_CREATUREH_POINT.quality/num`), consumes bag items (`onUpChaSlotStackNum`/`onDelCharactorSlot`), pushes `updateMonsterHeartPanel`.
+- `resolveMonsterHeart [heartTplID, count]` (`FEAT_04`) → dissolves hearts from bag into `Character.MonsterHeart` (`exp * count`), pushes `onAddMoney("monsterHeart")` + `updateMonsterHeartPanel`.
+- `upgradeMonsterHeartBox [box]` (`FEAT_04`) → upgrades `heartBoxLev[box]` (`1..6`) via `monsterHeart` exp (fallback gold per `TBL_CREATUREH_CONTAIN`), pushes `onInitViewProp`, `onUPP`/`onAddMoney`, `updateMonsterHeartBox`.
+- `upgradeMonsterHeartItem [isAll, heartTplID, batchSize, useJingshi, useByGold]` (`FEAT_04`) → fuses `2..5` hearts (`batchSize*20%`, optional `+20%` via `mhJingshi` or `800 gold`) into `heartTplID+1`, emits `onUpgradeMonsterHeartItem`.
+
+## Stat Bonus Calculation (`FEAT_04`)
+
+- `data.data_tbl_stat_feature` ID `11` (`monster_heart`) has `bonus_ready=1`.
+- `internal/application/statfeature/monster_heart_bonus.go`: `applyMonsterHeartBonus` multiplies socketed heart `propnum` by `TBL_CREATUREH_CONTAIN.num / 10000` and combination `p_num1..3` by `(talent/10000) * (contain.num/10000)`, dividing props `{59,60,62,63}` by `100` and all other props by `10000` (matching `MonsterHeartPanel.as` & `TipMonsterHeart.as`).
 
 `type` (4th arg of `monsterHeartSet`) is the item's `monsterHeartType` category — advisory, not validated server-side (bag ownership check covers security).
 

@@ -155,6 +155,82 @@ func (s *Service) AddPracticeExp(ctx context.Context, charID int64, praType int,
 	return wire, nil
 }
 
+func (s *Service) AddPracticeExpBatch(ctx context.Context, charID int64, praType int, isGold bool, amount int) (map[string]interface{}, error) {
+	if !validPraType(praType) {
+		return nil, ErrInvalidPraType
+	}
+	unitCost := elementCost
+	if isGold {
+		unitCost = goldCost
+	}
+	clicks := amount / unitCost
+	if amount > 0 && clicks == 0 {
+		clicks = 1
+	}
+	if clicks < 1 {
+		clicks = 1
+	}
+	if clicks > 9999 {
+		clicks = 9999
+	}
+
+	state, err := s.loadState(ctx, charID)
+	if err != nil {
+		return nil, err
+	}
+	track := state.track(praType)
+	if track.Level >= MaxLevel {
+		return nil, ErrMaxLevel
+	}
+	char, err := s.loadChar(ctx, charID)
+	if err != nil {
+		return nil, err
+	}
+
+	totalGain := 0
+	anyCrit := false
+	doneClicks := 0
+	var lastErr error
+	for i := 0; i < clicks; i++ {
+		if track.Level >= MaxLevel {
+			lastErr = ErrMaxLevel
+			break
+		}
+		if err := s.deductCost(char, praType, isGold); err != nil {
+			lastErr = err
+			break
+		}
+		gain, didCrit := applyCrit(addExpFor(track.Level), s.rng.Intn(100))
+		track.Exp += gain
+		for track.Level < MaxLevel && track.Exp >= levelExpThreshold(track.Level) {
+			track.Level++
+		}
+		totalGain += gain
+		if didCrit {
+			anyCrit = true
+		}
+		doneClicks++
+	}
+	if doneClicks == 0 {
+		if lastErr != nil {
+			return nil, lastErr
+		}
+		return nil, ErrMaxLevel
+	}
+	state.setTrack(praType, track)
+	if err := s.charRepo.Update(ctx, char); err != nil {
+		return nil, fmt.Errorf("prabuff: batch deduct cost: %w", err)
+	}
+	if err := s.saveState(ctx, charID, state); err != nil {
+		return nil, err
+	}
+
+	wire := baseWire(char, praType, track)
+	wire["addExp"] = totalGain
+	wire["critMulit"] = anyCrit
+	return wire, nil
+}
+
 func (s *Service) deductCost(char *domainchar.Character, praType int, isGold bool) error {
 	if isGold {
 		if char.Gold < int64(goldCost) {

@@ -66,7 +66,8 @@ func (h *combatCatchHandler) AttemptCatch(actorID string, creatureEntityID int64
 		return baseResult
 	}
 
-	rate := calculateCatchRate(char.Level, creatureLevel, currentHP, maxHP)
+	catchBase, catchHPBonus := h.service.petCatchRates()
+	rate := calculateCatchRateWithParams(char.Level, creatureLevel, currentHP, maxHP, catchBase, catchHPBonus)
 	baseResult.Rate = rate
 	if rate <= 0 {
 		return baseResult
@@ -91,7 +92,7 @@ func (h *combatCatchHandler) AttemptCatch(actorID string, creatureEntityID int64
 	return baseResult
 }
 
-func calculateCatchRate(characterLevel int, creatureLevel int, currentHP int, maxHP int) int {
+func calculateCatchRateWithParams(characterLevel int, creatureLevel int, currentHP int, maxHP int, baseStart int, hpBonusScale int) int {
 	if maxHP <= 0 {
 		return 0
 	}
@@ -105,7 +106,7 @@ func calculateCatchRate(characterLevel int, creatureLevel int, currentHP int, ma
 	}
 
 	missingHPRatio := 1 - hpRatio
-	baseRate := 20 + int(math.Round(missingHPRatio*65))
+	baseRate := baseStart + int(math.Round(missingHPRatio*float64(hpBonusScale)))
 
 	levelDelta := characterLevel - creatureLevel
 	switch {
@@ -122,6 +123,10 @@ func calculateCatchRate(characterLevel int, creatureLevel int, currentHP int, ma
 		return 95
 	}
 	return baseRate
+}
+
+func calculateCatchRate(characterLevel int, creatureLevel int, currentHP int, maxHP int) int {
+	return calculateCatchRateWithParams(characterLevel, creatureLevel, currentHP, maxHP, 20, 65)
 }
 
 func minCatchRateBonus(delta int) int {

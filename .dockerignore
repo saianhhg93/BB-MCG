@@ -35,7 +35,10 @@ docs/tools/
 .env
 _old/
 .gocache/
+_output/
 output/
+backups/
+logs/
 tmp_vi_xml/
 temp/
 *.log

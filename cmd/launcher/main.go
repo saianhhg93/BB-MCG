@@ -1,6 +1,6 @@
 // Open-sourced by BaoLT
 
-// Standalone Windows GUI launcher for MCGame Flash Projector.
+// Standalone Windows GUI launcher for BB MCG Flash Projector.
 package main
 
 import (
@@ -12,10 +12,14 @@ import (
 	"strings"
 )
 
-const defaultGameURL = "http://localhost:8888/s/sv/GameLoaders.swf?isExpand=true"
+const (
+	appTitle       = "BB MCG"
+	defaultGameURL = "http://localhost:8888/s/sv/GameLoaders.swf?isExpand=true"
+)
 
 type Config struct {
-	URL string `json:"url"`
+	Title string `json:"title,omitempty"`
+	URL   string `json:"url"`
 }
 
 func loadOrCreateConfig(path string) (Config, error) {
@@ -24,7 +28,7 @@ func loadOrCreateConfig(path string) (Config, error) {
 		if !errors.Is(err, os.ErrNotExist) {
 			return Config{}, err
 		}
-		cfg := Config{URL: defaultGameURL}
+		cfg := Config{Title: appTitle, URL: defaultGameURL}
 		encoded, marshalErr := json.MarshalIndent(cfg, "", "  ")
 		if marshalErr != nil {
 			return Config{}, marshalErr
@@ -37,6 +41,9 @@ func loadOrCreateConfig(path string) (Config, error) {
 	var cfg Config
 	if err := json.Unmarshal(data, &cfg); err != nil {
 		return Config{}, err
+	}
+	if strings.TrimSpace(cfg.Title) == "" {
+		cfg.Title = appTitle
 	}
 	if strings.TrimSpace(cfg.URL) == "" {
 		cfg.URL = defaultGameURL
@@ -70,11 +77,15 @@ func main() {
 	if err != nil {
 		os.Exit(1)
 	}
+	launchURL := strings.TrimSpace(os.Getenv("MCGAME_LAUNCHER_URL"))
+	if launchURL == "" {
+		launchURL = cfg.URL
+	}
 	playerPath, err := findFlashPlayer(baseDir)
 	if err != nil {
 		os.Exit(1)
 	}
-	cmd := exec.Command(playerPath, cfg.URL)
+	cmd := exec.Command(playerPath, launchURL)
 	cmd.Dir = baseDir
 	if err := cmd.Start(); err != nil {
 		os.Exit(1)

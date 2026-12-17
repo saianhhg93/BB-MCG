@@ -8,7 +8,10 @@ import (
 	"errors"
 	"fmt"
 
+	appitem "mcgame-server/internal/application/item"
+	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+	"mcgame-server/internal/gamedata"
 
 	"go.uber.org/zap"
 )
@@ -21,13 +24,40 @@ var (
 	ErrSlotEmpty       = errors.New("target hole already empty")
 )
 
+type RateProvider interface {
+	MonsterHeartRates() (baseRate int, jingshiBonus int)
+}
+
 type Service struct {
-	repo   domainfeature.Repository
-	logger *zap.Logger
+	repo         domainfeature.Repository
+	charRepo     domainchar.Repository
+	itemService  *appitem.Service
+	gameData     *gamedata.Manager
+	rateProvider RateProvider
+	logger       *zap.Logger
 }
 
 func NewService(repo domainfeature.Repository, logger *zap.Logger) *Service {
+	if logger == nil {
+		logger = zap.NewNop()
+	}
 	return &Service{repo: repo, logger: logger}
+}
+
+func (s *Service) SetCharacterRepository(repo domainchar.Repository) {
+	s.charRepo = repo
+}
+
+func (s *Service) SetItemService(svc *appitem.Service) {
+	s.itemService = svc
+}
+
+func (s *Service) SetGameDataManager(mgr *gamedata.Manager) {
+	s.gameData = mgr
+}
+
+func (s *Service) SetRateProvider(p RateProvider) {
+	s.rateProvider = p
 }
 
 func (s *Service) Load(ctx context.Context, charID int64) (*State, error) {
@@ -82,6 +112,7 @@ func (s *Service) SetSlot(ctx context.Context, charID int64, bagItemID, holePos,
 	}
 
 	state.PlaceInHole(box, holePos, bagItemID)
+	s.recomputeCombines(state, box)
 
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return nil, fmt.Errorf("monsterheart: save after set: %w", err)
@@ -115,6 +146,7 @@ func (s *Service) RemoveSlot(ctx context.Context, charID int64, holePos, box int
 	}
 
 	state.ClearHole(box, holePos)
+	s.recomputeCombines(state, box)
 
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return nil, fmt.Errorf("monsterheart: save after remove: %w", err)

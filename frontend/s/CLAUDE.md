@@ -83,6 +83,17 @@ This file is the single source of truth for AI coding assistants in this repo (C
 - `docs/memory/*.{md,html}` — authoritative per-feature knowledge.
 - `docs/research/*.{md,html}`, `docs/plans/*.{md,html}` — research notes and feature proposals.
 
+## Subagents & Model Routing (Antigravity IDE Override)
+
+Spawn subagents to isolate context, parallelize independent work, or offload bulk mechanical tasks. Parent/Orchestrator (`Gemini 4 Neon High`) owns final output and cross-spawn synthesis.
+
+Pick the optimal model tier on Antigravity IDE for each subtask:
+- **Gemini 4 Hydrogen (Medium)**: Bulk mechanical work, no heavy judgment (e.g., batch XML/JSON scanning, file diffing, asset syncing, boilerplate updates).
+- **Gemini 4 Carbon (Medium)**: Scoped research, code exploration, in-scope synthesis (e.g., tracing `docs/client/*.as`, writing standard RPC handlers, SQL function drafting).
+- **Gemini 4 Neon (Medium / High)**: Subtasks needing real architectural planning, complex debugging, or tradeoffs (e.g., RTMPE/AMF0 protocol fixes, database schema design, master planning).
+
+If a subagent realizes it needs a higher tier than itself, return to the parent orchestrator.
+
 ## Project Customization & Vietnamese Localization Rules (User Overrides)
 
 - **Override Git Rule:** Allow local `git commit` after completing each verified milestone/fix to maintain safe rollback points (still never `git push` without explicit approval).

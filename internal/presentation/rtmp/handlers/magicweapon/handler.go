@@ -54,6 +54,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("getSpiritRequire", h.GetSpiritRequire)
 	dispatcher.Register("magicWeaponRepair", h.MagicWeaponRepair)
 	dispatcher.Register("magicWeaponAllRepair", h.MagicWeaponAllRepair)
+	dispatcher.Register("magicWeaponAutoRepair", h.MagicWeaponAutoRepair)
 	dispatcher.Register("getMWSkills", h.GetMWSkills)
 	dispatcher.Register("magicWeaponResetSkill", h.MagicWeaponResetSkill)
 	dispatcher.Register("magicWeaponStage", h.MagicWeaponStage)

@@ -48,3 +48,30 @@ func (h *Handler) AddPracticeExp(ctx *rtmp.RPCContext, args []interface{}) (inte
 	}
 	return nil, nil
 }
+
+func (h *Handler) AddPracticeExpBatch(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	charID, ok := charIDFromCtx(ctx)
+	if !ok {
+		return nil, nil
+	}
+	praType, ok := intArg(args, 0)
+	if !ok {
+		return nil, nil
+	}
+	isGold := boolArg(args, 1)
+	amount, okAmt := intArg(args, 2)
+	if !okAmt || amount <= 0 {
+		amount = 10
+	}
+	data, err := h.service.AddPracticeExpBatch(ctx.Context, charID, praType, isGold, amount)
+	if err != nil {
+		h.logger.Warn("addPracticeExpBatch failed", zap.Int64("char_id", charID), zap.Error(err))
+		return nil, nil
+	}
+	if ctx.Connection != nil {
+		if sendErr := ctx.Connection.SendCallback("updatePraView", data); sendErr != nil {
+			h.logger.Warn("addPracticeExpBatch: push updatePraView failed", zap.Int64("char_id", charID), zap.Error(sendErr))
+		}
+	}
+	return nil, nil
+}

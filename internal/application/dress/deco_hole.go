@@ -25,6 +25,7 @@ import (
 const (
 	decoHolePositionMin = 1
 	decoHolePositionMax = 4
+	defaultActiveFlag   = `{"r":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"s":{}}`
 )
 
 var (
@@ -283,10 +284,9 @@ func decodeDecoHoleState(charID int64, raw map[string]interface{}) *DecoHoleStat
 			hole.ShowLvl = v
 		}
 		if s, ok := m["activeFlag"].(string); ok {
-			hole.ActiveFlag = s
-		}
-		if hole.ActiveFlag == "" {
-			hole.ActiveFlag = "{r:{},s:{}}"
+			hole.ActiveFlag = normalizeActiveFlag(s)
+		} else {
+			hole.ActiveFlag = defaultActiveFlag
 		}
 		for i := 0; i < 16; i++ {
 			key := "r" + strconv.Itoa(i+1)
@@ -303,7 +303,7 @@ func decodeDecoHoleState(charID int64, raw map[string]interface{}) *DecoHoleStat
 				Cid:        charID,
 				Hid:        int64(base[pos-1]),
 				Position:   pos,
-				ActiveFlag: "{r:{},s:{}}",
+				ActiveFlag: defaultActiveFlag,
 			}
 		}
 	}
@@ -324,7 +324,7 @@ func bootstrapStateStatic(charID int64) *DecoHoleState {
 			N:          0,
 			Position:   pos,
 			ShowLvl:    0,
-			ActiveFlag: "{r:{},s:{}}",
+			ActiveFlag: defaultActiveFlag,
 		}
 	}
 	return state
@@ -354,20 +354,4 @@ func encodeDecoHoleState(state *DecoHoleState) map[string]interface{} {
 		positions[strconv.Itoa(pos)] = m
 	}
 	return map[string]interface{}{"positions": positions}
-}
-
-func intFromAny(v interface{}) (int, bool) {
-	switch typed := v.(type) {
-	case int:
-		return typed, true
-	case int32:
-		return int(typed), true
-	case int64:
-		return int(typed), true
-	case float32:
-		return int(typed), true
-	case float64:
-		return int(typed), true
-	}
-	return 0, false
 }

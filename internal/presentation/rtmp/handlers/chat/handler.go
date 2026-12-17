@@ -8,6 +8,7 @@ import (
 	appguild "mcgame-server/internal/application/guild"
 	appitem "mcgame-server/internal/application/item"
 	appskill "mcgame-server/internal/application/skill"
+	domainauth "mcgame-server/internal/domain/auth"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/infrastructure/rtmp"
 
@@ -37,9 +38,12 @@ type Handler struct {
 	groupService   *appgroup.Service
 	guildService   *appguild.Service
 	sceneManager   *rtmp.SceneManager
-	rtmpServer     *rtmp.Server
-	gameData       *gamedata.Manager
-	logger         *zap.Logger
+	rtmpServer      *rtmp.Server
+	gameData        *gamedata.Manager
+	accountRepo     domainauth.AccountRepository
+	moderationStore ModerationStore
+	announceStore   AnnouncementProvider
+	logger          *zap.Logger
 	sendCallbackFn func(conn *rtmp.Connection, method string, args ...interface{}) error
 }
 
@@ -77,6 +81,12 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("chatGM", h.ChatGM)
 	dispatcher.Register("p2pWisper", h.P2pWisper)
 	dispatcher.Register("wisper", h.Wisper)
+	dispatcher.Register("checkPlayerIsBaned", h.CheckPlayerIsBaned)
+	dispatcher.Register("banChatByPlayer", h.BanChatByPlayer)
+	dispatcher.Register("releaseChat", h.ReleaseChat)
+	dispatcher.Register("getRepeatSysMsg", h.GetRepeatSysMsg)
+	dispatcher.Register("getHeadline", h.GetHeadline)
+	dispatcher.Register("callGm", h.CallGM)
 }
 
 func (h *Handler) sendCallback(conn *rtmp.Connection, method string, args ...interface{}) error {

@@ -16,6 +16,7 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 - [Handler Package Structure](memory/handler-package-structure.md) — feature directory layout under `internal/presentation/rtmp/handlers/`.
 - [Application Services](memory/application-services.md) — full list of `internal/application/*` services and responsibilities.
 - [RPC Reference](memory/rpc-reference.md) — rate limits, settings RPC, pet element payloads.
+- [Online RPC Compatibility](memory/online-rpc-compat.md) — `onlinecompat` & `stub` now at **`0` remaining RPCs** after completing `FEAT_03`–`FEAT_08C` (all 415 compat/stub RPCs migrated to real server-side handlers, enforced by `handler_test.go`).
 - [JSON Naming Convention](memory/json-naming.md) — camelCase rules for Flash compatibility.
 - [Docker & Nginx Edge Infrastructure](memory/docker-nginx-infra.md) — compose log rotation, stdout logging, Nginx CORS/cache headers, Windows `bin\game.exe` lifecycle.
 - [RTMP Bugfixes, Secondary Password Security & Launcher](memory/rtmp-bugfixes-security.md) — F4 secondary password hardening, 4 RTMP callback/wireID fixes, `GOARCH=amd64` host build note, and `cmd/launcher`.
@@ -25,6 +26,7 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 
 - [Battle & Combat System](memory/battle-combat.md) — turn flow, command handling, skill backend, animation effects, BattleService worker, damage formula, encounter balance, revive, solo-vs-pet, client protocol alignment.
 - [PvP / APVP Gating](memory/pvp-apvp.md) — minimap PK toggle, PVPStartClient, target opt-in, 25s deadline.
+- [PvE, Boss, PvP, Sunken & Magic King](memory/pve-boss-pvp-sunken-magicking.md) — `FEAT_07` 85 RPCs (`BloodBag ep`, World Boss, Bloody Battle scalar score, Dota/Trials/NineFloor/HMT/DXD/Watch, 3v3 PVP Room, Cross PK, Cross Contention linked-list DTO, Sunken City `{f, e}`, Magic King `pos=10` swap & F02 currency sources).
 - [Cross-Server Battle Flow](memory/cross-server-battle.md) — original-server vs battle-server routing.
 - [Movement & Position](memory/movement-position.md) — udcp speed validation.
 - [Group / Party System](memory/group-party.md) — invite/join/leave, leader transfer, AFK, transport follow-through, mList rules.
@@ -41,6 +43,10 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 - [Bag/Bank Tab Routing](memory/bag-bank-tabs.md) — `moveItemToPage` for PAGE_TYPE_BAG / PAGE_TYPE_BANK.
 - [Magic Weapon (Thần Khí)](memory/magic-weapon.md) — main + sub MW, slots 15-20, properties JSONB, stage tier, skills, two-phase reset, succinct, trans, resolve, repair.
 - [HP/MP Bulk Recovery Targeting](memory/recovery-targeting.md) — fullHpRecoverByItem / fullMpRecoverByItem.
+- [Economy, Mail, Auction & Bank/TempBag](memory/economy-mail-auction-bank.md) — `FEAT_03` real persistence & concurrency-safe logic for 35 RPCs (Mail 9, Auction 6, Bank/TempBag 5, Limited Shop/Exchange/Quiz 15).
+- [Advanced Equipment & Stat Feature Bonuses](memory/equip-advanced-and-stat-bonuses.md) — `FEAT_04` Sublimation/Restrain/QiLing/ChongZhu (`8` RPCs), `bonus_ready=1` (`monster_heart`/`stone_seal`/`stars`), Deco Show (`5` RPCs), Monster Heart upgrades (`5` RPCs), and `soultrain`/`employe`/`prabuff` batch RPCs (`6` RPCs).
+- [Wing & Feather System](memory/wing-and-feather.md) — `FEAT_05` Wing fusion/senior fusion, prefix/bind/hole/star upgrades, feather socketing/upgrade/mix, wing evolution, and dyeing (`19` RPCs).
+- [PSV & Skill Gems](memory/psv-and-skill-gems.md) — `FEAT_05` Pet Special View (`activatePSV`/`changePSVVisible`), dynamic 66-book Skill Gems catalog (`skillGemInit`/`skillGemSet`/`skillGemRemove`), and Stone Seal unlock / H5 `data` contract.
 
 ## Pets
 
@@ -71,6 +77,9 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 - [TBL_QUEST_PRE](database/details/TBL_QUEST_PRE.md) — 2007 prerequisite rows; kind (item/prior quest), preQuestType AND/OR logic in TBL_QUEST.
 - [TBL_QUEST_LOOP](database/details/TBL_QUEST_LOOP.md) — 11 repeatable loop-quest series; nid NPC, num rounds, refresh cooldown, team composition, server-side scriptGet/scriptGiveUp.
 - [Quest Loop System](memory/quest-loop-system.md) — TBL_QUEST_LOOP + type=7 "Nhiệm Vụ Vòng" repeatable series, takeLoop/cancelLoop/loopRepaire RPCs, type-1 cancel guard, type-6 daily re-take gating, Trị An/Trừ Ma loop-boss summon.
+- [Maze, Secret Treasure Hunt & Auto Task](memory/maze-sth-autotask.md) — `FEAT_08A` 44 RPCs (`maze*`, `STH` board + `player.sth_rankings`, `autoTask*`, `taskSweep*`).
+- [Mini-Games System](memory/minigames.md) — `FEAT_08B` 52 RPCs (`Duiduipeng`, `Sudoku`, `SmallGame`, `HorseRace`, `Monopoly`, `Diabetes`, `Wasteland`, `XCDS`, `TripleTown`, `Hula`, `Quiz/Tickets/MQDT`, `CardGamePoker`).
+- [Events, Lottery, Welfare & Flop Pass](memory/events-lottery-floppass.md) — `FEAT_08C` 93 RPCs (`lotto`, `floppass`, `phase6events` incl. WaWa, Anniversary, Commercial/Welfare, MYTC, TXKC, MCZD, Seasonal, and final 3 stubs -> `0` compat / `0` stub remaining).
 - [TBL_ANSWER](database/details/TBL_ANSWER.md) — 3627 quiz questions; t/a/b/c/d/r fields for Maze and Answer panel events.
 - [TBL_CHARACTOR_QUEST](database/details/TBL_CHARACTOR_QUEST.md) — runtime per-character active quest state (empty static export); fields confirmed from AS client.
 - [TBL_CHARACTOR_QUEST_KILL](database/details/TBL_CHARACTOR_QUEST_KILL.md) — runtime per-character kill-progress counters (empty static export); charactorQuestId + num fields confirmed.
@@ -82,6 +91,7 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 ## Social Relationships
 
 - [Social Relationships](memory/social-relationships.md) — `player.friends.type` column, `get_typed_relationships` DB function, tutor handler follow-up.
+- [Social, Brotherhood, Wedding & Voice](memory/social-brotherhood-wedding-voice.md) — `FEAT_06` 48 RPCs (Brotherhood, Teacher/Student, Wedding/Proposals, Voice Join/Leave/Upload + `/voice/<id>.mp3`, SQLi-safe `search_guilds_safe`, chat moderation, custom title `211`, character actions & fly sync).
 
 ## Guild
 
@@ -203,6 +213,11 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 ## Tooling & Roadmap
 
 - [Development Roadmap](memory/development-roadmap.md) — 12-phase roadmap status as of 2026-04-04.
+- [Full Features Final Audit (FEAT_09)](FEAT_09_FINAL_AUDIT_STUBS_GAMEDATA_AND_E2E.md) — 415/415 online compat+stub RPCs migrated (`0` remaining), 3-way `data_tbl_*` reconciliation, 22 RTMP rate limits, E2E/relogin/mock-clock tests, and Linux `-race` verification.
+- [Performance & Storage Optimization (FEAT_10)](FEAT_10_PERFORMANCE_AND_STORAGE_OPTIMIZATION.md) — AMF0 `sync.Pool`, `GOMEMLIMIT=768MiB`, DB TTL cleanup (`idx_voice_messages_created`, `idx_gm_reports_created`, `idx_auctions_cleanup`), Nginx `gzip_static`, `.sql.gz` backups (`-85.4%`), and `scripts/optimize_cleanup.ps1`.
+- [H5 Client Integration (FEAT_11)](FEAT_11_H5_CLIENT_INTEGRATION.md) — Cocos Creator 4.0 H5 client (`frontend/h5/`, dynamic `local-config.js`), RFC 6455 `mcgame.amf0` WebSocket transport (`/tcn`, `/scene`) in Go, `setLocale` RPC, Nginx `/h5/` & `/assets/` fallback proxy, preserving Flash RTMP `1935`.
+- [Branding, Packaging & Handoff (FEAT_12)](FEAT_12_BRANDING_PACKAGING_AND_HANDOFF.md) — Unified `BB MCG` / `BB MCG Admin` branding, `ID/Email` auth & registration, centralized `.env` + `set_endpoint.ps1`, `_output/{repo,release,tools}` packager (`bb-publish`, `bb-install`, `bb-update`, Linux `.sh` with GDrive → MediaFire → GitHub Releases fallback), and `AI_HANDOFF.md`.
+- [Game Rates & Probability Editor Tab (FEAT_13)](FEAT_13_GAME_RATES_EDITOR_TAB.md) — Tab 6 (`6. Tỉ lệ & Xác suất`) on `/dashboard/game-editor`: 25 runtime Go `public.game_tuning` rates + 13 `data.data_tbl_*` rate tables (excluding Tab 2 gift boxes), hot-reload, batch scaling, and override seed persistence.
 
 ## Monitoring
 

@@ -39,6 +39,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("getAstrologicData", h.GetAstrologicData)
 	dispatcher.Register("refreshStars", h.RefreshStars)
 	dispatcher.Register("pickStar", h.PickStar)
+	dispatcher.Register("lookFormula", h.LookFormula)
 }
 
 func (h *Handler) GetAstrologicData(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -142,6 +143,29 @@ func (h *Handler) PickStar(ctx *rtmp.RPCContext, args []interface{}) (interface{
 	payload := buildPickStarPayload(pickResult)
 	_ = ctx.Connection.SendCallback("onPickStar", payload)
 	return nil, nil
+}
+
+func (h *Handler) LookFormula(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	charID, ok := parseCharID(ctx)
+	if !ok || len(args) < 1 {
+		return nil, nil
+	}
+	fid, okFid := parseIntArg(args[0])
+	if !okFid {
+		return nil, nil
+	}
+	res, err := h.service.LookFormula(ctx.Context, charID, fid)
+	if err != nil {
+		h.logger.Warn("astrology: lookFormula failed", zap.Int64("char_id", charID), zap.Int("fid", fid), zap.Error(err))
+		return nil, nil
+	}
+	if ctx != nil && ctx.Connection != nil {
+		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"gold": res.GoldLeft})
+	}
+	return map[string]interface{}{
+		"id":      float64(res.ID),
+		"formula": intsToInterface(res.Formula),
+	}, nil
 }
 
 func buildGetAstrologicDataPayload(state *appastrology.AstrologicState) map[string]interface{} {

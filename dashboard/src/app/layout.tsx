@@ -9,8 +9,8 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 const inter = Inter({ subsets: ["latin"] })
 
 export const metadata: Metadata = {
-    title: "Quản trị GM - Magic Campus (Vibe)",
-    description: "Bảng điều khiển quản trị máy chủ game Magic Campus Tiếng Việt",
+    title: "BB MCG Admin",
+    description: "Bảng điều khiển quản trị máy chủ BB MCG Tiếng Việt",
 }
 
 export default function RootLayout({

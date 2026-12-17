@@ -262,3 +262,61 @@ export type OverrideSummary = {
     updatedAt: string | null
     exists: boolean
 }
+
+export type RateCategoryId =
+    | "equip_upgrade"
+    | "pet_wing_heart"
+    | "loot_drop"
+    | "server_combat"
+
+export type RateCategoryMeta = {
+    id: RateCategoryId
+    label: string
+    description: string
+}
+
+export type RateTuningItem = {
+    id: string
+    key: string
+    category: RateCategoryId
+    sourceType: "game_tuning"
+    sourceName: string
+    label: string
+    description: string
+    valueType: "number" | "array"
+    currentValue: number | number[]
+    defaultValue: number | number[]
+    isModified: boolean
+    unit: string
+    min: number
+    max: number
+    step: number
+    isInteger?: boolean
+    arrayLabels?: string[]
+    updatedAt?: string | null
+}
+
+export type RateDbTableSummary = {
+    id: string
+    table: string
+    category: RateCategoryId
+    sourceType: "db_table"
+    sourceName: string
+    label: string
+    description: string
+    pkColumn: string
+    rateColumn: string
+    displayColumns: string[]
+    unit: string
+    percentDivisor?: number
+    min: number
+    max: number
+    step: number
+    isInteger?: boolean
+    rowCount: number
+}
+
+export type RateDbRowRecord = Record<string, unknown> & {
+    _itemName?: string | null
+    _creatureName?: string | null
+}

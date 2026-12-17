@@ -1,0 +1,319 @@
+// MYTC (3 RPCs), TXKC (7 RPCs), and MCZD (5 RPCs) logic using data_tbl_mytc_* static tables.
+package phase6events
+
+import (
+	"context"
+
+	domainchar "mcgame-server/internal/domain/character"
+)
+
+func (s *Service) ensureMYTC(st map[string]interface{}) map[string]interface{} {
+	my := mapFromState(st, "mytc")
+	if my["tc"] == nil {
+		my["tc"] = map[string]interface{}{}
+	}
+	if my["ymd"] != s.todayKey() {
+		my["ymd"] = s.todayKey()
+		my["lt"] = 0
+		my["lt2"] = 0
+		my["lt3"] = 0
+		my["lt4"] = 0
+	}
+	return my
+}
+
+func (s *Service) mytcPayload(my map[string]interface{}) map[string]interface{} {
+	return map[string]interface{}{
+		"tc":  mapFromState(my, "tc"),
+		"lt":  intFromMap(my, "lt", 0),
+		"lt2": intFromMap(my, "lt2", 0),
+		"lt3": intFromMap(my, "lt3", 0),
+		"lt4": intFromMap(my, "lt4", 0),
+		"ymd": stringFromMap(my, "ymd"),
+	}
+}
+
+func (s *Service) ActiveMYTCItem(ctx context.Context, charID int64, tid int) map[string]interface{} {
+	st := s.loadState(ctx, charID)
+	my := s.ensureMYTC(st)
+	if tid > 0 {
+		tc := mapFromState(my, "tc")
+		if intFromMap(tc, itoa(tid), 0) == 0 {
+			tc[itoa(tid)] = 1
+		}
+		s.saveState(ctx, charID, st)
+	}
+	return s.mytcPayload(my)
+}
+
+func (s *Service) BuyMYYanLiao(ctx context.Context, charID int64, tab int) (*domainchar.Character, map[string]interface{}) {
+	st := s.loadState(ctx, charID)
+	my := s.ensureMYTC(st)
+	ltKey := "lt"
+	capLimit := 3
+	goldCost := int64(888)
+	qty := 10
+	switch tab {
+	case 1:
+		ltKey = "lt"
+		goldCost = 1299
+		qty = 255
+	case 2:
+		ltKey = "lt2"
+	case 3:
+		ltKey = "lt3"
+		capLimit = 1
+		goldCost = 1688
+	case 4:
+		ltKey = "lt4"
+	}
+	used := intFromMap(my, ltKey, 0)
+	if used >= capLimit {
+		return nil, s.mytcPayload(my)
+	}
+	char, paid := s.deductGold(ctx, charID, goldCost)
+	if !paid {
+		return char, s.mytcPayload(my)
+	}
+	my[ltKey] = used + 1
+	s.saveState(ctx, charID, st)
+	s.grantItem(ctx, charID, 6874, qty)
+	return char, s.mytcPayload(my)
+}
+
+func (s *Service) UpdateMYTCItem(ctx context.Context, charID int64, tid int) map[string]interface{} {
+	st := s.loadState(ctx, charID)
+	my := s.ensureMYTC(st)
+	if tid > 0 {
+		tc := mapFromState(my, "tc")
+		cur := intFromMap(tc, itoa(tid), 0)
+		if cur < 10 {
+			tc[itoa(tid)] = cur + 1
+			s.saveState(ctx, charID, st)
+		}
+	}
+	return s.mytcPayload(my)
+}
+
+func (s *Service) ensureTXKC(st map[string]interface{}) map[string]interface{} {
+	tx := mapFromState(st, "txkc")
+	if tx["init"] == nil {
+		tx["init"] = true
+		tx["v"] = 1
+		tx["exp"] = 0
+		tx["lev"] = 1
+		tx["awd1"] = 0
+		tx["awd2"] = 0
+		tx["p"] = 0
+		tx["dd"] = map[string]interface{}{"1": "true", "2": "true"}
+		tx["spIndex"] = "1"
+		tx["wd"] = map[string]interface{}{"1": "true"}
+	}
+	return tx
+}
+
+func (s *Service) txkcPayload(tx map[string]interface{}) map[string]interface{} {
+	now := s.nowFn()
+	return map[string]interface{}{
+		"start": now.Add(-24 * 3600 * 1e9).Format("2006-01-02"),
+		"end":   now.Add(30 * 24 * 3600 * 1e9).Format("2006-01-02"),
+		"days":  30,
+		"flag": map[string]interface{}{
+			"v":       intFromMap(tx, "v", 1),
+			"exp":     intFromMap(tx, "exp", 0),
+			"lev":     intFromMap(tx, "lev", 1),
+			"awd1":    intFromMap(tx, "awd1", 0),
+			"awd2":    intFromMap(tx, "awd2", 0),
+			"p":       intFromMap(tx, "p", 0),
+			"dd":      tx["dd"],
+			"spIndex": stringFromMap(tx, "spIndex"),
+			"wd":      tx["wd"],
+		},
+	}
+}
+
+func applyTXKCExp(tx map[string]interface{}, gain int) {
+	exp := intFromMap(tx, "exp", 0) + gain
+	lev := intFromMap(tx, "lev", 1)
+	for exp >= 500 && lev < 70 {
+		exp -= 500
+		lev++
+	}
+	tx["exp"] = exp
+	tx["lev"] = lev
+}
+
+func (s *Service) BuyTXKCEXP(ctx context.Context, charID int64, expAmount int) (*domainchar.Character, map[string]interface{}) {
+	if expAmount <= 0 {
+		expAmount = 500
+	}
+	units := int64((expAmount + 499) / 500)
+	char, paid := s.deductGold(ctx, charID, units*300)
+	st := s.loadState(ctx, charID)
+	tx := s.ensureTXKC(st)
+	if paid {
+		applyTXKCExp(tx, int(units)*500)
+		s.saveState(ctx, charID, st)
+	}
+	return char, s.txkcPayload(tx)
+}
+
+func (s *Service) OpenTXKCAdvanceCourse(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}) {
+	char, paid := s.deductGold(ctx, charID, 680)
+	st := s.loadState(ctx, charID)
+	tx := s.ensureTXKC(st)
+	if paid {
+		tx["p"] = 1
+		s.saveState(ctx, charID, st)
+	}
+	return char, s.txkcPayload(tx)
+}
+
+func (s *Service) OpenTXKCShop(_ context.Context, _ int64) bool {
+	return true
+}
+
+func (s *Service) TakeTXKCAdvanAward(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}) {
+	st := s.loadState(ctx, charID)
+	tx := s.ensureTXKC(st)
+	if intFromMap(tx, "p", 0) != 1 {
+		return nil, s.txkcPayload(tx)
+	}
+	lev := intFromMap(tx, "lev", 1)
+	awd2 := intFromMap(tx, "awd2", 0)
+	var char *domainchar.Character
+	if lev > awd2 {
+		tx["awd2"] = lev
+		s.saveState(ctx, charID, st)
+		s.grantItem(ctx, charID, 4753, lev-awd2)
+		char = s.grantRewards(ctx, charID, int64(lev-awd2)*10000, 0, domainchar.CurrencyShowTime2, (lev-awd2)*20)
+	}
+	return char, s.txkcPayload(tx)
+}
+
+func (s *Service) TakeTXKCFreeAward(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}) {
+	st := s.loadState(ctx, charID)
+	tx := s.ensureTXKC(st)
+	lev := intFromMap(tx, "lev", 1)
+	awd1 := intFromMap(tx, "awd1", 0)
+	var char *domainchar.Character
+	if lev > awd1 {
+		tx["awd1"] = lev
+		s.saveState(ctx, charID, st)
+		s.grantItem(ctx, charID, 4724, lev-awd1)
+		char = s.grantRewards(ctx, charID, int64(lev-awd1)*5000, 0, domainchar.CurrencyShowTime2, (lev-awd1)*10)
+	}
+	return char, s.txkcPayload(tx)
+}
+
+func (s *Service) TakeTXKCDailyQuest(ctx context.Context, charID int64) map[string]interface{} {
+	st := s.loadState(ctx, charID)
+	tx := s.ensureTXKC(st)
+	tx["dd"] = map[string]interface{}{"1": "true", "2": "true"}
+	tx["spIndex"] = "1"
+	s.saveState(ctx, charID, st)
+	return s.txkcPayload(tx)
+}
+
+func (s *Service) TXKCGetProgressEXP(ctx context.Context, charID int64, qType, qID int) map[string]interface{} {
+	st := s.loadState(ctx, charID)
+	tx := s.ensureTXKC(st)
+	key := "dd"
+	gain := 120
+	if qType == 2 {
+		key = "wd"
+		gain = 280
+	}
+	qm := mapFromState(tx, key)
+	if qm[itoa(qID)] != "exped" {
+		qm[itoa(qID)] = "exped"
+		applyTXKCExp(tx, gain)
+		s.saveState(ctx, charID, st)
+	}
+	return s.txkcPayload(tx)
+}
+
+func (s *Service) ensureMCZD(st map[string]interface{}, charID int64) map[string]interface{} {
+	mz := mapFromState(st, "mczd")
+	if mz["conf1"] == nil {
+		conf1 := map[string]interface{}{}
+		for pos := 5; pos <= 9; pos++ {
+			conf1[itoa(pos)] = map[string]interface{}{
+				"pid":     0,
+				"pos":     pos,
+				"cmdList": []interface{}{},
+			}
+		}
+		mz["cid"] = charID
+		mz["conf1"] = conf1
+		mz["purchases"] = 0
+	}
+	return mz
+}
+
+func (s *Service) GetMCZDConf(ctx context.Context, charID int64) map[string]interface{} {
+	st := s.loadState(ctx, charID)
+	mz := s.ensureMCZD(st, charID)
+	s.saveState(ctx, charID, st)
+	return map[string]interface{}{
+		"cid":   charID,
+		"conf1": mz["conf1"],
+	}
+}
+
+func (s *Service) UpdateMCZDConf(ctx context.Context, charID int64, conf map[string]interface{}) map[string]interface{} {
+	st := s.loadState(ctx, charID)
+	mz := s.ensureMCZD(st, charID)
+	if conf != nil {
+		mz["conf1"] = conf
+		s.saveState(ctx, charID, st)
+	}
+	return map[string]interface{}{"f": true}
+}
+
+func (s *Service) StartFightMCZD(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}, map[string]interface{}) {
+	st := s.loadState(ctx, charID)
+	mz := s.ensureMCZD(st, charID)
+	roundNo := intFromMap(mz, "roundNo", 0) + 1
+	mz["roundNo"] = roundNo
+	s.saveState(ctx, charID, st)
+	list := map[string]interface{}{}
+	for pos := 5; pos <= 9; pos++ {
+		list[itoa(pos)] = map[string]interface{}{
+			"result": 1,
+			"bid":    "mczd-" + itoa(int(charID)) + "-" + itoa(roundNo) + "-" + itoa(pos),
+		}
+	}
+	c := s.grantRewards(ctx, charID, 15000, 10000, 0, 0)
+	charName := ""
+	if c != nil {
+		charName = c.Name
+	}
+	return c, map[string]interface{}{"r": 0}, map[string]interface{}{
+		"cid":   charID,
+		"cpt":   charName,
+		"gname": "",
+		"iswin": 1,
+		"list":  list,
+	}
+}
+
+func (s *Service) ReplayMCZDFight(_ context.Context, _ string) bool {
+	return true
+}
+
+func (s *Service) MCZDAddMoreTime(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}) {
+	char, paid := s.deductGold(ctx, charID, 50)
+	st := s.loadState(ctx, charID)
+	mz := s.ensureMCZD(st, charID)
+	purchases := intFromMap(mz, "purchases", 0)
+	if paid {
+		purchases++
+		mz["purchases"] = purchases
+		s.saveState(ctx, charID, st)
+	}
+	return char, map[string]interface{}{
+		"cid":             charID,
+		"myPurchaseTimes": purchases,
+	}
+}

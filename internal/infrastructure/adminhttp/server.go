@@ -114,6 +114,10 @@ type TitleGranter interface {
 	GrantTitle(ctx context.Context, characterID int64, titleID int) (apptitle.GrantResult, error)
 }
 
+type WebSocketHandler interface {
+	ServeWebSocket(w http.ResponseWriter, r *http.Request, appName string)
+}
+
 type Server struct {
 	config                config.AdminHTTPConfig
 	environment           string
@@ -136,6 +140,8 @@ type Server struct {
 	configReloader        ConfigReloader
 	petGranter            PetGranter
 	titleGranter          TitleGranter
+	voiceProvider         VoiceMessageProvider
+	wsHandler             WebSocketHandler
 	onGameDataReload      func()
 	server                *http.Server
 }
@@ -217,6 +223,10 @@ func (s *Server) SetTitleGranter(granter TitleGranter) {
 	s.titleGranter = granter
 }
 
+func (s *Server) SetWebSocketHandler(handler WebSocketHandler) {
+	s.wsHandler = handler
+}
+
 func (s *Server) SetOnGameDataReload(fn func()) {
 	s.onGameDataReload = fn
 }
@@ -228,6 +238,9 @@ func (s *Server) Start() error {
 	mux.HandleFunc("/api/admin/players/action", s.handlePlayerAction)
 	mux.HandleFunc("/api/admin/activities/broadcast", s.handleActivityBroadcast)
 	mux.HandleFunc("/api/admin/gamedata/reload", s.handleGameDataReload)
+	mux.HandleFunc("/voice/", s.handleVoiceMessage)
+	mux.HandleFunc("/tcn", s.handleWebSocketTCN)
+	mux.HandleFunc("/scene", s.handleWebSocketScene)
 	mux.HandleFunc("/health", s.handleHealth)
 
 	s.server = &http.Server{
@@ -258,6 +271,22 @@ func (s *Server) Stop() {
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte("OK"))
+}
+
+func (s *Server) handleWebSocketTCN(w http.ResponseWriter, r *http.Request) {
+	if s.wsHandler == nil {
+		http.Error(w, "websocket bridge not configured", http.StatusServiceUnavailable)
+		return
+	}
+	s.wsHandler.ServeWebSocket(w, r, "tcn")
+}
+
+func (s *Server) handleWebSocketScene(w http.ResponseWriter, r *http.Request) {
+	if s.wsHandler == nil {
+		http.Error(w, "websocket bridge not configured", http.StatusServiceUnavailable)
+		return
+	}
+	s.wsHandler.ServeWebSocket(w, r, "scene")
 }
 
 func (s *Server) handlePlayerSessions(w http.ResponseWriter, r *http.Request) {

@@ -1,0 +1,20 @@
+# PvE, Boss, PvP, Sunken City & Magic King (`FEAT_07`)
+
+- **Report**: [FEAT_07_PVE_BOSS_PVP_SUNKEN_MAGICKING.md](../FEAT_07_PVE_BOSS_PVP_SUNKEN_MAGICKING.md)
+- **Migration**: [20261216164650_feat_07_pve_boss_pvp_sunken_magicking.sql](../../supabase/migrations/20261216164650_feat_07_pve_boss_pvp_sunken_magicking.sql)
+
+## Domain, DB & Application Layout
+- **Domain**: `internal/domain/combat/phase5.go`, `internal/domain/pk/phase5.go`, 9 hằng số trong `internal/domain/statfeature/statfeature.go` (`FeatureBloodBag`, `FeatureTrials`, `FeatureNineFloor`, `FeatureHMTXLS`, `FeatureDota`, `FeatureDXD`, `FeatureCrossContention`, `FeatureCrossPK`, `FeatureSunken`).
+- **Postgres Repositories**: `phase5_{pve,pvp,sunken_magicking}_repository.go` gọi 18 function `player.*` (`SET search_path TO ''`, có `player.list_pvp_rankings_safe` chống SQLi).
+- **Services & Handlers**: `worldboss`, `bloodybattle`, `instance` (`trials_nine`, `hmt_dota_dxd`), `pk/room_{service,ranks}.go` + `handlers/pk/room.go`, `crosspk/{service,contention}.go`, `sunken`, `magicking/{service,practice}.go`, `buff/cover.go`, `combat/{phase5_combat,phase5_stub_misc}.go`.
+
+## Critical Wire Contracts & Client Quirks
+- **Blood Bag (`ep`)**: `bloodBagInfo` bắt buộc trả `{prices: {"3": 30, "7": 60, "30": 200}, maxDays: 365}`. `buyBloodBag` hỗ trợ cả `{bt, days}` của H5 (lưu unix-ms `>= 1e11`) và `{bt, bn}` của AS3 (tích điểm). `login_payload.go` đọc `"ep"` thật từ `statFeatureService.GetBloodBagEP`.
+- **Bloody Battle (`getBBPersonalScore`)**: Trả giá trị số **scalar** (`float64`), tuyệt đối không trả object map (client AS3 & H5 ép `String(res)`).
+- **Trials (`5` RPC)**: Tất cả đều là `net.call` trên H5 (`trialsStart`, `trialsOut`, `trialsAwardTake`, `trialsFirstKillAwardTake`, `trialsTimerAward`), phải luôn trả `_result`.
+- **HMT (`getHMTAward`)**: Cả AS3 & H5 bật nút nhận thưởng bằng `hasOwnProperty("awd")` -> phải **lược bỏ hoàn toàn key `awd`** khỏi `onHMTXLSData` khi đã nhận.
+- **Cross Contention `members`**: Phải mã hóa dạng danh sách liên kết `{head: {obj, cname, level, iconCode, next}, tail: null, len}` thay vì slice thông thường. Các RPC claim award (`Get{FirstOccupy,Score,Time}Award`) trả `{flag, data}` trực tiếp trên `_result`, không double-push.
+- **Team Cross PK & Magic King Awards**: H5 chỉ lắng nghe push `onGetFinalAward({flag}, awardIdx)` và `onMagicKingAward({flag})` -> phải đồng thời emit callback lẫn trả `_result`.
+- **Magic King Formation (`magicKingSaveFormation`)**: Client suy `swapped` từ vị trí `pos === 10` trong `data.seats` -> luôn chèn `fightPid` tại `pos=10` khi `swapped=true` hoặc `pos=15` khi `swapped=false`.
+- **Sunken (`sunkenEnter`)**: Trả `{f: true}` hoặc `{f: false, e: "SUNKEN_ERR_*"}` (khác giả định cũ `{in, key}`), chuyển map `621` và đẩy `onSunkenState`.
+- **F02 Currencies**: 3v3 PVP Room cấp `CurrencyThreePvpPoint` (`threePvpPnt`); CrossBattle/TeamCrossPK cấp `CurrencyAchillesMedal` (`cbM`); Cross Contention/TeamCrossPK cấp `CurrencyGroupPvpMedal` (`act`); Sunken cấp `CurrencyMCBeans` (`mcbeans`).

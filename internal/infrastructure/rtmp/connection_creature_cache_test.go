@@ -112,3 +112,20 @@ func TestPreloadCreatureTemplates_SilentBattleChannel(t *testing.T) {
 		t.Fatalf("expected empty msg to avoid chat spam, got %v", payload["msg"])
 	}
 }
+
+func TestPreloadCreatureTemplates_SkippedOnWebSocket(t *testing.T) {
+	tr := &captureTransport{}
+	conn := NewConnection(2, &mockConn{}, nil, nil)
+	conn.SetTransport(tr)
+	conn.mutex.Lock()
+	conn.session.Protocol = "ws"
+	conn.mutex.Unlock()
+
+	PreloadCreatureTemplates(conn, map[int]string{2331: "Kim Lan Tinh Trạch"}, 15*time.Millisecond)
+
+	tr.mu.Lock()
+	defer tr.mu.Unlock()
+	if len(tr.commands) != 0 {
+		t.Fatalf("expected 0 callbacks on WebSocket H5 connection, got %d", len(tr.commands))
+	}
+}

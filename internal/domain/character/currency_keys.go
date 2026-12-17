@@ -6,7 +6,10 @@
 // award type 35. These are the only two reward families that emit currency callbacks.
 package character
 
-import "strconv"
+import (
+	"errors"
+	"strconv"
+)
 
 type CurrencyDescriptor struct {
 	TypeID        int
@@ -159,6 +162,48 @@ func (c *Character) AddBasicCurrency(id int, amount int64) (int64, bool) {
 		return c.GoldBind, true
 	}
 	return 0, false
+}
+
+func (c *Character) DeductBasicCurrency(id int, amount int64) (int64, error) {
+	if c == nil {
+		return 0, errors.New("nil character")
+	}
+	if amount < 0 {
+		return 0, errors.New("cannot deduct negative amount")
+	}
+	switch id {
+	case BasicCurrencyMoney:
+		if c.Money < amount {
+			return c.Money, errors.New("not enough money")
+		}
+		c.Money -= amount
+		return c.Money, nil
+	case BasicCurrencyGold:
+		if c.Gold < amount {
+			return c.Gold, errors.New("not enough gold")
+		}
+		c.Gold -= amount
+		return c.Gold, nil
+	case BasicCurrencyHonor:
+		if int64(c.Honor) < amount {
+			return int64(c.Honor), errors.New("not enough honor")
+		}
+		c.Honor -= int(amount)
+		return int64(c.Honor), nil
+	case BasicCurrencyMoneyBind:
+		if c.MoneyBind < amount {
+			return c.MoneyBind, errors.New("not enough bound money")
+		}
+		c.MoneyBind -= amount
+		return c.MoneyBind, nil
+	case BasicCurrencyGoldBind:
+		if c.GoldBind < amount {
+			return c.GoldBind, errors.New("not enough bound gold")
+		}
+		c.GoldBind -= amount
+		return c.GoldBind, nil
+	}
+	return 0, errors.New("unsupported basic currency")
 }
 
 type CurrencyAccessor struct {

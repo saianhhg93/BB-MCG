@@ -127,7 +127,7 @@ export function Sidebar({ adminUser }: SidebarProps) {
                 {!collapsed ? (
                     <div className="flex items-center gap-2">
                         <Shield className="h-6 w-6 text-primary" />
-                        <span className="text-lg font-bold">Quản trị GM</span>
+                        <span className="text-lg font-bold">BB MCG Admin</span>
                     </div>
                 ) : null}
                 <Button

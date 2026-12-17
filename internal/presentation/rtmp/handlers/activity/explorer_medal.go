@@ -30,7 +30,7 @@ func (h *Handler) InitEMPanel(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	}
 
 	reqCtx := ctx.Context
-	level, score, err := h.explorerMedalSvc.GetState(reqCtx, characterID)
+	level, score, charge, err := h.explorerMedalSvc.GetStateWithCharge(reqCtx, characterID)
 	if err != nil {
 		h.logger.Warn("InitEMPanel: failed to load explorer medal state",
 			zap.Uint32("conn_id", ctx.ConnID),
@@ -39,7 +39,7 @@ func (h *Handler) InitEMPanel(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return []interface{}{0, map[string]interface{}{}, 0, 0}, nil
 	}
 
-	response := h.explorerMedalSvc.BuildPanelResponse(level, score)
+	response := h.explorerMedalSvc.BuildPanelResponseWithCharge(level, score, charge)
 
 	h.logger.Info("InitEMPanel: returning panel state",
 		zap.Uint32("conn_id", ctx.ConnID),
@@ -90,7 +90,7 @@ func (h *Handler) LevelUpEMedal(ctx *rtmp.RPCContext, args []interface{}) (inter
 		return nil, nil
 	}
 
-	panelResponse := []interface{}{result.Level, result.PropMap, result.Score, 0}
+	panelResponse := []interface{}{result.Level, result.PropMap, result.Score, result.Charge}
 	h.sendActivityCallback(ctx, "updateEMPanel", panelResponse)
 
 	h.logger.Info("LevelUpEMedal: level up successful",
@@ -99,5 +99,40 @@ func (h *Handler) LevelUpEMedal(ctx *rtmp.RPCContext, args []interface{}) (inter
 		zap.Int("new_level", result.Level),
 		zap.Int("score", result.Score))
 
+	return nil, nil
+}
+
+func (h *Handler) LevelUpEMedalByGold(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	_, characterID, err := h.characterID(ctx, "LevelUpEMedalByGold")
+	if err != nil || h.explorerMedalSvc == nil {
+		return nil, nil
+	}
+	goldType := 0
+	if len(args) >= 2 {
+		if t, ok := parseIntArg(args[1]); ok {
+			goldType = t
+		}
+	} else if len(args) == 1 {
+		if t, ok := parseIntArg(args[0]); ok && (t == 0 || t == 1) {
+			goldType = t
+		}
+	}
+
+	res, err := h.explorerMedalSvc.LevelUpByGold(ctx.Context, characterID, goldType)
+	if err != nil {
+		if errors.Is(err, appexplorermedal.ErrAtMaxLevel) {
+			h.sendActivityCallback(ctx, "onSystemSay", "Đã đạt Huy Chương cao cấp nhất")
+			return nil, nil
+		}
+		if errors.Is(err, appexplorermedal.ErrInsufficientGold) {
+			h.sendActivityCallback(ctx, "onSystemSay", "Không đủ Vàng để nâng cấp Huy Chương")
+			return nil, nil
+		}
+		h.logger.Error("LevelUpEMedalByGold failed", zap.Int64("char_id", characterID), zap.Error(err))
+		return nil, nil
+	}
+
+	h.sendActivityCallback(ctx, "onUPP", map[string]interface{}{"gold": res.GoldLeft})
+	h.sendActivityCallback(ctx, "updateEMPanel", []interface{}{res.Level, res.PropMap, res.Score, res.Charge})
 	return nil, nil
 }

@@ -1,0 +1,366 @@
+// Application service for auction search, listing, cancellation, and concurrency-safe buyout/exchange.
+package auction
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"sync/atomic"
+	"time"
+
+	appitem "mcgame-server/internal/application/item"
+	appmail "mcgame-server/internal/application/mail"
+	domainauction "mcgame-server/internal/domain/auction"
+	domainchar "mcgame-server/internal/domain/character"
+	domainitem "mcgame-server/internal/domain/item"
+	domainmail "mcgame-server/internal/domain/mail"
+	"mcgame-server/internal/gamedata"
+
+	"go.uber.org/zap"
+)
+
+type ListedRow struct {
+	Auction   *domainauction.Auction
+	ItemName  string
+	ItemKind  int
+	ItemType  int
+	ReqLevel  int
+	ColorCode int
+}
+
+type CreateResult struct {
+	Row        *ListedRow
+	RemovedSID int
+	Seller     *domainchar.Character
+}
+
+type BuyoutResult struct {
+	Auction     *domainauction.Auction
+	Buyer       *domainchar.Character
+	GrantedItem *domainitem.Item
+}
+
+type Service struct {
+	repo        domainauction.Repository
+	charRepo    domainchar.Repository
+	itemService *appitem.Service
+	mailService *appmail.Service
+	gameData    *gamedata.Manager
+	logger      *zap.Logger
+	version     atomic.Int64
+}
+
+func NewService(
+	repo domainauction.Repository,
+	charRepo domainchar.Repository,
+	itemService *appitem.Service,
+	mailService *appmail.Service,
+	gameData *gamedata.Manager,
+	logger *zap.Logger,
+) *Service {
+	if logger == nil {
+		logger = zap.NewNop()
+	}
+	s := &Service{
+		repo:        repo,
+		charRepo:    charRepo,
+		itemService: itemService,
+		mailService: mailService,
+		gameData:    gameData,
+		logger:      logger,
+	}
+	s.version.Store(1)
+	return s
+}
+
+func (s *Service) Search(ctx context.Context, filter domainauction.SearchFilter) (int64, []*ListedRow, error) {
+	auctions, err := s.repo.ListActive(ctx, 250)
+	if err != nil {
+		return 0, nil, err
+	}
+
+	sellerSet := make(map[int64]struct{}, len(auctions))
+	sellerIDs := make([]int64, 0, len(auctions))
+	for _, a := range auctions {
+		if _, exists := sellerSet[a.SellerID]; !exists && a.SellerID > 0 {
+			sellerSet[a.SellerID] = struct{}{}
+			sellerIDs = append(sellerIDs, a.SellerID)
+		}
+	}
+	names, _ := s.repo.GetCharacterNames(ctx, sellerIDs)
+
+	nameFilter := strings.ToLower(strings.TrimSpace(filter.Name))
+	out := make([]*ListedRow, 0, len(auctions))
+	for _, a := range auctions {
+		a.SellerName = names[a.SellerID]
+		row := s.enrichRow(a)
+		if filter.SellerID > 0 && a.SellerID != filter.SellerID {
+			continue
+		}
+		if filter.Type > 0 && row.ItemType != filter.Type {
+			continue
+		}
+		if filter.Kind > 0 && row.ItemKind != filter.Kind {
+			continue
+		}
+		if filter.LevelLow > 0 && row.ReqLevel < filter.LevelLow {
+			continue
+		}
+		if filter.LevelHigh > 0 && row.ReqLevel > filter.LevelHigh {
+			continue
+		}
+		if nameFilter != "" && !strings.Contains(strings.ToLower(row.ItemName), nameFilter) {
+			continue
+		}
+		out = append(out, row)
+	}
+	return s.version.Load(), out, nil
+}
+
+func (s *Service) CreateAuction(ctx context.Context, sellerID int64, req domainauction.CreateRequest) (*CreateResult, error) {
+	if req.SlotID <= 0 {
+		return nil, errors.New("only inventory items are supported for auction")
+	}
+	if req.DurationHrs <= 0 {
+		req.DurationHrs = 24
+	}
+	if req.DurationHrs > 72 {
+		req.DurationHrs = 72
+	}
+
+	seller, err := s.charRepo.FindByID(ctx, sellerID)
+	if err != nil || seller == nil {
+		return nil, errors.New("seller not found")
+	}
+	if s.itemService == nil {
+		return nil, errors.New("item service unavailable")
+	}
+	it, err := s.itemService.GetItemByID(ctx, sellerID, req.SlotID)
+	if err != nil || it == nil {
+		return nil, errors.New("item not found")
+	}
+	if it.IsBound || it.SlotType == domainitem.SlotTypeEquipped {
+		return nil, errors.New("cannot auction bound or equipped item")
+	}
+
+	var startPrice, buyoutPrice int64
+	currType := domainauction.AuctionTypeMoney
+	switch req.AuctionType {
+	case domainauction.AuctionTypeGold:
+		currType = domainauction.AuctionTypeGold
+		startPrice = req.NowGold
+		buyoutPrice = req.MaxGold
+	case domainauction.AuctionTypeExchange:
+		currType = domainauction.AuctionTypeExchange
+		startPrice = 0
+		buyoutPrice = 0
+	default:
+		currType = domainauction.AuctionTypeMoney
+		startPrice = req.NowMoney
+		buyoutPrice = req.MaxMoney
+	}
+	if currType != domainauction.AuctionTypeExchange && startPrice <= 0 && buyoutPrice <= 0 {
+		return nil, errors.New("invalid auction price")
+	}
+	if buyoutPrice > 0 && startPrice > buyoutPrice {
+		return nil, errors.New("start price exceeds buyout")
+	}
+
+	listingFee := computeListingFee(currType, startPrice, buyoutPrice, req.DurationHrs)
+	if listingFee > 0 {
+		if _, err := seller.DeductBasicCurrency(domainchar.BasicCurrencyMoney, listingFee); err != nil {
+			if _, errBind := seller.DeductBasicCurrency(domainchar.BasicCurrencyMoneyBind, listingFee); errBind != nil {
+				return nil, err
+			}
+		}
+		if err := s.charRepo.Update(ctx, seller); err != nil {
+			return nil, err
+		}
+	}
+
+	removedSID := it.CalculateSID()
+	props := make(map[string]interface{}, len(it.Properties)+2)
+	for k, v := range it.Properties {
+		props[k] = v
+	}
+	if len(req.Wants) > 0 {
+		props["wants"] = req.Wants
+	}
+	props["colorCode"] = it.ColorCode
+
+	if _, err := s.itemService.DropItem(ctx, sellerID, it.ID); err != nil {
+		return nil, err
+	}
+
+	a := &domainauction.Auction{
+		SellerID:       sellerID,
+		SellerName:     seller.Name,
+		TemplateID:     it.TemplateID,
+		StackCount:     it.StackCount,
+		ItemProperties: props,
+		StartPrice:     startPrice,
+		BuyoutPrice:    buyoutPrice,
+		CurrentBid:     startPrice,
+		CurrencyType:   currType,
+		ExpiresAt:      time.Now().Add(time.Duration(req.DurationHrs) * time.Hour),
+		Status:         domainauction.StatusActive,
+	}
+	if _, err := s.repo.Create(ctx, a); err != nil {
+		return nil, err
+	}
+	s.version.Add(1)
+	return &CreateResult{
+		Row:        s.enrichRow(a),
+		RemovedSID: removedSID,
+		Seller:     seller,
+	}, nil
+}
+
+func (s *Service) CancelAuction(ctx context.Context, sellerID, auctionID int64) (*domainauction.Auction, error) {
+	locked, err := s.repo.ExecuteLocked(ctx, auctionID, func(a *domainauction.Auction) (int, error) {
+		if a.SellerID != sellerID {
+			return 0, errors.New("not auction owner")
+		}
+		return domainauction.StatusCancelled, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	if locked == nil {
+		return nil, errors.New("auction not found or no longer active")
+	}
+	s.version.Add(1)
+
+	if s.mailService != nil {
+		restoredProps, _ := extractRestoredProps(locked.ItemProperties)
+		_, _ = s.mailService.SendSystemMail(
+			ctx,
+			locked.SellerID,
+			"Hủy đấu giá",
+			"Vật phẩm đấu giá đã được hoàn trả.",
+			0,
+			0,
+			[]domainmail.Attachment{{
+				SlotIndex:  0,
+				TemplateID: locked.TemplateID,
+				StackCount: locked.StackCount,
+				IsBound:    false,
+				Properties: restoredProps,
+			}},
+		)
+	}
+	return locked, nil
+}
+
+func (s *Service) Buyout(ctx context.Context, buyerID, auctionID int64) (*BuyoutResult, error) {
+	var buyerSnapshot *domainchar.Character
+	locked, err := s.repo.ExecuteLocked(ctx, auctionID, func(a *domainauction.Auction) (int, error) {
+		if a.SellerID == buyerID {
+			return 0, errors.New("cannot buy own auction")
+		}
+		if time.Now().After(a.ExpiresAt) {
+			return 0, errors.New("auction expired")
+		}
+		if a.CurrencyType == domainauction.AuctionTypeExchange {
+			return 0, errors.New("barter exchange requires matching items")
+		}
+		price := a.BuyoutPrice
+		if price <= 0 {
+			price = a.StartPrice
+		}
+		if price <= 0 {
+			return 0, errors.New("auction has no buyout price")
+		}
+
+		buyer, err := s.charRepo.FindByID(ctx, buyerID)
+		if err != nil || buyer == nil {
+			return 0, errors.New("buyer not found")
+		}
+		basicCurr := domainchar.BasicCurrencyMoney
+		if a.CurrencyType == domainauction.AuctionTypeGold {
+			basicCurr = domainchar.BasicCurrencyGold
+		}
+		if _, err := buyer.DeductBasicCurrency(basicCurr, price); err != nil {
+			return 0, err
+		}
+		if err := s.charRepo.Update(ctx, buyer); err != nil {
+			return 0, err
+		}
+		buyerSnapshot = buyer
+		return domainauction.StatusSold, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	if locked == nil {
+		return nil, errors.New("auction not found or already sold")
+	}
+	s.version.Add(1)
+
+	price := locked.BuyoutPrice
+	if price <= 0 {
+		price = locked.StartPrice
+	}
+	netProceeds := price - (price * 5 / 100)
+	if netProceeds < 1 && price > 0 {
+		netProceeds = price
+	}
+
+	restoredProps, colorCode := extractRestoredProps(locked.ItemProperties)
+	var granted *domainitem.Item
+	if s.itemService != nil {
+		itemType := s.resolveItemType(locked.TemplateID)
+		it, addErr := s.itemService.AddItemWithBind(ctx, buyerID, locked.TemplateID, itemType, locked.StackCount, false)
+		if addErr == nil && it != nil {
+			if colorCode > 0 {
+				it.ColorCode = colorCode
+			}
+			if len(restoredProps) > 0 || colorCode > 0 {
+				_ = s.itemService.UpdateItemProperties(ctx, it, restoredProps)
+			}
+			granted = it
+		}
+	}
+	if granted == nil && s.mailService != nil {
+		_, _ = s.mailService.SendSystemMail(
+			ctx,
+			buyerID,
+			"Mua đấu giá thành công",
+			"Túi đầy hoặc chuyển qua thư: vật phẩm đấu giá bạn đã mua.",
+			0,
+			0,
+			[]domainmail.Attachment{{
+				SlotIndex:  0,
+				TemplateID: locked.TemplateID,
+				StackCount: locked.StackCount,
+				IsBound:    false,
+				Properties: restoredProps,
+			}},
+		)
+	}
+
+	if s.mailService != nil {
+		var moneyProceeds int64
+		var goldProceeds int
+		if locked.CurrencyType == domainauction.AuctionTypeGold {
+			goldProceeds = int(netProceeds)
+		} else {
+			moneyProceeds = netProceeds
+		}
+		_, _ = s.mailService.SendSystemMail(
+			ctx,
+			locked.SellerID,
+			"Bán đấu giá thành công",
+			"Vật phẩm đấu giá đã bán (đã trừ 5% phí sàn).",
+			moneyProceeds,
+			goldProceeds,
+			nil,
+		)
+	}
+
+	return &BuyoutResult{
+		Auction:     locked,
+		Buyer:       buyerSnapshot,
+		GrantedItem: granted,
+	}, nil
+}

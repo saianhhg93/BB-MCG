@@ -63,6 +63,12 @@ func TestNewRPCDispatcher(t *testing.T) {
 	if dispatcher.rateLimits["udcr"] != 600*time.Millisecond {
 		t.Errorf("expected udcr rate limit to be 600ms, got %v", dispatcher.rateLimits["udcr"])
 	}
+	if !dispatcher.silentDropOnRateLimit["cb"] || !dispatcher.quietMethods["cb"] {
+		t.Errorf("expected cb in silentDropOnRateLimit and quietMethods")
+	}
+	if !dispatcher.silentDropOnRateLimit["udcw"] || !dispatcher.quietMethods["udcw"] {
+		t.Errorf("expected udcw in silentDropOnRateLimit and quietMethods")
+	}
 }
 
 func TestDispatcher_Register(t *testing.T) {
@@ -362,7 +368,9 @@ func TestDefaultRateLimits(t *testing.T) {
 	expectedLimits := map[string]time.Duration{
 		"udcr":            600 * time.Millisecond,
 		"udcp":            600 * time.Millisecond,
+		"udcw":            600 * time.Millisecond,
 		"say":             1100 * time.Millisecond,
+		"cb":              1000 * time.Millisecond,
 		"cbom":            1000 * time.Millisecond,
 		"chooseCharactor": 2100 * time.Millisecond,
 		"useItem":         800 * time.Millisecond,

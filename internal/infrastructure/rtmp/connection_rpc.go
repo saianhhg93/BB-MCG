@@ -204,7 +204,7 @@ func (c *Connection) OnUnknownCommandMessage(timestamp uint32, cmd *rtmpmsg.Comm
 		}
 		notifyConnectionError(c.SendCallback, c.GetSession(), rpcFailureMessage(result))
 
-		if cmd.TransactionID > 0 && result != nil {
+		if cmd.TransactionID > 0 && result != nil && !shouldSuppressWSResult(c.GetSession(), cmd.CommandName) {
 			if err := c.sendRPCResult(cmd.TransactionID, result, quiet); err != nil {
 				c.logger.Error("Failed to send RPC result",
 					zap.Uint32("conn_id", c.ID),

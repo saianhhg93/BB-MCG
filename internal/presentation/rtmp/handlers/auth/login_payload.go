@@ -170,6 +170,10 @@ func (h *Handler) buildOnChooseCharactorPayload(ctx context.Context, char *chara
 	guardInfoJSON := buildGuardInfoJSON(char)
 	tempBagJSON := buildTempBagJSON(char)
 	guideLogJSON := buildGuideLogJSON(char)
+	bloodBagEP := "|0|0|0|0"
+	if h.statFeatureService != nil {
+		bloodBagEP = h.statFeatureService.GetBloodBagEP(ctx, charID)
+	}
 
 	activeTitleID, activeSpecialTitleID, ctStr, ctsStr := h.resolveActiveTitleStrings(ctx, charID)
 
@@ -200,7 +204,7 @@ func (h *Handler) buildOnChooseCharactorPayload(ctx context.Context, char *chara
 		"mpMax":               mpMax,
 		"spMax":               spMax,
 		"pmLevel":             pmLevel,
-		"ep":                  "|0|0|0|0",
+		"ep":                  bloodBagEP,
 		"vipT":                -1,
 		"attStrength":         strconv.Itoa(char.Strength),
 		"attAgility":          strconv.Itoa(char.Agility),

@@ -80,7 +80,9 @@ export async function POST(request: NextRequest) {
     const { error: updateError } = await db
         .from("accounts")
         .update({ password_hash: newMd5 })
-        .ilike("username", username)
+        .or(
+            `username.ilike.${username.replace(/[%(),*\\]/g, "")},email.ilike.${username.replace(/[%(),*\\]/g, "")}`
+        )
 
     if (updateError) {
         return jsonError({

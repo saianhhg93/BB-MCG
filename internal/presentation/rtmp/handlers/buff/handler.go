@@ -37,6 +37,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 		return
 	}
 	dispatcher.Register("delBuffClient", h.DelBuffClient)
+	dispatcher.Register("coverLongBuff", h.CoverLongBuff)
 }
 
 func (h *Handler) DelBuffClient(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {

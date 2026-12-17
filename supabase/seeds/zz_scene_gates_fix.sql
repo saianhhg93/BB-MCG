@@ -1,0 +1,21 @@
+-- Fix missing bidirectional "from" destination gate references in data.data_tbl_sceneitem_instance
+UPDATE data.data_tbl_sceneitem_instance SET "from" = 768 WHERE id = 762 AND ("from" IS NULL OR "from" = 0);
+UPDATE data.data_tbl_sceneitem_instance SET "from" = 762 WHERE id = 768 AND ("from" IS NULL OR "from" = 0);
+UPDATE data.data_tbl_sceneitem_instance SET "from" = 1729 WHERE id = 1453 AND ("from" IS NULL OR "from" = 0);
+UPDATE data.data_tbl_sceneitem_instance SET "from" = 1453 WHERE id = 1729 AND ("from" IS NULL OR "from" = 0);
+UPDATE data.data_tbl_sceneitem_instance SET "from" = 1456 WHERE id = 1455 AND ("from" IS NULL OR "from" = 0);
+UPDATE data.data_tbl_sceneitem_instance SET "from" = 1455 WHERE id = 1456 AND ("from" IS NULL OR "from" = 0);
+UPDATE data.data_tbl_sceneitem_instance SET "from" = 1728 WHERE id = 1723 AND ("from" IS NULL OR "from" = 0);
+UPDATE data.data_tbl_sceneitem_instance SET "from" = 1723 WHERE id = 1728 AND ("from" IS NULL OR "from" = 0);
+UPDATE data.data_tbl_sceneitem_instance SET "from" = 3472 WHERE id = 3471 AND ("from" IS NULL OR "from" = 0);
+UPDATE data.data_tbl_sceneitem_instance SET "from" = 3471 WHERE id = 3472 AND ("from" IS NULL OR "from" = 0);
+UPDATE data.data_tbl_sceneitem_instance SET "from" = 3558 WHERE id = 3536 AND ("from" IS NULL OR "from" = 0);
+UPDATE data.data_tbl_sceneitem_instance SET "from" = 3536 WHERE id = 3558 AND ("from" IS NULL OR "from" = 0);
+UPDATE data.data_tbl_sceneitem_instance SET "from" = 3566 WHERE id = 3559 AND ("from" IS NULL OR "from" = 0);
+UPDATE data.data_tbl_sceneitem_instance SET "from" = 3559 WHERE id = 3566 AND ("from" IS NULL OR "from" = 0);
+UPDATE data.data_tbl_sceneitem_instance SET "from" = 3594 WHERE id = 3587 AND ("from" IS NULL OR "from" = 0);
+UPDATE data.data_tbl_sceneitem_instance SET "from" = 3587 WHERE id = 3594 AND ("from" IS NULL OR "from" = 0);
+UPDATE data.data_tbl_sceneitem_instance SET "from" = 1424 WHERE id = 1422 AND ("from" IS NULL OR "from" = 0);
+UPDATE data.data_tbl_sceneitem_instance SET "from" = 1422 WHERE id = 1424 AND ("from" IS NULL OR "from" = 0);
+UPDATE data.data_tbl_sceneitem_instance SET "from" = 3586 WHERE id = 3585 AND ("from" IS NULL OR "from" = 0);
+UPDATE data.data_tbl_sceneitem_instance SET "from" = 3585 WHERE id = 3586 AND ("from" IS NULL OR "from" = 0);

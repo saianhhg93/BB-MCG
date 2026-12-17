@@ -84,6 +84,9 @@ func (h *Handler) JewelUpdateOne(ctx *rtmp.RPCContext, args []interface{}) (inte
 	}
 
 	basicRate := 20.0
+	if h.configStore != nil {
+		basicRate = h.configStore.RateTuning().JewelUpgradeBaseRate
+	}
 	rate := float64(num) * basicRate
 
 	remaining := it.StackCount - num
@@ -218,6 +221,9 @@ func (h *Handler) JewelUpdateAll(ctx *rtmp.RPCContext, args []interface{}) (inte
 	}
 
 	basicRate := 20.0
+	if h.configStore != nil {
+		basicRate = h.configStore.RateTuning().JewelUpgradeBaseRate
+	}
 	rate := float64(num) * basicRate
 
 	oldSID := it.CalculateSID()

@@ -41,6 +41,7 @@ func (s *Service) AggregateEquipmentStats(ctx context.Context, charID int64) cha
 				s.aggregateEquipBaseStats(eq, &bonuses)
 				s.aggregateGemStats(eq, &bonuses)
 				s.aggregateActiveSetStats(eq, activeList, &bonuses)
+				s.aggregateAdvancedEquipStats(eq, &bonuses)
 			}
 			s.aggregateMakerSetStats(ctx, charID, &bonuses)
 		}

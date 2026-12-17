@@ -3,11 +3,15 @@
 package character
 
 import (
+	"encoding/json"
+
 	appchar "mcgame-server/internal/application/character"
 	appevents "mcgame-server/internal/application/events"
 	appitem "mcgame-server/internal/application/item"
+	apppet "mcgame-server/internal/application/pet"
 	domainauth "mcgame-server/internal/domain/auth"
 	domainchar "mcgame-server/internal/domain/character"
+	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
@@ -15,11 +19,17 @@ import (
 )
 
 type Handler struct {
-	charService *appchar.Service
-	itemService *appitem.Service
-	accountRepo domainauth.AccountRepository
-	eventBus    *appevents.Bus
-	logger      *zap.Logger
+	charService  *appchar.Service
+	charRepo     domainchar.Repository
+	itemService  *appitem.Service
+	petService   *apppet.Service
+	accountRepo  domainauth.AccountRepository
+	featureRepo  domainfeature.Repository
+	sceneManager *rtmp.SceneManager
+	rtmpServer   *rtmp.Server
+	eventBus     *appevents.Bus
+	reportFn     func(charID int64, kind string, payload json.RawMessage)
+	logger       *zap.Logger
 }
 
 func NewHandler(charService *appchar.Service, logger *zap.Logger) *Handler {
@@ -58,4 +68,10 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("finalPraMagDef", h.FinalPraMagDef)
 	dispatcher.Register("getCharDetailData", h.GetCharDetailData)
 	dispatcher.Register("changeProperty", h.ChangeProperty)
+	dispatcher.Register("changeNameFree", h.ChangeNameFree)
+	dispatcher.Register("changeColor", h.ChangeColor)
+	dispatcher.Register("npcScriptSend", h.NpcScriptSend)
+	dispatcher.Register("verifyAuthentication", h.VerifyAuthentication)
+	dispatcher.Register("submitAddict", h.SubmitAddict)
+	dispatcher.Register("onlineReport", h.OnlineReport)
 }

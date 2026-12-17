@@ -204,6 +204,24 @@ export async function recordRowDeleteOverride(params: {
     await upsertOverrideBlock(key, sql)
 }
 
+export async function removeOverrideBlock(overrideKey: string): Promise<void> {
+    if (!overrideKey.trim()) return
+    await enqueue(async () => {
+        const filePath = resolveOverridesSeedPath()
+        let existing = ""
+        try {
+            existing = await fs.readFile(filePath, "utf8")
+        } catch {
+            return
+        }
+        const blocks = parseSeedFile(existing)
+        if (!blocks.delete(overrideKey)) {
+            return
+        }
+        await writeSeedAtomic(filePath, serializeSeedFile(blocks))
+    })
+}
+
 export async function getOverrideSeedSummary(): Promise<{
     filePath: string
     overrideCount: number

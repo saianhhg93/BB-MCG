@@ -1,0 +1,18 @@
+# PSV & Skill Gems (`FEAT_05` — Phase 3)
+
+## 1. PSV — Pet Special View (`activatePSV`, `changePSVVisible`)
+- **Packages:** `internal/application/pet/psv.go`, `internal/application/pet/pet_guard.go`, `internal/presentation/rtmp/handlers/pet/psv.go`, `internal/domain/pet/pet.go`.
+- **Storage:** Persisted inside `player.characters.pet_guard_data` under keys `PSVData` (`"1"` = shown, `"2"` = hidden, keyed by `petID`) and `unlockNum` (capped at `4`), plus `isShowPSV` (`resCode` or `-1`) inside `player.character_pets.property`.
+- **Activation (`activatePSV`):** Requires `5`× PSV Card (`TID 7329`), sets `PSVData[petId] = 1`, updates `pet.Property["isShowPSV"] = resCode`, emits `onUpdatePet` + `onChangePSVVisible`, and refreshes scene (`onCreatePet`) if following.
+- **Visibility (`changePSVVisible`):** Toggles `1 <-> 2` and `isShowPSV` (`resCode <-> -1`), emitting `onUpdatePet` and scene pet refresh if following.
+- **`ToSceneDTO` contract:** `Pet.ToSceneDTO()` emits `isShowPSV` at top level whenever `Property["isShowPSV"] != 0` (even when `CreatureData` is absent).
+
+## 2. Skill Gems (`skillGemInit`, `skillGemSet`, `skillGemRemove`)
+- **Packages:** `internal/application/skillgem/service.go`, `internal/presentation/rtmp/handlers/skillgem/handler.go`.
+- **Persistence:** Stored in `player.character_stat_features` under `feature_key = "skill_gems"` (`domainfeature.FeatureSkillGems`) as `{"3": {"tid", "sid", "level"}, "7": {...}}`.
+- **Catalog:** Built dynamically from `TBL_ITEM_TEMPLATE` (`Type == 505`, `66` skill books across `6` classes) matched against `TBL_SKILL` (`SkillID` first, then stripping `"Sách Kỹ Năng - "` prefix). `skillGemInit` MUST return non-nil `books: []BookEntry` or client leaves `skillGems.ready = false`.
+- **Unlock & Validation (`skillGemSet` / `skillGemRemove`):**
+  - Only `equipSid == 3` (Weapon) or `equipSid == 7` (Offhand) are valid.
+  - Requires `FeatureStoneSeal` (`stone[equipSid]`) with `lvl >= 5` and `>= 10` filled holes (`s1..s10 > 0`), plus an equipped item in that slot with durability `> 0`.
+  - Rejects books belonging to the character's own class (`book.Cls == char.ClassID`) and duplicate `tid` across slots `3` & `7`.
+  - **CRITICAL H5 Trap:** Both `skillGemSet` and `skillGemRemove` MUST include `"data": stoneSealData` alongside `"flag": true, "gems": ...` because the client `onAnswer` handler overwrites `this.charFlag = resp.data ?? null`.

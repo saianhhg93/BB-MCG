@@ -592,6 +592,10 @@ func (p *Pet) ToSceneDTO() map[string]interface{} {
 		dto[petEquipmentSlotKey(slot)] = p.EquipmentItemID(slot)
 	}
 
+	if psvRes, ok := petSceneIntValue(p.Property["isShowPSV"]); ok && psvRes != 0 {
+		dto["isShowPSV"] = psvRes
+	}
+
 	if p.CreatureData == nil {
 		return dto
 	}

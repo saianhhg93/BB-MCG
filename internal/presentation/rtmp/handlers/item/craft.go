@@ -100,7 +100,13 @@ func recipePlansForRoll(plans []*gamedatamodels.RecipePlanTemplate) []interface 
 	return adapted
 }
 
-func craftPreviewRatesForMaterialLevel(level int) (craftPreviewRates, bool) {
+func craftPreviewRatesForMaterialLevelWithOrange(level int, lv5OrangeRate int) (craftPreviewRates, bool) {
+	if lv5OrangeRate < 0 {
+		lv5OrangeRate = 0
+	}
+	if lv5OrangeRate > 100 {
+		lv5OrangeRate = 100
+	}
 	switch level {
 	case 2:
 		return craftPreviewRates{100, 0, 0, 0}, true
@@ -109,12 +115,16 @@ func craftPreviewRatesForMaterialLevel(level int) (craftPreviewRates, bool) {
 	case 4:
 		return craftPreviewRates{0, 0, 100, 0}, true
 	case 5:
-		return craftPreviewRates{0, 0, 95, 5}, true
+		return craftPreviewRates{0, 0, 100 - lv5OrangeRate, lv5OrangeRate}, true
 	case 6:
 		return craftPreviewRates{0, 0, 0, 100}, true
 	default:
 		return craftPreviewRates{}, false
 	}
+}
+
+func craftPreviewRatesForMaterialLevel(level int) (craftPreviewRates, bool) {
+	return craftPreviewRatesForMaterialLevelWithOrange(level, 5)
 }
 
 func normalizeCraftPreviewRates(weighted craftPreviewRates, divisor int) craftPreviewRates {
@@ -531,9 +541,9 @@ func craftMaterialLevelFromColorCode(colorCode int) int {
 	return colorCode + 1
 }
 
-func resolveCustomCraftPreviewRates(gameData interface {
+func resolveCustomCraftPreviewRatesWithOrange(gameData interface {
 	GetItem(id int) *gamedatamodels.ItemTemplateTemplate
-}, selections []craftMaterialSelection, equipTemplate *gamedatamodels.EquiptTemplateTemplate) (craftPreviewRates, bool, bool) {
+}, selections []craftMaterialSelection, equipTemplate *gamedatamodels.EquiptTemplateTemplate, lv5OrangeRate int) (craftPreviewRates, bool, bool) {
 	if len(selections) == 0 {
 		return craftPreviewRates{}, false, false
 	}
@@ -542,7 +552,7 @@ func resolveCustomCraftPreviewRates(gameData interface {
 	lowestLevel := 0
 	for _, selection := range selections {
 		level := craftMaterialLevel(gameData, selection.item)
-		_, ok := craftPreviewRatesForMaterialLevel(level)
+		_, ok := craftPreviewRatesForMaterialLevelWithOrange(level, lv5OrangeRate)
 		if !ok {
 			return craftPreviewRates{}, false, false
 		}
@@ -558,12 +568,18 @@ func resolveCustomCraftPreviewRates(gameData interface {
 		return craftPreviewRates{}, false, false
 	}
 
-	rates, ok := craftPreviewRatesForMaterialLevel(lowestLevel)
+	rates, ok := craftPreviewRatesForMaterialLevelWithOrange(lowestLevel, lv5OrangeRate)
 	if !ok {
 		return craftPreviewRates{}, false, false
 	}
 
 	return rates, true, false
+}
+
+func resolveCustomCraftPreviewRates(gameData interface {
+	GetItem(id int) *gamedatamodels.ItemTemplateTemplate
+}, selections []craftMaterialSelection, equipTemplate *gamedatamodels.EquiptTemplateTemplate) (craftPreviewRates, bool, bool) {
+	return resolveCustomCraftPreviewRatesWithOrange(gameData, selections, equipTemplate, 5)
 }
 
 func fallbackCraftTier(selections []craftMaterialSelection, equipTemplate *gamedatamodels.EquiptTemplateTemplate) int {
@@ -762,7 +778,11 @@ func (h *Handler) NewMake(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		return map[string]interface{}{"flag": false}, nil
 	}
 
-	customRates, useCustomRates, blockedByLevel := resolveCustomCraftPreviewRates(h.gameData, selections, equipTemplate)
+	lv5OrangeRate := 5
+	if h.configStore != nil {
+		lv5OrangeRate = h.configStore.RateTuning().CraftLv5OrangeRate
+	}
+	customRates, useCustomRates, blockedByLevel := resolveCustomCraftPreviewRatesWithOrange(h.gameData, selections, equipTemplate, lv5OrangeRate)
 	if blockedByLevel {
 		h.logger.Warn("NewMake: level 6 materials require equipment level 60 or higher",
 			zap.Int64("char_id", characterID),
@@ -978,7 +998,11 @@ func (h *Handler) GetMakeColor(ctx *rtmp.RPCContext, args []interface{}) (interf
 		return map[string]interface{}{"canMake": false, "flag": 1}, nil
 	}
 
-	customRates, useCustomRates, blockedByLevel := resolveCustomCraftPreviewRates(h.gameData, selections, equipTemplate)
+	lv5OrangeRate := 5
+	if h.configStore != nil {
+		lv5OrangeRate = h.configStore.RateTuning().CraftLv5OrangeRate
+	}
+	customRates, useCustomRates, blockedByLevel := resolveCustomCraftPreviewRatesWithOrange(h.gameData, selections, equipTemplate, lv5OrangeRate)
 	if blockedByLevel {
 		h.logger.Warn("GetMakeColor: level 6 materials require equipment level 60 or higher",
 			zap.Int64("char_id", characterID),

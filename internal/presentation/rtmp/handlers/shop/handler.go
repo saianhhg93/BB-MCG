@@ -66,6 +66,14 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("changeMoneyType", h.ChangeMoneyType)
 	dispatcher.Register("buySystemItemMulti", h.BuySystemItemMulti)
 	dispatcher.Register("openShopDirect", h.OpenShopDirect)
+	dispatcher.Register("clickShop", h.ClickShop)
+	dispatcher.Register("getLimitTimeShop", h.GetLimitTimeShop)
+	dispatcher.Register("buyLimitTimeItem", h.BuyLimitTimeItem)
+	dispatcher.Register("buyTreasureItemSer", h.BuyTreasureItemSer)
+	dispatcher.Register("buyCritItem", h.BuyCritItem)
+	dispatcher.Register("exchangeAwardToGoldBind", h.ExchangeAwardToGoldBind)
+	dispatcher.Register("pmCertExchange", h.PMCertExchange)
+	dispatcher.Register("pmJewelExchage", h.PMJewelExchage)
 }
 
 func (h *Handler) checkQuestUpdates(ctx *rtmp.RPCContext, characterID int64) {

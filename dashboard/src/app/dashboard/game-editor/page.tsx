@@ -8,6 +8,7 @@ import {
     Database,
     Gift,
     Package,
+    Percent,
     RefreshCw,
     Sparkles,
     Swords,
@@ -23,6 +24,7 @@ import { BackupDrawerDialog } from "./_components/backup-drawer-dialog"
 import { BoxesTab } from "./_tabs/boxes-tab"
 import { CreaturesTab } from "./_tabs/creatures-tab"
 import { ItemsTab } from "./_tabs/items-tab"
+import { RatesTab } from "./_tabs/rates-tab"
 import { SkillsTab } from "./_tabs/skills-tab"
 import { TitlesTab } from "./_tabs/titles-tab"
 import type { OverrideSummary } from "./_lib/types"
@@ -33,6 +35,7 @@ const VALID_TABS = [
     "skills",
     "creatures",
     "titles",
+    "rates",
 ] as const
 
 type EditorTab = (typeof VALID_TABS)[number]
@@ -199,6 +202,10 @@ function GameEditorWorkspace() {
                         <Award className="h-4 w-4" />
                         5. Danh hiệu
                     </TabsTrigger>
+                    <TabsTrigger value="rates" className="gap-1.5">
+                        <Percent className="h-4 w-4" />
+                        6. Tỉ lệ &amp; Xác suất
+                    </TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="items">
@@ -229,6 +236,13 @@ function GameEditorWorkspace() {
                     <TitlesTab
                         key={`titles-${refreshKey}`}
                         onOverrideUpdated={fetchSummary}
+                    />
+                </TabsContent>
+                <TabsContent value="rates">
+                    <RatesTab
+                        key={`rates-${refreshKey}`}
+                        onOverrideUpdated={fetchSummary}
+                        onTriggerReload={handleReloadCache}
                     />
                 </TabsContent>
             </Tabs>

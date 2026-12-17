@@ -1,0 +1,16 @@
+# Wing & Feather System (`handlers/wing` + `application/wing`)
+
+- **Migrated from:** `onlinecompat/psv_pet_wing.go` (`FEAT_05` — Phase 3, 19 RPCs).
+- **Packages:** `internal/application/wing/` (`service.go`, `fusion_enhance.go`, `enhance_hole_star.go`, `feather.go`, `evolution_dye.go`) and `internal/presentation/rtmp/handlers/wing/` (`handler.go`, `fusion_enhance.go`, `feather.go`, `evolution_dye.go`).
+
+## Core Data Model & Wire Contracts
+- **Wing Equipment:** `TBL_EQUIPT_TEMPLATE.kind = 13`, `position = 22` (equipped `sid = 22`), max `StarLevel = 10`, color tiers `0..4`.
+- **Two-digit `holeNum` encoding:** `Properties["holeNum"] = charHoles*10 + petHoles` (alternating `0 -> 10 -> 11 -> 21 -> 22 -> 32 -> 33 -> 43 -> 44 -> 54 -> 55`, capped at `22` for `color <= 2`, `33` for `color == 3`, `55` for `color == 4`). `internal/application/item/display_contract.go` explicitly preserves raw `holeNum` for `kind == 13` wings instead of overwriting with `GetDrilledHoleCount`.
+- **Appearance (`curRescode`):** Evolution and dyeing store `curRescode` inside `Properties["flag"]` JSON. `internal/application/item/appearance.go` (`resolveWingAppearanceResCode`) prefers `flag.curRescode` over template `ResCode`, and `changeWingRes`/`onSureChangeWingColor` broadcast `onWingOn {cid, resCode}` to self and scene.
+- **Silver deduction:** Auto-deducts `MoneyBind` first, then `Money` (emitting `onUPP`).
+
+## RPC Contracts & Pitfalls
+- **`wingSeniorJoin(mainID, subIDs)`:** MUST accept `subIDs` as both `[]interface{}` (Flash) and `map[string]interface{}` (H5 `seniorCall`).
+- **`changeWingPrefix` vs `changeWingBind`:** `changeWingPrefix` takes a single map `{e: wingID, i: matID}`, whereas `changeWingBind` takes 2 positional args `(wingID, matID)`.
+- **Feathers (`kind == 14`):** Odd holes (`t1,t3,t5,t7,t9`) buff Character, even holes (`t2,t4,t6,t8,t10`) buff Pet. Per-side caps: `type 1401/1402/1403 <= 1`, `type 1404 <= 2`, and no duplicate stat `i1..i3` on the same side. `addWingFeather` & `featherUpdate` & `featherMix` resolve `SlotRef{idx, flag}` across bag (`flag=false`) or temp bag (`flag=true`, matching `SlotIndex`, `CalculateSID()`, or DB `ID`).
+- **Notify-style panels:** `showNewWingPro`, `newWingAdvanced` push `onShowNewWingPro`; `changeWingColor`, `changeRMBWingColor` push `showWingColorPanel`; all return `nil, nil`.

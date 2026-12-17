@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"mcgame-server/internal/domain/character"
@@ -165,7 +166,18 @@ func (h *Handler) SceneChange(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		gateID = int(v)
 	case int:
 		gateID = v
+	case int64:
+		gateID = int(v)
+	case string:
+		parsed, convErr := strconv.Atoi(strings.TrimSpace(v))
+		if convErr != nil || parsed <= 0 {
+			return nil, pkgerrors.ErrInvalidArgs
+		}
+		gateID = parsed
 	default:
+		return nil, pkgerrors.ErrInvalidArgs
+	}
+	if gateID <= 0 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 

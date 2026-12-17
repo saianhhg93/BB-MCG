@@ -31,6 +31,7 @@ func NewHandler(service *appprabuff.Service, logger *zap.Logger) *Handler {
 func (h *Handler) RegisterHandlers(d *rtmp.RPCDispatcher) {
 	d.Register("getMagicArrayData", h.GetMagicArrayData)
 	d.Register("addPracticeExp", h.AddPracticeExp)
+	d.Register("addPracticeExpBatch", h.AddPracticeExpBatch)
 }
 
 func charIDFromCtx(ctx *rtmp.RPCContext) (int64, bool) {

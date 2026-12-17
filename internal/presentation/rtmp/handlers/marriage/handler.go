@@ -10,8 +10,10 @@ import (
 )
 
 type Handler struct {
-	service *appmarriage.Service
-	logger  *zap.Logger
+	service     *appmarriage.Service
+	rtmpServer  *rtmp.Server
+	transporter func(charID int64, mapID, x, y int) bool
+	logger      *zap.Logger
 }
 
 func NewHandler(service *appmarriage.Service, logger *zap.Logger) *Handler {
@@ -21,6 +23,14 @@ func NewHandler(service *appmarriage.Service, logger *zap.Logger) *Handler {
 	}
 }
 
+func (h *Handler) SetRTMPServer(s *rtmp.Server) {
+	h.rtmpServer = s
+}
+
+func (h *Handler) SetTransporter(fn func(charID int64, mapID, x, y int) bool) {
+	h.transporter = fn
+}
+
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("initMarriage", h.InitMarriage)
 	dispatcher.Register("marriageSeeking", h.MarriageSeeking)
@@ -28,4 +38,10 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("marriageReqFeedback", h.MarriageReqFeedback)
 	dispatcher.Register("cancelMarriageSekInfo", h.CancelMarriageSekInfo)
 	dispatcher.Register("getCoupleRank", h.GetCoupleRank)
+	dispatcher.Register("bookWeddingHall", h.BookWeddingHall)
+	dispatcher.Register("cancelWeddingHall", h.CancelWeddingHall)
+	dispatcher.Register("enterWeddingHall", h.EnterWeddingHall)
+	dispatcher.Register("proposalToSomeOne", h.ProposalToSomeOne)
+	dispatcher.Register("getMyProposals", h.GetMyProposals)
+	dispatcher.Register("getProposalsRank", h.GetProposalsRank)
 }

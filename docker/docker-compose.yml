@@ -637,7 +637,7 @@ services:
       mcgame-server:
         condition: service_started
     ports:
-      - ${ADMIN_DASHBOARD_PORT:-3000}:3000
+      - ${DASHBOARD_PORT:-${ADMIN_DASHBOARD_PORT:-3000}}:3000
     volumes:
       - ../frontend/s/res:/app/frontend/s/res
       - ../supabase/seeds:/app/supabase/seeds
@@ -690,7 +690,10 @@ services:
       - ../temp:/app/temp
     environment:
       - TZ=${GAME_TZ:-Asia/Ho_Chi_Minh}
+      - GOMEMLIMIT=${GAME_GOMEMLIMIT:-768MiB}
+      - GOGC=${GAME_GOGC:-100}
       - MCGAME_SERVER_ENVIRONMENT=${GAME_SERVER_ENVIRONMENT:-development}
+      - MCGAME_SERVER_NAME=${SERVER_NAME:-BB MCG}
       - MCGAME_GATEWAY_MODE=monolith
       - MCGAME_AUTH_DATABASE_HOST=db
       - MCGAME_AUTH_DATABASE_PORT=5432
@@ -732,14 +735,15 @@ services:
       mcgame-server:
         condition: service_started
     ports:
-      - 1935:1935
-      - 8888:80
+      - ${RTMP_PORT:-1935}:1935
+      - ${WEB_HTTP_PORT:-8888}:80
     volumes:
       - ./nginx/rtmp.conf:/etc/nginx/nginx.conf:ro
       - ../frontend/s:/usr/share/nginx/html/s:ro
       - ../frontend/crossdomain.xml:/usr/share/nginx/html/crossdomain.xml:ro
       - ../frontend/index.html:/usr/share/nginx/html/index.html:ro
       - ../frontend/register.html:/usr/share/nginx/html/register.html:ro
+      - ../frontend/h5:/usr/share/nginx/html/h5:ro
 
 volumes:
   db-config:

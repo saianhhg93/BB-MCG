@@ -71,6 +71,41 @@ func (h *Handler) MagicWeaponAllRepair(ctx *rtmp.RPCContext, args []interface{})
 	return nil, nil
 }
 
+func (h *Handler) MagicWeaponAutoRepair(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	if len(args) < 2 {
+		return nil, nil
+	}
+	equipID, ok1 := parseFlexibleInt64(args[0])
+	stoneID, ok2 := parseFlexibleInt64(args[1])
+	if !ok1 || !ok2 {
+		return nil, nil
+	}
+	charID, ok := h.characterID(ctx)
+	if !ok {
+		return nil, nil
+	}
+	result, item, err := h.mwService.RepairMagicWeapon(ctx.Context, charID, equipID, stoneID)
+	if err != nil || !result.Success {
+		return nil, nil
+	}
+	if ctx != nil && ctx.Connection != nil && item != nil {
+		dto := h.itemDTO(item)
+		_ = ctx.Connection.SendCallback("onChangeEquiptInst", dto)
+		_ = ctx.Connection.SendCallback("onAddCharactorSlot", dto)
+		if result.StoneRemaining > 0 {
+			_ = ctx.Connection.SendCallback("onUpChaSlotStackNum", float64(stoneID), result.StoneRemaining)
+		} else {
+			_ = ctx.Connection.SendCallback("onDelCharactorSlot", float64(stoneID))
+		}
+	}
+	if result.WasEquipped {
+		if char := h.reloadChar(ctx.Context, charID); char != nil {
+			h.refreshStats(ctx, char)
+		}
+	}
+	return nil, nil
+}
+
 func unwrapInt64Array(arg interface{}) []int64 {
 	if arg == nil {
 		return nil

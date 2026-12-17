@@ -1,0 +1,385 @@
+// Application service for World Boss (Activity 15): inspire buffs, revive, battle damage ticks, rank, and awards.
+package worldboss
+
+import (
+	"context"
+	"errors"
+	"math/rand"
+	"sync"
+	"time"
+
+	appbuff "mcgame-server/internal/application/buff"
+	domainbuff "mcgame-server/internal/domain/buff"
+	domainchar "mcgame-server/internal/domain/character"
+	domaincombat "mcgame-server/internal/domain/combat"
+
+	"go.uber.org/zap"
+)
+
+const (
+	WorldBossMaxHP         = int64(800000000)
+	WorldBossReliveGold    = 10
+	WorldBossInspireGold   = 2
+	WorldBossInspireSilver = 250000
+	WorldBossMaxStrongLv   = 5
+	WorldBossSafeMapID     = 9
+	WorldBossSafeX         = 1200
+	WorldBossSafeY         = 900
+)
+
+var (
+	worldBossStrongBuffIDs = [5]int{2435, 2436, 2437, 2438, 2439}
+	worldBossSilverRates   = [5]int{100, 85, 65, 45, 25}
+	ErrNotFound            = errors.New("worldboss: not found")
+	ErrInvalidInput        = errors.New("worldboss: invalid input")
+	ErrInsufficientGold    = errors.New("worldboss: insufficient gold")
+	ErrInsufficientMoney   = errors.New("worldboss: insufficient money")
+)
+
+type Repository interface {
+	UpsertWorldBossProgress(ctx context.Context, eventDate time.Time, entry domaincombat.WorldBossProgress) (*domaincombat.WorldBossProgress, error)
+	ListWorldBossRanks(ctx context.Context, eventDate time.Time, limit int) ([]domaincombat.WorldBossProgress, error)
+}
+
+type CharacterStore interface {
+	FindByID(ctx context.Context, id int64) (*domainchar.Character, error)
+	Update(ctx context.Context, char *domainchar.Character) error
+}
+
+type BuffApplier interface {
+	CoverLongBuff(ctx context.Context, characterID int64, bid int, req appbuff.AddRequest) ([]int64, *domainbuff.Buff, error)
+	BuildLongBuffPayload(b *domainbuff.Buff) map[string]interface{}
+}
+
+type RateProvider interface {
+	WorldBossSilverRates() [5]int
+}
+
+type Service struct {
+	repo         Repository
+	charRepo     CharacterStore
+	buffSvc      BuffApplier
+	rateProvider RateProvider
+	logger       *zap.Logger
+	mu           sync.RWMutex
+	bossHP       int64
+	progress     map[int64]*domaincombat.WorldBossProgress
+	nowFn        func() time.Time
+	rngFn        func(n int) int
+}
+
+func NewService(repo Repository, charRepo CharacterStore, buffSvc BuffApplier, logger *zap.Logger) *Service {
+	if logger == nil {
+		logger = zap.NewNop()
+	}
+	return &Service{
+		repo:     repo,
+		charRepo: charRepo,
+		buffSvc:  buffSvc,
+		logger:   logger,
+		bossHP:   WorldBossMaxHP,
+		progress: make(map[int64]*domaincombat.WorldBossProgress),
+		nowFn:    time.Now,
+		rngFn:    rand.Intn,
+	}
+}
+
+func (s *Service) SetRateProvider(p RateProvider) {
+	s.rateProvider = p
+}
+
+func (s *Service) SetAutoBattle(ctx context.Context, charID int64, enabled bool) (*domaincombat.WorldBossProgress, error) {
+	return s.upsertDelta(ctx, charID, 0, 0, enabled, false)
+}
+
+func (s *Service) BattleCheck(ctx context.Context, charID int64) (int64, *domaincombat.WorldBossProgress, []domaincombat.WorldBossProgress, error) {
+	char, err := s.loadChar(ctx, charID)
+	if err != nil {
+		return 0, nil, nil, err
+	}
+	baseDmg := int64(5000 + char.Level*250)
+	cur := s.getLocalEntry(charID)
+	mult := 100 + cur.StrongLevel*20
+	dmg := baseDmg * int64(mult) / 100
+
+	s.mu.Lock()
+	if s.bossHP <= dmg {
+		s.bossHP = WorldBossMaxHP
+	} else {
+		s.bossHP -= dmg
+	}
+	hpNow := s.bossHP
+	s.mu.Unlock()
+
+	updated, err := s.upsertDelta(ctx, charID, dmg, cur.StrongLevel, cur.AutoBattle, false)
+	if err != nil {
+		return hpNow, nil, nil, err
+	}
+	ranks := s.ListRanks(ctx, 20)
+	return hpNow, updated, ranks, nil
+}
+
+func (s *Service) ReliveNow(ctx context.Context, charID int64) (*domainchar.Character, int64, *domaincombat.WorldBossProgress, []domaincombat.WorldBossProgress, error) {
+	if s.charRepo == nil {
+		return nil, 0, nil, nil, ErrInsufficientGold
+	}
+	char, err := s.charRepo.FindByID(ctx, charID)
+	if err != nil || char == nil {
+		return nil, 0, nil, nil, err
+	}
+	if _, err := char.DeductBasicCurrency(domainchar.BasicCurrencyGold, int64(WorldBossReliveGold)); err != nil {
+		return nil, 0, nil, nil, ErrInsufficientGold
+	}
+	if err := s.charRepo.Update(ctx, char); err != nil {
+		return nil, 0, nil, nil, err
+	}
+	hpNow, updated, ranks, err := s.BattleCheck(ctx, charID)
+	return char, hpNow, updated, ranks, err
+}
+
+func (s *Service) StrongBattle(ctx context.Context, charID int64, inspireType int) (*domainchar.Character, int, bool, []int64, *domainbuff.Buff, error) {
+	if s.charRepo == nil || (inspireType != 1 && inspireType != 2) {
+		return nil, 0, false, nil, nil, ErrInvalidInput
+	}
+	char, err := s.charRepo.FindByID(ctx, charID)
+	if err != nil || char == nil {
+		return nil, 0, false, nil, nil, err
+	}
+	cur := s.getLocalEntry(charID)
+	if cur.StrongLevel >= WorldBossMaxStrongLv {
+		return char, cur.StrongLevel, false, nil, nil, nil
+	}
+
+	success := false
+	if inspireType == 1 {
+		if _, err := char.DeductBasicCurrency(domainchar.BasicCurrencyGold, int64(WorldBossInspireGold)); err != nil {
+			return nil, cur.StrongLevel, false, nil, nil, ErrInsufficientGold
+		}
+		success = true
+	} else {
+		if !deductSilverAuto(char, int64(WorldBossInspireSilver)) {
+			return nil, cur.StrongLevel, false, nil, nil, ErrInsufficientMoney
+		}
+		silverRates := worldBossSilverRates
+		if s.rateProvider != nil {
+			silverRates = s.rateProvider.WorldBossSilverRates()
+		}
+		rate := silverRates[cur.StrongLevel]
+		success = s.rngFn(100) < rate
+	}
+	if err := s.charRepo.Update(ctx, char); err != nil {
+		return nil, cur.StrongLevel, false, nil, nil, err
+	}
+
+	newLv := cur.StrongLevel
+	var removedIDs []int64
+	var appliedBuff *domainbuff.Buff
+	if success {
+		newLv++
+		_, _ = s.upsertDelta(ctx, charID, 0, newLv, cur.AutoBattle, false)
+		if s.buffSvc != nil {
+			bid := worldBossStrongBuffIDs[newLv-1]
+			removedIDs, appliedBuff, _ = s.buffSvc.CoverLongBuff(ctx, charID, bid, appbuff.AddRequest{
+				BuffID:   bid,
+				BuffType: domainbuff.TypePermanent,
+				Source:   "worldboss_inspire",
+				Duration: 2 * time.Hour,
+			})
+		}
+	}
+	return char, newLv, success, removedIDs, appliedBuff, nil
+}
+
+func (s *Service) TakeAward(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}, error) {
+	char, err := s.loadChar(ctx, charID)
+	if err != nil {
+		return nil, nil, err
+	}
+	cur := s.getLocalEntry(charID)
+	ranks := s.ListRanks(ctx, 50)
+	globalRank, classRank := -1, -1
+	classIdx := 0
+	for i, r := range ranks {
+		if r.ClassID == char.ClassID {
+			if r.CharacterID == charID && classRank < 0 {
+				classRank = classIdx
+			}
+			classIdx++
+		}
+		if r.CharacterID == charID && globalRank < 0 {
+			globalRank = i
+		}
+	}
+
+	if cur.AwardClaimed {
+		res := map[string]interface{}{
+			"rank1":    globalRank + 1,
+			"rank2":    classRank + 1,
+			"hurt":     cur.Damage,
+			"money":    0,
+			"exp":      0,
+			"luckyNum": 0,
+			"name":     char.Name,
+			"award":    []interface{}{},
+		}
+		return char, res, nil
+	}
+
+	silver := int(10000 + cur.Damage/10)
+	if silver > 500000 {
+		silver = 500000
+	}
+	expGain := int64(5000 + cur.Damage/20)
+	if expGain > 250000 {
+		expGain = 250000
+	}
+	_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, int64(silver))
+	char.Experience += expGain
+	_ = s.charRepo.Update(ctx, char)
+	_, _ = s.upsertDelta(ctx, charID, 0, cur.StrongLevel, cur.AutoBattle, true)
+
+	res := map[string]interface{}{
+		"rank1":    globalRank + 1,
+		"rank2":    classRank + 1,
+		"hurt":     cur.Damage,
+		"money":    silver,
+		"exp":      expGain,
+		"luckyNum": int((charID % 90) + 10),
+		"name":     char.Name,
+		"award":    []interface{}{},
+	}
+	return char, res, nil
+}
+
+func (s *Service) BuildRankPayloads(ranks []domaincombat.WorldBossProgress, self *domaincombat.WorldBossProgress, selfClass int) (map[string]interface{}, map[string]interface{}, int64) {
+	globalList := make([]map[string]interface{}, 0, len(ranks))
+	classList := make([]map[string]interface{}, 0, len(ranks))
+	myRank := -1
+	for _, r := range ranks {
+		globalList = append(globalList, map[string]interface{}{"name": r.CharName, "score": r.Damage})
+		if r.ClassID == selfClass {
+			if self != nil && r.CharacterID == self.CharacterID && myRank < 0 {
+				myRank = len(classList)
+			}
+			classList = append(classList, map[string]interface{}{"name": r.CharName, "score": r.Damage})
+		}
+	}
+	var myScore int64
+	if self != nil {
+		myScore = self.Damage
+	}
+	return map[string]interface{}{"globalRank": globalList},
+		map[string]interface{}{"classRank": classList, "myRank": myRank},
+		myScore
+}
+
+func (s *Service) ListRanks(ctx context.Context, limit int) []domaincombat.WorldBossProgress {
+	if s.repo != nil {
+		if rows, err := s.repo.ListWorldBossRanks(ctx, s.todayDate(), limit); err == nil {
+			return rows
+		}
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	out := make([]domaincombat.WorldBossProgress, 0, len(s.progress))
+	for _, p := range s.progress {
+		out = append(out, *p)
+	}
+	return out
+}
+
+func (s *Service) upsertDelta(ctx context.Context, charID, dmgDelta int64, strongLv int, autoBattle, claimed bool) (*domaincombat.WorldBossProgress, error) {
+	char, err := s.loadChar(ctx, charID)
+	if err != nil {
+		return nil, err
+	}
+	today := s.todayDate()
+	entry := domaincombat.WorldBossProgress{
+		EventDate:    today,
+		CharacterID:  charID,
+		CharName:     char.Name,
+		ClassID:      char.ClassID,
+		Damage:       dmgDelta,
+		StrongLevel:  strongLv,
+		AutoBattle:   autoBattle,
+		AwardClaimed: claimed,
+	}
+	if s.repo != nil {
+		if saved, err := s.repo.UpsertWorldBossProgress(ctx, today, entry); err == nil && saved != nil {
+			s.setLocalEntry(saved)
+			return saved, nil
+		}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cur := s.progress[charID]
+	if cur == nil {
+		cur = &domaincombat.WorldBossProgress{EventDate: today, CharacterID: charID, CharName: char.Name, ClassID: char.ClassID}
+		s.progress[charID] = cur
+	}
+	cur.Damage += dmgDelta
+	if strongLv > cur.StrongLevel {
+		cur.StrongLevel = strongLv
+	}
+	cur.AutoBattle = autoBattle
+	cur.AwardClaimed = cur.AwardClaimed || claimed
+	cp := *cur
+	return &cp, nil
+}
+
+func (s *Service) loadChar(ctx context.Context, charID int64) (*domainchar.Character, error) {
+	if s.charRepo == nil {
+		return nil, ErrNotFound
+	}
+	char, err := s.charRepo.FindByID(ctx, charID)
+	if err != nil || char == nil {
+		return nil, ErrNotFound
+	}
+	return char, nil
+}
+
+func (s *Service) getLocalEntry(charID int64) domaincombat.WorldBossProgress {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if cur, ok := s.progress[charID]; ok && cur != nil {
+		return *cur
+	}
+	return domaincombat.WorldBossProgress{CharacterID: charID}
+}
+
+func (s *Service) setLocalEntry(p *domaincombat.WorldBossProgress) {
+	if p == nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cp := *p
+	s.progress[p.CharacterID] = &cp
+}
+
+func (s *Service) todayDate() time.Time {
+	now := s.nowFn()
+	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+}
+
+func deductSilverAuto(c *domainchar.Character, cost int64) bool {
+	if c == nil || c.MoneyBind+c.Money < cost {
+		return false
+	}
+	bindUse := cost
+	if bindUse > c.MoneyBind {
+		bindUse = c.MoneyBind
+	}
+	if bindUse > 0 {
+		if _, err := c.DeductBasicCurrency(domainchar.BasicCurrencyMoneyBind, bindUse); err != nil {
+			return false
+		}
+	}
+	rem := cost - bindUse
+	if rem > 0 {
+		if _, err := c.DeductBasicCurrency(domainchar.BasicCurrencyMoney, rem); err != nil {
+			return false
+		}
+	}
+	return true
+}

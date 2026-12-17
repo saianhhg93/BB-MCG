@@ -140,28 +140,56 @@ func (t *RTMPTransport) SendSetChunkSize(chunkSize uint32) error {
 	return t.conn.WriteSync(ctx, 2, 0, &rtmp.ChunkMessage{StreamID: 0, Message: msg})
 }
 
+var amfBodyPool = sync.Pool{
+	New: func() interface{} {
+		b := new(bytes.Buffer)
+		b.Grow(256)
+		return b
+	},
+}
+
+func borrowAMFBuffer() *bytes.Buffer {
+	buf := amfBodyPool.Get().(*bytes.Buffer)
+	buf.Reset()
+	return buf
+}
+
+func releaseAMFBuffer(buf *bytes.Buffer) []byte {
+	out := make([]byte, buf.Len())
+	copy(out, buf.Bytes())
+	if buf.Cap() <= 65536 {
+		buf.Reset()
+		amfBodyPool.Put(buf)
+	}
+	return out
+}
+
 func encodeAMFBody(args []interface{}) ([]byte, error) {
-	buf := new(bytes.Buffer)
+	buf := borrowAMFBuffer()
 	enc := amf0.NewEncoder(buf)
 	if err := enc.Encode(nil); err != nil {
+		amfBodyPool.Put(buf)
 		return nil, fmt.Errorf("encode null cmd object: %w", err)
 	}
 	for i, a := range args {
 		if err := enc.Encode(a); err != nil {
+			amfBodyPool.Put(buf)
 			return nil, fmt.Errorf("encode arg %d: %w", i, err)
 		}
 	}
-	return buf.Bytes(), nil
+	return releaseAMFBuffer(buf), nil
 }
 
 func encodeAMFResponseBody(payload interface{}) ([]byte, error) {
-	buf := new(bytes.Buffer)
+	buf := borrowAMFBuffer()
 	enc := amf0.NewEncoder(buf)
 	if err := enc.Encode(nil); err != nil {
+		amfBodyPool.Put(buf)
 		return nil, fmt.Errorf("encode null cmd object: %w", err)
 	}
 	if err := enc.Encode(payload); err != nil {
+		amfBodyPool.Put(buf)
 		return nil, fmt.Errorf("encode result: %w", err)
 	}
-	return buf.Bytes(), nil
+	return releaseAMFBuffer(buf), nil
 }

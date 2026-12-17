@@ -838,7 +838,9 @@ func (c *Character) ToDTO() map[string]interface{} {
 		// Currency Fields
 		"arenaPoints":      c.ArenaPoints,
 		"petArenaPoint":    c.PetArenaPoint,
+		"paPnt":            c.PetArenaPoint,
 		"petArenaActPoint": c.PetArenaActPoint,
+		"petPK":            c.PetArenaActPoint,
 		"dogMedal":         c.DogMedal,
 		"achillesMedal":    c.AchillesMedal,
 		"groupPvpMedal":    c.GroupPvpMedal,

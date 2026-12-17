@@ -16,6 +16,7 @@ import (
 
 type Handler struct {
 	questService    *appquest.Service
+	autoTaskSweep   *appquest.AutoTaskSweepService
 	charService     *appchar.Service
 	itemService     *appitem.Service
 	petService      *apppet.Service
@@ -53,6 +54,10 @@ func (h *Handler) SetEventBus(bus *appevents.Bus) {
 	h.eventBus = bus
 }
 
+func (h *Handler) SetAutoTaskSweepService(svc *appquest.AutoTaskSweepService) {
+	h.autoTaskSweep = svc
+}
+
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("initQuestManager", h.InitQuestManager)
 	dispatcher.Register("takeQuest", h.TakeQuest)
@@ -67,4 +72,16 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("takeLoop", h.TakeLoop)
 	dispatcher.Register("cancelLoop", h.CancelLoop)
 	dispatcher.Register("loopRepaire", h.LoopRepaire)
+	dispatcher.Register("autoTaskStart", h.AutoTaskStart)
+	dispatcher.Register("autoTaskCancel", h.AutoTaskCancel)
+	dispatcher.Register("autoTaskComplete", h.AutoTaskComplete)
+	dispatcher.Register("autoTaskCompleteByGold", h.AutoTaskCompleteByGold)
+	dispatcher.Register("autoTaskGetAward", h.AutoTaskGetAward)
+	dispatcher.Register("initTaskSweepPanelByClient", h.InitTaskSweepPanelByClient)
+	dispatcher.Register("getTaskBattleTime", h.GetTaskBattleTime)
+	dispatcher.Register("taskSweepSure", h.TaskSweepSure)
+	dispatcher.Register("taskSweepCancel", h.TaskSweepCancel)
+	dispatcher.Register("taskSweepEnd", h.TaskSweepEnd)
+	dispatcher.Register("taskSweepLeftTimeCheck", h.TaskSweepLeftTimeCheck)
+	dispatcher.Register("taskFinishByGold", h.TaskFinishByGold)
 }

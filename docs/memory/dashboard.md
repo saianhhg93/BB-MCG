@@ -181,3 +181,11 @@ Dashboard: `_tabs/relationships-tab.tsx` + `hooks/use-relationships.ts` (`["rela
 - Visual Media & Effects: `lib/icons/resolver.ts` expanded with full `RES_URL_WORD2` table (including `FLY_`, `WING_`) + `resource/` hash candidates; `/api/game-editor/swf/[code]` serves binary SWF files and `SwfPreview` plays them via self-hosted `@ruffle-rs/ruffle` (`dashboard/public/ruffle/`) alongside item/model thumbnails in `EffectSelector`. `/api/game-editor/assets` supports gallery browsing, model/SWF scanning, and image upload (PNG/JPG/WEBP) directly to `/app/frontend/s/res`. Titles include a live color + frame banner preview.
 - Override persistence: `dashboard/src/lib/server/admin-overrides-seed.ts` writes idempotent `INSERT ... ON CONFLICT DO UPDATE` / `DELETE` blocks (UTF-8 without BOM) into `supabase/seeds/zz_admin_panel_overrides.sql`.
 - Hot-reload in `mcgame-server`: `gamedata.Manager.ReloadAll` (atomic pointer swap), `config/store.Store.Reload`, and `POST /api/admin/gamedata/reload`.
+
+## Tab 6: Centralized Game Rates & Probability Editor (`FEAT_13`, 2026-12-17)
+
+- Added **Tab 6 (`6. Tỉ lệ & Xác suất`)** to `/dashboard/game-editor` (`_tabs/rates-tab.tsx`, `_components/rate-db-table-panel.tsx`), backed by `dashboard/src/lib/server/rate-registry.ts` and `GET`/`PATCH /api/game-editor/rates`.
+- Combines **25 runtime Go `public.game_tuning` parameters** (stored via `supabase/seeds/zz_game_tuning_rates_defaults.sql` and read dynamically in `internal/infrastructure/config/store/rate_tuning.go` + `cmd/gameserver/rate_adapter.go` with nil-safe legacy fallbacks) and **13 PostgreSQL `data.data_tbl_*` rate tables** (equip sublimation/equipt_template/recipe_plan/deco_hole/artifact/awakening, pet sublimation/mount, creature_loot/boss_loot/plan/maze, map encounter rate).
+- **Strict Exclusion:** `data_tbl_box_items` and `data_tbl_item_award` are explicitly blocked in `EXCLUDED_RATE_TABLES` (HTTP `400` if requested directly via `?table=`) because gift box odds belong solely to Tab 2.
+- Persistence & Reset: edits write to DB + `supabase/seeds/zz_admin_panel_overrides.sql`, while `reset_tuning` restores defaults and calls `removeOverrideBlock` (`admin-overrides-seed.ts`) to keep the override seed file clean.
+

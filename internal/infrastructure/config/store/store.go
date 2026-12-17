@@ -121,12 +121,63 @@ func (s *Store) MaintenanceMode() bool       { return s.read().MaintenanceMode }
 func (s *Store) LoginEnabled() bool          { return s.read().LoginEnabled }
 func (s *Store) AnnouncementBanner() string  { return s.read().AnnouncementBanner }
 func (s *Store) GlobalMaxPlayers() int       { return s.read().GlobalMaxPlayers }
-func (s *Store) ExpMultiplier() float64      { return s.read().ExpMultiplier }
-func (s *Store) DropMultiplier() float64     { return s.read().DropMultiplier }
-func (s *Store) GoldMultiplier() float64     { return s.read().GoldMultiplier }
+func (s *Store) ExpMultiplier() float64 {
+	if s == nil {
+		return 1.0
+	}
+	return s.read().ExpMultiplier
+}
+
+func (s *Store) DropMultiplier() float64 {
+	if s == nil {
+		return 1.0
+	}
+	return s.read().DropMultiplier
+}
+
+func (s *Store) GoldMultiplier() float64 {
+	if s == nil {
+		return 1.0
+	}
+	return s.read().GoldMultiplier
+}
+
+func (s *Store) RateTuning() RateTuning {
+	if s == nil {
+		return DefaultRateTuning()
+	}
+	return s.read().Rates
+}
 func (s *Store) ScheduleBossEnabled() bool   { return s.read().ScheduleBossEnabled }
 func (s *Store) ScheduleBossTick() time.Duration { return s.read().ScheduleBossTick }
-func (s *Store) AuditRetentionDays() int     { return s.read().AuditRetentionDays }
+func (s *Store) AuditRetentionDays() int { return s.read().AuditRetentionDays }
+
+func (s *Store) RepeatSysMsgs() []map[string]interface{} {
+	snap := s.read()
+	if len(snap.RepeatSysMsgs) == 0 {
+		if snap.AnnouncementBanner != "" {
+			return []map[string]interface{}{{
+				"info":     snap.AnnouncementBanner,
+				"t":        300,
+				"end":      0,
+				"msg":      snap.AnnouncementBanner,
+				"interval": 300,
+			}}
+		}
+		return []map[string]interface{}{}
+	}
+	out := make([]map[string]interface{}, len(snap.RepeatSysMsgs))
+	copy(out, snap.RepeatSysMsgs)
+	return out
+}
+
+func (s *Store) Headline() string {
+	snap := s.read()
+	if snap.Headline != "" {
+		return snap.Headline
+	}
+	return snap.AnnouncementBanner
+}
 
 func (s *Store) LoginLockout() (int, time.Duration) {
 	snap := s.read()
@@ -284,6 +335,7 @@ func (s *Store) refreshKV(ctx context.Context, table string) error {
 			snap.ExpMultiplier = decodeFloat(values["exp_multiplier"], defaults.ExpMultiplier)
 			snap.DropMultiplier = decodeFloat(values["drop_multiplier"], defaults.DropMultiplier)
 			snap.GoldMultiplier = decodeFloat(values["gold_multiplier"], defaults.GoldMultiplier)
+			snap.Rates = decodeRateTuning(values)
 			snap.ScheduleBossEnabled = decodeBool(values["schedule_boss_enabled"], defaults.ScheduleBossEnabled)
 			tickSeconds := decodeInt(values["schedule_boss_tick_seconds"], int(defaults.ScheduleBossTick/time.Second))
 			if tickSeconds <= 0 {
@@ -309,6 +361,8 @@ func (s *Store) refreshKV(ctx context.Context, table string) error {
 				lockoutMin = int(defaults.LoginLockoutWindow / time.Minute)
 			}
 			snap.LoginLockoutWindow = time.Duration(lockoutMin) * time.Minute
+			snap.RepeatSysMsgs = decodeRepeatSysMsgs(values["repeat_sys_msgs"])
+			snap.Headline = decodeString(values["headline"], defaults.Headline)
 		}
 	})
 

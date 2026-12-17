@@ -35,9 +35,16 @@ func (s *Service) computeLevel(exp int, upLv int) int {
 }
 
 func rollMountExp(count int) int {
+	return rollMountExpWithCrit(count, 5)
+}
+
+func rollMountExpWithCrit(count, critRate int) int {
+	if critRate < 0 {
+		critRate = 0
+	}
 	total := 0
 	for i := 0; i < count; i++ {
-		if rand.Intn(100) < 5 {
+		if rand.Intn(100) < critRate {
 			total += 10
 		} else {
 			total += rand.Intn(3) + 1
@@ -74,7 +81,11 @@ func (s *Service) AddMountExp(ctx context.Context, charID int64, count int) (map
 		return nil, err
 	}
 
-	gained := rollMountExp(count)
+	critRate := 5
+	if s.rateProvider != nil {
+		critRate = s.rateProvider.MountFeedCritRate()
+	}
+	gained := rollMountExpWithCrit(count, critRate)
 	state.Exp += gained
 	state.Lv = s.computeLevel(state.Exp, state.UpLv)
 	if err := s.saveState(ctx, charID, state); err != nil {

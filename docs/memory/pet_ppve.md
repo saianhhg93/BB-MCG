@@ -88,6 +88,7 @@ un-credited (safe-for-house), never the reverse. Gold uses `char.Gold` directly 
   result code -1 and advances the floor via DB only.
 - `goldClgTime` is display-only ("Lượt chiến mua"); the functional gate is `freeTime`
   (the DB function only knows freeTime), so a purchase bumps freeTime to be usable.
+- **`ppLevelUpPetIcon` (`FEAT_05` — Phase 3):** Implemented in `application/pet/ppve_icon.go` (`LevelUpPetIcon`) and `handlers/activity/ppve.go`; validates floor unlock tiers `[0, 20, 40, 60, 80, 100]`, charges `TBL_CARVE.costkp`, increments slot `p["s{part}"]["{icon}"]`, and recalculates `mlv` (`totalLevels / 20`, capped `48`).
 
 ## Resolved (rounds 24–26)
 

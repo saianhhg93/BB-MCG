@@ -6,6 +6,7 @@ package statfeature
 import (
 	"context"
 
+	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
@@ -15,6 +16,8 @@ import (
 
 type Service struct {
 	repo            domainfeature.Repository
+	itemRepo        domainitem.Repository
+	charRepo        domainchar.Repository
 	gameDataManager *gamedata.Manager
 	logger          *zap.Logger
 }
@@ -24,6 +27,14 @@ func NewService(repo domainfeature.Repository, logger *zap.Logger) *Service {
 		repo:   repo,
 		logger: logger,
 	}
+}
+
+func (s *Service) SetItemRepository(repo domainitem.Repository) {
+	s.itemRepo = repo
+}
+
+func (s *Service) SetCharacterRepository(repo domainchar.Repository) {
+	s.charRepo = repo
 }
 
 func (s *Service) SetGameDataManager(mgr *gamedata.Manager) {

@@ -43,6 +43,10 @@ func (h *Handler) Say(ctx *rtmp.RPCContext, args []any) (any, error) {
 		return nil, err
 	}
 
+	if h.checkMuteBeforeSay(ctx, characterID) {
+		return nil, nil
+	}
+
 	char, err := h.charService.GetByID(ctx.Context, characterID)
 	if err != nil {
 		return nil, err

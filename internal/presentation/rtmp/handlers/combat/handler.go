@@ -4,6 +4,8 @@
 package combat
 
 import (
+	"context"
+
 	appbattle "mcgame-server/internal/application/battle"
 	appchar "mcgame-server/internal/application/character"
 	appcombat "mcgame-server/internal/application/combat"
@@ -15,13 +17,20 @@ import (
 	appskill "mcgame-server/internal/application/skill"
 	appstarinstance "mcgame-server/internal/application/starinstance"
 	"mcgame-server/internal/domain/auth"
+	domainbuff "mcgame-server/internal/domain/buff"
 	combatdomain "mcgame-server/internal/domain/combat"
+	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
+	configstore "mcgame-server/internal/infrastructure/config/store"
 	"mcgame-server/internal/infrastructure/rtmp"
 	questhandler "mcgame-server/internal/presentation/rtmp/handlers/quest"
 
 	"go.uber.org/zap"
 )
+
+type buffLister interface {
+	ListActive(ctx context.Context, characterID int64) ([]*domainbuff.Buff, error)
+}
 
 type Handler struct {
 	combatService       *appcombat.Service
@@ -33,14 +42,18 @@ type Handler struct {
 	skillService        *appskill.Service
 	itemService         *appitem.Service
 	petService          *apppet.Service
+	buffService         buffLister
 	starInstanceService *appstarinstance.Service
 	skillAdapter        combatdomain.SkillGetter
 	skillOwnership      skillOwnershipChecker
 	sceneManager        *rtmp.SceneManager
 	rtmpServer          *rtmp.Server
 	gameData            *gamedata.Manager
+	configStore         *configstore.Store
 	questNotify         *questhandler.QuestNotifyHelper
 	accountRepo         auth.AccountRepository
+	featureRepo         domainfeature.Repository
+	giftCodeRepo        GiftCodeRedeemer
 	battleInfoLookup    func(string) (*combatdomain.Battle, error)
 	logger              *zap.Logger
 }
@@ -90,14 +103,23 @@ func (h *Handler) SetPetService(petService *apppet.Service) {
 	h.petService = petService
 }
 
+func (h *Handler) SetBuffService(buffService buffLister) {
+	h.buffService = buffService
+}
+
 func (h *Handler) SetStarInstanceService(svc *appstarinstance.Service) {
 	h.starInstanceService = svc
+}
+
+func (h *Handler) SetConfigStore(cs *configstore.Store) {
+	h.configStore = cs
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("hitNpc", h.HitNpc)
 	dispatcher.Register("clickBoss", h.HitNpc)
 	dispatcher.Register("clickNpc", h.HitNpc)
+	dispatcher.Register("cb", h.CheckBattle)
 	dispatcher.Register("cbom", h.CheckBattleOnMove)
 	dispatcher.Register("battleFieldGetInfo", h.GetBattleInfo)
 	dispatcher.Register("battlePlayEnd", h.EndBattle)
@@ -115,4 +137,14 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("reliveUseItem", h.ReliveUseItem)
 	dispatcher.Register("quitWatch", h.QuitWatch)
 	dispatcher.Register("watchBattle", h.WatchBattle)
+	dispatcher.Register("battleRoundReady", h.BattleRoundReady)
+	dispatcher.Register("battleEscaped", h.BattleEscaped)
+	dispatcher.Register("autoBattleByRandom", h.AutoBattleByRandom)
+	dispatcher.Register("bloodBagInfo", h.BloodBagInfo)
+	dispatcher.Register("buyBloodBag", h.BuyBloodBag)
+	dispatcher.Register("inInstanceMap", h.InInstanceMap)
+	dispatcher.Register("ex", h.LegacyEx)
+	dispatcher.Register("gg", h.ExchangeAccountPointsToGold)
+	dispatcher.Register("gtg", h.ClaimSystemGift)
+	dispatcher.Register("uc", h.RedeemGiftCodeRPC)
 }

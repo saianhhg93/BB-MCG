@@ -45,6 +45,11 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("initMonsterHeartData", h.InitMonsterHeartData)
 	dispatcher.Register("monsterHeartSet", h.MonsterHeartSet)
 	dispatcher.Register("monsterHeartReMove", h.MonsterHeartReMove)
+	dispatcher.Register("openHoleMonsterHeart", h.OpenHoleMonsterHeart)
+	dispatcher.Register("openHoleMonsterHeartJingang", h.OpenHoleMonsterHeartJingang)
+	dispatcher.Register("resolveMonsterHeart", h.ResolveMonsterHeart)
+	dispatcher.Register("upgradeMonsterHeartBox", h.UpgradeMonsterHeartBox)
+	dispatcher.Register("upgradeMonsterHeartItem", h.UpgradeMonsterHeartItem)
 }
 
 func (h *Handler) charIDFromCtx(ctx *rtmp.RPCContext) (int64, bool) {

@@ -30,6 +30,12 @@ type Service struct {
 	repo         social.Repository
 	infoProvider CharacterInfoProvider
 	onlineCheck  OnlineChecker
+	charRepo     CharStore
+	featureRepo  FeatureStore
+	phase4Repo   Phase4Store
+	groupSvc     GroupLookup
+	titleSvc     TitleGranter
+	itemSvc      ItemStackConsumer
 	logger       *zap.Logger
 }
 

@@ -1,0 +1,19 @@
+# Maze, Secret Treasure Hunt & Auto Task (`FEAT_08A`)
+
+- **Report:** [FEAT_08A_MAZE_STH_AUTOTASK.md](../FEAT_08A_MAZE_STH_AUTOTASK.md)
+- **Migration:** `supabase/migrations/20261216170841_feat_08a_maze_sth_autotask.sql` (`player.sth_rankings` + `upsert_sth_ranking`, `list_sth_score_ranks`, `list_sth_speed_ranks`)
+- **Stat Features:** `FeatureMaze`, `FeatureSTH`, `FeatureAutoTask` in `internal/domain/statfeature/statfeature.go`
+- **Static Getters:** `internal/gamedata/phase6_getters.go` (`GetMaze`, `ListMazes`, `GetMeventMap`, `ListMeventMaps`, `GetMeventType`, `ListMeventTypes`)
+
+## Clusters & RPCs (44 total)
+
+1. **Maze (`14` RPCs — `application/maze`, `handlers/maze`):**
+   - `mazeEnter`, `mazeOut`, `mazeBegin`, `mazeAgain`, `mazeRefresh`, `mazeOpenBox`, `mazeOpenBoxAuto`, `mazeOpenBoxBatch`, `mazeChooseWay`, `mazeGetBoxInfo`, `mazeGetReward`, `mazeLottery`, `mazeShopBuy`, `mazeShopInfo`.
+2. **Secret Treasure Hunt (`18` RPCs — `application/sth`, `handlers/sth`, `postgres/phase6a_sth_repository.go`):**
+   - `getSTHInfo`, `openSTHPanel`, `joinSTH`, `rollSTH`, `moveSTH`, `sthTriggerEvent`, `sthBattleWin`, `sthFriendHelp`, `sthHelpFriend`, `sthQuickFinish`, `sthAddStep`, `sthRefreshMap`, `sthResetCD`, `sthBuyKey`, `sthGetAward`, `sthGetChestAward`, `sthGetRank`, `sthGetSpeedRank`.
+3. **Auto Task & Sweep (`12` RPCs — `application/quest/{autotask_sweep,task_sweep}.go`, `handlers/quest/autotask_sweep.go`):**
+   - `autoTaskStart`, `autoTaskQuick`, `autoTaskCancel`, `autoTaskGetInfo`, `autoTaskFinish`, `autoTaskRefresh`, `taskSweepStart`, `taskSweepFinish`, `taskSweepCancel`, `taskSweepGetInfo`, `taskSweepAddTimes`, `taskSweepGetAward`.
+
+## Key Rules
+- Every `.go` file in Phase 6A is split `<= 400` lines (`<= 392` actual) with `0` inline comments below `package`.
+- Currency rewards/deductions run exclusively through `Character.AddBasicCurrency` / `DeductBasicCurrency` / `AddCurrency` / `DeductCurrency`.

@@ -248,6 +248,9 @@ func (s *Service) GetTeleportDestination(sourceGateID int) (*TeleportDestination
 	// Use From field to find the destination gate (From points to the destination gate ID)
 	destGateID := int(sourceGate.From)
 	if destGateID == 0 {
+		if fallback := s.resolveFallbackTeleportDestination(sourceGate); fallback != nil {
+			return fallback, nil
+		}
 		s.logger.Warn("Missing 'from' field in source gate",
 			zap.Int("source_gate_id", sourceGateID))
 		return nil, nil
@@ -255,6 +258,9 @@ func (s *Service) GetTeleportDestination(sourceGateID int) (*TeleportDestination
 
 	destGate := s.gameDataManager.GetSceneItemInstance(destGateID)
 	if destGate == nil {
+		if fallback := s.resolveFallbackTeleportDestination(sourceGate); fallback != nil {
+			return fallback, nil
+		}
 		s.logger.Warn("Destination gate not found",
 			zap.Int("source_gate_id", sourceGateID),
 			zap.Int("dest_gate_id", destGateID))

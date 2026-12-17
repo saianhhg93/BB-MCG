@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+
+    <title>BB MCG</title>
+
+    <meta name="viewport" content="width=device-width,user-scalable=no,initial-scale=1,minimum-scale=1,maximum-scale=1,minimal-ui=true"/>
+    <meta name="apple-mobile-web-app-capable" content="yes"/>
+    <meta name="mobile-web-app-capable" content="yes"/>
+    <meta name="full-screen" content="yes"/>
+    <meta name="screen-orientation" content="portrait"/>
+    <meta name="x5-fullscreen" content="true"/>
+    <meta name="360-fullscreen" content="true"/>
+
+    <meta name="renderer" content="webkit"/>
+    <meta name="force-rendering" content="webkit"/>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1"/>
+
+    <script src="./local-config.js"></script>
+  <link rel="stylesheet" type="text/css" href="./style.fd43d.css"/>
+    <link rel="icon" href="favicon.ico"/>
+  </head>
+  <body>
+
+    <div id="GameDiv" cc_exact_fit_screen="true">
+      <div id="Cocos3dGameContainer">
+        <canvas id="GameCanvas" width="1280" height="960" tabindex="99"></canvas>
+      </div>
+    </div>
+    <div id="boot"><img id="bootlogo" src="cocos-logo.1142a.png" alt=""/><div id="bootmark">Created with Cocos</div></div>
+    <script>
+      // the Cocos splash, drawn by the page from its first moment (the engine's own shows only once its scripts are in, and for a fixed time before the first scene loads):
+      // the engine's logo and background, the logo 0.185 of the height in the middle, and the "Created with Cocos" line centred at the bottom (game/logic/bootSplash.ts
+      // `splashPlace`: 24 px, 32 px over the edge at the 1920 x 1080 scale; 12 and 16 px at 812 x 375 on a phone). It stays at least 3 s (owner, 2026-10-29) and until the
+      // game's first screen is up (the resource screen: ui/view/ResourceSyncHost.ts); the engine's splash is off (`splashScreen.totalTime` 0 in build-web*.json).
+      (function () {
+        var MIN_MS = 3000;
+        var boot = document.getElementById('boot'), logo = document.getElementById('bootlogo'), mark = document.getElementById('bootmark');
+        var mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+        function place() {
+          var w = window.innerWidth, h = window.innerHeight;
+          var land = w > h, dw = mobile ? 375 : 1080, dh = mobile ? 812 : 1920;
+          if (land) { var t = dw; dw = dh; dh = t; }
+          var s = w / h > 16 / 9 ? h / dh : w / dw;
+          var logoH = h * 0.185, cy = h / 2, size = (mobile ? 12 : 24) * s;
+          logo.style.height = logoH + 'px';
+          logo.style.top = cy - logoH / 2 + 'px';
+          mark.style.fontSize = size + 'px';
+          mark.style.top = h - size - (mobile ? 16 : 32) * s + 'px';
+        }
+        place();
+        window.addEventListener('resize', place);
+        var iv = setInterval(function () {
+          var mc = window.__mc;
+          if (performance.now() < MIN_MS || !(mc && (mc.syncHost || (mc.screens && mc.screens.active)))) return;
+          clearInterval(iv);
+          window.removeEventListener('resize', place);
+          if (boot.parentNode) boot.parentNode.removeChild(boot);
+        }, 100);
+      })();
+    </script>
+    <!-- Polyfills bundle. -->
+
+<script src="src/polyfills.bundle.bdb19.js" charset="utf-8"> </script>    
+
+
+<!-- SystemJS support. -->
+<script src="src/system.bundle.f0a99.js" charset="utf-8"> </script>
+
+<!-- Import map -->
+<script src="src/import-map.fe2ef.json" type="systemjs-importmap" charset="utf-8"> </script>
+
+<script>
+    System.import('./index.7efbb.js').catch(function(err) { console.error(err); })
+</script>
+  </body>
+</html>

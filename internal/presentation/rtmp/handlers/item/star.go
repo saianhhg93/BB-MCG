@@ -22,6 +22,24 @@ const (
 
 var starSuccessRates = [11]int{100, 100, 100, 90, 80, 70, 60, 50, 30, 30, 30}
 
+func (h *Handler) starSuccessRateForLevel(currentStar int, stoneCount int) int {
+	if currentStar < 0 || currentStar >= starLevelMax {
+		return 0
+	}
+	rates := starSuccessRates
+	if h != nil && h.configStore != nil {
+		rates = h.configStore.RateTuning().EquipStarRates
+	}
+	rate := rates[currentStar] * stoneCount / 5
+	if rate > 100 {
+		rate = 100
+	}
+	if rate < 0 {
+		rate = 0
+	}
+	return rate
+}
+
 func starCalcSuccessRate(currentStar int, stoneCount int) int {
 	if currentStar < 0 || currentStar >= starLevelMax {
 		return 0
@@ -114,7 +132,7 @@ func (h *Handler) StarOne(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		remainingStack = consumedStone.StackCount
 	}
 
-	rate := starCalcSuccessRate(equipment.StarLevel, int(stoneCount))
+	rate := h.starSuccessRateForLevel(equipment.StarLevel, int(stoneCount))
 	success := rand.Intn(100) < rate
 
 	newStarLevel := equipment.StarLevel
@@ -203,7 +221,7 @@ func (h *Handler) StarAll(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 			remainingStones = consumedStone.StackCount
 		}
 
-		rate := starCalcSuccessRate(currentStar, int(stoneCount))
+		rate := h.starSuccessRateForLevel(currentStar, int(stoneCount))
 		lastSuccess = rand.Intn(100) < rate
 
 		if lastSuccess {

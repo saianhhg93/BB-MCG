@@ -37,6 +37,15 @@ type BattlePetProvider interface {
 	GetActivePet(ctx context.Context, charID int64) (*domainpet.Pet, error)
 }
 
+type RateProvider interface {
+	ExpMultiplier() float64
+	DropMultiplier() float64
+	GoldMultiplier() float64
+	QuestDropMultiplier() int
+	PetExpShareRatio() float64
+	PetCatchRates() (baseRate int, missingHPBonus int)
+}
+
 type Service struct {
 	battleRepo         combat.BattleRepository
 	battleLogRepo      combat.BattleLogRepository
@@ -46,6 +55,7 @@ type Service struct {
 	petRepo            domainpet.Repository
 	equipStatsProvider EquipmentStatsProvider
 	battlePetProvider  BattlePetProvider
+	rateProvider       RateProvider
 	itemService        *appitem.Service
 	petService         *apppet.Service
 	questService       *appquest.Service
@@ -130,6 +140,72 @@ func (s *Service) SetScheduleBossService(sb *appsb.Service) {
 
 func (s *Service) SetBossLootService(bl *appbossloot.Service) {
 	s.bossLoot = bl
+}
+
+func (s *Service) SetRateProvider(p RateProvider) {
+	s.rateProvider = p
+}
+
+func (s *Service) expMultiplier() float64 {
+	if s == nil || s.rateProvider == nil {
+		return 1.0
+	}
+	v := s.rateProvider.ExpMultiplier()
+	if v <= 0 {
+		return 1.0
+	}
+	return v
+}
+
+func (s *Service) dropMultiplier() float64 {
+	if s == nil || s.rateProvider == nil {
+		return 1.0
+	}
+	v := s.rateProvider.DropMultiplier()
+	if v < 0 {
+		return 0
+	}
+	return v
+}
+
+func (s *Service) goldMultiplier() float64 {
+	if s == nil || s.rateProvider == nil {
+		return 1.0
+	}
+	v := s.rateProvider.GoldMultiplier()
+	if v < 0 {
+		return 0
+	}
+	return v
+}
+
+func (s *Service) questDropMultiplier() int {
+	if s == nil || s.rateProvider == nil {
+		return questItemDropRateMultiplier
+	}
+	v := s.rateProvider.QuestDropMultiplier()
+	if v < 1 {
+		return 1
+	}
+	return v
+}
+
+func (s *Service) petExpShareRatioValue() float64 {
+	if s == nil || s.rateProvider == nil {
+		return petExpShareRatio
+	}
+	v := s.rateProvider.PetExpShareRatio()
+	if v < 0 {
+		return 0
+	}
+	return v
+}
+
+func (s *Service) petCatchRates() (int, int) {
+	if s == nil || s.rateProvider == nil {
+		return 20, 65
+	}
+	return s.rateProvider.PetCatchRates()
 }
 
 func (s *Service) dispatchScheduleBossKills(battle *combat.Battle) {
@@ -494,8 +570,8 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 		}
 
 		enemies := battle.GetParticipantsBySide(combat.SideEnemy)
-		result.ExpReward = combat.CalculateExpReward(playerLevel, enemies)
-		result.MoneyReward = combat.CalculateMoneyReward(enemies)
+		result.ExpReward = int64(float64(combat.CalculateExpReward(playerLevel, enemies)) * s.expMultiplier())
+		result.MoneyReward = int64(float64(combat.CalculateMoneyReward(enemies)) * s.goldMultiplier())
 	}
 
 	if winner == combat.SidePlayer && s.scheduleBoss != nil && battle.ChannelID > 0 {

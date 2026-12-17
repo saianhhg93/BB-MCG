@@ -54,6 +54,7 @@ func (h *Handler) RegisterHandlers(d *rtmp.RPCDispatcher) {
 	}
 	d.Register("getLottoData", h.getLottoData)
 	d.Register("lottoByClient", h.lottoByClient)
+	h.registerPhase6CDraws(d)
 }
 
 func (h *Handler) getLottoData(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {

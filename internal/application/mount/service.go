@@ -40,13 +40,18 @@ var (
 	ErrMaxRank           = errors.New("thú cưỡi đã đạt cảnh giới tối đa")
 )
 
+type RateProvider interface {
+	MountFeedCritRate() int
+}
+
 type Service struct {
-	featureRepo domainfeature.Repository
-	charRepo    domainchar.Repository
-	itemService *appitem.Service
-	gameData    *gamedata.Manager
-	nowFunc     func() time.Time
-	logger      *zap.Logger
+	featureRepo  domainfeature.Repository
+	charRepo     domainchar.Repository
+	itemService  *appitem.Service
+	gameData     *gamedata.Manager
+	rateProvider RateProvider
+	nowFunc      func() time.Time
+	logger       *zap.Logger
 }
 
 func NewService(featureRepo domainfeature.Repository, charRepo domainchar.Repository, gameData *gamedata.Manager, logger *zap.Logger) *Service {
@@ -70,6 +75,10 @@ func (s *Service) SetNowFunc(fn func() time.Time) {
 	if fn != nil {
 		s.nowFunc = fn
 	}
+}
+
+func (s *Service) SetRateProvider(provider RateProvider) {
+	s.rateProvider = provider
 }
 
 func (s *Service) loadState(ctx context.Context, charID int64) (*MountState, error) {

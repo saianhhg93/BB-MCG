@@ -10,6 +10,14 @@ import (
 )
 
 func (h *Handler) PetArenaFight(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	return h.handlePetArenaFight(ctx, args, false)
+}
+
+func (h *Handler) PetArenaFightActivity(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	return h.handlePetArenaFight(ctx, args, true)
+}
+
+func (h *Handler) handlePetArenaFight(ctx *rtmp.RPCContext, args []interface{}, isActivity bool) (interface{}, error) {
 	if err := ensureArgs(args, 1); err != nil {
 		return nil, err
 	}
@@ -31,7 +39,27 @@ func (h *Handler) PetArenaFight(ctx *rtmp.RPCContext, args []interface{}) (inter
 	h.logger.Info("Pet arena fight completed",
 		zap.Int64("character_id", characterID),
 		zap.Int64("opponent_id", opponentID),
-		zap.Bool("won", result.AttackerWon))
+		zap.Bool("won", result.AttackerWon),
+		zap.Bool("activity", isActivity))
+
+	reward, rewErr := h.arenaService.AwardFightCurrencies(ctx.Context, characterID, result.AttackerWon, isActivity)
+	if rewErr == nil && reward != nil && ctx.Connection != nil {
+		upp := map[string]interface{}{
+			"petArenaPoint": reward.PetArenaPoint,
+			"paPnt":         reward.PetArenaPoint,
+		}
+		if reward.ArenaPointsGain > 0 {
+			_ = ctx.Connection.SendCallback("onAddMoney", float64(characterID), "paPnt", float64(reward.ArenaPointsGain), float64(reward.PetArenaPoint))
+		}
+		if isActivity {
+			upp["petArenaActPoint"] = reward.PetArenaAct
+			upp["petPK"] = reward.PetArenaAct
+			if reward.ActPointsGain > 0 {
+				_ = ctx.Connection.SendCallback("onAddMoney", float64(characterID), "petPK_202504", float64(reward.ActPointsGain), float64(reward.PetArenaAct))
+			}
+		}
+		_ = ctx.Connection.SendCallback("onUPP", upp)
+	}
 
 	enemies, _ := h.arenaService.GetEnemies(ctx.Context, characterID)
 	payload := map[string]interface{}{
@@ -48,10 +76,6 @@ func (h *Handler) PetArenaFight(ctx *rtmp.RPCContext, args []interface{}) (inter
 	}
 
 	return payload, nil
-}
-
-func (h *Handler) PetArenaFightActivity(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	return h.PetArenaFight(ctx, args)
 }
 
 func (h *Handler) PetFightResult(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {

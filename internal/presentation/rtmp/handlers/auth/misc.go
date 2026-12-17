@@ -5,6 +5,7 @@ package auth
 import (
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -230,4 +231,16 @@ func (h *Handler) SetDeletePass(ctx *rtmp.RPCContext, args []interface{}) (inter
 	}
 
 	return "", nil
+}
+
+func (h *Handler) SetLocale(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	locale := "vi"
+	if len(args) > 0 {
+		if raw, ok := args[0].(string); ok {
+			if trimmed := strings.TrimSpace(raw); trimmed != "" {
+				locale = trimmed
+			}
+		}
+	}
+	return locale, nil
 }

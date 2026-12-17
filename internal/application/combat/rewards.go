@@ -88,7 +88,7 @@ func (s *Service) applyPetRewards(ctx context.Context, battle *domcombat.Battle,
 		return
 	}
 
-	petExp := int64(float64(result.ExpReward) * petExpShareRatio)
+	petExp := int64(float64(result.ExpReward) * s.petExpShareRatioValue())
 	if petExp <= 0 {
 		return
 	}
@@ -206,11 +206,14 @@ func (s *Service) calculateCreatureLootDrops(ctx context.Context, battle *domcom
 				continue
 			}
 
-			effectiveRate := rate
+			effectiveRate := int(float64(rate) * s.dropMultiplier())
+			if effectiveRate > 50000 {
+				effectiveRate = 50000
+			}
 			if !domainbossloot.IsCurrencyRewardType(tableType) {
 				templateID := int(lootEntry.ItemID)
 				if anyRecipientNeedsItemForQuest(eligibleRecipients, activeQuestsByCharacter, templateID) {
-					effectiveRate = min(rate*questItemDropRateMultiplier, 50000)
+					effectiveRate = min(effectiveRate*s.questDropMultiplier(), 50000)
 				}
 			}
 			if rand.Intn(50000)+1 > effectiveRate {

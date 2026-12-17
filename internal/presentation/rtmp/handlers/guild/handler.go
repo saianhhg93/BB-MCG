@@ -23,6 +23,7 @@ type Handler struct {
 	gameData     *gamedata.Manager
 	buildMu      sync.RWMutex
 	buildStates  map[int]*constructionState
+	phase4Repo   GuildSearchStore
 }
 
 func NewHandler(logger *zap.Logger) *Handler {
@@ -85,4 +86,8 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("moveGuildItem", h.MoveGuildItem)
 	dispatcher.Register("dropGuildItem", h.DropGuildItem)
 	dispatcher.Register("developSkill", h.DevelopSkill)
+	dispatcher.Register("inviteToMyGuild", h.InviteToMyGuild)
+	dispatcher.Register("inviteReturned", h.InviteReturned)
+	dispatcher.Register("getGuildInfo", h.GetGuildInfo)
+	dispatcher.Register("getGuildList", h.GetGuildList)
 }

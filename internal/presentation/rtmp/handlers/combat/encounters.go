@@ -4,10 +4,12 @@
 package combat
 
 import (
+	"context"
 	"math/rand"
 	"strconv"
 
 	appcombat "mcgame-server/internal/application/combat"
+	domainchar "mcgame-server/internal/domain/character"
 	combatdomain "mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -19,29 +21,86 @@ import (
 const (
 	defaultRandomEncounterRate = 0.3
 	maxRandomEncounterRate     = 0.75
+	meetBattleOnStillBuffID    = 1203
+	noEncounterBuffID          = 313
 )
+
+func (h *Handler) hasActiveBuff(ctx context.Context, characterID int64, buffID int) bool {
+	if h.buffService == nil || characterID <= 0 {
+		return false
+	}
+	buffs, err := h.buffService.ListActive(ctx, characterID)
+	if err != nil {
+		return false
+	}
+	for _, b := range buffs {
+		if b != nil && b.BuffID == buffID {
+			return true
+		}
+	}
+	return false
+}
+
+func (h *Handler) CheckBattle(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	if ctx == nil || h.charService == nil || h.combatService == nil {
+		return nil, nil
+	}
+
+	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
+	if (err != nil || characterID <= 0) && ctx.Connection != nil {
+		characterID = ctx.Connection.GetCharacterID()
+	}
+	if characterID <= 0 {
+		return nil, nil
+	}
+
+	if !h.hasActiveBuff(ctx.Context, characterID, meetBattleOnStillBuffID) {
+		return nil, nil
+	}
+
+	char, err := h.charService.GetByID(ctx.Context, characterID)
+	if err != nil || char == nil {
+		return nil, nil
+	}
+
+	posX, posY := char.PosX, char.PosY
+	if len(args) >= 2 {
+		if x, ok := parseIntCoord(args[0]); ok {
+			posX = x
+		}
+		if y, ok := parseIntCoord(args[1]); ok {
+			posY = y
+		}
+	}
+
+	_ = h.runRandomEncounterCheck(ctx, char, characterID, posX, posY)
+	return nil, nil
+}
+
+func parseIntCoord(v interface{}) (int, bool) {
+	switch val := v.(type) {
+	case float64:
+		return int(val), true
+	case int:
+		return val, true
+	case int64:
+		return int(val), true
+	default:
+		return 0, false
+	}
+}
 
 func (h *Handler) CheckBattleOnMove(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if len(args) < 2 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 
-	var posX, posY int
-	switch v := args[0].(type) {
-	case float64:
-		posX = int(v)
-	case int:
-		posX = v
-	default:
+	posX, ok := parseIntCoord(args[0])
+	if !ok {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-
-	switch v := args[1].(type) {
-	case float64:
-		posY = int(v)
-	case int:
-		posY = v
-	default:
+	posY, ok := parseIntCoord(args[1])
+	if !ok {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 
@@ -55,6 +114,15 @@ func (h *Handler) CheckBattleOnMove(ctx *rtmp.RPCContext, args []interface{}) (i
 		return nil, err
 	}
 
+	return h.runRandomEncounterCheck(ctx, char, characterID, posX, posY), nil
+}
+
+func (h *Handler) runRandomEncounterCheck(
+	ctx *rtmp.RPCContext,
+	char *domainchar.Character,
+	characterID int64,
+	posX, posY int,
+) map[string]interface{} {
 	existingBattle, _ := h.combatService.GetPlayerBattle(characterID)
 	if existingBattle != nil && existingBattle.IsActive() {
 		if shouldResolveDefeatedPlayerBattle(existingBattle, characterID) {
@@ -67,7 +135,7 @@ func (h *Handler) CheckBattleOnMove(ctx *rtmp.RPCContext, args []interface{}) (i
 			return map[string]interface{}{
 				"success":  true,
 				"inBattle": true,
-			}, nil
+			}
 		}
 	}
 
@@ -89,7 +157,15 @@ func (h *Handler) CheckBattleOnMove(ctx *rtmp.RPCContext, args []interface{}) (i
 			"success":     true,
 			"inBattle":    false,
 			"encountered": false,
-		}, nil
+		}
+	}
+
+	if h.hasActiveBuff(ctx.Context, characterID, noEncounterBuffID) {
+		return map[string]interface{}{
+			"success":     true,
+			"inBattle":    false,
+			"encountered": false,
+		}
 	}
 
 	if ctx.Connection.IsRandomEncounterOnCooldown(ctx.Timestamp) {
@@ -97,14 +173,21 @@ func (h *Handler) CheckBattleOnMove(ctx *rtmp.RPCContext, args []interface{}) (i
 			"success":     true,
 			"inBattle":    false,
 			"encountered": false,
-		}, nil
+		}
 	}
 
 	encounterRate := defaultRandomEncounterRate
 	if h.gameData != nil {
 		mapTemplate := h.gameData.GetMap(currentMapID)
 		if mapTemplate != nil {
-			encounterRate = normalizeEncounterRate(mapTemplate.BasicBattleRate)
+			mult := 1.0
+			maxCap := maxRandomEncounterRate
+			if h.configStore != nil {
+				rt := h.configStore.RateTuning()
+				mult = rt.EncounterRateMultiplier
+				maxCap = rt.EncounterMaxRate
+			}
+			encounterRate = normalizeEncounterRateWithBounds(mapTemplate.BasicBattleRate, mult, maxCap)
 		}
 	}
 	if encounterRate <= 0 {
@@ -112,7 +195,7 @@ func (h *Handler) CheckBattleOnMove(ctx *rtmp.RPCContext, args []interface{}) (i
 			"success":     true,
 			"inBattle":    false,
 			"encountered": false,
-		}, nil
+		}
 	}
 
 	roll := rand.Float64()
@@ -184,7 +267,7 @@ func (h *Handler) CheckBattleOnMove(ctx *rtmp.RPCContext, args []interface{}) (i
 					"success":     true,
 					"inBattle":    false,
 					"encountered": false,
-				}, nil
+				}
 			}
 
 			h.logger.Info("Random encounter triggered",
@@ -209,7 +292,7 @@ func (h *Handler) CheckBattleOnMove(ctx *rtmp.RPCContext, args []interface{}) (i
 					"success":     true,
 					"inBattle":    false,
 					"encountered": false,
-				}, nil
+				}
 			}
 
 			h.setRandomEncounterCooldownForParticipants(battle, ctx.Timestamp.Add(randomEncounterCooldown))
@@ -232,7 +315,7 @@ func (h *Handler) CheckBattleOnMove(ctx *rtmp.RPCContext, args []interface{}) (i
 				"encountered": true,
 				"battleId":    battle.ID,
 				"npcId":       firstNPCID,
-			}, nil
+			}
 		}
 	}
 
@@ -240,10 +323,14 @@ func (h *Handler) CheckBattleOnMove(ctx *rtmp.RPCContext, args []interface{}) (i
 		"success":     true,
 		"inBattle":    false,
 		"encountered": false,
-	}, nil
+	}
 }
 
 func normalizeEncounterRate(raw float64) float64 {
+	return normalizeEncounterRateWithBounds(raw, 1.0, maxRandomEncounterRate)
+}
+
+func normalizeEncounterRateWithBounds(raw, mult, maxCap float64) float64 {
 	if raw <= 0 {
 		return 0
 	}
@@ -251,10 +338,16 @@ func normalizeEncounterRate(raw float64) float64 {
 		raw = raw / 1000.0
 	}
 	if raw < defaultRandomEncounterRate {
-		return defaultRandomEncounterRate
+		raw = defaultRandomEncounterRate
 	}
-	if raw > maxRandomEncounterRate {
-		return maxRandomEncounterRate
+	if mult >= 0 {
+		raw = raw * mult
+	}
+	if maxCap <= 0 || maxCap > 1 {
+		maxCap = maxRandomEncounterRate
+	}
+	if raw > maxCap {
+		return maxCap
 	}
 	return raw
 }

@@ -23,6 +23,7 @@ import (
 	"mcgame-server/internal/domain/creature"
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata"
+	configstore "mcgame-server/internal/infrastructure/config/store"
 	redisstore "mcgame-server/internal/infrastructure/persistence/redis"
 	"mcgame-server/internal/infrastructure/rtmp"
 
@@ -57,6 +58,7 @@ type Handler struct {
 	rtmpServer              *rtmp.Server
 	presenceStore           *redisstore.SocialPresenceStore
 	gameData                *gamedata.Manager
+	configStore             *configstore.Store
 	logger                  *zap.Logger
 	broadcastToAllFn        func(method string, data interface{})
 	sendCallbackFn          func(conn *rtmp.Connection, method string, args ...interface{}) error
@@ -116,6 +118,10 @@ func (h *Handler) SetBuffService(buffService *appbuff.Service) {
 
 func (h *Handler) SetGroupService(groupService *appgroup.Service) {
 	h.groupService = groupService
+}
+
+func (h *Handler) SetConfigStore(cs *configstore.Store) {
+	h.configStore = cs
 }
 
 func (h *Handler) SetQuestService(questService *appquest.Service) {
@@ -202,6 +208,24 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("oneKeyOpenAllMXTemp", h.OneKeyOpenAllMXTemp)
 	dispatcher.Register("addtItemFromBag", h.MoveItem)
 	dispatcher.Register("addmxFromBag", h.MoveItem)
+	dispatcher.Register("bagToBank", h.BagToBank)
+	dispatcher.Register("bankSort", h.BankSort)
+	dispatcher.Register("addSingleItemToBag", h.AddSingleItemToBag)
+	dispatcher.Register("addAllToBag", h.AddAllToBag)
+	dispatcher.Register("setTbagDire", h.SetTbagDire)
+	dispatcher.Register("useFDJ", h.UseFDJ)
+	dispatcher.Register("useXLY", h.UseXLY)
+	dispatcher.Register("useXYX", h.UseXYX)
+	dispatcher.Register("onUsePackageByMoney", h.OnUsePackageByMoney)
+	dispatcher.Register("treasureTake", h.TreasureTake)
+	dispatcher.Register("sublimeEquip", h.SublimeEquip)
+	dispatcher.Register("onValidateSublime", h.OnValidateSublime)
+	dispatcher.Register("restrainEquip", h.RestrainEquip)
+	dispatcher.Register("onValidateRestrain", h.OnValidateRestrain)
+	dispatcher.Register("getQiLingProp", h.GetQiLingProp)
+	dispatcher.Register("updateQiLingProp", h.UpdateQiLingProp)
+	dispatcher.Register("getChongZhuProp", h.GetChongZhuProp)
+	dispatcher.Register("updateChongZhu", h.UpdateChongZhu)
 	dispatcher.Register("bindItem", h.BindItem)
 	dispatcher.Register("changeName", h.ChangeName)
 	dispatcher.Register("changePrefix", h.ChangePrefix)

@@ -84,6 +84,37 @@ func (h *Handler) PetOpenSlot(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	}, nil
 }
 
+func (h *Handler) PetOpenSlots(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	characterID, err := currentCharacterID(ctx)
+	if err != nil {
+		return false, nil
+	}
+	count := 1
+	if len(args) >= 1 {
+		if parsed, parseErr := parseIntArg(args[0]); parseErr == nil && parsed > 0 {
+			count = parsed
+		}
+	}
+	res, openErr := h.petService.OpenPetSlots(ctx.Context, characterID, count)
+	if openErr != nil {
+		return false, nil
+	}
+	if ctx.Connection != nil {
+		if res.GoldBindSpent > 0 {
+			_ = ctx.Connection.SendCallback("onMinusMoney", float64(characterID), "goldBind", float64(res.GoldBindSpent), float64(res.GoldBindLeft))
+		}
+		if res.GoldSpent > 0 {
+			_ = ctx.Connection.SendCallback("onMinusMoney", float64(characterID), "gold", float64(res.GoldSpent), float64(res.GoldLeft))
+		}
+		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
+			"petMaxNum": res.NewSlots,
+			"goldBind":  res.GoldBindLeft,
+			"gold":      res.GoldLeft,
+		})
+	}
+	return true, nil
+}
+
 func (h *Handler) GetPetDetailData(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if err := requireArgs(args, 2); err != nil {
 		return nil, err

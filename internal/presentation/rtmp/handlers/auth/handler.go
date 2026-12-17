@@ -252,4 +252,5 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("changeLine", h.ChangeLine)
 	dispatcher.Register("saveGuideLog", h.SaveGuideLog)
 	dispatcher.Register("setDeletePass", h.SetDeletePass)
+	dispatcher.Register("setLocale", h.SetLocale)
 }

@@ -45,6 +45,8 @@ func NewRPCDispatcher(logger *zap.Logger) *RPCDispatcher {
 		silentDropOnRateLimit: map[string]bool{
 			"udcr": true,
 			"udcp": true,
+			"udcw": true,
+			"cb":   true,
 			"cbom": true,
 		},
 		quietMethods: map[string]bool{
@@ -86,6 +88,8 @@ func NewRPCDispatcher(logger *zap.Logger) *RPCDispatcher {
 			"getLoopQuestStartTime":          false,
 			"udcr":                           true,
 			"udcp":                           true,
+			"udcw":                           true,
+			"cb":                             true,
 			"cbom":                           true,
 			"battleFieldGetInfo":             true,
 			"battleUpdateCmd":                false,
@@ -107,9 +111,11 @@ func NewRPCDispatcher(logger *zap.Logger) *RPCDispatcher {
 
 func (d *RPCDispatcher) setDefaultRateLimits() {
 	d.rateLimits["getLineInfo"] = 10000 * time.Millisecond
+	d.rateLimits["cb"] = 1000 * time.Millisecond
 	d.rateLimits["cbom"] = 1000 * time.Millisecond
 	d.rateLimits["udcr"] = 600 * time.Millisecond
 	d.rateLimits["udcp"] = 600 * time.Millisecond
+	d.rateLimits["udcw"] = 600 * time.Millisecond
 	d.rateLimits["toMovable"] = 18100 * time.Millisecond
 	d.rateLimits["toSafe"] = 1100 * time.Millisecond
 	d.rateLimits["product"] = 10000 * time.Millisecond
@@ -199,6 +205,28 @@ func (d *RPCDispatcher) setDefaultRateLimits() {
 	d.rateLimits["addDecoHoleLevel"] = 500 * time.Millisecond
 	d.rateLimits["MysteryExchangeItem"] = 2000 * time.Millisecond
 	d.rateLimits["MysteryExchangeScore"] = 2000 * time.Millisecond
+	d.rateLimits["sendMail"] = 2000 * time.Millisecond
+	d.rateLimits["takeMailAttachment"] = 1000 * time.Millisecond
+	d.rateLimits["buyAuction"] = 1000 * time.Millisecond
+	d.rateLimits["bidAuction"] = 1000 * time.Millisecond
+	d.rateLimits["sellAuction"] = 2000 * time.Millisecond
+	d.rateLimits["voiceMsgUpload"] = 1500 * time.Millisecond
+	d.rateLimits["sendGiftTo"] = 1000 * time.Millisecond
+	d.rateLimits["proposalToSomeOne"] = 2000 * time.Millisecond
+	d.rateLimits["flopCard"] = 150 * time.Millisecond
+	d.rateLimits["flopDelBoss"] = 150 * time.Millisecond
+	d.rateLimits["takeFlopRankAward"] = 3000 * time.Millisecond
+	d.rateLimits["fLotteryByClient"] = 500 * time.Millisecond
+	d.rateLimits["lotteryByClient"] = 500 * time.Millisecond
+	d.rateLimits["luckDrawByClient"] = 500 * time.Millisecond
+	d.rateLimits["playWaWaGame"] = 500 * time.Millisecond
+	d.rateLimits["exchangeWaWaItem"] = 2000 * time.Millisecond
+	d.rateLimits["playAnniTurnTable"] = 500 * time.Millisecond
+	d.rateLimits["playManJiuJianTurnTableAll"] = 150 * time.Millisecond
+	d.rateLimits["playMonthWelfareTurnTableAll"] = 500 * time.Millisecond
+	d.rateLimits["mazeOpenBoxBatch"] = 500 * time.Millisecond
+	d.rateLimits["diabetesMoveBox"] = 150 * time.Millisecond
+	d.rateLimits["XCDSMoveBox"] = 150 * time.Millisecond
 }
 
 func (d *RPCDispatcher) IsQuiet(method string) bool {

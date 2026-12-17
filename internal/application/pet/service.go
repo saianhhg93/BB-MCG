@@ -7,24 +7,37 @@ package pet
 
 import (
 	"context"
+	"sync"
 
+	appitem "mcgame-server/internal/application/item"
 	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	domainpet "mcgame-server/internal/domain/pet"
+	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
 )
 
+type RateProvider interface {
+	PetEquColorRates() [4]int
+}
+
 type Service struct {
 	petRepo              domainpet.Repository
 	itemRepo             domainitem.Repository
 	charRepo             character.Repository
+	itemService          *appitem.Service
+	statFeatureRepo      domainfeature.Repository
 	featureBonusProvider FeatureBonusProvider
 	soulProvider         PetSoulProvider
+	rateProvider         RateProvider
 	gameDataManager      *gamedata.Manager
 	logger               *zap.Logger
+	pendingEquipMu       sync.Mutex
+	pendingBindRolls     map[int64]*pendingPetBind
+	pendingPreRolls      map[int64]*pendingPetPrefix
 }
 
 const (
@@ -65,6 +78,18 @@ func (s *Service) SetFeatureBonusProvider(provider FeatureBonusProvider) {
 
 func (s *Service) SetSoulProvider(provider PetSoulProvider) {
 	s.soulProvider = provider
+}
+
+func (s *Service) SetItemService(svc *appitem.Service) {
+	s.itemService = svc
+}
+
+func (s *Service) SetStatFeatureRepository(repo domainfeature.Repository) {
+	s.statFeatureRepo = repo
+}
+
+func (s *Service) SetRateProvider(provider RateProvider) {
+	s.rateProvider = provider
 }
 
 func (s *Service) GetPetList(ctx context.Context, charID int64) ([]*domainpet.Pet, error) {

@@ -154,6 +154,9 @@ func PreloadCreatureTemplates(conn *Connection, creatures map[int]string, waitTi
 	if conn == nil || len(creatures) == 0 || conn.GetTransport() == nil {
 		return
 	}
+	if sess := conn.GetSession(); sess != nil && sess.Protocol == "ws" {
+		return
+	}
 	missing := make([]int, 0, len(creatures))
 	for tid, name := range creatures {
 		if tid <= maxEmbeddedSWFCreatureID || conn.HasLoadedCreatureTemplate(tid) {

@@ -17,18 +17,25 @@ import (
 	"strconv"
 	"strings"
 
+	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
 )
 
 const (
-	MaxMedalLevel = 100
+	MaxMedalLevel        = 100
+	emGoldBasicCost      = 50
+	emGoldBasicCharge    = 50
+	emGoldAdvancedCost   = 500
+	emGoldAdvancedCharge = 550
 )
 
 var (
 	ErrAtMaxLevel        = errors.New("explorermedal: already at max level")
 	ErrInsufficientScore = errors.New("explorermedal: insufficient EMP score")
+	ErrInsufficientGold  = errors.New("explorermedal: insufficient gold")
+	ErrCharMissing       = errors.New("explorermedal: character not found")
 )
 
 type StateAccessor interface {
@@ -39,11 +46,22 @@ type StateAccessor interface {
 type LevelUpResult struct {
 	Level   int
 	Score   int
+	Charge  int
 	PropMap map[string]interface{}
+}
+
+type GoldLevelUpResult struct {
+	Level     int
+	Score     int
+	Charge    int
+	PropMap   map[string]interface{}
+	LeveledUp bool
+	GoldLeft  int64
 }
 
 type Service struct {
 	repo     StateAccessor
+	charRepo domainchar.Repository
 	gameData *gamedata.Manager
 }
 
@@ -51,28 +69,108 @@ func NewService(repo StateAccessor, gameData *gamedata.Manager) *Service {
 	return &Service{repo: repo, gameData: gameData}
 }
 
-func (s *Service) GetState(ctx context.Context, charID int64) (level int, score int, err error) {
+func (s *Service) SetCharacterRepository(repo domainchar.Repository) {
+	s.charRepo = repo
+}
+
+func (s *Service) GetStateWithCharge(ctx context.Context, charID int64) (level int, score int, charge int, err error) {
 	states, err := s.repo.ListCharacterFeatureStates(ctx, charID)
 	if err != nil {
-		return 0, 0, fmt.Errorf("explorermedal: list feature states: %w", err)
+		return 0, 0, 0, fmt.Errorf("explorermedal: list feature states: %w", err)
 	}
 	for _, st := range states {
 		if st.FeatureKey != domainfeature.FeatureExplorerMedal {
 			continue
 		}
-		level, score = parseInfoField(st.State)
-		return level, score, nil
+		level, score, charge = parseInfoWithCharge(st.State)
+		return level, score, charge, nil
 	}
-	return 0, 0, nil
+	return 0, 0, 0, nil
+}
+
+func (s *Service) GetState(ctx context.Context, charID int64) (level int, score int, err error) {
+	level, score, _, err = s.GetStateWithCharge(ctx, charID)
+	return level, score, err
 }
 
 func (s *Service) BuildPanelResponse(level, score int) []interface{} {
+	return s.BuildPanelResponseWithCharge(level, score, 0)
+}
+
+func (s *Service) BuildPanelResponseWithCharge(level, score, charge int) []interface{} {
 	propMap := s.buildCumulativePropMap(level)
-	return []interface{}{level, propMap, score, 0}
+	return []interface{}{level, propMap, score, charge}
+}
+
+func (s *Service) LevelUpByGold(ctx context.Context, charID int64, goldType int) (GoldLevelUpResult, error) {
+	if s.charRepo == nil {
+		return GoldLevelUpResult{}, ErrCharMissing
+	}
+	level, score, charge, err := s.GetStateWithCharge(ctx, charID)
+	if err != nil {
+		return GoldLevelUpResult{}, err
+	}
+	if level >= MaxMedalLevel || s.gameData.GetExplorerMedal(level+1) == nil {
+		return GoldLevelUpResult{}, ErrAtMaxLevel
+	}
+
+	goldCost := int64(emGoldBasicCost)
+	chargeGain := emGoldBasicCharge
+	if goldType == 1 {
+		goldCost = emGoldAdvancedCost
+		chargeGain = emGoldAdvancedCharge
+	}
+
+	char, err := s.charRepo.FindByID(ctx, charID)
+	if err != nil || char == nil {
+		return GoldLevelUpResult{}, ErrCharMissing
+	}
+	if _, err := char.DeductBasicCurrency(domainchar.BasicCurrencyGold, goldCost); err != nil {
+		return GoldLevelUpResult{}, ErrInsufficientGold
+	}
+
+	charge += chargeGain
+	oldLevel := level
+	for level < MaxMedalLevel {
+		nextTpl := s.gameData.GetExplorerMedal(level + 1)
+		if nextTpl == nil {
+			break
+		}
+		req := int(nextTpl.Cost)
+		if req <= 0 {
+			req = 100
+		}
+		if charge < req {
+			break
+		}
+		charge -= req
+		level++
+	}
+
+	if err := s.charRepo.Update(ctx, char); err != nil {
+		return GoldLevelUpResult{}, err
+	}
+	infoStr := fmt.Sprintf("%d|%d|%d", level, score, charge)
+	if err := s.repo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
+		CharacterID: charID,
+		FeatureKey:  domainfeature.FeatureExplorerMedal,
+		State:       map[string]interface{}{"info": infoStr},
+	}); err != nil {
+		return GoldLevelUpResult{}, err
+	}
+
+	return GoldLevelUpResult{
+		Level:     level,
+		Score:     score,
+		Charge:    charge,
+		PropMap:   s.buildCumulativePropMap(level),
+		LeveledUp: level > oldLevel,
+		GoldLeft:  char.Gold,
+	}, nil
 }
 
 func (s *Service) LevelUp(ctx context.Context, charID int64) (LevelUpResult, error) {
-	level, score, err := s.GetState(ctx, charID)
+	level, score, charge, err := s.GetStateWithCharge(ctx, charID)
 	if err != nil {
 		return LevelUpResult{}, err
 	}
@@ -89,10 +187,14 @@ func (s *Service) LevelUp(ctx context.Context, charID int64) (LevelUpResult, err
 		return LevelUpResult{}, ErrInsufficientScore
 	}
 	newLevel := nextLevel
+	infoStr := fmt.Sprintf("%d|%d", newLevel, score)
+	if charge > 0 {
+		infoStr = fmt.Sprintf("%d|%d|%d", newLevel, score, charge)
+	}
 	newState := &domainfeature.CharacterFeatureState{
 		CharacterID: charID,
 		FeatureKey:  domainfeature.FeatureExplorerMedal,
-		State:       map[string]interface{}{"info": fmt.Sprintf("%d|%d", newLevel, score)},
+		State:       map[string]interface{}{"info": infoStr},
 	}
 	if err := s.repo.UpsertCharacterFeatureState(ctx, newState); err != nil {
 		return LevelUpResult{}, fmt.Errorf("explorermedal: persist level up: %w", err)
@@ -101,6 +203,7 @@ func (s *Service) LevelUp(ctx context.Context, charID int64) (LevelUpResult, err
 	return LevelUpResult{
 		Level:   newLevel,
 		Score:   score,
+		Charge:  charge,
 		PropMap: propMap,
 	}, nil
 }
@@ -140,21 +243,29 @@ func addTemplateToPropMap(totals map[int]float64, t *models.ExplorerMedalTemplat
 }
 
 func parseInfoField(state map[string]interface{}) (level int, score int) {
+	level, score, _ = parseInfoWithCharge(state)
+	return level, score
+}
+
+func parseInfoWithCharge(state map[string]interface{}) (level int, score int, charge int) {
 	raw, ok := state["info"]
 	if !ok {
-		return 0, 0
+		return 0, 0, 0
 	}
 	info, ok := raw.(string)
 	if !ok {
-		return 0, 0
+		return 0, 0, 0
 	}
-	parts := strings.SplitN(info, "|", 2)
+	parts := strings.Split(info, "|")
 	if len(parts) < 1 {
-		return 0, 0
+		return 0, 0, 0
 	}
 	level, _ = strconv.Atoi(strings.TrimSpace(parts[0]))
 	if len(parts) >= 2 {
 		score, _ = strconv.Atoi(strings.TrimSpace(parts[1]))
 	}
-	return level, score
+	if len(parts) >= 3 {
+		charge, _ = strconv.Atoi(strings.TrimSpace(parts[2]))
+	}
+	return level, score, charge
 }

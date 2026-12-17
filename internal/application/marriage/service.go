@@ -27,6 +27,8 @@ type Service struct {
 	characterRepo domainchar.Repository
 	repo          domainmarriage.Repository
 	store         domainmarriage.Store
+	weddingRepo   domainmarriage.WeddingRepository
+	itemSvc       WeddingItemPort
 	onlineCheck   OnlineChecker
 	logger        *zap.Logger
 }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Magic Campus (Vibe) — Đăng Ký &amp; Đổi Mật Khẩu</title>
+  <title>BB MCG — Đăng Ký &amp; Đổi Mật Khẩu</title>
   <style>
     :root {
       color-scheme: dark;
@@ -128,9 +128,9 @@
 </head>
 <body>
   <div class="wrap">
-    <a class="back-link" href="/">&larr; Quay lại Trang chủ Magic Campus (Vibe)</a>
+    <a class="back-link" href="/">&larr; Quay lại Trang chủ BB MCG</a>
     <section class="card">
-      <h1 class="title">Tài khoản Magic Campus (Vibe)</h1>
+      <h1 class="title">Tài khoản BB MCG</h1>
       <p class="subtitle">Đăng ký tài khoản mới hoặc đổi mật khẩu đăng nhập game.</p>
 
       <div class="tabs">
@@ -140,8 +140,8 @@
 
       <form id="registerForm">
         <div class="field">
-          <label for="regUsername">Tên tài khoản (4–20 ký tự chữ/số)</label>
-          <input id="regUsername" name="username" type="text" minlength="4" maxlength="20" pattern="[a-zA-Z0-9_]{4,20}" placeholder="Ví dụ: player01" required />
+          <label for="regUsername">ID/Email đăng nhập (tên tài khoản 4–20 ký tự hoặc email)</label>
+          <input id="regUsername" name="username" type="text" minlength="4" maxlength="50" placeholder="Ví dụ: player01 hoặc email@example.com" required />
         </div>
         <div class="field">
           <label for="regPassword">Mật khẩu (tối thiểu 6 ký tự)</label>
@@ -160,8 +160,8 @@
 
       <form id="changePwForm" class="hidden">
         <div class="field">
-          <label for="cpUsername">Tên tài khoản</label>
-          <input id="cpUsername" name="username" type="text" placeholder="Nhập tên tài khoản" required />
+          <label for="cpUsername">ID/Email</label>
+          <input id="cpUsername" name="username" type="text" maxlength="50" placeholder="Nhập ID hoặc Email tài khoản" required />
         </div>
         <div class="field">
           <label for="cpOldPw">Mật khẩu cũ</label>

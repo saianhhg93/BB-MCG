@@ -1,0 +1,271 @@
+// RebateEveryday (2 RPCs), MoJin (3 RPCs), Groupon (2 RPCs), and Qx/VDAY Wishes (4 RPCs) logic.
+package phase6events
+
+import (
+	"context"
+
+	domainchar "mcgame-server/internal/domain/character"
+)
+
+func (s *Service) GetRebateEveryday(ctx context.Context, charID int64) map[string]interface{} {
+	st := s.loadState(ctx, charID)
+	rb := mapFromState(st, "rebate")
+	if rb["dayKey"] != s.todayKey() {
+		rb["dayKey"] = s.todayKey()
+		rb["flag"] = 0
+		s.saveState(ctx, charID, st)
+	}
+	c := s.loadChar(ctx, charID)
+	exp := 0
+	if c != nil {
+		exp, _ = c.GetGameCurrencyTotal(domainchar.CurrencyRebatePoint)
+	}
+	return map[string]interface{}{
+		"data": map[string]interface{}{
+			"flag": intFromMap(rb, "flag", 0),
+			"day":  s.todayKey(),
+		},
+		"exp": exp,
+	}
+}
+
+func (s *Service) BuyRebateEverydayItem(ctx context.Context, charID int64, iid int) (*domainchar.Character, int, bool) {
+	if iid <= 0 {
+		iid = 4724
+	}
+	c := s.loadChar(ctx, charID)
+	if c == nil {
+		return nil, 0, false
+	}
+	if err := c.DeductCurrency(domainchar.CurrencyRebatePoint, 100); err != nil {
+		exp, _ := c.GetGameCurrencyTotal(domainchar.CurrencyRebatePoint)
+		return c, exp, false
+	}
+	_ = s.charRepo.Update(ctx, c)
+	st := s.loadState(ctx, charID)
+	rb := mapFromState(st, "rebate")
+	rb["flag"] = 1
+	rb["dayKey"] = s.todayKey()
+	s.saveState(ctx, charID, st)
+	s.grantItem(ctx, charID, iid, 1)
+	exp, _ := c.GetGameCurrencyTotal(domainchar.CurrencyRebatePoint)
+	return c, exp, true
+}
+
+func (s *Service) ensureMoJin(st map[string]interface{}) map[string]interface{} {
+	mj := mapFromState(st, "mojin")
+	if mj["init"] == nil {
+		mj["init"] = true
+		mj["itemA"] = []interface{}{2, 2}
+		mj["itemB"] = []interface{}{2, 2, 2}
+		mj["itemC"] = []interface{}{2, 2, 2, 2}
+		mj["interNum"] = 300
+	}
+	return mj
+}
+
+func (s *Service) mojinStatePayload(mj map[string]interface{}) map[string]interface{} {
+	now := s.nowFn().UnixMilli()
+	return map[string]interface{}{
+		"conf": map[string]interface{}{
+			"luckybox":  []int{4724, 4725, 4753},
+			"numA":      []int{50, 50},
+			"numB":      []int{80, 80, 80},
+			"numC":      []int{100, 100, 100, 100},
+			"numXH":     150,
+			"numXXF":    200,
+			"numMLXT":   300,
+			"payNumOne": 100,
+			"start":     now - 86400000,
+			"end":       now + 86400000*14,
+		},
+		"data": map[string]interface{}{
+			"itemA":    mj["itemA"],
+			"itemB":    mj["itemB"],
+			"itemC":    mj["itemC"],
+			"interNum": intFromMap(mj, "interNum", 300),
+		},
+	}
+}
+
+func incArraySlot(raw interface{}, idx, delta int) []interface{} {
+	arr, _ := raw.([]interface{})
+	if idx < 0 || idx >= len(arr) {
+		return arr
+	}
+	arr[idx] = intFromAny(arr[idx], 0) + delta
+	return arr
+}
+
+func decAllArraySlots(raw interface{}) ([]interface{}, bool) {
+	arr, _ := raw.([]interface{})
+	if len(arr) == 0 {
+		return arr, false
+	}
+	for _, v := range arr {
+		if intFromAny(v, 0) < 1 {
+			return arr, false
+		}
+	}
+	for i := range arr {
+		arr[i] = intFromAny(arr[i], 0) - 1
+	}
+	return arr, true
+}
+
+func (s *Service) ExchangeMoJinChip(ctx context.Context, charID int64, reqType int) map[string]interface{} {
+	st := s.loadState(ctx, charID)
+	mj := s.ensureMoJin(st)
+	set := reqType / 10
+	idx := reqType % 10
+	interNum := intFromMap(mj, "interNum", 0)
+	if interNum >= 50 {
+		switch set {
+		case 0:
+			mj["itemA"] = incArraySlot(mj["itemA"], idx, 1)
+			mj["interNum"] = interNum - 50
+		case 1:
+			mj["itemB"] = incArraySlot(mj["itemB"], idx, 1)
+			mj["interNum"] = interNum - 50
+		case 2:
+			mj["itemC"] = incArraySlot(mj["itemC"], idx, 1)
+			mj["interNum"] = interNum - 50
+		}
+		s.saveState(ctx, charID, st)
+	}
+	return s.mojinStatePayload(mj)
+}
+
+func (s *Service) ExchangeMoJinChipGroup(ctx context.Context, charID int64, groupType int) (*domainchar.Character, map[string]interface{}) {
+	st := s.loadState(ctx, charID)
+	mj := s.ensureMoJin(st)
+	var ok bool
+	switch groupType {
+	case 0:
+		mj["itemA"], ok = decAllArraySlots(mj["itemA"])
+	case 1:
+		mj["itemB"], ok = decAllArraySlots(mj["itemB"])
+	case 2:
+		mj["itemC"], ok = decAllArraySlots(mj["itemC"])
+	}
+	var char *domainchar.Character
+	if ok {
+		s.saveState(ctx, charID, st)
+		s.grantItem(ctx, charID, 4724+groupType, 2)
+		char = s.grantRewards(ctx, charID, 30000, 30000, 0, 0)
+	}
+	return char, s.mojinStatePayload(mj)
+}
+
+func (s *Service) GetMoJinLuckyBox(ctx context.Context, charID int64, boxType int) (*domainchar.Character, map[string]interface{}) {
+	if boxType < 0 || boxType > 2 {
+		boxType = 0
+	}
+	cost := (boxType + 1) * 100
+	st := s.loadState(ctx, charID)
+	mj := s.ensureMoJin(st)
+	interNum := intFromMap(mj, "interNum", 0)
+	var char *domainchar.Character
+	if interNum >= cost {
+		mj["interNum"] = interNum - cost
+		s.saveState(ctx, charID, st)
+		s.grantItem(ctx, charID, 4724+boxType, boxType+1)
+		char = s.grantRewards(ctx, charID, int64(boxType+1)*20000, 0, 0, 0)
+	}
+	return char, s.mojinStatePayload(mj)
+}
+
+func (s *Service) GetAllGrouponGift(ctx context.Context, charID int64) (*domainchar.Character, string) {
+	st := s.loadState(ctx, charID)
+	gp := mapFromState(st, "groupon")
+	if stringFromMap(gp, "giftDay") == s.todayKey() {
+		return nil, "Bạn đã nhận gói quà Đoàn Mua hôm nay rồi."
+	}
+	gp["giftDay"] = s.todayKey()
+	s.saveState(ctx, charID, st)
+	s.grantItem(ctx, charID, 4724, 1)
+	c := s.grantRewards(ctx, charID, 25000, 15000, 0, 0)
+	return c, "Nhận quà Đoàn Mua thành công!"
+}
+
+func (s *Service) GetGrouponMoney(ctx context.Context, charID int64) (*domainchar.Character, string) {
+	st := s.loadState(ctx, charID)
+	gp := mapFromState(st, "groupon")
+	if stringFromMap(gp, "moneyDay") == s.todayKey() {
+		return nil, "Bạn đã nhận hoàn trả Đoàn Mua hôm nay rồi."
+	}
+	gp["moneyDay"] = s.todayKey()
+	s.saveState(ctx, charID, st)
+	c := s.grantRewards(ctx, charID, 40000, 0, 0, 0)
+	return c, "Đã nhận hoàn trả Bạc khóa Đoàn Mua!"
+}
+
+func (s *Service) AddQxWish(ctx context.Context, charID int64, wishType int, sname, rname, words string, color int64) map[string]interface{} {
+	if len(rname) > 24 {
+		rname = rname[:24]
+	}
+	if len(words) > 120 {
+		words = words[:120]
+	}
+	if s.eventRepo != nil && charID > 0 {
+		_, _ = s.eventRepo.AddEventWish(ctx, "qx", charID, sname, rname, words, color)
+	}
+	return map[string]interface{}{
+		"type":  wishType,
+		"words": words,
+		"sname": sname,
+		"rname": rname,
+		"color": color,
+		"flag":  true,
+	}
+}
+
+func (s *Service) CheckEmptyBagNumWhenQxWish(_ context.Context, wishType int) map[string]interface{} {
+	return map[string]interface{}{
+		"f":    true,
+		"type": wishType,
+	}
+}
+
+func (s *Service) GetQxWishes(ctx context.Context) []interface{} {
+	out := []interface{}{}
+	if s.eventRepo == nil {
+		return out
+	}
+	rows, err := s.eventRepo.ListEventWishes(ctx, "qx", 50)
+	if err != nil {
+		return out
+	}
+	for _, r := range rows {
+		out = append(out, map[string]interface{}{
+			"type":  1,
+			"words": r.Words,
+			"sname": r.SName,
+			"rname": r.RName,
+			"color": r.Color,
+			"flag":  true,
+		})
+	}
+	return out
+}
+
+func (s *Service) GetVDAYWishes(ctx context.Context) []interface{} {
+	out := []interface{}{}
+	if s.eventRepo == nil {
+		return out
+	}
+	rows, err := s.eventRepo.ListEventWishes(ctx, "vday", 50)
+	if err != nil {
+		return out
+	}
+	for _, r := range rows {
+		out = append(out, map[string]interface{}{
+			"cid":        r.CharacterID,
+			"name":       r.SName,
+			"targetName": r.RName,
+			"wish":       r.Words,
+			"type":       1,
+		})
+	}
+	return out
+}

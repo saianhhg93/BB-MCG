@@ -66,9 +66,9 @@ export function AdminLoginForm() {
                     <Shield className="h-6 w-6" />
                 </div>
                 <div className="space-y-1">
-                    <CardTitle className="text-2xl">Đăng nhập Quản trị viên</CardTitle>
+                    <CardTitle className="text-2xl">BB MCG Admin — Đăng nhập</CardTitle>
                     <CardDescription>
-                        Đăng nhập bằng tài khoản Supabase để truy cập bảng điều khiển GM.
+                        Đăng nhập bằng tài khoản Supabase để truy cập bảng điều khiển BB MCG Admin.
                     </CardDescription>
                 </div>
             </CardHeader>

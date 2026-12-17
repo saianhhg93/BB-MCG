@@ -115,6 +115,7 @@ export const DASHBOARD_API_ENDPOINTS = {
     gameEditorSkills: "/game-editor/skills",
     gameEditorCreatures: "/game-editor/creatures",
     gameEditorTitles: "/game-editor/titles",
+    gameEditorRates: "/game-editor/rates",
     gameEditorBackups: "/game-editor/backups",
     gameEditorAssets: "/game-editor/assets",
     gameEditorReload: "/game-editor/reload",

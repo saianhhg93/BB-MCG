@@ -15,11 +15,14 @@ import (
 
 type Handler struct {
 	service       *apppk.Service
+	roomService   *apppk.RoomService
 	rtmpServer    *rtmp.Server
+	sceneManager  *rtmp.SceneManager
 	settingsRepo  domainchar.InterfaceSettingsRepository
 	combatService *appcombat.Service
 	charService   *appchar.Service
 	battleService *appbattle.Service
+	replayFn      ReplayProvider
 	logger        *zap.Logger
 }
 
@@ -55,4 +58,17 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("pkAction", h.PKAction)
 	dispatcher.Register("pkSurrender", h.PKSurrender)
 	dispatcher.Register("pkLeave", h.PKLeave)
+	dispatcher.Register("initPVPRoom", h.InitPVPRoom)
+	dispatcher.Register("createPVPRoom", h.CreatePVPRoom)
+	dispatcher.Register("leavePVPRoom", h.LeavePVPRoom)
+	dispatcher.Register("leftPVPGroup", h.LeftPVPGroup)
+	dispatcher.Register("addPVPGroup", h.AddPVPGroup)
+	dispatcher.Register("PVPKickByLeader", h.PVPKickByLeader)
+	dispatcher.Register("readyOrStartPVP", h.ReadyOrStartPVP)
+	dispatcher.Register("quickEnterRoom", h.QuickEnterRoom)
+	dispatcher.Register("updatePVPGroupLimit", h.UpdatePVPGroupLimit)
+	dispatcher.Register("updatePVPGroupPass", h.UpdatePVPGroupPass)
+	dispatcher.Register("getLastPVPRank", h.GetLastPVPRank)
+	dispatcher.Register("getCrossBattleRank", h.GetCrossBattleRank)
+	dispatcher.Register("applyReplayInfoByBid", h.ApplyReplayInfoByBid)
 }

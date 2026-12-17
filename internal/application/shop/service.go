@@ -10,11 +10,13 @@ import (
 	"sync"
 
 	"mcgame-server/internal/application/item"
+	domainauth "mcgame-server/internal/domain/auth"
 	"mcgame-server/internal/domain/character"
 	pkgitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
 
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -32,6 +34,12 @@ type ShopService interface {
 	GetUpdateLimit(ctx context.Context, characterID int64) (*UpdateLimitResult, error)
 	GetShopAwardStr(ctx context.Context, characterID int64) (string, error)
 	ChangeMoneyType(ctx context.Context, characterID int64, moneyType int) (*ChangeMoneyTypeResult, error)
+	GetLimitTimeShop(ctx context.Context, characterID int64) (map[string]interface{}, error)
+	BuyLimitTimeItem(ctx context.Context, characterID int64, shopSlotID int, amount int) (*BuyResult, error)
+	BuySpecialGoldItem(ctx context.Context, characterID int64, templateID int, amount int, unitGold int64) (*BuyResult, error)
+	ExchangeAwardToGoldBind(ctx context.Context, accountRepo domainauth.AccountRepository, accountID uuid.UUID, characterID int64, goldBindAmount int64) (*ExchangeAwardGoldBindResult, error)
+	PMCertExchange(ctx context.Context, characterID int64, certType int, count int) (*PMCertExchangeResult, error)
+	PMJewelExchange(ctx context.Context, characterID int64, sid int, targetTemplateID int) (*PMJewelExchangeResult, error)
 	SetCharacterRepository(repo character.Repository)
 	SetGameDataManager(mgr *gamedata.Manager)
 	SetItemService(svc *item.Service)

@@ -35,14 +35,14 @@ export default async function LoginPage() {
             <div className="relative z-10 grid w-full max-w-5xl gap-10 lg:grid-cols-[1.1fr_0.9fr]">
                 <section className="space-y-6 self-center">
                     <p className="text-sm font-medium uppercase tracking-[0.35em] text-cyan-300/80">
-                        Quyền truy cập Game Master
+                        BB MCG Admin &bull; Quyền truy cập Game Master
                     </p>
                     <div className="space-y-4">
                         <h1 className="max-w-2xl text-4xl font-semibold leading-tight text-white md:text-5xl">
-                            Đăng nhập bảng điều khiển vận hành máy chủ.
+                            Đăng nhập bảng điều khiển BB MCG.
                         </h1>
                         <p className="max-w-xl text-base leading-7 text-slate-300">
-                            Phiên đăng nhập được quản lý qua Supabase Auth và kết nối trực tiếp tới API quản trị máy chủ game Magic Campus (Vibe).
+                            Phiên đăng nhập được quản lý qua Supabase Auth và kết nối trực tiếp tới API quản trị máy chủ game BB MCG.
                         </p>
                     </div>
 

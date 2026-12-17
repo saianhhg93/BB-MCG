@@ -24,8 +24,10 @@ var petGuardPetKeys = []string{
 }
 
 type petGuardState struct {
-	LvData  map[string]int
-	PetData map[string]int64
+	LvData    map[string]int
+	PetData   map[string]int64
+	PSVData   map[string]int
+	UnlockNum int
 }
 
 func NormalizePetGuardPayload(char *character.Character) map[string]interface{} {
@@ -204,6 +206,7 @@ func defaultPetGuardState() petGuardState {
 	state := petGuardState{
 		LvData:  make(map[string]int, len(petGuardLevelKeys)),
 		PetData: make(map[string]int64, len(petGuardPetKeys)),
+		PSVData: make(map[string]int),
 	}
 
 	for _, key := range petGuardLevelKeys {
@@ -240,20 +243,25 @@ func normalizePetGuardState(source map[string]interface{}) petGuardState {
 		}
 	})
 
+	normalizePSVIntoGuardState(&state, source)
 	return state
 }
 
 func (s petGuardState) toStoredData() map[string]interface{} {
 	return map[string]interface{}{
-		"lvData":  s.levelDataObject(),
-		"petData": s.petDataObject(),
+		"lvData":    s.levelDataObject(),
+		"petData":   s.petDataObject(),
+		"PSVData":   toPSVWireMap(s.PSVData),
+		"unlockNum": s.UnlockNum,
 	}
 }
 
 func (s petGuardState) toPayload() map[string]interface{} {
 	return map[string]interface{}{
-		"lvData":  s.levelDataObject(),
-		"petData": s.petDataObject(),
+		"lvData":    s.levelDataObject(),
+		"petData":   s.petDataObject(),
+		"PSVData":   toPSVWireMap(s.PSVData),
+		"unlockNum": s.UnlockNum,
 	}
 }
 

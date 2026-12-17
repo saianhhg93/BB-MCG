@@ -7,6 +7,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/signal"
@@ -18,29 +19,38 @@ import (
 	appachievement "mcgame-server/internal/application/achievement"
 	appactivity "mcgame-server/internal/application/activity"
 	appastrology "mcgame-server/internal/application/astrology"
+	appauction "mcgame-server/internal/application/auction"
 	appauth "mcgame-server/internal/application/auth"
 	appawaken "mcgame-server/internal/application/awaken"
 	appbattle "mcgame-server/internal/application/battle"
+	appbloodybattle "mcgame-server/internal/application/bloodybattle"
 	appbossloot "mcgame-server/internal/application/bossloot"
 	appbuff "mcgame-server/internal/application/buff"
 	appcenter "mcgame-server/internal/application/center"
 	appchar "mcgame-server/internal/application/character"
 	appcombat "mcgame-server/internal/application/combat"
+	appcrosspk "mcgame-server/internal/application/crosspk"
 	appdailysignin "mcgame-server/internal/application/dailysignin"
 	appdress "mcgame-server/internal/application/dress"
 	appevents "mcgame-server/internal/application/events"
 	appexplorermedal "mcgame-server/internal/application/explorermedal"
 	appfairy "mcgame-server/internal/application/fairy"
 	appfarm "mcgame-server/internal/application/farm"
+	appflop "mcgame-server/internal/application/floppass"
 	appgroup "mcgame-server/internal/application/group"
 	appguild "mcgame-server/internal/application/guild"
 	appheiyaoshi "mcgame-server/internal/application/heiyaoshi"
+	appinstance "mcgame-server/internal/application/instance"
 	appitem "mcgame-server/internal/application/item"
 	applotto "mcgame-server/internal/application/lotto"
 	appmagiccrystal "mcgame-server/internal/application/magiccrystal"
+	appmagicking "mcgame-server/internal/application/magicking"
 	appmagicweapon "mcgame-server/internal/application/magicweapon"
+	appmail "mcgame-server/internal/application/mail"
 	appmarriage "mcgame-server/internal/application/marriage"
+	appmaze "mcgame-server/internal/application/maze"
 	appmedal "mcgame-server/internal/application/medal"
+	appminigame "mcgame-server/internal/application/minigame"
 	appmonsterheart "mcgame-server/internal/application/monsterheart"
 	appmount "mcgame-server/internal/application/mount"
 	appmystre "mcgame-server/internal/application/mysterytreasure"
@@ -48,6 +58,7 @@ import (
 	apppetarena "mcgame-server/internal/application/petarena"
 	apppetstone "mcgame-server/internal/application/petstone"
 	apppettalent "mcgame-server/internal/application/pettalent"
+	appphase6events "mcgame-server/internal/application/phase6events"
 	apppk "mcgame-server/internal/application/pk"
 	appprabuff "mcgame-server/internal/application/prabuff"
 	appprs "mcgame-server/internal/application/prs"
@@ -57,17 +68,24 @@ import (
 	appsb "mcgame-server/internal/application/scheduleboss"
 	appshop "mcgame-server/internal/application/shop"
 	appskill "mcgame-server/internal/application/skill"
+	appskillgem "mcgame-server/internal/application/skillgem"
 	appsocial "mcgame-server/internal/application/social"
 	appsoul "mcgame-server/internal/application/soul"
 	appsoultrain "mcgame-server/internal/application/soultrain"
 	appstar "mcgame-server/internal/application/star"
 	appstarinstance "mcgame-server/internal/application/starinstance"
 	appstatfeature "mcgame-server/internal/application/statfeature"
+	appsth "mcgame-server/internal/application/sth"
 	appstoneseal "mcgame-server/internal/application/stoneseal"
+	appsunken "mcgame-server/internal/application/sunken"
 	apptitle "mcgame-server/internal/application/title"
 	apptrade "mcgame-server/internal/application/trade"
+	appvoice "mcgame-server/internal/application/voice"
 	appwarsprite "mcgame-server/internal/application/warsprite"
+	appwing "mcgame-server/internal/application/wing"
+	appworldboss "mcgame-server/internal/application/worldboss"
 	domainchar "mcgame-server/internal/domain/character"
+	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/infrastructure/adminhttp"
 	"mcgame-server/internal/infrastructure/cache"
@@ -85,36 +103,47 @@ import (
 	achievementhandler "mcgame-server/internal/presentation/rtmp/handlers/achievement"
 	activityhandler "mcgame-server/internal/presentation/rtmp/handlers/activity"
 	astrologyhandler "mcgame-server/internal/presentation/rtmp/handlers/astrology"
+	auctionhandler "mcgame-server/internal/presentation/rtmp/handlers/auction"
 	authhandler "mcgame-server/internal/presentation/rtmp/handlers/auth"
 	awakenhandler "mcgame-server/internal/presentation/rtmp/handlers/awaken"
+	bloodybattlehandler "mcgame-server/internal/presentation/rtmp/handlers/bloodybattle"
 	buffhandler "mcgame-server/internal/presentation/rtmp/handlers/buff"
 	characterhandler "mcgame-server/internal/presentation/rtmp/handlers/character"
 	chathandler "mcgame-server/internal/presentation/rtmp/handlers/chat"
 	combathandler "mcgame-server/internal/presentation/rtmp/handlers/combat"
+	crosspkhandler "mcgame-server/internal/presentation/rtmp/handlers/crosspk"
 	dailysigninhandler "mcgame-server/internal/presentation/rtmp/handlers/dailysignin"
 	dresshandler "mcgame-server/internal/presentation/rtmp/handlers/dress"
 	exchangehandler "mcgame-server/internal/presentation/rtmp/handlers/exchange"
 	fairyhandler "mcgame-server/internal/presentation/rtmp/handlers/fairy"
 	farmhandler "mcgame-server/internal/presentation/rtmp/handlers/farm"
+	floppasshandler "mcgame-server/internal/presentation/rtmp/handlers/floppass"
 	gamedatahandler "mcgame-server/internal/presentation/rtmp/handlers/gamedata"
 	grouphandler "mcgame-server/internal/presentation/rtmp/handlers/group"
 	guildhandler "mcgame-server/internal/presentation/rtmp/handlers/guild"
 	heiyaoshihandler "mcgame-server/internal/presentation/rtmp/handlers/heiyaoshi"
+	instancehandler "mcgame-server/internal/presentation/rtmp/handlers/instance"
 	itemhandler "mcgame-server/internal/presentation/rtmp/handlers/item"
 	lottohandler "mcgame-server/internal/presentation/rtmp/handlers/lotto"
 	magiccrystalhandler "mcgame-server/internal/presentation/rtmp/handlers/magiccrystal"
+	magickinghandler "mcgame-server/internal/presentation/rtmp/handlers/magicking"
 	magicweaponhandler "mcgame-server/internal/presentation/rtmp/handlers/magicweapon"
+	mailhandler "mcgame-server/internal/presentation/rtmp/handlers/mail"
 	marriagehandler "mcgame-server/internal/presentation/rtmp/handlers/marriage"
+	mazehandler "mcgame-server/internal/presentation/rtmp/handlers/maze"
 	medalhandler "mcgame-server/internal/presentation/rtmp/handlers/medal"
+	minigamehandler "mcgame-server/internal/presentation/rtmp/handlers/minigame"
 	monsterhearthandler "mcgame-server/internal/presentation/rtmp/handlers/monsterheart"
 	mounthandler "mcgame-server/internal/presentation/rtmp/handlers/mount"
 	mysteryexchangehandler "mcgame-server/internal/presentation/rtmp/handlers/mysteryexchange"
 	mysterytreasurehandler "mcgame-server/internal/presentation/rtmp/handlers/mysterytreasure"
 	npchandler "mcgame-server/internal/presentation/rtmp/handlers/npc"
+	onlinecompathandler "mcgame-server/internal/presentation/rtmp/handlers/onlinecompat"
 	pethandler "mcgame-server/internal/presentation/rtmp/handlers/pet"
 	petarenahandler "mcgame-server/internal/presentation/rtmp/handlers/petarena"
 	petstonehandler "mcgame-server/internal/presentation/rtmp/handlers/petstone"
 	pettalenthandler "mcgame-server/internal/presentation/rtmp/handlers/pettalent"
+	phase6eventshandler "mcgame-server/internal/presentation/rtmp/handlers/phase6events"
 	pkhandler "mcgame-server/internal/presentation/rtmp/handlers/pk"
 	prabuffhandler "mcgame-server/internal/presentation/rtmp/handlers/prabuff"
 	prshandler "mcgame-server/internal/presentation/rtmp/handlers/prs"
@@ -123,16 +152,22 @@ import (
 	runehandler "mcgame-server/internal/presentation/rtmp/handlers/rune"
 	scenehandler "mcgame-server/internal/presentation/rtmp/handlers/scene"
 	shophandler "mcgame-server/internal/presentation/rtmp/handlers/shop"
+	skillgemhandler "mcgame-server/internal/presentation/rtmp/handlers/skillgem"
 	socialhandler "mcgame-server/internal/presentation/rtmp/handlers/social"
 	soulhandler "mcgame-server/internal/presentation/rtmp/handlers/soul"
 	soultrainhandler "mcgame-server/internal/presentation/rtmp/handlers/soultrain"
 	starhandler "mcgame-server/internal/presentation/rtmp/handlers/star"
 	starinstancehandler "mcgame-server/internal/presentation/rtmp/handlers/starinstance"
+	sthhandler "mcgame-server/internal/presentation/rtmp/handlers/sth"
 	stonesealhandler "mcgame-server/internal/presentation/rtmp/handlers/stoneseal"
 	stubhandler "mcgame-server/internal/presentation/rtmp/handlers/stub"
+	sunkenhandler "mcgame-server/internal/presentation/rtmp/handlers/sunken"
 	titlehandler "mcgame-server/internal/presentation/rtmp/handlers/title"
 	tradehandler "mcgame-server/internal/presentation/rtmp/handlers/trade"
+	voicehandler "mcgame-server/internal/presentation/rtmp/handlers/voice"
 	warspritehandler "mcgame-server/internal/presentation/rtmp/handlers/warsprite"
+	winghandler "mcgame-server/internal/presentation/rtmp/handlers/wing"
+	worldbosshandler "mcgame-server/internal/presentation/rtmp/handlers/worldboss"
 )
 
 func main() {
@@ -278,6 +313,8 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	statFeatureRepo := postgres.NewStatFeatureRepository(gameDb)
 	statFeatureService := appstatfeature.NewService(statFeatureRepo, log)
 	statFeatureService.SetGameDataManager(gameDataManager)
+	statFeatureService.SetItemRepository(itemRepo)
+	statFeatureService.SetCharacterRepository(characterRepo)
 	itemService.SetCharacterBonusProvider(statFeatureService)
 	buffRepo := postgres.NewBuffRepository(gameDb)
 	buffService := appbuff.NewService(buffRepo, gameDataManager, log)
@@ -288,9 +325,11 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	magicEstateService := appfarm.NewMagicEstateService(magicEstateRepo, characterRepo, relationshipRepo, gameDataManager, log)
 	tradeService := apptrade.NewService(characterRepo, itemRepo, petRepo, log)
 
+	rateAdapter := configStoreRateAdapter{store: configStore}
 	combatService := appcombat.NewService(battleRepo, battleLogRepo, skillRepo, characterRepo, npcRepo, petRepo, log)
 	combatService.SetGameDataManager(gameDataManager)
 	combatService.SetEquipmentStatsProvider(itemService)
+	combatService.SetRateProvider(rateAdapter)
 	timeoutHandler := appbattle.NewTimeoutHandler(log)
 	timeoutHandler.SetSkillGetter(appcombat.NewGamedataSkillAdapter(gameDataManager))
 	battleService := appbattle.NewService(battleRepo, timeoutHandler, appbattle.DefaultConfig(), log)
@@ -299,8 +338,11 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	petService := apppet.NewService(petRepo, log)
 	petService.SetCharacterRepository(characterRepo)
 	petService.SetItemRepository(itemRepo)
+	petService.SetItemService(itemService)
+	petService.SetStatFeatureRepository(statFeatureRepo)
 	petService.SetGameDataManager(gameDataManager)
 	petService.SetFeatureBonusProvider(statFeatureService)
+	petService.SetRateProvider(rateAdapter)
 	itemService.SetPetService(petService)
 	petArenaService := apppetarena.NewService(petArenaRepo, petRepo, log)
 	petArenaService.SetCharacterRepository(characterRepo)
@@ -320,8 +362,19 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	itemService.SetSkillService(skillService)
 	charService.SetSkillLearner(skillService)
 
+	socialPhase4Repo := postgres.NewSocialPhase4Repository(gameDb)
+	weddingRepo := postgres.NewWeddingRepository(gameDb)
+	voiceRepo := postgres.NewVoiceRepository(gameDb)
+
 	socialService := appsocial.NewService(relationshipRepo, relationshipRepo, log)
+	socialService.SetCharacterRepository(characterRepo)
+	socialService.SetFeatureRepository(statFeatureRepo)
+	socialService.SetPhase4Repository(socialPhase4Repo)
+	socialService.SetTitleGranter(socialTitleGranterAdapter{svc: titleService})
+	socialService.SetItemConsumer(itemService)
 	marriageService := appmarriage.NewService(characterRepo, marriageRepo, marriageStore, log)
+	marriageService.SetWeddingRepository(weddingRepo)
+	marriageService.SetWeddingItemPort(itemService)
 	pkService := apppk.NewService(apppk.DefaultConfig(), log)
 
 	dispatcher := rtmp.NewRPCDispatcher(log)
@@ -360,6 +413,23 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	if err := bossLootService.Load(ctx); err != nil {
 		log.Warn("Failed to load boss loot config", zap.Error(err))
 	}
+
+	cleanupStop := make(chan struct{})
+	defer close(cleanupStop)
+	go func() {
+		ticker := time.NewTicker(6 * time.Hour)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-cleanupStop:
+				return
+			case <-ticker.C:
+				tCtx, tCancel := context.WithTimeout(context.Background(), 30*time.Second)
+				_, _ = gameDb.Pool().Exec(tCtx, "select * from player.cleanup_expired_runtime_data(7, $1, 14)", configStore.AuditRetentionDays())
+				tCancel()
+			}
+		}
+	}()
 	combatService.SetBossLootService(bossLootService)
 	bossDailyService.SetBossLootResolver(bossLootService)
 
@@ -459,6 +529,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	itemHandler.SetSkillService(skillService)
 	itemHandler.SetBuffService(buffService)
 	itemHandler.SetQuestService(questService)
+	itemHandler.SetConfigStore(configStore)
 	itemHandler.RegisterHandlers(dispatcher)
 
 	mwService = appmagicweapon.NewService(itemService, itemRepo, characterRepo, gameDataManager, log)
@@ -499,6 +570,8 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	buffHandler.RegisterHandlers(dispatcher)
 
 	titleHandler := titlehandler.NewHandler(titleService, rtmpServer.GetSceneManager(), log)
+	titleHandler.SetCharacterRepository(characterRepo)
+	titleHandler.SetStatFeatureRepository(statFeatureRepo)
 	titleHandler.RegisterHandlers(dispatcher)
 
 	achievementHandler := achievementhandler.NewHandler(achievementService, titleService, gameDataManager, log)
@@ -527,6 +600,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	itemHandler.SetGroupService(groupService)
 	itemHandler.SetGroupStateRefresher(groupHandler.BroadcastGroupJoinedByID)
 	itemHandler.SetGroupPersonalLeaveHandler(groupHandler.LeaveGroupForPersonalTransport)
+	socialService.SetGroupService(groupService)
 
 	combatHandler := combathandler.NewHandler(combatService, sceneService, charService, battleService, questService, rtmpServer.GetSceneManager(), accountRepo, log)
 	combatHandler.SetGameDataManager(gameDataManager)
@@ -536,6 +610,8 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	combatHandler.SetSkillService(skillService)
 	combatHandler.SetItemService(itemService)
 	combatHandler.SetPetService(petService)
+	combatHandler.SetBuffService(buffService)
+	combatHandler.SetConfigStore(configStore)
 	combatHandler.RegisterHandlers(dispatcher)
 
 	npcHandler := npchandler.NewHandler(sceneService, charService, questService, rtmpServer.GetSceneManager(), accountRepo, log)
@@ -567,6 +643,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	guildHandler.SetItemService(itemService)
 	guildHandler.SetRTMPServer(rtmpServer)
 	guildHandler.SetGameDataManager(gameDataManager)
+	guildHandler.SetPhase4Repository(socialPhase4Repo)
 	guildHandler.RegisterHandlers(dispatcher)
 
 	petArenaHandler := petarenahandler.NewHandler(petArenaService, log)
@@ -579,6 +656,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	questHandler.SetPetService(petService)
 	questHandler.SetGameDataManager(gameDataManager)
 	questHandler.SetQuestNotifyHelper(questNotify)
+	questHandler.SetAutoTaskSweepService(appquest.NewAutoTaskSweepService(statFeatureRepo, characterRepo, phase5ItemAdapter{itemSvc: itemService}))
 	questHandler.RegisterHandlers(dispatcher)
 
 	shopService := appshop.NewService()
@@ -604,6 +682,15 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	stoneSealService := appstoneseal.NewService(statFeatureRepo, characterRepo, itemService, log)
 	stoneSealHandler := stonesealhandler.NewHandler(stoneSealService, log)
 	stoneSealHandler.RegisterHandlers(dispatcher)
+
+	wingService := appwing.NewService(itemRepo, characterRepo, itemService, gameDataManager, log)
+	wingService.SetRateProvider(rateAdapter)
+	wingHandler := winghandler.NewHandler(wingService, rtmpServer.GetSceneManager(), log)
+	wingHandler.RegisterHandlers(dispatcher)
+
+	skillGemService := appskillgem.NewService(statFeatureRepo, characterRepo, itemService, stoneSealService, gameDataManager, log)
+	skillGemHandler := skillgemhandler.NewHandler(skillGemService, log)
+	skillGemHandler.RegisterHandlers(dispatcher)
 
 	prsService := appprs.NewService(statFeatureRepo, characterRepo, gameDataManager, log)
 	prsService.SetItemConsumer(itemService)
@@ -679,6 +766,10 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	warSpriteHandler.RegisterHandlers(dispatcher)
 
 	monsterHeartService := appmonsterheart.NewService(statFeatureRepo, log)
+	monsterHeartService.SetCharacterRepository(characterRepo)
+	monsterHeartService.SetItemService(itemService)
+	monsterHeartService.SetGameDataManager(gameDataManager)
+	monsterHeartService.SetRateProvider(rateAdapter)
 	itemService.SetMonsterHeartService(monsterHeartService)
 	monsterHeartHandler := monsterhearthandler.NewHandler(monsterHeartService, log)
 	monsterHeartHandler.SetItemService(itemService)
@@ -709,6 +800,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	mountService := appmount.NewService(statFeatureRepo, characterRepo, gameDataManager, log)
 	mountService.SetItemService(itemService)
+	mountService.SetRateProvider(rateAdapter)
 	authHandler.SetMountService(mountService)
 	mountHandler := mounthandler.NewHandler(mountService, log)
 	mountHandler.RegisterHandlers(dispatcher)
@@ -735,18 +827,29 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	socialHandler := socialhandler.NewHandler(socialService, log)
 	socialHandler.SetRTMPServer(rtmpServer)
+	socialHandler.SetGroupService(groupService)
 	socialHandler.RegisterHandlers(dispatcher)
 
 	marriageHandler := marriagehandler.NewHandler(marriageService, log)
+	marriageHandler.SetRTMPServer(rtmpServer)
+	marriageHandler.SetTransporter(sceneHandler.TransportPlayer)
 	marriageHandler.RegisterHandlers(dispatcher)
 
 	chatHandler := chathandler.NewHandler(charService, itemService, rtmpServer.GetSceneManager(), rtmpServer, gameDataManager, log)
 	chatHandler.SetGroupService(groupService)
 	chatHandler.SetGuildService(guildService)
 	chatHandler.SetSkillService(skillService)
+	chatHandler.SetAccountRepository(accountRepo)
+	chatHandler.SetModerationStore(socialPhase4Repo)
+	chatHandler.SetAnnouncementProvider(configStore)
 	chatHandler.RegisterHandlers(dispatcher)
 
+	voiceService := appvoice.NewService(voiceRepo, groupService, log)
+	voiceHandler := voicehandler.NewHandler(voiceService, rtmpServer, log)
+	voiceHandler.RegisterHandlers(dispatcher)
+
 	explorerMedalService := appexplorermedal.NewService(statFeatureRepo, gameDataManager)
+	explorerMedalService.SetCharacterRepository(characterRepo)
 
 	ppveService := apppet.NewPPVEService(statFeatureRepo, characterRepo, log)
 	ppveService.SetGameData(gameDataManager)
@@ -797,8 +900,16 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	gamedataHandler.RegisterHandlers(dispatcher)
 
 	charHandler := characterhandler.NewHandler(charService, log)
+	charHandler.SetCharacterRepository(characterRepo)
 	charHandler.SetAccountRepository(accountRepo)
 	charHandler.SetItemService(itemService)
+	charHandler.SetPetService(petService)
+	charHandler.SetRTMPServer(rtmpServer)
+	charHandler.SetSceneManager(rtmpServer.GetSceneManager())
+	charHandler.SetStatFeatureRepo(statFeatureRepo)
+	charHandler.SetPhase4ReportFunc(func(charID int64, kind string, payload json.RawMessage) {
+		_, _ = socialPhase4Repo.InsertGMReport(context.Background(), charID, kind, payload)
+	})
 	charHandler.SetEventBus(eventBus)
 	charHandler.RegisterHandlers(dispatcher)
 
@@ -807,6 +918,84 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	stubHandler := stubhandler.NewHandler(log)
 	stubHandler.RegisterHandlers(dispatcher)
+
+	onlineCompatHandler := onlinecompathandler.NewHandler(log)
+	onlineCompatHandler.RegisterHandlers(dispatcher)
+
+	phase5PVERepo := postgres.NewPhase5PVERepository(gameDb)
+	phase5PVPRepo := postgres.NewPhase5PVPRepository(gameDb)
+	phase5SunkenMKRepo := postgres.NewPhase5SunkenMagicKingRepository(gameDb)
+	p5ItemAdapter := phase5ItemAdapter{itemSvc: itemService}
+
+	combatHandler.SetStatFeatureRepo(statFeatureRepo)
+	combatHandler.SetGiftCodeRepo(phase5PVERepo)
+
+	pkRoomService := apppk.NewRoomService(phase5PVPRepo, characterRepo, log)
+	pkHandler.SetRoomService(pkRoomService)
+	pkHandler.SetReplayProvider(combatService.GetBattleReplay)
+	pkHandler.SetSceneManager(rtmpServer.GetSceneManager())
+
+	worldBossService := appworldboss.NewService(phase5PVERepo, characterRepo, buffService, log)
+	worldBossService.SetRateProvider(rateAdapter)
+	worldBossHandler := worldbosshandler.NewHandler(worldBossService, rtmpServer.GetSceneManager(), buffService)
+	worldBossHandler.RegisterHandlers(dispatcher)
+
+	bloodyBattleService := appbloodybattle.NewService(phase5PVERepo, characterRepo, log)
+	bloodyBattleHandler := bloodybattlehandler.NewHandler(bloodyBattleService, rtmpServer.GetSceneManager())
+	bloodyBattleHandler.RegisterHandlers(dispatcher)
+
+	instanceService := appinstance.NewService(statFeatureRepo, characterRepo, p5ItemAdapter, log)
+	instanceHandler := instancehandler.NewHandler(instanceService, characterRepo, rtmpServer.GetSceneManager(), combatHandler.WatchBattle)
+	instanceHandler.RegisterHandlers(dispatcher)
+
+	crossPKService := appcrosspk.NewService(phase5PVPRepo, characterRepo, statFeatureRepo, p5ItemAdapter, log)
+	crossPKHandler := crosspkhandler.NewHandler(crossPKService, groupService, rtmpServer, rtmpServer.GetSceneManager(), combatService.GetBattleReplay)
+	crossPKHandler.RegisterHandlers(dispatcher)
+
+	sunkenService := appsunken.NewService(phase5SunkenMKRepo, characterRepo, statFeatureRepo, p5ItemAdapter, log)
+	sunkenHandler := sunkenhandler.NewHandler(sunkenService, groupService, rtmpServer.GetSceneManager())
+	sunkenHandler.RegisterHandlers(dispatcher)
+
+	magicKingService := appmagicking.NewService(phase5SunkenMKRepo, characterRepo, petRepo, p5ItemAdapter, log)
+	magicKingHandler := magickinghandler.NewHandler(magicKingService, rtmpServer.GetSceneManager())
+	magicKingHandler.RegisterHandlers(dispatcher)
+
+	phase6aSTHRepo := postgres.NewPhase6ASTHRepository(gameDb)
+	mazeService := appmaze.NewService(statFeatureRepo, characterRepo, gameDataManager, p5ItemAdapter, log)
+	mazeHandler := mazehandler.NewHandler(mazeService, rtmpServer.GetSceneManager())
+	mazeHandler.RegisterHandlers(dispatcher)
+
+	sthService := appsth.NewService(phase6aSTHRepo, statFeatureRepo, characterRepo, gameDataManager, p5ItemAdapter, log)
+	sthHandler := sthhandler.NewHandler(sthService, rtmpServer)
+	sthHandler.RegisterHandlers(dispatcher)
+
+	phase6bMinigameRepo := postgres.NewPhase6BMinigameRepository(gameDb)
+	minigameService := appminigame.NewService(statFeatureRepo, characterRepo, phase6bMinigameRepo, gameDataManager, p5ItemAdapter, log)
+	minigameHandler := minigamehandler.NewHandler(minigameService, rtmpServer.GetSceneManager())
+	minigameHandler.RegisterHandlers(dispatcher)
+
+	phase6cEventsRepo := postgres.NewPhase6CEventsRepository(gameDb)
+	flopPassService := appflop.NewService(statFeatureRepo, characterRepo, phase6cEventsRepo, p5ItemAdapter, log)
+	flopPassHandler := floppasshandler.NewHandler(flopPassService)
+	flopPassHandler.RegisterHandlers(dispatcher)
+
+	phase6EventsService := appphase6events.NewService(statFeatureRepo, characterRepo, phase6cEventsRepo, gameDataManager, p5ItemAdapter, log)
+	phase6EventsService.SetActivityLister(startedActivityService)
+	phase6EventsHandler := phase6eventshandler.NewHandler(phase6EventsService)
+	phase6EventsHandler.RegisterHandlers(dispatcher)
+
+	mailRepo := postgres.NewMailRepository(gameDb)
+	mailService := appmail.NewService(mailRepo, characterRepo, itemService, gameDataManager, log)
+	mailHandler := mailhandler.NewHandler(mailService, log)
+	mailHandler.SetAccountRepository(accountRepo)
+	mailHandler.SetRTMPServer(rtmpServer)
+	mailHandler.SetGameDataManager(gameDataManager)
+	mailHandler.RegisterHandlers(dispatcher)
+
+	auctionRepo := postgres.NewAuctionRepository(gameDb)
+	auctionService := appauction.NewService(auctionRepo, characterRepo, itemService, mailService, gameDataManager, log)
+	auctionHandler := auctionhandler.NewHandler(auctionService, log)
+	auctionHandler.RegisterHandlers(dispatcher)
 
 	rankingHandler := rankinghandler.NewHandler(log)
 	rankingHandler.RegisterHandlers(dispatcher)
@@ -826,6 +1015,8 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	adminServer.SetConfigReloader(configStore)
 	adminServer.SetPetGranter(petService)
 	adminServer.SetTitleGranter(titleService)
+	adminServer.SetVoiceProvider(voiceService)
+	adminServer.SetWebSocketHandler(rtmpServer)
 	adminServer.SetOnGameDataReload(func() {
 		_ = appheiyaoshi.InitFromGameData(gameDataManager)
 	})
@@ -997,4 +1188,64 @@ func (a *playerCacheLoaderAdapter) LoadHotState(ctx context.Context, charID int6
 
 func (a *playerCacheLoaderAdapter) SaveAndEvictHotState(ctx context.Context, charID int64) error {
 	return a.cache.SaveAndEvictHotState(ctx, charID)
+}
+
+type socialTitleGranterAdapter struct {
+	svc *apptitle.Service
+}
+
+func (a socialTitleGranterAdapter) GrantTitle(ctx context.Context, characterID int64, titleID int) error {
+	if a.svc == nil {
+		return nil
+	}
+	_, err := a.svc.GrantTitle(ctx, characterID, titleID)
+	return err
+}
+
+type phase5ItemAdapter struct {
+	itemSvc *appitem.Service
+}
+
+func (a phase5ItemAdapter) GrantItem(ctx context.Context, charID int64, templateID, qty int) error {
+	if a.itemSvc == nil || templateID <= 0 || qty <= 0 {
+		return nil
+	}
+	_, err := a.itemSvc.AddItem(ctx, charID, templateID, domainitem.ItemTypeMaterial, qty)
+	return err
+}
+
+func (a phase5ItemAdapter) ConsumeBagTemplate(ctx context.Context, charID int64, templateID, qty int) bool {
+	if a.itemSvc == nil || templateID <= 0 || qty <= 0 {
+		return false
+	}
+	items, err := a.itemSvc.GetAllItems(ctx, charID)
+	if err != nil {
+		return false
+	}
+	total := 0
+	for _, it := range items {
+		if it != nil && it.SlotType == domainitem.SlotTypeBag && it.TemplateID == templateID && it.StackCount > 0 {
+			total += it.StackCount
+		}
+	}
+	if total < qty {
+		return false
+	}
+	left := qty
+	for _, it := range items {
+		if left <= 0 {
+			break
+		}
+		if it != nil && it.SlotType == domainitem.SlotTypeBag && it.TemplateID == templateID && it.StackCount > 0 {
+			take := left
+			if it.StackCount < take {
+				take = it.StackCount
+			}
+			if _, _, cErr := a.itemSvc.ConsumeItemStackByID(ctx, charID, it.ID, take); cErr != nil {
+				return false
+			}
+			left -= take
+		}
+	}
+	return left == 0
 }
