@@ -61,12 +61,18 @@ func (s *Service) AddSmallGameTime(ctx context.Context, charID int64, gameKey st
 }
 
 func (s *Service) SaveSmallGame(ctx context.Context, charID int64, gameKey string, win bool) map[string]interface{} {
-	if _, ok := smallGameCatalog[gameKey]; !ok {
+	cfg, ok := smallGameCatalog[gameKey]
+	if !ok {
 		return map[string]interface{}{"state": false, "flag": false}
 	}
 	st := s.loadDayState(ctx, charID)
 	entry := s.ensureSmallGame(st, gameKey)
-	entry["playTimes"] = intFromMap(entry, "playTimes", 0) + 1
+	playTimes := intFromMap(entry, "playTimes", 0)
+	playTotal := intFromMap(entry, "playTotalTimes", cfg.initTimes)
+	if playTimes >= playTotal {
+		return map[string]interface{}{"state": false, "flag": false}
+	}
+	entry["playTimes"] = playTimes + 1
 	if win {
 		entry["winTimes"] = intFromMap(entry, "winTimes", 0) + 1
 	} else {
@@ -88,14 +94,26 @@ func (s *Service) GetSmallGameAward(ctx context.Context, charID int64, gameKey s
 	}
 	wins := int64(intFromMap(entry, "winTimes", 0))
 	losses := int64(intFromMap(entry, "lostTimes", 0))
-	if wins == 0 && losses == 0 {
+	rewardedWins := int64(intFromMap(entry, "rewardedWins", 0))
+	rewardedLosses := int64(intFromMap(entry, "rewardedLosses", 0))
+	deltaWins := wins - rewardedWins
+	deltaLosses := losses - rewardedLosses
+	if deltaWins <= 0 && deltaLosses <= 0 {
 		return nil, false
 	}
+	if deltaWins < 0 {
+		deltaWins = 0
+	}
+	if deltaLosses < 0 {
+		deltaLosses = 0
+	}
+	entry["rewardedWins"] = int(wins)
+	entry["rewardedLosses"] = int(losses)
 	entry["awardFlag"] = 1
 	s.saveState(ctx, charID, st)
-	money := wins*12000 + losses*4000
-	exp := wins*8000 + losses*2500
-	c := s.grantRewards(ctx, charID, money, exp, domainchar.CurrencySummerGame, int(wins)*10+int(losses)*3)
+	money := deltaWins*12000 + deltaLosses*4000
+	exp := deltaWins*8000 + deltaLosses*2500
+	c := s.grantRewards(ctx, charID, money, exp, domainchar.CurrencySummerGame, int(deltaWins)*10+int(deltaLosses)*3)
 	return c, true
 }
 
@@ -103,6 +121,14 @@ func (s *Service) GetSmallGameStepAward(ctx context.Context, charID int64, stepT
 	if myStep < 0 || myStep > 49 {
 		return nil, map[string]interface{}{"flag": false}
 	}
+	st := s.loadDayState(ctx, charID)
+	claimedSteps := mapFromState(st, "smallgameStepClaimed")
+	stepKey := stepType + "_" + itoaInt(myStep)
+	if boolFromMap(claimedSteps, stepKey, false) {
+		return nil, map[string]interface{}{"flag": false}
+	}
+	claimedSteps[stepKey] = true
+	s.saveState(ctx, charID, st)
 	switch stepType {
 	case "money":
 		val := 5000 + (myStep * 200)
@@ -288,11 +314,15 @@ func (s *Service) MonopolyGo(ctx context.Context, charID int64) map[string]inter
 		return map[string]interface{}{"flag": false, "num": 0, "itemNum": 0}
 	}
 	roll := s.randInt(6) + 1
-	idx := (intFromMap(mp, "index", 0) + roll) % 18
+	prevIdx := intFromMap(mp, "index", 0)
+	idx := (prevIdx + roll) % 18
 	itemNum--
 	mp["itemNum"] = itemNum
 	mp["index"] = idx
 	mp["pendingRoll"] = true
+	if prevIdx+roll >= 18 {
+		mp["pendingStartAward"] = true
+	}
 	s.saveState(ctx, charID, st)
 	return map[string]interface{}{
 		"flag":    true,
@@ -304,6 +334,15 @@ func (s *Service) MonopolyGo(ctx context.Context, charID int64) map[string]inter
 func (s *Service) MonopolyBoxAward(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}) {
 	st := s.loadDayState(ctx, charID)
 	mp := s.ensureMonopoly(st)
+	if !boolFromMap(mp, "pendingRoll", false) {
+		return nil, map[string]interface{}{
+			"score":   intFromMap(mp, "score", 0),
+			"isStart": false,
+			"item":    0,
+			"go":      0,
+			"record":  mp["record"],
+		}
+	}
 	idx := intFromMap(mp, "index", 0)
 	scoreAdd := 20 + (idx%6)*5
 	score := intFromMap(mp, "score", 0) + scoreAdd
@@ -353,6 +392,13 @@ func (s *Service) MonopolyBoxAward(ctx context.Context, charID int64) (*domainch
 func (s *Service) MonopolyStartAward(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}) {
 	st := s.loadDayState(ctx, charID)
 	mp := s.ensureMonopoly(st)
+	if !boolFromMap(mp, "pendingStartAward", false) {
+		return nil, map[string]interface{}{
+			"itemNum": intFromMap(mp, "itemNum", 10),
+			"record":  mp["record"],
+		}
+	}
+	mp["pendingStartAward"] = false
 	score := intFromMap(mp, "score", 0) + 50
 	mp["score"] = score
 	s.saveState(ctx, charID, st)

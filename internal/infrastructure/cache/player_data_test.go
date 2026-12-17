@@ -52,6 +52,13 @@ func TestPlayerData_Character(t *testing.T) {
 	if got == nil || got.ID != 1 {
 		t.Errorf("expected character with ID 1, got %v", got)
 	}
+
+	got.Name = "TamperedWithoutUpdate"
+	got.Money += 99999
+	reloaded := data.GetCharacter()
+	if reloaded.Name != "TestChar" || reloaded.Money != 0 {
+		t.Errorf("mutating GetCharacter snapshot leaked into cache: %+v", reloaded)
+	}
 }
 
 func TestPlayerData_MarkCharacterDirty(t *testing.T) {

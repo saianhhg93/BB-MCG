@@ -277,8 +277,11 @@ func (s *Service) DelBoss(ctx context.Context, charID int64) (*domainchar.Charac
 }
 
 func (s *Service) Reborn(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}) {
-	char, _ := s.deductGold(ctx, charID, 20)
+	char, paid := s.deductGold(ctx, charID, 20)
 	st := s.loadState(ctx, charID)
+	if !paid {
+		return char, st
+	}
 	ci := asMap(st, "ci")
 	ci["s"] = true
 	ci["db"] = 0

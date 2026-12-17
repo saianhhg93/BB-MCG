@@ -173,7 +173,7 @@ func parseWSTxID(v interface{}) (int64, bool) {
 }
 
 func (s *Server) ServeWebSocket(w http.ResponseWriter, r *http.Request, appName string) {
-	ws, err := upgradeWebSocket(w, r, WSSubprotocolAMF0)
+	ws, err := upgradeWebSocket(w, r, WSSubprotocolAMF0, s.wsAllowedOrigins)
 	if err != nil {
 		if s.logger != nil {
 			s.logger.Debug("WebSocket upgrade failed", zap.String("app", appName), zap.Error(err))

@@ -63,43 +63,73 @@ func (h *Handler) BuySendCombine(ctx *rtmp.RPCContext, args []interface{}) (inte
 		return nil, err
 	}
 
+	remainingSlots, err := h.itemService.GetBagRemainingSlots(ctx.Context, characterID)
+	if err != nil {
+		return nil, err
+	}
+	if remainingSlots < len(selectedAwards) {
+		h.sendSendCombineNotice(ctx, "onRedMsg", sendCombineMsgInventoryIssue)
+		return currentBuyNum, nil
+	}
+
+	type preparedAward struct {
+		templateID int
+		itemType   domainitem.ItemType
+		stackNum   int
+		isBound    bool
+	}
+	prepared := make([]preparedAward, 0, len(selectedAwards))
+	for _, award := range selectedAwards {
+		templateID, parseErr := strconv.Atoi(award.ItemID)
+		if parseErr != nil || templateID <= 0 || award.StackNum <= 0 {
+			h.sendSendCombineNotice(ctx, "onRedMsg", sendCombineMsgInvalidData)
+			return currentBuyNum, nil
+		}
+		prepared = append(prepared, preparedAward{
+			templateID: templateID,
+			itemType:   h.resolveSendCombineItemType(templateID, award.ItemType),
+			stackNum:   award.StackNum,
+			isBound:    award.Binded == 1,
+		})
+	}
+
 	currencyKey, currencyTotal, currencyTotalFloat, err := applySendCombineCost(character, activity.Currency, totalCost)
 	if err != nil {
 		h.sendSendCombineNotice(ctx, "onRedMsg", sendCombineMsgNotEnoughCurrency)
 		return currentBuyNum, nil
 	}
 
-	addedItems := make([]interface{}, 0, len(selectedAwards))
-	for _, award := range selectedAwards {
-		templateID, parseErr := strconv.Atoi(award.ItemID)
-		if parseErr != nil || templateID <= 0 {
-			h.logger.Warn("BuySendCombine: invalid award template id",
-				zap.Uint32("conn_id", ctx.ConnID),
-				zap.Int64("character_id", characterID),
-				zap.String("activity_id", activityID),
-				zap.String("item_id", award.ItemID))
-			h.sendSendCombineNotice(ctx, "onRedMsg", sendCombineMsgInvalidData)
-			return currentBuyNum, nil
+	addedItems := make([]interface{}, 0, len(prepared))
+	type rollbackEntry struct {
+		itemID   int64
+		stackNum int
+	}
+	rollbacks := make([]rollbackEntry, 0, len(prepared))
+	rollbackAdded := func() {
+		for i := len(rollbacks) - 1; i >= 0; i-- {
+			_, _, _ = h.itemService.ConsumeItemStackByID(ctx.Context, characterID, rollbacks[i].itemID, rollbacks[i].stackNum)
 		}
-
-		itemType := h.resolveSendCombineItemType(templateID, award.ItemType)
-		isBound := award.Binded == 1
-		addedItem, addErr := h.itemService.AddItemWithBind(ctx.Context, characterID, templateID, itemType, award.StackNum, isBound)
+	}
+	for _, award := range prepared {
+		addedItem, addErr := h.itemService.AddItemWithBind(ctx.Context, characterID, award.templateID, award.itemType, award.stackNum, award.isBound)
 		if addErr != nil {
 			h.logger.Warn("BuySendCombine: failed to add reward item",
 				zap.Uint32("conn_id", ctx.ConnID),
 				zap.Int64("character_id", characterID),
 				zap.String("activity_id", activityID),
-				zap.Int("template_id", templateID),
+				zap.Int("template_id", award.templateID),
 				zap.Error(addErr))
+			rollbackAdded()
 			h.sendSendCombineNotice(ctx, "onRedMsg", sendCombineMsgInventoryIssue)
 			return currentBuyNum, nil
 		}
 
+		rollbacks = append(rollbacks, rollbackEntry{itemID: addedItem.ID, stackNum: award.stackNum})
 		addedItems = append(addedItems, addedItem)
 	}
 
 	if err := h.characterRepo.Update(ctx.Context, character); err != nil {
+		rollbackAdded()
 		return nil, err
 	}
 

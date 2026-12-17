@@ -83,10 +83,12 @@ func TestHandleGameDataReload_AuthAndSuccess(t *testing.T) {
 
 func TestHandleGameDataReload_ErrorHandling(t *testing.T) {
 	srv := &Server{
+		config:           config.AdminHTTPConfig{Secret: "secret-123"},
 		logger:           zap.NewNop(),
 		gameDataReloader: &fakeGameDataReloader{err: errors.New("db down")},
 	}
 	req := httptest.NewRequest(http.MethodPost, "/api/admin/gamedata/reload", nil)
+	req.Header.Set("X-Admin-Secret", "secret-123")
 	rec := httptest.NewRecorder()
 	srv.handleGameDataReload(rec, req)
 	if rec.Code != http.StatusInternalServerError {

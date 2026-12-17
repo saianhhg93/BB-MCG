@@ -28,9 +28,27 @@ func (s *Service) BuyJuHuaSuanAll(ctx context.Context, charID int64) (*domaincha
 	return char, jhs
 }
 
+func isJHSCatalogItem(iid int) bool {
+	for _, allowed := range jhsItemCatalog {
+		if allowed == iid {
+			return true
+		}
+	}
+	return false
+}
+
+func isMJJCatalogItem(iid int) bool {
+	switch iid {
+	case 4724, 4725, 4726, 4753, 5262, 5357:
+		return true
+	default:
+		return false
+	}
+}
+
 func (s *Service) BuyJuHuaSuanOne(ctx context.Context, charID int64, iid int) (*domainchar.Character, int64, string, bool) {
-	if iid <= 0 {
-		iid = jhsItemCatalog[0]
+	if !isJHSCatalogItem(iid) {
+		return nil, 0, "0", false
 	}
 	char, paid := s.deductGold(ctx, charID, 120)
 	if !paid {
@@ -46,15 +64,19 @@ func (s *Service) BuyJuHuaSuanOne(ctx context.Context, charID int64, iid int) (*
 }
 
 func (s *Service) GetJuHuaSuanOne(ctx context.Context, charID int64, iid int) (int64, string, bool) {
-	if iid <= 0 {
-		iid = jhsItemCatalog[0]
+	if !isJHSCatalogItem(iid) {
+		return 0, "0", false
 	}
 	st := s.loadState(ctx, charID)
 	jhs := mapFromState(st, "jhs")
 	today := s.todayKey()
 	entry := mapFromState(jhs, itoa(iid))
+	btExisting := int64(intFromMap(entry, "bt", 0))
+	if btExisting <= 0 {
+		return 0, "0", false
+	}
 	if stringFromMap(entry, "ht") == today {
-		return int64(intFromMap(entry, "bt", 0)), today, false
+		return btExisting, today, false
 	}
 	bt := s.nowFn().UnixMilli()
 	entry["bt"] = bt
@@ -136,9 +158,19 @@ func (s *Service) BuyManagePlan(ctx context.Context, charID int64, planType stri
 
 func (s *Service) TakeManagePlanAward(ctx context.Context, charID int64, planType string, index int) (*domainchar.Character, map[string]interface{}) {
 	st := s.loadState(ctx, charID)
+	mp := mapFromState(st, "managePlan")
 	if planType == "all" {
-		mp := mapFromState(st, "managePlan")
+		hasBoughtAny := false
+		for _, pt := range []string{"silver", "gold", "crystal", "diamond"} {
+			if sub, ok := mp[pt].(map[string]interface{}); ok && boolFromMap(sub, "isBuy", false) {
+				hasBoughtAny = true
+				break
+			}
+		}
 		all := mapFromState(mp, "all")
+		if !hasBoughtAny || boolFromMap(all, "take0", false) {
+			return nil, map[string]interface{}{"type": "all", "overTake": boolFromMap(all, "take0", false)}
+		}
 		all["take0"] = true
 		s.saveState(ctx, charID, st)
 		c := s.grantRewards(ctx, charID, 50000, 50000, domainchar.CurrencyGenericPoint, 100)
@@ -153,16 +185,19 @@ func (s *Service) TakeManagePlanAward(ctx context.Context, charID int64, planTyp
 	if index < 1 || index > 3 {
 		index = 1
 	}
-	mp := mapFromState(st, "managePlan")
 	p := mapFromState(mp, planType)
-	p["take"+itoa(index)] = true
+	takeKey := "take" + itoa(index)
+	if !boolFromMap(p, "isBuy", false) || boolFromMap(p, takeKey, false) {
+		return nil, s.buildManagePlanInfo(st, planType)
+	}
+	p[takeKey] = true
 	s.saveState(ctx, charID, st)
 	s.grantItem(ctx, charID, 4724+index, index+1)
 	c := s.grantRewards(ctx, charID, int64(index)*20000, int64(index)*25000, 0, 0)
 	return c, s.buildManagePlanInfo(st, planType)
 }
 
-func (s *Service) BuyManJiuJianItem(ctx context.Context, charID int64, itemStr, cpStr string) (*domainchar.Character, map[string]interface{}, map[string]interface{}) {
+func (s *Service) BuyManJiuJianItem(ctx context.Context, charID int64, itemStr, _ string) (*domainchar.Character, map[string]interface{}, map[string]interface{}) {
 	st := s.loadState(ctx, charID)
 	mjj := mapFromState(st, "manjiujian")
 	ltMap := mapFromState(mjj, "lt")
@@ -177,11 +212,14 @@ func (s *Service) BuyManJiuJianItem(ctx context.Context, charID int64, itemStr, 
 		}
 		iid, err1 := strconv.Atoi(parts[0])
 		qty, err2 := strconv.Atoi(parts[1])
-		if err1 != nil || err2 != nil || iid <= 0 || qty <= 0 || qty > 99 {
-			continue
+		if err1 != nil || err2 != nil || !isMJJCatalogItem(iid) || qty <= 0 || qty > 99 {
+			return nil, ltMap, cpMap
 		}
 		totalGold += int64(qty) * 50
 		boughtItems = append(boughtItems, [2]int{iid, qty})
+	}
+	if len(boughtItems) == 0 || totalGold <= 0 {
+		return nil, ltMap, cpMap
 	}
 	char, paid := s.deductGold(ctx, charID, totalGold)
 	if !paid {
@@ -190,12 +228,6 @@ func (s *Service) BuyManJiuJianItem(ctx context.Context, charID int64, itemStr, 
 	for _, pair := range boughtItems {
 		ltMap[itoa(pair[0])] = intFromMap(ltMap, itoa(pair[0]), 0) + pair[1]
 		s.grantItem(ctx, charID, pair[0], pair[1])
-	}
-	for _, pair := range strings.Split(cpStr, "|") {
-		parts := strings.Split(strings.TrimSpace(pair), "-")
-		if len(parts) == 2 {
-			cpMap[parts[0]] = intFromMap(cpMap, parts[0], 0) + intFromAny(parts[1], 0)
-		}
 	}
 	s.saveState(ctx, charID, st)
 	return char, ltMap, cpMap

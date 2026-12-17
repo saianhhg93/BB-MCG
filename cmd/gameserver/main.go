@@ -284,7 +284,6 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	centerService := appcenter.NewService(playerCache, 60*time.Second, log)
 	centerService.Start(ctx)
-	defer centerService.Stop()
 
 	authService := appauth.NewService(accountRepo, sessionRepo, log)
 	charService := appchar.NewService(characterRepo, log)
@@ -1010,6 +1009,8 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		}
 	}()
 
+	rtmpServer.SetWSAllowedOrigins(cfg.AdminHTTP.ParsedWSAllowedOrigins())
+
 	adminServer := adminhttp.NewServer(cfg.AdminHTTP, cfg.Server.Environment, log, rtmpServer, playerCache, characterRepo, characterRepo, playerCache, sceneHandler, itemRepo, itemRepo, itemService, petRepo, playerCache, statFeatureRepo, relationshipRepo, startedActivityService)
 	adminServer.SetGameDataReloader(gameDataManager)
 	adminServer.SetConfigReloader(configStore)
@@ -1029,7 +1030,8 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	log.Info("Monolith server started",
 		zap.String("rtmp_address", cfg.RTMP.Address()),
-		zap.String("admin_http_address", cfg.AdminHTTP.Address()))
+		zap.String("public_http_address", cfg.AdminHTTP.Address()),
+		zap.String("admin_http_address", cfg.AdminHTTP.AdminAddress()))
 
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
@@ -1053,6 +1055,8 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	}
 
 	adminServer.Stop()
+	playerCache.FlushAndStopAllHotStates(ctx)
+	centerService.Stop()
 
 	if err := authDb.HealthCheck(ctx); err != nil {
 		log.Warn("Auth database health check failed on shutdown", zap.Error(err))

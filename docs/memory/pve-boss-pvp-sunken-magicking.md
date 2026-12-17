@@ -18,3 +18,4 @@
 - **Magic King Formation (`magicKingSaveFormation`)**: Client suy `swapped` từ vị trí `pos === 10` trong `data.seats` -> luôn chèn `fightPid` tại `pos=10` khi `swapped=true` hoặc `pos=15` khi `swapped=false`.
 - **Sunken (`sunkenEnter`)**: Trả `{f: true}` hoặc `{f: false, e: "SUNKEN_ERR_*"}` (khác giả định cũ `{in, key}`), chuyển map `621` và đẩy `onSunkenState`.
 - **F02 Currencies**: 3v3 PVP Room cấp `CurrencyThreePvpPoint` (`threePvpPnt`); CrossBattle/TeamCrossPK cấp `CurrencyAchillesMedal` (`cbM`); Cross Contention/TeamCrossPK cấp `CurrencyGroupPvpMedal` (`act`); Sunken cấp `CurrencyMCBeans` (`mcbeans`).
+- **`FIX_18` (2026-12-18)**: `pk.RoomService.ToggleReadyOrStart` không còn gọi `GrantThreePVPCompletion` khi bật hàng chờ; chỉ `GrantThreePVPCompletion` khi kết thúc trận mới cộng `threePvpPnt`. `BBGoldRelive` (`handlers/combat/recovery.go`) trừ đúng `char.Gold` (100 Vàng) thay vì `char.MoneyBind`.

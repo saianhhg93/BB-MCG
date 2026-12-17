@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"sort"
 	"strconv"
+	"sync"
 	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
@@ -360,12 +361,40 @@ func (s *Service) validateLockItems(ctx context.Context, charID int64, itemIDs m
 	return items, nil
 }
 
+func (s *Service) lockCharacterPair(id1, id2 int64) func() {
+	first, second := id1, id2
+	if first > second {
+		first, second = second, first
+	}
+	getMu := func(id int64) *sync.Mutex {
+		val, _ := s.charLocks.LoadOrStore(id, &sync.Mutex{})
+		return val.(*sync.Mutex)
+	}
+	mu1 := getMu(first)
+	mu1.Lock()
+	if second == first {
+		return func() { mu1.Unlock() }
+	}
+	mu2 := getMu(second)
+	mu2.Lock()
+	return func() {
+		mu2.Unlock()
+		mu1.Unlock()
+	}
+}
+
 func (s *Service) executeTrade(ctx context.Context, session *tradeSession) (*tradeExecution, error) {
 	initOffer := session.Offers[session.InitiatorID]
 	targetOffer := session.Offers[session.TargetID]
 	if initOffer == nil || targetOffer == nil {
 		return nil, fmt.Errorf("trade session is invalid")
 	}
+	if initOffer.Money < 0 || initOffer.Gold < 0 || targetOffer.Money < 0 || targetOffer.Gold < 0 {
+		return nil, fmt.Errorf("trade currency must be non-negative")
+	}
+
+	unlock := s.lockCharacterPair(session.InitiatorID, session.TargetID)
+	defer unlock()
 
 	initChar, err := s.charRepo.FindByID(ctx, session.InitiatorID)
 	if err != nil {
@@ -375,6 +404,9 @@ func (s *Service) executeTrade(ctx context.Context, session *tradeSession) (*tra
 	if err != nil {
 		return nil, err
 	}
+
+	origInitChar := initChar.Clone()
+	origTargetChar := targetChar.Clone()
 
 	if initChar.Money < initOffer.Money || initChar.Gold < initOffer.Gold {
 		return nil, fmt.Errorf("initiator does not have enough currency")
@@ -409,15 +441,20 @@ func (s *Service) executeTrade(ctx context.Context, session *tradeSession) (*tra
 		return nil, err
 	}
 
-	if err := s.deleteOriginalItems(ctx, initOffer.Items); err != nil {
+	deletedInit, delInitErr := s.deleteOriginalItemsChecked(ctx, initOffer.Items)
+	if delInitErr != nil {
+		s.restoreOriginalItems(ctx, initItems, deletedInit)
 		s.rollbackCreatedItems(ctx, createdToInitiator)
 		s.rollbackCreatedItems(ctx, createdToTarget)
-		return nil, err
+		return nil, delInitErr
 	}
-	if err := s.deleteOriginalItems(ctx, targetOffer.Items); err != nil {
+	deletedTarget, delTargetErr := s.deleteOriginalItemsChecked(ctx, targetOffer.Items)
+	if delTargetErr != nil {
+		s.restoreOriginalItems(ctx, targetItems, deletedTarget)
+		s.restoreOriginalItems(ctx, initItems, deletedInit)
 		s.rollbackCreatedItems(ctx, createdToInitiator)
 		s.rollbackCreatedItems(ctx, createdToTarget)
-		return nil, err
+		return nil, delTargetErr
 	}
 
 	initChar.Money = initChar.Money - initOffer.Money + targetOffer.Money
@@ -426,9 +463,19 @@ func (s *Service) executeTrade(ctx context.Context, session *tradeSession) (*tra
 	targetChar.Gold = targetChar.Gold - targetOffer.Gold + initOffer.Gold
 
 	if err := s.charRepo.Update(ctx, initChar); err != nil {
+		s.restoreOriginalItems(ctx, initItems, deletedInit)
+		s.restoreOriginalItems(ctx, targetItems, deletedTarget)
+		s.rollbackCreatedItems(ctx, createdToInitiator)
+		s.rollbackCreatedItems(ctx, createdToTarget)
 		return nil, err
 	}
 	if err := s.charRepo.Update(ctx, targetChar); err != nil {
+		_ = s.charRepo.Update(ctx, origInitChar)
+		_ = s.charRepo.Update(ctx, origTargetChar)
+		s.restoreOriginalItems(ctx, initItems, deletedInit)
+		s.restoreOriginalItems(ctx, targetItems, deletedTarget)
+		s.rollbackCreatedItems(ctx, createdToInitiator)
+		s.rollbackCreatedItems(ctx, createdToTarget)
 		return nil, err
 	}
 
@@ -515,14 +562,28 @@ func (s *Service) copyItems(ctx context.Context, targetCharID int64, items map[i
 	return created, nil
 }
 
-func (s *Service) deleteOriginalItems(ctx context.Context, items map[int]*offeredItem) error {
+func (s *Service) deleteOriginalItemsChecked(ctx context.Context, items map[int]*offeredItem) ([]int, error) {
+	deletedSlots := make([]int, 0, len(items))
 	for _, slot := range sortedItemSlots(items) {
 		entry := items[slot]
 		if err := s.itemRepo.Delete(ctx, entry.ItemID); err != nil {
-			return err
+			return deletedSlots, err
 		}
+		deletedSlots = append(deletedSlots, slot)
 	}
-	return nil
+	return deletedSlots, nil
+}
+
+func (s *Service) restoreOriginalItems(ctx context.Context, resolved map[int]*domainitem.Item, deletedSlots []int) {
+	for _, slot := range deletedSlots {
+		src, ok := resolved[slot]
+		if !ok || src == nil {
+			continue
+		}
+		restored := cloneItemForTrade(src, src.CharacterID, src.SlotIndex)
+		restored.SlotType = src.SlotType
+		_ = s.itemRepo.Create(ctx, restored)
+	}
 }
 
 func (s *Service) rollbackCreatedItems(ctx context.Context, created []*domainitem.Item) {

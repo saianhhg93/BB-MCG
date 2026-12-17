@@ -99,6 +99,7 @@ type Service struct {
 	logger   *zap.Logger
 
 	mu          sync.Mutex
+	charLocks   sync.Map
 	nextTradeID int64
 	sessions    map[int64]*tradeSession
 	byCharacter map[int64]int64

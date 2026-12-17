@@ -22,3 +22,9 @@
 - `addAllToBag` moves only `slotIndex < 100` normal temp bag items; `>= 100` (`mx` overflow) stay in temp bag until individually claimed or handled separately.
 - `pmJewelExchage` RPC name and response key `finalNme` intentionally preserve client typos.
 - `exchangeAwardToGoldBind` exchanges `10` account `Gold` (`awardPoint`) per `1` `goldBind`.
+
+## `FIX_18` Economy Rollback & Locking (2026-12-18)
+- **Shop (`internal/application/shop/service.go`, `purchase_sync.go`):** Guards `1 <= amount <= 99999`, checks `int64` multiplication/addition overflow (`mulInt64Checked`/`addInt64Checked`), and rolls back added/merged bag stacks via `rollbackPurchases` if `BuySystemItemMulti` fails mid-loop or `charRepo.Update` fails.
+- **Mail (`internal/application/mail/service.go`):** `SendMail` validates attachment before deducting currency and restores dropped items + sender balance on failure. `TakeMail` pre-checks `GetBagRemainingSlots(ctx, charID) >= len(m.Attachments)` inside `ClaimWithLock`, snapshots pre-claim bag stacks, rolls back split/new items and `origRecipient` on failure/commit error, and retries+logs COD `SendSystemMail`.
+- **Auction (`internal/application/auction/service.go`):** `CreateAuction` restores item & listing fee on `repo.Create` error; `Buyout` restores `origBuyer` on commit failure and retries+logs buyer/seller mails; `CancelAuction` retries+returns error if return mail fails.
+- **Trade (`internal/application/trade/service.go`, `types.go`):** `executeTrade` acquires canonical dead-lock-free per-character locks (`lockCharacterPair`), rejects negative offers, and restores deleted originals + rolls back created items/currency on partial delete or `charRepo.Update` failure.

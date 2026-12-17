@@ -12,6 +12,7 @@ import (
 	"io"
 	"net"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -48,7 +49,18 @@ type Server struct {
 	characterDisconnectFn   func(context.Context, *Connection, int64)
 	sceneManager            *SceneManager
 	playerCache             PlayerCacheInterface
+	wsAllowedOrigins        []string
 	sendShutdownStatusFn    func(conn *Connection, payload map[string]interface{}) error
+}
+
+func (s *Server) SetWSAllowedOrigins(origins []string) {
+	copied := make([]string, 0, len(origins))
+	for _, o := range origins {
+		if trimmed := strings.TrimSpace(o); trimmed != "" {
+			copied = append(copied, trimmed)
+		}
+	}
+	s.wsAllowedOrigins = copied
 }
 
 func NewServer(cfg config.RTMPConfig, logger *zap.Logger, dispatcher *RPCDispatcher) *Server {
@@ -180,6 +192,9 @@ func (s *Server) Stop() error {
 	for _, conn := range activeConnections {
 		conn.Close()
 	}
+	for _, conn := range activeConnections {
+		s.RemoveConnection(conn.ID)
+	}
 
 	s.logger.Info("RTMP server stopped")
 	return nil
@@ -233,7 +248,7 @@ func (s *Server) BroadcastToAll(method string, data interface{}) {
 }
 
 func (s *Server) RemoveConnection(connID uint32) {
-	if val, ok := s.sessions.Load(connID); ok {
+	if val, ok := s.sessions.LoadAndDelete(connID); ok {
 		if conn, ok := val.(*Connection); ok {
 			roomID, charID := conn.GetSceneInfo()
 			channelID := conn.GetChannelID()
@@ -278,7 +293,6 @@ func (s *Server) RemoveConnection(connID uint32) {
 			}
 		}
 	}
-	s.sessions.Delete(connID)
 }
 
 func (s *Server) SetCharacterDisconnectHandler(handler func(context.Context, *Connection, int64)) {

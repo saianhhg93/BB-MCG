@@ -43,17 +43,29 @@ func (s *Service) buildMonthWelfareZK(mw map[string]interface{}) map[string]inte
 	}
 }
 
-func (s *Service) BuyMonthWelfareItem(ctx context.Context, charID int64, iid int) (*domainchar.Character, map[string]interface{}, int) {
-	if iid <= 0 {
-		iid = 4724
+func isMonthWelfareItemValid(iid int) bool {
+	for _, allowed := range monthWelfarePool {
+		if allowed == iid {
+			return true
+		}
 	}
-	char, paid := s.deductGold(ctx, charID, 80)
+	return false
+}
+
+func (s *Service) BuyMonthWelfareItem(ctx context.Context, charID int64, iid int) (*domainchar.Character, map[string]interface{}, int) {
+	if !isMonthWelfareItemValid(iid) {
+		return nil, map[string]interface{}{"iid": iid, "num": 0}, 0
+	}
 	st := s.loadState(ctx, charID)
 	mw := s.ensureMonthWelfare(st)
 	xg := mapFromState(mw, "xg")
 	count := intFromMap(xg, itoa(iid), 0)
+	if count >= 10 {
+		return nil, map[string]interface{}{"iid": iid, "num": count}, 0
+	}
+	char, paid := s.deductGold(ctx, charID, 80)
 	if !paid {
-		return char, map[string]interface{}{"iid": iid, "num": count}, 1
+		return char, map[string]interface{}{"iid": iid, "num": count}, 0
 	}
 	count++
 	xg[itoa(iid)] = count

@@ -16,6 +16,10 @@ type StopResolution struct {
 
 func (s *Service) ResolveStop(ctx context.Context, charID int64) StopResolution {
 	st := s.loadDayState(ctx, charID)
+	if !boolFromMap(st, "pendingStop") {
+		return StopResolution{}
+	}
+	st["pendingStop"] = false
 	grid := intFromMap(st, "atGridNum", 1)
 	evType := s.resolveGridEventType(grid)
 	res := StopResolution{EventType: evType}

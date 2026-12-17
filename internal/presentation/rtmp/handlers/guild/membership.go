@@ -72,8 +72,13 @@ func (h *Handler) AddGuild(ctx *rtmp.RPCContext, args []interface{}) (interface{
 
 	if char.MoneyBind >= 1000000 {
 		char.MoneyBind -= 1000000
-	} else {
+	} else if char.Money >= 1000000 {
 		char.Money -= 1000000
+	} else {
+		_ = h.guildService.DisbandGuild(ctx.Context, guildItem.ID, characterID)
+		h.syncCharacterGuildMembership(ctx.Context, characterID, nil)
+		_ = ctx.Connection.SendCallback("a", msgGuildCreateInsufficientFunds)
+		return nil, nil
 	}
 	char.GuildID = int64Ptr(guildItem.ID)
 	if err := h.charService.Update(ctx.Context, char); err != nil {

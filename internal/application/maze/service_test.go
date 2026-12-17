@@ -90,10 +90,16 @@ func TestMazeFlow(t *testing.T) {
 	if _, resIdx := svc.BuyShopItem(ctx, 12, 1, 1); resIdx != 1 || c.Gold != 85 || items.items[4724] != 1 {
 		t.Fatalf("BuyShopItem failed: resIdx=%d gold=%d items=%#v", resIdx, c.Gold, items.items)
 	}
+	if wire, _, _ := svc.ConfirmStep(ctx, 12); wire["currentIndex"] != 1 {
+		t.Fatalf("ConfirmStep failed: %#v", wire)
+	}
 	if _, dropNum, okDrop := svc.DropLotterySeat(ctx, 12, 2); !okDrop || dropNum != 1 || c.Gold != 80 {
 		t.Fatalf("DropLotterySeat failed: ok=%v dropNum=%d gold=%d", okDrop, dropNum, c.Gold)
 	}
 	if idx := svc.LotteryDraw(ctx, 12); idx < 1 || idx > 5 || idx == 2 {
 		t.Fatalf("LotteryDraw returned invalid/dropped index %d", idx)
+	}
+	if idx2 := svc.LotteryDraw(ctx, 12); idx2 != 0 {
+		t.Fatalf("repeat LotteryDraw without ConfirmStep should return 0, got %d", idx2)
 	}
 }

@@ -110,9 +110,10 @@ func (s *Service) TripleTownChangeTurn(ctx context.Context, charID int64, turnCo
 	tt := s.ensureTripleTown(st, charID, "")
 	dir := intFromMap(tt, "npcDir", 1)
 	chance := intFromMap(tt, "turnChance", 3)
-	if chance > 0 {
-		chance--
+	if chance <= 0 {
+		return s.TripleTownSyncTurnInfo(ctx, charID)
 	}
+	chance--
 	switch turnCode {
 	case 1:
 		dir = ((dir + 2 - 1) % 8) + 1

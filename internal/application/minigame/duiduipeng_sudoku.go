@@ -148,7 +148,6 @@ func (s *Service) CheckMatchDuiduipengGame(ctx context.Context, charID int64, id
 		}
 		dp["data"] = encodeDuiduiCards(cards)
 		dp["score"] = score
-		dp["claimed"] = false
 	} else {
 		notMatched = map[string]interface{}{"id1": id1, "id2": id2}
 	}
@@ -166,14 +165,17 @@ func (s *Service) GetDuiduipengGameAward(ctx context.Context, charID int64) (*do
 	st := s.loadDayState(ctx, charID)
 	dp, _ := s.ensureDuidui(st)
 	score := intFromMap(dp, "score", 0)
-	if score <= 0 || boolFromMap(dp, "claimed", false) {
+	claimedScore := intFromMap(dp, "claimedScore", 0)
+	delta := score - claimedScore
+	if delta <= 0 {
 		return nil, map[string]interface{}{"score": score}
 	}
+	dp["claimedScore"] = score
 	dp["claimed"] = true
 	s.saveState(ctx, charID, st)
-	money := int64(score) * 300
-	exp := int64(score) * 150
-	c := s.grantRewards(ctx, charID, money, exp, domainchar.CurrencySummerGame, score/5)
+	money := int64(delta) * 300
+	exp := int64(delta) * 150
+	c := s.grantRewards(ctx, charID, money, exp, domainchar.CurrencySummerGame, delta/5)
 	return c, map[string]interface{}{"score": score}
 }
 
@@ -305,7 +307,6 @@ func (s *Service) MoveTileSudokuGame(ctx context.Context, charID int64, slotIdx 
 	sd["data"] = grid
 	sd["times"] = times
 	sd["score"] = score
-	sd["claimed"] = false
 	s.saveState(ctx, charID, st)
 	s.upsertRank(ctx, "sudoku", charID, score)
 	return map[string]interface{}{
@@ -320,11 +321,14 @@ func (s *Service) GetSudokuGameAward(ctx context.Context, charID int64) (*domain
 	st := s.loadDayState(ctx, charID)
 	sd, _ := s.ensureSudoku(st)
 	score := intFromMap(sd, "score", 0)
-	if score <= 0 || boolFromMap(sd, "claimed", false) {
+	claimedScore := intFromMap(sd, "claimedScore", 0)
+	delta := score - claimedScore
+	if delta <= 0 {
 		return nil, map[string]interface{}{"score": score}
 	}
+	sd["claimedScore"] = score
 	sd["claimed"] = true
 	s.saveState(ctx, charID, st)
-	c := s.grantRewards(ctx, charID, int64(score)*250, int64(score)*120, domainchar.CurrencySummerGame, score/10)
+	c := s.grantRewards(ctx, charID, int64(delta)*250, int64(delta)*120, domainchar.CurrencySummerGame, delta/10)
 	return c, map[string]interface{}{"score": score}
 }

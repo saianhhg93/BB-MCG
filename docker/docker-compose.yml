@@ -643,8 +643,8 @@ services:
       - ../supabase/seeds:/app/supabase/seeds
     environment:
       - ADMIN_OVERRIDES_SEED_PATH=/app/supabase/seeds/zz_admin_panel_overrides.sql
-      - GAME_SERVER_HTTP_URL=http://mcgame-server:8080
-      - ADMIN_SERVER_API_URL=http://mcgame-server:8080
+      - GAME_SERVER_HTTP_URL=http://mcgame-server:8081
+      - ADMIN_SERVER_API_URL=http://mcgame-server:8081
       - GM_ICON_DIR=/app/frontend/s/res
       - GM_REDIS_URL=redis://redis:6379/0
       - NEXT_PUBLIC_SUPABASE_URL=${SUPABASE_PUBLIC_URL:-http://localhost:8000}
@@ -686,6 +686,7 @@ services:
     expose:
       - "1935"
       - "8080"
+      - "8081"
     volumes:
       - ../temp:/app/temp
     environment:
@@ -715,7 +716,10 @@ services:
       - MCGAME_REDIS_DB=0
       - MCGAME_ADMIN_HTTP_HOST=0.0.0.0
       - MCGAME_ADMIN_HTTP_PORT=8080
+      - MCGAME_ADMIN_HTTP_ADMIN_HOST=0.0.0.0
+      - MCGAME_ADMIN_HTTP_ADMIN_PORT=8081
       - MCGAME_ADMIN_HTTP_SECRET=${ADMIN_DASHBOARD_SECRET:-admin}
+      - MCGAME_ADMIN_HTTP_WS_ALLOWED_ORIGINS=${MCGAME_WS_ALLOWED_ORIGINS:-}
       - MCGAME_RTMP_HOST=0.0.0.0
       - MCGAME_RTMP_PORT=1935
       - MCGAME_RTMP_CHUNK_SIZE=${GAME_RTMP_CHUNK_SIZE:-4096}

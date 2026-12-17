@@ -62,3 +62,33 @@ func (s *shopService) changedPurchaseBagDTOs(ctx context.Context, characterID in
 
 	return s.itemService.BuildClientItemDTOList(changed), nil
 }
+
+type purchaseRollbackRecord struct {
+	templateID int
+	itemType   domainitem.ItemType
+	isBound    bool
+	before     map[int64]int
+}
+
+func (s *shopService) rollbackPurchases(ctx context.Context, characterID int64, records []purchaseRollbackRecord) {
+	for i := len(records) - 1; i >= 0; i-- {
+		rec := records[i]
+		items, err := s.itemService.GetAllItems(ctx, characterID)
+		if err != nil {
+			continue
+		}
+		for _, it := range items {
+			if it.SlotType != domainitem.SlotTypeBag {
+				continue
+			}
+			if it.TemplateID != rec.templateID || it.ItemType != rec.itemType || it.IsBound != rec.isBound {
+				continue
+			}
+			prevStack := rec.before[it.ID]
+			delta := it.StackCount - prevStack
+			if delta > 0 {
+				_, _, _ = s.itemService.ConsumeItemStackByID(ctx, characterID, it.ID, delta)
+			}
+		}
+	}
+}

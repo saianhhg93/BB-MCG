@@ -8,6 +8,7 @@ package center
 import (
 	"context"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"go.uber.org/zap"
@@ -24,11 +25,15 @@ type SaveStats struct {
 	SavedCount  int
 }
 
+const shutdownFlushTimeout = 15 * time.Second
+
 type Service struct {
 	playerCache     PlayerCacheInterface
 	persistInterval time.Duration
 	stopChan        chan struct{}
+	doneChan        chan struct{}
 	stopOnce        sync.Once
+	started         atomic.Bool
 	logger          *zap.Logger
 }
 
@@ -37,13 +42,16 @@ func NewService(cache PlayerCacheInterface, interval time.Duration, logger *zap.
 		playerCache:     cache,
 		persistInterval: interval,
 		stopChan:        make(chan struct{}),
+		doneChan:        make(chan struct{}),
 		logger:          logger,
 	}
 }
 
 func (s *Service) Start(ctx context.Context) {
+	s.started.Store(true)
 	ticker := time.NewTicker(s.persistInterval)
 	go func() {
+		defer close(s.doneChan)
 		defer ticker.Stop()
 		for {
 			select {
@@ -68,6 +76,14 @@ func (s *Service) Stop() {
 	s.stopOnce.Do(func() {
 		close(s.stopChan)
 	})
+	if !s.started.Load() {
+		return
+	}
+	select {
+	case <-s.doneChan:
+	case <-time.After(shutdownFlushTimeout):
+		s.logger.Warn("Timed out waiting for CenterService final cache flush")
+	}
 }
 
 func (s *Service) persistAllCachedPlayers(ctx context.Context) {

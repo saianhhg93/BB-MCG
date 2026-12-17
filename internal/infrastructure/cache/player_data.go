@@ -82,14 +82,36 @@ func (p *PlayerData) ClearDirty() {
 func (p *PlayerData) SetCharacter(char *character.Character) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.Character = char
+	p.Character = char.Clone()
 	p.dirtyChar = true
 }
 
 func (p *PlayerData) GetCharacter() *character.Character {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
-	return p.Character
+	return p.Character.Clone()
+}
+
+func (p *PlayerData) UpdateCharacterPosition(pos character.Position) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.Character == nil {
+		return
+	}
+	p.Character.MoveTo(pos)
+	p.dirtyChar = true
+}
+
+func (p *PlayerData) UpdateCharacterStats(hp, mp, sp int) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.Character == nil {
+		return
+	}
+	p.Character.CurrentHP = hp
+	p.Character.CurrentMP = mp
+	p.Character.CurrentSP = sp
+	p.dirtyChar = true
 }
 
 func (p *PlayerData) MarkCharacterDirty() {
@@ -264,7 +286,7 @@ func (p *PlayerData) GetDirtySnapshot() *DirtySnapshot {
 	defer p.mu.RUnlock()
 
 	snapshot := &DirtySnapshot{
-		Character:     p.Character,
+		Character:     p.Character.Clone(),
 		DirtyChar:     p.dirtyChar,
 		DirtyItems:    make(map[int64]*item.Item),
 		DirtySkills:   make(map[int64]*skill.CharacterSkill),

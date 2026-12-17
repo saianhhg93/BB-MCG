@@ -12,6 +12,7 @@ import (
 	domainitem "mcgame-server/internal/domain/item"
 	domainmail "mcgame-server/internal/domain/mail"
 	"mcgame-server/internal/gamedata"
+	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
 )
@@ -129,6 +130,29 @@ func (s *Service) SendMail(ctx context.Context, senderID int64, req SendRequest)
 		return nil, errors.New("recipient inbox full")
 	}
 
+	var removedSID int
+	var attachments []domainmail.Attachment
+	var attachedItem *domainitem.Item
+	if req.AttachItemID > 0 && s.itemService != nil {
+		it, err := s.itemService.GetItemByID(ctx, senderID, req.AttachItemID)
+		if err != nil || it == nil {
+			return nil, errors.New("attached item not found")
+		}
+		if it.IsBound || it.SlotType == domainitem.SlotTypeEquipped {
+			return nil, errors.New("cannot attach bound or equipped item")
+		}
+		attachedItem = it
+		removedSID = it.CalculateSID()
+		attachments = append(attachments, domainmail.Attachment{
+			SlotIndex:  0,
+			TemplateID: it.TemplateID,
+			StackCount: it.StackCount,
+			IsBound:    it.IsBound,
+			Properties: cloneProps(it.Properties),
+		})
+	}
+
+	origSender := sender.Clone()
 	if req.Money > 0 {
 		if _, err := sender.DeductBasicCurrency(domainchar.BasicCurrencyMoney, req.Money); err != nil {
 			return nil, err
@@ -140,31 +164,25 @@ func (s *Service) SendMail(ctx context.Context, senderID int64, req SendRequest)
 		}
 	}
 
-	var removedSID int
-	var attachments []domainmail.Attachment
-	if req.AttachItemID > 0 && s.itemService != nil {
-		it, err := s.itemService.GetItemByID(ctx, senderID, req.AttachItemID)
-		if err != nil || it == nil {
-			return nil, errors.New("attached item not found")
-		}
-		if it.IsBound || it.SlotType == domainitem.SlotTypeEquipped {
-			return nil, errors.New("cannot attach bound or equipped item")
-		}
-		removedSID = it.CalculateSID()
-		attachments = append(attachments, domainmail.Attachment{
-			SlotIndex:  0,
-			TemplateID: it.TemplateID,
-			StackCount: it.StackCount,
-			IsBound:    it.IsBound,
-			Properties: cloneProps(it.Properties),
-		})
-		if _, err := s.itemService.DropItem(ctx, senderID, it.ID); err != nil {
+	if attachedItem != nil {
+		if _, err := s.itemService.DropItem(ctx, senderID, attachedItem.ID); err != nil {
 			return nil, err
+		}
+	}
+
+	restoreAttachment := func() {
+		if attachedItem == nil {
+			return
+		}
+		restored, addErr := s.itemService.AddItemWithBindAndColorAtSlot(ctx, senderID, attachedItem.TemplateID, attachedItem.ItemType, attachedItem.StackCount, attachedItem.IsBound, attachedItem.ColorCode, attachedItem.SlotType, attachedItem.SlotIndex)
+		if addErr == nil && restored != nil && len(attachedItem.Properties) > 0 {
+			_ = s.itemService.UpdateItemProperties(ctx, restored, cloneProps(attachedItem.Properties))
 		}
 	}
 
 	if req.Money > 0 || req.Gold > 0 {
 		if err := s.charRepo.Update(ctx, sender); err != nil {
+			restoreAttachment()
 			return nil, err
 		}
 	}
@@ -202,6 +220,10 @@ func (s *Service) SendMail(ctx context.Context, senderID int64, req SendRequest)
 		Attachments:    attachments,
 	}
 	if _, err := s.mailRepo.Create(ctx, m); err != nil {
+		restoreAttachment()
+		if req.Money > 0 || req.Gold > 0 {
+			_ = s.charRepo.Update(ctx, origSender)
+		}
 		return nil, err
 	}
 	return &SendResult{Mail: m, RemovedSID: removedSID, Sender: sender}, nil
@@ -248,10 +270,57 @@ func (s *Service) TakeMail(ctx context.Context, charID, mailID int64) (*TakeResu
 	var result TakeResult
 	result.MailID = mailID
 
+	var beforeBag map[int64]int
+	var origRecipient *domainchar.Character
+	var recipientUpdated bool
+
+	rollbackClaim := func() {
+		if s.itemService != nil && beforeBag != nil {
+			if afterItems, listErr := s.itemService.GetAllItems(ctx, charID); listErr == nil {
+				for _, it := range afterItems {
+					if it.SlotType != domainitem.SlotTypeBag {
+						continue
+					}
+					delta := it.StackCount - beforeBag[it.ID]
+					if delta > 0 {
+						_, _, _ = s.itemService.ConsumeItemStackByID(ctx, charID, it.ID, delta)
+					}
+				}
+			}
+		}
+		beforeBag = nil
+		result.GrantedItems = nil
+		if recipientUpdated && origRecipient != nil {
+			_ = s.charRepo.Update(ctx, origRecipient)
+			recipientUpdated = false
+		}
+	}
+
 	locked, err := s.mailRepo.ClaimWithLock(ctx, mailID, charID, func(m *domainmail.Mail) error {
 		recipient, err := s.charRepo.FindByID(ctx, charID)
 		if err != nil || recipient == nil {
 			return errors.New("recipient not found")
+		}
+		origRecipient = recipient.Clone()
+
+		if s.itemService != nil && len(m.Attachments) > 0 {
+			remainingSlots, slotErr := s.itemService.GetBagRemainingSlots(ctx, charID)
+			if slotErr != nil {
+				return slotErr
+			}
+			if remainingSlots < len(m.Attachments) {
+				return pkgerrors.ErrInventoryFull
+			}
+			allItems, listErr := s.itemService.GetAllItems(ctx, charID)
+			if listErr != nil {
+				return listErr
+			}
+			beforeBag = make(map[int64]int, len(allItems))
+			for _, it := range allItems {
+				if it.SlotType == domainitem.SlotTypeBag {
+					beforeBag[it.ID] = it.StackCount
+				}
+			}
 		}
 
 		if m.CODPrice > 0 {
@@ -272,10 +341,12 @@ func (s *Service) TakeMail(ctx context.Context, charID, mailID int64) (*TakeResu
 				itemType := s.resolveItemType(att.TemplateID)
 				granted, addErr := s.itemService.AddItemWithBind(ctx, charID, att.TemplateID, itemType, att.StackCount, att.IsBound)
 				if addErr != nil {
+					rollbackClaim()
 					return addErr
 				}
 				if len(att.Properties) > 0 && granted != nil {
 					if upErr := s.itemService.UpdateItemProperties(ctx, granted, att.Properties); upErr != nil {
+						rollbackClaim()
 						return upErr
 					}
 				}
@@ -287,16 +358,20 @@ func (s *Service) TakeMail(ctx context.Context, charID, mailID int64) (*TakeResu
 
 		if m.CODPrice > 0 || m.Money > 0 || m.Gold > 0 {
 			if err := s.charRepo.Update(ctx, recipient); err != nil {
+				rollbackClaim()
 				return err
 			}
+			recipientUpdated = true
 		}
 		result.Recipient = recipient
 		return nil
 	})
 	if err != nil {
+		rollbackClaim()
 		return nil, err
 	}
 	if locked == nil {
+		rollbackClaim()
 		return nil, errors.New("mail already claimed or not found")
 	}
 	if locked.CODPrice > 0 && locked.SenderID > 0 {
@@ -307,7 +382,16 @@ func (s *Service) TakeMail(ctx context.Context, charID, mailID int64) (*TakeResu
 		} else {
 			codMoney = locked.CODPrice
 		}
-		_, _ = s.SendSystemMail(ctx, locked.SenderID, "Thanh toán COD: "+locked.Title, "Người nhận đã thanh toán thư thu phí.", codMoney, codGold, nil)
+		if _, mailErr := s.SendSystemMail(ctx, locked.SenderID, "Thanh toán COD: "+locked.Title, "Người nhận đã thanh toán thư thu phí.", codMoney, codGold, nil); mailErr != nil {
+			if _, retryErr := s.SendSystemMail(ctx, locked.SenderID, "Thanh toán COD: "+locked.Title, "Người nhận đã thanh toán thư thu phí.", codMoney, codGold, nil); retryErr != nil {
+				s.logger.Error("Failed to send COD payout mail",
+					zap.Int64("mail_id", mailID),
+					zap.Int64("sender_id", locked.SenderID),
+					zap.Int64("cod_money", codMoney),
+					zap.Int("cod_gold", codGold),
+					zap.Error(retryErr))
+			}
+		}
 	}
 	return &result, nil
 }

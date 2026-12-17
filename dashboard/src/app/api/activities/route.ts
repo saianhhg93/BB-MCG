@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { API_MESSAGES } from "@/constants/api-messages"
 import { HTTP_STATUS } from "@/constants/http-status"
 import { jsonError, resolveErrorMessage } from "@/lib/api/response"
+import { type AdminSession } from "@/lib/admin-auth"
 import { readAdminSessionFromRequest } from "@/lib/server/admin-session"
 import { createAdminClient } from "@/lib/supabase/admin"
 
@@ -54,15 +55,27 @@ function resolveGameServerURL(): string | null {
     return null
 }
 
-function notifyGameServer(action: BroadcastAction, id: number): void {
+function notifyGameServer(
+    action: BroadcastAction,
+    id: number,
+    session: AdminSession
+): void {
     const baseURL = resolveGameServerURL()
     if (!baseURL) return
 
     const target = `${baseURL}/api/admin/activities/broadcast`
+    const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${session.secret}`,
+        "X-Admin-Secret": session.secret,
+    }
+    if (session.user) {
+        headers["X-Admin-User"] = session.user
+    }
 
     fetch(target, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ action, id }),
         signal: AbortSignal.timeout(broadcastTimeoutMs),
         cache: "no-store",
@@ -131,14 +144,17 @@ function buildActivityUpdate(body: ActivityUpdateBody): Partial<ActivityRow> {
 
 async function requireAdminSession(
     request: NextRequest
-): Promise<NextResponse | null> {
+): Promise<{ session: AdminSession | null; error: NextResponse | null }> {
     const session = await readAdminSessionFromRequest(request)
-    if (session) return null
-    return jsonError({
-        code: "admin_auth_required",
-        message: API_MESSAGES.admin.loginRequired,
-        status: HTTP_STATUS.UNAUTHORIZED,
-    })
+    if (session) return { session, error: null }
+    return {
+        session: null,
+        error: jsonError({
+            code: "admin_auth_required",
+            message: API_MESSAGES.admin.loginRequired,
+            status: HTTP_STATUS.UNAUTHORIZED,
+        }),
+    }
 }
 
 export async function GET() {
@@ -163,8 +179,8 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-    const authError = await requireAdminSession(request)
-    if (authError) return authError
+    const { session, error: authError } = await requireAdminSession(request)
+    if (authError || !session) return authError!
 
     try {
         const body = (await request.json()) as ActivityCreateBody
@@ -196,7 +212,7 @@ export async function POST(request: NextRequest) {
         if (error) throw new Error(error.message)
 
         const created = data as ActivityRow
-        notifyGameServer("create", created.id)
+        notifyGameServer("create", created.id, session)
 
         return NextResponse.json(
             { ok: true, activity: created },
@@ -208,8 +224,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-    const authError = await requireAdminSession(request)
-    if (authError) return authError
+    const { session, error: authError } = await requireAdminSession(request)
+    if (authError || !session) return authError!
 
     try {
         const body = (await request.json()) as ActivityUpdateBody
@@ -230,7 +246,7 @@ export async function PATCH(request: NextRequest) {
         if (error) throw new Error(error.message)
 
         const updated = data as ActivityRow
-        notifyGameServer("update", updated.id)
+        notifyGameServer("update", updated.id, session)
 
         return NextResponse.json({ ok: true, activity: updated })
     } catch (error) {
@@ -239,8 +255,8 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-    const authError = await requireAdminSession(request)
-    if (authError) return authError
+    const { session, error: authError } = await requireAdminSession(request)
+    if (authError || !session) return authError!
 
     try {
         const body = (await request.json()) as ActivityDeleteBody
@@ -258,7 +274,7 @@ export async function DELETE(request: NextRequest) {
 
         if (error) throw new Error(error.message)
 
-        notifyGameServer("delete", body.id)
+        notifyGameServer("delete", body.id, session)
 
         return NextResponse.json({ ok: true, deletedId: body.id })
     } catch (error) {

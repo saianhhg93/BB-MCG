@@ -279,3 +279,47 @@ func TestWebSocket_SceneConnectOnLoginAndCleanup(t *testing.T) {
 		return srv.ConnectionCount() == 0
 	}, 2*time.Second, 20*time.Millisecond)
 }
+
+func TestWebSocket_OriginAllowlist(t *testing.T) {
+	srv := newTestServer(t)
+
+	evilReq := httptest.NewRequest(http.MethodGet, "http://localhost:8888/tcn", nil)
+	evilReq.Header.Set("Origin", "https://evil.example.com")
+	evilReq.Header.Set("Connection", "Upgrade")
+	evilReq.Header.Set("Upgrade", "websocket")
+	evilReq.Header.Set("Sec-WebSocket-Key", "dGhlIHNhbXBsZSBub25jZQ==")
+	evilReq.Header.Set("Sec-WebSocket-Version", "13")
+	evilRec := httptest.NewRecorder()
+	srv.ServeWebSocket(evilRec, evilReq, "tcn")
+	require.Equal(t, http.StatusForbidden, evilRec.Code)
+
+	nullReq := httptest.NewRequest(http.MethodGet, "http://localhost:8888/tcn", nil)
+	nullReq.Header.Set("Origin", "null")
+	nullReq.Header.Set("Connection", "Upgrade")
+	nullReq.Header.Set("Upgrade", "websocket")
+	nullReq.Header.Set("Sec-WebSocket-Key", "dGhlIHNhbXBsZSBub25jZQ==")
+	nullReq.Header.Set("Sec-WebSocket-Version", "13")
+	nullRec := httptest.NewRecorder()
+	srv.ServeWebSocket(nullRec, nullReq, "tcn")
+	require.Equal(t, http.StatusForbidden, nullRec.Code)
+
+	srv.SetWSAllowedOrigins([]string{"https://play.example.com"})
+	disallowedReq := httptest.NewRequest(http.MethodGet, "http://localhost:8888/tcn", nil)
+	disallowedReq.Header.Set("Origin", "http://localhost:8888")
+	disallowedReq.Header.Set("Connection", "Upgrade")
+	disallowedReq.Header.Set("Upgrade", "websocket")
+	disallowedReq.Header.Set("Sec-WebSocket-Key", "dGhlIHNhbXBsZSBub25jZQ==")
+	disallowedReq.Header.Set("Sec-WebSocket-Version", "13")
+	disallowedRec := httptest.NewRecorder()
+	srv.ServeWebSocket(disallowedRec, disallowedReq, "tcn")
+	require.Equal(t, http.StatusForbidden, disallowedRec.Code)
+
+	sameHostReq := httptest.NewRequest(http.MethodGet, "http://localhost/tcn", nil)
+	sameHostReq.Host = "localhost"
+	sameHostReq.Header.Set("Origin", "http://localhost:8888")
+	require.True(t, isWebSocketOriginAllowed(sameHostReq, nil))
+
+	allowedReq := httptest.NewRequest(http.MethodGet, "http://localhost/tcn", nil)
+	allowedReq.Header.Set("Origin", "https://play.example.com")
+	require.True(t, isWebSocketOriginAllowed(allowedReq, []string{"https://play.example.com"}))
+}

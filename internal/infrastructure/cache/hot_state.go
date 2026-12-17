@@ -44,6 +44,7 @@ type HotStateBuffer struct {
 	lastSync time.Time
 	mu       sync.RWMutex
 	stopCh   chan struct{}
+	stopOnce sync.Once
 }
 
 func NewHotStateBuffer(charID int64) *HotStateBuffer {
@@ -105,7 +106,9 @@ func (b *HotStateBuffer) Update(fn func(*PlayerHotState)) {
 }
 
 func (b *HotStateBuffer) StopSync() {
-	close(b.stopCh)
+	b.stopOnce.Do(func() {
+		close(b.stopCh)
+	})
 }
 
 func (b *HotStateBuffer) StartSync(ctx context.Context, redisClient *infraredis.Client, logger *zap.Logger) {

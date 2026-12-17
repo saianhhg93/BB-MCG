@@ -268,6 +268,7 @@ func (s *Service) advanceGrid(st map[string]interface{}, step int) {
 		grid = STHLastGrid
 	}
 	st["atGridNum"] = grid
+	st["pendingStop"] = true
 	if grid == 1 || grid > 1 {
 		haveGo := intSliceFromState(st, "haveGo")
 		seen := false

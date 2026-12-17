@@ -183,18 +183,22 @@ func (s *Service) buyCounter(ctx context.Context, charID int64, key string, cost
 
 func (s *Service) ConfirmStep(ctx context.Context, charID int64) (map[string]interface{}, int, *domainchar.Character) {
 	st := s.loadDayState(ctx, charID)
+	if !boolFromMap(st, "inMaze") {
+		return s.buildMazeWire(st), 0, nil
+	}
 	actNum := intFromMap(st, "actNum", MazeDefaultAct)
 	curIdx := intFromMap(st, "currentIndex", 0)
-	if actNum > 0 {
-		actNum--
+	if actNum <= 0 || curIdx >= MazeTotalCells {
+		return s.buildMazeWire(st), 0, nil
 	}
-	if curIdx < MazeTotalCells {
-		curIdx++
-	}
+	actNum--
+	curIdx++
 	st["actNum"] = actNum
 	st["currentIndex"] = curIdx
 	st["dropNum"] = 0
 	st["dropped"] = map[string]interface{}{}
+	st["lotteryPending"] = true
+	st["questionPending"] = true
 	eventType := 4
 	if s.gameData != nil {
 		if list := s.gameData.ListMazes(); len(list) > 0 {
@@ -236,6 +240,12 @@ func (s *Service) AnswerQuestion(ctx context.Context, charID int64, answerNum, r
 	if answerNum <= 0 || s.charRepo == nil || charID <= 0 {
 		return nil
 	}
+	st := s.loadDayState(ctx, charID)
+	if !boolFromMap(st, "questionPending") {
+		return nil
+	}
+	st["questionPending"] = false
+	s.saveState(ctx, charID, st)
 	char, err := s.charRepo.FindByID(ctx, charID)
 	if err != nil || char == nil {
 		return nil
@@ -332,4 +342,21 @@ func mapFromState(m map[string]interface{}, key string) map[string]interface{} {
 		}
 	}
 	return map[string]interface{}{}
+}
+
+func boolFromMap(m map[string]interface{}, key string) bool {
+	if m == nil {
+		return false
+	}
+	switch v := m[key].(type) {
+	case bool:
+		return v
+	case int:
+		return v != 0
+	case float64:
+		return v != 0
+	case string:
+		return v == "true" || v == "1"
+	}
+	return false
 }

@@ -17,3 +17,4 @@
 ## Key Rules
 - Every `.go` file in Phase 6A is split `<= 400` lines (`<= 392` actual) with `0` inline comments below `package`.
 - Currency rewards/deductions run exclusively through `Character.AddBasicCurrency` / `DeductBasicCurrency` / `AddCurrency` / `DeductCurrency`.
+- **`FIX_18` Guards (2026-12-18):** `sth.advanceGrid` sets `pendingStop=true` and `sth.ResolveStop` rejects calls without `pendingStop`, clearing it immediately. `maze.ConfirmStep` requires `inMaze && actNum > 0 && currentIndex < MazeTotalCells` and sets `lotteryPending` / `questionPending`, which `LotteryDraw` & `AnswerQuestion` consume atomically once per step.

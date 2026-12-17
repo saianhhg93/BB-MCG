@@ -159,14 +159,18 @@ func (s *Service) CreateAuction(ctx context.Context, sellerID int64, req domaina
 		startPrice = req.NowMoney
 		buyoutPrice = req.MaxMoney
 	}
-	if currType != domainauction.AuctionTypeExchange && startPrice <= 0 && buyoutPrice <= 0 {
-		return nil, errors.New("invalid auction price")
+	if currType != domainauction.AuctionTypeExchange {
+		if startPrice < 0 || buyoutPrice < 0 || (startPrice <= 0 && buyoutPrice <= 0) {
+			return nil, errors.New("invalid auction price")
+		}
 	}
 	if buyoutPrice > 0 && startPrice > buyoutPrice {
 		return nil, errors.New("start price exceeds buyout")
 	}
 
+	origSeller := seller.Clone()
 	listingFee := computeListingFee(currType, startPrice, buyoutPrice, req.DurationHrs)
+	feeDeducted := false
 	if listingFee > 0 {
 		if _, err := seller.DeductBasicCurrency(domainchar.BasicCurrencyMoney, listingFee); err != nil {
 			if _, errBind := seller.DeductBasicCurrency(domainchar.BasicCurrencyMoneyBind, listingFee); errBind != nil {
@@ -176,6 +180,7 @@ func (s *Service) CreateAuction(ctx context.Context, sellerID int64, req domaina
 		if err := s.charRepo.Update(ctx, seller); err != nil {
 			return nil, err
 		}
+		feeDeducted = true
 	}
 
 	removedSID := it.CalculateSID()
@@ -189,6 +194,9 @@ func (s *Service) CreateAuction(ctx context.Context, sellerID int64, req domaina
 	props["colorCode"] = it.ColorCode
 
 	if _, err := s.itemService.DropItem(ctx, sellerID, it.ID); err != nil {
+		if feeDeducted {
+			_ = s.charRepo.Update(ctx, origSeller)
+		}
 		return nil, err
 	}
 
@@ -206,6 +214,13 @@ func (s *Service) CreateAuction(ctx context.Context, sellerID int64, req domaina
 		Status:         domainauction.StatusActive,
 	}
 	if _, err := s.repo.Create(ctx, a); err != nil {
+		restored, addErr := s.itemService.AddItemWithBindAndColorAtSlot(ctx, sellerID, it.TemplateID, it.ItemType, it.StackCount, it.IsBound, it.ColorCode, it.SlotType, it.SlotIndex)
+		if addErr == nil && restored != nil && len(it.Properties) > 0 {
+			_ = s.itemService.UpdateItemProperties(ctx, restored, it.Properties)
+		}
+		if feeDeducted {
+			_ = s.charRepo.Update(ctx, origSeller)
+		}
 		return nil, err
 	}
 	s.version.Add(1)
@@ -233,27 +248,30 @@ func (s *Service) CancelAuction(ctx context.Context, sellerID, auctionID int64) 
 
 	if s.mailService != nil {
 		restoredProps, _ := extractRestoredProps(locked.ItemProperties)
-		_, _ = s.mailService.SendSystemMail(
-			ctx,
-			locked.SellerID,
-			"Hủy đấu giá",
-			"Vật phẩm đấu giá đã được hoàn trả.",
-			0,
-			0,
-			[]domainmail.Attachment{{
-				SlotIndex:  0,
-				TemplateID: locked.TemplateID,
-				StackCount: locked.StackCount,
-				IsBound:    false,
-				Properties: restoredProps,
-			}},
-		)
+		att := []domainmail.Attachment{{
+			SlotIndex:  0,
+			TemplateID: locked.TemplateID,
+			StackCount: locked.StackCount,
+			IsBound:    false,
+			Properties: restoredProps,
+		}}
+		if _, mailErr := s.mailService.SendSystemMail(ctx, locked.SellerID, "Hủy đấu giá", "Vật phẩm đấu giá đã được hoàn trả.", 0, 0, att); mailErr != nil {
+			if _, retryErr := s.mailService.SendSystemMail(ctx, locked.SellerID, "Hủy đấu giá", "Vật phẩm đấu giá đã được hoàn trả.", 0, 0, att); retryErr != nil {
+				s.logger.Error("Failed to return cancelled auction item via mail",
+					zap.Int64("auction_id", auctionID),
+					zap.Int64("seller_id", locked.SellerID),
+					zap.Error(retryErr))
+				return nil, retryErr
+			}
+		}
 	}
 	return locked, nil
 }
 
 func (s *Service) Buyout(ctx context.Context, buyerID, auctionID int64) (*BuyoutResult, error) {
 	var buyerSnapshot *domainchar.Character
+	var origBuyer *domainchar.Character
+	var buyerUpdated bool
 	locked, err := s.repo.ExecuteLocked(ctx, auctionID, func(a *domainauction.Auction) (int, error) {
 		if a.SellerID == buyerID {
 			return 0, errors.New("cannot buy own auction")
@@ -276,6 +294,7 @@ func (s *Service) Buyout(ctx context.Context, buyerID, auctionID int64) (*Buyout
 		if err != nil || buyer == nil {
 			return 0, errors.New("buyer not found")
 		}
+		origBuyer = buyer.Clone()
 		basicCurr := domainchar.BasicCurrencyMoney
 		if a.CurrencyType == domainauction.AuctionTypeGold {
 			basicCurr = domainchar.BasicCurrencyGold
@@ -286,13 +305,20 @@ func (s *Service) Buyout(ctx context.Context, buyerID, auctionID int64) (*Buyout
 		if err := s.charRepo.Update(ctx, buyer); err != nil {
 			return 0, err
 		}
+		buyerUpdated = true
 		buyerSnapshot = buyer
 		return domainauction.StatusSold, nil
 	})
 	if err != nil {
+		if buyerUpdated && origBuyer != nil {
+			_ = s.charRepo.Update(ctx, origBuyer)
+		}
 		return nil, err
 	}
 	if locked == nil {
+		if buyerUpdated && origBuyer != nil {
+			_ = s.charRepo.Update(ctx, origBuyer)
+		}
 		return nil, errors.New("auction not found or already sold")
 	}
 	s.version.Add(1)
@@ -322,21 +348,21 @@ func (s *Service) Buyout(ctx context.Context, buyerID, auctionID int64) (*Buyout
 		}
 	}
 	if granted == nil && s.mailService != nil {
-		_, _ = s.mailService.SendSystemMail(
-			ctx,
-			buyerID,
-			"Mua đấu giá thành công",
-			"Túi đầy hoặc chuyển qua thư: vật phẩm đấu giá bạn đã mua.",
-			0,
-			0,
-			[]domainmail.Attachment{{
-				SlotIndex:  0,
-				TemplateID: locked.TemplateID,
-				StackCount: locked.StackCount,
-				IsBound:    false,
-				Properties: restoredProps,
-			}},
-		)
+		buyerMailAtt := []domainmail.Attachment{{
+			SlotIndex:  0,
+			TemplateID: locked.TemplateID,
+			StackCount: locked.StackCount,
+			IsBound:    false,
+			Properties: restoredProps,
+		}}
+		if _, mailErr := s.mailService.SendSystemMail(ctx, buyerID, "Mua đấu giá thành công", "Túi đầy hoặc chuyển qua thư: vật phẩm đấu giá bạn đã mua.", 0, 0, buyerMailAtt); mailErr != nil {
+			if _, retryErr := s.mailService.SendSystemMail(ctx, buyerID, "Mua đấu giá thành công", "Túi đầy hoặc chuyển qua thư: vật phẩm đấu giá bạn đã mua.", 0, 0, buyerMailAtt); retryErr != nil {
+				s.logger.Error("Failed to deliver buyout item via bag or mail",
+					zap.Int64("auction_id", auctionID),
+					zap.Int64("buyer_id", buyerID),
+					zap.Error(retryErr))
+			}
+		}
 	}
 
 	if s.mailService != nil {
@@ -347,15 +373,16 @@ func (s *Service) Buyout(ctx context.Context, buyerID, auctionID int64) (*Buyout
 		} else {
 			moneyProceeds = netProceeds
 		}
-		_, _ = s.mailService.SendSystemMail(
-			ctx,
-			locked.SellerID,
-			"Bán đấu giá thành công",
-			"Vật phẩm đấu giá đã bán (đã trừ 5% phí sàn).",
-			moneyProceeds,
-			goldProceeds,
-			nil,
-		)
+		if _, mailErr := s.mailService.SendSystemMail(ctx, locked.SellerID, "Bán đấu giá thành công", "Vật phẩm đấu giá đã bán (đã trừ 5% phí sàn).", moneyProceeds, goldProceeds, nil); mailErr != nil {
+			if _, retryErr := s.mailService.SendSystemMail(ctx, locked.SellerID, "Bán đấu giá thành công", "Vật phẩm đấu giá đã bán (đã trừ 5% phí sàn).", moneyProceeds, goldProceeds, nil); retryErr != nil {
+				s.logger.Error("Failed to send auction seller proceeds mail",
+					zap.Int64("auction_id", auctionID),
+					zap.Int64("seller_id", locked.SellerID),
+					zap.Int64("money_proceeds", moneyProceeds),
+					zap.Int("gold_proceeds", goldProceeds),
+					zap.Error(retryErr))
+			}
+		}
 	}
 
 	return &BuyoutResult{

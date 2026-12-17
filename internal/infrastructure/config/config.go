@@ -49,13 +49,42 @@ type ServerConfig struct {
 }
 
 type AdminHTTPConfig struct {
-	Host   string `mapstructure:"host"`
-	Port   int    `mapstructure:"port"`
-	Secret string `mapstructure:"secret"`
+	Host             string `mapstructure:"host"`
+	Port             int    `mapstructure:"port"`
+	AdminHost        string `mapstructure:"admin_host"`
+	AdminPort        int    `mapstructure:"admin_port"`
+	Secret           string `mapstructure:"secret"`
+	WSAllowedOrigins string `mapstructure:"ws_allowed_origins"`
 }
 
 func (c AdminHTTPConfig) Address() string {
 	return fmt.Sprintf("%s:%d", c.Host, c.Port)
+}
+
+func (c AdminHTTPConfig) AdminAddress() string {
+	host := strings.TrimSpace(c.AdminHost)
+	if host == "" {
+		host = "127.0.0.1"
+	}
+	port := c.AdminPort
+	if port <= 0 {
+		port = 8081
+	}
+	return fmt.Sprintf("%s:%d", host, port)
+}
+
+func (c AdminHTTPConfig) ParsedWSAllowedOrigins() []string {
+	if strings.TrimSpace(c.WSAllowedOrigins) == "" {
+		return nil
+	}
+	parts := strings.Split(c.WSAllowedOrigins, ",")
+	origins := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if trimmed := strings.TrimSpace(p); trimmed != "" {
+			origins = append(origins, trimmed)
+		}
+	}
+	return origins
 }
 
 type DatabaseConfig struct {
@@ -157,7 +186,10 @@ func setDefaults(v *viper.Viper) {
 
 	v.SetDefault("admin_http.host", "0.0.0.0")
 	v.SetDefault("admin_http.port", 8080)
+	v.SetDefault("admin_http.admin_host", "127.0.0.1")
+	v.SetDefault("admin_http.admin_port", 8081)
 	v.SetDefault("admin_http.secret", "")
+	v.SetDefault("admin_http.ws_allowed_origins", "")
 
 	v.SetDefault("rtmp.host", "0.0.0.0")
 	v.SetDefault("rtmp.port", 1935)

@@ -30,7 +30,13 @@ func (s *Service) InitTreasureBowlWithList(_ context.Context) map[string]interfa
 }
 
 func (s *Service) FreshCharTreasureBowl(ctx context.Context, charID int64, _ int64) (*domainchar.Character, map[string]interface{}) {
-	char, _ := s.deductGold(ctx, charID, 20)
+	char, paid := s.deductGold(ctx, charID, 20)
+	if !paid {
+		return char, map[string]interface{}{
+			"type": 0,
+			"info": map[string]interface{}{},
+		}
+	}
 	full := s.InitTreasureBowlWithList(ctx)
 	return char, map[string]interface{}{
 		"type": 1,
@@ -60,11 +66,22 @@ func (s *Service) InitTreasureBowlMsgArr(ctx context.Context) []interface{} {
 }
 
 func (s *Service) ExtractCardActivityExtract(ctx context.Context, charID int64, index int) (*domainchar.Character, map[string]interface{}) {
-	char, paid := s.deductGold(ctx, charID, 20)
+	if index < 0 {
+		index = 0
+	}
 	st := s.loadState(ctx, charID)
 	ec := mapFromState(st, "extractCard")
 	left := intFromMap(ec, "left", 10)
-	if paid && left > 0 {
+	if left <= 0 {
+		return nil, map[string]interface{}{
+			"gid":   0,
+			"type":  0,
+			"left":  0,
+			"index": index,
+		}
+	}
+	char, paid := s.deductGold(ctx, charID, 20)
+	if paid {
 		left--
 		ec["left"] = left
 		s.saveState(ctx, charID, st)
@@ -79,6 +96,9 @@ func (s *Service) ExtractCardActivityExtract(ctx context.Context, charID int64, 
 }
 
 func (s *Service) ExtractCardActivityGetAward(ctx context.Context, charID int64, lvl, awardID int) (*domainchar.Character, map[string]interface{}) {
+	if lvl < 1 || lvl > 10 || awardID < 1 || awardID > 10 {
+		return nil, map[string]interface{}{"type": 0, "award": map[string]interface{}{}}
+	}
 	st := s.loadState(ctx, charID)
 	ec := mapFromState(st, "extractCard")
 	claimed := mapFromState(ec, "awardClaimed")

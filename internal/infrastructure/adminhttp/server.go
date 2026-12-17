@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"sync"
 	"time"
 
 	"go.uber.org/zap"
@@ -144,6 +145,7 @@ type Server struct {
 	wsHandler             WebSocketHandler
 	onGameDataReload      func()
 	server                *http.Server
+	adminServer           *http.Server
 }
 
 type playerSessionItem struct {
@@ -231,41 +233,89 @@ func (s *Server) SetOnGameDataReload(fn func()) {
 	s.onGameDataReload = fn
 }
 
-func (s *Server) Start() error {
+const defaultHTTPReadHeaderTimeout = 10 * time.Second
+
+func (s *Server) PublicHandler() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/api/admin/players/sessions", s.handlePlayerSessions)
-	mux.HandleFunc("/api/admin/players/send-item", s.handlePlayerSendItem)
-	mux.HandleFunc("/api/admin/players/action", s.handlePlayerAction)
-	mux.HandleFunc("/api/admin/activities/broadcast", s.handleActivityBroadcast)
-	mux.HandleFunc("/api/admin/gamedata/reload", s.handleGameDataReload)
 	mux.HandleFunc("/voice/", s.handleVoiceMessage)
 	mux.HandleFunc("/tcn", s.handleWebSocketTCN)
 	mux.HandleFunc("/scene", s.handleWebSocketScene)
 	mux.HandleFunc("/health", s.handleHealth)
+	return mux
+}
 
+func (s *Server) AdminHandler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/admin/players/sessions", s.requireAdminAuth(s.handlePlayerSessions))
+	mux.HandleFunc("/api/admin/players/send-item", s.requireAdminAuth(s.handlePlayerSendItem))
+	mux.HandleFunc("/api/admin/players/action", s.requireAdminAuth(s.handlePlayerAction))
+	mux.HandleFunc("/api/admin/activities/broadcast", s.requireAdminAuth(s.handleActivityBroadcast))
+	mux.HandleFunc("/api/admin/gamedata/reload", s.requireAdminAuth(s.handleGameDataReload))
+	mux.HandleFunc("/health", s.handleHealth)
+	return mux
+}
+
+func (s *Server) Start() error {
 	s.server = &http.Server{
-		Addr:    s.config.Address(),
-		Handler: mux,
+		Addr:              s.config.Address(),
+		Handler:           s.PublicHandler(),
+		ReadHeaderTimeout: defaultHTTPReadHeaderTimeout,
 	}
 
-	s.logger.Info("Admin HTTP server starting", zap.String("addr", s.config.Address()))
+	adminAddr := s.config.AdminAddress()
+	s.adminServer = &http.Server{
+		Addr:              adminAddr,
+		Handler:           s.AdminHandler(),
+		ReadHeaderTimeout: defaultHTTPReadHeaderTimeout,
+	}
 
-	err := s.server.ListenAndServe()
-	if errors.Is(err, http.ErrServerClosed) {
+	if s.config.Secret == "" {
+		s.logger.Warn("Admin HTTP secret is empty; all /api/admin/* requests will be rejected (fail-closed)")
+	} else if s.config.Secret == "admin" {
+		s.logger.Warn("Admin HTTP secret uses default value; configure ADMIN_DASHBOARD_SECRET before production")
+	}
+
+	errCh := make(chan error, 2)
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		s.logger.Info("Public HTTP/WebSocket server starting", zap.String("addr", s.config.Address()))
+		if err := s.server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			errCh <- err
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		s.logger.Info("Internal Admin HTTP server starting", zap.String("addr", adminAddr))
+		if err := s.adminServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			errCh <- err
+		}
+	}()
+
+	done := make(chan struct{})
+	go func() {
+		wg.Wait()
+		close(done)
+	}()
+
+	select {
+	case err := <-errCh:
+		return err
+	case <-done:
 		return nil
 	}
-
-	return err
 }
 
 func (s *Server) Stop() {
-	if s.server == nil {
-		return
-	}
-
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	_ = s.server.Shutdown(ctx)
+	if s.server != nil {
+		_ = s.server.Shutdown(ctx)
+	}
+	if s.adminServer != nil {
+		_ = s.adminServer.Shutdown(ctx)
+	}
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {

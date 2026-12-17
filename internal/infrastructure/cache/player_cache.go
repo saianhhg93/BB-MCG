@@ -740,10 +740,10 @@ func (c *PlayerCache) UpdateCachedCharacter(charID int64, fn func(*character.Cha
 	data.mu.Lock()
 	fn(data.Character)
 	data.dirtyChar = true
-	snapshot := *data.Character
+	snapshot := data.Character.Clone()
 	data.mu.Unlock()
 
-	return &snapshot
+	return snapshot
 }
 
 func (c *PlayerCache) LoadHotState(ctx context.Context, charID int64) (*HotStateBuffer, error) {
@@ -861,4 +861,23 @@ func (c *PlayerCache) GetHotStateIDs() []int64 {
 		ids = append(ids, id)
 	}
 	return ids
+}
+
+func (c *PlayerCache) FlushAndStopAllHotStates(ctx context.Context) {
+	c.mu.Lock()
+	snapshot := make(map[int64]*HotStateBuffer, len(c.hotStates))
+	for id, buf := range c.hotStates {
+		snapshot[id] = buf
+		delete(c.hotStates, id)
+	}
+	c.mu.Unlock()
+
+	for charID, buf := range snapshot {
+		buf.StopSync()
+		if err := buf.syncToRedis(ctx, c.redisClient, c.logger); err != nil {
+			c.logger.Warn("Failed to flush hot state on shutdown",
+				zap.Int64("char_id", charID),
+				zap.Error(err))
+		}
+	}
 }

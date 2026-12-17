@@ -13,3 +13,9 @@ The `delegate.Update` fallback inside a cached repo is reserved for the offline-
 References:
 - Plan: `docs/plans/2026-04-27_1_CACHE_WRITE_BEHIND_FIX.md`
 - Capacity design: `PRODUCTION_DESIGN.md` §5.1, §5.2, §5.5
+
+## `FIX_18` Snapshot Isolation & Graceful Shutdown (2026-12-18)
+- `Character.Clone()` (`internal/domain/character/clone.go`) deep-copies `GuildID`, `VIPExpiresAt`, `GuideLog`, `PMProcessData`, `PetGuardData`, and `BossDaily`.
+- `PlayerData.SetCharacter`, `GetCharacter`, and `GetDirtySnapshot` store/return `Character.Clone()`, while `UpdateCharacterPosition` & `UpdateCharacterStats` mutate under write lock and preserve `CachedCharacterRepository.Update`'s strict write-behind contract (no direct DB write on cached updates).
+- `PlayerCache.FlushAndStopAllHotStates(ctx)` stops hot-state sync loops cleanly (`HotStateBuffer.StopSync` with `sync.Once`) and flushes Redis state on shutdown.
+- `rtmp.Server.RemoveConnection` uses `s.sessions.LoadAndDelete` and `rtmp.Server.Stop()` drains `RemoveConnection` synchronously for active sessions before `appcenter.Service.Stop()` waits on `doneChan` for final `SaveAllDirty` (before Redis/DB `Close()`).

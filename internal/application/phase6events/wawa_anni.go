@@ -109,12 +109,20 @@ func (s *Service) PlayWaWaGame(ctx context.Context, charID int64, targetIdx, pla
 	}
 }
 
-func (s *Service) ExchangeWaWaItem(ctx context.Context, charID int64, itemID, cost int) (int, int, map[string]interface{}, int) {
-	if itemID <= 0 {
-		itemID = 4921
-	}
-	if cost <= 0 {
-		cost = 20
+var wawaExchangeCatalog = map[int]int{
+	4921: 20,
+	4724: 20,
+	4725: 30,
+	4726: 40,
+	4753: 50,
+}
+
+func (s *Service) ExchangeWaWaItem(ctx context.Context, charID int64, itemID, _ int) (int, int, map[string]interface{}, int) {
+	cost, ok := wawaExchangeCatalog[itemID]
+	if !ok {
+		st := s.loadState(ctx, charID)
+		ww := s.ensureWaWa(st)
+		return 0, intFromMap(ww, "exp", 0), nil, 0
 	}
 	st := s.loadState(ctx, charID)
 	ww := s.ensureWaWa(st)
@@ -255,22 +263,33 @@ func (s *Service) PlayAnniTurnTable(ctx context.Context, charID int64) int {
 	return awardID
 }
 
-func (s *Service) GetAnniTurnTableAward(ctx context.Context, charID int64, itemID int) map[string]interface{} {
-	if itemID <= 0 {
-		itemID = anniAwardList[0]
+func (s *Service) GetAnniTurnTableAward(ctx context.Context, charID int64, _ int) map[string]interface{} {
+	st := s.loadState(ctx, charID)
+	an := s.ensureAnni(st)
+	awardID := intFromMap(an, "pendingAward", 0)
+	if awardID <= 0 {
+		return s.InitAnniTablePanelData(ctx, charID)
 	}
-	s.grantItem(ctx, charID, itemID, 1)
+	an["pendingAward"] = 0
+	s.saveState(ctx, charID, st)
+	s.grantItem(ctx, charID, awardID, 1)
 	if s.eventRepo != nil && charID > 0 {
 		charName := ""
 		if c := s.loadChar(ctx, charID); c != nil {
 			charName = c.Name
 		}
-		_, _ = s.eventRepo.AddEventBroadcast(ctx, "anni", charID, charName, 29, itemID, 1, 1, 0, 0)
+		_, _ = s.eventRepo.AddEventBroadcast(ctx, "anni", charID, charName, 29, awardID, 1, 1, 0, 0)
 	}
 	return s.InitAnniTablePanelData(ctx, charID)
 }
 
 func (s *Service) GetCardAward(ctx context.Context, charID int64) (*domainchar.Character, bool) {
+	st := s.loadState(ctx, charID)
+	if stringFromMap(st, "cardAwardDay") == s.todayKey() {
+		return nil, false
+	}
+	st["cardAwardDay"] = s.todayKey()
+	s.saveState(ctx, charID, st)
 	c := s.loadChar(ctx, charID)
 	level := 60
 	if c != nil && c.Level > 60 {

@@ -21,9 +21,9 @@ Endpoints:
 - `POST /api/admin/auth`: Validates `X-Admin-Secret` or `Authorization: Bearer <secret>`.
 - `GET /api/admin/players/sessions`: Returns online character sessions with character ID, account ID, username, map ID, channel ID, last active time, connected time, hot-state position.
 
-Auth: If `admin_http.secret` set, must match exactly. If empty and `development` environment, any non-empty secret accepted.
+Auth: `authorizeAdminRequest` is **fail-closed** (empty `admin_http.secret` is always rejected; default `"admin"` is also rejected when `environment=production`). Valid requests must match `X-Admin-Secret` or `Authorization: Bearer <secret>` in constant time. Notice `dashboard/src/app/api/activities/route.ts` also sends `Authorization`/`X-Admin-Secret`/`X-Admin-User` when broadcasting to `/api/admin/activities/broadcast`.
 
-Docker: Line-server-1 exposes port 8080. Default: `MCGAME_ADMIN_HTTP_PORT=8080`, `MCGAME_ADMIN_HTTP_SECRET=admin`.
+Docker: `mcgame-server` separates **Public HTTP/WS (`:8080` — `/tcn`, `/scene`, `/voice/`, `/health`)** from **Internal Admin HTTP (`:8081` — `/api/admin/*` wrapped in `requireAdminAuth` + `/health`)** with `ReadHeaderTimeout=10s`. Compose sets `MCGAME_ADMIN_HTTP_ADMIN_HOST=0.0.0.0`, `MCGAME_ADMIN_HTTP_ADMIN_PORT=8081` (internal network `expose` only, no host `ports`), and points `dashboard` `GAME_SERVER_HTTP_URL` / `ADMIN_SERVER_API_URL` at `http://mcgame-server:8081`. Default host config binds admin listener to `127.0.0.1:8081`. WebSocket upgrades on `/tcn` and `/scene` enforce `Origin` same-host or `MCGAME_ADMIN_HTTP_WS_ALLOWED_ORIGINS` allowlist (`403 Forbidden` on mismatch / `Origin: null`).
 
 ## Player Dashboard Data Sources
 

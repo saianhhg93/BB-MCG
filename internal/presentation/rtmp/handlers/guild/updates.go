@@ -4,6 +4,7 @@ package guild
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 
 	appguild "mcgame-server/internal/application/guild"
@@ -337,10 +338,37 @@ func (h *Handler) ContribMoney(ctx *rtmp.RPCContext, args []interface{}) (interf
 		return nil, pkgerrors.ErrInvalidInput
 	}
 
-	silverValue, _ := request["s"]
-	goldValue, _ := request["g"]
-	silver, _ := parseInt64Arg(silverValue)
-	gold, _ := parseInt64Arg(goldValue)
+	silverValue, hasSilver := request["s"]
+	goldValue, hasGold := request["g"]
+	var silver, gold int64
+	if hasSilver && silverValue != nil {
+		var parseErr error
+		silver, parseErr = parseInt64Arg(silverValue)
+		if parseErr != nil {
+			return nil, pkgerrors.ErrInvalidInput
+		}
+	}
+	if hasGold && goldValue != nil {
+		var parseErr error
+		gold, parseErr = parseInt64Arg(goldValue)
+		if parseErr != nil {
+			return nil, pkgerrors.ErrInvalidInput
+		}
+	}
+	if silver < 0 || gold < 0 || (silver == 0 && gold == 0) {
+		return nil, pkgerrors.ErrInvalidInput
+	}
+	if gold > (math.MaxInt64-silver)/2000 {
+		return nil, pkgerrors.ErrInvalidInput
+	}
+
+	guildItem, _, err := h.guildService.GetGuildByMemberForClient(ctx.Context, characterID)
+	if err != nil {
+		return nil, guildError(err)
+	}
+	if guildItem == nil {
+		return nil, pkgerrors.ErrNotFound
+	}
 
 	char, err := h.charService.GetByID(ctx.Context, characterID)
 	if err != nil {
@@ -353,18 +381,14 @@ func (h *Handler) ContribMoney(ctx *rtmp.RPCContext, args []interface{}) (interf
 		return nil, pkgerrors.ErrInsufficientFunds
 	}
 
-	guildItem, _, err := h.guildService.GetGuildByMemberForClient(ctx.Context, characterID)
-	if err != nil {
-		return nil, guildError(err)
-	}
-	if guildItem == nil {
-		return nil, pkgerrors.ErrNotFound
-	}
-
+	origChar := char.Clone()
 	char.Money -= silver
 	char.Gold -= gold
 	guildMoneyGain := silver + (gold * 2000)
 	donateContribGain := guildMoneyGain / 8
+	if donateContribGain > math.MaxInt32-int64(char.DonateContrib) {
+		return nil, pkgerrors.ErrInvalidInput
+	}
 	char.DonateContrib += int(donateContribGain)
 	if err := h.charService.Update(ctx.Context, char); err != nil {
 		return nil, pkgerrors.ErrSystemError
@@ -372,6 +396,7 @@ func (h *Handler) ContribMoney(ctx *rtmp.RPCContext, args []interface{}) (interf
 
 	updatedGuild, err := h.guildService.AddContribution(ctx.Context, guildItem.ID, characterID, guildMoneyGain, 0, donateContribGain)
 	if err != nil {
+		_ = h.charService.Update(ctx.Context, origChar)
 		return nil, guildError(err)
 	}
 

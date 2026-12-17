@@ -263,9 +263,6 @@ func (s *RoomService) ToggleReadyOrStart(ctx context.Context, charID int64) (isL
 			qState = 2
 		}
 		s.mu.Unlock()
-		if qState == 2 {
-			s.GrantThreePVPCompletion(ctx, charID)
-		}
 		return true, 1, true, qState, peers, true
 	}
 	if rm.Queued {

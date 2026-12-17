@@ -175,10 +175,10 @@ func (h *Handler) BBGoldRelive(ctx *rtmp.RPCContext, args []interface{}) (interf
 	}
 
 	goldCost := int64(100)
-	if char.MoneyBind < goldCost {
+	if char.Gold < goldCost {
 		h.logger.Warn("BBGoldRelive: insufficient gold",
 			zap.Int64("character_id", characterID),
-			zap.Int64("money_bind", char.MoneyBind),
+			zap.Int64("gold", char.Gold),
 			zap.Int64("cost", goldCost))
 		return map[string]interface{}{
 			"success": false,
@@ -186,7 +186,7 @@ func (h *Handler) BBGoldRelive(ctx *rtmp.RPCContext, args []interface{}) (interf
 		}, nil
 	}
 
-	char.MoneyBind -= goldCost
+	char.Gold -= goldCost
 	char.CurrentHP = char.MaxHP
 	char.CurrentMP = char.MaxMP
 	if err := h.charService.Save(ctx.Context, char); err != nil {
@@ -196,7 +196,7 @@ func (h *Handler) BBGoldRelive(ctx *rtmp.RPCContext, args []interface{}) (interf
 	ctx.Connection.SendCallback("onUPP", map[string]interface{}{
 		"currentHp": char.CurrentHP,
 		"currentMp": char.CurrentMP,
-		"moneyBind": char.MoneyBind,
+		"gold":      char.Gold,
 	})
 
 	h.logger.Info("Battle boss gold relive",

@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -35,10 +36,14 @@ type wsConn struct {
 	closeMu sync.Once
 }
 
-func upgradeWebSocket(w http.ResponseWriter, r *http.Request, requiredSubprotocol string) (*wsConn, error) {
+func upgradeWebSocket(w http.ResponseWriter, r *http.Request, requiredSubprotocol string, allowedOrigins []string) (*wsConn, error) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return nil, fmt.Errorf("method %s not allowed", r.Method)
+	}
+	if !isWebSocketOriginAllowed(r, allowedOrigins) {
+		http.Error(w, "forbidden origin", http.StatusForbidden)
+		return nil, errors.New("websocket origin not allowed")
 	}
 	if !headerContainsToken(r.Header, "Connection", "upgrade") || !strings.EqualFold(strings.TrimSpace(r.Header.Get("Upgrade")), "websocket") {
 		http.Error(w, "upgrade required", http.StatusUpgradeRequired)
@@ -97,6 +102,60 @@ func headerContainsToken(h http.Header, name, token string) bool {
 		}
 	}
 	return false
+}
+
+func isWebSocketOriginAllowed(r *http.Request, allowedOrigins []string) bool {
+	origin := strings.TrimSpace(r.Header.Get("Origin"))
+	if origin == "" {
+		return true
+	}
+	parsedOrigin, err := url.Parse(origin)
+	if err != nil || parsedOrigin.Host == "" {
+		return false
+	}
+	originScheme := strings.ToLower(parsedOrigin.Scheme)
+	originHost := strings.ToLower(parsedOrigin.Host)
+	originHostname := strings.ToLower(parsedOrigin.Hostname())
+
+	if len(allowedOrigins) == 0 {
+		reqHostname := strings.ToLower(requestHostname(r.Host))
+		return reqHostname != "" && originHostname == reqHostname
+	}
+
+	for _, allowed := range allowedOrigins {
+		trimmed := strings.TrimSpace(allowed)
+		if trimmed == "" {
+			continue
+		}
+		if trimmed == "*" {
+			return true
+		}
+		if strings.Contains(trimmed, "://") {
+			parsedAllowed, parseErr := url.Parse(trimmed)
+			if parseErr != nil || parsedAllowed.Host == "" {
+				continue
+			}
+			if strings.ToLower(parsedAllowed.Scheme) == originScheme && strings.ToLower(parsedAllowed.Host) == originHost {
+				return true
+			}
+			continue
+		}
+		if originHost == strings.ToLower(trimmed) || originHostname == strings.ToLower(requestHostname(trimmed)) {
+			return true
+		}
+	}
+	return false
+}
+
+func requestHostname(host string) string {
+	host = strings.TrimSpace(host)
+	if host == "" {
+		return ""
+	}
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		return h
+	}
+	return strings.Trim(host, "[]")
 }
 
 func (c *wsConn) RemoteAddr() net.Addr {

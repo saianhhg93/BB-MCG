@@ -43,6 +43,11 @@ func (s *Service) BuyShopItem(ctx context.Context, charID int64, sid, index int)
 
 func (s *Service) LotteryDraw(ctx context.Context, charID int64) int {
 	st := s.loadDayState(ctx, charID)
+	if !boolFromMap(st, "lotteryPending") {
+		return 0
+	}
+	st["lotteryPending"] = false
+	s.saveState(ctx, charID, st)
 	dropped := mapFromState(st, "dropped")
 	var avail []int
 	for i := 1; i <= 5; i++ {

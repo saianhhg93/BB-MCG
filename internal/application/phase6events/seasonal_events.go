@@ -243,6 +243,9 @@ func ppStatus(pp map[string]interface{}, id int) int {
 }
 
 func (s *Service) GetPPCHESItem(ctx context.Context, charID int64, itemID int) (*domainchar.Character, map[string]interface{}) {
+	if itemID != 1 && itemID != 2 {
+		return nil, s.InitPPCHESData(ctx, charID)
+	}
 	st := s.loadState(ctx, charID)
 	pp := mapFromState(st, "ppches")
 	var char *domainchar.Character
@@ -263,16 +266,23 @@ func (s *Service) GetPPCHESItem(ctx context.Context, charID int64, itemID int) (
 	return char, s.InitPPCHESData(ctx, charID)
 }
 
-func (s *Service) AddDragonBallNum(ctx context.Context, charID int64, count int, goldCost int64) (*domainchar.Character, int) {
-	if count <= 0 {
-		count = 1
+func (s *Service) AddDragonBallNum(ctx context.Context, charID int64, count int, _ int64) (*domainchar.Character, int) {
+	if count <= 0 || count > 20 {
+		st := s.loadState(ctx, charID)
+		return nil, intFromMap(st, "dragonBallBought", 0)
 	}
-	if goldCost <= 0 {
-		goldCost = int64(count) * 50
-	}
-	char, paid := s.deductGold(ctx, charID, goldCost)
 	st := s.loadState(ctx, charID)
+	today := s.todayKey()
+	if stringFromMap(st, "dragonBallDay") != today {
+		st["dragonBallDay"] = today
+		st["dragonBallBought"] = 0
+	}
 	bought := intFromMap(st, "dragonBallBought", 0)
+	if bought+count > 50 {
+		return nil, bought
+	}
+	goldCost := int64(count) * 50
+	char, paid := s.deductGold(ctx, charID, goldCost)
 	if paid {
 		bought += count
 		st["dragonBallBought"] = bought
@@ -282,10 +292,8 @@ func (s *Service) AddDragonBallNum(ctx context.Context, charID int64, count int,
 	return char, bought
 }
 
-func (s *Service) OnAddNeedDragonBall(ctx context.Context, charID int64, goldCost int64) (*domainchar.Character, bool) {
-	if goldCost <= 0 {
-		goldCost = 50
-	}
+func (s *Service) OnAddNeedDragonBall(ctx context.Context, charID int64, _ int64) (*domainchar.Character, bool) {
+	const goldCost = int64(50)
 	char, paid := s.deductGold(ctx, charID, goldCost)
 	if paid {
 		s.grantItem(ctx, charID, 4724, 1)

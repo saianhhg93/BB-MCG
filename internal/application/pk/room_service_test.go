@@ -87,8 +87,12 @@ func TestPVPRoomAndF02Currencies(t *testing.T) {
 	if isLead, _, _, qState, _, started := svc.ToggleReadyOrStart(context.Background(), 1); !isLead || !started || qState != 2 {
 		t.Fatalf("leader start queue failed: qState=%d started=%v", qState, started)
 	}
+	if c1.ThreePvpPoint != 0 {
+		t.Fatalf("queue toggle must not grant threePvpPnt before battle, got %d", c1.ThreePvpPoint)
+	}
+	svc.GrantThreePVPCompletion(context.Background(), 1)
 	if c1.ThreePvpPoint != ThreePVPAwardTokens {
-		t.Fatalf("expected %d threePvpPnt granted, got %d", ThreePVPAwardTokens, c1.ThreePvpPoint)
+		t.Fatalf("expected %d threePvpPnt granted on completion, got %d", ThreePVPAwardTokens, c1.ThreePvpPoint)
 	}
 
 	svc.GrantCrossBattleKill(context.Background(), 1, 50)

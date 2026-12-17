@@ -23,7 +23,10 @@ type gameDataReloadResponse struct {
 func (s *Server) authorizeAdminRequest(r *http.Request) bool {
 	secret := strings.TrimSpace(s.config.Secret)
 	if secret == "" {
-		return true
+		return false
+	}
+	if strings.EqualFold(s.environment, "production") && secret == "admin" {
+		return false
 	}
 
 	provided := strings.TrimSpace(r.Header.Get("X-Admin-Secret"))
@@ -38,6 +41,19 @@ func (s *Server) authorizeAdminRequest(r *http.Request) bool {
 		return false
 	}
 	return subtle.ConstantTimeCompare([]byte(provided), []byte(secret)) == 1
+}
+
+func (s *Server) requireAdminAuth(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !s.authorizeAdminRequest(r) {
+			s.writeJSON(w, http.StatusUnauthorized, adminErrorResponse{
+				OK:      false,
+				Message: "unauthorized admin request",
+			})
+			return
+		}
+		next(w, r)
+	}
 }
 
 func (s *Server) handleGameDataReload(w http.ResponseWriter, r *http.Request) {
