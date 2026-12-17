@@ -114,8 +114,6 @@ API: `GET/PUT /api/boss-loot/[nid]`, `GET /api/boss-loot` (listing), `GET /api/b
 - `BattleResult.ToDTO()` / `ToDTOForCharacter` emit a `currencies` array alongside `items`. Each entry has `clientKey`, `delta`, `total`, `isExp`, `leveledUp`.
 - `internal/presentation/rtmp/handlers/combat/reward_callbacks.go::sendBattleRewardCurrencyCallback` sends one `onAddMoney(cid, clientKey, delta, total)` per currency drop and `onAddExp(cid, delta, total)` for experience.
 
-## Known risk — schedule-kill detection inherits an upstream assumption
+## Attribution via `battle.BossCtx` (FIX_19)
 
-`detectBossKills` uses `enemy.EntityID` for schedule-source attribution, matching the existing pattern in `dispatchScheduleBossKills`. However, `BuildNPCTemplateForCharacter` (used by world-map encounter handlers) ultimately calls `CalculateCreatureStats` which sets `NPCTemplateData.ID = creature.ID` (the cid). For battles started via `StartPVEBattle(charID, npcID, …)` where `npcID` is treated as a creature ID, `enemy.EntityID` will be the cid, not the schedule_boss.nid — so `scheduleboss.ConfigCache.LookupConfig(EntityID)` will not match.
-
-If schedule-boss respawn is verified working in production today, then world-engagement battles must be using a different code path that preserves the schedule_boss.nid as `EntityID` — in which case boss_loot inherits the same correctness. If not, both schedule-boss respawn AND schedule-source boss_loot detection are inert until the upstream path is corrected; the daily path remains unaffected because it tags `BossCtx` explicitly.
+`detectBossKills` in `internal/application/combat/boss_loot.go` now reads exclusively from `battle.BossCtx` (`BossNID`, `Source`, `Tier`) and never scans `enemy.EntityID`. Both daily bosses (`handlers/activity/boss_daily.go`) and world schedule bosses (`encounter.go::BuildNPCTemplatesForCharacter`, called by `StartPVEBattle` and party `HitNpc`) explicitly set `battle.BossCtx` when initiating the fight, eliminating `creature.ID` vs `schedule_boss.nid` collisions.

@@ -58,44 +58,14 @@ type bossKill struct {
 }
 
 func (s *Service) detectBossKills(battle *domcombat.Battle) []bossKill {
-	kills := make([]bossKill, 0, 2)
-	seen := make(map[int]struct{})
-
-	if battle.BossCtx != nil && battle.BossCtx.BossNID > 0 {
-		seen[battle.BossCtx.BossNID] = struct{}{}
-		kills = append(kills, bossKill{
-			BossNID: battle.BossCtx.BossNID,
-			Source:  domainbossloot.Source(battle.BossCtx.Source),
-			Tier:    battle.BossCtx.Tier,
-		})
+	if battle == nil || battle.BossCtx == nil || battle.BossCtx.BossNID <= 0 {
+		return nil
 	}
-
-	if s.scheduleBoss != nil {
-		for _, enemy := range battle.GetParticipantsBySide(domcombat.SideEnemy) {
-			if enemy == nil || enemy.IsAlive || enemy.EntityType != domcombat.ParticipantTypeCreature {
-				continue
-			}
-			nid := int(enemy.EntityID)
-			if nid <= 0 {
-				continue
-			}
-			if _, ok := seen[nid]; ok {
-				continue
-			}
-			cfg, ok := s.scheduleBoss.LookupConfig(nid)
-			if !ok || cfg == nil {
-				continue
-			}
-			seen[nid] = struct{}{}
-			kills = append(kills, bossKill{
-				BossNID: nid,
-				Source:  domainbossloot.SourceSchedule,
-				Tier:    string(cfg.Tier),
-			})
-		}
-	}
-
-	return kills
+	return []bossKill{{
+		BossNID: battle.BossCtx.BossNID,
+		Source:  domainbossloot.Source(battle.BossCtx.Source),
+		Tier:    battle.BossCtx.Tier,
+	}}
 }
 
 func (s *Service) calculateBossLootDrops(

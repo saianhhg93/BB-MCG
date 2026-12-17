@@ -478,8 +478,8 @@ func newPetSkillBookGameData(t *testing.T) *gamedata.Manager {
 		`{"id":4000,"name":"Táo","kind":5,"type":550,"use_type":1,"prop_type":0,"skill_id":0}`,
 	)
 	loadTable(models.TableSkill,
-		`{"id":5527,"name":"Thụ Bì Ngoại Sáo Siêu Cấp","code_name":"thu_bi_ngoai_sao_super","buff_id":2113,"level":1,"cre_kind":"3|3"}`,
-		`{"id":5528,"name":"Thụ Bì Ngoại Sáo Siêu Cấp","code_name":"thu_bi_ngoai_sao_super","buff_id":2114,"level":2,"cre_kind":"3|3"}`,
+		`{"id":5527,"name":"Thụ Bì Ngoại Sáo Siêu Cấp","code_name":"thu_bi_ngoai_sao_super","buff_id":2113,"level":1,"kind":2,"cre_kind":"3|3"}`,
+		`{"id":5528,"name":"Thụ Bì Ngoại Sáo Siêu Cấp","code_name":"thu_bi_ngoai_sao_super","buff_id":2114,"level":2,"kind":2,"cre_kind":"3|3"}`,
 	)
 	loadTable(models.TableBuff,
 		`{"id":2113,"percent_flag":1,"prop1":1,"prop_num1":22}`,
@@ -508,7 +508,7 @@ func addUniversalPetSkillBookGameData(t *testing.T, manager *gamedata.Manager) {
 		`{"id":4001,"name":"Man Lực","kind":5,"type":506,"use_type":2,"prop_type":205,"skill_id":6001}`,
 	)
 	loadTable(models.TableSkill,
-		`{"id":6001,"name":"Man Lực","code_name":"man_luc","buff_id":2200,"level":1,"cre_kind":"0"}`,
+		`{"id":6001,"name":"Man Lực","code_name":"man_luc","buff_id":2200,"level":1,"kind":2,"cre_kind":"0"}`,
 	)
 	loadTable(models.TableBuff,
 		`{"id":2200,"percent_flag":0,"prop1":4,"prop_num1":12}`,

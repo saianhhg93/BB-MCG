@@ -61,7 +61,7 @@ func (ai *NPCAISelector) trySkillCommand(npc *Participant, battle *Battle) *Batt
 
 	for _, sid := range skillIDs {
 		info := ai.skillGetter.GetSkillInfo(sid)
-		if info == nil || info.Template == nil {
+		if info == nil || info.Template == nil || info.Kind == 2 {
 			continue
 		}
 		if info.CombatTarget == TargetSelf || info.CombatTarget == TargetTeam || info.CombatTarget == TargetAllTeam {

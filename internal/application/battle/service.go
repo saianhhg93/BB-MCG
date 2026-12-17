@@ -244,7 +244,13 @@ func (s *Service) checkTurnTimeouts(ctx context.Context) {
 				zap.String("battle_id", t.battleID),
 				zap.String("participant_id", t.participantID))
 
-			if t.conn != nil && result != nil {
+			if result != nil {
+				if result.BattleEnded {
+					s.finalizeTimedOutBattle(ctx, battle, result)
+				} else if battle.IsActive() {
+					s.rearmAlivePlayerDeadlines(battle, t.conn)
+					s.OnRoundProcessed()
+				}
 				s.sendTimeoutBattlePlayList(t.conn, battle, result)
 			}
 		}
@@ -264,8 +270,35 @@ func (s *Service) ProcessPendingRound(ctx context.Context, battle *combat.Battle
 		return nil
 	}
 
+	if result.BattleEnded {
+		s.finalizeTimedOutBattle(ctx, battle, result)
+	} else if battle.IsActive() {
+		s.rearmAlivePlayerDeadlines(battle, nil)
+		s.OnRoundProcessed()
+	}
+
 	s.sendTimeoutBattlePlayList(nil, battle, result)
 	return nil
+}
+
+func (s *Service) rearmAlivePlayerDeadlines(battle *combat.Battle, fallbackConn ConnectionSender) {
+	if battle == nil {
+		return
+	}
+	duration := s.config.TurnTimeout
+	if battle.BattleType == combat.BattleTypePVP {
+		duration = DefaultPVPTurnTimeout
+	}
+	for _, p := range battle.GetParticipantsBySide(combat.SidePlayer) {
+		if p == nil || !p.IsAlive || p.EntityType != combat.ParticipantTypeCharacter {
+			continue
+		}
+		if fallbackConn != nil {
+			s.SetTurnDeadlineWithDuration(battle.ID, p.ID, duration, fallbackConn)
+		} else {
+			s.SetTurnDeadlineWithDuration(battle.ID, p.ID, duration)
+		}
+	}
 }
 
 func (s *Service) finalizeTimedOutBattle(ctx context.Context, battle *combat.Battle, result *combat.RoundResult) {
@@ -290,25 +323,31 @@ func (s *Service) finalizeTimedOutBattle(ctx context.Context, battle *combat.Bat
 
 func (s *Service) sendTimeoutBattlePlayList(conn ConnectionSender, battle *combat.Battle, result *combat.RoundResult) {
 	playbackRounds := combat.BuildPlaybackRounds(result.Actions)
+	hasWatchers := battle.WatcherCount() > 0
 
 	if result.BattleEnded {
-		winType := 0
-		if result.Winner == combat.SidePlayer {
-			winType = 1
-		}
-		battleResult := 1
+		battleResult := 0
 		if result.PlayerFled {
 			battleResult = 2
+		} else if result.Winner == combat.SidePlayer {
+			battleResult = 1
 		}
 		playbackRounds = append(playbackRounds, []map[string]interface{}{{
 			"end":    true,
-			"type":   winType,
+			"type":   0,
 			"result": battleResult,
 		}})
 
-		if conn != nil {
-			for _, p := range battle.Participants {
-				if p.Side != combat.SidePlayer || p.EntityType != combat.ParticipantTypeCharacter {
+		if hasWatchers {
+			for _, p := range battle.GetParticipantsBySide(combat.SidePlayer) {
+				if p == nil || p.EntityType != combat.ParticipantTypeCharacter {
+					continue
+				}
+				battle.BroadcastToWatchers("onSetCharState", map[string]interface{}{"cid": p.ID, "state": 1})
+			}
+		} else if conn != nil {
+			for _, p := range battle.GetParticipantsBySide(combat.SidePlayer) {
+				if p == nil || p.EntityType != combat.ParticipantTypeCharacter {
 					continue
 				}
 				if err := conn.SendCallback("onSetCharState", map[string]interface{}{"cid": p.ID, "state": 1}); err != nil {
@@ -327,14 +366,15 @@ func (s *Service) sendTimeoutBattlePlayList(conn ConnectionSender, battle *comba
 		nestedActions = append(nestedActions, round)
 	}
 
-	if conn != nil {
+	if hasWatchers {
+		battle.BroadcastToWatchers("onBattlePlayList", nestedActions)
+	} else if conn != nil {
 		if err := conn.SendCallback("onBattlePlayList", nestedActions); err != nil {
 			s.logger.Error("Failed to send onBattlePlayList after timeout",
 				zap.String("battle_id", battle.ID),
 				zap.Error(err))
 		}
 	}
-	battle.BroadcastToWatchers("onBattlePlayList", nestedActions)
 
 	s.logger.Info("Sent onBattlePlayList after timeout",
 		zap.String("battle_id", battle.ID),

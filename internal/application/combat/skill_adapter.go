@@ -35,7 +35,7 @@ var (
 	reDamageTimesPrefix = regexp.MustCompile(`(?i)(?:gây(?:\s+ra)?|sát thương)\s*[x×]\s*(\d+(?:\.\d+)?)`)
 	reDamagePctBefore   = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*%\s*(?:sát thương|lực tấn công)`)
 	reDamagePctAfter    = regexp.MustCompile(`(?i)(?:gây(?:\s+ra)?(?:\s+sát thương)?)\s*(\d+(?:\.\d+)?)\s*%`)
-	reGenericTimes      = regexp.MustCompile(`(?i)[x×]\s*(\d+(?:\.\d+)?)`)
+	reDamagePctIs       = regexp.MustCompile(`(?i)(?:là|bằng)\s*(\d+(?:\.\d+)?)\s*%`)
 )
 
 type GamedataSkillAdapter struct {
@@ -56,7 +56,9 @@ func (a *GamedataSkillAdapter) GetSkillInfo(skillID int) *combat.SkillInfo {
 		return a.fallbackSkillInfo(skillID)
 	}
 
-	return buildSkillInfoFromGamedata(tpl)
+	info := buildSkillInfoFromGamedata(tpl)
+	info.BuffEffect = resolveBuffStatusEffect(a.manager, int(tpl.BuffID), tpl.Name, tpl.Description)
+	return info
 }
 
 func buildSkillInfoFromGamedata(tpl *gamedatamodels.SkillTemplate) *combat.SkillInfo {
@@ -93,12 +95,75 @@ func buildSkillInfoFromGamedata(tpl *gamedatamodels.SkillTemplate) *combat.Skill
 
 	return &combat.SkillInfo{
 		Template:     st,
+		Kind:         int(tpl.Kind),
 		CombatTarget: mapCombatTargetType(int(tpl.TargetType)),
 		AreaType:     mapAreaType(int(tpl.AreaAttack)),
 		AreaSize:     resolveAreaSize(int(tpl.TargetNum)),
 		BuffID:       int(tpl.BuffID),
+		BuffEffect:   resolveBuffStatusEffect(nil, int(tpl.BuffID), tpl.Name, tpl.Description),
 		BuffRate:     tpl.BuffRate / 100.0,
 		BuffDuration: int(tpl.BuffRound),
+	}
+}
+
+func resolveBuffStatusEffect(mgr *gamedata.Manager, buffID int, skillName, skillDesc string) combat.StatusEffectType {
+	var textParts []string
+	if mgr != nil && buffID > 0 {
+		if b := mgr.GetBuff(buffID); b != nil {
+			textParts = append(textParts, b.Name, b.Description)
+		}
+	}
+	textParts = append(textParts, skillName, skillDesc)
+	combined := strings.ToLower(strings.Join(textParts, " "))
+
+	switch {
+	case strings.Contains(combined, "choáng") || strings.Contains(combined, "ngất") || strings.Contains(combined, "dizzy"):
+		return combat.StatusDizzy
+	case strings.Contains(combined, "hỗn loạn") || strings.Contains(combined, "mê hoặc") || strings.Contains(combined, "confus"):
+		return combat.StatusConfusion
+	case strings.Contains(combined, "ngủ") || strings.Contains(combined, "sleep"):
+		return combat.StatusSleep
+	case strings.Contains(combined, "độc") || strings.Contains(combined, "poison"):
+		return combat.StatusPoison
+	case strings.Contains(combined, "thiêu đốt") || strings.Contains(combined, "bỏng") || strings.Contains(combined, "fire"):
+		return combat.StatusFire
+	case strings.Contains(combined, "đóng băng") || strings.Contains(combined, "hàn băng") || strings.Contains(combined, "ice"):
+		return combat.StatusIce
+	case strings.Contains(combined, "chói") || strings.Contains(combined, "sét") || strings.Contains(combined, "light"):
+		return combat.StatusLight
+	case strings.Contains(combined, "câm lặng") || strings.Contains(combined, "phong ấn") || strings.Contains(combined, "silence"):
+		return combat.StatusSilence
+	case strings.Contains(combined, "phản loạn") || strings.Contains(combined, "cuồng nộ") || strings.Contains(combined, "rebellion"):
+		return combat.StatusRebellion
+	case strings.Contains(combined, "hóa đá") || strings.Contains(combined, "stone"):
+		return combat.StatusStone
+	case strings.Contains(combined, "phòng ngự") || strings.Contains(combined, "giáp") || strings.Contains(combined, "hộ thuẫn") || strings.Contains(combined, "tăng") || strings.Contains(combined, "buff"):
+		return combat.StatusDefence
+	}
+
+	switch buffID {
+	case 1:
+		return combat.StatusDizzy
+	case 2:
+		return combat.StatusConfusion
+	case 3:
+		return combat.StatusSleep
+	case 4:
+		return combat.StatusPoison
+	case 5:
+		return combat.StatusFire
+	case 6:
+		return combat.StatusIce
+	case 7:
+		return combat.StatusLight
+	case 8:
+		return combat.StatusSilence
+	case 9:
+		return combat.StatusRebellion
+	case 10:
+		return combat.StatusStone
+	default:
+		return combat.StatusNormal
 	}
 }
 
@@ -114,6 +179,9 @@ func (a *GamedataSkillAdapter) GetCreatureSkillIDs(creatureTemplateID int) []int
 	for _, entry := range entries {
 		skillID := int(entry.Sid)
 		if skillID <= 0 {
+			continue
+		}
+		if tpl := a.manager.GetSkill(skillID); tpl != nil && int(tpl.Kind) == 2 {
 			continue
 		}
 		ids = append(ids, skillID)
@@ -268,12 +336,12 @@ func resolveDescriptionMultiplier(description string) float64 {
 			return clampMult(v / 100.0)
 		}
 	}
-	if m := reDamageTimesPrefix.FindStringSubmatch(desc); len(m) == 2 {
+	if m := reDamagePctIs.FindStringSubmatch(desc); len(m) == 2 {
 		if v, err := strconv.ParseFloat(m[1], 64); err == nil && v > 0 {
-			return clampMult(v)
+			return clampMult(v / 100.0)
 		}
 	}
-	if m := reGenericTimes.FindStringSubmatch(desc); len(m) == 2 {
+	if m := reDamageTimesPrefix.FindStringSubmatch(desc); len(m) == 2 {
 		if v, err := strconv.ParseFloat(m[1], 64); err == nil && v > 0 {
 			return clampMult(v)
 		}

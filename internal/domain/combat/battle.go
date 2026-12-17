@@ -1035,6 +1035,30 @@ func (b *Battle) RemoveWatcher(w BattleWatcher) {
 	b.Watchers = filtered
 }
 
+func (b *Battle) WatcherCount() int {
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+
+	return len(b.Watchers)
+}
+
+func (b *Battle) HasAllPlayerCommands() bool {
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+
+	alivePlayers := 0
+	for _, p := range b.Participants {
+		if p == nil || p.Side != SidePlayer || p.EntityType != ParticipantTypeCharacter || !p.IsAlive {
+			continue
+		}
+		alivePlayers++
+		if _, ok := b.PendingCommands[p.ID]; !ok {
+			return false
+		}
+	}
+	return alivePlayers > 0
+}
+
 func (b *Battle) BroadcastToWatchers(method string, data interface{}) {
 	b.mu.RLock()
 	watchers := make([]BattleWatcher, len(b.Watchers))

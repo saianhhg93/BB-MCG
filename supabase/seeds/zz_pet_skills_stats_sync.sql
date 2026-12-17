@@ -3,9 +3,7 @@
 
 BEGIN;
 
--- data_tbl_creature_skill: insert=0 update=2
-UPDATE data.data_tbl_creature_skill SET sid = 7074 WHERE id = 5169;
-UPDATE data.data_tbl_creature_skill SET sid = 7065 WHERE id = 5170;
+-- data_tbl_creature_skill: compat 2331 preserved via zzz_flash_asset_compat.sql
 
 -- data_tbl_skill: insert=0 update=3273
 UPDATE data.data_tbl_skill SET description = 'Gây 55% sát thương vật lý cho một  đối thủ và có xác suất  khiến đối phương đứng yên.' WHERE id = 2;
@@ -3285,9 +3283,7 @@ UPDATE data.data_tbl_skill SET description = 'Gây 150% sát thương vật lý 
 -- data_tbl_creature_handbook: insert=0 update=1
 UPDATE data.data_tbl_creature_handbook SET discription = 'Là thần thú trong truyền thuyết, sinh ra từ tinh hoa của các vì sao, sở hữu nguồn năng lực không thể tưởng tượng nổi.' WHERE id = 81;
 
--- Preserve Flash SWF asset compatibility overrides (FIX_11)
-UPDATE data.data_tbl_creature SET icon_code = 2292, res_code = 2292 WHERE id IN (2331, 2332);
-UPDATE data.data_tbl_skill SET icon_code = 7047 WHERE id BETWEEN 7059 AND 7080;
+-- Compat overrides are applied in zzz_flash_asset_compat.sql after sync seeds.
 
 -- Backfill existing player.character_pets skill1..skill4 from creature_handbook and creature_skill
 DO $$

@@ -10,7 +10,6 @@ import (
 	"strconv"
 	"time"
 
-	appcombat "mcgame-server/internal/application/combat"
 	domainchar "mcgame-server/internal/domain/character"
 	combatdomain "mcgame-server/internal/domain/combat"
 	domainquest "mcgame-server/internal/domain/quest"
@@ -53,11 +52,14 @@ func (h *Handler) HitNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{},
 
 	var battle *combatdomain.Battle
 	if len(roster) > 1 {
-		npcTemplate, templateErr := h.combatService.BuildNPCTemplateForCharacter(ctx.Context, characterID, npcID)
+		npcTemplates, bossCtx, templateErr := h.combatService.BuildNPCTemplatesForCharacter(ctx.Context, characterID, npcID)
 		if templateErr != nil {
 			return rtmp.ErrorToResponse(templateErr), nil
 		}
-		battle, err = h.combatService.StartPVEBattleWithRoster(ctx.Context, roster, currentMapID, channelID, []appcombat.NPCTemplateData{npcTemplate}, playerInFront)
+		battle, err = h.combatService.StartPVEBattleWithRoster(ctx.Context, roster, currentMapID, channelID, npcTemplates, playerInFront)
+		if err == nil && battle != nil && bossCtx != nil {
+			battle.BossCtx = bossCtx
+		}
 	} else {
 		battle, err = h.combatService.StartPVEBattle(ctx.Context, characterID, npcID, channelID, playerInFront)
 	}

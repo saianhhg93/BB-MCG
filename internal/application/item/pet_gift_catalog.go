@@ -111,6 +111,20 @@ func buildCreatureCatalog(mgr *gamedata.Manager) *creatureCatalog {
 		}
 	}
 
+	for alias, targetID := range cat.curatedTarget {
+		if existing, exists := bestExact[alias]; exists && existing.Tier <= 2 {
+			continue
+		}
+		if c, ok := cat.byID[targetID]; ok && c != nil {
+			bestExact[alias] = creatureMatchCandidate{
+				TemplateID: targetID,
+				Alias:      alias,
+				Tier:       0,
+				Exact:      true,
+			}
+		}
+	}
+
 	exactEntries := make([]creatureMatchCandidate, 0, len(bestExact))
 	for _, entry := range bestExact {
 		exactEntries = append(exactEntries, entry)
@@ -125,28 +139,7 @@ func buildCreatureCatalog(mgr *gamedata.Manager) *creatureCatalog {
 		return exactEntries[i].TemplateID < exactEntries[j].TemplateID
 	})
 	cat.exactEntries = exactEntries
-
-	aliasEntries := make([]creatureMatchCandidate, 0, len(cat.curatedTarget))
-	for alias, targetID := range cat.curatedTarget {
-		if _, exists := bestExact[alias]; exists {
-			continue
-		}
-		if c, ok := cat.byID[targetID]; ok && c != nil {
-			aliasEntries = append(aliasEntries, creatureMatchCandidate{
-				TemplateID: targetID,
-				Alias:      alias,
-				Tier:       10,
-				Exact:      false,
-			})
-		}
-	}
-	sort.Slice(aliasEntries, func(i, j int) bool {
-		if len(aliasEntries[i].Alias) != len(aliasEntries[j].Alias) {
-			return len(aliasEntries[i].Alias) > len(aliasEntries[j].Alias)
-		}
-		return aliasEntries[i].TemplateID < aliasEntries[j].TemplateID
-	})
-	cat.aliasEntries = aliasEntries
+	cat.aliasEntries = nil
 	return cat
 }
 

@@ -169,3 +169,11 @@ Fixed 11 gaps between server implementation and Flash client expectations based 
 **Battle trigger RPCs**: `hitNpc` and `clickBoss` route through the combat handler. `clickNpc` is owned by the NPC handler; normal NPCs open interaction UI there, while quest-battle NPCs such as type `20` bridge back into combat by starting a standard PVE battle from the active quest kill target.
 
 Files changed: internal/domain/combat/battle.go, turn_builder.go, turn_executor.go, internal/presentation/rtmp/handlers/combat/handler.go, commands.go.
+
+## FIX_19 — Buff/Debuff, Passive Guard, Timeout Finalization & Party Disconnect (2026-12-18)
+
+- **Passive skills (`kind == 2`):** Blocked in `turn_executor.go`, skipped by `npc_ai.go`, and filtered out of `GetCreatureSkillIDs` in `skill_adapter.go`.
+- **Buff/Debuff branching:** `SkillInfo` now carries `Kind` and `BuffEffect` (resolved from `data_tbl_buff` text + fallback IDs `1..10`); `executeBuffOrDebuffSkill` applies status effects directly instead of dealing damage.
+- **Timeout finalization & deduplication (`application/battle/service.go`):** `checkTurnTimeouts` and `ProcessPendingRound` call `finalizeTimedOutBattle` (`EndBattle` + `SetRoundComplete` + `ClearBattleDeadlines`) on battle end, re-arm alive player deadlines when continuing, emit `"type": 0, "result": 0|1|2`, and avoid duplicate `onBattlePlayList` sends when `WatcherCount() > 0`.
+- **Empty ping & shutdown:** `shouldAutoDefendEmptyPing` only triggers when `CurrentRound == 1 && !BootstrapAutoDefendFired`; `cmd/gameserver/main.go` stops `battleService` on shutdown.
+- **Party disconnect:** `HandleCharacterDisconnect` keeps battles alive iff `otherAlive > 0` (regardless of whether the disconnecting player was already dead) and `main.go` triggers `ProcessPendingRound` if `battle.HasAllPlayerCommands()` is satisfied after clearing the disconnected turn deadline.

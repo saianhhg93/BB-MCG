@@ -154,7 +154,7 @@ func (s *Service) syncPetSkillBonuses(p *domainpet.Pet) {
 			continue
 		}
 		skill := s.gameDataManager.GetSkill(skillID)
-		if skill == nil || int(skill.BuffID) <= 0 {
+		if skill == nil || int(skill.Kind) != 2 || int(skill.BuffID) <= 0 {
 			continue
 		}
 		buff := s.gameDataManager.GetBuff(int(skill.BuffID))

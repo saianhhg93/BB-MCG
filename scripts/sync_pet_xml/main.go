@@ -110,10 +110,6 @@ func main() {
 		}
 	}
 
-	out.WriteString("-- Preserve Flash SWF asset compatibility overrides (FIX_11)\n")
-	out.WriteString("UPDATE data.data_tbl_creature SET icon_code = 2292, res_code = 2292 WHERE id IN (2331, 2332);\n")
-	out.WriteString("UPDATE data.data_tbl_skill SET icon_code = 7047 WHERE id BETWEEN 7059 AND 7080;\n\n")
-
 	out.WriteString("-- Backfill existing player.character_pets skill1..skill4 from creature_handbook and creature_skill\n")
 	out.WriteString(`DO $$
 DECLARE

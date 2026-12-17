@@ -520,16 +520,90 @@ func partyReferenceLevel(participants []*combat.Participant) int {
 	return 1
 }
 
+func (s *Service) BuildNPCTemplatesForCharacter(ctx context.Context, charID int64, npcID int) ([]NPCTemplateData, *combat.BossContext, error) {
+	char, err := s.charRepo.FindByID(ctx, charID)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	var bossCtx *combat.BossContext
+	if s.scheduleBoss != nil {
+		if cfg, ok := s.scheduleBoss.LookupConfig(npcID); ok && cfg != nil {
+			bossCtx = &combat.BossContext{
+				BossNID: npcID,
+				Source:  "schedule",
+				Tier:    string(cfg.Tier),
+			}
+		}
+	}
+
+	gm := s.getGameDataManager()
+	if gm != nil {
+		mapLevel := 0
+		if mt := gm.GetMap(char.MapID); mt != nil {
+			mapLevel = int(mt.Level)
+			if mapLevel <= 0 {
+				mapLevel = int(mt.Lv)
+			}
+		}
+		if rows := gm.GetNpcCreaturesByNid(npcID); len(rows) > 0 {
+			templates := make([]NPCTemplateData, 0, len(rows))
+			for _, row := range rows {
+				cid := int(row.Cid)
+				creature := gm.GetCreature(cid)
+				if creature == nil {
+					continue
+				}
+				level := int(row.Level)
+				if level <= 0 {
+					level = int(creature.UseLv)
+				}
+				if level <= 0 && mapLevel > 0 {
+					level = mapLevel
+				}
+				if level <= 0 {
+					level = 10
+				}
+				tpl := CalculateCreatureStats(creature, level)
+				tpl.ID = cid
+				tpl.Exp = int(row.Exp)
+				tpl.ExpMulti = row.ExpMulti
+				tpl.BossFlag = int(row.BossFlag)
+				if tpl.Name == "" {
+					tpl.Name = fmt.Sprintf("Boss #%d", cid)
+				}
+				templates = append(templates, tpl)
+			}
+			if len(templates) > 0 {
+				return templates, bossCtx, nil
+			}
+		}
+	}
+
+	tpl, err := s.BuildNPCTemplateForCharacter(ctx, charID, npcID)
+	if err != nil {
+		return nil, nil, err
+	}
+	return []NPCTemplateData{tpl}, bossCtx, nil
+}
+
 func (s *Service) StartPVEBattle(ctx context.Context, charID int64, npcID, channelID int, playerInFront bool) (*combat.Battle, error) {
 	char, err := s.charRepo.FindByID(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
-	npcTemplate, err := s.BuildNPCTemplateForCharacter(ctx, charID, npcID)
+	npcTemplates, bossCtx, err := s.BuildNPCTemplatesForCharacter(ctx, charID, npcID)
 	if err != nil {
 		return nil, err
 	}
-	return s.StartPVEBattleWithRoster(ctx, []int64{charID}, char.MapID, channelID, []NPCTemplateData{npcTemplate}, playerInFront)
+	battle, err := s.StartPVEBattleWithRoster(ctx, []int64{charID}, char.MapID, channelID, npcTemplates, playerInFront)
+	if err != nil {
+		return nil, err
+	}
+	if bossCtx != nil {
+		battle.BossCtx = bossCtx
+	}
+	return battle, nil
 }
 
 func (s *Service) StartPVEBattleWithTemplate(ctx context.Context, charID int64, mapID, channelID int, npcTemplate NPCTemplateData, playerInFront bool) (*combat.Battle, error) {

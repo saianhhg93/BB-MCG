@@ -78,10 +78,12 @@ type TurnProcessor struct {
 
 type SkillInfo struct {
 	Template     *skill.SkillTemplate
+	Kind         int
 	CombatTarget TargetType
 	AreaType     AreaType
 	AreaSize     int
 	BuffID       int
+	BuffEffect   StatusEffectType
 	BuffRate     float64
 	BuffDuration int
 }

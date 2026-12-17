@@ -334,6 +334,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	battleService := appbattle.NewService(battleRepo, timeoutHandler, appbattle.DefaultConfig(), log)
 	battleService.SetBattleFinisher(combatService)
 	battleService.Start(ctx)
+	defer battleService.Stop()
 	petService := apppet.NewService(petRepo, log)
 	petService.SetCharacterRepository(characterRepo)
 	petService.SetItemRepository(itemRepo)
@@ -435,7 +436,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	var groupHandler *grouphandler.Handler
 	var mwService *appmagicweapon.Service
 	rtmpServer.SetCharacterDisconnectHandler(func(ctx context.Context, conn *rtmp.Connection, charID int64) {
-		battleID, _, err := combatService.HandleCharacterDisconnect(ctx, charID)
+		battleID, battleEnded, err := combatService.HandleCharacterDisconnect(ctx, charID)
 		if err != nil {
 			log.Warn("Failed to clean up combat state on disconnect",
 				zap.Int64("character_id", charID),
@@ -443,7 +444,20 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 			return
 		}
 		if battleID != "" {
-			battleService.ClearBattleDeadlines(battleID)
+			if battleEnded {
+				battleService.ClearBattleDeadlines(battleID)
+			} else {
+				participantID := fmt.Sprintf("%d", charID)
+				battleService.ClearTurnDeadline(battleID, participantID)
+				if activeBattle, getErr := battleRepo.GetByID(battleID); getErr == nil && activeBattle != nil && activeBattle.IsActive() && activeBattle.HasAllPlayerCommands() {
+					if procErr := battleService.ProcessPendingRound(ctx, activeBattle, participantID); procErr != nil {
+						log.Warn("Failed to process pending round after disconnect",
+							zap.Int64("character_id", charID),
+							zap.String("battle_id", battleID),
+							zap.Error(procErr))
+					}
+				}
+			}
 		}
 		if presenceStore != nil {
 			if err := presenceStore.Delete(ctx, charID); err != nil {
@@ -1054,6 +1068,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		log.Error("Error stopping RTMP server", zap.Error(err))
 	}
 
+	battleService.Stop()
 	adminServer.Stop()
 	playerCache.FlushAndStopAllHotStates(ctx)
 	centerService.Stop()

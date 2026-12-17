@@ -262,3 +262,8 @@ Open questions (combat-resolution stub):
 - **Element & Contract (`element_contract.go`):** `elementPet` (`level^2` min `100` silver via `MoneyBind -> Money`), `ensureBuyContractPet` (`4979` Contract Stone or `10` Gold, updates `FeatureContractPet` state).
 - **Active Pet & Contract Pet Bonuses (`statfeature/pet_features_bonus.go`):** Connected `bonus_ready=1` (IDs `12` & `13` in `data_tbl_stat_feature`); `applyContractPetBonus` adds `ExtraNum1..4` when `char.ClassID == 5`.
 - **F03 Pet Arena dual-emit (`handlers/petarena/fights.go` + `application/petarena/rewards.go` + `Character.ToDTO`):** `Character.ToDTO()` emits both `paPnt`/`petArenaPoint` and `petPK`/`petArenaActPoint`. `PetArenaFight` awards `paPnt`; `PetArenaFightActivity` awards both `paPnt` + `petPK_202504` (`onAddMoney` + dual-key `onUPP`).
+
+## FIX_19 — Pet Gift Alias Priority, Passive Skill Bonuses & Seed Asset Ordering (2026-12-18)
+- **Flash/H5 asset seed ordering:** `supabase/seeds/zzz_flash_asset_compat.sql` (renamed from `zz_flash_asset_compat.sql`) runs after `zz_pet_skills_stats_sync.sql`, preserving 13-digit `icon_code`/`res_code` for Pet `2331/2332` and Skills `7059..7080`; short-code overrides were removed from `scripts/sync_pet_xml/main.go` and `zz_pet_skills_stats_sync.sql`.
+- **Pet gift alias safety (`pet_gift_catalog.go`):** `curatedPetAliasTargetIDs` overrides `bestExact` when the exact-name creature is `Tier > 2` (blocking boss/trash mob matches like `455` while preserving playable Tier 1–2 pets).
+- **Passive-only pet skill bonuses (`skill_books.go`):** `syncPetSkillBonuses` only accumulates stat bonuses when `skill.Kind == 2`, preventing active buff/attack skills from permanently adding hidden stats to the pet panel/combat stats.

@@ -209,7 +209,7 @@ func (s *Service) petCatchRates() (int, int) {
 }
 
 func (s *Service) dispatchScheduleBossKills(battle *combat.Battle) {
-	if s.scheduleBoss == nil || battle == nil || battle.ChannelID <= 0 {
+	if s.scheduleBoss == nil || battle == nil || battle.ChannelID <= 0 || battle.BossCtx == nil || battle.BossCtx.Source != "schedule" || battle.BossCtx.BossNID <= 0 {
 		return
 	}
 	var killerID int64
@@ -220,31 +220,17 @@ func (s *Service) dispatchScheduleBossKills(battle *combat.Battle) {
 		killerID = p.EntityID
 		break
 	}
-	type killTarget struct {
-		nid int
-	}
-	targets := make([]killTarget, 0)
-	for _, e := range battle.GetParticipantsBySide(combat.SideEnemy) {
-		if e == nil || e.EntityType != combat.ParticipantTypeCreature {
-			continue
-		}
-		targets = append(targets, killTarget{nid: int(e.EntityID)})
-	}
-	if len(targets) == 0 {
-		return
-	}
+	nid := battle.BossCtx.BossNID
 	channelID := battle.ChannelID
 	scheduleBoss := s.scheduleBoss
 	logger := s.logger
 	go func() {
 		bgCtx := context.Background()
-		for _, t := range targets {
-			if err := scheduleBoss.OnBossKilled(bgCtx, t.nid, channelID, killerID); err != nil {
-				logger.Warn("schedule boss kill hook failed",
-					zap.Int("nid", t.nid),
-					zap.Int("channel_id", channelID),
-					zap.Error(err))
-			}
+		if err := scheduleBoss.OnBossKilled(bgCtx, nid, channelID, killerID); err != nil {
+			logger.Warn("schedule boss kill hook failed",
+				zap.Int("nid", nid),
+				zap.Int("channel_id", channelID),
+				zap.Error(err))
 		}
 	}()
 }
@@ -343,18 +329,28 @@ func (s *Service) HandleCharacterDisconnect(ctx context.Context, charID int64) (
 		}
 	}
 
-	if battle.CountAlivePlayerCharacters() > 1 {
-		pendingCommands := battle.GetPendingCommands()
-		pendingCommands[participantID] = &combat.BattleCommand{
-			ActorID:     participantID,
-			ActionType:  combat.ClientActionEscape,
-			QueuedLeave: true,
+	otherAlive := 0
+	for _, p := range battle.GetParticipantsBySide(combat.SidePlayer) {
+		if p == nil || p.EntityType != combat.ParticipantTypeCharacter || !p.IsAlive || p.EntityID == charID {
+			continue
 		}
-		battle.SetPendingCommands(pendingCommands)
-		s.logger.Info("Grouped battle participant queued leave action",
+		otherAlive++
+	}
+
+	if otherAlive > 0 {
+		if player != nil && player.IsAlive {
+			pendingCommands := battle.GetPendingCommands()
+			pendingCommands[participantID] = &combat.BattleCommand{
+				ActorID:     participantID,
+				ActionType:  combat.ClientActionEscape,
+				QueuedLeave: true,
+			}
+			battle.SetPendingCommands(pendingCommands)
+		}
+		s.logger.Info("Grouped battle participant kept battle alive on disconnect",
 			zap.Int64("character_id", charID),
 			zap.String("battle_id", battle.ID),
-			zap.Int("remaining_player_characters", battle.CountAlivePlayerCharacters()-1))
+			zap.Int("remaining_player_characters", otherAlive))
 		return battle.ID, false, nil
 	}
 

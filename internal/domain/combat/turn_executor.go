@@ -99,7 +99,7 @@ func (tp *TurnProcessor) executeAttack(actor *Participant, cmd *BattleCommand) [
 
 func (tp *TurnProcessor) executeSkill(actor *Participant, cmd *BattleCommand) []*BattleAction {
 	info := tp.getSkillInfo(cmd.SkillID)
-	if info == nil {
+	if info == nil || info.Kind == 2 {
 		return tp.executeAttack(actor, cmd)
 	}
 
@@ -121,6 +121,9 @@ func (tp *TurnProcessor) executeSkill(actor *Participant, cmd *BattleCommand) []
 
 	if sk.SkillType == skill.SkillTypeHeal {
 		return tp.executeHealSkill(actor, cmd, info)
+	}
+	if sk.SkillType == skill.SkillTypeBuff || sk.SkillType == skill.SkillTypeDebuff {
+		return tp.executeBuffOrDebuffSkill(actor, cmd, info)
 	}
 
 	resolver := NewTargetResolver(tp.battle)
@@ -196,21 +199,87 @@ func (tp *TurnProcessor) executeHealSkill(actor *Participant, cmd *BattleCommand
 	return actions
 }
 
+func (tp *TurnProcessor) executeBuffOrDebuffSkill(actor *Participant, cmd *BattleCommand, info *SkillInfo) []*BattleAction {
+	sk := info.Template
+	resolver := NewTargetResolver(tp.battle)
+	targets := resolver.ResolveTargets(actor, cmd.TargetID, info.CombatTarget, info.AreaType, info.AreaSize)
+	if len(targets) == 0 && sk.SkillType == skill.SkillTypeBuff {
+		targets = []*Participant{actor}
+	}
+	if len(targets) == 0 {
+		actions := []*BattleAction{
+			{
+				Round:         tp.battle.CurrentRound,
+				ActorID:       actor.ID,
+				ActorPosition: actor.Position,
+				ActionType:    ActionTypeSkill,
+				SkillID:       cmd.SkillID,
+				SkillType:     skillTypeOfTemplate(sk),
+				SkillName:     sk.Name,
+				IsMiss:        true,
+			},
+		}
+		if shouldTurnBackAfterStationarySkill(sk, false) {
+			actions = append(actions, buildTurnBackAction(tp.battle.CurrentRound, actor))
+		}
+		return actions
+	}
+
+	if info.BuffID > 0 || info.BuffEffect != StatusNormal {
+		rate := info.BuffRate
+		if rate <= 0 {
+			rate = 1.0
+		}
+		copied := *info
+		copied.BuffRate = rate
+		tp.applySkillBuff(actor, targets, &copied)
+	}
+
+	actions := make([]*BattleAction, 0, len(targets))
+	for _, target := range targets {
+		actions = append(actions, &BattleAction{
+			Round:          tp.battle.CurrentRound,
+			ActorID:        actor.ID,
+			ActorPosition:  actor.Position,
+			ActorNewMP:     actor.CurrentMP,
+			TargetID:       target.ID,
+			TargetPosition: target.Position,
+			ActionType:     ActionTypeSkill,
+			SkillID:        cmd.SkillID,
+			SkillType:      skillTypeOfTemplate(sk),
+			Damage:         0,
+			TargetNewHP:    target.CurrentHP,
+			SkillName:      sk.Name,
+		})
+	}
+	if shouldTurnBackAfterStationarySkill(sk, false) {
+		actions = append(actions, buildTurnBackAction(tp.battle.CurrentRound, actor))
+	}
+	return actions
+}
+
 func (tp *TurnProcessor) applySkillBuff(actor *Participant, targets []*Participant, info *SkillInfo) {
 	if rand.Float64() >= info.BuffRate {
 		return
 	}
 
-	effectType := mapBuffIDToStatusEffect(info.BuffID)
+	effectType := info.BuffEffect
+	if effectType == StatusNormal {
+		effectType = mapBuffIDToStatusEffect(info.BuffID)
+	}
 	if effectType == StatusNormal {
 		return
 	}
 
+	duration := info.BuffDuration
+	if duration <= 0 {
+		duration = 2
+	}
 	for _, target := range targets {
 		if !target.IsAlive {
 			continue
 		}
-		effect := NewStatusEffect(effectType, info.BuffDuration, 0, actor.ID)
+		effect := NewStatusEffect(effectType, duration, 0, actor.ID)
 		tp.statusManager.AddEffect(target.ID, effect)
 	}
 }
