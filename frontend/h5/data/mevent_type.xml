@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table id="129" name="mevent_type" rows="19">
+<r id="1" name="Điểm đầu" type="1" npcId="0" tip="0"/>
+<r id="2" name="Điểm cuối" type="2" npcId="0" tip="0"/>
+<r id="3" name="Điểm giữa" type="3" npcId="0" tip="0"/>
+<r id="4" name="Bảo rương nhỏ" type="4" npcId="2343" tip="Bảo vật ẩn chứa trong Bí Cảnh, người may mắn mới mở được.&#10;Ngẫu nhiên mở được: 100 Kết Tinh Thần Dụ, nguyên liệu cấp 4."/>
+<r id="5" name="Bảo rương trung" type="5" npcId="2344" tip="Bảo vật ẩn chứa trong Bí Cảnh, người may mắn mới mở được.&#10;Ngẫu nhiên mở được: 100 Kết Tinh Thần Dụ, nguyên liệu cấp 5, Tinh Hồn Linh Giáp."/>
+<r id="6" name="Bảo rương lớn" type="6" npcId="2345" tip="Bảo vật lớn ẩn chứa trong Bí Cảnh, phải người kiên trì mới mở được.&#10;Ngẫu nhiên mở được: lượng lớn Kết Tinh Thần Dụ, bảo thạch thượng hạng, Tẩy Tủy Đan cao cấp"/>
+<r id="7" name="Ô đấu" type="7" npcId="2347" tip="Đây là vùng đất trong Bí Cảnh bị những kẻ lang thang chiếm đóng, ai bước vào không có mạng trở ra."/>
+<r id="8" name="Ô Đại Thánh" type="8" npcId="2348" tip="Đây vật độc thường thấy trong Bí Cảnh, đối với những kẻ ngoại lai nó đều tỏ vẻ không lương thiện."/>
+<r id="9" name="Ô Đại Thánh" type="8" npcId="2349" tip="Sở hữu sức mạnh thần kỳ, làm mê hoặc lòng người"/>
+<r id="10" name="Ô Đại Thánh" type="8" npcId="2350" tip="Sự tồn tại thần bí trong Bí Cảnh, tốt nhất là tìm đường khác mà đi."/>
+<r id="11" name="Chuyển trận" type="9" npcId="2346" tip="Lực không gian không ổn định, bất cứ vật nào tiếp cận đều sẽ bị đẩy đi 1 nơi khác."/>
+<r id="12" name="Ô bạc" type="10" npcId="2335" tip="Ngẫu nhiên nhận 1 lượng ngân phiếu"/>
+<r id="13" name="Minigame" type="11" npcId="2336" tip="Chức năng chưa mở!"/>
+<r id="14" name="Ô Exp" type="12" npcId="2337" tip="Ngẫu nhiên nhận 1 lượng exp"/>
+<r id="15" name="Ô lò xo" type="13" npcId="2338" tip="Đưa về điểm xuất phát"/>
+<r id="16" name="Bẫy 1 - Kẹp" type="14" npcId="2339" tip="Kẹp bắt heo, đạp trúng bất động 1 khoảng thời gian"/>
+<r id="17" name="Bẫy 1 - Bẫy" type="15" npcId="2340" tip="Giếng sâu, rớt vào sẽ không thể di chuyển"/>
+<r id="18" name="Bẫy 3 - Trói Cương Thi" type="16" npcId="2341" tip="Khi bước chân vào 1 nơi xa lạ, không biết chân người sẽ ra sao"/>
+<r id="19" name="Bẫy 4 - Bắt Alien" type="17" npcId="2342" tip="Với kinh nghiệm nghiên cứu sinh vật ngàn năm qua, loại ngươi vừa bắt rất thích hợp làm đối tượng nghiên cứu"/>
+</table>

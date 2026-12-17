@@ -1,0 +1,742 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table id="75" name="achievement_require" rows="739">
+<r id="1" name="" aid="1001" type="4" showType="0" num="0"/>
+<r id="2" name="" aid="1002" type="4" showType="0" num="0"/>
+<r id="3" name="" aid="1003" type="4" showType="0" num="0"/>
+<r id="4" name="" aid="1004" type="4" showType="0" num="0"/>
+<r id="5" name="" aid="1005" type="5" showType="0" num="0"/>
+<r id="6" name="" aid="1006" type="5" showType="0" num="0"/>
+<r id="7" name="" aid="1007" type="5" showType="0" num="0"/>
+<r id="8" name="" aid="1008" type="5" showType="0" num="0"/>
+<r id="9" name="" aid="1009" type="5" showType="0" num="0"/>
+<r id="10" name="" aid="1010" type="5" showType="0" num="0"/>
+<r id="11" name="" aid="1011" type="5" showType="0" num="0"/>
+<r id="12" name="" aid="1012" type="5" showType="0" num="0"/>
+<r id="13" name="" aid="1013" type="5" showType="0" num="0"/>
+<r id="14" name="" aid="1014" type="5" showType="0" num="0"/>
+<r id="16" name="" aid="1016" type="5" showType="0" num="0"/>
+<r id="17" name="" aid="1017" type="4" showType="0" num="0"/>
+<r id="18" name="" aid="1018" type="4" showType="0" num="0"/>
+<r id="19" name="" aid="1019" type="4" showType="0" num="0"/>
+<r id="20" name="" aid="1020" type="4" showType="0" num="0"/>
+<r id="21" name="" aid="1021" type="32" showType="0" num="0"/>
+<r id="22" name="" aid="1022" type="4" showType="0" num="0"/>
+<r id="23" name="" aid="1023" type="6" showType="0" num="0"/>
+<r id="24" name="" aid="1024" type="6" showType="0" num="0"/>
+<r id="25" name="" aid="1025" type="6" showType="0" num="0"/>
+<r id="26" name="" aid="1026" type="6" showType="0" num="0"/>
+<r id="27" name="" aid="1027" type="6" showType="0" num="0"/>
+<r id="28" name="" aid="1028" type="6" showType="0" num="0"/>
+<r id="29" name="" aid="1029" type="6" showType="0" num="0"/>
+<r id="30" name="" aid="1030" type="6" showType="0" num="0"/>
+<r id="31" name="" aid="1031" type="6" showType="0" num="0"/>
+<r id="32" name="" aid="1032" type="6" showType="0" num="0"/>
+<r id="33" name="" aid="1033" type="6" showType="0" num="0"/>
+<r id="34" name="" aid="1034" type="6" showType="0" num="0"/>
+<r id="35" name="" aid="1035" type="6" showType="0" num="0"/>
+<r id="36" name="Bộ trang phục xì tin" aid="1036" type="6" showType="1" num="0"/>
+<r id="37" name="Bộ trang phục tình nhân" aid="1036" type="6" showType="1" num="0"/>
+<r id="38" name="Bộ trang phục Giáng Sinh" aid="1036" type="6" showType="1" num="0"/>
+<r id="39" name="" aid="1037" type="0" showType="0" num="0"/>
+<r id="40" name="" aid="1038" type="0" showType="0" num="0"/>
+<r id="41" name="" aid="1039" type="0" showType="0" num="0"/>
+<r id="42" name="" aid="1040" type="0" showType="0" num="0"/>
+<r id="43" name="" aid="1041" type="0" showType="0" num="0"/>
+<r id="44" name="" aid="1042" type="0" showType="0" num="0"/>
+<r id="45" name="" aid="1043" type="0" showType="0" num="0"/>
+<r id="46" name="" aid="1044" type="0" showType="0" num="0"/>
+<r id="47" name="" aid="1045" type="33" showType="0" num="0"/>
+<r id="48" name="" aid="1046" type="33" showType="0" num="0"/>
+<r id="49" name="" aid="1047" type="33" showType="0" num="0"/>
+<r id="50" name="Số lượng danh hiệu" aid="1048" type="7" showType="2" num="5"/>
+<r id="51" name="Số lượng danh hiệu" aid="1049" type="7" showType="2" num="10"/>
+<r id="52" name="Số lượng danh hiệu" aid="1050" type="7" showType="2" num="15"/>
+<r id="53" name="Số ngày đăng nhập" aid="1051" type="8" showType="2" num="8"/>
+<r id="54" name="Số ngày đăng nhập" aid="1052" type="8" showType="2" num="28"/>
+<r id="55" name="Số ngày đăng nhập" aid="1053" type="8" showType="2" num="88"/>
+<r id="56" name="Số ngày đăng nhập" aid="1054" type="8" showType="2" num="218"/>
+<r id="57" name="" aid="1055" type="4" showType="0" num="0"/>
+<r id="58" name="" aid="1056" type="4" showType="0" num="0"/>
+<r id="59" name="Số lượng pet" aid="2001" type="2" showType="2" num="30"/>
+<r id="60" name="Pet hệ rồng" aid="2002" type="2" showType="2" num="10"/>
+<r id="61" name="Pet hệ máy" aid="2003" type="2" showType="2" num="10"/>
+<r id="62" name="Pet hệ người" aid="2004" type="2" showType="2" num="15"/>
+<r id="63" name="Pet hệ dã thú" aid="2005" type="2" showType="2" num="15"/>
+<r id="64" name="Pet hệ thực vật" aid="2006" type="2" showType="2" num="15"/>
+<r id="65" name="Pet hệ ác ma" aid="2007" type="2" showType="2" num="15"/>
+<r id="66" name="" aid="2008" type="2" showType="0" num="0"/>
+<r id="71" name="" aid="2009" type="2" showType="0" num="0"/>
+<r id="72" name="" aid="2010" type="2" showType="0" num="0"/>
+<r id="73" name="" aid="2011" type="2" showType="0" num="0"/>
+<r id="74" name="Thần thú cam hệ rồng" aid="2012" type="2" showType="1" num="0"/>
+<r id="75" name="Thần thú cam hệ máy" aid="2012" type="2" showType="1" num="0"/>
+<r id="76" name="Thần thú cam hệ người" aid="2012" type="2" showType="1" num="0"/>
+<r id="77" name="Thần thú cam hệ dã thú" aid="2012" type="2" showType="1" num="0"/>
+<r id="78" name="Thần thú cam hệ thực vật" aid="2012" type="2" showType="1" num="0"/>
+<r id="79" name="Thần thú cam hệ ác ma" aid="2012" type="2" showType="1" num="0"/>
+<r id="81" name="" aid="2014" type="2" showType="0" num="0"/>
+<r id="82" name="" aid="2015" type="2" showType="0" num="0"/>
+<r id="83" name="" aid="2016" type="3" showType="0" num="0"/>
+<r id="84" name="Bắt pet thành công" aid="2017" type="3" showType="2" num="5000"/>
+<r id="85" name="" aid="2018" type="2" showType="0" num="0"/>
+<r id="86" name="" aid="2019" type="2" showType="0" num="0"/>
+<r id="87" name="" aid="2020" type="2" showType="0" num="0"/>
+<r id="88" name="" aid="2021" type="2" showType="0" num="0"/>
+<r id="89" name="" aid="2022" type="2" showType="0" num="0"/>
+<r id="90" name="" aid="2023" type="2" showType="0" num="0"/>
+<r id="91" name="" aid="2024" type="2" showType="0" num="0"/>
+<r id="92" name="" aid="2025" type="0" showType="0" num="0"/>
+<r id="93" name="" aid="2026" type="0" showType="0" num="0"/>
+<r id="94" name="" aid="2027" type="0" showType="0" num="0"/>
+<r id="95" name="" aid="2028" type="0" showType="0" num="0"/>
+<r id="96" name="" aid="2029" type="0" showType="0" num="0"/>
+<r id="97" name="" aid="2030" type="2" showType="0" num="0"/>
+<r id="98" name="" aid="2031" type="2" showType="0" num="0"/>
+<r id="99" name="" aid="2032" type="2" showType="0" num="0"/>
+<r id="100" name="" aid="2033" type="4" showType="0" num="0"/>
+<r id="101" name="Mở ô pet" aid="2034" type="4" showType="0" num="30"/>
+<r id="102" name="" aid="2035" type="30" showType="0" num="0"/>
+<r id="103" name="" aid="2036" type="30" showType="0" num="0"/>
+<r id="104" name="" aid="2037" type="30" showType="0" num="0"/>
+<r id="105" name="" aid="2038" type="30" showType="0" num="0"/>
+<r id="106" name="" aid="2039" type="31" showType="0" num="0"/>
+<r id="107" name="" aid="2040" type="31" showType="0" num="0"/>
+<r id="108" name="" aid="2041" type="31" showType="0" num="0"/>
+<r id="109" name="" aid="2042" type="31" showType="0" num="0"/>
+<r id="110" name="" aid="2043" type="0" showType="0" num="0"/>
+<r id="111" name="" aid="3001" type="22" showType="0" num="0"/>
+<r id="112" name="Số lượng bạn bè" aid="3002" type="22" showType="0" num="0"/>
+<r id="113" name="" aid="3003" type="23" showType="0" num="0"/>
+<r id="114" name="Số lượng đồ đệ" aid="3004" type="23" showType="0" num="30"/>
+<r id="115" name="" aid="3005" type="21" showType="0" num="0"/>
+<r id="116" name="" aid="3006" type="21" showType="0" num="0"/>
+<r id="117" name="" aid="3007" type="21" showType="0" num="0"/>
+<r id="118" name="" aid="3008" type="21" showType="0" num="0"/>
+<r id="119" name="" aid="3009" type="24" showType="0" num="0"/>
+<r id="120" name="Số lượng quyên góp" aid="3010" type="24" showType="2" num="50"/>
+<r id="121" name="Số lượng quyên góp" aid="3011" type="24" showType="2" num="100"/>
+<r id="122" name="" aid="3012" type="16" showType="0" num="0"/>
+<r id="123" name="Số lần hoàn thành" aid="3013" type="16" showType="2" num="7"/>
+<r id="124" name="Số lần hoàn thành" aid="3014" type="16" showType="2" num="30"/>
+<r id="125" name="" aid="3015" type="1" showType="0" num="0"/>
+<r id="126" name="Số lần hoàn thành" aid="3016" type="1" showType="2" num="50"/>
+<r id="127" name="Số lần hoàn thành" aid="3017" type="1" showType="2" num="200"/>
+<r id="128" name="Số lần hoàn thành" aid="3018" type="1" showType="2" num="400"/>
+<r id="129" name="" aid="3019" type="0" showType="0" num="0"/>
+<r id="130" name="Số lần chiến thắng" aid="3020" type="0" showType="2" num="100"/>
+<r id="131" name="" aid="3021" type="34" showType="0" num="0"/>
+<r id="132" name="" aid="3022" type="34" showType="0" num="0"/>
+<r id="133" name="" aid="3023" type="34" showType="0" num="0"/>
+<r id="134" name="" aid="3024" type="4" showType="0" num="0"/>
+<r id="135" name="" aid="3025" type="4" showType="0" num="0"/>
+<r id="136" name="" aid="3026" type="4" showType="0" num="0"/>
+<r id="137" name="" aid="3027" type="4" showType="0" num="0"/>
+<r id="138" name="" aid="3028" type="4" showType="0" num="0"/>
+<r id="139" name="" aid="3029" type="4" showType="0" num="0"/>
+<r id="140" name="" aid="3030" type="4" showType="0" num="0"/>
+<r id="141" name="" aid="3031" type="4" showType="0" num="0"/>
+<r id="142" name="" aid="3032" type="4" showType="0" num="0"/>
+<r id="143" name="" aid="3033" type="4" showType="0" num="0"/>
+<r id="144" name="" aid="3034" type="4" showType="0" num="0"/>
+<r id="145" name="" aid="3035" type="4" showType="0" num="0"/>
+<r id="146" name="" aid="3036" type="4" showType="0" num="0"/>
+<r id="147" name="" aid="3037" type="4" showType="0" num="0"/>
+<r id="148" name="" aid="3038" type="4" showType="0" num="0"/>
+<r id="149" name="" aid="3039" type="4" showType="0" num="0"/>
+<r id="150" name="" aid="3040" type="9" showType="0" num="0"/>
+<r id="151" name="Số lần thắng lợi" aid="4001" type="26" showType="2" num="5"/>
+<r id="152" name="Số lần thắng lợi" aid="4002" type="26" showType="2" num="50"/>
+<r id="153" name="Số lần thắng lợi" aid="4003" type="26" showType="2" num="500"/>
+<r id="154" name="Số lần thắng lợi" aid="4004" type="26" showType="2" num="1000"/>
+<r id="155" name="" aid="4005" type="25" showType="0" num="0"/>
+<r id="156" name="Số chiến trường tham gia" aid="4006" type="25" showType="2" num="5"/>
+<r id="157" name="Số chiến trường tham gia" aid="4007" type="25" showType="2" num="10"/>
+<r id="158" name="Số lần tiêu diệt" aid="4008" type="0" showType="2" num="10"/>
+<r id="159" name="Số lần tiêu diệt" aid="4009" type="0" showType="2" num="50"/>
+<r id="160" name="Số lần tiêu diệt" aid="4010" type="0" showType="2" num="100"/>
+<r id="161" name="" aid="4011" type="27" showType="0" num="0"/>
+<r id="162" name="Số lần đánh bại" aid="4012" type="28" showType="2" num="10"/>
+<r id="163" name="Số lần đánh bại" aid="4013" type="28" showType="2" num="100"/>
+<r id="164" name="" aid="4014" type="29" showType="0" num="0"/>
+<r id="165" name="Số lần bị đánh bại" aid="4015" type="29" showType="2" num="10"/>
+<r id="168" name="" aid="4018" type="0" showType="0" num="0"/>
+<r id="169" name="" aid="4019" type="0" showType="0" num="0"/>
+<r id="170" name="" aid="4020" type="7" showType="0" num="0"/>
+<r id="171" name="" aid="4021" type="7" showType="0" num="0"/>
+<r id="172" name="" aid="4022" type="7" showType="0" num="0"/>
+<r id="173" name="" aid="4023" type="7" showType="0" num="0"/>
+<r id="174" name="" aid="4024" type="7" showType="0" num="0"/>
+<r id="175" name="" aid="4025" type="7" showType="0" num="0"/>
+<r id="176" name="" aid="4026" type="7" showType="0" num="0"/>
+<r id="177" name="" aid="4027" type="7" showType="0" num="0"/>
+<r id="178" name="" aid="4028" type="7" showType="0" num="0"/>
+<r id="179" name="" aid="4029" type="7" showType="0" num="0"/>
+<r id="180" name="" aid="4030" type="7" showType="0" num="0"/>
+<r id="181" name="" aid="4031" type="7" showType="0" num="0"/>
+<r id="182" name="" aid="4032" type="7" showType="0" num="0"/>
+<r id="183" name="" aid="4033" type="0" showType="0" num="0"/>
+<r id="184" name="" aid="4034" type="0" showType="0" num="0"/>
+<r id="185" name="" aid="4035" type="20" showType="0" num="0"/>
+<r id="186" name="Số chiến trường thắng lợi" aid="4036" type="20" showType="2" num="10"/>
+<r id="187" name="Số chiến trường thắng lợi" aid="4037" type="20" showType="2" num="100"/>
+<r id="188" name="Số chiến trường thắng lợi" aid="4038" type="20" showType="2" num="1000"/>
+<r id="189" name="Số chiến trường thắng lợi" aid="4039" type="20" showType="2" num="10000"/>
+<r id="190" name="Tà Thần" aid="5001" type="0" showType="0" num="0"/>
+<r id="191" name="Tử Thần" aid="5002" type="0" showType="0" num="0"/>
+<r id="192" name="Chiến Thần" aid="5003" type="0" showType="0" num="0"/>
+<r id="193" name="Ma Thần" aid="5004" type="0" showType="0" num="0"/>
+<r id="194" name="Tà Thần" aid="5005" type="0" showType="1" num="0"/>
+<r id="195" name="Tử Thần" aid="5005" type="0" showType="1" num="0"/>
+<r id="196" name="Chiến Thần" aid="5005" type="0" showType="1" num="0"/>
+<r id="197" name="Ma Thần" aid="5005" type="0" showType="1" num="0"/>
+<r id="198" name="Thạch Yêu" aid="5006" type="0" showType="0" num="0"/>
+<r id="199" name="Bách Thảo Tinh" aid="5007" type="0" showType="0" num="0"/>
+<r id="200" name="Phủ Ma" aid="5008" type="0" showType="0" num="0"/>
+<r id="201" name="Ma Chiến" aid="5009" type="0" showType="0" num="0"/>
+<r id="202" name="Thạch Yêu" aid="5010" type="0" showType="1" num="0"/>
+<r id="203" name="Bách Thảo Tinh" aid="5010" type="0" showType="1" num="0"/>
+<r id="204" name="Phủ Ma" aid="5010" type="0" showType="1" num="0"/>
+<r id="205" name="Ma Chiến" aid="5010" type="0" showType="1" num="0"/>
+<r id="206" name="Ác Thần" aid="5011" type="0" showType="0" num="0"/>
+<r id="207" name="Quỷ Vương" aid="5012" type="0" showType="0" num="0"/>
+<r id="209" name="Atula Vương" aid="5014" type="0" showType="0" num="0"/>
+<r id="210" name="Solomon" aid="5015" type="0" showType="0" num="0"/>
+<r id="211" name="Avatar" aid="5016" type="0" showType="0" num="0"/>
+<r id="213" name="" aid="5018" type="1" showType="0" num="0"/>
+<r id="214" name="" aid="5019" type="1" showType="0" num="0"/>
+<r id="215" name="" aid="5020" type="1" showType="0" num="0"/>
+<r id="216" name="" aid="5021" type="19" showType="0" num="0"/>
+<r id="217" name="" aid="5022" type="19" showType="0" num="0"/>
+<r id="218" name="" aid="5023" type="19" showType="0" num="0"/>
+<r id="219" name="" aid="5024" type="19" showType="0" num="0"/>
+<r id="220" name="" aid="5025" type="19" showType="0" num="0"/>
+<r id="221" name="" aid="5026" type="16" showType="0" num="0"/>
+<r id="222" name="" aid="5027" type="16" showType="0" num="0"/>
+<r id="223" name="" aid="5028" type="16" showType="0" num="0"/>
+<r id="224" name="" aid="5029" type="0" showType="0" num="0"/>
+<r id="225" name="" aid="5030" type="1" showType="0" num="0"/>
+<r id="226" name="" aid="5031" type="1" showType="0" num="0"/>
+<r id="227" name="Lâu La" aid="5032" type="0" showType="1" num="0"/>
+<r id="228" name="Chiến Sĩ" aid="5032" type="0" showType="1" num="0"/>
+<r id="229" name="Chiến Tướng" aid="5032" type="0" showType="1" num="0"/>
+<r id="230" name="" aid="5033" type="0" showType="0" num="0"/>
+<r id="231" name="" aid="5034" type="0" showType="0" num="0"/>
+<r id="232" name="Ẩn Phong Long" aid="5035" type="0" showType="1" num="0"/>
+<r id="233" name="Hám Địa Long" aid="5035" type="0" showType="1" num="0"/>
+<r id="234" name="Đinh Thủy Long" aid="5035" type="0" showType="1" num="0"/>
+<r id="235" name="Tinh Hỏa Long" aid="5035" type="0" showType="1" num="0"/>
+<r id="236" name="Quang Dực Long" aid="5035" type="0" showType="1" num="0"/>
+<r id="237" name="Ám Dạ Long" aid="5035" type="0" showType="1" num="0"/>
+<r id="238" name="Thánh Long" aid="5035" type="0" showType="1" num="0"/>
+<r id="239" name="" aid="5036" type="1" showType="0" num="0"/>
+<r id="240" name="Nữ Yêu Ngàn Năm" aid="5037" type="0" showType="1" num="0"/>
+<r id="241" name="Lão Quái Bạch Cốt" aid="5037" type="0" showType="1" num="0"/>
+<r id="242" name="Chướng Thi Vương" aid="5037" type="0" showType="1" num="0"/>
+<r id="243" name="Hung Linh Ngàn Năm" aid="5037" type="0" showType="1" num="0"/>
+<r id="244" name="" aid="5038" type="16" showType="0" num="0"/>
+<r id="245" name="" aid="5039" type="16" showType="0" num="0"/>
+<r id="246" name="" aid="5040" type="16" showType="0" num="0"/>
+<r id="247" name="" aid="5041" type="16" showType="0" num="0"/>
+<r id="248" name="Số lượng nhiệm vụ hoàn thành" aid="5042" type="1" showType="2" num="50"/>
+<r id="249" name="Số lượng nhiệm vụ hoàn thành" aid="5043" type="1" showType="2" num="500"/>
+<r id="250" name="Số lượng nhiệm vụ hoàn thành" aid="5044" type="1" showType="2" num="1000"/>
+<r id="251" name="Số lượng nhiệm vụ hoàn thành" aid="5045" type="1" showType="2" num="5000"/>
+<r id="252" name="" aid="5046" type="1" showType="0" num="0"/>
+<r id="253" name="" aid="5047" type="1" showType="0" num="0"/>
+<r id="254" name="" aid="5048" type="1" showType="0" num="0"/>
+<r id="255" name="" aid="5049" type="1" showType="0" num="0"/>
+<r id="256" name="Số ngày liên tục" aid="5050" type="1" showType="2" num="30"/>
+<r id="257" name="" aid="5051" type="1" showType="0" num="0"/>
+<r id="258" name="Số ngày liên tục" aid="5052" type="1" showType="2" num="10"/>
+<r id="259" name="" aid="5053" type="1" showType="0" num="0"/>
+<r id="260" name="" aid="5054" type="1" showType="0" num="0"/>
+<r id="261" name="" aid="5055" type="1" showType="0" num="0"/>
+<r id="262" name="" aid="5056" type="1" showType="0" num="0"/>
+<r id="263" name="" aid="5057" type="1" showType="0" num="0"/>
+<r id="264" name="" aid="5058" type="1" showType="0" num="0"/>
+<r id="265" name="" aid="5059" type="1" showType="0" num="0"/>
+<r id="266" name="" aid="5060" type="1" showType="0" num="0"/>
+<r id="267" name="" aid="5061" type="1" showType="0" num="0"/>
+<r id="268" name="" aid="5062" type="1" showType="0" num="0"/>
+<r id="269" name="" aid="5063" type="1" showType="0" num="0"/>
+<r id="270" name="Số lần đào bảo" aid="5064" type="9" showType="2" num="5"/>
+<r id="271" name="Số lần đào bảo" aid="5065" type="9" showType="2" num="50"/>
+<r id="272" name="" aid="6001" type="9" showType="0" num="0"/>
+<r id="273" name="Thức ăn đã ăn" aid="6002" type="9" showType="2" num="30"/>
+<r id="274" name="Thức ăn đã nấu" aid="6003" type="10" showType="2" num="5"/>
+<r id="275" name="Thức ăn đã nấu" aid="6004" type="10" showType="2" num="25"/>
+<r id="276" name="Sách Dạy Nấu Ăn" aid="6005" type="5" showType="2" num="35"/>
+<r id="277" name="" aid="6006" type="9" showType="0" num="0"/>
+<r id="278" name="Sử dụng dược phẩm" aid="6007" type="9" showType="2" num="30"/>
+<r id="279" name="Chế dược phẩm" aid="6008" type="11" showType="2" num="5"/>
+<r id="280" name="Chế dược phẩm" aid="6009" type="11" showType="2" num="15"/>
+<r id="281" name="Ma Huyết Hoàn" aid="6010" type="5" showType="1" num="0"/>
+<r id="282" name="Thái Dương Thủy" aid="6010" type="5" showType="1" num="0"/>
+<r id="283" name="Thiên Hương Hoàn" aid="6010" type="5" showType="1" num="0"/>
+<r id="284" name="Tứ Phương Linh Động Hoàn" aid="6010" type="5" showType="1" num="0"/>
+<r id="285" name="Truy Huyết Đơn" aid="6010" type="5" showType="1" num="0"/>
+<r id="286" name="Hỏa Linh Dược Hoàn" aid="6010" type="5" showType="1" num="0"/>
+<r id="287" name="Các loại cá câu được" aid="6011" type="12" showType="2" num="12"/>
+<r id="288" name="Số lượng cá câu được" aid="6012" type="12" showType="2" num="5000"/>
+<r id="289" name="" aid="6013" type="6" showType="0" num="0"/>
+<r id="290" name="Các loại thảo dược hái được" aid="6014" type="14" showType="2" num="15"/>
+<r id="291" name="Số lượng thảo dược hái được" aid="6015" type="14" showType="2" num="5000"/>
+<r id="292" name="Số lượng cây trồng" aid="6016" type="13" showType="2" num="15"/>
+<r id="293" name="" aid="6017" type="17" showType="0" num="0"/>
+<r id="294" name="Số lần bị trộm cây" aid="6018" type="17" showType="2" num="100"/>
+<r id="295" name="" aid="6019" type="5" showType="0" num="0"/>
+<r id="296" name="Trồng trọt" aid="6020" type="5" showType="1" num="0"/>
+<r id="297" name="Hái dược" aid="6020" type="5" showType="1" num="0"/>
+<r id="298" name="Câu cá" aid="6020" type="5" showType="1" num="0"/>
+<r id="299" name="Chế dược" aid="6020" type="5" showType="1" num="0"/>
+<r id="300" name="Nấu ăn" aid="6020" type="5" showType="1" num="0"/>
+<r id="301" name="" aid="6021" type="5" showType="0" num="0"/>
+<r id="302" name="" aid="6022" type="0" showType="0" num="0"/>
+<r id="303" name="Phòng ngự vật lý sơ cấp" aid="1015" type="5" showType="1" num="0"/>
+<r id="304" name="Phòng ngự ma pháp sơ cấp" aid="1015" type="5" showType="1" num="0"/>
+<r id="305" name="Sinh mênh sơ cấp" aid="1015" type="5" showType="1" num="0"/>
+<r id="306" name="Tốc độ sơ cấp" aid="1015" type="5" showType="1" num="0"/>
+<r id="307" name="Y Tá MM" aid="2013" type="2" showType="1" num="0"/>
+<r id="308" name="Tiểu Lương Tử" aid="2013" type="2" showType="1" num="0"/>
+<r id="309" name="Kim Hổ" aid="2013" type="2" showType="1" num="0"/>
+<r id="310" name="Kim Ngưu" aid="2013" type="2" showType="1" num="0"/>
+<r id="311" name="Dứa Mật" aid="2013" type="2" showType="1" num="0"/>
+<r id="312" name="Nhím Xanh" aid="2013" type="2" showType="1" num="0"/>
+<r id="313" name="Tinh Linh Hộ Thú" aid="2013" type="2" showType="1" num="0"/>
+<r id="314" name="Momo" aid="2013" type="2" showType="1" num="0"/>
+<r id="315" name="Hoàng Tử Thiên Sứ" aid="2013" type="2" showType="1" num="0"/>
+<r id="316" name="Thiên Sứ Mít Ướt" aid="2013" type="2" showType="1" num="0"/>
+<r id="317" name="Công Chúa Ác Ma" aid="2013" type="2" showType="1" num="0"/>
+<r id="318" name="Đinh Long" aid="2013" type="2" showType="1" num="0"/>
+<r id="319" name="Thần Long Viễn Cổ" aid="2013" type="2" showType="1" num="0"/>
+<r id="324" name="Đánh bại tứ thần" aid="5013" type="15" showType="1" num="0"/>
+<r id="325" name="Đánh bại tứ ma" aid="5013" type="15" showType="1" num="0"/>
+<r id="326" name="Đánh bại Ác Thần" aid="5013" type="0" showType="1" num="0"/>
+<r id="327" name="Đánh bại tứ thần" aid="5017" type="15" showType="1" num="0"/>
+<r id="328" name="Đánh bại tứ ma" aid="5017" type="15" showType="1" num="0"/>
+<r id="329" name="Đánh bại Ác Thần" aid="5017" type="0" showType="1" num="0"/>
+<r id="330" name="Đánh bại Atula Vương" aid="5017" type="0" showType="1" num="0"/>
+<r id="331" name="Đánh bại Solomon" aid="5017" type="0" showType="1" num="0"/>
+<r id="332" name="Đánh bại Avatar" aid="5017" type="0" showType="1" num="0"/>
+<r id="333" name="" aid="6023" type="18" showType="0" num="0"/>
+<r id="334" name="" aid="6024" type="18" showType="0" num="0"/>
+<r id="335" name="" aid="6025" type="18" showType="0" num="0"/>
+<r id="336" name="" aid="6026" type="18" showType="0" num="0"/>
+<r id="337" name="Số lần hoàn thành" aid="6027" type="16" showType="2" num="5"/>
+<r id="338" name="Số lần hoàn thành" aid="6028" type="16" showType="2" num="10"/>
+<r id="342" name="" aid="1057" type="6" showType="0" num="0"/>
+<r id="343" name="Thỏ Baby" aid="2013" type="2" showType="1" num="0"/>
+<r id="344" name="Đại diện đội đỏ" aid="4016" type="35" showType="1" num="0"/>
+<r id="345" name="Đại diện đội xanh" aid="4016" type="35" showType="1" num="0"/>
+<r id="346" name="Số lần kết hôn" aid="6029" type="34" showType="2" num="3"/>
+<r id="347" name="Số lần kết hôn" aid="6030" type="34" showType="2" num="5"/>
+<r id="348" name="Số lần mời bạn" aid="6031" type="9" showType="2" num="5"/>
+<r id="349" name="Số lần mời bạn" aid="6032" type="9" showType="2" num="10"/>
+<r id="350" name="Số lần mời bạn" aid="6033" type="9" showType="2" num="15"/>
+<r id="351" name="Số lần sử dụng trang sức" aid="6034" type="9" showType="2" num="10"/>
+<r id="352" name="Số lần sử dụng trang sức" aid="6035" type="9" showType="2" num="20"/>
+<r id="353" name="Số lần sử dụng trang sức" aid="6036" type="9" showType="2" num="30"/>
+<r id="354" name="Pet tím" aid="4017" type="36" showType="1" num="0"/>
+<r id="355" name="Trang bị cam" aid="4017" type="36" showType="1" num="0"/>
+<r id="356" name="Số ngày kết hôn" aid="6037" type="34" showType="2" num="90"/>
+<r id="357" name="Số ngày kết hôn" aid="6038" type="34" showType="2" num="180"/>
+<r id="358" name="Số ngày kết hôn" aid="6039" type="34" showType="2" num="360"/>
+<r id="359" name="Số ngày kết hôn" aid="6040" type="34" showType="2" num="720"/>
+<r id="360" name="" aid="6041" type="6" showType="0" num="0"/>
+<r id="361" name="" aid="6042" type="6" showType="0" num="0"/>
+<r id="362" name="" aid="6043" type="6" showType="0" num="0"/>
+<r id="363" name="" aid="6044" type="6" showType="0" num="0"/>
+<r id="364" name="Cánh Thiên Sứ" aid="6045" type="6" showType="1" num="0"/>
+<r id="365" name="Cánh Ác Ma" aid="6045" type="6" showType="1" num="0"/>
+<r id="366" name="Cánh Bích Không" aid="6045" type="6" showType="1" num="0"/>
+<r id="367" name="Cánh Thiên Sứ" aid="6046" type="6" showType="1" num="0"/>
+<r id="368" name="Cánh Ác Ma" aid="6046" type="6" showType="1" num="0"/>
+<r id="369" name="Cánh Bích Không" aid="6046" type="6" showType="1" num="0"/>
+<r id="370" name="Cánh Thiên Sứ" aid="6047" type="6" showType="1" num="0"/>
+<r id="371" name="Cánh Ác Ma" aid="6047" type="6" showType="1" num="0"/>
+<r id="372" name="Cánh Bích Không" aid="6047" type="6" showType="1" num="0"/>
+<r id="373" name="" aid="6048" type="6" showType="0" num="0"/>
+<r id="374" name="" aid="6049" type="6" showType="0" num="0"/>
+<r id="375" name="" aid="6050" type="6" showType="0" num="0"/>
+<r id="376" name="" aid="6051" type="9" showType="0" num="0"/>
+<r id="377" name="" aid="6052" type="6" showType="0" num="0"/>
+<r id="378" name="" aid="6053" type="6" showType="0" num="0"/>
+<r id="379" name="" aid="6054" type="12" showType="0" num="0"/>
+<r id="380" name="" aid="6055" type="12" showType="0" num="0"/>
+<r id="381" name="Số lượng Piranha" aid="6056" type="12" showType="2" num="100"/>
+<r id="382" name="Số lượng Cá Mập" aid="6057" type="12" showType="2" num="100"/>
+<r id="383" name="" aid="6058" type="7" showType="0" num="0"/>
+<r id="384" name="" aid="6059" type="7" showType="0" num="0"/>
+<r id="385" name="" aid="6060" type="7" showType="0" num="0"/>
+<r id="386" name="" aid="6061" type="37" showType="0" num="0"/>
+<r id="387" name="" aid="6062" type="37" showType="0" num="0"/>
+<r id="388" name="" aid="6063" type="37" showType="0" num="0"/>
+<r id="389" name="Số lần tham gia" aid="6064" type="38" showType="2" num="3"/>
+<r id="390" name="" aid="6065" type="38" showType="0" num="0"/>
+<r id="391" name="Số lần đạt hạng nhất" aid="6066" type="38" showType="2" num="10"/>
+<r id="392" name="" aid="6067" type="4" showType="0" num="0"/>
+<r id="393" name="" aid="6068" type="4" showType="0" num="0"/>
+<r id="394" name="" aid="6069" type="4" showType="0" num="0"/>
+<r id="395" name="Số ô pet đã mở" aid="6070" type="4" showType="0" num="60"/>
+<r id="396" name="" aid="6071" type="1" showType="0" num="0"/>
+<r id="397" name="" aid="6072" type="1" showType="0" num="0"/>
+<r id="398" name="" aid="6073" type="39" showType="0" num="0"/>
+<r id="399" name="" aid="6074" type="40" showType="0" num="0"/>
+<r id="400" name="" aid="6075" type="40" showType="0" num="0"/>
+<r id="401" name="" aid="6076" type="40" showType="0" num="0"/>
+<r id="402" name="" aid="6077" type="40" showType="0" num="0"/>
+<r id="403" name="" aid="6078" type="40" showType="0" num="0"/>
+<r id="404" name="Số ngày liên tục" aid="6079" type="41" showType="2" num="15"/>
+<r id="405" name="Số ngày liên tục" aid="6080" type="41" showType="2" num="60"/>
+<r id="406" name="Số ngày liên tục" aid="6081" type="41" showType="2" num="7"/>
+<r id="407" name="Số ngày liên tục" aid="6082" type="41" showType="2" num="30"/>
+<r id="408" name="Số ngày liên tục" aid="6083" type="41" showType="2" num="90"/>
+<r id="409" name="Số lần trộm cắp thành công" aid="6084" type="41" showType="2" num="30"/>
+<r id="410" name="Số lần trộm cắp thành công" aid="6085" type="41" showType="2" num="60"/>
+<r id="411" name="" aid="6086" type="42" showType="0" num="0"/>
+<r id="412" name="Số lần thắng" aid="6087" type="42" showType="2" num="70"/>
+<r id="413" name="Số lần thắng" aid="6088" type="42" showType="2" num="700"/>
+<r id="414" name="Số lần thắng" aid="6089" type="42" showType="2" num="7000"/>
+<r id="415" name="Số ngày liên tục" aid="6090" type="42" showType="2" num="3"/>
+<r id="416" name="Số ngày liên tục" aid="6091" type="42" showType="2" num="5"/>
+<r id="417" name="Số ngày liên tục" aid="6092" type="42" showType="2" num="7"/>
+<r id="418" name="" aid="6093" type="42" showType="0" num="0"/>
+<r id="419" name="" aid="6094" type="42" showType="0" num="0"/>
+<r id="420" name="" aid="6095" type="42" showType="0" num="0"/>
+<r id="421" name="" aid="6096" type="4" showType="0" num="0"/>
+<r id="423" name="Số ngày đăng nhập" aid="6098" type="8" showType="2" num="588"/>
+<r id="424" name="Số ngày đăng nhập" aid="6099" type="8" showType="2" num="988"/>
+<r id="425" name="" aid="6100" type="43" showType="0" num="0"/>
+<r id="426" name="Cung Nhân Mã" aid="6101" type="43" showType="1" num="0"/>
+<r id="427" name="Cung Kim Ngưu" aid="6101" type="43" showType="1" num="0"/>
+<r id="428" name="Cung Cự Giải" aid="6101" type="43" showType="1" num="0"/>
+<r id="429" name="Cung Song Ngư" aid="6101" type="43" showType="1" num="0"/>
+<r id="430" name="Cung Xử Nữ" aid="6101" type="43" showType="1" num="0"/>
+<r id="431" name="Cung Bảo Bình" aid="6101" type="43" showType="1" num="0"/>
+<r id="432" name="Cung Bạch Dương" aid="6101" type="43" showType="1" num="0"/>
+<r id="433" name="Cung Ma Kết" aid="6101" type="43" showType="1" num="0"/>
+<r id="434" name="Cung Thiên Bình" aid="6101" type="43" showType="1" num="0"/>
+<r id="435" name="Cung Sư Tử" aid="6101" type="43" showType="1" num="0"/>
+<r id="436" name="Cung Hổ Cáp" aid="6101" type="43" showType="1" num="0"/>
+<r id="437" name="Cung Song Tử" aid="6101" type="43" showType="1" num="0"/>
+<r id="438" name="Cung Song Tử" aid="6102" type="43" showType="1" num="0"/>
+<r id="439" name="Cung Hổ Cáp" aid="6102" type="43" showType="1" num="0"/>
+<r id="440" name="Cung Sư Tử" aid="6102" type="43" showType="1" num="0"/>
+<r id="441" name="Cung Thiên Bình" aid="6102" type="43" showType="1" num="0"/>
+<r id="442" name="Cung Ma Kết" aid="6102" type="43" showType="1" num="0"/>
+<r id="443" name="Cung Bạch Dương" aid="6102" type="43" showType="1" num="0"/>
+<r id="444" name="Cung Bảo Bình" aid="6102" type="43" showType="1" num="0"/>
+<r id="445" name="Cung Xử Nữ" aid="6102" type="43" showType="1" num="0"/>
+<r id="446" name="Cung Song Ngư" aid="6102" type="43" showType="1" num="0"/>
+<r id="447" name="Cung Cự Giải" aid="6102" type="43" showType="1" num="0"/>
+<r id="448" name="Cung Kim Ngưu" aid="6102" type="43" showType="1" num="0"/>
+<r id="449" name="Cung Nhân Mã" aid="6102" type="43" showType="1" num="0"/>
+<r id="450" name="Cung Song Tử" aid="6103" type="43" showType="1" num="0"/>
+<r id="451" name="Cung Hổ Cáp" aid="6103" type="43" showType="1" num="0"/>
+<r id="452" name="Cung Sư Tử" aid="6103" type="43" showType="1" num="0"/>
+<r id="453" name="Cung Thiên Bình" aid="6103" type="43" showType="1" num="0"/>
+<r id="454" name="Cung Ma Kết" aid="6103" type="43" showType="1" num="0"/>
+<r id="455" name="Cung Bạch Dương" aid="6103" type="43" showType="1" num="0"/>
+<r id="456" name="Cung Bảo Bình" aid="6103" type="43" showType="1" num="0"/>
+<r id="457" name="Cung Xử Nữ" aid="6103" type="43" showType="1" num="0"/>
+<r id="458" name="Cung Song Ngư" aid="6103" type="43" showType="1" num="0"/>
+<r id="459" name="Cung Cự Giải" aid="6103" type="43" showType="1" num="0"/>
+<r id="460" name="Cung Kim Ngưu" aid="6103" type="43" showType="1" num="0"/>
+<r id="461" name="Cung Nhân Mã" aid="6103" type="43" showType="1" num="0"/>
+<r id="462" name="" aid="6104" type="43" showType="0" num="0"/>
+<r id="463" name="" aid="6105" type="43" showType="0" num="0"/>
+<r id="464" name="" aid="6106" type="43" showType="0" num="0"/>
+<r id="465" name="" aid="6107" type="43" showType="0" num="0"/>
+<r id="466" name="" aid="6108" type="43" showType="0" num="0"/>
+<r id="467" name="" aid="6109" type="43" showType="0" num="0"/>
+<r id="468" name="" aid="6110" type="43" showType="0" num="0"/>
+<r id="469" name="" aid="6111" type="43" showType="0" num="0"/>
+<r id="470" name="" aid="6112" type="43" showType="0" num="0"/>
+<r id="471" name="" aid="6113" type="43" showType="0" num="0"/>
+<r id="472" name="" aid="6114" type="43" showType="0" num="0"/>
+<r id="473" name="" aid="6115" type="43" showType="0" num="0"/>
+<r id="474" name="" aid="6116" type="43" showType="0" num="0"/>
+<r id="475" name="" aid="6117" type="43" showType="0" num="0"/>
+<r id="476" name="" aid="6118" type="43" showType="0" num="0"/>
+<r id="477" name="" aid="6119" type="43" showType="0" num="0"/>
+<r id="478" name="" aid="6120" type="43" showType="0" num="0"/>
+<r id="479" name="" aid="6121" type="43" showType="0" num="0"/>
+<r id="480" name="" aid="6122" type="43" showType="0" num="0"/>
+<r id="481" name="" aid="6123" type="43" showType="0" num="0"/>
+<r id="482" name="" aid="6124" type="43" showType="0" num="0"/>
+<r id="483" name="" aid="6125" type="43" showType="0" num="0"/>
+<r id="484" name="" aid="6126" type="43" showType="0" num="0"/>
+<r id="485" name="" aid="6127" type="43" showType="0" num="0"/>
+<r id="486" name="" aid="6128" type="43" showType="0" num="0"/>
+<r id="487" name="" aid="6129" type="43" showType="0" num="0"/>
+<r id="488" name="" aid="6130" type="43" showType="0" num="0"/>
+<r id="489" name="" aid="6131" type="43" showType="0" num="0"/>
+<r id="490" name="" aid="6132" type="43" showType="0" num="0"/>
+<r id="491" name="" aid="6133" type="43" showType="0" num="0"/>
+<r id="492" name="" aid="6134" type="43" showType="0" num="0"/>
+<r id="493" name="" aid="6135" type="43" showType="0" num="0"/>
+<r id="494" name="" aid="6136" type="43" showType="0" num="0"/>
+<r id="495" name="" aid="6137" type="43" showType="0" num="0"/>
+<r id="496" name="" aid="6138" type="43" showType="0" num="0"/>
+<r id="497" name="" aid="6139" type="43" showType="0" num="0"/>
+<r id="498" name="" aid="6140" type="43" showType="0" num="0"/>
+<r id="499" name="" aid="6141" type="6" showType="0" num="0"/>
+<r id="500" name="" aid="6142" type="44" showType="0" num="0"/>
+<r id="501" name="" aid="6143" type="44" showType="0" num="0"/>
+<r id="502" name="" aid="6144" type="44" showType="0" num="0"/>
+<r id="503" name="" aid="6145" type="44" showType="0" num="0"/>
+<r id="504" name="" aid="6146" type="44" showType="0" num="0"/>
+<r id="505" name="" aid="6147" type="44" showType="0" num="0"/>
+<r id="506" name="" aid="6148" type="44" showType="0" num="0"/>
+<r id="507" name="" aid="6149" type="44" showType="0" num="0"/>
+<r id="508" name="" aid="6150" type="44" showType="0" num="0"/>
+<r id="509" name="" aid="6151" type="44" showType="0" num="0"/>
+<r id="510" name="" aid="1058" type="4" showType="0" num="0"/>
+<r id="511" name="" aid="5066" type="1" showType="0" num="0"/>
+<r id="512" name="" aid="6152" type="6" showType="0" num="0"/>
+<r id="513" name="" aid="6153" type="2" showType="0" num="0"/>
+<r id="514" name="Mehdi Urboss" aid="6154" type="0" showType="0" num="0"/>
+<r id="515" name="" aid="6155" type="6" showType="0" num="0"/>
+<r id="516" name="" aid="6156" type="6" showType="0" num="0"/>
+<r id="517" name="" aid="6157" type="1" showType="0" num="0"/>
+<r id="518" name="Chu Ma Vương" aid="6158" type="0" showType="0" num="0"/>
+<r id="519" name="" aid="6159" type="45" showType="0" num="0"/>
+<r id="520" name="" aid="6160" type="45" showType="0" num="0"/>
+<r id="521" name="" aid="6161" type="45" showType="0" num="0"/>
+<r id="522" name="" aid="6162" type="46" showType="0" num="0"/>
+<r id="523" name="" aid="6163" type="44" showType="0" num="0"/>
+<r id="524" name="" aid="6164" type="44" showType="0" num="0"/>
+<r id="525" name="" aid="6165" type="44" showType="0" num="0"/>
+<r id="526" name="Kiếp Nạn Vô Ưu - Ma Chiến" aid="6166" type="0" showType="0" num="0"/>
+<r id="527" name="Kiếp Nạn Vô Ưu - Quỷ Vương" aid="6167" type="0" showType="0" num="0"/>
+<r id="528" name="Kiếp Nạn Vô Ưu - Chu Ma Vương" aid="6168" type="0" showType="0" num="0"/>
+<r id="529" name="Kiếp Nạn Vô Ưu  - Ma Hồn" aid="6169" type="0" showType="0" num="0"/>
+<r id="530" name="Kiếp Nạn Vô Ưu - Mehdi" aid="6170" type="0" showType="0" num="0"/>
+<r id="531" name="Kiếp Nạn Vô Ưu - Hydra" aid="6171" type="0" showType="0" num="0"/>
+<r id="532" name="Kiếp Nạn Vô Ưu - Atula Vương" aid="6172" type="0" showType="0" num="0"/>
+<r id="533" name="Kiếp Nạn Vô Ưu - Avatar" aid="6173" type="0" showType="0" num="0"/>
+<r id="534" name="Kiếp Nạn Vô Ưu - Solomon" aid="6174" type="0" showType="0" num="0"/>
+<r id="535" name="" aid="6175" type="4" showType="0" num="0"/>
+<r id="536" name="" aid="6176" type="44" showType="0" num="0"/>
+<r id="537" name="" aid="6177" type="44" showType="0" num="0"/>
+<r id="538" name="" aid="6178" type="47" showType="0" num="0"/>
+<r id="539" name="Kích hoạt tiến hóa pet hệ Người" aid="6179" type="48" showType="2" num="10"/>
+<r id="540" name="Kích hoạt tiến hóa pet hệ Dã Thú" aid="6180" type="48" showType="2" num="10"/>
+<r id="541" name="Kích hoạt tiến hóa pet hệ Thực Vật" aid="6181" type="48" showType="2" num="10"/>
+<r id="542" name="Kích hoạt tiến hóa pet hệ Máy" aid="6182" type="48" showType="2" num="10"/>
+<r id="543" name="Kích hoạt tiến hóa pet hệ Ác Ma" aid="6183" type="48" showType="2" num="10"/>
+<r id="544" name="Kích hoạt tiến hóa pet hệ Long" aid="6184" type="48" showType="2" num="10"/>
+<r id="545" name="Kích hoạt tiến hóa pet hệ BOSS" aid="6185" type="48" showType="2" num="10"/>
+<r id="546" name="Kích hoạt tiến hóa pet hệ đặc biệt" aid="6186" type="48" showType="2" num="10"/>
+<r id="547" name="Pet hệ Người" aid="6187" type="48" showType="1" num="1"/>
+<r id="548" name="Pet hệ Dã Thú" aid="6187" type="48" showType="1" num="1"/>
+<r id="549" name="Pet hệ Thực Vật" aid="6187" type="48" showType="1" num="1"/>
+<r id="550" name="Pet hệ Máy" aid="6187" type="48" showType="1" num="1"/>
+<r id="551" name="Pet hệ Ác Ma" aid="6187" type="48" showType="1" num="1"/>
+<r id="552" name="Pet hệ Long" aid="6187" type="48" showType="1" num="1"/>
+<r id="553" name="Pet hệ BOSS" aid="6187" type="48" showType="1" num="1"/>
+<r id="554" name="Pet hệ đặc biệt" aid="6187" type="48" showType="1" num="1"/>
+<r id="555" name="Điểm thành tựu" aid="6188" type="49" showType="0" num="0"/>
+<r id="556" name="Điểm thành tựu" aid="6189" type="49" showType="0" num="0"/>
+<r id="557" name="Điểm thành tựu" aid="6190" type="49" showType="0" num="0"/>
+<r id="558" name="Điểm thành tựu" aid="6191" type="49" showType="0" num="0"/>
+<r id="559" name="Điểm thành tựu" aid="6192" type="49" showType="0" num="0"/>
+<r id="560" name="Thần Chết Hộ Mệnh" aid="6193" type="44" showType="0" num="0"/>
+<r id="561" name="Con Ma Vui Vẻ" aid="6194" type="44" showType="0" num="0"/>
+<r id="562" name="Vút Bay Như Gió" aid="6195" type="50" showType="0" num="0"/>
+<r id="563" name="Đạt Đỉnh Vinh Quang" aid="6196" type="50" showType="0" num="0"/>
+<r id="564" name="Xâm Nhập Thâm Uyên" aid="6197" type="50" showType="0" num="0"/>
+<r id="565" name="Nhất Bộ Đăng Thiên" aid="6198" type="50" showType="0" num="0"/>
+<r id="566" name="Số Lần Mở" aid="6199" type="50" showType="2" num="100"/>
+<r id="567" name="Số Lần Mở" aid="6200" type="50" showType="2" num="100"/>
+<r id="568" name="Đã Mở Ủy Thác" aid="6201" type="50" showType="0" num="0"/>
+<r id="569" name="Thúy Vũ Phù Phong" aid="6202" type="6" showType="0" num="0"/>
+<r id="570" name="Thánh Kiếm Orlando" aid="6208" type="0" showType="0" num="0"/>
+<r id="571" name="Deeven" aid="6209" type="0" showType="0" num="0"/>
+<r id="572" name="Pollux" aid="6210" type="0" showType="1" num="0"/>
+<r id="573" name="Catos" aid="6210" type="0" showType="1" num="0"/>
+<r id="574" name="Thanatos" aid="6211" type="0" showType="0" num="0"/>
+<r id="575" name="Tà Thần Khakass" aid="6212" type="0" showType="0" num="0"/>
+<r id="576" name="Rèn Luyện 1 - 1" aid="6203" type="51" showType="0" num="0"/>
+<r id="577" name="Rèn Luyện 1 - 2" aid="6204" type="51" showType="0" num="0"/>
+<r id="578" name="Rèn Luyện 1 - 3" aid="6205" type="51" showType="0" num="0"/>
+<r id="579" name="Rèn Luyện 1 - 4" aid="6206" type="51" showType="0" num="0"/>
+<r id="580" name="Rèn Luyện 1 - 5" aid="6207" type="51" showType="0" num="0"/>
+<r id="581" name="Sơ Nhập Giang Hồ" aid="6213" type="52" showType="2" num="10"/>
+<r id="582" name="Đại Thần Kỳ Thạch" aid="6214" type="52" showType="0" num="0"/>
+<r id="583" name="Bậc Thầy Kỳ Thạch" aid="6215" type="52" showType="0" num="0"/>
+<r id="584" name="Nhân Tài Kỳ Thạch" aid="6216" type="52" showType="0" num="0"/>
+<r id="585" name="Anh Hùng Thế Hệ" aid="6217" type="52" showType="0" num="0"/>
+<r id="586" name="Vương Giả Bá Đạo" aid="6218" type="52" showType="2" num="10"/>
+<r id="587" name="Chuyên Gia Phá Mìn" aid="6219" type="52" showType="2" num="100"/>
+<r id="588" name="Đôi Tay Kỳ Diệu" aid="6220" type="52" showType="0" num="0"/>
+<r id="589" name="Bách Biến Chiến Tháng" aid="6221" type="52" showType="0" num="0"/>
+<r id="590" name="Cuồng Vương" aid="6222" type="52" showType="0" num="0"/>
+<r id="591" name="Liên Kích Chiến Thắng" aid="6223" type="52" showType="0" num="0"/>
+<r id="592" name="Thiên Thần" aid="6224" type="6" showType="0" num="0"/>
+<r id="593" name="Thần Cao Cấp" aid="6225" type="6" showType="0" num="0"/>
+<r id="594" name="Thần Siêu Việt" aid="6226" type="6" showType="0" num="0"/>
+<r id="611" name="Người Mẫu Mới" aid="6243" type="6" showType="0" num="0"/>
+<r id="612" name="Kích Hoạt Bộ Thời Trang" aid="6244" type="6" showType="2" num="10"/>
+<r id="613" name="Kích Hoạt Bộ Thời Trang" aid="6245" type="6" showType="2" num="20"/>
+<r id="614" name="Tiểu Phi Hiệp" aid="6246" type="6" showType="0" num="0"/>
+<r id="615" name="Kích Hoạt Bộ Phi Hành" aid="6247" type="6" showType="2" num="5"/>
+<r id="616" name="Kích Hoạt Bộ Phi Hành" aid="6248" type="6" showType="2" num="10"/>
+<r id="617" name="Yêu Dân Tộc" aid="6249" type="6" showType="0" num="0"/>
+<r id="618" name="Chiến Binh Hoàng Kim" aid="6250" type="6" showType="1" num="0"/>
+<r id="619" name="Nhạc Công Hoàng Kim" aid="6250" type="6" showType="1" num="0"/>
+<r id="620" name="Danh Y Hoàng Kim" aid="6250" type="6" showType="1" num="0"/>
+<r id="621" name="Thợ Săn Hoàng Kim" aid="6250" type="6" showType="1" num="0"/>
+<r id="622" name="Xạ Thủ Hoàng Kim" aid="6250" type="6" showType="1" num="0"/>
+<r id="623" name="Hiệp Sĩ Hoàng Kim" aid="6250" type="6" showType="1" num="0"/>
+<r id="624" name="Manga" aid="6251" type="6" showType="1" num="0"/>
+<r id="625" name="Luffy" aid="6251" type="6" showType="1" num="0"/>
+<r id="626" name="Quản Gia" aid="6251" type="6" showType="1" num="0"/>
+<r id="627" name="Cô Bé Quàng Khăng Đỏ" aid="6251" type="6" showType="1" num="0"/>
+<r id="628" name="Cosplay" aid="6251" type="6" showType="1" num="0"/>
+<r id="629" name="Băng Tuyết Kỳ Duyên" aid="6251" type="6" showType="1" num="0"/>
+<r id="630" name="Furi" aid="6252" type="6" showType="1" num="0"/>
+<r id="631" name="Phi Long" aid="6252" type="6" showType="1" num="0"/>
+<r id="632" name="Ngựa Một Sừng" aid="6252" type="6" showType="1" num="0"/>
+<r id="633" name="Hỏa Phụng Hoàng" aid="6252" type="6" showType="1" num="0"/>
+<r id="634" name="Máy Bay Giấy Hồng" aid="6253" type="6" showType="1" num="0"/>
+<r id="635" name="Máy Bay Giấy Lam" aid="6253" type="6" showType="1" num="0"/>
+<r id="636" name="Trang bị khắc Quang" aid="6254" type="6" showType="2" num="12"/>
+<r id="637" name="Trang bị khắc Ám" aid="6255" type="6" showType="2" num="12"/>
+<r id="638" name="Trang bị khắc Phong" aid="6256" type="6" showType="2" num="12"/>
+<r id="639" name="Trang bị khắc Địa" aid="6257" type="6" showType="2" num="12"/>
+<r id="640" name="Trang bị khắc Thủy" aid="6258" type="6" showType="2" num="12"/>
+<r id="641" name="Trang bị khắc Hỏa" aid="6259" type="6" showType="2" num="12"/>
+<r id="642" name="Trang bị thăng hoa cấp 25" aid="6260" type="6" showType="2" num="12"/>
+<r id="643" name="Trang bị thăng hoa cấp 50" aid="6261" type="6" showType="2" num="12"/>
+<r id="644" name="Trang bị pet khắc Quang" aid="6262" type="6" showType="2" num="8"/>
+<r id="645" name="Trang bị pet khắc Ám" aid="6263" type="6" showType="2" num="8"/>
+<r id="646" name="Trang bị pet khắc Phong" aid="6264" type="6" showType="2" num="8"/>
+<r id="647" name="Trang bị pet khắc Địa" aid="6265" type="6" showType="2" num="8"/>
+<r id="648" name="Trang bị pet khắc Thủy" aid="6266" type="6" showType="2" num="8"/>
+<r id="649" name="Trang bị pet khắc Hỏa" aid="6267" type="6" showType="2" num="8"/>
+<r id="650" name="Trang bị pet thăng hoa cấp 25" aid="6268" type="6" showType="2" num="8"/>
+<r id="651" name="Trang bị pet thăng hoa cấp 50" aid="6269" type="6" showType="2" num="8"/>
+<r id="652" name="Giác Quan Thứ Nhất" aid="6270" type="33" showType="0" num="0"/>
+<r id="653" name="Giác Quan Thứ Hai" aid="6271" type="33" showType="0" num="0"/>
+<r id="654" name="Giác Quan Thứ Ba" aid="6272" type="33" showType="0" num="0"/>
+<r id="655" name="Giác Quan Thứ Tư" aid="6273" type="33" showType="0" num="0"/>
+<r id="656" name="Giác Quan Thứ Năm" aid="6274" type="33" showType="0" num="0"/>
+<r id="657" name="Giác Quan Thứ Sáu" aid="6275" type="33" showType="0" num="0"/>
+<r id="658" name="Giác Quan Thứ Bảy" aid="6276" type="33" showType="0" num="0"/>
+<r id="659" name="Khởi Hành Thi" aid="6277" type="0" showType="0" num="0"/>
+<r id="660" name="Đội Viên Hủy Diệt" aid="6278" type="0" showType="0" num="0"/>
+<r id="661" name="Đẩy Than Trong Tuyết" aid="6279" type="0" showType="0" num="0"/>
+<r id="662" name="Tuyệt Duyên Thể" aid="6280" type="0" showType="0" num="0"/>
+<r id="663" name="Giải Độc Tễ" aid="6281" type="0" showType="0" num="0"/>
+<r id="664" name="Người Gây Rừng" aid="6282" type="0" showType="0" num="0"/>
+<r id="665" name="Thiên Thần Sa Ngã" aid="6283" type="0" showType="0" num="0"/>
+<r id="666" name="Niết Bàn Trùng Sinh" aid="6284" type="0" showType="0" num="0"/>
+<r id="667" name="Khế Ước Linh Hồn (HP)" aid="6285" type="2" showType="0" num="0"/>
+<r id="668" name="Khế Ước Linh Hồn (Tốc)" aid="6286" type="2" showType="0" num="0"/>
+<r id="669" name="Khế Ước Linh Hồn (Công VL)" aid="6287" type="2" showType="0" num="0"/>
+<r id="670" name="Khế Ước Linh Hồn (Công MP)" aid="6288" type="2" showType="0" num="0"/>
+<r id="671" name="Khế Ước Vĩnh Hằng (HP)" aid="6289" type="2" showType="0" num="0"/>
+<r id="672" name="Khế Ước Vĩnh Hằng (Tốc)" aid="6290" type="2" showType="0" num="0"/>
+<r id="673" name="Khế Ước Vĩnh Hằng (Công VL)" aid="6291" type="2" showType="0" num="0"/>
+<r id="674" name="Khế Ước Vĩnh Hằng (Công MP)" aid="6292" type="2" showType="0" num="0"/>
+<r id="675" name="Thu Thập Đại Sư" aid="6293" type="54" showType="0" num="0"/>
+<r id="676" name="Kỳ Tài Binh Đao" aid="6294" type="54" showType="0" num="0"/>
+<r id="677" name="Vùng An Toàn" aid="6295" type="54" showType="0" num="0"/>
+<r id="678" name="Thương Nhân Châu Báu" aid="6296" type="54" showType="0" num="0"/>
+<r id="679" name="Mọt Sách" aid="6297" type="54" showType="0" num="0"/>
+<r id="680" name="Kế Thừa Di Sản" aid="6298" type="54" showType="0" num="0"/>
+<r id="681" name="Chinh Phục Hang Động" aid="6299" type="54" showType="0" num="0"/>
+<r id="682" name="Kẻ Đào Mộ" aid="6300" type="54" showType="0" num="0"/>
+<r id="683" name="Dũng Sĩ Đồng Thoại" aid="6301" type="54" showType="0" num="0"/>
+<r id="684" name="Lãnh Chúa Thâm Uyên" aid="6302" type="54" showType="0" num="0"/>
+<r id="685" name="Sói Kim Cang" aid="6303" type="54" showType="0" num="0"/>
+<r id="686" name="Thợ Săn Thành Phố" aid="6304" type="54" showType="0" num="0"/>
+<r id="687" name="Mũ Solomon" aid="6305" type="53" showType="1" num="0"/>
+<r id="688" name="Giáp Solonmon" aid="6305" type="53" showType="1" num="0"/>
+<r id="689" name="Ấn Solomon" aid="6305" type="53" showType="1" num="0"/>
+<r id="690" name="Trận Solomon" aid="6305" type="53" showType="1" num="0"/>
+<r id="691" name="Mũ Mộng Ma" aid="6306" type="53" showType="1" num="0"/>
+<r id="692" name="Giáp Mộng Ma" aid="6306" type="53" showType="1" num="0"/>
+<r id="693" name="Ấn Mộng Ma" aid="6306" type="53" showType="1" num="0"/>
+<r id="694" name="Trận Mộng Ma" aid="6306" type="53" showType="1" num="0"/>
+<r id="695" name="Mũ Thánh Đế" aid="6307" type="53" showType="1" num="0"/>
+<r id="696" name="Giáp Thánh Đế" aid="6307" type="53" showType="1" num="0"/>
+<r id="697" name="Ấn Thánh Đế" aid="6307" type="53" showType="1" num="0"/>
+<r id="698" name="Trận Thánh Đế" aid="6307" type="53" showType="1" num="0"/>
+<r id="699" name="Hỏa Trận" aid="6308" type="57" showType="1" num="0"/>
+<r id="700" name="Thủy Trận" aid="6309" type="57" showType="1" num="0"/>
+<r id="701" name="Lôi Trận" aid="6310" type="57" showType="1" num="0"/>
+<r id="702" name="Phong Trận" aid="6311" type="57" showType="1" num="0"/>
+<r id="703" name="Thổ Trận" aid="6312" type="57" showType="1" num="0"/>
+<r id="704" name="Luyện Trận" aid="6313" type="57" showType="1" num="0"/>
+<r id="705" name="Quang Trận" aid="6314" type="57" showType="1" num="0"/>
+<r id="706" name="Ám Trận" aid="6315" type="57" showType="1" num="0"/>
+<r id="707" name="Diêm Trận" aid="6316" type="57" showType="1" num="0"/>
+<r id="708" name="Thánh Trận" aid="6317" type="57" showType="1" num="0"/>
+<r id="709" name="Quán Quân Giải Mã" aid="6318" type="57" showType="1" num="0"/>
+<r id="710" name="Chiến Đội Siêu Năng" aid="6319" type="6" showType="0" num="0"/>
+<r id="711" name="Thảo Mai Vô Tội" aid="6320" type="6" showType="0" num="0"/>
+<r id="712" name="Bộ Thời Trang đã kích hoạt" aid="6322" type="6" showType="2" num="30"/>
+<r id="713" name="Bộ Thời Trang đã kích hoạt" aid="6323" type="6" showType="2" num="40"/>
+<r id="714" name="Bộ Phi Hành đã kích hoạt" aid="6321" type="6" showType="2" num="15"/>
+<r id="715" name="Chúc Phúc Nữ Thần Âm Nhạc" aid="6324" type="58" showType="1" num="0"/>
+<r id="716" name="Chúc Phúc Nữ Thần Ánh Trăng" aid="6325" type="58" showType="1" num="0"/>
+<r id="717" name="Chúc Phúc Nữ Thần Tự Do" aid="6326" type="58" showType="1" num="0"/>
+<r id="718" name="Chúc Phúc Nữ Thần Hỏa Diệm" aid="6327" type="58" showType="1" num="0"/>
+<r id="719" name="Chúc Phúc Nữ Thần Chiến Binh" aid="6328" type="58" showType="1" num="0"/>
+<r id="720" name="Chúc Phúc Nữ Thần Hòa Bình" aid="6329" type="58" showType="1" num="0"/>
+<r id="721" name="Chúc Phúc Nữ Thần Tình Yêu" aid="6330" type="58" showType="1" num="0"/>
+<r id="722" name="Chúc Phúc Nữ Thần Thánh Khiết" aid="6331" type="58" showType="1" num="0"/>
+<r id="723" name="Chúc Phúc Nữ Thần Tư Pháp" aid="6332" type="58" showType="1" num="0"/>
+<r id="725" name="Chúc Phúc Thần Hậu" aid="6333" type="58" showType="1" num="0"/>
+<r id="726" name="Tân Nhân Liều Lĩnh" aid="6401" type="60" showType="1" num="0"/>
+<r id="727" name="Dũng Sĩ Liều Lĩnh" aid="6402" type="60" showType="1" num="0"/>
+<r id="728" name="Tinh Anh Liều Lĩnh" aid="6403" type="60" showType="1" num="0"/>
+<r id="729" name="Vua Mạo Hiểm" aid="6404" type="60" showType="1" num="0"/>
+<r id="730" name="Mạo Hiểm Tốc Độ" aid="6405" type="59" showType="1" num="0"/>
+<r id="731" name="Mạo Hiểm Cấp Tốc" aid="6406" type="59" showType="1" num="0"/>
+<r id="732" name="Hiểm Trở Vô Cùng" aid="6407" type="59" showType="1" num="0"/>
+<r id="733" name="Một Cơn Gió Thuận" aid="6408" type="59" showType="1" num="0"/>
+<r id="734" name="Truyền Nhiễm Khoái Lạc" aid="6334" type="58" showType="1" num="0"/>
+<r id="735" name="Quốc Vương La Ni" aid="6335" type="58" showType="1" num="0"/>
+<r id="736" name="Bối Hậu Lạnh Lùng" aid="6336" type="58" showType="1" num="0"/>
+<r id="737" name="Huyết Sắc Chiến Thần" aid="6410" type="61" showType="1" num="0"/>
+<r id="738" name="Sức Mạnh Đại Thiên Sứ" aid="6411" type="61" showType="1" num="0"/>
+<r id="739" name="Đại Thiên Sứ Bảo Hộ" aid="6412" type="61" showType="1" num="0"/>
+<r id="740" name="Ma Thuật Đại Thiên Sứ" aid="6413" type="61" showType="1" num="0"/>
+<r id="741" name="Tân Xuân Chi Quan" aid="6414" type="53" showType="1" num="0"/>
+<r id="742" name="Tân Xuân Chi Quang" aid="6414" type="53" showType="1" num="0"/>
+<r id="743" name="Tân Xuân Chi Ấn" aid="6414" type="53" showType="1" num="0"/>
+<r id="744" name="Tân Xuân Chi Trận" aid="6414" type="53" showType="1" num="0"/>
+<r id="745" name="Đấu Thú Giỏi!" aid="6415" type="42" showType="2" num="10"/>
+<r id="746" name="Đấu Thú Vương Siêu Cấp" aid="6416" type="42" showType="2" num="20"/>
+<r id="747" name="Đấu Thú Vương Vô Địch" aid="6417" type="42" showType="2" num="30"/>
+<r id="748" name="Đấu Thú Vương Trong Truyền Thuyết" aid="6418" type="42" showType="2" num="30"/>
+<r id="749" name="Ta Có Khả Năng Điều Khiển Chiến Thú" aid="6419" type="42" showType="2" num="10"/>
+<r id="750" name="Thần Thú, Thần Long, Thần Chủ Nhân" aid="6420" type="42" showType="2" num="10"/>
+<r id="751" name="Cửu Vô Tận" aid="6421" type="0" showType="0" num="0"/>
+<r id="752" name="Thập Vô Tận" aid="6422" type="0" showType="0" num="0"/>
+<r id="753" name="Bá Chủ Linh Thú" aid="6423" type="42" showType="2" num="30"/>
+<r id="754" name="Hoàng Giả Quan" aid="6424" type="53" showType="1" num="0"/>
+<r id="755" name="Hoàng Giả Quang" aid="6424" type="53" showType="1" num="0"/>
+<r id="756" name="Hoàng Giả Ấn" aid="6424" type="53" showType="1" num="0"/>
+<r id="757" name="Hoàng Giả Trận" aid="6424" type="53" showType="1" num="0"/>
+<r id="758" name="Ahihi" aid="6425" type="58" showType="1" num="0"/>
+<r id="759" name="Ma Pháp Long Nhi" aid="6426" type="58" showType="1" num="0"/>
+<r id="760" name="Thập Nhất Vô Tận" aid="6427" type="0" showType="0" num="0"/>
+<r id="761" name="Đã kích hoạt bộ thời trang" aid="6428" type="6" showType="2" num="45"/>
+<r id="762" name="Kích hoạt bộ thời trang" aid="6429" type="6" showType="2" num="50"/>
+<r id="763" name="Kích hoạt bộ thời trang" aid="6430" type="6" showType="2" num="55"/>
+<r id="764" name="Kích hoạt phi hành" aid="6431" type="6" showType="2" num="20"/>
+<r id="765" name="Bạch Hổ Cuồng Nộ" aid="2044" type="2" showType="1" num="0"/>
+<r id="766" name="Huyền Minh Linh Võ" aid="2044" type="2" showType="1" num="0"/>
+<r id="767" name="Kim Dực Chu Linh" aid="2044" type="2" showType="1" num="0"/>
+<r id="768" name="Long Tiểu Thanh" aid="2044" type="2" showType="1" num="0"/>
+<r id="7499" name="Huấn Luyện Viên Bất Bại" aid="6432" type="9" showType="0" num="0"/>
+<r id="7500" name="Huấn Luyện Viên Huy Hoàng" aid="6433" type="9" showType="0" num="0"/>
+<r id="7501" name="Huấn Luyện Viên Vô Lượng" aid="6434" type="9" showType="0" num="0"/>
+<r id="7502" name="Festivall Thần Thú - Minh Tinh Truyền Kỳ" aid="6435" type="9" showType="0" num="0"/>
+<r id="7503" name="Festivall Thần Thú - Danh Nhân Siêu Cấp" aid="6436" type="9" showType="0" num="0"/>
+<r id="7504" name="Festivall Thần Thú - Ngôi Sao Mới Nổi" aid="6437" type="9" showType="0" num="0"/>
+</table>

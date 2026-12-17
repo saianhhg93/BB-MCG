@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table id="99" name="maze" rows="15">
+<r id="1" name="Tâm Khiêu Ma Phương" description="Chuyển đến 1 vị trí ngẫu nhiêu trong phạm vi từ 1 - 2 ô" resultScript="" rate="50" min="0" max="54"/>
+<r id="2" name="Không Gian Mộng Ảo" description="Chuyển đến Điểm Đầu hoặc Điểm Cuối" resultScript="" rate="50" min="0" max="54"/>
+<r id="3" name="Giảm Thiểu Hành Động" description="Giảm từ 1- 3 điểm hành động" resultScript="" rate="50" min="0" max="54"/>
+<r id="4" name="Gia Tăng Hành Động" description="Tăng từ 1- 3 điểm hành động" resultScript="" rate="50" min="0" max="54"/>
+<r id="5" name="Tuyền Thủy Sinh Mệnh" description="Hồi phục 1 lượng HP" resultScript="" rate="40" min="0" max="54"/>
+<r id="6" name="Cạm Bẫy Chí Mạng" description="Giảm 1 lượng HP" resultScript="" rate="20" min="0" max="54"/>
+<r id="7" name="Nữ Thần May Mắn" description="Tăng 1 lượng HP, tấn công, phòng ngự, tốc độ" resultScript="" rate="40" min="0" max="54"/>
+<r id="8" name="Giảm Giá Tinh Phẩm" description="Có cơ hội mua được vật phẩm giảm giá" resultScript="" rate="75" min="0" max="54"/>
+<r id="9" name="Khai Mở Bảo Rương" description="Có cơ hội rút nhận bảo vật" resultScript="" rate="75" min="0" max="54"/>
+<r id="10" name="Đáp Án Trí Tuệ" description="Trả lời 1 lượng câu hỏi, lượng câu đáp đúng càng cao, phần thưởng càng nhiều" resultScript="" rate="50" min="0" max="54"/>
+<r id="11" name="Quái Vật Làm Loạn" description="Khi gặp Quái Vật Làm Loạn, nếu thất bại sẽ giảm 1 nửa HP" resultScript="" rate="160" min="0" max="54"/>
+<r id="12" name="Tiểu Đội Tinh Anh" description="Khi gặp Tiểu Đội Tinh Anh, nếu thất bại sẽ giảm 1 nửa HP" resultScript="" rate="200" min="0" max="54"/>
+<r id="13" name="Mật Lâm Ngộ Tập" description="Khi gặp Ngộ Lâm Ngộ Tập, nếu thất bại sẽ giảm 1 nửa HP" resultScript="" rate="100" min="0" max="54"/>
+<r id="14" name="Khiêu Chiến BOSS" description="Khi khiêu chiến BOSS, nếu thất bại sẽ giảm 1 nửa HP" resultScript="" rate="40" min="0" max="54"/>
+<r id="15" name="Phần Thưởng Cuối" description="" resultScript="" rate="0" min="0" max="0"/>
+</table>

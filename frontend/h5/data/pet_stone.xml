@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table id="136" name="pet_stone" rows="132">
+<r id="1" name="Mệnh Thạch Ám Viêm" nextId="2" energyId="0" costSil="100000" resolveNum="3" level="1" iconCode="4030200300001" energyFlag="0" propType="1" propNum="270.00"/>
+<r id="2" name="Mệnh Thạch Liệt Khai" nextId="3" energyId="0" costSil="150000" resolveNum="10" level="2" iconCode="4030200300002" energyFlag="0" propType="1" propNum="800.00"/>
+<r id="3" name="Mệnh Thạch Thường" nextId="4" energyId="0" costSil="200000" resolveNum="18" level="3" iconCode="4030200300003" energyFlag="0" propType="1" propNum="2188.00"/>
+<r id="4" name="Mệnh Thạch Lấp Lánh" nextId="5" energyId="0" costSil="250000" resolveNum="31" level="4" iconCode="4030200300004" energyFlag="0" propType="1" propNum="3940.00"/>
+<r id="5" name="Mệnh Thạch Hoàn Mỹ" nextId="0" energyId="6" costSil="300000" resolveNum="54" level="5" iconCode="4030200300005" energyFlag="0" propType="1" propNum="9375.00"/>
+<r id="6" name="Mệnh Thạch Tụ Linh" nextId="0" energyId="0" costSil="0" resolveNum="60" level="6" iconCode="4030200300006" energyFlag="1" propType="1" propNum="10000.00"/>
+<r id="7" name="Pháp Thạch Ám Viêm" nextId="8" energyId="0" costSil="100000" resolveNum="3" level="1" iconCode="4030200300007" energyFlag="0" propType="2" propNum="134.00"/>
+<r id="8" name="Pháp Thạch Liệt Khai" nextId="9" energyId="0" costSil="150000" resolveNum="10" level="2" iconCode="4030200300008" energyFlag="0" propType="2" propNum="388.00"/>
+<r id="9" name="Pháp Thạch Thường" nextId="10" energyId="0" costSil="200000" resolveNum="18" level="3" iconCode="4030200300009" energyFlag="0" propType="2" propNum="1050.00"/>
+<r id="10" name="Pháp Thạch Lấp Lánh" nextId="11" energyId="0" costSil="250000" resolveNum="31" level="4" iconCode="4030200300010" energyFlag="0" propType="2" propNum="1925.00"/>
+<r id="11" name="Pháp Thạch Hoàn Mỹ" nextId="0" energyId="12" costSil="300000" resolveNum="54" level="5" iconCode="4030200300011" energyFlag="0" propType="2" propNum="4500.00"/>
+<r id="12" name="Pháp Thạch Tụ Linh" nextId="0" energyId="0" costSil="0" resolveNum="60" level="6" iconCode="4030200300012" energyFlag="1" propType="2" propNum="5000.00"/>
+<r id="13" name="Lý Công Thạch Ám Viê" nextId="14" energyId="0" costSil="100000" resolveNum="3" level="1" iconCode="4030200300013" energyFlag="0" propType="4" propNum="75.00"/>
+<r id="14" name="Lý Công Thạch Liệt K" nextId="15" energyId="0" costSil="150000" resolveNum="10" level="2" iconCode="4030200300014" energyFlag="0" propType="4" propNum="200.00"/>
+<r id="15" name="Lý Công Thạch Thường" nextId="16" energyId="0" costSil="200000" resolveNum="18" level="3" iconCode="4030200300015" energyFlag="0" propType="4" propNum="540.00"/>
+<r id="16" name="Lý Công Thạch Lấp Lá" nextId="17" energyId="0" costSil="250000" resolveNum="31" level="4" iconCode="4030200300016" energyFlag="0" propType="4" propNum="990.00"/>
+<r id="17" name="Lý Công Thạch Hoàn M" nextId="0" energyId="18" costSil="300000" resolveNum="54" level="5" iconCode="4030200300017" energyFlag="0" propType="4" propNum="2350.00"/>
+<r id="18" name="Lý Công Thạch Tụ Lin" nextId="0" energyId="0" costSil="0" resolveNum="60" level="6" iconCode="4030200300018" energyFlag="1" propType="4" propNum="2500.00"/>
+<r id="19" name="Pháp Công Thạch Ám V" nextId="20" energyId="0" costSil="100000" resolveNum="3" level="1" iconCode="4030200300019" energyFlag="0" propType="5" propNum="75.00"/>
+<r id="20" name="Pháp Công Thạch Liệt" nextId="21" energyId="0" costSil="150000" resolveNum="10" level="2" iconCode="4030200300020" energyFlag="0" propType="5" propNum="200.00"/>
+<r id="21" name="Pháp Công Thạch Thườ" nextId="22" energyId="0" costSil="200000" resolveNum="18" level="3" iconCode="4030200300021" energyFlag="0" propType="5" propNum="540.00"/>
+<r id="22" name="Pháp Công Thạch Lấp " nextId="23" energyId="0" costSil="250000" resolveNum="31" level="4" iconCode="4030200300022" energyFlag="0" propType="5" propNum="990.00"/>
+<r id="23" name="Pháp Công Thạch Hoàn" nextId="0" energyId="24" costSil="300000" resolveNum="54" level="5" iconCode="4030200300023" energyFlag="0" propType="5" propNum="2350.00"/>
+<r id="24" name="Pháp Công Thạch Tụ L" nextId="0" energyId="0" costSil="0" resolveNum="60" level="6" iconCode="4030200300024" energyFlag="1" propType="5" propNum="2500.00"/>
+<r id="25" name="Lý Phòng Thạch Ám Vi" nextId="26" energyId="0" costSil="100000" resolveNum="3" level="1" iconCode="4030200300025" energyFlag="0" propType="6" propNum="215.00"/>
+<r id="26" name="Lý Phòng Thạch Liệt " nextId="27" energyId="0" costSil="150000" resolveNum="10" level="2" iconCode="4030200300026" energyFlag="0" propType="6" propNum="640.00"/>
+<r id="27" name="Lý Phòng Thạch Thườn" nextId="28" energyId="0" costSil="200000" resolveNum="18" level="3" iconCode="4030200300027" energyFlag="0" propType="6" propNum="1750.00"/>
+<r id="28" name="Lý Phòng Thạch Lấp L" nextId="29" energyId="0" costSil="250000" resolveNum="31" level="4" iconCode="4030200300028" energyFlag="0" propType="6" propNum="3150.00"/>
+<r id="29" name="Lý Phòng Thạch Hoàn " nextId="0" energyId="30" costSil="300000" resolveNum="54" level="5" iconCode="4030200300029" energyFlag="0" propType="6" propNum="7500.00"/>
+<r id="30" name="Lý Phòng Thạch Tụ Li" nextId="0" energyId="0" costSil="0" resolveNum="60" level="6" iconCode="4030200300030" energyFlag="1" propType="6" propNum="8750.00"/>
+<r id="31" name="Pháp Phòng Thạch Ám " nextId="32" energyId="0" costSil="100000" resolveNum="3" level="1" iconCode="4030200300031" energyFlag="0" propType="7" propNum="215.00"/>
+<r id="32" name="Pháp Phòng Thạch Liệ" nextId="33" energyId="0" costSil="150000" resolveNum="10" level="2" iconCode="4030200300032" energyFlag="0" propType="7" propNum="640.00"/>
+<r id="33" name="Pháp Phòng Thạch Thư" nextId="34" energyId="0" costSil="200000" resolveNum="18" level="3" iconCode="4030200300033" energyFlag="0" propType="7" propNum="1750.00"/>
+<r id="34" name="Pháp Phòng Thạch Lấp" nextId="35" energyId="0" costSil="250000" resolveNum="31" level="4" iconCode="4030200300034" energyFlag="0" propType="7" propNum="3150.00"/>
+<r id="35" name="Pháp Phòng Thạch Hoà" nextId="0" energyId="36" costSil="300000" resolveNum="54" level="5" iconCode="4030200300035" energyFlag="0" propType="7" propNum="7500.00"/>
+<r id="36" name="Pháp Phòng Thạch Tụ " nextId="0" energyId="0" costSil="0" resolveNum="60" level="6" iconCode="4030200300036" energyFlag="1" propType="7" propNum="8750.00"/>
+<r id="37" name="Bạo Kích Thạch Ám Vi" nextId="38" energyId="0" costSil="100000" resolveNum="3" level="1" iconCode="4030200300037" energyFlag="0" propType="13" propNum="0.20"/>
+<r id="38" name="Bạo Kích Thạch Liệt " nextId="39" energyId="0" costSil="150000" resolveNum="10" level="2" iconCode="4030200300038" energyFlag="0" propType="13" propNum="0.50"/>
+<r id="39" name="Bạo Kích Thạch Thườn" nextId="40" energyId="0" costSil="200000" resolveNum="18" level="3" iconCode="4030200300039" energyFlag="0" propType="13" propNum="0.74"/>
+<r id="40" name="Bạo Kích Thạch Lấp L" nextId="41" energyId="0" costSil="250000" resolveNum="31" level="4" iconCode="4030200300040" energyFlag="0" propType="13" propNum="1.40"/>
+<r id="41" name="Bạo Kích Thạch Hoàn " nextId="0" energyId="42" costSil="300000" resolveNum="54" level="5" iconCode="4030200300041" energyFlag="0" propType="13" propNum="2.00"/>
+<r id="42" name="Bạo Kích Thạch Tụ Li" nextId="0" energyId="0" costSil="0" resolveNum="60" level="6" iconCode="4030200300042" energyFlag="1" propType="13" propNum="2.25"/>
+<r id="43" name="Kháng Bạo Thạch Ám V" nextId="44" energyId="0" costSil="100000" resolveNum="3" level="1" iconCode="4030200300043" energyFlag="0" propType="31" propNum="0.20"/>
+<r id="44" name="Kháng Bạo Thạch Liệt" nextId="45" energyId="0" costSil="150000" resolveNum="10" level="2" iconCode="4030200300044" energyFlag="0" propType="31" propNum="0.50"/>
+<r id="45" name="Kháng Bạo Thạch Thườ" nextId="46" energyId="0" costSil="200000" resolveNum="18" level="3" iconCode="4030200300045" energyFlag="0" propType="31" propNum="0.74"/>
+<r id="46" name="Kháng Bạo Thạch Lấp " nextId="47" energyId="0" costSil="250000" resolveNum="31" level="4" iconCode="4030200300046" energyFlag="0" propType="31" propNum="1.40"/>
+<r id="47" name="Kháng Bạo Thạch Hoàn" nextId="0" energyId="48" costSil="300000" resolveNum="54" level="5" iconCode="4030200300047" energyFlag="0" propType="31" propNum="2.00"/>
+<r id="48" name="Kháng Bạo Thạch Tụ L" nextId="0" energyId="0" costSil="0" resolveNum="60" level="6" iconCode="4030200300048" energyFlag="1" propType="31" propNum="2.25"/>
+<r id="49" name="Tốc Thạch Ám Viêm" nextId="50" energyId="0" costSil="100000" resolveNum="3" level="1" iconCode="4030200300049" energyFlag="0" propType="11" propNum="45.00"/>
+<r id="50" name="Tốc Thạch Liệt Khai" nextId="51" energyId="0" costSil="150000" resolveNum="10" level="2" iconCode="4030200300050" energyFlag="0" propType="11" propNum="100.00"/>
+<r id="51" name="Tốc Thạch Thường" nextId="52" energyId="0" costSil="200000" resolveNum="18" level="3" iconCode="4030200300051" energyFlag="0" propType="11" propNum="233.00"/>
+<r id="52" name="Tốc Thạch Lấp Lánh" nextId="53" energyId="0" costSil="250000" resolveNum="31" level="4" iconCode="4030200300052" energyFlag="0" propType="11" propNum="400.00"/>
+<r id="53" name="Tốc Thạch Hoàn Mỹ" nextId="0" energyId="54" costSil="300000" resolveNum="54" level="5" iconCode="4030200300053" energyFlag="0" propType="11" propNum="940.00"/>
+<r id="54" name="Tốc Thạch Tụ Linh" nextId="0" energyId="0" costSil="0" resolveNum="60" level="6" iconCode="4030200300054" energyFlag="1" propType="11" propNum="1000.00"/>
+<r id="55" name="Phản Kích Thạch Ám V" nextId="56" energyId="0" costSil="100000" resolveNum="3" level="1" iconCode="4030200300055" energyFlag="0" propType="10" propNum="0.20"/>
+<r id="56" name="Phản Kích Thạch Liệt" nextId="57" energyId="0" costSil="150000" resolveNum="10" level="2" iconCode="4030200300056" energyFlag="0" propType="10" propNum="0.50"/>
+<r id="57" name="Phản Kích Thạch Thườ" nextId="58" energyId="0" costSil="200000" resolveNum="18" level="3" iconCode="4030200300057" energyFlag="0" propType="10" propNum="0.74"/>
+<r id="58" name="Phản Kích Thạch Lấp " nextId="59" energyId="0" costSil="250000" resolveNum="31" level="4" iconCode="4030200300058" energyFlag="0" propType="10" propNum="1.40"/>
+<r id="59" name="Phản Kích Thạch Hoàn" nextId="0" energyId="60" costSil="300000" resolveNum="54" level="5" iconCode="4030200300059" energyFlag="0" propType="10" propNum="2.00"/>
+<r id="60" name="Phản Kích Thạch Tụ L" nextId="0" energyId="0" costSil="0" resolveNum="60" level="6" iconCode="4030200300060" energyFlag="1" propType="10" propNum="2.25"/>
+<r id="61" name="Chính Xác Thạch Ám V" nextId="62" energyId="0" costSil="100000" resolveNum="3" level="1" iconCode="4030200300061" energyFlag="0" propType="8" propNum="0.30"/>
+<r id="62" name="Chính Xác Thạch Liệt" nextId="63" energyId="0" costSil="150000" resolveNum="10" level="2" iconCode="4030200300062" energyFlag="0" propType="8" propNum="0.70"/>
+<r id="63" name="Chính Xác Thạch Thườ" nextId="64" energyId="0" costSil="200000" resolveNum="18" level="3" iconCode="4030200300063" energyFlag="0" propType="8" propNum="1.20"/>
+<r id="64" name="Chính Xác Thạch Lấp " nextId="65" energyId="0" costSil="250000" resolveNum="31" level="4" iconCode="4030200300064" energyFlag="0" propType="8" propNum="2.00"/>
+<r id="65" name="Chính Xác Thạch Hoàn" nextId="0" energyId="66" costSil="300000" resolveNum="54" level="5" iconCode="4030200300065" energyFlag="0" propType="8" propNum="3.75"/>
+<r id="66" name="Chính Xác Thạch Tụ L" nextId="0" energyId="0" costSil="0" resolveNum="60" level="6" iconCode="4030200300066" energyFlag="1" propType="8" propNum="4.20"/>
+<r id="67" name="Né Thạch Ám Viêm" nextId="68" energyId="0" costSil="100000" resolveNum="3" level="1" iconCode="4030200300067" energyFlag="0" propType="9" propNum="0.30"/>
+<r id="68" name="Né Thạch Liệt Khai" nextId="69" energyId="0" costSil="150000" resolveNum="10" level="2" iconCode="4030200300068" energyFlag="0" propType="9" propNum="0.70"/>
+<r id="69" name="Né Thạch Thường" nextId="70" energyId="0" costSil="200000" resolveNum="18" level="3" iconCode="4030200300069" energyFlag="0" propType="9" propNum="1.20"/>
+<r id="70" name="Né Thạch Lấp Lánh" nextId="71" energyId="0" costSil="250000" resolveNum="31" level="4" iconCode="4030200300070" energyFlag="0" propType="9" propNum="2.00"/>
+<r id="71" name="Né Thạch Hoàn Mỹ" nextId="0" energyId="72" costSil="300000" resolveNum="54" level="5" iconCode="4030200300071" energyFlag="0" propType="9" propNum="3.75"/>
+<r id="72" name="Né Thạch Tụ Linh" nextId="0" energyId="0" costSil="0" resolveNum="60" level="6" iconCode="4030200300072" energyFlag="1" propType="9" propNum="4.20"/>
+<r id="73" name="Kháng Xuyên Thạch Ám" nextId="74" energyId="0" costSil="100000" resolveNum="3" level="1" iconCode="4030200300073" energyFlag="0" propType="61" propNum="0.20"/>
+<r id="74" name="Kháng Xuyên Thạch Li" nextId="75" energyId="0" costSil="150000" resolveNum="10" level="2" iconCode="4030200300074" energyFlag="0" propType="61" propNum="0.35"/>
+<r id="75" name="Kháng Xuyên Thạch Th" nextId="76" energyId="0" costSil="200000" resolveNum="18" level="3" iconCode="4030200300075" energyFlag="0" propType="61" propNum="0.60"/>
+<r id="76" name="Kháng Xuyên Thạch Lấ" nextId="77" energyId="0" costSil="250000" resolveNum="31" level="4" iconCode="4030200300076" energyFlag="0" propType="61" propNum="0.90"/>
+<r id="77" name="Kháng Xuyên Thạch Ho" nextId="0" energyId="78" costSil="300000" resolveNum="54" level="5" iconCode="4030200300077" energyFlag="0" propType="61" propNum="1.25"/>
+<r id="78" name="Kháng Xuyên Thạch Tụ" nextId="0" energyId="0" costSil="0" resolveNum="60" level="6" iconCode="4030200300078" energyFlag="1" propType="61" propNum="1.50"/>
+<r id="79" name="Miễn Tử Thạch Ám Viê" nextId="80" energyId="0" costSil="100000" resolveNum="3" level="1" iconCode="4030200300079" energyFlag="0" propType="34" propNum="0.20"/>
+<r id="80" name="Miễn Tử Thạch Liệt K" nextId="81" energyId="0" costSil="150000" resolveNum="10" level="2" iconCode="4030200300080" energyFlag="0" propType="34" propNum="0.50"/>
+<r id="81" name="Miễn Tử Thạch Thường" nextId="82" energyId="0" costSil="200000" resolveNum="18" level="3" iconCode="4030200300081" energyFlag="0" propType="34" propNum="0.90"/>
+<r id="82" name="Miễn Tử Thạch Lấp Lá" nextId="83" energyId="0" costSil="250000" resolveNum="31" level="4" iconCode="4030200300082" energyFlag="0" propType="34" propNum="1.50"/>
+<r id="83" name="Miễn Tử Thạch Hoàn M" nextId="0" energyId="84" costSil="300000" resolveNum="54" level="5" iconCode="4030200300083" energyFlag="0" propType="34" propNum="2.25"/>
+<r id="84" name="Miễn Tử Thạch Tụ Lin" nextId="0" energyId="0" costSil="0" resolveNum="60" level="6" iconCode="4030200300084" energyFlag="1" propType="34" propNum="2.50"/>
+<r id="85" name="Phá Kích Thạch Ám Vi" nextId="86" energyId="0" costSil="100000" resolveNum="3" level="1" iconCode="4030200300085" energyFlag="0" propType="72" propNum="0.25"/>
+<r id="86" name="Phá Kích Thạch Liệt " nextId="87" energyId="0" costSil="150000" resolveNum="10" level="2" iconCode="4030200300086" energyFlag="0" propType="72" propNum="0.60"/>
+<r id="87" name="Phá Kích Thạch Thườn" nextId="88" energyId="0" costSil="200000" resolveNum="18" level="3" iconCode="4030200300087" energyFlag="0" propType="72" propNum="1.00"/>
+<r id="88" name="Phá Kích Thạch Lấp L" nextId="89" energyId="0" costSil="250000" resolveNum="31" level="4" iconCode="4030200300088" energyFlag="0" propType="72" propNum="1.70"/>
+<r id="89" name="Phá Kích Thạch Hoàn " nextId="0" energyId="90" costSil="300000" resolveNum="54" level="5" iconCode="4030200300089" energyFlag="0" propType="72" propNum="2.50"/>
+<r id="90" name="Phá Kích Thạch Tụ Li" nextId="0" energyId="0" costSil="0" resolveNum="60" level="6" iconCode="4030200300090" energyFlag="1" propType="72" propNum="3.00"/>
+<r id="91" name="Kháng Loạn Thạch Ám " nextId="92" energyId="0" costSil="100000" resolveNum="3" level="1" iconCode="4030200300091" energyFlag="0" propType="44" propNum="0.20"/>
+<r id="92" name="Kháng Loạn Thạch Liệ" nextId="93" energyId="0" costSil="150000" resolveNum="10" level="2" iconCode="4030200300092" energyFlag="0" propType="44" propNum="0.50"/>
+<r id="93" name="Kháng Loạn Thạch Thư" nextId="94" energyId="0" costSil="200000" resolveNum="18" level="3" iconCode="4030200300093" energyFlag="0" propType="44" propNum="0.74"/>
+<r id="94" name="Kháng Loạn Thạch Lấp" nextId="95" energyId="0" costSil="250000" resolveNum="31" level="4" iconCode="4030200300094" energyFlag="0" propType="44" propNum="1.40"/>
+<r id="95" name="Kháng Loạn Thạch Hoà" nextId="0" energyId="96" costSil="300000" resolveNum="54" level="5" iconCode="4030200300095" energyFlag="0" propType="44" propNum="2.00"/>
+<r id="96" name="Kháng Loạn Thạch Tụ " nextId="0" energyId="0" costSil="0" resolveNum="60" level="6" iconCode="4030200300096" energyFlag="1" propType="44" propNum="2.25"/>
+<r id="97" name="Kháng Choáng Thạch Á" nextId="98" energyId="0" costSil="100000" resolveNum="3" level="1" iconCode="4030200300097" energyFlag="0" propType="43" propNum="0.20"/>
+<r id="98" name="Kháng Choáng Thạch L" nextId="99" energyId="0" costSil="150000" resolveNum="10" level="2" iconCode="4030200300098" energyFlag="0" propType="43" propNum="0.50"/>
+<r id="99" name="Kháng Choáng Thạch T" nextId="100" energyId="0" costSil="200000" resolveNum="18" level="3" iconCode="4030200300099" energyFlag="0" propType="43" propNum="0.74"/>
+<r id="100" name="Kháng Choáng Thạch L" nextId="101" energyId="0" costSil="250000" resolveNum="31" level="4" iconCode="4030200300100" energyFlag="0" propType="43" propNum="1.40"/>
+<r id="101" name="Kháng Choáng Thạch H" nextId="0" energyId="102" costSil="300000" resolveNum="54" level="5" iconCode="4030200300101" energyFlag="0" propType="43" propNum="2.00"/>
+<r id="102" name="Kháng Choáng Thạch T" nextId="0" energyId="0" costSil="0" resolveNum="60" level="6" iconCode="4030200300102" energyFlag="1" propType="43" propNum="2.25"/>
+<r id="103" name="Kháng Độc Thạch Ám V" nextId="104" energyId="0" costSil="100000" resolveNum="3" level="1" iconCode="4030200300103" energyFlag="0" propType="46" propNum="0.20"/>
+<r id="104" name="Kháng Độc Thạch Liệt" nextId="105" energyId="0" costSil="150000" resolveNum="10" level="2" iconCode="4030200300104" energyFlag="0" propType="46" propNum="0.50"/>
+<r id="105" name="Kháng Độc Thạch Thườ" nextId="106" energyId="0" costSil="200000" resolveNum="18" level="3" iconCode="4030200300105" energyFlag="0" propType="46" propNum="0.74"/>
+<r id="106" name="Kháng Độc Thạch Lấp " nextId="107" energyId="0" costSil="250000" resolveNum="31" level="4" iconCode="4030200300106" energyFlag="0" propType="46" propNum="1.40"/>
+<r id="107" name="Kháng Độc Thạch Hoàn" nextId="0" energyId="108" costSil="300000" resolveNum="54" level="5" iconCode="4030200300107" energyFlag="0" propType="46" propNum="2.00"/>
+<r id="108" name="Kháng Độc Thạch Tụ L" nextId="0" energyId="0" costSil="0" resolveNum="60" level="6" iconCode="4030200300108" energyFlag="1" propType="46" propNum="2.25"/>
+<r id="109" name="Kháng Mê Thạch Ám Vi" nextId="110" energyId="0" costSil="100000" resolveNum="3" level="1" iconCode="4030200300109" energyFlag="0" propType="45" propNum="0.20"/>
+<r id="110" name="Kháng Mê Thạch Liệt " nextId="111" energyId="0" costSil="150000" resolveNum="10" level="2" iconCode="4030200300110" energyFlag="0" propType="45" propNum="0.50"/>
+<r id="111" name="Kháng Mê Thạch Thườn" nextId="112" energyId="0" costSil="200000" resolveNum="18" level="3" iconCode="4030200300111" energyFlag="0" propType="45" propNum="0.74"/>
+<r id="112" name="Kháng Mê Thạch Lấp L" nextId="113" energyId="0" costSil="250000" resolveNum="31" level="4" iconCode="4030200300112" energyFlag="0" propType="45" propNum="1.40"/>
+<r id="113" name="Kháng Mê Thạch Hoàn " nextId="0" energyId="114" costSil="300000" resolveNum="54" level="5" iconCode="4030200300113" energyFlag="0" propType="45" propNum="2.00"/>
+<r id="114" name="Kháng Mê Thạch Tụ Li" nextId="0" energyId="0" costSil="0" resolveNum="60" level="6" iconCode="4030200300114" energyFlag="1" propType="45" propNum="2.25"/>
+<r id="115" name="Loạn Xác Thạch Ám Vi" nextId="116" energyId="0" costSil="100000" resolveNum="3" level="1" iconCode="4030200300115" energyFlag="0" propType="52" propNum="0.20"/>
+<r id="116" name="Loạn Xác Thạch Liệt " nextId="117" energyId="0" costSil="150000" resolveNum="10" level="2" iconCode="4030200300116" energyFlag="0" propType="52" propNum="0.50"/>
+<r id="117" name="Loạn Xác Thạch Thườn" nextId="118" energyId="0" costSil="200000" resolveNum="18" level="3" iconCode="4030200300117" energyFlag="0" propType="52" propNum="0.74"/>
+<r id="118" name="Loạn Xác Thạch Lấp L" nextId="119" energyId="0" costSil="250000" resolveNum="31" level="4" iconCode="4030200300118" energyFlag="0" propType="52" propNum="1.40"/>
+<r id="119" name="Loạn Xác Thạch Hoàn " nextId="0" energyId="120" costSil="300000" resolveNum="54" level="5" iconCode="4030200300119" energyFlag="0" propType="52" propNum="2.00"/>
+<r id="120" name="Loạn Xác Thạch Tụ Li" nextId="0" energyId="0" costSil="0" resolveNum="60" level="6" iconCode="4030200300120" energyFlag="1" propType="52" propNum="2.25"/>
+<r id="121" name="Choáng Xác Thạch Ám " nextId="122" energyId="0" costSil="100000" resolveNum="3" level="1" iconCode="4030200300121" energyFlag="0" propType="53" propNum="0.20"/>
+<r id="122" name="Choáng Xác Thạch Liệ" nextId="123" energyId="0" costSil="150000" resolveNum="10" level="2" iconCode="4030200300122" energyFlag="0" propType="53" propNum="0.50"/>
+<r id="123" name="Choáng Xác Thạch Thư" nextId="124" energyId="0" costSil="200000" resolveNum="18" level="3" iconCode="4030200300123" energyFlag="0" propType="53" propNum="0.74"/>
+<r id="124" name="Choáng Xác Thạch Lấp" nextId="125" energyId="0" costSil="250000" resolveNum="31" level="4" iconCode="4030200300124" energyFlag="0" propType="53" propNum="1.40"/>
+<r id="125" name="Choáng Xác Thạch Hoà" nextId="0" energyId="126" costSil="300000" resolveNum="54" level="5" iconCode="4030200300125" energyFlag="0" propType="53" propNum="2.00"/>
+<r id="126" name="Choáng Xác Thạch Tụ " nextId="0" energyId="0" costSil="0" resolveNum="60" level="6" iconCode="4030200300126" energyFlag="1" propType="53" propNum="2.25"/>
+<r id="127" name="Độc Xác Thạch Ám Viê" nextId="128" energyId="0" costSil="100000" resolveNum="3" level="1" iconCode="4030200300127" energyFlag="0" propType="54" propNum="0.20"/>
+<r id="128" name="Độc Xác Thạch Liệt K" nextId="129" energyId="0" costSil="150000" resolveNum="10" level="2" iconCode="4030200300128" energyFlag="0" propType="54" propNum="0.50"/>
+<r id="129" name="Độc Xác Thạch Thường" nextId="130" energyId="0" costSil="200000" resolveNum="18" level="3" iconCode="4030200300129" energyFlag="0" propType="54" propNum="0.74"/>
+<r id="130" name="Độc Xác Thạch Lấp Lá" nextId="131" energyId="0" costSil="250000" resolveNum="31" level="4" iconCode="4030200300130" energyFlag="0" propType="54" propNum="1.40"/>
+<r id="131" name="Độc Xác Thạch Hoàn M" nextId="0" energyId="132" costSil="300000" resolveNum="54" level="5" iconCode="4030200300131" energyFlag="0" propType="54" propNum="2.00"/>
+<r id="132" name="Độc Xác Thạch Tụ Lin" nextId="0" energyId="0" costSil="0" resolveNum="60" level="6" iconCode="4030200300132" energyFlag="1" propType="54" propNum="2.25"/>
+</table>

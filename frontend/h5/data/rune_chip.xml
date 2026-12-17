@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table id="124" name="rune_chip" rows="76">
+<r id="1" name="Mảnh Vỡ Phù Văn Sinh" kind="1" iconCode="4030200200352" num="10" rid="21"/>
+<r id="2" name="Mảnh Vỡ Phù Văn Công" kind="1" iconCode="4030200200353" num="10" rid="61"/>
+<r id="3" name="Mảnh Vỡ Phù Văn Công" kind="1" iconCode="4030200200354" num="10" rid="101"/>
+<r id="4" name="Mảnh Vỡ Phù Văn Phòn" kind="1" iconCode="4030200200355" num="10" rid="141"/>
+<r id="5" name="Mảnh Vỡ Phù Văn Phòn" kind="1" iconCode="4030200200356" num="10" rid="181"/>
+<r id="6" name="Mảnh Vỡ Phù Văn Tốc " kind="1" iconCode="4030200200357" num="10" rid="221"/>
+<r id="7" name="Mảnh Vỡ Phù Văn Chín" kind="1" iconCode="4030200200358" num="10" rid="261"/>
+<r id="8" name="Mảnh Vỡ Phù Văn Né T" kind="1" iconCode="4030200200359" num="10" rid="301"/>
+<r id="9" name="Mảnh Vỡ Phù Văn Bạo " kind="1" iconCode="4030200200360" num="10" rid="341"/>
+<r id="10" name="Mảnh Vỡ Phù Văn Khán" kind="1" iconCode="4030200200361" num="10" rid="381"/>
+<r id="11" name="Mảnh Vỡ Phù Văn Xuyê" kind="1" iconCode="4030200200362" num="10" rid="421"/>
+<r id="12" name="Mảnh Vỡ Phù Văn Khán" kind="1" iconCode="4030200200363" num="10" rid="461"/>
+<r id="13" name="Mảnh Vỡ Phù Văn Debu" kind="1" iconCode="4030200200364" num="10" rid="501"/>
+<r id="14" name="Mảnh Vỡ Phù Văn Khán" kind="1" iconCode="4030200200365" num="10" rid="541"/>
+<r id="15" name="Mảnh Vỡ Phù Văn Tăng" kind="1" iconCode="4030200200366" num="10" rid="581"/>
+<r id="16" name="Mảnh Vỡ Phù Văn Giảm" kind="1" iconCode="4030200200367" num="10" rid="621"/>
+<r id="17" name="Mảnh Vỡ Phù Văn Tăng" kind="1" iconCode="4030200200368" num="10" rid="661"/>
+<r id="18" name="Mảnh Vỡ Phù Văn Giảm" kind="1" iconCode="4030200200369" num="10" rid="701"/>
+<r id="19" name="Mảnh Vỡ Phù Văn Miễn" kind="1" iconCode="4030200200370" num="10" rid="741"/>
+<r id="20" name="Mảnh Vỡ Phù Văn Sinh" kind="2" iconCode="4030200200552" num="10" rid="781"/>
+<r id="21" name="Mảnh Vỡ Phù Văn Công" kind="2" iconCode="4030200200553" num="10" rid="821"/>
+<r id="22" name="Mảnh Vỡ Phù Văn Công" kind="2" iconCode="4030200200554" num="10" rid="861"/>
+<r id="23" name="Mảnh Vỡ Phù Văn Phòn" kind="2" iconCode="4030200200555" num="10" rid="901"/>
+<r id="24" name="Mảnh Vỡ Phù Văn Phòn" kind="2" iconCode="4030200200556" num="10" rid="941"/>
+<r id="25" name="Mảnh Vỡ Phù Văn Tốc " kind="2" iconCode="4030200200557" num="10" rid="981"/>
+<r id="26" name="Mảnh Vỡ Phù Văn Chín" kind="2" iconCode="4030200200558" num="10" rid="1021"/>
+<r id="27" name="Mảnh Vỡ Phù Văn Né T" kind="2" iconCode="4030200200559" num="10" rid="1061"/>
+<r id="28" name="Mảnh Vỡ Phù Văn Bạo " kind="2" iconCode="4030200200560" num="10" rid="1101"/>
+<r id="29" name="Mảnh Vỡ Phù Văn Khán" kind="2" iconCode="4030200200561" num="10" rid="1141"/>
+<r id="30" name="Mảnh Vỡ Phù Văn Xuyê" kind="2" iconCode="4030200200562" num="10" rid="1181"/>
+<r id="31" name="Mảnh Vỡ Phù Văn Khán" kind="2" iconCode="4030200200563" num="10" rid="1221"/>
+<r id="32" name="Mảnh Vỡ Phù Văn Debu" kind="2" iconCode="4030200200564" num="10" rid="1261"/>
+<r id="33" name="Mảnh Vỡ Phù Văn Khán" kind="2" iconCode="4030200200565" num="10" rid="1301"/>
+<r id="34" name="Mảnh Vỡ Phù Văn Tăng" kind="2" iconCode="4030200200566" num="10" rid="1341"/>
+<r id="35" name="Mảnh Vỡ Phù Văn Giảm" kind="2" iconCode="4030200200567" num="10" rid="1381"/>
+<r id="36" name="Mảnh Vỡ Phù Văn Tăng" kind="2" iconCode="4030200200568" num="10" rid="1421"/>
+<r id="37" name="Mảnh Vỡ Phù Văn Giảm" kind="2" iconCode="4030200200569" num="10" rid="1461"/>
+<r id="38" name="Mảnh Vỡ Phù Văn Miễn" kind="2" iconCode="4030200200570" num="10" rid="1501"/>
+<r id="39" name="Mảnh Vỡ Phù Văn Sinh" kind="1" iconCode="4030200200372" num="10" rid="31"/>
+<r id="40" name="Mảnh Vỡ Phù Văn Công" kind="1" iconCode="4030200200373" num="10" rid="71"/>
+<r id="41" name="Mảnh Vỡ Phù Văn Công" kind="1" iconCode="4030200200374" num="10" rid="111"/>
+<r id="42" name="Mảnh Vỡ Phù Văn Phòn" kind="1" iconCode="4030200200375" num="10" rid="151"/>
+<r id="43" name="Mảnh Vỡ Phù Văn Phòn" kind="1" iconCode="4030200200376" num="10" rid="191"/>
+<r id="44" name="Mảnh Vỡ Phù Văn Tốc " kind="1" iconCode="4030200200377" num="10" rid="231"/>
+<r id="45" name="Mảnh Vỡ Phù Văn Chín" kind="1" iconCode="4030200200378" num="10" rid="271"/>
+<r id="46" name="Mảnh Vỡ Phù Văn Né T" kind="1" iconCode="4030200200379" num="10" rid="311"/>
+<r id="47" name="Mảnh Vỡ Phù Văn Bạo " kind="1" iconCode="4030200200380" num="10" rid="351"/>
+<r id="48" name="Mảnh Vỡ Phù Văn Khán" kind="1" iconCode="4030200200381" num="10" rid="391"/>
+<r id="49" name="Mảnh Vỡ Phù Văn Xuyê" kind="1" iconCode="4030200200382" num="10" rid="431"/>
+<r id="50" name="Mảnh Vỡ Phù Văn Khán" kind="1" iconCode="4030200200383" num="10" rid="471"/>
+<r id="51" name="Mảnh Vỡ Phù Văn Debu" kind="1" iconCode="4030200200384" num="10" rid="511"/>
+<r id="52" name="Mảnh Vỡ Phù Văn Khán" kind="1" iconCode="4030200200385" num="10" rid="551"/>
+<r id="53" name="Mảnh Vỡ Phù Văn Tăng" kind="1" iconCode="4030200200386" num="10" rid="591"/>
+<r id="54" name="Mảnh Vỡ Phù Văn Giảm" kind="1" iconCode="4030200200387" num="10" rid="631"/>
+<r id="55" name="Mảnh Vỡ Phù Văn Tăng" kind="1" iconCode="4030200200388" num="10" rid="671"/>
+<r id="56" name="Mảnh Vỡ Phù Văn Giảm" kind="1" iconCode="4030200200389" num="10" rid="711"/>
+<r id="57" name="Mảnh Vỡ Phù Văn Miễn" kind="1" iconCode="4030200200390" num="10" rid="751"/>
+<r id="58" name="Mảnh Vỡ Phù Văn Sinh" kind="2" iconCode="4030200200572" num="10" rid="791"/>
+<r id="59" name="Mảnh Vỡ Phù Văn Công" kind="2" iconCode="4030200200573" num="10" rid="831"/>
+<r id="60" name="Mảnh Vỡ Phù Văn Công" kind="2" iconCode="4030200200574" num="10" rid="871"/>
+<r id="61" name="Mảnh Vỡ Phù Văn Phòn" kind="2" iconCode="4030200200575" num="10" rid="911"/>
+<r id="62" name="Mảnh Vỡ Phù Văn Phòn" kind="2" iconCode="4030200200576" num="10" rid="951"/>
+<r id="63" name="Mảnh Vỡ Phù Văn Tốc " kind="2" iconCode="4030200200577" num="10" rid="991"/>
+<r id="64" name="Mảnh Vỡ Phù Văn Chín" kind="2" iconCode="4030200200578" num="10" rid="1031"/>
+<r id="65" name="Mảnh Vỡ Phù Văn Né T" kind="2" iconCode="4030200200579" num="10" rid="1071"/>
+<r id="66" name="Mảnh Vỡ Phù Văn Bạo " kind="2" iconCode="4030200200580" num="10" rid="1111"/>
+<r id="67" name="Mảnh Vỡ Phù Văn Khán" kind="2" iconCode="4030200200581" num="10" rid="1151"/>
+<r id="68" name="Mảnh Vỡ Phù Văn Xuyê" kind="2" iconCode="4030200200582" num="10" rid="1191"/>
+<r id="69" name="Mảnh Vỡ Phù Văn Khán" kind="2" iconCode="4030200200583" num="10" rid="1231"/>
+<r id="70" name="Mảnh Vỡ Phù Văn Debu" kind="2" iconCode="4030200200584" num="10" rid="1271"/>
+<r id="71" name="Mảnh Vỡ Phù Văn Khán" kind="2" iconCode="4030200200585" num="10" rid="1311"/>
+<r id="72" name="Mảnh Vỡ Phù Văn Tăng" kind="2" iconCode="4030200200586" num="10" rid="1351"/>
+<r id="73" name="Mảnh Vỡ Phù Văn Giảm" kind="2" iconCode="4030200200587" num="10" rid="1391"/>
+<r id="74" name="Mảnh Vỡ Phù Văn Tăng" kind="2" iconCode="4030200200588" num="10" rid="1431"/>
+<r id="75" name="Mảnh Vỡ Phù Văn Giảm" kind="2" iconCode="4030200200589" num="10" rid="1471"/>
+<r id="76" name="Mảnh Vỡ Phù Văn Miễn" kind="2" iconCode="4030200200590" num="10" rid="1511"/>
+</table>

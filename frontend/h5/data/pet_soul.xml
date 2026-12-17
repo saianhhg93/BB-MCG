@@ -1,0 +1,843 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table id="94" name="pet_soul" rows="840">
+<r id="1" name="Sức Sống" color="0" propType="1" level="1" propVal="2000" exp="20" upExp="100" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  2000"/>
+<r id="2" name="Sức Sống" color="0" propType="1" level="2" propVal="2600" exp="20" upExp="200" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  2600"/>
+<r id="3" name="Sức Sống" color="0" propType="1" level="3" propVal="3340" exp="20" upExp="400" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  3340"/>
+<r id="4" name="Sức Sống" color="0" propType="1" level="4" propVal="4220" exp="20" upExp="800" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  4220"/>
+<r id="5" name="Sức Sống" color="0" propType="1" level="5" propVal="5240" exp="20" upExp="1600" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  5240"/>
+<r id="6" name="Sức Sống" color="0" propType="1" level="6" propVal="6400" exp="20" upExp="3200" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  6400"/>
+<r id="7" name="Sức Sống" color="0" propType="1" level="7" propVal="7700" exp="20" upExp="6400" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  7700"/>
+<r id="8" name="Sức Sống" color="0" propType="1" level="8" propVal="9140" exp="20" upExp="12800" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  9140"/>
+<r id="9" name="Sức Sống" color="0" propType="1" level="9" propVal="10720" exp="20" upExp="25600" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  10720"/>
+<r id="10" name="Sức Sống" color="0" propType="1" level="10" propVal="12440" exp="20" upExp="51200" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  12440"/>
+<r id="11" name="Mạnh Mẽ" color="1" propType="1" level="1" propVal="3000" exp="40" upExp="200" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  3000"/>
+<r id="12" name="Mạnh Mẽ" color="1" propType="1" level="2" propVal="3800" exp="40" upExp="400" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  3800"/>
+<r id="13" name="Mạnh Mẽ" color="1" propType="1" level="3" propVal="4800" exp="40" upExp="800" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  4800"/>
+<r id="14" name="Mạnh Mẽ" color="1" propType="1" level="4" propVal="6000" exp="40" upExp="1600" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  6000"/>
+<r id="15" name="Mạnh Mẽ" color="1" propType="1" level="5" propVal="7400" exp="40" upExp="3200" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  7400"/>
+<r id="16" name="Mạnh Mẽ" color="1" propType="1" level="6" propVal="9000" exp="40" upExp="6400" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  9000"/>
+<r id="17" name="Mạnh Mẽ" color="1" propType="1" level="7" propVal="10800" exp="40" upExp="12800" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  10800"/>
+<r id="18" name="Mạnh Mẽ" color="1" propType="1" level="8" propVal="12800" exp="40" upExp="25600" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  12800"/>
+<r id="19" name="Mạnh Mẽ" color="1" propType="1" level="9" propVal="15000" exp="40" upExp="51200" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  15000"/>
+<r id="20" name="Mạnh Mẽ" color="1" propType="1" level="10" propVal="17400" exp="40" upExp="102400" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  17400"/>
+<r id="21" name="Vạn Thọ" color="2" propType="1" level="1" propVal="4500" exp="80" upExp="400" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  4500"/>
+<r id="22" name="Vạn Thọ" color="2" propType="1" level="2" propVal="5800" exp="80" upExp="800" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  5800"/>
+<r id="23" name="Vạn Thọ" color="2" propType="1" level="3" propVal="7420" exp="80" upExp="1600" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  7420"/>
+<r id="24" name="Vạn Thọ" color="2" propType="1" level="4" propVal="9360" exp="80" upExp="3200" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  9360"/>
+<r id="25" name="Vạn Thọ" color="2" propType="1" level="5" propVal="11620" exp="80" upExp="6400" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  11620"/>
+<r id="26" name="Vạn Thọ" color="2" propType="1" level="6" propVal="14200" exp="80" upExp="12800" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  14200"/>
+<r id="27" name="Vạn Thọ" color="2" propType="1" level="7" propVal="17100" exp="80" upExp="25600" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  17100"/>
+<r id="28" name="Vạn Thọ" color="2" propType="1" level="8" propVal="20320" exp="80" upExp="51200" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  20320"/>
+<r id="29" name="Vạn Thọ" color="2" propType="1" level="9" propVal="23860" exp="80" upExp="102400" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  23860"/>
+<r id="30" name="Vạn Thọ" color="2" propType="1" level="10" propVal="27720" exp="80" upExp="204800" iconCode="2070390100001" price="0" chip="0" type="-1" reqChip="0" desc="Tăng giới hạn HP  27720"/>
+<r id="31" name="Cửu Mệnh" color="3" propType="1" level="1" propVal="7000" exp="160" upExp="800" iconCode="2070390100001" price="0" chip="1" type="1" reqChip="5" desc="Tăng giới hạn HP  7000"/>
+<r id="32" name="Cửu Mệnh" color="3" propType="1" level="2" propVal="9000" exp="160" upExp="1600" iconCode="2070390100001" price="0" chip="1" type="-1" reqChip="5" desc="Tăng giới hạn HP  9000"/>
+<r id="33" name="Cửu Mệnh" color="3" propType="1" level="3" propVal="11500" exp="160" upExp="3200" iconCode="2070390100001" price="0" chip="1" type="-1" reqChip="5" desc="Tăng giới hạn HP  11500"/>
+<r id="34" name="Cửu Mệnh" color="3" propType="1" level="4" propVal="14500" exp="160" upExp="6400" iconCode="2070390100001" price="0" chip="1" type="-1" reqChip="5" desc="Tăng giới hạn HP  14500"/>
+<r id="35" name="Cửu Mệnh" color="3" propType="1" level="5" propVal="18000" exp="160" upExp="12800" iconCode="2070390100001" price="0" chip="1" type="-1" reqChip="5" desc="Tăng giới hạn HP  18000"/>
+<r id="36" name="Cửu Mệnh" color="3" propType="1" level="6" propVal="22000" exp="160" upExp="25600" iconCode="2070390100001" price="0" chip="1" type="-1" reqChip="5" desc="Tăng giới hạn HP  22000"/>
+<r id="37" name="Cửu Mệnh" color="3" propType="1" level="7" propVal="26500" exp="160" upExp="51200" iconCode="2070390100001" price="0" chip="1" type="-1" reqChip="5" desc="Tăng giới hạn HP  26500"/>
+<r id="38" name="Cửu Mệnh" color="3" propType="1" level="8" propVal="31500" exp="160" upExp="102400" iconCode="2070390100001" price="0" chip="1" type="-1" reqChip="5" desc="Tăng giới hạn HP  31500"/>
+<r id="39" name="Cửu Mệnh" color="3" propType="1" level="9" propVal="37000" exp="160" upExp="204800" iconCode="2070390100001" price="0" chip="1" type="-1" reqChip="5" desc="Tăng giới hạn HP  37000"/>
+<r id="40" name="Cửu Mệnh" color="3" propType="1" level="10" propVal="43000" exp="160" upExp="409600" iconCode="2070390100001" price="0" chip="1" type="-1" reqChip="5" desc="Tăng giới hạn HP  43000"/>
+<r id="41" name="Niết Bàn" color="4" propType="1" level="1" propVal="9000" exp="320" upExp="1600" iconCode="2070390100021" price="0" chip="5" type="1" reqChip="20" desc="Tăng giới hạn HP  9000"/>
+<r id="42" name="Niết Bàn" color="4" propType="1" level="2" propVal="11800" exp="320" upExp="3200" iconCode="2070390100021" price="0" chip="5" type="-1" reqChip="20" desc="Tăng giới hạn HP  11800"/>
+<r id="43" name="Niết Bàn" color="4" propType="1" level="3" propVal="15300" exp="320" upExp="6400" iconCode="2070390100021" price="0" chip="5" type="-1" reqChip="20" desc="Tăng giới hạn HP  15300"/>
+<r id="44" name="Niết Bàn" color="4" propType="1" level="4" propVal="19500" exp="320" upExp="12800" iconCode="2070390100021" price="0" chip="5" type="-1" reqChip="20" desc="Tăng giới hạn HP  19500"/>
+<r id="45" name="Niết Bàn" color="4" propType="1" level="5" propVal="24400" exp="320" upExp="25600" iconCode="2070390100021" price="0" chip="5" type="-1" reqChip="20" desc="Tăng giới hạn HP  24400"/>
+<r id="46" name="Niết Bàn" color="4" propType="1" level="6" propVal="30000" exp="320" upExp="51200" iconCode="2070390100021" price="0" chip="5" type="-1" reqChip="20" desc="Tăng giới hạn HP  30000"/>
+<r id="47" name="Niết Bàn" color="4" propType="1" level="7" propVal="36300" exp="320" upExp="102400" iconCode="2070390100021" price="0" chip="5" type="-1" reqChip="20" desc="Tăng giới hạn HP  36300"/>
+<r id="48" name="Niết Bàn" color="4" propType="1" level="8" propVal="43300" exp="320" upExp="204800" iconCode="2070390100021" price="0" chip="5" type="-1" reqChip="20" desc="Tăng giới hạn HP  43300"/>
+<r id="49" name="Niết Bàn" color="4" propType="1" level="9" propVal="51000" exp="320" upExp="409600" iconCode="2070390100021" price="0" chip="5" type="-1" reqChip="20" desc="Tăng giới hạn HP  51000"/>
+<r id="50" name="Niết Bàn" color="4" propType="1" level="10" propVal="59400" exp="320" upExp="819200" iconCode="2070390100021" price="0" chip="5" type="-1" reqChip="20" desc="Tăng giới hạn HP  59400"/>
+<r id="51" name="Bạo Nộ" color="0" propType="4" level="1" propVal="500" exp="20" upExp="100" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 500"/>
+<r id="52" name="Bạo Nộ" color="0" propType="4" level="2" propVal="656" exp="20" upExp="200" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 656"/>
+<r id="53" name="Bạo Nộ" color="0" propType="4" level="3" propVal="848" exp="20" upExp="400" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 848"/>
+<r id="54" name="Bạo Nộ" color="0" propType="4" level="4" propVal="1077" exp="20" upExp="800" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 1077"/>
+<r id="55" name="Bạo Nộ" color="0" propType="4" level="5" propVal="1342" exp="20" upExp="1600" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 1342"/>
+<r id="56" name="Bạo Nộ" color="0" propType="4" level="6" propVal="1644" exp="20" upExp="3200" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 1644"/>
+<r id="57" name="Bạo Nộ" color="0" propType="4" level="7" propVal="1982" exp="20" upExp="6400" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 1982"/>
+<r id="58" name="Bạo Nộ" color="0" propType="4" level="8" propVal="2356" exp="20" upExp="12800" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 2356"/>
+<r id="59" name="Bạo Nộ" color="0" propType="4" level="9" propVal="2767" exp="20" upExp="25600" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 2767"/>
+<r id="60" name="Bạo Nộ" color="0" propType="4" level="10" propVal="3214" exp="20" upExp="51200" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 3214"/>
+<r id="61" name="Trùng Kích" color="1" propType="4" level="1" propVal="700" exp="40" upExp="200" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 700"/>
+<r id="62" name="Trùng Kích" color="1" propType="4" level="2" propVal="908" exp="40" upExp="400" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 908"/>
+<r id="63" name="Trùng Kích" color="1" propType="4" level="3" propVal="1168" exp="40" upExp="800" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 1168"/>
+<r id="64" name="Trùng Kích" color="1" propType="4" level="4" propVal="1480" exp="40" upExp="1600" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 1480"/>
+<r id="65" name="Trùng Kích" color="1" propType="4" level="5" propVal="1844" exp="40" upExp="3200" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 1844"/>
+<r id="66" name="Trùng Kích" color="1" propType="4" level="6" propVal="2260" exp="40" upExp="6400" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 2260"/>
+<r id="67" name="Trùng Kích" color="1" propType="4" level="7" propVal="2728" exp="40" upExp="12800" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 2728"/>
+<r id="68" name="Trùng Kích" color="1" propType="4" level="8" propVal="3248" exp="40" upExp="25600" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 3248"/>
+<r id="69" name="Trùng Kích" color="1" propType="4" level="9" propVal="3820" exp="40" upExp="51200" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 3820"/>
+<r id="70" name="Trùng Kích" color="1" propType="4" level="10" propVal="4444" exp="40" upExp="102400" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 4444"/>
+<r id="71" name="Loạn Trảm" color="2" propType="4" level="1" propVal="1000" exp="80" upExp="400" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 1000"/>
+<r id="72" name="Loạn Trảm" color="2" propType="4" level="2" propVal="1338" exp="80" upExp="800" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 1338"/>
+<r id="73" name="Loạn Trảm" color="2" propType="4" level="3" propVal="1759" exp="80" upExp="1600" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 1759"/>
+<r id="74" name="Loạn Trảm" color="2" propType="4" level="4" propVal="2263" exp="80" upExp="3200" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 2263"/>
+<r id="75" name="Loạn Trảm" color="2" propType="4" level="5" propVal="2851" exp="80" upExp="6400" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 2851"/>
+<r id="76" name="Loạn Trảm" color="2" propType="4" level="6" propVal="3522" exp="80" upExp="12800" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 3522"/>
+<r id="77" name="Loạn Trảm" color="2" propType="4" level="7" propVal="4276" exp="80" upExp="25600" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 4276"/>
+<r id="78" name="Loạn Trảm" color="2" propType="4" level="8" propVal="5113" exp="80" upExp="51200" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 5113"/>
+<r id="79" name="Loạn Trảm" color="2" propType="4" level="9" propVal="6033" exp="80" upExp="102400" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 6033"/>
+<r id="80" name="Loạn Trảm" color="2" propType="4" level="10" propVal="7037" exp="80" upExp="204800" iconCode="2070390100002" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công vật lý 7037"/>
+<r id="81" name="Cuồng Tập" color="3" propType="4" level="1" propVal="1400" exp="160" upExp="800" iconCode="2070390100002" price="0" chip="1" type="1" reqChip="5" desc="Tăng tấn công vật lý 1400"/>
+<r id="82" name="Cuồng Tập" color="3" propType="4" level="2" propVal="1920" exp="160" upExp="1600" iconCode="2070390100002" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tấn công vật lý 1920"/>
+<r id="83" name="Cuồng Tập" color="3" propType="4" level="3" propVal="2570" exp="160" upExp="3200" iconCode="2070390100002" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tấn công vật lý 2570"/>
+<r id="84" name="Cuồng Tập" color="3" propType="4" level="4" propVal="3350" exp="160" upExp="6400" iconCode="2070390100002" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tấn công vật lý 3350"/>
+<r id="85" name="Cuồng Tập" color="3" propType="4" level="5" propVal="4260" exp="160" upExp="12800" iconCode="2070390100002" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tấn công vật lý 4260"/>
+<r id="86" name="Cuồng Tập" color="3" propType="4" level="6" propVal="5300" exp="160" upExp="25600" iconCode="2070390100002" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tấn công vật lý 5300"/>
+<r id="87" name="Cuồng Tập" color="3" propType="4" level="7" propVal="6470" exp="160" upExp="51200" iconCode="2070390100002" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tấn công vật lý 6470"/>
+<r id="88" name="Cuồng Tập" color="3" propType="4" level="8" propVal="7770" exp="160" upExp="102400" iconCode="2070390100002" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tấn công vật lý 7770"/>
+<r id="89" name="Cuồng Tập" color="3" propType="4" level="9" propVal="9200" exp="160" upExp="204800" iconCode="2070390100002" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tấn công vật lý 9200"/>
+<r id="90" name="Cuồng Tập" color="3" propType="4" level="10" propVal="10760" exp="160" upExp="409600" iconCode="2070390100002" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tấn công vật lý 10760"/>
+<r id="91" name="Sát Lục" color="4" propType="4" level="1" propVal="2000" exp="320" upExp="1600" iconCode="2070390100022" price="0" chip="5" type="1" reqChip="20" desc="Tăng tấn công vật lý 2000"/>
+<r id="92" name="Sát Lục" color="4" propType="4" level="2" propVal="2728" exp="320" upExp="3200" iconCode="2070390100022" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tấn công vật lý 2728"/>
+<r id="93" name="Sát Lục" color="4" propType="4" level="3" propVal="3638" exp="320" upExp="6400" iconCode="2070390100022" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tấn công vật lý 3638"/>
+<r id="94" name="Sát Lục" color="4" propType="4" level="4" propVal="4730" exp="320" upExp="12800" iconCode="2070390100022" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tấn công vật lý 4730"/>
+<r id="95" name="Sát Lục" color="4" propType="4" level="5" propVal="6004" exp="320" upExp="25600" iconCode="2070390100022" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tấn công vật lý 6004"/>
+<r id="96" name="Sát Lục" color="4" propType="4" level="6" propVal="7460" exp="320" upExp="51200" iconCode="2070390100022" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tấn công vật lý 7460"/>
+<r id="97" name="Sát Lục" color="4" propType="4" level="7" propVal="9098" exp="320" upExp="102400" iconCode="2070390100022" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tấn công vật lý 9098"/>
+<r id="98" name="Sát Lục" color="4" propType="4" level="8" propVal="10918" exp="320" upExp="204800" iconCode="2070390100022" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tấn công vật lý 10918"/>
+<r id="99" name="Sát Lục" color="4" propType="4" level="9" propVal="12920" exp="320" upExp="409600" iconCode="2070390100022" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tấn công vật lý 12920"/>
+<r id="100" name="Sát Lục" color="4" propType="4" level="10" propVal="15104" exp="320" upExp="819200" iconCode="2070390100022" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tấn công vật lý 15104"/>
+<r id="101" name="Xung Kích" color="0" propType="5" level="1" propVal="420" exp="20" upExp="100" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 420"/>
+<r id="102" name="Xung Kích" color="0" propType="5" level="2" propVal="551" exp="20" upExp="200" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 551"/>
+<r id="103" name="Xung Kích" color="0" propType="5" level="3" propVal="712" exp="20" upExp="400" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 712"/>
+<r id="104" name="Xung Kích" color="0" propType="5" level="4" propVal="904" exp="20" upExp="800" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 904"/>
+<r id="105" name="Xung Kích" color="0" propType="5" level="5" propVal="1127" exp="20" upExp="1600" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 1127"/>
+<r id="106" name="Xung Kích" color="0" propType="5" level="6" propVal="1380" exp="20" upExp="3200" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 1380"/>
+<r id="107" name="Xung Kích" color="0" propType="5" level="7" propVal="1664" exp="20" upExp="6400" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 1664"/>
+<r id="108" name="Xung Kích" color="0" propType="5" level="8" propVal="1979" exp="20" upExp="12800" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 1979"/>
+<r id="109" name="Xung Kích" color="0" propType="5" level="9" propVal="2324" exp="20" upExp="25600" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 2324"/>
+<r id="110" name="Xung Kích" color="0" propType="5" level="10" propVal="2700" exp="20" upExp="51200" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 2700"/>
+<r id="111" name="Bạo Phong" color="1" propType="5" level="1" propVal="588" exp="40" upExp="200" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 588"/>
+<r id="112" name="Bạo Phong" color="1" propType="5" level="2" propVal="762" exp="40" upExp="400" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 762"/>
+<r id="113" name="Bạo Phong" color="1" propType="5" level="3" propVal="981" exp="40" upExp="800" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 981"/>
+<r id="114" name="Bạo Phong" color="1" propType="5" level="4" propVal="1243" exp="40" upExp="1600" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 1243"/>
+<r id="115" name="Bạo Phong" color="1" propType="5" level="5" propVal="1548" exp="40" upExp="3200" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 1548"/>
+<r id="116" name="Bạo Phong" color="1" propType="5" level="6" propVal="1898" exp="40" upExp="6400" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 1898"/>
+<r id="117" name="Bạo Phong" color="1" propType="5" level="7" propVal="2291" exp="40" upExp="12800" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 2291"/>
+<r id="118" name="Bạo Phong" color="1" propType="5" level="8" propVal="2728" exp="40" upExp="25600" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 2728"/>
+<r id="119" name="Bạo Phong" color="1" propType="5" level="9" propVal="3208" exp="40" upExp="51200" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 3208"/>
+<r id="120" name="Bạo Phong" color="1" propType="5" level="10" propVal="3732" exp="40" upExp="102400" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 3732"/>
+<r id="121" name="Thiêu Chước" color="2" propType="5" level="1" propVal="840" exp="80" upExp="400" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 840"/>
+<r id="122" name="Thiêu Chước" color="2" propType="5" level="2" propVal="1123" exp="80" upExp="800" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 1123"/>
+<r id="123" name="Thiêu Chước" color="2" propType="5" level="3" propVal="1477" exp="80" upExp="1600" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 1477"/>
+<r id="124" name="Thiêu Chước" color="2" propType="5" level="4" propVal="1901" exp="80" upExp="3200" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 1901"/>
+<r id="125" name="Thiêu Chước" color="2" propType="5" level="5" propVal="2395" exp="80" upExp="6400" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 2395"/>
+<r id="126" name="Thiêu Chước" color="2" propType="5" level="6" propVal="2958" exp="80" upExp="12800" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 2958"/>
+<r id="127" name="Thiêu Chước" color="2" propType="5" level="7" propVal="3591" exp="80" upExp="25600" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 3591"/>
+<r id="128" name="Thiêu Chước" color="2" propType="5" level="8" propVal="4295" exp="80" upExp="51200" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 4295"/>
+<r id="129" name="Thiêu Chước" color="2" propType="5" level="9" propVal="5068" exp="80" upExp="102400" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 5068"/>
+<r id="130" name="Thiêu Chước" color="2" propType="5" level="10" propVal="5911" exp="80" upExp="204800" iconCode="2070390100003" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tấn công ma pháp 5911"/>
+<r id="131" name="Sương Đông" color="3" propType="5" level="1" propVal="1176" exp="160" upExp="800" iconCode="2070390100003" price="0" chip="1" type="1" reqChip="5" desc="Tăng tấn công ma pháp 1176"/>
+<r id="132" name="Sương Đông" color="3" propType="5" level="2" propVal="1612" exp="160" upExp="1600" iconCode="2070390100003" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tấn công ma pháp 1612"/>
+<r id="133" name="Sương Đông" color="3" propType="5" level="3" propVal="2158" exp="160" upExp="3200" iconCode="2070390100003" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tấn công ma pháp 2158"/>
+<r id="134" name="Sương Đông" color="3" propType="5" level="4" propVal="2814" exp="160" upExp="6400" iconCode="2070390100003" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tấn công ma pháp 2814"/>
+<r id="135" name="Sương Đông" color="3" propType="5" level="5" propVal="3578" exp="160" upExp="12800" iconCode="2070390100003" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tấn công ma pháp 3578"/>
+<r id="136" name="Sương Đông" color="3" propType="5" level="6" propVal="4452" exp="160" upExp="25600" iconCode="2070390100003" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tấn công ma pháp 4452"/>
+<r id="137" name="Sương Đông" color="3" propType="5" level="7" propVal="5434" exp="160" upExp="51200" iconCode="2070390100003" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tấn công ma pháp 5434"/>
+<r id="138" name="Sương Đông" color="3" propType="5" level="8" propVal="6526" exp="160" upExp="102400" iconCode="2070390100003" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tấn công ma pháp 6526"/>
+<r id="139" name="Sương Đông" color="3" propType="5" level="9" propVal="7728" exp="160" upExp="204800" iconCode="2070390100003" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tấn công ma pháp 7728"/>
+<r id="140" name="Sương Đông" color="3" propType="5" level="10" propVal="9038" exp="160" upExp="409600" iconCode="2070390100003" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tấn công ma pháp 9038"/>
+<r id="141" name="Lôi Kích" color="4" propType="5" level="1" propVal="1680" exp="320" upExp="1600" iconCode="2070390100023" price="0" chip="5" type="1" reqChip="20" desc="Tăng tấn công ma pháp 1680"/>
+<r id="142" name="Lôi Kích" color="4" propType="5" level="2" propVal="2291" exp="320" upExp="3200" iconCode="2070390100023" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tấn công ma pháp 2291"/>
+<r id="143" name="Lôi Kích" color="4" propType="5" level="3" propVal="3055" exp="320" upExp="6400" iconCode="2070390100023" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tấn công ma pháp 3055"/>
+<r id="144" name="Lôi Kích" color="4" propType="5" level="4" propVal="3973" exp="320" upExp="12800" iconCode="2070390100023" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tấn công ma pháp 3973"/>
+<r id="145" name="Lôi Kích" color="4" propType="5" level="5" propVal="5043" exp="320" upExp="25600" iconCode="2070390100023" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tấn công ma pháp 5043"/>
+<r id="146" name="Lôi Kích" color="4" propType="5" level="6" propVal="6266" exp="320" upExp="51200" iconCode="2070390100023" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tấn công ma pháp 6266"/>
+<r id="147" name="Lôi Kích" color="4" propType="5" level="7" propVal="7642" exp="320" upExp="102400" iconCode="2070390100023" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tấn công ma pháp 7642"/>
+<r id="148" name="Lôi Kích" color="4" propType="5" level="8" propVal="9171" exp="320" upExp="204800" iconCode="2070390100023" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tấn công ma pháp 9171"/>
+<r id="149" name="Lôi Kích" color="4" propType="5" level="9" propVal="10852" exp="320" upExp="409600" iconCode="2070390100023" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tấn công ma pháp 10852"/>
+<r id="150" name="Lôi Kích" color="4" propType="5" level="10" propVal="12687" exp="320" upExp="819200" iconCode="2070390100023" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tấn công ma pháp 12687"/>
+<r id="151" name="Trì Thực" color="0" propType="6" level="1" propVal="2000" exp="20" upExp="100" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 2000"/>
+<r id="152" name="Trì Thực" color="0" propType="6" level="2" propVal="2720" exp="20" upExp="200" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 2720"/>
+<r id="153" name="Trì Thực" color="0" propType="6" level="3" propVal="3608" exp="20" upExp="400" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 3608"/>
+<r id="154" name="Trì Thực" color="0" propType="6" level="4" propVal="4664" exp="20" upExp="800" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 4664"/>
+<r id="155" name="Trì Thực" color="0" propType="6" level="5" propVal="5888" exp="20" upExp="1600" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 5888"/>
+<r id="156" name="Trì Thực" color="0" propType="6" level="6" propVal="7280" exp="20" upExp="3200" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 7280"/>
+<r id="157" name="Trì Thực" color="0" propType="6" level="7" propVal="8840" exp="20" upExp="6400" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 8840"/>
+<r id="158" name="Trì Thực" color="0" propType="6" level="8" propVal="10568" exp="20" upExp="12800" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 10568"/>
+<r id="159" name="Trì Thực" color="0" propType="6" level="9" propVal="12464" exp="20" upExp="25600" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 12464"/>
+<r id="160" name="Trì Thực" color="0" propType="6" level="10" propVal="14528" exp="20" upExp="51200" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 14528"/>
+<r id="161" name="Cách Đáng" color="1" propType="6" level="1" propVal="3000" exp="40" upExp="200" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 3000"/>
+<r id="162" name="Cách Đáng" color="1" propType="6" level="2" propVal="3960" exp="40" upExp="400" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 3960"/>
+<r id="163" name="Cách Đáng" color="1" propType="6" level="3" propVal="5160" exp="40" upExp="800" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 5160"/>
+<r id="164" name="Cách Đáng" color="1" propType="6" level="4" propVal="6600" exp="40" upExp="1600" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 6600"/>
+<r id="165" name="Cách Đáng" color="1" propType="6" level="5" propVal="8280" exp="40" upExp="3200" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 8280"/>
+<r id="166" name="Cách Đáng" color="1" propType="6" level="6" propVal="10200" exp="40" upExp="6400" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 10200"/>
+<r id="167" name="Cách Đáng" color="1" propType="6" level="7" propVal="12360" exp="40" upExp="12800" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 12360"/>
+<r id="168" name="Cách Đáng" color="1" propType="6" level="8" propVal="14760" exp="40" upExp="25600" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 14760"/>
+<r id="169" name="Cách Đáng" color="1" propType="6" level="9" propVal="17400" exp="40" upExp="51200" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 17400"/>
+<r id="170" name="Cách Đáng" color="1" propType="6" level="10" propVal="20280" exp="40" upExp="102400" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 20280"/>
+<r id="171" name="Trùng Khải" color="2" propType="6" level="1" propVal="4200" exp="80" upExp="400" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 4200"/>
+<r id="172" name="Trùng Khải" color="2" propType="6" level="2" propVal="5760" exp="80" upExp="800" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 5760"/>
+<r id="173" name="Trùng Khải" color="2" propType="6" level="3" propVal="7704" exp="80" upExp="1600" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 7704"/>
+<r id="174" name="Trùng Khải" color="2" propType="6" level="4" propVal="10032" exp="80" upExp="3200" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 10032"/>
+<r id="175" name="Trùng Khải" color="2" propType="6" level="5" propVal="12744" exp="80" upExp="6400" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 12744"/>
+<r id="176" name="Trùng Khải" color="2" propType="6" level="6" propVal="15840" exp="80" upExp="12800" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 15840"/>
+<r id="177" name="Trùng Khải" color="2" propType="6" level="7" propVal="19320" exp="80" upExp="25600" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 19320"/>
+<r id="178" name="Trùng Khải" color="2" propType="6" level="8" propVal="23184" exp="80" upExp="51200" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 23184"/>
+<r id="179" name="Trùng Khải" color="2" propType="6" level="9" propVal="27432" exp="80" upExp="102400" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 27432"/>
+<r id="180" name="Trùng Khải" color="2" propType="6" level="10" propVal="32064" exp="80" upExp="204800" iconCode="2070390100004" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự vật lý 32064"/>
+<r id="181" name="Thuẫn Tường" color="3" propType="6" level="1" propVal="6000" exp="160" upExp="800" iconCode="2070390100004" price="0" chip="1" type="1" reqChip="5" desc="Tăng phòng ngự vật lý 6000"/>
+<r id="182" name="Thuẫn Tường" color="3" propType="6" level="2" propVal="8400" exp="160" upExp="1600" iconCode="2070390100004" price="0" chip="1" type="-1" reqChip="5" desc="Tăng phòng ngự vật lý 8400"/>
+<r id="183" name="Thuẫn Tường" color="3" propType="6" level="3" propVal="11400" exp="160" upExp="3200" iconCode="2070390100004" price="0" chip="1" type="-1" reqChip="5" desc="Tăng phòng ngự vật lý 11400"/>
+<r id="184" name="Thuẫn Tường" color="3" propType="6" level="4" propVal="15000" exp="160" upExp="6400" iconCode="2070390100004" price="0" chip="1" type="-1" reqChip="5" desc="Tăng phòng ngự vật lý 15000"/>
+<r id="185" name="Thuẫn Tường" color="3" propType="6" level="5" propVal="19200" exp="160" upExp="12800" iconCode="2070390100004" price="0" chip="1" type="-1" reqChip="5" desc="Tăng phòng ngự vật lý 19200"/>
+<r id="186" name="Thuẫn Tường" color="3" propType="6" level="6" propVal="24000" exp="160" upExp="25600" iconCode="2070390100004" price="0" chip="1" type="-1" reqChip="5" desc="Tăng phòng ngự vật lý 24000"/>
+<r id="187" name="Thuẫn Tường" color="3" propType="6" level="7" propVal="29400" exp="160" upExp="51200" iconCode="2070390100004" price="0" chip="1" type="-1" reqChip="5" desc="Tăng phòng ngự vật lý 29400"/>
+<r id="188" name="Thuẫn Tường" color="3" propType="6" level="8" propVal="35400" exp="160" upExp="102400" iconCode="2070390100004" price="0" chip="1" type="-1" reqChip="5" desc="Tăng phòng ngự vật lý 35400"/>
+<r id="189" name="Thuẫn Tường" color="3" propType="6" level="9" propVal="42000" exp="160" upExp="204800" iconCode="2070390100004" price="0" chip="1" type="-1" reqChip="5" desc="Tăng phòng ngự vật lý 42000"/>
+<r id="190" name="Thuẫn Tường" color="3" propType="6" level="10" propVal="49200" exp="160" upExp="409600" iconCode="2070390100004" price="0" chip="1" type="-1" reqChip="5" desc="Tăng phòng ngự vật lý 49200"/>
+<r id="191" name="Thiết Bích" color="4" propType="6" level="1" propVal="8500" exp="320" upExp="1600" iconCode="2070390100024" price="0" chip="5" type="1" reqChip="20" desc="Tăng phòng ngự vật lý 8500"/>
+<r id="192" name="Thiết Bích" color="4" propType="6" level="2" propVal="11860" exp="320" upExp="3200" iconCode="2070390100024" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phòng ngự vật lý 11860"/>
+<r id="193" name="Thiết Bích" color="4" propType="6" level="3" propVal="16060" exp="320" upExp="6400" iconCode="2070390100024" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phòng ngự vật lý 16060"/>
+<r id="194" name="Thiết Bích" color="4" propType="6" level="4" propVal="21100" exp="320" upExp="12800" iconCode="2070390100024" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phòng ngự vật lý 21100"/>
+<r id="195" name="Thiết Bích" color="4" propType="6" level="5" propVal="26980" exp="320" upExp="25600" iconCode="2070390100024" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phòng ngự vật lý 26980"/>
+<r id="196" name="Thiết Bích" color="4" propType="6" level="6" propVal="33700" exp="320" upExp="51200" iconCode="2070390100024" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phòng ngự vật lý 33700"/>
+<r id="197" name="Thiết Bích" color="4" propType="6" level="7" propVal="41260" exp="320" upExp="102400" iconCode="2070390100024" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phòng ngự vật lý 41260"/>
+<r id="198" name="Thiết Bích" color="4" propType="6" level="8" propVal="49660" exp="320" upExp="204800" iconCode="2070390100024" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phòng ngự vật lý 49660"/>
+<r id="199" name="Thiết Bích" color="4" propType="6" level="9" propVal="58900" exp="320" upExp="409600" iconCode="2070390100024" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phòng ngự vật lý 58900"/>
+<r id="200" name="Thiết Bích" color="4" propType="6" level="10" propVal="68980" exp="320" upExp="819200" iconCode="2070390100024" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phòng ngự vật lý 68980"/>
+<r id="201" name="Đề Kháng" color="0" propType="7" level="1" propVal="2000" exp="20" upExp="100" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 2000"/>
+<r id="202" name="Đề Kháng" color="0" propType="7" level="2" propVal="2720" exp="20" upExp="200" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 2720"/>
+<r id="203" name="Đề Kháng" color="0" propType="7" level="3" propVal="3608" exp="20" upExp="400" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 3608"/>
+<r id="204" name="Đề Kháng" color="0" propType="7" level="4" propVal="4664" exp="20" upExp="800" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 4664"/>
+<r id="205" name="Đề Kháng" color="0" propType="7" level="5" propVal="5888" exp="20" upExp="1600" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 5888"/>
+<r id="206" name="Đề Kháng" color="0" propType="7" level="6" propVal="7280" exp="20" upExp="3200" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 7280"/>
+<r id="207" name="Đề Kháng" color="0" propType="7" level="7" propVal="8840" exp="20" upExp="6400" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 8840"/>
+<r id="208" name="Đề Kháng" color="0" propType="7" level="8" propVal="10568" exp="20" upExp="12800" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 10568"/>
+<r id="209" name="Đề Kháng" color="0" propType="7" level="9" propVal="12464" exp="20" upExp="25600" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 12464"/>
+<r id="210" name="Đề Kháng" color="0" propType="7" level="10" propVal="14528" exp="20" upExp="51200" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 14528"/>
+<r id="211" name="Kết Giới" color="1" propType="7" level="1" propVal="3000" exp="40" upExp="200" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 3000"/>
+<r id="212" name="Kết Giới" color="1" propType="7" level="2" propVal="3960" exp="40" upExp="400" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 3960"/>
+<r id="213" name="Kết Giới" color="1" propType="7" level="3" propVal="5160" exp="40" upExp="800" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 5160"/>
+<r id="214" name="Kết Giới" color="1" propType="7" level="4" propVal="6600" exp="40" upExp="1600" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 6600"/>
+<r id="215" name="Kết Giới" color="1" propType="7" level="5" propVal="8280" exp="40" upExp="3200" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 8280"/>
+<r id="216" name="Kết Giới" color="1" propType="7" level="6" propVal="10200" exp="40" upExp="6400" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 10200"/>
+<r id="217" name="Kết Giới" color="1" propType="7" level="7" propVal="12360" exp="40" upExp="12800" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 12360"/>
+<r id="218" name="Kết Giới" color="1" propType="7" level="8" propVal="14760" exp="40" upExp="25600" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 14760"/>
+<r id="219" name="Kết Giới" color="1" propType="7" level="9" propVal="17400" exp="40" upExp="51200" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 17400"/>
+<r id="220" name="Kết Giới" color="1" propType="7" level="10" propVal="20280" exp="40" upExp="102400" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 20280"/>
+<r id="221" name="Hư Không" color="2" propType="7" level="1" propVal="4200" exp="80" upExp="400" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 4200"/>
+<r id="222" name="Hư Không" color="2" propType="7" level="2" propVal="5760" exp="80" upExp="800" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 5760"/>
+<r id="223" name="Hư Không" color="2" propType="7" level="3" propVal="7704" exp="80" upExp="1600" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 7704"/>
+<r id="224" name="Hư Không" color="2" propType="7" level="4" propVal="10032" exp="80" upExp="3200" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 10032"/>
+<r id="225" name="Hư Không" color="2" propType="7" level="5" propVal="12744" exp="80" upExp="6400" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 12744"/>
+<r id="226" name="Hư Không" color="2" propType="7" level="6" propVal="15840" exp="80" upExp="12800" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 15840"/>
+<r id="227" name="Hư Không" color="2" propType="7" level="7" propVal="19320" exp="80" upExp="25600" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 19320"/>
+<r id="228" name="Hư Không" color="2" propType="7" level="8" propVal="23184" exp="80" upExp="51200" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 23184"/>
+<r id="229" name="Hư Không" color="2" propType="7" level="9" propVal="27432" exp="80" upExp="102400" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 27432"/>
+<r id="230" name="Hư Không" color="2" propType="7" level="10" propVal="32064" exp="80" upExp="204800" iconCode="2070390100005" price="0" chip="0" type="-1" reqChip="0" desc="Tăng phòng ngự ma pháp 32064"/>
+<r id="231" name="Vô Địch" color="3" propType="7" level="1" propVal="6000" exp="160" upExp="800" iconCode="2070390100005" price="0" chip="1" type="1" reqChip="5" desc="Tăng phòng ngự ma pháp 6000"/>
+<r id="232" name="Vô Địch" color="3" propType="7" level="2" propVal="8400" exp="160" upExp="1600" iconCode="2070390100005" price="0" chip="1" type="-1" reqChip="5" desc="Tăng phòng ngự ma pháp 8400"/>
+<r id="233" name="Vô Địch" color="3" propType="7" level="3" propVal="11400" exp="160" upExp="3200" iconCode="2070390100005" price="0" chip="1" type="-1" reqChip="5" desc="Tăng phòng ngự ma pháp 11400"/>
+<r id="234" name="Vô Địch" color="3" propType="7" level="4" propVal="15000" exp="160" upExp="6400" iconCode="2070390100005" price="0" chip="1" type="-1" reqChip="5" desc="Tăng phòng ngự ma pháp 15000"/>
+<r id="235" name="Vô Địch" color="3" propType="7" level="5" propVal="19200" exp="160" upExp="12800" iconCode="2070390100005" price="0" chip="1" type="-1" reqChip="5" desc="Tăng phòng ngự ma pháp 19200"/>
+<r id="236" name="Vô Địch" color="3" propType="7" level="6" propVal="24000" exp="160" upExp="25600" iconCode="2070390100005" price="0" chip="1" type="-1" reqChip="5" desc="Tăng phòng ngự ma pháp 24000"/>
+<r id="237" name="Vô Địch" color="3" propType="7" level="7" propVal="29400" exp="160" upExp="51200" iconCode="2070390100005" price="0" chip="1" type="-1" reqChip="5" desc="Tăng phòng ngự ma pháp 29400"/>
+<r id="238" name="Vô Địch" color="3" propType="7" level="8" propVal="35400" exp="160" upExp="102400" iconCode="2070390100005" price="0" chip="1" type="-1" reqChip="5" desc="Tăng phòng ngự ma pháp 35400"/>
+<r id="239" name="Vô Địch" color="3" propType="7" level="9" propVal="42000" exp="160" upExp="204800" iconCode="2070390100005" price="0" chip="1" type="-1" reqChip="5" desc="Tăng phòng ngự ma pháp 42000"/>
+<r id="240" name="Vô Địch" color="3" propType="7" level="10" propVal="49200" exp="160" upExp="409600" iconCode="2070390100005" price="0" chip="1" type="-1" reqChip="5" desc="Tăng phòng ngự ma pháp 49200"/>
+<r id="241" name="Thần Hộ" color="4" propType="7" level="1" propVal="8500" exp="320" upExp="1600" iconCode="2070390100025" price="0" chip="5" type="1" reqChip="20" desc="Tăng phòng ngự ma pháp 8500"/>
+<r id="242" name="Thần Hộ" color="4" propType="7" level="2" propVal="11860" exp="320" upExp="3200" iconCode="2070390100025" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phòng ngự ma pháp 11860"/>
+<r id="243" name="Thần Hộ" color="4" propType="7" level="3" propVal="16060" exp="320" upExp="6400" iconCode="2070390100025" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phòng ngự ma pháp 16060"/>
+<r id="244" name="Thần Hộ" color="4" propType="7" level="4" propVal="21100" exp="320" upExp="12800" iconCode="2070390100025" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phòng ngự ma pháp 21100"/>
+<r id="245" name="Thần Hộ" color="4" propType="7" level="5" propVal="26980" exp="320" upExp="25600" iconCode="2070390100025" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phòng ngự ma pháp 26980"/>
+<r id="246" name="Thần Hộ" color="4" propType="7" level="6" propVal="33700" exp="320" upExp="51200" iconCode="2070390100025" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phòng ngự ma pháp 33700"/>
+<r id="247" name="Thần Hộ" color="4" propType="7" level="7" propVal="41260" exp="320" upExp="102400" iconCode="2070390100025" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phòng ngự ma pháp 41260"/>
+<r id="248" name="Thần Hộ" color="4" propType="7" level="8" propVal="49660" exp="320" upExp="204800" iconCode="2070390100025" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phòng ngự ma pháp 49660"/>
+<r id="249" name="Thần Hộ" color="4" propType="7" level="9" propVal="58900" exp="320" upExp="409600" iconCode="2070390100025" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phòng ngự ma pháp 58900"/>
+<r id="250" name="Thần Hộ" color="4" propType="7" level="10" propVal="68980" exp="320" upExp="819200" iconCode="2070390100025" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phòng ngự ma pháp 68980"/>
+<r id="251" name="Tiệp Túc" color="0" propType="11" level="1" propVal="80" exp="20" upExp="100" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 80"/>
+<r id="252" name="Tiệp Túc" color="0" propType="11" level="2" propVal="110" exp="20" upExp="200" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 110"/>
+<r id="253" name="Tiệp Túc" color="0" propType="11" level="3" propVal="147" exp="20" upExp="400" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 147"/>
+<r id="254" name="Tiệp Túc" color="0" propType="11" level="4" propVal="191" exp="20" upExp="800" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 191"/>
+<r id="255" name="Tiệp Túc" color="0" propType="11" level="5" propVal="242" exp="20" upExp="1600" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 242"/>
+<r id="256" name="Tiệp Túc" color="0" propType="11" level="6" propVal="300" exp="20" upExp="3200" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 300"/>
+<r id="257" name="Tiệp Túc" color="0" propType="11" level="7" propVal="365" exp="20" upExp="6400" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 365"/>
+<r id="258" name="Tiệp Túc" color="0" propType="11" level="8" propVal="437" exp="20" upExp="12800" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 437"/>
+<r id="259" name="Tiệp Túc" color="0" propType="11" level="9" propVal="516" exp="20" upExp="25600" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 516"/>
+<r id="260" name="Tiệp Túc" color="0" propType="11" level="10" propVal="602" exp="20" upExp="51200" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 602"/>
+<r id="261" name="Tật Tẩu" color="1" propType="11" level="1" propVal="120" exp="40" upExp="200" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 120"/>
+<r id="262" name="Tật Tẩu" color="1" propType="11" level="2" propVal="160" exp="40" upExp="400" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 160"/>
+<r id="263" name="Tật Tẩu" color="1" propType="11" level="3" propVal="210" exp="40" upExp="800" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 210"/>
+<r id="264" name="Tật Tẩu" color="1" propType="11" level="4" propVal="270" exp="40" upExp="1600" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 270"/>
+<r id="265" name="Tật Tẩu" color="1" propType="11" level="5" propVal="340" exp="40" upExp="3200" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 340"/>
+<r id="266" name="Tật Tẩu" color="1" propType="11" level="6" propVal="420" exp="40" upExp="6400" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 420"/>
+<r id="267" name="Tật Tẩu" color="1" propType="11" level="7" propVal="510" exp="40" upExp="12800" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 510"/>
+<r id="268" name="Tật Tẩu" color="1" propType="11" level="8" propVal="610" exp="40" upExp="25600" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 610"/>
+<r id="269" name="Tật Tẩu" color="1" propType="11" level="9" propVal="720" exp="40" upExp="51200" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 720"/>
+<r id="270" name="Tật Tẩu" color="1" propType="11" level="10" propVal="840" exp="40" upExp="102400" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 840"/>
+<r id="271" name="Phong Hành" color="2" propType="11" level="1" propVal="170" exp="80" upExp="400" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 170"/>
+<r id="272" name="Phong Hành" color="2" propType="11" level="2" propVal="235" exp="80" upExp="800" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 235"/>
+<r id="273" name="Phong Hành" color="2" propType="11" level="3" propVal="316" exp="80" upExp="1600" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 316"/>
+<r id="274" name="Phong Hành" color="2" propType="11" level="4" propVal="413" exp="80" upExp="3200" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 413"/>
+<r id="275" name="Phong Hành" color="2" propType="11" level="5" propVal="526" exp="80" upExp="6400" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 526"/>
+<r id="276" name="Phong Hành" color="2" propType="11" level="6" propVal="655" exp="80" upExp="12800" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 655"/>
+<r id="277" name="Phong Hành" color="2" propType="11" level="7" propVal="800" exp="80" upExp="25600" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 800"/>
+<r id="278" name="Phong Hành" color="2" propType="11" level="8" propVal="961" exp="80" upExp="51200" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 961"/>
+<r id="279" name="Phong Hành" color="2" propType="11" level="9" propVal="1138" exp="80" upExp="102400" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 1138"/>
+<r id="280" name="Phong Hành" color="2" propType="11" level="10" propVal="1331" exp="80" upExp="204800" iconCode="2070390100006" price="0" chip="0" type="-1" reqChip="0" desc="Tăng tốc độ 1331"/>
+<r id="281" name="Tuyệt Trần" color="3" propType="11" level="1" propVal="240" exp="160" upExp="800" iconCode="2070390100006" price="0" chip="1" type="1" reqChip="5" desc="Tăng tốc độ 240"/>
+<r id="282" name="Tuyệt Trần" color="3" propType="11" level="2" propVal="340" exp="160" upExp="1600" iconCode="2070390100006" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tốc độ 340"/>
+<r id="283" name="Tuyệt Trần" color="3" propType="11" level="3" propVal="465" exp="160" upExp="3200" iconCode="2070390100006" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tốc độ 465"/>
+<r id="284" name="Tuyệt Trần" color="3" propType="11" level="4" propVal="615" exp="160" upExp="6400" iconCode="2070390100006" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tốc độ 615"/>
+<r id="285" name="Tuyệt Trần" color="3" propType="11" level="5" propVal="790" exp="160" upExp="12800" iconCode="2070390100006" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tốc độ 790"/>
+<r id="286" name="Tuyệt Trần" color="3" propType="11" level="6" propVal="990" exp="160" upExp="25600" iconCode="2070390100006" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tốc độ 990"/>
+<r id="287" name="Tuyệt Trần" color="3" propType="11" level="7" propVal="1215" exp="160" upExp="51200" iconCode="2070390100006" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tốc độ 1215"/>
+<r id="288" name="Tuyệt Trần" color="3" propType="11" level="8" propVal="1465" exp="160" upExp="102400" iconCode="2070390100006" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tốc độ 1465"/>
+<r id="289" name="Tuyệt Trần" color="3" propType="11" level="9" propVal="1740" exp="160" upExp="204800" iconCode="2070390100006" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tốc độ 1740"/>
+<r id="290" name="Tuyệt Trần" color="3" propType="11" level="10" propVal="2040" exp="160" upExp="409600" iconCode="2070390100006" price="0" chip="1" type="-1" reqChip="5" desc="Tăng tốc độ 2040"/>
+<r id="291" name="Vô Ảnh" color="4" propType="11" level="1" propVal="350" exp="320" upExp="1600" iconCode="2070390100026" price="0" chip="5" type="1" reqChip="20" desc="Tăng tốc độ 350"/>
+<r id="292" name="Vô Ảnh" color="4" propType="11" level="2" propVal="490" exp="320" upExp="3200" iconCode="2070390100026" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tốc độ 490"/>
+<r id="293" name="Vô Ảnh" color="4" propType="11" level="3" propVal="665" exp="320" upExp="6400" iconCode="2070390100026" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tốc độ 665"/>
+<r id="294" name="Vô Ảnh" color="4" propType="11" level="4" propVal="875" exp="320" upExp="12800" iconCode="2070390100026" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tốc độ 875"/>
+<r id="295" name="Vô Ảnh" color="4" propType="11" level="5" propVal="1120" exp="320" upExp="25600" iconCode="2070390100026" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tốc độ 1120"/>
+<r id="296" name="Vô Ảnh" color="4" propType="11" level="6" propVal="1400" exp="320" upExp="51200" iconCode="2070390100026" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tốc độ 1400"/>
+<r id="297" name="Vô Ảnh" color="4" propType="11" level="7" propVal="1715" exp="320" upExp="102400" iconCode="2070390100026" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tốc độ 1715"/>
+<r id="298" name="Vô Ảnh" color="4" propType="11" level="8" propVal="2065" exp="320" upExp="204800" iconCode="2070390100026" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tốc độ 2065"/>
+<r id="299" name="Vô Ảnh" color="4" propType="11" level="9" propVal="2450" exp="320" upExp="409600" iconCode="2070390100026" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tốc độ 2450"/>
+<r id="300" name="Vô Ảnh" color="4" propType="11" level="10" propVal="2870" exp="320" upExp="819200" iconCode="2070390100026" price="0" chip="5" type="-1" reqChip="20" desc="Tăng tốc độ 2870"/>
+<r id="301" name="Tỏa Định" color="0" propType="8" level="1" propVal="" exp="20" upExp="100" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác "/>
+<r id="302" name="Tỏa Định" color="0" propType="8" level="2" propVal="" exp="20" upExp="200" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác "/>
+<r id="303" name="Tỏa Định" color="0" propType="8" level="3" propVal="" exp="20" upExp="400" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác "/>
+<r id="304" name="Tỏa Định" color="0" propType="8" level="4" propVal="" exp="20" upExp="800" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác "/>
+<r id="305" name="Tỏa Định" color="0" propType="8" level="5" propVal="" exp="20" upExp="1600" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác "/>
+<r id="306" name="Tỏa Định" color="0" propType="8" level="6" propVal="" exp="20" upExp="3200" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác "/>
+<r id="307" name="Tỏa Định" color="0" propType="8" level="7" propVal="" exp="20" upExp="6400" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác "/>
+<r id="308" name="Tỏa Định" color="0" propType="8" level="8" propVal="" exp="20" upExp="12800" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác "/>
+<r id="309" name="Tỏa Định" color="0" propType="8" level="9" propVal="" exp="20" upExp="25600" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác "/>
+<r id="310" name="Tỏa Định" color="0" propType="8" level="10" propVal="" exp="20" upExp="51200" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác "/>
+<r id="311" name="Tinh Chẩn" color="1" propType="8" level="1" propVal="" exp="40" upExp="200" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác "/>
+<r id="312" name="Tinh Chẩn" color="1" propType="8" level="2" propVal="" exp="40" upExp="400" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác "/>
+<r id="313" name="Tinh Chẩn" color="1" propType="8" level="3" propVal="" exp="40" upExp="800" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác "/>
+<r id="314" name="Tinh Chẩn" color="1" propType="8" level="4" propVal="" exp="40" upExp="1600" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác "/>
+<r id="315" name="Tinh Chẩn" color="1" propType="8" level="5" propVal="" exp="40" upExp="3200" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác "/>
+<r id="316" name="Tinh Chẩn" color="1" propType="8" level="6" propVal="" exp="40" upExp="6400" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác "/>
+<r id="317" name="Tinh Chẩn" color="1" propType="8" level="7" propVal="" exp="40" upExp="12800" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác "/>
+<r id="318" name="Tinh Chẩn" color="1" propType="8" level="8" propVal="" exp="40" upExp="25600" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác "/>
+<r id="319" name="Tinh Chẩn" color="1" propType="8" level="9" propVal="" exp="40" upExp="51200" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác "/>
+<r id="320" name="Tinh Chẩn" color="1" propType="8" level="10" propVal="" exp="40" upExp="102400" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác "/>
+<r id="321" name="Ưng Nhãn" color="2" propType="8" level="1" propVal="1" exp="80" upExp="400" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác 1"/>
+<r id="322" name="Ưng Nhãn" color="2" propType="8" level="2" propVal="2" exp="80" upExp="800" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác 2"/>
+<r id="323" name="Ưng Nhãn" color="2" propType="8" level="3" propVal="3" exp="80" upExp="1600" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác 3"/>
+<r id="324" name="Ưng Nhãn" color="2" propType="8" level="4" propVal="4" exp="80" upExp="3200" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác 4"/>
+<r id="325" name="Ưng Nhãn" color="2" propType="8" level="5" propVal="5" exp="80" upExp="6400" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác 5"/>
+<r id="326" name="Ưng Nhãn" color="2" propType="8" level="6" propVal="6" exp="80" upExp="12800" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác 6"/>
+<r id="327" name="Ưng Nhãn" color="2" propType="8" level="7" propVal="7" exp="80" upExp="25600" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác 7"/>
+<r id="328" name="Ưng Nhãn" color="2" propType="8" level="8" propVal="8" exp="80" upExp="51200" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác 8"/>
+<r id="329" name="Ưng Nhãn" color="2" propType="8" level="9" propVal="9" exp="80" upExp="102400" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác 9"/>
+<r id="330" name="Ưng Nhãn" color="2" propType="8" level="10" propVal="10" exp="80" upExp="204800" iconCode="2070390100007" price="0" chip="0" type="-1" reqChip="0" desc="Tăng chính xác 10"/>
+<r id="331" name="Truy Tông" color="3" propType="8" level="1" propVal="2" exp="160" upExp="800" iconCode="2070390100007" price="0" chip="1" type="1" reqChip="5" desc="Tăng chính xác 2"/>
+<r id="332" name="Truy Tông" color="3" propType="8" level="2" propVal="3.5" exp="160" upExp="1600" iconCode="2070390100007" price="0" chip="1" type="-1" reqChip="5" desc="Tăng chính xác 3.5"/>
+<r id="333" name="Truy Tông" color="3" propType="8" level="3" propVal="5" exp="160" upExp="3200" iconCode="2070390100007" price="0" chip="1" type="-1" reqChip="5" desc="Tăng chính xác 5"/>
+<r id="334" name="Truy Tông" color="3" propType="8" level="4" propVal="6.5" exp="160" upExp="6400" iconCode="2070390100007" price="0" chip="1" type="-1" reqChip="5" desc="Tăng chính xác 6.5"/>
+<r id="335" name="Truy Tông" color="3" propType="8" level="5" propVal="8" exp="160" upExp="12800" iconCode="2070390100007" price="0" chip="1" type="-1" reqChip="5" desc="Tăng chính xác 8"/>
+<r id="336" name="Truy Tông" color="3" propType="8" level="6" propVal="9.5" exp="160" upExp="25600" iconCode="2070390100007" price="0" chip="1" type="-1" reqChip="5" desc="Tăng chính xác 9.5"/>
+<r id="337" name="Truy Tông" color="3" propType="8" level="7" propVal="11" exp="160" upExp="51200" iconCode="2070390100007" price="0" chip="1" type="-1" reqChip="5" desc="Tăng chính xác 11"/>
+<r id="338" name="Truy Tông" color="3" propType="8" level="8" propVal="12.5" exp="160" upExp="102400" iconCode="2070390100007" price="0" chip="1" type="-1" reqChip="5" desc="Tăng chính xác 12.5"/>
+<r id="339" name="Truy Tông" color="3" propType="8" level="9" propVal="14" exp="160" upExp="204800" iconCode="2070390100007" price="0" chip="1" type="-1" reqChip="5" desc="Tăng chính xác 14"/>
+<r id="340" name="Truy Tông" color="3" propType="8" level="10" propVal="15.5" exp="160" upExp="409600" iconCode="2070390100007" price="0" chip="1" type="-1" reqChip="5" desc="Tăng chính xác 15.5"/>
+<r id="341" name="Thư Kích" color="4" propType="8" level="1" propVal="4" exp="320" upExp="1600" iconCode="2070390100027" price="0" chip="5" type="1" reqChip="20" desc="Tăng chính xác 4"/>
+<r id="342" name="Thư Kích" color="4" propType="8" level="2" propVal="6.5" exp="320" upExp="3200" iconCode="2070390100027" price="0" chip="5" type="-1" reqChip="20" desc="Tăng chính xác 6.5"/>
+<r id="343" name="Thư Kích" color="4" propType="8" level="3" propVal="9" exp="320" upExp="6400" iconCode="2070390100027" price="0" chip="5" type="-1" reqChip="20" desc="Tăng chính xác 9"/>
+<r id="344" name="Thư Kích" color="4" propType="8" level="4" propVal="11.5" exp="320" upExp="12800" iconCode="2070390100027" price="0" chip="5" type="-1" reqChip="20" desc="Tăng chính xác 11.5"/>
+<r id="345" name="Thư Kích" color="4" propType="8" level="5" propVal="14" exp="320" upExp="25600" iconCode="2070390100027" price="0" chip="5" type="-1" reqChip="20" desc="Tăng chính xác 14"/>
+<r id="346" name="Thư Kích" color="4" propType="8" level="6" propVal="16.5" exp="320" upExp="51200" iconCode="2070390100027" price="0" chip="5" type="-1" reqChip="20" desc="Tăng chính xác 16.5"/>
+<r id="347" name="Thư Kích" color="4" propType="8" level="7" propVal="19" exp="320" upExp="102400" iconCode="2070390100027" price="0" chip="5" type="-1" reqChip="20" desc="Tăng chính xác 19"/>
+<r id="348" name="Thư Kích" color="4" propType="8" level="8" propVal="21.5" exp="320" upExp="204800" iconCode="2070390100027" price="0" chip="5" type="-1" reqChip="20" desc="Tăng chính xác 21.5"/>
+<r id="349" name="Thư Kích" color="4" propType="8" level="9" propVal="24" exp="320" upExp="409600" iconCode="2070390100027" price="0" chip="5" type="-1" reqChip="20" desc="Tăng chính xác 24"/>
+<r id="350" name="Thư Kích" color="4" propType="8" level="10" propVal="26.5" exp="320" upExp="819200" iconCode="2070390100027" price="0" chip="5" type="-1" reqChip="20" desc="Tăng chính xác 26.5"/>
+<r id="351" name="Vô Tung" color="0" propType="9" level="1" propVal="" exp="20" upExp="100" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh"/>
+<r id="352" name="Vô Tung" color="0" propType="9" level="2" propVal="" exp="20" upExp="200" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh"/>
+<r id="353" name="Vô Tung" color="0" propType="9" level="3" propVal="" exp="20" upExp="400" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh"/>
+<r id="354" name="Vô Tung" color="0" propType="9" level="4" propVal="" exp="20" upExp="800" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh"/>
+<r id="355" name="Vô Tung" color="0" propType="9" level="5" propVal="" exp="20" upExp="1600" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh"/>
+<r id="356" name="Vô Tung" color="0" propType="9" level="6" propVal="" exp="20" upExp="3200" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh"/>
+<r id="357" name="Vô Tung" color="0" propType="9" level="7" propVal="" exp="20" upExp="6400" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh"/>
+<r id="358" name="Vô Tung" color="0" propType="9" level="8" propVal="" exp="20" upExp="12800" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh"/>
+<r id="359" name="Vô Tung" color="0" propType="9" level="9" propVal="" exp="20" upExp="25600" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh"/>
+<r id="360" name="Vô Tung" color="0" propType="9" level="10" propVal="" exp="20" upExp="51200" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh"/>
+<r id="361" name="Mi Ảnh" color="1" propType="9" level="1" propVal="" exp="40" upExp="200" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh"/>
+<r id="362" name="Mi Ảnh" color="1" propType="9" level="2" propVal="" exp="40" upExp="400" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh"/>
+<r id="363" name="Mi Ảnh" color="1" propType="9" level="3" propVal="" exp="40" upExp="800" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh"/>
+<r id="364" name="Mi Ảnh" color="1" propType="9" level="4" propVal="" exp="40" upExp="1600" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh"/>
+<r id="365" name="Mi Ảnh" color="1" propType="9" level="5" propVal="" exp="40" upExp="3200" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh"/>
+<r id="366" name="Mi Ảnh" color="1" propType="9" level="6" propVal="" exp="40" upExp="6400" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh"/>
+<r id="367" name="Mi Ảnh" color="1" propType="9" level="7" propVal="" exp="40" upExp="12800" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh"/>
+<r id="368" name="Mi Ảnh" color="1" propType="9" level="8" propVal="" exp="40" upExp="25600" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh"/>
+<r id="369" name="Mi Ảnh" color="1" propType="9" level="9" propVal="" exp="40" upExp="51200" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh"/>
+<r id="370" name="Mi Ảnh" color="1" propType="9" level="10" propVal="" exp="40" upExp="102400" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh"/>
+<r id="371" name="Độn Hình" color="2" propType="9" level="1" propVal="1" exp="80" upExp="400" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh1"/>
+<r id="372" name="Độn Hình" color="2" propType="9" level="2" propVal="2" exp="80" upExp="800" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh2"/>
+<r id="373" name="Độn Hình" color="2" propType="9" level="3" propVal="3" exp="80" upExp="1600" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh3"/>
+<r id="374" name="Độn Hình" color="2" propType="9" level="4" propVal="4" exp="80" upExp="3200" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh4"/>
+<r id="375" name="Độn Hình" color="2" propType="9" level="5" propVal="5" exp="80" upExp="6400" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh5"/>
+<r id="376" name="Độn Hình" color="2" propType="9" level="6" propVal="6" exp="80" upExp="12800" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh6"/>
+<r id="377" name="Độn Hình" color="2" propType="9" level="7" propVal="7" exp="80" upExp="25600" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh7"/>
+<r id="378" name="Độn Hình" color="2" propType="9" level="8" propVal="8" exp="80" upExp="51200" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh8"/>
+<r id="379" name="Độn Hình" color="2" propType="9" level="9" propVal="9" exp="80" upExp="102400" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh9"/>
+<r id="380" name="Độn Hình" color="2" propType="9" level="10" propVal="10" exp="80" upExp="204800" iconCode="2070390100008" price="0" chip="0" type="-1" reqChip="0" desc="Tăng né tránh10"/>
+<r id="381" name="U Ảo" color="3" propType="9" level="1" propVal="2" exp="160" upExp="800" iconCode="2070390100008" price="0" chip="1" type="1" reqChip="5" desc="Tăng né tránh2"/>
+<r id="382" name="U Ảo" color="3" propType="9" level="2" propVal="3.5" exp="160" upExp="1600" iconCode="2070390100008" price="0" chip="1" type="-1" reqChip="5" desc="Tăng né tránh3.5"/>
+<r id="383" name="U Ảo" color="3" propType="9" level="3" propVal="5" exp="160" upExp="3200" iconCode="2070390100008" price="0" chip="1" type="-1" reqChip="5" desc="Tăng né tránh5"/>
+<r id="384" name="U Ảo" color="3" propType="9" level="4" propVal="6.5" exp="160" upExp="6400" iconCode="2070390100008" price="0" chip="1" type="-1" reqChip="5" desc="Tăng né tránh6.5"/>
+<r id="385" name="U Ảo" color="3" propType="9" level="5" propVal="8" exp="160" upExp="12800" iconCode="2070390100008" price="0" chip="1" type="-1" reqChip="5" desc="Tăng né tránh8"/>
+<r id="386" name="U Ảo" color="3" propType="9" level="6" propVal="9.5" exp="160" upExp="25600" iconCode="2070390100008" price="0" chip="1" type="-1" reqChip="5" desc="Tăng né tránh9.5"/>
+<r id="387" name="U Ảo" color="3" propType="9" level="7" propVal="11" exp="160" upExp="51200" iconCode="2070390100008" price="0" chip="1" type="-1" reqChip="5" desc="Tăng né tránh11"/>
+<r id="388" name="U Ảo" color="3" propType="9" level="8" propVal="12.5" exp="160" upExp="102400" iconCode="2070390100008" price="0" chip="1" type="-1" reqChip="5" desc="Tăng né tránh12.5"/>
+<r id="389" name="U Ảo" color="3" propType="9" level="9" propVal="14" exp="160" upExp="204800" iconCode="2070390100008" price="0" chip="1" type="-1" reqChip="5" desc="Tăng né tránh14"/>
+<r id="390" name="U Ảo" color="3" propType="9" level="10" propVal="15.5" exp="160" upExp="409600" iconCode="2070390100008" price="0" chip="1" type="-1" reqChip="5" desc="Tăng né tránh15.5"/>
+<r id="391" name="Thần Ẩn" color="4" propType="9" level="1" propVal="4" exp="320" upExp="1600" iconCode="2070390100028" price="0" chip="5" type="1" reqChip="20" desc="Tăng né tránh4"/>
+<r id="392" name="Thần Ẩn" color="4" propType="9" level="2" propVal="6.5" exp="320" upExp="3200" iconCode="2070390100028" price="0" chip="5" type="-1" reqChip="20" desc="Tăng né tránh6.5"/>
+<r id="393" name="Thần Ẩn" color="4" propType="9" level="3" propVal="9" exp="320" upExp="6400" iconCode="2070390100028" price="0" chip="5" type="-1" reqChip="20" desc="Tăng né tránh9"/>
+<r id="394" name="Thần Ẩn" color="4" propType="9" level="4" propVal="11.5" exp="320" upExp="12800" iconCode="2070390100028" price="0" chip="5" type="-1" reqChip="20" desc="Tăng né tránh11.5"/>
+<r id="395" name="Thần Ẩn" color="4" propType="9" level="5" propVal="14" exp="320" upExp="25600" iconCode="2070390100028" price="0" chip="5" type="-1" reqChip="20" desc="Tăng né tránh14"/>
+<r id="396" name="Thần Ẩn" color="4" propType="9" level="6" propVal="16.5" exp="320" upExp="51200" iconCode="2070390100028" price="0" chip="5" type="-1" reqChip="20" desc="Tăng né tránh16.5"/>
+<r id="397" name="Thần Ẩn" color="4" propType="9" level="7" propVal="19" exp="320" upExp="102400" iconCode="2070390100028" price="0" chip="5" type="-1" reqChip="20" desc="Tăng né tránh19"/>
+<r id="398" name="Thần Ẩn" color="4" propType="9" level="8" propVal="21.5" exp="320" upExp="204800" iconCode="2070390100028" price="0" chip="5" type="-1" reqChip="20" desc="Tăng né tránh21.5"/>
+<r id="399" name="Thần Ẩn" color="4" propType="9" level="9" propVal="24" exp="320" upExp="409600" iconCode="2070390100028" price="0" chip="5" type="-1" reqChip="20" desc="Tăng né tránh24"/>
+<r id="400" name="Thần Ẩn" color="4" propType="9" level="10" propVal="26.5" exp="320" upExp="819200" iconCode="2070390100028" price="0" chip="5" type="-1" reqChip="20" desc="Tăng né tránh26.5"/>
+<r id="401" name="Cuồng Bạo" color="0" propType="13" level="1" propVal="" exp="20" upExp="100" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích "/>
+<r id="402" name="Cuồng Bạo" color="0" propType="13" level="2" propVal="" exp="20" upExp="200" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích "/>
+<r id="403" name="Cuồng Bạo" color="0" propType="13" level="3" propVal="" exp="20" upExp="400" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích "/>
+<r id="404" name="Cuồng Bạo" color="0" propType="13" level="4" propVal="" exp="20" upExp="800" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích "/>
+<r id="405" name="Cuồng Bạo" color="0" propType="13" level="5" propVal="" exp="20" upExp="1600" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích "/>
+<r id="406" name="Cuồng Bạo" color="0" propType="13" level="6" propVal="" exp="20" upExp="3200" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích "/>
+<r id="407" name="Cuồng Bạo" color="0" propType="13" level="7" propVal="" exp="20" upExp="6400" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích "/>
+<r id="408" name="Cuồng Bạo" color="0" propType="13" level="8" propVal="" exp="20" upExp="12800" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích "/>
+<r id="409" name="Cuồng Bạo" color="0" propType="13" level="9" propVal="" exp="20" upExp="25600" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích "/>
+<r id="410" name="Cuồng Bạo" color="0" propType="13" level="10" propVal="" exp="20" upExp="51200" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích "/>
+<r id="411" name="Liệt Giáp" color="1" propType="13" level="1" propVal="" exp="40" upExp="200" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích "/>
+<r id="412" name="Liệt Giáp" color="1" propType="13" level="2" propVal="" exp="40" upExp="400" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích "/>
+<r id="413" name="Liệt Giáp" color="1" propType="13" level="3" propVal="" exp="40" upExp="800" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích "/>
+<r id="414" name="Liệt Giáp" color="1" propType="13" level="4" propVal="" exp="40" upExp="1600" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích "/>
+<r id="415" name="Liệt Giáp" color="1" propType="13" level="5" propVal="" exp="40" upExp="3200" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích "/>
+<r id="416" name="Liệt Giáp" color="1" propType="13" level="6" propVal="" exp="40" upExp="6400" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích "/>
+<r id="417" name="Liệt Giáp" color="1" propType="13" level="7" propVal="" exp="40" upExp="12800" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích "/>
+<r id="418" name="Liệt Giáp" color="1" propType="13" level="8" propVal="" exp="40" upExp="25600" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích "/>
+<r id="419" name="Liệt Giáp" color="1" propType="13" level="9" propVal="" exp="40" upExp="51200" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích "/>
+<r id="420" name="Liệt Giáp" color="1" propType="13" level="10" propVal="" exp="40" upExp="102400" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích "/>
+<r id="421" name="Toái Cốt" color="2" propType="13" level="1" propVal="1" exp="80" upExp="400" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích 1"/>
+<r id="422" name="Toái Cốt" color="2" propType="13" level="2" propVal="2" exp="80" upExp="800" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích 2"/>
+<r id="423" name="Toái Cốt" color="2" propType="13" level="3" propVal="3" exp="80" upExp="1600" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích 3"/>
+<r id="424" name="Toái Cốt" color="2" propType="13" level="4" propVal="4" exp="80" upExp="3200" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích 4"/>
+<r id="425" name="Toái Cốt" color="2" propType="13" level="5" propVal="5" exp="80" upExp="6400" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích 5"/>
+<r id="426" name="Toái Cốt" color="2" propType="13" level="6" propVal="6" exp="80" upExp="12800" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích 6"/>
+<r id="427" name="Toái Cốt" color="2" propType="13" level="7" propVal="7" exp="80" upExp="25600" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích 7"/>
+<r id="428" name="Toái Cốt" color="2" propType="13" level="8" propVal="8" exp="80" upExp="51200" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích 8"/>
+<r id="429" name="Toái Cốt" color="2" propType="13" level="9" propVal="9" exp="80" upExp="102400" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích 9"/>
+<r id="430" name="Toái Cốt" color="2" propType="13" level="10" propVal="10" exp="80" upExp="204800" iconCode="2070390100009" price="0" chip="0" type="-1" reqChip="0" desc="Tăng bạo kích 10"/>
+<r id="431" name="Hủy Thương" color="3" propType="13" level="1" propVal="2" exp="160" upExp="800" iconCode="2070390100009" price="0" chip="1" type="1" reqChip="5" desc="Tăng bạo kích 2"/>
+<r id="432" name="Hủy Thương" color="3" propType="13" level="2" propVal="3.5" exp="160" upExp="1600" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng bạo kích 3.5"/>
+<r id="433" name="Hủy Thương" color="3" propType="13" level="3" propVal="5" exp="160" upExp="3200" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng bạo kích 5"/>
+<r id="434" name="Hủy Thương" color="3" propType="13" level="4" propVal="6.5" exp="160" upExp="6400" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng bạo kích 6.5"/>
+<r id="435" name="Hủy Thương" color="3" propType="13" level="5" propVal="8" exp="160" upExp="12800" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng bạo kích 8"/>
+<r id="436" name="Hủy Thương" color="3" propType="13" level="6" propVal="9.5" exp="160" upExp="25600" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng bạo kích 9.5"/>
+<r id="437" name="Hủy Thương" color="3" propType="13" level="7" propVal="11" exp="160" upExp="51200" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng bạo kích 11"/>
+<r id="438" name="Hủy Thương" color="3" propType="13" level="8" propVal="12.5" exp="160" upExp="102400" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng bạo kích 12.5"/>
+<r id="439" name="Hủy Thương" color="3" propType="13" level="9" propVal="14" exp="160" upExp="204800" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng bạo kích 14"/>
+<r id="440" name="Hủy Thương" color="3" propType="13" level="10" propVal="15.5" exp="160" upExp="409600" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng bạo kích 15.5"/>
+<r id="441" name="Thần Diệt" color="4" propType="13" level="1" propVal="4" exp="320" upExp="1600" iconCode="2070390100029" price="0" chip="5" type="1" reqChip="20" desc="Tăng bạo kích 4"/>
+<r id="442" name="Thần Diệt" color="4" propType="13" level="2" propVal="6.5" exp="320" upExp="3200" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng bạo kích 6.5"/>
+<r id="443" name="Thần Diệt" color="4" propType="13" level="3" propVal="9" exp="320" upExp="6400" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng bạo kích 9"/>
+<r id="444" name="Thần Diệt" color="4" propType="13" level="4" propVal="11.5" exp="320" upExp="12800" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng bạo kích 11.5"/>
+<r id="445" name="Thần Diệt" color="4" propType="13" level="5" propVal="14" exp="320" upExp="25600" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng bạo kích 14"/>
+<r id="446" name="Thần Diệt" color="4" propType="13" level="6" propVal="16.5" exp="320" upExp="51200" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng bạo kích 16.5"/>
+<r id="447" name="Thần Diệt" color="4" propType="13" level="7" propVal="19" exp="320" upExp="102400" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng bạo kích 19"/>
+<r id="448" name="Thần Diệt" color="4" propType="13" level="8" propVal="21.5" exp="320" upExp="204800" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng bạo kích 21.5"/>
+<r id="449" name="Thần Diệt" color="4" propType="13" level="9" propVal="24" exp="320" upExp="409600" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng bạo kích 24"/>
+<r id="450" name="Thần Diệt" color="4" propType="13" level="10" propVal="26.5" exp="320" upExp="819200" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng bạo kích 26.5"/>
+<r id="451" name="Bảo Hộ" color="0" propType="31" level="1" propVal="" exp="20" upExp="100" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích "/>
+<r id="452" name="Bảo Hộ" color="0" propType="31" level="2" propVal="" exp="20" upExp="200" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích "/>
+<r id="453" name="Bảo Hộ" color="0" propType="31" level="3" propVal="" exp="20" upExp="400" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích "/>
+<r id="454" name="Bảo Hộ" color="0" propType="31" level="4" propVal="" exp="20" upExp="800" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích "/>
+<r id="455" name="Bảo Hộ" color="0" propType="31" level="5" propVal="" exp="20" upExp="1600" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích "/>
+<r id="456" name="Bảo Hộ" color="0" propType="31" level="6" propVal="" exp="20" upExp="3200" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích "/>
+<r id="457" name="Bảo Hộ" color="0" propType="31" level="7" propVal="" exp="20" upExp="6400" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích "/>
+<r id="458" name="Bảo Hộ" color="0" propType="31" level="8" propVal="" exp="20" upExp="12800" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích "/>
+<r id="459" name="Bảo Hộ" color="0" propType="31" level="9" propVal="" exp="20" upExp="25600" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích "/>
+<r id="460" name="Bảo Hộ" color="0" propType="31" level="10" propVal="" exp="20" upExp="51200" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích "/>
+<r id="461" name="Bất Khuất" color="1" propType="31" level="1" propVal="" exp="40" upExp="200" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích "/>
+<r id="462" name="Bất Khuất" color="1" propType="31" level="2" propVal="" exp="40" upExp="400" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích "/>
+<r id="463" name="Bất Khuất" color="1" propType="31" level="3" propVal="" exp="40" upExp="800" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích "/>
+<r id="464" name="Bất Khuất" color="1" propType="31" level="4" propVal="" exp="40" upExp="1600" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích "/>
+<r id="465" name="Bất Khuất" color="1" propType="31" level="5" propVal="" exp="40" upExp="3200" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích "/>
+<r id="466" name="Bất Khuất" color="1" propType="31" level="6" propVal="" exp="40" upExp="6400" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích "/>
+<r id="467" name="Bất Khuất" color="1" propType="31" level="7" propVal="" exp="40" upExp="12800" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích "/>
+<r id="468" name="Bất Khuất" color="1" propType="31" level="8" propVal="" exp="40" upExp="25600" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích "/>
+<r id="469" name="Bất Khuất" color="1" propType="31" level="9" propVal="" exp="40" upExp="51200" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích "/>
+<r id="470" name="Bất Khuất" color="1" propType="31" level="10" propVal="" exp="40" upExp="102400" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích "/>
+<r id="471" name="Cương Nghị" color="2" propType="31" level="1" propVal="1" exp="80" upExp="400" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích 1"/>
+<r id="472" name="Cương Nghị" color="2" propType="31" level="2" propVal="2" exp="80" upExp="800" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích 2"/>
+<r id="473" name="Cương Nghị" color="2" propType="31" level="3" propVal="3" exp="80" upExp="1600" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích 3"/>
+<r id="474" name="Cương Nghị" color="2" propType="31" level="4" propVal="4" exp="80" upExp="3200" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích 4"/>
+<r id="475" name="Cương Nghị" color="2" propType="31" level="5" propVal="5" exp="80" upExp="6400" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích 5"/>
+<r id="476" name="Cương Nghị" color="2" propType="31" level="6" propVal="6" exp="80" upExp="12800" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích 6"/>
+<r id="477" name="Cương Nghị" color="2" propType="31" level="7" propVal="7" exp="80" upExp="25600" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích 7"/>
+<r id="478" name="Cương Nghị" color="2" propType="31" level="8" propVal="8" exp="80" upExp="51200" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích 8"/>
+<r id="479" name="Cương Nghị" color="2" propType="31" level="9" propVal="9" exp="80" upExp="102400" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích 9"/>
+<r id="480" name="Cương Nghị" color="2" propType="31" level="10" propVal="10" exp="80" upExp="204800" iconCode="2070390100010" price="0" chip="0" type="-1" reqChip="0" desc="Tăng kháng bạo kích 10"/>
+<r id="481" name="Vô Úy" color="3" propType="31" level="1" propVal="2" exp="160" upExp="800" iconCode="2070390100010" price="0" chip="1" type="1" reqChip="5" desc="Tăng kháng bạo kích 2"/>
+<r id="482" name="Vô Úy" color="3" propType="31" level="2" propVal="3.5" exp="160" upExp="1600" iconCode="2070390100010" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng bạo kích 3.5"/>
+<r id="483" name="Vô Úy" color="3" propType="31" level="3" propVal="5" exp="160" upExp="3200" iconCode="2070390100010" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng bạo kích 5"/>
+<r id="484" name="Vô Úy" color="3" propType="31" level="4" propVal="6.5" exp="160" upExp="6400" iconCode="2070390100010" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng bạo kích 6.5"/>
+<r id="485" name="Vô Úy" color="3" propType="31" level="5" propVal="8" exp="160" upExp="12800" iconCode="2070390100010" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng bạo kích 8"/>
+<r id="486" name="Vô Úy" color="3" propType="31" level="6" propVal="9.5" exp="160" upExp="25600" iconCode="2070390100010" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng bạo kích 9.5"/>
+<r id="487" name="Vô Úy" color="3" propType="31" level="7" propVal="11" exp="160" upExp="51200" iconCode="2070390100010" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng bạo kích 11"/>
+<r id="488" name="Vô Úy" color="3" propType="31" level="8" propVal="12.5" exp="160" upExp="102400" iconCode="2070390100010" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng bạo kích 12.5"/>
+<r id="489" name="Vô Úy" color="3" propType="31" level="9" propVal="14" exp="160" upExp="204800" iconCode="2070390100010" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng bạo kích 14"/>
+<r id="490" name="Vô Úy" color="3" propType="31" level="10" propVal="15.5" exp="160" upExp="409600" iconCode="2070390100010" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng bạo kích 15.5"/>
+<r id="491" name="Thánh Thuẫn" color="4" propType="31" level="1" propVal="4" exp="320" upExp="1600" iconCode="2070390100030" price="0" chip="5" type="1" reqChip="20" desc="Tăng kháng bạo kích 4"/>
+<r id="492" name="Thánh Thuẫn" color="4" propType="31" level="2" propVal="6.5" exp="320" upExp="3200" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng bạo kích 6.5"/>
+<r id="493" name="Thánh Thuẫn" color="4" propType="31" level="3" propVal="9" exp="320" upExp="6400" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng bạo kích 9"/>
+<r id="494" name="Thánh Thuẫn" color="4" propType="31" level="4" propVal="11.5" exp="320" upExp="12800" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng bạo kích 11.5"/>
+<r id="495" name="Thánh Thuẫn" color="4" propType="31" level="5" propVal="14" exp="320" upExp="25600" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng bạo kích 14"/>
+<r id="496" name="Thánh Thuẫn" color="4" propType="31" level="6" propVal="16.5" exp="320" upExp="51200" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng bạo kích 16.5"/>
+<r id="497" name="Thánh Thuẫn" color="4" propType="31" level="7" propVal="19" exp="320" upExp="102400" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng bạo kích 19"/>
+<r id="498" name="Thánh Thuẫn" color="4" propType="31" level="8" propVal="21.5" exp="320" upExp="204800" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng bạo kích 21.5"/>
+<r id="499" name="Thánh Thuẫn" color="4" propType="31" level="9" propVal="24" exp="320" upExp="409600" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng bạo kích 24"/>
+<r id="500" name="Thánh Thuẫn" color="4" propType="31" level="10" propVal="26.5" exp="320" upExp="819200" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng bạo kích 26.5"/>
+<r id="501" name="Ảo Tượng" color="3" propType="52" level="1" propVal="2" exp="160" upExp="800" iconCode="2070390100011" price="0" chip="1" type="1" reqChip="5" desc="Tăng hỗn loạn 2"/>
+<r id="502" name="Ảo Tượng" color="3" propType="52" level="2" propVal="3.5" exp="160" upExp="1600" iconCode="2070390100011" price="0" chip="1" type="-1" reqChip="5" desc="Tăng hỗn loạn 3.5"/>
+<r id="503" name="Ảo Tượng" color="3" propType="52" level="3" propVal="5" exp="160" upExp="3200" iconCode="2070390100011" price="0" chip="1" type="-1" reqChip="5" desc="Tăng hỗn loạn 5"/>
+<r id="504" name="Ảo Tượng" color="3" propType="52" level="4" propVal="6.5" exp="160" upExp="6400" iconCode="2070390100011" price="0" chip="1" type="-1" reqChip="5" desc="Tăng hỗn loạn 6.5"/>
+<r id="505" name="Ảo Tượng" color="3" propType="52" level="5" propVal="8" exp="160" upExp="12800" iconCode="2070390100011" price="0" chip="1" type="-1" reqChip="5" desc="Tăng hỗn loạn 8"/>
+<r id="506" name="Ảo Tượng" color="3" propType="52" level="6" propVal="9.5" exp="160" upExp="25600" iconCode="2070390100011" price="0" chip="1" type="-1" reqChip="5" desc="Tăng hỗn loạn 9.5"/>
+<r id="507" name="Ảo Tượng" color="3" propType="52" level="7" propVal="11" exp="160" upExp="51200" iconCode="2070390100011" price="0" chip="1" type="-1" reqChip="5" desc="Tăng hỗn loạn 11"/>
+<r id="508" name="Ảo Tượng" color="3" propType="52" level="8" propVal="12.5" exp="160" upExp="102400" iconCode="2070390100011" price="0" chip="1" type="-1" reqChip="5" desc="Tăng hỗn loạn 12.5"/>
+<r id="509" name="Ảo Tượng" color="3" propType="52" level="9" propVal="14" exp="160" upExp="204800" iconCode="2070390100011" price="0" chip="1" type="-1" reqChip="5" desc="Tăng hỗn loạn 14"/>
+<r id="510" name="Ảo Tượng" color="3" propType="52" level="10" propVal="15.5" exp="160" upExp="409600" iconCode="2070390100011" price="0" chip="1" type="-1" reqChip="5" desc="Tăng hỗn loạn 15.5"/>
+<r id="511" name="Mê Lộ" color="4" propType="52" level="1" propVal="4" exp="320" upExp="1600" iconCode="2070390100031" price="0" chip="5" type="1" reqChip="20" desc="Tăng hỗn loạn 4"/>
+<r id="512" name="Mê Lộ" color="4" propType="52" level="2" propVal="6.5" exp="320" upExp="3200" iconCode="2070390100031" price="0" chip="5" type="-1" reqChip="20" desc="Tăng hỗn loạn 6.5"/>
+<r id="513" name="Mê Lộ" color="4" propType="52" level="3" propVal="9" exp="320" upExp="6400" iconCode="2070390100031" price="0" chip="5" type="-1" reqChip="20" desc="Tăng hỗn loạn 9"/>
+<r id="514" name="Mê Lộ" color="4" propType="52" level="4" propVal="11.5" exp="320" upExp="12800" iconCode="2070390100031" price="0" chip="5" type="-1" reqChip="20" desc="Tăng hỗn loạn 11.5"/>
+<r id="515" name="Mê Lộ" color="4" propType="52" level="5" propVal="14" exp="320" upExp="25600" iconCode="2070390100031" price="0" chip="5" type="-1" reqChip="20" desc="Tăng hỗn loạn 14"/>
+<r id="516" name="Mê Lộ" color="4" propType="52" level="6" propVal="16.5" exp="320" upExp="51200" iconCode="2070390100031" price="0" chip="5" type="-1" reqChip="20" desc="Tăng hỗn loạn 16.5"/>
+<r id="517" name="Mê Lộ" color="4" propType="52" level="7" propVal="19" exp="320" upExp="102400" iconCode="2070390100031" price="0" chip="5" type="-1" reqChip="20" desc="Tăng hỗn loạn 19"/>
+<r id="518" name="Mê Lộ" color="4" propType="52" level="8" propVal="21.5" exp="320" upExp="204800" iconCode="2070390100031" price="0" chip="5" type="-1" reqChip="20" desc="Tăng hỗn loạn 21.5"/>
+<r id="519" name="Mê Lộ" color="4" propType="52" level="9" propVal="24" exp="320" upExp="409600" iconCode="2070390100031" price="0" chip="5" type="-1" reqChip="20" desc="Tăng hỗn loạn 24"/>
+<r id="520" name="Mê Lộ" color="4" propType="52" level="10" propVal="26.5" exp="320" upExp="819200" iconCode="2070390100031" price="0" chip="5" type="-1" reqChip="20" desc="Tăng hỗn loạn 26.5"/>
+<r id="521" name="Chấn Đãng" color="3" propType="53" level="1" propVal="2" exp="160" upExp="800" iconCode="2070390100012" price="0" chip="1" type="1" reqChip="5" desc="Tăng choáng 2"/>
+<r id="522" name="Chấn Đãng" color="3" propType="53" level="2" propVal="3.5" exp="160" upExp="1600" iconCode="2070390100012" price="0" chip="1" type="-1" reqChip="5" desc="Tăng choáng 3.5"/>
+<r id="523" name="Chấn Đãng" color="3" propType="53" level="3" propVal="5" exp="160" upExp="3200" iconCode="2070390100012" price="0" chip="1" type="-1" reqChip="5" desc="Tăng choáng 5"/>
+<r id="524" name="Chấn Đãng" color="3" propType="53" level="4" propVal="6.5" exp="160" upExp="6400" iconCode="2070390100012" price="0" chip="1" type="-1" reqChip="5" desc="Tăng choáng 6.5"/>
+<r id="525" name="Chấn Đãng" color="3" propType="53" level="5" propVal="8" exp="160" upExp="12800" iconCode="2070390100012" price="0" chip="1" type="-1" reqChip="5" desc="Tăng choáng 8"/>
+<r id="526" name="Chấn Đãng" color="3" propType="53" level="6" propVal="9.5" exp="160" upExp="25600" iconCode="2070390100012" price="0" chip="1" type="-1" reqChip="5" desc="Tăng choáng 9.5"/>
+<r id="527" name="Chấn Đãng" color="3" propType="53" level="7" propVal="11" exp="160" upExp="51200" iconCode="2070390100012" price="0" chip="1" type="-1" reqChip="5" desc="Tăng choáng 11"/>
+<r id="528" name="Chấn Đãng" color="3" propType="53" level="8" propVal="12.5" exp="160" upExp="102400" iconCode="2070390100012" price="0" chip="1" type="-1" reqChip="5" desc="Tăng choáng 12.5"/>
+<r id="529" name="Chấn Đãng" color="3" propType="53" level="9" propVal="14" exp="160" upExp="204800" iconCode="2070390100012" price="0" chip="1" type="-1" reqChip="5" desc="Tăng choáng 14"/>
+<r id="530" name="Chấn Đãng" color="3" propType="53" level="10" propVal="15.5" exp="160" upExp="409600" iconCode="2070390100012" price="0" chip="1" type="-1" reqChip="5" desc="Tăng choáng 15.5"/>
+<r id="531" name="Xung Chạm" color="4" propType="53" level="1" propVal="4" exp="320" upExp="1600" iconCode="2070390100032" price="0" chip="5" type="1" reqChip="20" desc="Tăng choáng 4"/>
+<r id="532" name="Xung Chạm" color="4" propType="53" level="2" propVal="6.5" exp="320" upExp="3200" iconCode="2070390100032" price="0" chip="5" type="-1" reqChip="20" desc="Tăng choáng 6.5"/>
+<r id="533" name="Xung Chạm" color="4" propType="53" level="3" propVal="9" exp="320" upExp="6400" iconCode="2070390100032" price="0" chip="5" type="-1" reqChip="20" desc="Tăng choáng 9"/>
+<r id="534" name="Xung Chạm" color="4" propType="53" level="4" propVal="11.5" exp="320" upExp="12800" iconCode="2070390100032" price="0" chip="5" type="-1" reqChip="20" desc="Tăng choáng 11.5"/>
+<r id="535" name="Xung Chạm" color="4" propType="53" level="5" propVal="14" exp="320" upExp="25600" iconCode="2070390100032" price="0" chip="5" type="-1" reqChip="20" desc="Tăng choáng 14"/>
+<r id="536" name="Xung Chạm" color="4" propType="53" level="6" propVal="16.5" exp="320" upExp="51200" iconCode="2070390100032" price="0" chip="5" type="-1" reqChip="20" desc="Tăng choáng 16.5"/>
+<r id="537" name="Xung Chạm" color="4" propType="53" level="7" propVal="19" exp="320" upExp="102400" iconCode="2070390100032" price="0" chip="5" type="-1" reqChip="20" desc="Tăng choáng 19"/>
+<r id="538" name="Xung Chạm" color="4" propType="53" level="8" propVal="21.5" exp="320" upExp="204800" iconCode="2070390100032" price="0" chip="5" type="-1" reqChip="20" desc="Tăng choáng 21.5"/>
+<r id="539" name="Xung Chạm" color="4" propType="53" level="9" propVal="24" exp="320" upExp="409600" iconCode="2070390100032" price="0" chip="5" type="-1" reqChip="20" desc="Tăng choáng 24"/>
+<r id="540" name="Xung Chạm" color="4" propType="53" level="10" propVal="26.5" exp="320" upExp="819200" iconCode="2070390100032" price="0" chip="5" type="-1" reqChip="20" desc="Tăng choáng 26.5"/>
+<r id="541" name="Độc Hạt" color="3" propType="54" level="1" propVal="2" exp="160" upExp="800" iconCode="2070390100013" price="0" chip="1" type="1" reqChip="5" desc="Tăng trúng độc 2"/>
+<r id="542" name="Độc Hạt" color="3" propType="54" level="2" propVal="3.5" exp="160" upExp="1600" iconCode="2070390100013" price="0" chip="1" type="-1" reqChip="5" desc="Tăng trúng độc 3.5"/>
+<r id="543" name="Độc Hạt" color="3" propType="54" level="3" propVal="5" exp="160" upExp="3200" iconCode="2070390100013" price="0" chip="1" type="-1" reqChip="5" desc="Tăng trúng độc 5"/>
+<r id="544" name="Độc Hạt" color="3" propType="54" level="4" propVal="6.5" exp="160" upExp="6400" iconCode="2070390100013" price="0" chip="1" type="-1" reqChip="5" desc="Tăng trúng độc 6.5"/>
+<r id="545" name="Độc Hạt" color="3" propType="54" level="5" propVal="8" exp="160" upExp="12800" iconCode="2070390100013" price="0" chip="1" type="-1" reqChip="5" desc="Tăng trúng độc 8"/>
+<r id="546" name="Độc Hạt" color="3" propType="54" level="6" propVal="9.5" exp="160" upExp="25600" iconCode="2070390100013" price="0" chip="1" type="-1" reqChip="5" desc="Tăng trúng độc 9.5"/>
+<r id="547" name="Độc Hạt" color="3" propType="54" level="7" propVal="11" exp="160" upExp="51200" iconCode="2070390100013" price="0" chip="1" type="-1" reqChip="5" desc="Tăng trúng độc 11"/>
+<r id="548" name="Độc Hạt" color="3" propType="54" level="8" propVal="12.5" exp="160" upExp="102400" iconCode="2070390100013" price="0" chip="1" type="-1" reqChip="5" desc="Tăng trúng độc 12.5"/>
+<r id="549" name="Độc Hạt" color="3" propType="54" level="9" propVal="14" exp="160" upExp="204800" iconCode="2070390100013" price="0" chip="1" type="-1" reqChip="5" desc="Tăng trúng độc 14"/>
+<r id="550" name="Độc Hạt" color="3" propType="54" level="10" propVal="15.5" exp="160" upExp="409600" iconCode="2070390100013" price="0" chip="1" type="-1" reqChip="5" desc="Tăng trúng độc 15.5"/>
+<r id="551" name="Xà Vẫn" color="4" propType="54" level="1" propVal="4" exp="320" upExp="1600" iconCode="2070390100033" price="0" chip="5" type="1" reqChip="20" desc="Tăng trúng độc 4"/>
+<r id="552" name="Xà Vẫn" color="4" propType="54" level="2" propVal="6.5" exp="320" upExp="3200" iconCode="2070390100033" price="0" chip="5" type="-1" reqChip="20" desc="Tăng trúng độc 6.5"/>
+<r id="553" name="Xà Vẫn" color="4" propType="54" level="3" propVal="9" exp="320" upExp="6400" iconCode="2070390100033" price="0" chip="5" type="-1" reqChip="20" desc="Tăng trúng độc 9"/>
+<r id="554" name="Xà Vẫn" color="4" propType="54" level="4" propVal="11.5" exp="320" upExp="12800" iconCode="2070390100033" price="0" chip="5" type="-1" reqChip="20" desc="Tăng trúng độc 11.5"/>
+<r id="555" name="Xà Vẫn" color="4" propType="54" level="5" propVal="14" exp="320" upExp="25600" iconCode="2070390100033" price="0" chip="5" type="-1" reqChip="20" desc="Tăng trúng độc 14"/>
+<r id="556" name="Xà Vẫn" color="4" propType="54" level="6" propVal="16.5" exp="320" upExp="51200" iconCode="2070390100033" price="0" chip="5" type="-1" reqChip="20" desc="Tăng trúng độc 16.5"/>
+<r id="557" name="Xà Vẫn" color="4" propType="54" level="7" propVal="19" exp="320" upExp="102400" iconCode="2070390100033" price="0" chip="5" type="-1" reqChip="20" desc="Tăng trúng độc 19"/>
+<r id="558" name="Xà Vẫn" color="4" propType="54" level="8" propVal="21.5" exp="320" upExp="204800" iconCode="2070390100033" price="0" chip="5" type="-1" reqChip="20" desc="Tăng trúng độc 21.5"/>
+<r id="559" name="Xà Vẫn" color="4" propType="54" level="9" propVal="24" exp="320" upExp="409600" iconCode="2070390100033" price="0" chip="5" type="-1" reqChip="20" desc="Tăng trúng độc 24"/>
+<r id="560" name="Xà Vẫn" color="4" propType="54" level="10" propVal="26.5" exp="320" upExp="819200" iconCode="2070390100033" price="0" chip="5" type="-1" reqChip="20" desc="Tăng trúng độc 26.5"/>
+<r id="561" name="Kinh Thị" color="3" propType="55" level="1" propVal="2" exp="160" upExp="800" iconCode="2070390100014" price="0" chip="1" type="1" reqChip="5" desc="Tăng trào phúng 2"/>
+<r id="562" name="Kinh Thị" color="3" propType="55" level="2" propVal="3.5" exp="160" upExp="1600" iconCode="2070390100014" price="0" chip="1" type="-1" reqChip="5" desc="Tăng trào phúng 3.5"/>
+<r id="563" name="Kinh Thị" color="3" propType="55" level="3" propVal="5" exp="160" upExp="3200" iconCode="2070390100014" price="0" chip="1" type="-1" reqChip="5" desc="Tăng trào phúng 5"/>
+<r id="564" name="Kinh Thị" color="3" propType="55" level="4" propVal="6.5" exp="160" upExp="6400" iconCode="2070390100014" price="0" chip="1" type="-1" reqChip="5" desc="Tăng trào phúng 6.5"/>
+<r id="565" name="Kinh Thị" color="3" propType="55" level="5" propVal="8" exp="160" upExp="12800" iconCode="2070390100014" price="0" chip="1" type="-1" reqChip="5" desc="Tăng trào phúng 8"/>
+<r id="566" name="Kinh Thị" color="3" propType="55" level="6" propVal="9.5" exp="160" upExp="25600" iconCode="2070390100014" price="0" chip="1" type="-1" reqChip="5" desc="Tăng trào phúng 9.5"/>
+<r id="567" name="Kinh Thị" color="3" propType="55" level="7" propVal="11" exp="160" upExp="51200" iconCode="2070390100014" price="0" chip="1" type="-1" reqChip="5" desc="Tăng trào phúng 11"/>
+<r id="568" name="Kinh Thị" color="3" propType="55" level="8" propVal="12.5" exp="160" upExp="102400" iconCode="2070390100014" price="0" chip="1" type="-1" reqChip="5" desc="Tăng trào phúng 12.5"/>
+<r id="569" name="Kinh Thị" color="3" propType="55" level="9" propVal="14" exp="160" upExp="204800" iconCode="2070390100014" price="0" chip="1" type="-1" reqChip="5" desc="Tăng trào phúng 14"/>
+<r id="570" name="Kinh Thị" color="3" propType="55" level="10" propVal="15.5" exp="160" upExp="409600" iconCode="2070390100014" price="0" chip="1" type="-1" reqChip="5" desc="Tăng trào phúng 15.5"/>
+<r id="571" name="Khiêu Khích" color="4" propType="55" level="1" propVal="4" exp="320" upExp="1600" iconCode="2070390100034" price="0" chip="5" type="1" reqChip="20" desc="Tăng trào phúng 4"/>
+<r id="572" name="Khiêu Khích" color="4" propType="55" level="2" propVal="6.5" exp="320" upExp="3200" iconCode="2070390100034" price="0" chip="5" type="-1" reqChip="20" desc="Tăng trào phúng 6.5"/>
+<r id="573" name="Khiêu Khích" color="4" propType="55" level="3" propVal="9" exp="320" upExp="6400" iconCode="2070390100034" price="0" chip="5" type="-1" reqChip="20" desc="Tăng trào phúng 9"/>
+<r id="574" name="Khiêu Khích" color="4" propType="55" level="4" propVal="11.5" exp="320" upExp="12800" iconCode="2070390100034" price="0" chip="5" type="-1" reqChip="20" desc="Tăng trào phúng 11.5"/>
+<r id="575" name="Khiêu Khích" color="4" propType="55" level="5" propVal="14" exp="320" upExp="25600" iconCode="2070390100034" price="0" chip="5" type="-1" reqChip="20" desc="Tăng trào phúng 14"/>
+<r id="576" name="Khiêu Khích" color="4" propType="55" level="6" propVal="16.5" exp="320" upExp="51200" iconCode="2070390100034" price="0" chip="5" type="-1" reqChip="20" desc="Tăng trào phúng 16.5"/>
+<r id="577" name="Khiêu Khích" color="4" propType="55" level="7" propVal="19" exp="320" upExp="102400" iconCode="2070390100034" price="0" chip="5" type="-1" reqChip="20" desc="Tăng trào phúng 19"/>
+<r id="578" name="Khiêu Khích" color="4" propType="55" level="8" propVal="21.5" exp="320" upExp="204800" iconCode="2070390100034" price="0" chip="5" type="-1" reqChip="20" desc="Tăng trào phúng 21.5"/>
+<r id="579" name="Khiêu Khích" color="4" propType="55" level="9" propVal="24" exp="320" upExp="409600" iconCode="2070390100034" price="0" chip="5" type="-1" reqChip="20" desc="Tăng trào phúng 24"/>
+<r id="580" name="Khiêu Khích" color="4" propType="55" level="10" propVal="26.5" exp="320" upExp="819200" iconCode="2070390100034" price="0" chip="5" type="-1" reqChip="20" desc="Tăng trào phúng 26.5"/>
+<r id="581" name="Tề Xạ" color="4" propType="32" level="1" propVal="1.5" exp="320" upExp="1600" iconCode="2070390100035" price="0" chip="6" type="1" reqChip="25" desc="Tăng debuff chính xác 1.5"/>
+<r id="582" name="Tề Xạ" color="4" propType="32" level="2" propVal="3" exp="320" upExp="3200" iconCode="2070390100035" price="0" chip="6" type="-1" reqChip="25" desc="Tăng debuff chính xác 3"/>
+<r id="583" name="Tề Xạ" color="4" propType="32" level="3" propVal="4.5" exp="320" upExp="6400" iconCode="2070390100035" price="0" chip="6" type="-1" reqChip="25" desc="Tăng debuff chính xác 4.5"/>
+<r id="584" name="Tề Xạ" color="4" propType="32" level="4" propVal="6" exp="320" upExp="12800" iconCode="2070390100035" price="0" chip="6" type="-1" reqChip="25" desc="Tăng debuff chính xác 6"/>
+<r id="585" name="Tề Xạ" color="4" propType="32" level="5" propVal="7.5" exp="320" upExp="25600" iconCode="2070390100035" price="0" chip="6" type="-1" reqChip="25" desc="Tăng debuff chính xác 7.5"/>
+<r id="586" name="Tề Xạ" color="4" propType="32" level="6" propVal="9" exp="320" upExp="51200" iconCode="2070390100035" price="0" chip="6" type="-1" reqChip="25" desc="Tăng debuff chính xác 9"/>
+<r id="587" name="Tề Xạ" color="4" propType="32" level="7" propVal="10.5" exp="320" upExp="102400" iconCode="2070390100035" price="0" chip="6" type="-1" reqChip="25" desc="Tăng debuff chính xác 10.5"/>
+<r id="588" name="Tề Xạ" color="4" propType="32" level="8" propVal="12" exp="320" upExp="204800" iconCode="2070390100035" price="0" chip="6" type="-1" reqChip="25" desc="Tăng debuff chính xác 12"/>
+<r id="589" name="Tề Xạ" color="4" propType="32" level="9" propVal="13.5" exp="320" upExp="409600" iconCode="2070390100035" price="0" chip="6" type="-1" reqChip="25" desc="Tăng debuff chính xác 13.5"/>
+<r id="590" name="Tề Xạ" color="4" propType="32" level="10" propVal="15" exp="320" upExp="819200" iconCode="2070390100035" price="0" chip="6" type="-1" reqChip="25" desc="Tăng debuff chính xác 15"/>
+<r id="591" name="Kiên Cố" color="3" propType="44" level="1" propVal="2" exp="160" upExp="800" iconCode="2070390100016" price="0" chip="1" type="1" reqChip="5" desc="Tăng kháng hỗn loạn 2"/>
+<r id="592" name="Kiên Cố" color="3" propType="44" level="2" propVal="3.5" exp="160" upExp="1600" iconCode="2070390100016" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng hỗn loạn 3.5"/>
+<r id="593" name="Kiên Cố" color="3" propType="44" level="3" propVal="5" exp="160" upExp="3200" iconCode="2070390100016" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng hỗn loạn 5"/>
+<r id="594" name="Kiên Cố" color="3" propType="44" level="4" propVal="6.5" exp="160" upExp="6400" iconCode="2070390100016" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng hỗn loạn 6.5"/>
+<r id="595" name="Kiên Cố" color="3" propType="44" level="5" propVal="8" exp="160" upExp="12800" iconCode="2070390100016" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng hỗn loạn 8"/>
+<r id="596" name="Kiên Cố" color="3" propType="44" level="6" propVal="9.5" exp="160" upExp="25600" iconCode="2070390100016" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng hỗn loạn 9.5"/>
+<r id="597" name="Kiên Cố" color="3" propType="44" level="7" propVal="11" exp="160" upExp="51200" iconCode="2070390100016" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng hỗn loạn 11"/>
+<r id="598" name="Kiên Cố" color="3" propType="44" level="8" propVal="12.5" exp="160" upExp="102400" iconCode="2070390100016" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng hỗn loạn 12.5"/>
+<r id="599" name="Kiên Cố" color="3" propType="44" level="9" propVal="14" exp="160" upExp="204800" iconCode="2070390100016" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng hỗn loạn 14"/>
+<r id="600" name="Kiên Cố" color="3" propType="44" level="10" propVal="15.5" exp="160" upExp="409600" iconCode="2070390100016" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng hỗn loạn 15.5"/>
+<r id="601" name="Thần Ngữ" color="4" propType="44" level="1" propVal="4" exp="320" upExp="1600" iconCode="2070390100036" price="0" chip="5" type="1" reqChip="20" desc="Tăng kháng hỗn loạn 4"/>
+<r id="602" name="Thần Ngữ" color="4" propType="44" level="2" propVal="6.5" exp="320" upExp="3200" iconCode="2070390100036" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng hỗn loạn 6.5"/>
+<r id="603" name="Thần Ngữ" color="4" propType="44" level="3" propVal="9" exp="320" upExp="6400" iconCode="2070390100036" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng hỗn loạn 9"/>
+<r id="604" name="Thần Ngữ" color="4" propType="44" level="4" propVal="11.5" exp="320" upExp="12800" iconCode="2070390100036" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng hỗn loạn 11.5"/>
+<r id="605" name="Thần Ngữ" color="4" propType="44" level="5" propVal="14" exp="320" upExp="25600" iconCode="2070390100036" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng hỗn loạn 14"/>
+<r id="606" name="Thần Ngữ" color="4" propType="44" level="6" propVal="16.5" exp="320" upExp="51200" iconCode="2070390100036" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng hỗn loạn 16.5"/>
+<r id="607" name="Thần Ngữ" color="4" propType="44" level="7" propVal="19" exp="320" upExp="102400" iconCode="2070390100036" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng hỗn loạn 19"/>
+<r id="608" name="Thần Ngữ" color="4" propType="44" level="8" propVal="21.5" exp="320" upExp="204800" iconCode="2070390100036" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng hỗn loạn 21.5"/>
+<r id="609" name="Thần Ngữ" color="4" propType="44" level="9" propVal="24" exp="320" upExp="409600" iconCode="2070390100036" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng hỗn loạn 24"/>
+<r id="610" name="Thần Ngữ" color="4" propType="44" level="10" propVal="26.5" exp="320" upExp="819200" iconCode="2070390100036" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng hỗn loạn 26.5"/>
+<r id="611" name="Thanh Tịnh" color="3" propType="43" level="1" propVal="2" exp="160" upExp="800" iconCode="2070390100017" price="0" chip="1" type="1" reqChip="5" desc="Tăng kháng choáng 2"/>
+<r id="612" name="Thanh Tịnh" color="3" propType="43" level="2" propVal="3.5" exp="160" upExp="1600" iconCode="2070390100017" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng choáng 3.5"/>
+<r id="613" name="Thanh Tịnh" color="3" propType="43" level="3" propVal="5" exp="160" upExp="3200" iconCode="2070390100017" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng choáng 5"/>
+<r id="614" name="Thanh Tịnh" color="3" propType="43" level="4" propVal="6.5" exp="160" upExp="6400" iconCode="2070390100017" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng choáng 6.5"/>
+<r id="615" name="Thanh Tịnh" color="3" propType="43" level="5" propVal="8" exp="160" upExp="12800" iconCode="2070390100017" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng choáng 8"/>
+<r id="616" name="Thanh Tịnh" color="3" propType="43" level="6" propVal="9.5" exp="160" upExp="25600" iconCode="2070390100017" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng choáng 9.5"/>
+<r id="617" name="Thanh Tịnh" color="3" propType="43" level="7" propVal="11" exp="160" upExp="51200" iconCode="2070390100017" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng choáng 11"/>
+<r id="618" name="Thanh Tịnh" color="3" propType="43" level="8" propVal="12.5" exp="160" upExp="102400" iconCode="2070390100017" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng choáng 12.5"/>
+<r id="619" name="Thanh Tịnh" color="3" propType="43" level="9" propVal="14" exp="160" upExp="204800" iconCode="2070390100017" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng choáng 14"/>
+<r id="620" name="Thanh Tịnh" color="3" propType="43" level="10" propVal="15.5" exp="160" upExp="409600" iconCode="2070390100017" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng choáng 15.5"/>
+<r id="621" name="Trảm Linh" color="4" propType="43" level="1" propVal="4" exp="320" upExp="1600" iconCode="2070390100037" price="0" chip="5" type="1" reqChip="20" desc="Tăng kháng choáng 4"/>
+<r id="622" name="Trảm Linh" color="4" propType="43" level="2" propVal="6.5" exp="320" upExp="3200" iconCode="2070390100037" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng choáng 6.5"/>
+<r id="623" name="Trảm Linh" color="4" propType="43" level="3" propVal="9" exp="320" upExp="6400" iconCode="2070390100037" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng choáng 9"/>
+<r id="624" name="Trảm Linh" color="4" propType="43" level="4" propVal="11.5" exp="320" upExp="12800" iconCode="2070390100037" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng choáng 11.5"/>
+<r id="625" name="Trảm Linh" color="4" propType="43" level="5" propVal="14" exp="320" upExp="25600" iconCode="2070390100037" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng choáng 14"/>
+<r id="626" name="Trảm Linh" color="4" propType="43" level="6" propVal="16.5" exp="320" upExp="51200" iconCode="2070390100037" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng choáng 16.5"/>
+<r id="627" name="Trảm Linh" color="4" propType="43" level="7" propVal="19" exp="320" upExp="102400" iconCode="2070390100037" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng choáng 19"/>
+<r id="628" name="Trảm Linh" color="4" propType="43" level="8" propVal="21.5" exp="320" upExp="204800" iconCode="2070390100037" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng choáng 21.5"/>
+<r id="629" name="Trảm Linh" color="4" propType="43" level="9" propVal="24" exp="320" upExp="409600" iconCode="2070390100037" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng choáng 24"/>
+<r id="630" name="Trảm Linh" color="4" propType="43" level="10" propVal="26.5" exp="320" upExp="819200" iconCode="2070390100037" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng choáng 26.5"/>
+<r id="631" name="Tích Độc" color="3" propType="46" level="1" propVal="2" exp="160" upExp="800" iconCode="2070390100018" price="0" chip="1" type="1" reqChip="5" desc="Tăng kháng trúng độc 2"/>
+<r id="632" name="Tích Độc" color="3" propType="46" level="2" propVal="3.5" exp="160" upExp="1600" iconCode="2070390100018" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng trúng độc 3.5"/>
+<r id="633" name="Tích Độc" color="3" propType="46" level="3" propVal="5" exp="160" upExp="3200" iconCode="2070390100018" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng trúng độc 5"/>
+<r id="634" name="Tích Độc" color="3" propType="46" level="4" propVal="6.5" exp="160" upExp="6400" iconCode="2070390100018" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng trúng độc 6.5"/>
+<r id="635" name="Tích Độc" color="3" propType="46" level="5" propVal="8" exp="160" upExp="12800" iconCode="2070390100018" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng trúng độc 8"/>
+<r id="636" name="Tích Độc" color="3" propType="46" level="6" propVal="9.5" exp="160" upExp="25600" iconCode="2070390100018" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng trúng độc 9.5"/>
+<r id="637" name="Tích Độc" color="3" propType="46" level="7" propVal="11" exp="160" upExp="51200" iconCode="2070390100018" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng trúng độc 11"/>
+<r id="638" name="Tích Độc" color="3" propType="46" level="8" propVal="12.5" exp="160" upExp="102400" iconCode="2070390100018" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng trúng độc 12.5"/>
+<r id="639" name="Tích Độc" color="3" propType="46" level="9" propVal="14" exp="160" upExp="204800" iconCode="2070390100018" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng trúng độc 14"/>
+<r id="640" name="Tích Độc" color="3" propType="46" level="10" propVal="15.5" exp="160" upExp="409600" iconCode="2070390100018" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng trúng độc 15.5"/>
+<r id="641" name="Bất Xâm" color="4" propType="46" level="1" propVal="4" exp="320" upExp="1600" iconCode="2070390100038" price="0" chip="5" type="1" reqChip="20" desc="Tăng kháng trúng độc 4"/>
+<r id="642" name="Bất Xâm" color="4" propType="46" level="2" propVal="6.5" exp="320" upExp="3200" iconCode="2070390100038" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng trúng độc 6.5"/>
+<r id="643" name="Bất Xâm" color="4" propType="46" level="3" propVal="9" exp="320" upExp="6400" iconCode="2070390100038" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng trúng độc 9"/>
+<r id="644" name="Bất Xâm" color="4" propType="46" level="4" propVal="11.5" exp="320" upExp="12800" iconCode="2070390100038" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng trúng độc 11.5"/>
+<r id="645" name="Bất Xâm" color="4" propType="46" level="5" propVal="14" exp="320" upExp="25600" iconCode="2070390100038" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng trúng độc 14"/>
+<r id="646" name="Bất Xâm" color="4" propType="46" level="6" propVal="16.5" exp="320" upExp="51200" iconCode="2070390100038" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng trúng độc 16.5"/>
+<r id="647" name="Bất Xâm" color="4" propType="46" level="7" propVal="19" exp="320" upExp="102400" iconCode="2070390100038" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng trúng độc 19"/>
+<r id="648" name="Bất Xâm" color="4" propType="46" level="8" propVal="21.5" exp="320" upExp="204800" iconCode="2070390100038" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng trúng độc 21.5"/>
+<r id="649" name="Bất Xâm" color="4" propType="46" level="9" propVal="24" exp="320" upExp="409600" iconCode="2070390100038" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng trúng độc 24"/>
+<r id="650" name="Bất Xâm" color="4" propType="46" level="10" propVal="26.5" exp="320" upExp="819200" iconCode="2070390100038" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng trúng độc 26.5"/>
+<r id="651" name="Bất Động" color="3" propType="50" level="1" propVal="2" exp="160" upExp="800" iconCode="2070390100019" price="0" chip="1" type="1" reqChip="5" desc="Tăng kháng trào phúng 2"/>
+<r id="652" name="Bất Động" color="3" propType="50" level="2" propVal="3.5" exp="160" upExp="1600" iconCode="2070390100019" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng trào phúng 3.5"/>
+<r id="653" name="Bất Động" color="3" propType="50" level="3" propVal="5" exp="160" upExp="3200" iconCode="2070390100019" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng trào phúng 5"/>
+<r id="654" name="Bất Động" color="3" propType="50" level="4" propVal="6.5" exp="160" upExp="6400" iconCode="2070390100019" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng trào phúng 6.5"/>
+<r id="655" name="Bất Động" color="3" propType="50" level="5" propVal="8" exp="160" upExp="12800" iconCode="2070390100019" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng trào phúng 8"/>
+<r id="656" name="Bất Động" color="3" propType="50" level="6" propVal="9.5" exp="160" upExp="25600" iconCode="2070390100019" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng trào phúng 9.5"/>
+<r id="657" name="Bất Động" color="3" propType="50" level="7" propVal="11" exp="160" upExp="51200" iconCode="2070390100019" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng trào phúng 11"/>
+<r id="658" name="Bất Động" color="3" propType="50" level="8" propVal="12.5" exp="160" upExp="102400" iconCode="2070390100019" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng trào phúng 12.5"/>
+<r id="659" name="Bất Động" color="3" propType="50" level="9" propVal="14" exp="160" upExp="204800" iconCode="2070390100019" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng trào phúng 14"/>
+<r id="660" name="Bất Động" color="3" propType="50" level="10" propVal="15.5" exp="160" upExp="409600" iconCode="2070390100019" price="0" chip="1" type="-1" reqChip="5" desc="Tăng kháng trào phúng 15.5"/>
+<r id="661" name="Tĩnh Mặc" color="4" propType="50" level="1" propVal="4" exp="320" upExp="1600" iconCode="2070390100039" price="0" chip="5" type="1" reqChip="20" desc="Tăng kháng trào phúng 4"/>
+<r id="662" name="Tĩnh Mặc" color="4" propType="50" level="2" propVal="6.5" exp="320" upExp="3200" iconCode="2070390100039" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng trào phúng 6.5"/>
+<r id="663" name="Tĩnh Mặc" color="4" propType="50" level="3" propVal="9" exp="320" upExp="6400" iconCode="2070390100039" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng trào phúng 9"/>
+<r id="664" name="Tĩnh Mặc" color="4" propType="50" level="4" propVal="11.5" exp="320" upExp="12800" iconCode="2070390100039" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng trào phúng 11.5"/>
+<r id="665" name="Tĩnh Mặc" color="4" propType="50" level="5" propVal="14" exp="320" upExp="25600" iconCode="2070390100039" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng trào phúng 14"/>
+<r id="666" name="Tĩnh Mặc" color="4" propType="50" level="6" propVal="16.5" exp="320" upExp="51200" iconCode="2070390100039" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng trào phúng 16.5"/>
+<r id="667" name="Tĩnh Mặc" color="4" propType="50" level="7" propVal="19" exp="320" upExp="102400" iconCode="2070390100039" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng trào phúng 19"/>
+<r id="668" name="Tĩnh Mặc" color="4" propType="50" level="8" propVal="21.5" exp="320" upExp="204800" iconCode="2070390100039" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng trào phúng 21.5"/>
+<r id="669" name="Tĩnh Mặc" color="4" propType="50" level="9" propVal="24" exp="320" upExp="409600" iconCode="2070390100039" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng trào phúng 24"/>
+<r id="670" name="Tĩnh Mặc" color="4" propType="50" level="10" propVal="26.5" exp="320" upExp="819200" iconCode="2070390100039" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng trào phúng 26.5"/>
+<r id="671" name="Bính Chướng" color="4" propType="70" level="1" propVal="1.5" exp="320" upExp="1600" iconCode="2070390100040" price="0" chip="6" type="1" reqChip="25" desc="Tăng kháng debuff 1.5"/>
+<r id="672" name="Bính Chướng" color="4" propType="70" level="2" propVal="3" exp="320" upExp="3200" iconCode="2070390100040" price="0" chip="6" type="-1" reqChip="25" desc="Tăng kháng debuff 3"/>
+<r id="673" name="Bính Chướng" color="4" propType="70" level="3" propVal="4.5" exp="320" upExp="6400" iconCode="2070390100040" price="0" chip="6" type="-1" reqChip="25" desc="Tăng kháng debuff 4.5"/>
+<r id="674" name="Bính Chướng" color="4" propType="70" level="4" propVal="6" exp="320" upExp="12800" iconCode="2070390100040" price="0" chip="6" type="-1" reqChip="25" desc="Tăng kháng debuff 6"/>
+<r id="675" name="Bính Chướng" color="4" propType="70" level="5" propVal="7.5" exp="320" upExp="25600" iconCode="2070390100040" price="0" chip="6" type="-1" reqChip="25" desc="Tăng kháng debuff 7.5"/>
+<r id="676" name="Bính Chướng" color="4" propType="70" level="6" propVal="9" exp="320" upExp="51200" iconCode="2070390100040" price="0" chip="6" type="-1" reqChip="25" desc="Tăng kháng debuff 9"/>
+<r id="677" name="Bính Chướng" color="4" propType="70" level="7" propVal="10.5" exp="320" upExp="102400" iconCode="2070390100040" price="0" chip="6" type="-1" reqChip="25" desc="Tăng kháng debuff 10.5"/>
+<r id="678" name="Bính Chướng" color="4" propType="70" level="8" propVal="12" exp="320" upExp="204800" iconCode="2070390100040" price="0" chip="6" type="-1" reqChip="25" desc="Tăng kháng debuff 12"/>
+<r id="679" name="Bính Chướng" color="4" propType="70" level="9" propVal="13.5" exp="320" upExp="409600" iconCode="2070390100040" price="0" chip="6" type="-1" reqChip="25" desc="Tăng kháng debuff 13.5"/>
+<r id="680" name="Bính Chướng" color="4" propType="70" level="10" propVal="15" exp="320" upExp="819200" iconCode="2070390100040" price="0" chip="6" type="-1" reqChip="25" desc="Tăng kháng debuff 15"/>
+<r id="691" name="Nghịch Tập" color="4" propType="10" level="1" propVal="1" exp="320" upExp="1600" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phản kích 1"/>
+<r id="692" name="Nghịch Tập" color="4" propType="10" level="2" propVal="2" exp="320" upExp="3200" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phản kích 2"/>
+<r id="693" name="Nghịch Tập" color="4" propType="10" level="3" propVal="3" exp="320" upExp="6400" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phản kích 3"/>
+<r id="694" name="Nghịch Tập" color="4" propType="10" level="4" propVal="4" exp="320" upExp="12800" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phản kích 4"/>
+<r id="695" name="Nghịch Tập" color="4" propType="10" level="5" propVal="5" exp="320" upExp="25600" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phản kích 5"/>
+<r id="696" name="Nghịch Tập" color="4" propType="10" level="6" propVal="6" exp="320" upExp="51200" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phản kích 6"/>
+<r id="697" name="Nghịch Tập" color="4" propType="10" level="7" propVal="7" exp="320" upExp="102400" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phản kích 7"/>
+<r id="698" name="Nghịch Tập" color="4" propType="10" level="8" propVal="8" exp="320" upExp="204800" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phản kích 8"/>
+<r id="699" name="Nghịch Tập" color="4" propType="10" level="9" propVal="9" exp="320" upExp="409600" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phản kích 9"/>
+<r id="700" name="Nghịch Tập" color="4" propType="10" level="10" propVal="10" exp="320" upExp="819200" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng phản kích 10"/>
+<r id="741" name="Quy Lai" color="3" propType="34" level="1" propVal="0.5" exp="160" upExp="800" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Tử  0.5"/>
+<r id="742" name="Quy Lai" color="3" propType="34" level="2" propVal="1" exp="160" upExp="1600" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Tử  1"/>
+<r id="743" name="Quy Lai" color="3" propType="34" level="3" propVal="1.5" exp="160" upExp="3200" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Tử  1.5"/>
+<r id="744" name="Quy Lai" color="3" propType="34" level="4" propVal="2" exp="160" upExp="6400" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Tử  2"/>
+<r id="745" name="Quy Lai" color="3" propType="34" level="5" propVal="2.5" exp="160" upExp="12800" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Tử  2.5"/>
+<r id="746" name="Quy Lai" color="3" propType="34" level="6" propVal="3" exp="160" upExp="25600" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Tử  3"/>
+<r id="747" name="Quy Lai" color="3" propType="34" level="7" propVal="3.5" exp="160" upExp="51200" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Tử  3.5"/>
+<r id="748" name="Quy Lai" color="3" propType="34" level="8" propVal="4" exp="160" upExp="102400" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Tử  4"/>
+<r id="749" name="Quy Lai" color="3" propType="34" level="9" propVal="4.5" exp="160" upExp="204800" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Tử  4.5"/>
+<r id="750" name="Quy Lai" color="3" propType="34" level="10" propVal="5" exp="160" upExp="409600" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Tử  5"/>
+<r id="751" name="Vĩnh Sinh" color="4" propType="34" level="1" propVal="0.9" exp="320" upExp="1600" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Tử  0.9"/>
+<r id="752" name="Vĩnh Sinh" color="4" propType="34" level="2" propVal="1.8" exp="320" upExp="3200" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Tử  1.8"/>
+<r id="753" name="Vĩnh Sinh" color="4" propType="34" level="3" propVal="2.7" exp="320" upExp="6400" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Tử  2.7"/>
+<r id="754" name="Vĩnh Sinh" color="4" propType="34" level="4" propVal="3.5" exp="320" upExp="12800" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Tử  3.5"/>
+<r id="755" name="Vĩnh Sinh" color="4" propType="34" level="5" propVal="4.4" exp="320" upExp="25600" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Tử  4.4"/>
+<r id="756" name="Vĩnh Sinh" color="4" propType="34" level="6" propVal="5.2" exp="320" upExp="51200" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Tử  5.2"/>
+<r id="757" name="Vĩnh Sinh" color="4" propType="34" level="7" propVal="6" exp="320" upExp="102400" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Tử  6"/>
+<r id="758" name="Vĩnh Sinh" color="4" propType="34" level="8" propVal="6.8" exp="320" upExp="204800" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Tử  6.8"/>
+<r id="759" name="Vĩnh Sinh" color="4" propType="34" level="9" propVal="7.7" exp="320" upExp="409600" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Tử  7.7"/>
+<r id="760" name="Vĩnh Sinh" color="4" propType="34" level="10" propVal="8.6" exp="320" upExp="819200" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Tử  8.6"/>
+<r id="771" name="Hỗn Độn" color="4" propType="61" level="1" propVal="50" exp="320" upExp="1600" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng xuyên 0.5"/>
+<r id="772" name="Hỗn Độn" color="4" propType="61" level="2" propVal="100" exp="320" upExp="3200" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng xuyên 1"/>
+<r id="773" name="Hỗn Độn" color="4" propType="61" level="3" propVal="150" exp="320" upExp="6400" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng xuyên 1.5"/>
+<r id="774" name="Hỗn Độn" color="4" propType="61" level="4" propVal="200" exp="320" upExp="12800" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng xuyên 2"/>
+<r id="775" name="Hỗn Độn" color="4" propType="61" level="5" propVal="250" exp="320" upExp="25600" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng xuyên 2.5"/>
+<r id="776" name="Hỗn Độn" color="4" propType="61" level="6" propVal="300" exp="320" upExp="51200" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng xuyên 3"/>
+<r id="777" name="Hỗn Độn" color="4" propType="61" level="7" propVal="350" exp="320" upExp="102400" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng xuyên 3.5"/>
+<r id="778" name="Hỗn Độn" color="4" propType="61" level="8" propVal="400" exp="320" upExp="204800" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng xuyên 4"/>
+<r id="779" name="Hỗn Độn" color="4" propType="61" level="9" propVal="450" exp="320" upExp="409600" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng xuyên 4.5"/>
+<r id="780" name="Hỗn Độn" color="4" propType="61" level="10" propVal="500" exp="320" upExp="819200" iconCode="2070390100030" price="0" chip="5" type="-1" reqChip="20" desc="Tăng kháng xuyên 5"/>
+<r id="821" name="Kiên Nghị" color="3" propType="59" level="1" propVal="0.5" exp="160" upExp="800" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Giảm STVL Cuối 0.5"/>
+<r id="822" name="Kiên Nghị" color="3" propType="59" level="2" propVal="1" exp="160" upExp="1600" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Giảm STVL Cuối 1"/>
+<r id="823" name="Kiên Nghị" color="3" propType="59" level="3" propVal="1.6" exp="160" upExp="3200" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Giảm STVL Cuối 1.6"/>
+<r id="824" name="Kiên Nghị" color="3" propType="59" level="4" propVal="2.2" exp="160" upExp="6400" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Giảm STVL Cuối 2.2"/>
+<r id="825" name="Kiên Nghị" color="3" propType="59" level="5" propVal="2.8" exp="160" upExp="12800" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Giảm STVL Cuối 2.8"/>
+<r id="826" name="Kiên Nghị" color="3" propType="59" level="6" propVal="3.4" exp="160" upExp="25600" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Giảm STVL Cuối 3.4"/>
+<r id="827" name="Kiên Nghị" color="3" propType="59" level="7" propVal="4" exp="160" upExp="51200" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Giảm STVL Cuối 4"/>
+<r id="828" name="Kiên Nghị" color="3" propType="59" level="8" propVal="4.6" exp="160" upExp="102400" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Giảm STVL Cuối 4.6"/>
+<r id="829" name="Kiên Nghị" color="3" propType="59" level="9" propVal="5.2" exp="160" upExp="204800" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Giảm STVL Cuối 5.2"/>
+<r id="830" name="Kiên Nghị" color="3" propType="59" level="10" propVal="5.8" exp="160" upExp="409600" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Giảm STVL Cuối 5.8"/>
+<r id="831" name="Vô Cụ" color="4" propType="59" level="1" propVal="1" exp="320" upExp="1600" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Giảm STVL Cuối 1"/>
+<r id="832" name="Vô Cụ" color="4" propType="59" level="2" propVal="2" exp="320" upExp="3200" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Giảm STVL Cuối 2"/>
+<r id="833" name="Vô Cụ" color="4" propType="59" level="3" propVal="3" exp="320" upExp="6400" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Giảm STVL Cuối 3"/>
+<r id="834" name="Vô Cụ" color="4" propType="59" level="4" propVal="4" exp="320" upExp="12800" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Giảm STVL Cuối 4"/>
+<r id="835" name="Vô Cụ" color="4" propType="59" level="5" propVal="5" exp="320" upExp="25600" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Giảm STVL Cuối 5"/>
+<r id="836" name="Vô Cụ" color="4" propType="59" level="6" propVal="6" exp="320" upExp="51200" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Giảm STVL Cuối 6"/>
+<r id="837" name="Vô Cụ" color="4" propType="59" level="7" propVal="7" exp="320" upExp="102400" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Giảm STVL Cuối 7"/>
+<r id="838" name="Vô Cụ" color="4" propType="59" level="8" propVal="8" exp="320" upExp="204800" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Giảm STVL Cuối 8"/>
+<r id="839" name="Vô Cụ" color="4" propType="59" level="9" propVal="9" exp="320" upExp="409600" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Giảm STVL Cuối 9"/>
+<r id="840" name="Vô Cụ" color="4" propType="59" level="10" propVal="10" exp="320" upExp="819200" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Giảm STVL Cuối 10"/>
+<r id="841" name="Khí Hợp" color="3" propType="60" level="1" propVal="0.5" exp="160" upExp="800" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Giảm STMP Cuối 0.5"/>
+<r id="842" name="Khí Hợp" color="3" propType="60" level="2" propVal="1" exp="160" upExp="1600" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Giảm STMP Cuối 1"/>
+<r id="843" name="Khí Hợp" color="3" propType="60" level="3" propVal="1.6" exp="160" upExp="3200" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Giảm STMP Cuối 1.6"/>
+<r id="844" name="Khí Hợp" color="3" propType="60" level="4" propVal="2.2" exp="160" upExp="6400" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Giảm STMP Cuối 2.2"/>
+<r id="845" name="Khí Hợp" color="3" propType="60" level="5" propVal="2.8" exp="160" upExp="12800" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Giảm STMP Cuối 2.8"/>
+<r id="846" name="Khí Hợp" color="3" propType="60" level="6" propVal="3.4" exp="160" upExp="25600" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Giảm STMP Cuối 3.4"/>
+<r id="847" name="Khí Hợp" color="3" propType="60" level="7" propVal="4" exp="160" upExp="51200" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Giảm STMP Cuối 4"/>
+<r id="848" name="Khí Hợp" color="3" propType="60" level="8" propVal="4.6" exp="160" upExp="102400" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Giảm STMP Cuối 4.6"/>
+<r id="849" name="Khí Hợp" color="3" propType="60" level="9" propVal="5.2" exp="160" upExp="204800" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Giảm STMP Cuối 5.2"/>
+<r id="850" name="Khí Hợp" color="3" propType="60" level="10" propVal="5.8" exp="160" upExp="409600" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng Miễn Giảm STMP Cuối 5.8"/>
+<r id="851" name="Hư Ảo" color="4" propType="60" level="1" propVal="1" exp="320" upExp="1600" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Giảm STMP Cuối 1"/>
+<r id="852" name="Hư Ảo" color="4" propType="60" level="2" propVal="2" exp="320" upExp="3200" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Giảm STMP Cuối 2"/>
+<r id="853" name="Hư Ảo" color="4" propType="60" level="3" propVal="3" exp="320" upExp="6400" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Giảm STMP Cuối 3"/>
+<r id="854" name="Hư Ảo" color="4" propType="60" level="4" propVal="4" exp="320" upExp="12800" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Giảm STMP Cuối 4"/>
+<r id="855" name="Hư Ảo" color="4" propType="60" level="5" propVal="5" exp="320" upExp="25600" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Giảm STMP Cuối 5"/>
+<r id="856" name="Hư Ảo" color="4" propType="60" level="6" propVal="6" exp="320" upExp="51200" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Giảm STMP Cuối 6"/>
+<r id="857" name="Hư Ảo" color="4" propType="60" level="7" propVal="7" exp="320" upExp="102400" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Giảm STMP Cuối 7"/>
+<r id="858" name="Hư Ảo" color="4" propType="60" level="8" propVal="8" exp="320" upExp="204800" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Giảm STMP Cuối 8"/>
+<r id="859" name="Hư Ảo" color="4" propType="60" level="9" propVal="9" exp="320" upExp="409600" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Giảm STMP Cuối 9"/>
+<r id="860" name="Hư Ảo" color="4" propType="60" level="10" propVal="10" exp="320" upExp="819200" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng Miễn Giảm STMP Cuối 10"/>
+<r id="861" name="Cuồng Nhẫn" color="3" propType="62" level="1" propVal="0.5" exp="160" upExp="800" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng sát thương vật lý cuối 0.5%"/>
+<r id="862" name="Cuồng Nhẫn" color="3" propType="62" level="2" propVal="1" exp="160" upExp="1600" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng sát thương vật lý cuối 1%"/>
+<r id="863" name="Cuồng Nhẫn" color="3" propType="62" level="3" propVal="1.5" exp="160" upExp="3200" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng sát thương vật lý cuối 1.5%"/>
+<r id="864" name="Cuồng Nhẫn" color="3" propType="62" level="4" propVal="2" exp="160" upExp="6400" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng sát thương vật lý cuối 2%"/>
+<r id="865" name="Cuồng Nhẫn" color="3" propType="62" level="5" propVal="2.5" exp="160" upExp="12800" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng sát thương vật lý cuối 2.5%"/>
+<r id="866" name="Cuồng Nhẫn" color="3" propType="62" level="6" propVal="3" exp="160" upExp="25600" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng sát thương vật lý cuối 3%"/>
+<r id="867" name="Cuồng Nhẫn" color="3" propType="62" level="7" propVal="3.5" exp="160" upExp="51200" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng sát thương vật lý cuối 3.5%"/>
+<r id="868" name="Cuồng Nhẫn" color="3" propType="62" level="8" propVal="4" exp="160" upExp="102400" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng sát thương vật lý cuối 4%"/>
+<r id="869" name="Cuồng Nhẫn" color="3" propType="62" level="9" propVal="4.5" exp="160" upExp="204800" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng sát thương vật lý cuối 4.5%"/>
+<r id="870" name="Cuồng Nhẫn" color="3" propType="62" level="10" propVal="5" exp="160" upExp="409600" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng sát thương vật lý cuối 5%"/>
+<r id="871" name="Hủy Diệt" color="4" propType="62" level="1" propVal="1" exp="320" upExp="1600" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng sát thương vật lý cuối 1%"/>
+<r id="872" name="Hủy Diệt" color="4" propType="62" level="2" propVal="2" exp="320" upExp="3200" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng sát thương vật lý cuối 2%"/>
+<r id="873" name="Hủy Diệt" color="4" propType="62" level="3" propVal="3" exp="320" upExp="6400" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng sát thương vật lý cuối 3%"/>
+<r id="874" name="Hủy Diệt" color="4" propType="62" level="4" propVal="4" exp="320" upExp="12800" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng sát thương vật lý cuối 4%"/>
+<r id="875" name="Hủy Diệt" color="4" propType="62" level="5" propVal="5" exp="320" upExp="25600" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng sát thương vật lý cuối 5%"/>
+<r id="876" name="Hủy Diệt" color="4" propType="62" level="6" propVal="6" exp="320" upExp="51200" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng sát thương vật lý cuối 6%"/>
+<r id="877" name="Hủy Diệt" color="4" propType="62" level="7" propVal="7" exp="320" upExp="102400" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng sát thương vật lý cuối 7%"/>
+<r id="878" name="Hủy Diệt" color="4" propType="62" level="8" propVal="8" exp="320" upExp="204800" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng sát thương vật lý cuối 8%"/>
+<r id="879" name="Hủy Diệt" color="4" propType="62" level="9" propVal="9" exp="320" upExp="409600" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng sát thương vật lý cuối 9%"/>
+<r id="880" name="Hủy Diệt" color="4" propType="62" level="10" propVal="10" exp="320" upExp="819200" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng sát thương vật lý cuối 10%"/>
+<r id="881" name="Thiên Cơ" color="3" propType="63" level="1" propVal="0.5" exp="160" upExp="800" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng sát thương ma pháp cuối 0.5%"/>
+<r id="882" name="Thiên Cơ" color="3" propType="63" level="2" propVal="1" exp="160" upExp="1600" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng sát thương ma pháp cuối 1%"/>
+<r id="883" name="Thiên Cơ" color="3" propType="63" level="3" propVal="1.5" exp="160" upExp="3200" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng sát thương ma pháp cuối 1.5%"/>
+<r id="884" name="Thiên Cơ" color="3" propType="63" level="4" propVal="2" exp="160" upExp="6400" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng sát thương ma pháp cuối 2%"/>
+<r id="885" name="Thiên Cơ" color="3" propType="63" level="5" propVal="2.5" exp="160" upExp="12800" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng sát thương ma pháp cuối 2.5%"/>
+<r id="886" name="Thiên Cơ" color="3" propType="63" level="6" propVal="3" exp="160" upExp="25600" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng sát thương ma pháp cuối 3%"/>
+<r id="887" name="Thiên Cơ" color="3" propType="63" level="7" propVal="3.5" exp="160" upExp="51200" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng sát thương ma pháp cuối 3.5%"/>
+<r id="888" name="Thiên Cơ" color="3" propType="63" level="8" propVal="4" exp="160" upExp="102400" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng sát thương ma pháp cuối 4%"/>
+<r id="889" name="Thiên Cơ" color="3" propType="63" level="9" propVal="4.5" exp="160" upExp="204800" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng sát thương ma pháp cuối 4.5%"/>
+<r id="890" name="Thiên Cơ" color="3" propType="63" level="10" propVal="5" exp="160" upExp="409600" iconCode="2070390100009" price="0" chip="1" type="-1" reqChip="5" desc="Tăng sát thương ma pháp cuối 5%"/>
+<r id="891" name="Thẩm Phán" color="4" propType="63" level="1" propVal="1" exp="320" upExp="1600" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng sát thương ma pháp cuối 1%"/>
+<r id="892" name="Thẩm Phán" color="4" propType="63" level="2" propVal="2" exp="320" upExp="3200" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng sát thương ma pháp cuối 2%"/>
+<r id="893" name="Thẩm Phán" color="4" propType="63" level="3" propVal="3" exp="320" upExp="6400" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng sát thương ma pháp cuối 3%"/>
+<r id="894" name="Thẩm Phán" color="4" propType="63" level="4" propVal="4" exp="320" upExp="12800" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng sát thương ma pháp cuối 4%"/>
+<r id="895" name="Thẩm Phán" color="4" propType="63" level="5" propVal="5" exp="320" upExp="25600" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng sát thương ma pháp cuối 5%"/>
+<r id="896" name="Thẩm Phán" color="4" propType="63" level="6" propVal="6" exp="320" upExp="51200" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng sát thương ma pháp cuối 6%"/>
+<r id="897" name="Thẩm Phán" color="4" propType="63" level="7" propVal="7" exp="320" upExp="102400" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng sát thương ma pháp cuối 7%"/>
+<r id="898" name="Thẩm Phán" color="4" propType="63" level="8" propVal="8" exp="320" upExp="204800" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng sát thương ma pháp cuối 8%"/>
+<r id="899" name="Thẩm Phán" color="4" propType="63" level="9" propVal="9" exp="320" upExp="409600" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng sát thương ma pháp cuối 9%"/>
+<r id="900" name="Thẩm Phán" color="4" propType="63" level="10" propVal="10" exp="320" upExp="819200" iconCode="2070390100029" price="0" chip="5" type="-1" reqChip="20" desc="Tăng sát thương ma pháp cuối 10%"/>
+<r id="941" name="Tịnh Hóa" color="3" propType="49" level="1" propVal="2" exp="160" upExp="800" iconCode="2070390100017" price="0" chip="1" type="1" reqChip="5" desc="Kháng thạch tăng 2"/>
+<r id="942" name="Tịnh Hóa" color="3" propType="49" level="2" propVal="3.5" exp="160" upExp="1600" iconCode="2070390100017" price="0" chip="1" type="-1" reqChip="5" desc="Kháng thạch tăng 3.5"/>
+<r id="943" name="Tịnh Hóa" color="3" propType="49" level="3" propVal="5" exp="160" upExp="3200" iconCode="2070390100017" price="0" chip="1" type="-1" reqChip="5" desc="Kháng thạch tăng 5"/>
+<r id="944" name="Tịnh Hóa" color="3" propType="49" level="4" propVal="6.5" exp="160" upExp="6400" iconCode="2070390100017" price="0" chip="1" type="-1" reqChip="5" desc="Kháng thạch tăng 6.5"/>
+<r id="945" name="Tịnh Hóa" color="3" propType="49" level="5" propVal="8" exp="160" upExp="12800" iconCode="2070390100017" price="0" chip="1" type="-1" reqChip="5" desc="Kháng thạch tăng 8"/>
+<r id="946" name="Tịnh Hóa" color="3" propType="49" level="6" propVal="9.5" exp="160" upExp="25600" iconCode="2070390100017" price="0" chip="1" type="-1" reqChip="5" desc="Kháng thạch tăng 9.5"/>
+<r id="947" name="Tịnh Hóa" color="3" propType="49" level="7" propVal="11" exp="160" upExp="51200" iconCode="2070390100017" price="0" chip="1" type="-1" reqChip="5" desc="Kháng thạch tăng 11"/>
+<r id="948" name="Tịnh Hóa" color="3" propType="49" level="8" propVal="12.5" exp="160" upExp="102400" iconCode="2070390100017" price="0" chip="1" type="-1" reqChip="5" desc="Kháng thạch tăng 12.5"/>
+<r id="949" name="Tịnh Hóa" color="3" propType="49" level="9" propVal="14" exp="160" upExp="204800" iconCode="2070390100017" price="0" chip="1" type="-1" reqChip="5" desc="Kháng thạch tăng 14"/>
+<r id="950" name="Tịnh Hóa" color="3" propType="49" level="10" propVal="15.5" exp="160" upExp="409600" iconCode="2070390100017" price="0" chip="1" type="-1" reqChip="5" desc="Kháng thạch tăng 15.5"/>
+<r id="951" name="Thiên Hựu" color="4" propType="49" level="1" propVal="4" exp="320" upExp="1600" iconCode="2070390100037" price="0" chip="5" type="1" reqChip="20" desc="Kháng thạch tăng 4"/>
+<r id="952" name="Thiên Hựu" color="4" propType="49" level="2" propVal="6.5" exp="320" upExp="3200" iconCode="2070390100037" price="0" chip="5" type="-1" reqChip="20" desc="Kháng thạch tăng 6.5"/>
+<r id="953" name="Thiên Hựu" color="4" propType="49" level="3" propVal="9" exp="320" upExp="6400" iconCode="2070390100037" price="0" chip="5" type="-1" reqChip="20" desc="Kháng thạch tăng 9"/>
+<r id="954" name="Thiên Hựu" color="4" propType="49" level="4" propVal="11.5" exp="320" upExp="12800" iconCode="2070390100037" price="0" chip="5" type="-1" reqChip="20" desc="Kháng thạch tăng 11.5"/>
+<r id="955" name="Thiên Hựu" color="4" propType="49" level="5" propVal="14" exp="320" upExp="25600" iconCode="2070390100037" price="0" chip="5" type="-1" reqChip="20" desc="Kháng thạch tăng 14"/>
+<r id="956" name="Thiên Hựu" color="4" propType="49" level="6" propVal="16.5" exp="320" upExp="51200" iconCode="2070390100037" price="0" chip="5" type="-1" reqChip="20" desc="Kháng thạch tăng 16.5"/>
+<r id="957" name="Thiên Hựu" color="4" propType="49" level="7" propVal="19" exp="320" upExp="102400" iconCode="2070390100037" price="0" chip="5" type="-1" reqChip="20" desc="Kháng thạch tăng 19"/>
+<r id="958" name="Thiên Hựu" color="4" propType="49" level="8" propVal="21.5" exp="320" upExp="204800" iconCode="2070390100037" price="0" chip="5" type="-1" reqChip="20" desc="Kháng thạch tăng 21.5"/>
+<r id="959" name="Thiên Hựu" color="4" propType="49" level="9" propVal="24" exp="320" upExp="409600" iconCode="2070390100037" price="0" chip="5" type="-1" reqChip="20" desc="Kháng thạch tăng 24"/>
+<r id="960" name="Thiên Hựu" color="4" propType="49" level="10" propVal="26.5" exp="320" upExp="819200" iconCode="2070390100037" price="0" chip="5" type="-1" reqChip="20" desc="Kháng thạch tăng 26.5"/>
+<r id="961" name="Tỉnh Thần" color="3" propType="45" level="1" propVal="2" exp="160" upExp="800" iconCode="2070390100016" price="0" chip="1" type="1" reqChip="5" desc="Hôn mê tăng 2"/>
+<r id="962" name="Tỉnh Thần" color="3" propType="45" level="2" propVal="3.5" exp="160" upExp="1600" iconCode="2070390100016" price="0" chip="1" type="-1" reqChip="5" desc="Hôn mê tăng 3.5"/>
+<r id="963" name="Tỉnh Thần" color="3" propType="45" level="3" propVal="5" exp="160" upExp="3200" iconCode="2070390100016" price="0" chip="1" type="-1" reqChip="5" desc="Hôn mê tăng 5"/>
+<r id="964" name="Tỉnh Thần" color="3" propType="45" level="4" propVal="6.5" exp="160" upExp="6400" iconCode="2070390100016" price="0" chip="1" type="-1" reqChip="5" desc="Hôn mê tăng 6.5"/>
+<r id="965" name="Tỉnh Thần" color="3" propType="45" level="5" propVal="8" exp="160" upExp="12800" iconCode="2070390100016" price="0" chip="1" type="-1" reqChip="5" desc="Hôn mê tăng 8"/>
+<r id="966" name="Tỉnh Thần" color="3" propType="45" level="6" propVal="9.5" exp="160" upExp="25600" iconCode="2070390100016" price="0" chip="1" type="-1" reqChip="5" desc="Hôn mê tăng 9.5"/>
+<r id="967" name="Tỉnh Thần" color="3" propType="45" level="7" propVal="11" exp="160" upExp="51200" iconCode="2070390100016" price="0" chip="1" type="-1" reqChip="5" desc="Hôn mê tăng 11"/>
+<r id="968" name="Tỉnh Thần" color="3" propType="45" level="8" propVal="12.5" exp="160" upExp="102400" iconCode="2070390100016" price="0" chip="1" type="-1" reqChip="5" desc="Hôn mê tăng 12.5"/>
+<r id="969" name="Tỉnh Thần" color="3" propType="45" level="9" propVal="14" exp="160" upExp="204800" iconCode="2070390100016" price="0" chip="1" type="-1" reqChip="5" desc="Hôn mê tăng 14"/>
+<r id="970" name="Tỉnh Thần" color="3" propType="45" level="10" propVal="15.5" exp="160" upExp="409600" iconCode="2070390100016" price="0" chip="1" type="-1" reqChip="5" desc="Hôn mê tăng 15.5"/>
+<r id="971" name="Phệ Mộng" color="4" propType="45" level="1" propVal="4" exp="320" upExp="1600" iconCode="2070390100036" price="0" chip="5" type="1" reqChip="20" desc="Hôn mê tăng 4"/>
+<r id="972" name="Phệ Mộng" color="4" propType="45" level="2" propVal="6.5" exp="320" upExp="3200" iconCode="2070390100036" price="0" chip="5" type="-1" reqChip="20" desc="Hôn mê tăng 6.5"/>
+<r id="973" name="Phệ Mộng" color="4" propType="45" level="3" propVal="9" exp="320" upExp="6400" iconCode="2070390100036" price="0" chip="5" type="-1" reqChip="20" desc="Hôn mê tăng 9"/>
+<r id="974" name="Phệ Mộng" color="4" propType="45" level="4" propVal="11.5" exp="320" upExp="12800" iconCode="2070390100036" price="0" chip="5" type="-1" reqChip="20" desc="Hôn mê tăng 11.5"/>
+<r id="975" name="Phệ Mộng" color="4" propType="45" level="5" propVal="14" exp="320" upExp="25600" iconCode="2070390100036" price="0" chip="5" type="-1" reqChip="20" desc="Hôn mê tăng 14"/>
+<r id="976" name="Phệ Mộng" color="4" propType="45" level="6" propVal="16.5" exp="320" upExp="51200" iconCode="2070390100036" price="0" chip="5" type="-1" reqChip="20" desc="Hôn mê tăng 16.5"/>
+<r id="977" name="Phệ Mộng" color="4" propType="45" level="7" propVal="19" exp="320" upExp="102400" iconCode="2070390100036" price="0" chip="5" type="-1" reqChip="20" desc="Hôn mê tăng 19"/>
+<r id="978" name="Phệ Mộng" color="4" propType="45" level="8" propVal="21.5" exp="320" upExp="204800" iconCode="2070390100036" price="0" chip="5" type="-1" reqChip="20" desc="Hôn mê tăng 21.5"/>
+<r id="979" name="Phệ Mộng" color="4" propType="45" level="9" propVal="24" exp="320" upExp="409600" iconCode="2070390100036" price="0" chip="5" type="-1" reqChip="20" desc="Hôn mê tăng 24"/>
+<r id="980" name="Phệ Mộng" color="4" propType="45" level="10" propVal="26.5" exp="320" upExp="819200" iconCode="2070390100036" price="0" chip="5" type="-1" reqChip="20" desc="Hôn mê tăng 26.5"/>
+</table>

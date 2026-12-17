@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table id="71" name="extend_position" rows="11">
+<r id="1" buildType="1" posDir="0" tid="1" posX="1315" posY="246" mid="49" layer="0"/>
+<r id="2" buildType="1" posDir="0" tid="1" posX="2317" posY="1255" mid="49" layer="0"/>
+<r id="3" buildType="1" posDir="0" tid="1" posX="1385" posY="731" mid="49" layer="0"/>
+<r id="4" buildType="1" posDir="0" tid="1" posX="376" posY="1101" mid="49" layer="0"/>
+<r id="5" buildType="1" posDir="0" tid="1" posX="233" posY="1466" mid="49" layer="0"/>
+<r id="6" buildType="1" posDir="0" tid="1" posX="1113" posY="1884" mid="49" layer="0"/>
+<r id="7" buildType="1" posDir="0" tid="1" posX="1560" posY="1608" mid="49" layer="0"/>
+<r id="8" buildType="1" posDir="0" tid="1" posX="1935" posY="1858" mid="49" layer="0"/>
+<r id="9" buildType="1" posDir="0" tid="1" posX="2821" posY="1111" mid="49" layer="0"/>
+<r id="10" buildType="1" posDir="0" tid="1" posX="245" posY="407" mid="49" layer="0"/>
+<r id="11" buildType="1" posDir="0" tid="1" posX="1766" posY="467" mid="49" layer="0"/>
+</table>

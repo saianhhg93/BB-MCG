@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table id="55" name="skill_kind" rows="4">
+<r id="1" name="主动技能"/>
+<r id="2" name="被动技能"/>
+<r id="3" name="Buff技能"/>
+<r id="4" name="功能技能"/>
+</table>

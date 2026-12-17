@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table id="89" name="war_map" rows="12">
+<r id="1" name="Cung Bạch Dương" type="1" rc="" pid="10-1"/>
+<r id="2" name="Cung Kim Ngưu" type="1" rc="" pid="10-2"/>
+<r id="3" name="Cung Song Tử" type="1" rc="" pid="10-3"/>
+<r id="4" name="Cung Cự Giải" type="1" rc="" pid="10-4"/>
+<r id="5" name="Cung Sư Tử" type="1" rc="" pid="10-5"/>
+<r id="6" name="Cung Xử Nữ" type="1" rc="" pid="10-6"/>
+<r id="7" name="Cung Thiên Bình" type="1" rc="" pid="10-7"/>
+<r id="8" name="Cung Hổ Cáp" type="1" rc="" pid="10-8"/>
+<r id="9" name="Cung Nhân Mã" type="1" rc="" pid="10-9"/>
+<r id="10" name="Cung Ma Kết" type="1" rc="" pid="10-10"/>
+<r id="11" name="Cung Bảo Bình" type="1" rc="" pid="10-11"/>
+<r id="12" name="Cung Song Ngư" type="1" rc="" pid="10-12"/>
+</table>

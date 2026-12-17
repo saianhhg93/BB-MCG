@@ -1,0 +1,723 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table id="123" name="mystre" rows="720">
+<r id="1" name="Bát Kỳ Ma Nha" iconCode="4030200200592" kind="1" star="1" level="1" mysSil="5" per="0" propType="4" propNum="7"/>
+<r id="2" name="Bát Kỳ Ma Nha" iconCode="4030200200592" kind="1" star="2" level="1" mysSil="8" per="0" propType="4" propNum="14"/>
+<r id="3" name="Bát Kỳ Ma Nha" iconCode="4030200200592" kind="1" star="3" level="1" mysSil="16" per="0" propType="4" propNum="21"/>
+<r id="4" name="Totem Hươu Trắng" iconCode="4030200200593" kind="1" star="1" level="1" mysSil="5" per="0" propType="4" propNum="7"/>
+<r id="5" name="Totem Hươu Trắng" iconCode="4030200200593" kind="1" star="2" level="1" mysSil="8" per="0" propType="4" propNum="14"/>
+<r id="6" name="Totem Hươu Trắng" iconCode="4030200200593" kind="1" star="3" level="1" mysSil="16" per="0" propType="4" propNum="21"/>
+<r id="7" name="Kèn Lệnh Trong Đêm" iconCode="4030200200594" kind="1" star="1" level="1" mysSil="5" per="0" propType="4" propNum="7"/>
+<r id="8" name="Kèn Lệnh Trong Đêm" iconCode="4030200200594" kind="1" star="2" level="1" mysSil="8" per="0" propType="4" propNum="14"/>
+<r id="9" name="Kèn Lệnh Trong Đêm" iconCode="4030200200594" kind="1" star="3" level="1" mysSil="16" per="0" propType="4" propNum="21"/>
+<r id="10" name="Thuẫn Thánh Kỵ Sĩ" iconCode="4030200200595" kind="1" star="1" level="1" mysSil="5" per="0" propType="4" propNum="7"/>
+<r id="11" name="Thuẫn Thánh Kỵ Sĩ" iconCode="4030200200595" kind="1" star="2" level="1" mysSil="8" per="0" propType="4" propNum="14"/>
+<r id="12" name="Thuẫn Thánh Kỵ Sĩ" iconCode="4030200200595" kind="1" star="3" level="1" mysSil="16" per="0" propType="4" propNum="21"/>
+<r id="13" name="Phá Chú Chi Thư" iconCode="4030200200596" kind="1" star="1" level="1" mysSil="5" per="0" propType="4" propNum="7"/>
+<r id="14" name="Phá Chú Chi Thư" iconCode="4030200200596" kind="1" star="2" level="1" mysSil="8" per="0" propType="4" propNum="14"/>
+<r id="15" name="Phá Chú Chi Thư" iconCode="4030200200596" kind="1" star="3" level="1" mysSil="16" per="0" propType="4" propNum="21"/>
+<r id="16" name="Búa Minotaure" iconCode="4030200200597" kind="1" star="1" level="1" mysSil="5" per="0" propType="4" propNum="7"/>
+<r id="17" name="Búa Minotaure" iconCode="4030200200597" kind="1" star="2" level="1" mysSil="8" per="0" propType="4" propNum="14"/>
+<r id="18" name="Búa Minotaure" iconCode="4030200200597" kind="1" star="3" level="1" mysSil="16" per="0" propType="4" propNum="21"/>
+<r id="19" name="Kiếm Đại Kỵ Sĩ" iconCode="4030200200598" kind="1" star="1" level="1" mysSil="5" per="0" propType="5" propNum="6"/>
+<r id="20" name="Kiếm Đại Kỵ Sĩ" iconCode="4030200200598" kind="1" star="2" level="1" mysSil="8" per="0" propType="5" propNum="11"/>
+<r id="21" name="Kiếm Đại Kỵ Sĩ" iconCode="4030200200598" kind="1" star="3" level="1" mysSil="16" per="0" propType="5" propNum="17"/>
+<r id="22" name="Cột Trụ Chim Ưng" iconCode="4030200200599" kind="1" star="1" level="1" mysSil="5" per="0" propType="5" propNum="6"/>
+<r id="23" name="Cột Trụ Chim Ưng" iconCode="4030200200599" kind="1" star="2" level="1" mysSil="8" per="0" propType="5" propNum="11"/>
+<r id="24" name="Cột Trụ Chim Ưng" iconCode="4030200200599" kind="1" star="3" level="1" mysSil="16" per="0" propType="5" propNum="17"/>
+<r id="25" name="Phỉ Thúy Chi Phong" iconCode="4030200200600" kind="1" star="1" level="1" mysSil="5" per="0" propType="5" propNum="6"/>
+<r id="26" name="Phỉ Thúy Chi Phong" iconCode="4030200200600" kind="1" star="2" level="1" mysSil="8" per="0" propType="5" propNum="11"/>
+<r id="27" name="Phỉ Thúy Chi Phong" iconCode="4030200200600" kind="1" star="3" level="1" mysSil="16" per="0" propType="5" propNum="17"/>
+<r id="28" name="Cây Thương Longinus" iconCode="4030200200601" kind="1" star="1" level="1" mysSil="5" per="0" propType="5" propNum="6"/>
+<r id="29" name="Cây Thương Longinus" iconCode="4030200200601" kind="1" star="2" level="1" mysSil="8" per="0" propType="5" propNum="11"/>
+<r id="30" name="Cây Thương Longinus" iconCode="4030200200601" kind="1" star="3" level="1" mysSil="16" per="0" propType="5" propNum="17"/>
+<r id="31" name="Chimera" iconCode="4030200200602" kind="1" star="1" level="1" mysSil="5" per="0" propType="5" propNum="6"/>
+<r id="32" name="Chimera" iconCode="4030200200602" kind="1" star="2" level="1" mysSil="8" per="0" propType="5" propNum="11"/>
+<r id="33" name="Chimera" iconCode="4030200200602" kind="1" star="3" level="1" mysSil="16" per="0" propType="5" propNum="17"/>
+<r id="34" name="Liệt Địa Chiến Chùy" iconCode="4030200200603" kind="1" star="1" level="1" mysSil="5" per="0" propType="5" propNum="6"/>
+<r id="35" name="Liệt Địa Chiến Chùy" iconCode="4030200200603" kind="1" star="2" level="1" mysSil="8" per="0" propType="5" propNum="11"/>
+<r id="36" name="Liệt Địa Chiến Chùy" iconCode="4030200200603" kind="1" star="3" level="1" mysSil="16" per="0" propType="5" propNum="17"/>
+<r id="37" name="Đại Thập Tự" iconCode="4030200200604" kind="1" star="1" level="2" mysSil="13" per="0" propType="4" propNum="7"/>
+<r id="38" name="Đại Thập Tự" iconCode="4030200200604" kind="1" star="2" level="2" mysSil="16" per="0" propType="4" propNum="14"/>
+<r id="39" name="Đại Thập Tự" iconCode="4030200200604" kind="1" star="3" level="2" mysSil="24" per="0" propType="4" propNum="21"/>
+<r id="40" name="Trượng Đại Pháp Sư" iconCode="4030200200605" kind="1" star="1" level="2" mysSil="13" per="0" propType="4" propNum="7"/>
+<r id="41" name="Trượng Đại Pháp Sư" iconCode="4030200200605" kind="1" star="2" level="2" mysSil="16" per="0" propType="4" propNum="14"/>
+<r id="42" name="Trượng Đại Pháp Sư" iconCode="4030200200605" kind="1" star="3" level="2" mysSil="24" per="0" propType="4" propNum="21"/>
+<r id="43" name="Hồi Tỉnh Ngâm" iconCode="4030200200606" kind="1" star="1" level="2" mysSil="13" per="0" propType="4" propNum="7"/>
+<r id="44" name="Hồi Tỉnh Ngâm" iconCode="4030200200606" kind="1" star="2" level="2" mysSil="16" per="0" propType="4" propNum="14"/>
+<r id="45" name="Hồi Tỉnh Ngâm" iconCode="4030200200606" kind="1" star="3" level="2" mysSil="24" per="0" propType="4" propNum="21"/>
+<r id="46" name="Chiến Ca Thương" iconCode="4030200200607" kind="1" star="1" level="2" mysSil="13" per="0" propType="4" propNum="7"/>
+<r id="47" name="Chiến Ca Thương" iconCode="4030200200607" kind="1" star="2" level="2" mysSil="16" per="0" propType="4" propNum="14"/>
+<r id="48" name="Chiến Ca Thương" iconCode="4030200200607" kind="1" star="3" level="2" mysSil="24" per="0" propType="4" propNum="21"/>
+<r id="49" name="Súng Sấm Sét" iconCode="4030200200608" kind="1" star="1" level="2" mysSil="13" per="0" propType="4" propNum="7"/>
+<r id="50" name="Súng Sấm Sét" iconCode="4030200200608" kind="1" star="2" level="2" mysSil="16" per="0" propType="4" propNum="14"/>
+<r id="51" name="Súng Sấm Sét" iconCode="4030200200608" kind="1" star="3" level="2" mysSil="24" per="0" propType="4" propNum="21"/>
+<r id="52" name="Tuyết Lở" iconCode="4030200200609" kind="1" star="1" level="2" mysSil="13" per="0" propType="4" propNum="7"/>
+<r id="53" name="Tuyết Lở" iconCode="4030200200609" kind="1" star="2" level="2" mysSil="16" per="0" propType="4" propNum="14"/>
+<r id="54" name="Tuyết Lở" iconCode="4030200200609" kind="1" star="3" level="2" mysSil="24" per="0" propType="4" propNum="21"/>
+<r id="55" name="Đao Gai Vàng" iconCode="4030200200610" kind="1" star="1" level="2" mysSil="13" per="0" propType="5" propNum="6"/>
+<r id="56" name="Đao Gai Vàng" iconCode="4030200200610" kind="1" star="2" level="2" mysSil="16" per="0" propType="5" propNum="11"/>
+<r id="57" name="Đao Gai Vàng" iconCode="4030200200610" kind="1" star="3" level="2" mysSil="24" per="0" propType="5" propNum="17"/>
+<r id="58" name="Quyền Trượng Đọa Lạc" iconCode="4030200200611" kind="1" star="1" level="2" mysSil="13" per="0" propType="5" propNum="6"/>
+<r id="59" name="Quyền Trượng Đọa Lạc" iconCode="4030200200611" kind="1" star="2" level="2" mysSil="16" per="0" propType="5" propNum="11"/>
+<r id="60" name="Quyền Trượng Đọa Lạc" iconCode="4030200200611" kind="1" star="3" level="2" mysSil="24" per="0" propType="5" propNum="17"/>
+<r id="61" name="Hải Yêu Chi Mị" iconCode="4030200200612" kind="1" star="1" level="2" mysSil="13" per="0" propType="5" propNum="6"/>
+<r id="62" name="Hải Yêu Chi Mị" iconCode="4030200200612" kind="1" star="2" level="2" mysSil="16" per="0" propType="5" propNum="11"/>
+<r id="63" name="Hải Yêu Chi Mị" iconCode="4030200200612" kind="1" star="3" level="2" mysSil="24" per="0" propType="5" propNum="17"/>
+<r id="64" name="Chiến Kích Hắc Kỵ Sĩ" iconCode="4030200200613" kind="1" star="1" level="2" mysSil="13" per="0" propType="5" propNum="6"/>
+<r id="65" name="Chiến Kích Hắc Kỵ Sĩ" iconCode="4030200200613" kind="1" star="2" level="2" mysSil="16" per="0" propType="5" propNum="11"/>
+<r id="66" name="Chiến Kích Hắc Kỵ Sĩ" iconCode="4030200200613" kind="1" star="3" level="2" mysSil="24" per="0" propType="5" propNum="17"/>
+<r id="67" name="Chim Ưng Sa Mạc" iconCode="4030200200614" kind="1" star="1" level="2" mysSil="13" per="0" propType="5" propNum="6"/>
+<r id="68" name="Chim Ưng Sa Mạc" iconCode="4030200200614" kind="1" star="2" level="2" mysSil="16" per="0" propType="5" propNum="11"/>
+<r id="69" name="Chim Ưng Sa Mạc" iconCode="4030200200614" kind="1" star="3" level="2" mysSil="24" per="0" propType="5" propNum="17"/>
+<r id="70" name="Hải Tiếu Long Quyển" iconCode="4030200200615" kind="1" star="1" level="2" mysSil="13" per="0" propType="5" propNum="6"/>
+<r id="71" name="Hải Tiếu Long Quyển" iconCode="4030200200615" kind="1" star="2" level="2" mysSil="16" per="0" propType="5" propNum="11"/>
+<r id="72" name="Hải Tiếu Long Quyển" iconCode="4030200200615" kind="1" star="3" level="2" mysSil="24" per="0" propType="5" propNum="17"/>
+<r id="73" name="Hắc Thiết Đại Kiếm" iconCode="4030200200616" kind="1" star="1" level="3" mysSil="21" per="0" propType="4" propNum="7"/>
+<r id="74" name="Hắc Thiết Đại Kiếm" iconCode="4030200200616" kind="1" star="2" level="3" mysSil="24" per="0" propType="4" propNum="14"/>
+<r id="75" name="Hắc Thiết Đại Kiếm" iconCode="4030200200616" kind="1" star="3" level="3" mysSil="32" per="0" propType="4" propNum="21"/>
+<r id="76" name="Pháp Trượng Cổ Đằng" iconCode="4030200200617" kind="1" star="1" level="3" mysSil="21" per="0" propType="4" propNum="7"/>
+<r id="77" name="Pháp Trượng Cổ Đằng" iconCode="4030200200617" kind="1" star="2" level="3" mysSil="24" per="0" propType="4" propNum="14"/>
+<r id="78" name="Pháp Trượng Cổ Đằng" iconCode="4030200200617" kind="1" star="3" level="3" mysSil="32" per="0" propType="4" propNum="21"/>
+<r id="79" name="Vịnh Ngâm Thánh Đồ" iconCode="4030200200618" kind="1" star="1" level="3" mysSil="21" per="0" propType="4" propNum="7"/>
+<r id="80" name="Vịnh Ngâm Thánh Đồ" iconCode="4030200200618" kind="1" star="2" level="3" mysSil="24" per="0" propType="4" propNum="14"/>
+<r id="81" name="Vịnh Ngâm Thánh Đồ" iconCode="4030200200618" kind="1" star="3" level="3" mysSil="32" per="0" propType="4" propNum="21"/>
+<r id="82" name="Súng Trường Kronos" iconCode="4030200200619" kind="1" star="1" level="3" mysSil="21" per="0" propType="4" propNum="7"/>
+<r id="83" name="Súng Trường Kronos" iconCode="4030200200619" kind="1" star="2" level="3" mysSil="24" per="0" propType="4" propNum="14"/>
+<r id="84" name="Súng Trường Kronos" iconCode="4030200200619" kind="1" star="3" level="3" mysSil="32" per="0" propType="4" propNum="21"/>
+<r id="85" name="Rèn Luyện Xuyên Thủn" iconCode="4030200200620" kind="1" star="1" level="3" mysSil="21" per="0" propType="4" propNum="7"/>
+<r id="86" name="Rèn Luyện Xuyên Thủn" iconCode="4030200200620" kind="1" star="2" level="3" mysSil="24" per="0" propType="4" propNum="14"/>
+<r id="87" name="Rèn Luyện Xuyên Thủn" iconCode="4030200200620" kind="1" star="3" level="3" mysSil="32" per="0" propType="4" propNum="21"/>
+<r id="88" name="Hộ Vệ Đế Vương" iconCode="4030200200621" kind="1" star="1" level="3" mysSil="21" per="0" propType="4" propNum="7"/>
+<r id="89" name="Hộ Vệ Đế Vương" iconCode="4030200200621" kind="1" star="2" level="3" mysSil="24" per="0" propType="4" propNum="14"/>
+<r id="90" name="Hộ Vệ Đế Vương" iconCode="4030200200621" kind="1" star="3" level="3" mysSil="32" per="0" propType="4" propNum="21"/>
+<r id="91" name="Trùng Kiếm Tinh Thạc" iconCode="4030200200622" kind="1" star="1" level="3" mysSil="21" per="0" propType="5" propNum="6"/>
+<r id="92" name="Trùng Kiếm Tinh Thạc" iconCode="4030200200622" kind="1" star="2" level="3" mysSil="24" per="0" propType="5" propNum="11"/>
+<r id="93" name="Trùng Kiếm Tinh Thạc" iconCode="4030200200622" kind="1" star="3" level="3" mysSil="32" per="0" propType="5" propNum="17"/>
+<r id="94" name="Cốt Trượng Sừng Hươu" iconCode="4030200200623" kind="1" star="1" level="3" mysSil="21" per="0" propType="5" propNum="6"/>
+<r id="95" name="Cốt Trượng Sừng Hươu" iconCode="4030200200623" kind="1" star="2" level="3" mysSil="24" per="0" propType="5" propNum="11"/>
+<r id="96" name="Cốt Trượng Sừng Hươu" iconCode="4030200200623" kind="1" star="3" level="3" mysSil="32" per="0" propType="5" propNum="17"/>
+<r id="97" name="Khúc Hát Nhớ Quê" iconCode="4030200200624" kind="1" star="1" level="3" mysSil="21" per="0" propType="5" propNum="6"/>
+<r id="98" name="Khúc Hát Nhớ Quê" iconCode="4030200200624" kind="1" star="2" level="3" mysSil="24" per="0" propType="5" propNum="11"/>
+<r id="99" name="Khúc Hát Nhớ Quê" iconCode="4030200200624" kind="1" star="3" level="3" mysSil="32" per="0" propType="5" propNum="17"/>
+<r id="100" name="Xuyên Kích Thụy Á" iconCode="4030200200625" kind="1" star="1" level="3" mysSil="21" per="0" propType="5" propNum="6"/>
+<r id="101" name="Xuyên Kích Thụy Á" iconCode="4030200200625" kind="1" star="2" level="3" mysSil="24" per="0" propType="5" propNum="11"/>
+<r id="102" name="Xuyên Kích Thụy Á" iconCode="4030200200625" kind="1" star="3" level="3" mysSil="32" per="0" propType="5" propNum="17"/>
+<r id="103" name="Thủ Sát" iconCode="4030200200626" kind="1" star="1" level="3" mysSil="21" per="0" propType="5" propNum="6"/>
+<r id="104" name="Thủ Sát" iconCode="4030200200626" kind="1" star="2" level="3" mysSil="24" per="0" propType="5" propNum="11"/>
+<r id="105" name="Thủ Sát" iconCode="4030200200626" kind="1" star="3" level="3" mysSil="32" per="0" propType="5" propNum="17"/>
+<r id="106" name="Kỵ Sĩ Trọng Giáp" iconCode="4030200200627" kind="1" star="1" level="3" mysSil="21" per="0" propType="5" propNum="6"/>
+<r id="107" name="Kỵ Sĩ Trọng Giáp" iconCode="4030200200627" kind="1" star="2" level="3" mysSil="24" per="0" propType="5" propNum="11"/>
+<r id="108" name="Kỵ Sĩ Trọng Giáp" iconCode="4030200200627" kind="1" star="3" level="3" mysSil="32" per="0" propType="5" propNum="17"/>
+<r id="109" name="Cự Ấn Liệt Nham" iconCode="4030200200628" kind="1" star="1" level="4" mysSil="28" per="0" propType="4" propNum="7"/>
+<r id="110" name="Cự Ấn Liệt Nham" iconCode="4030200200628" kind="1" star="2" level="4" mysSil="32" per="0" propType="4" propNum="14"/>
+<r id="111" name="Cự Ấn Liệt Nham" iconCode="4030200200628" kind="1" star="3" level="4" mysSil="40" per="0" propType="4" propNum="21"/>
+<r id="112" name="Khắc Ấn Mộng Yểm " iconCode="4030200200629" kind="1" star="1" level="4" mysSil="28" per="0" propType="4" propNum="7"/>
+<r id="113" name="Khắc Ấn Mộng Yểm " iconCode="4030200200629" kind="1" star="2" level="4" mysSil="32" per="0" propType="4" propNum="14"/>
+<r id="114" name="Khắc Ấn Mộng Yểm " iconCode="4030200200629" kind="1" star="3" level="4" mysSil="40" per="0" propType="4" propNum="21"/>
+<r id="115" name="Bài Ca Hát Rong" iconCode="4030200200630" kind="1" star="1" level="4" mysSil="28" per="0" propType="4" propNum="7"/>
+<r id="116" name="Bài Ca Hát Rong" iconCode="4030200200630" kind="1" star="2" level="4" mysSil="32" per="0" propType="4" propNum="14"/>
+<r id="117" name="Bài Ca Hát Rong" iconCode="4030200200630" kind="1" star="3" level="4" mysSil="40" per="0" propType="4" propNum="21"/>
+<r id="118" name="Xung Kích Uranos" iconCode="4030200200631" kind="1" star="1" level="4" mysSil="28" per="0" propType="4" propNum="7"/>
+<r id="119" name="Xung Kích Uranos" iconCode="4030200200631" kind="1" star="2" level="4" mysSil="32" per="0" propType="4" propNum="14"/>
+<r id="120" name="Xung Kích Uranos" iconCode="4030200200631" kind="1" star="3" level="4" mysSil="40" per="0" propType="4" propNum="21"/>
+<r id="121" name="Tam Khuyển Địa Ngục" iconCode="4030200200632" kind="1" star="1" level="4" mysSil="28" per="0" propType="4" propNum="7"/>
+<r id="122" name="Tam Khuyển Địa Ngục" iconCode="4030200200632" kind="1" star="2" level="4" mysSil="32" per="0" propType="4" propNum="14"/>
+<r id="123" name="Tam Khuyển Địa Ngục" iconCode="4030200200632" kind="1" star="3" level="4" mysSil="40" per="0" propType="4" propNum="21"/>
+<r id="124" name="Ma Hoảng Phá Toái" iconCode="4030200200633" kind="1" star="1" level="4" mysSil="28" per="0" propType="4" propNum="7"/>
+<r id="125" name="Ma Hoảng Phá Toái" iconCode="4030200200633" kind="1" star="2" level="4" mysSil="32" per="0" propType="4" propNum="14"/>
+<r id="126" name="Ma Hoảng Phá Toái" iconCode="4030200200633" kind="1" star="3" level="4" mysSil="40" per="0" propType="4" propNum="21"/>
+<r id="127" name="Vân Chi Đao" iconCode="4030200200634" kind="1" star="1" level="4" mysSil="28" per="0" propType="5" propNum="6"/>
+<r id="128" name="Vân Chi Đao" iconCode="4030200200634" kind="1" star="2" level="4" mysSil="32" per="0" propType="5" propNum="11"/>
+<r id="129" name="Vân Chi Đao" iconCode="4030200200634" kind="1" star="3" level="4" mysSil="40" per="0" propType="5" propNum="17"/>
+<r id="130" name="Trượng Rèn Luyện" iconCode="4030200200635" kind="1" star="1" level="4" mysSil="28" per="0" propType="5" propNum="6"/>
+<r id="131" name="Trượng Rèn Luyện" iconCode="4030200200635" kind="1" star="2" level="4" mysSil="32" per="0" propType="5" propNum="11"/>
+<r id="132" name="Trượng Rèn Luyện" iconCode="4030200200635" kind="1" star="3" level="4" mysSil="40" per="0" propType="5" propNum="17"/>
+<r id="133" name="Điệu Múa Nổi Gió" iconCode="4030200200636" kind="1" star="1" level="4" mysSil="28" per="0" propType="5" propNum="6"/>
+<r id="134" name="Điệu Múa Nổi Gió" iconCode="4030200200636" kind="1" star="2" level="4" mysSil="32" per="0" propType="5" propNum="11"/>
+<r id="135" name="Điệu Múa Nổi Gió" iconCode="4030200200636" kind="1" star="3" level="4" mysSil="40" per="0" propType="5" propNum="17"/>
+<r id="136" name="Ba Kích Hải Thần" iconCode="4030200200637" kind="1" star="1" level="4" mysSil="28" per="0" propType="5" propNum="6"/>
+<r id="137" name="Ba Kích Hải Thần" iconCode="4030200200637" kind="1" star="2" level="4" mysSil="32" per="0" propType="5" propNum="11"/>
+<r id="138" name="Ba Kích Hải Thần" iconCode="4030200200637" kind="1" star="3" level="4" mysSil="40" per="0" propType="5" propNum="17"/>
+<r id="139" name="Thần Thánh Thịnh Nộ" iconCode="4030200200638" kind="1" star="1" level="4" mysSil="28" per="0" propType="5" propNum="6"/>
+<r id="140" name="Thần Thánh Thịnh Nộ" iconCode="4030200200638" kind="1" star="2" level="4" mysSil="32" per="0" propType="5" propNum="11"/>
+<r id="141" name="Thần Thánh Thịnh Nộ" iconCode="4030200200638" kind="1" star="3" level="4" mysSil="40" per="0" propType="5" propNum="17"/>
+<r id="142" name="Bảo Hộ Thánh Giá" iconCode="4030200200639" kind="1" star="1" level="4" mysSil="28" per="0" propType="5" propNum="6"/>
+<r id="143" name="Bảo Hộ Thánh Giá" iconCode="4030200200639" kind="1" star="2" level="4" mysSil="32" per="0" propType="5" propNum="11"/>
+<r id="144" name="Bảo Hộ Thánh Giá" iconCode="4030200200639" kind="1" star="3" level="4" mysSil="40" per="0" propType="5" propNum="17"/>
+<r id="145" name="Hào Quang Bảo Hộ" iconCode="4030200200640" kind="1" star="1" level="5" mysSil="32" per="0" propType="4" propNum="7"/>
+<r id="146" name="Hào Quang Bảo Hộ" iconCode="4030200200640" kind="1" star="2" level="5" mysSil="36" per="0" propType="4" propNum="14"/>
+<r id="147" name="Hào Quang Bảo Hộ" iconCode="4030200200640" kind="1" star="3" level="5" mysSil="44" per="0" propType="4" propNum="21"/>
+<r id="148" name="Totem Thú" iconCode="4030200200641" kind="1" star="1" level="5" mysSil="32" per="0" propType="4" propNum="7"/>
+<r id="149" name="Totem Thú" iconCode="4030200200641" kind="1" star="2" level="5" mysSil="36" per="0" propType="4" propNum="14"/>
+<r id="150" name="Totem Thú" iconCode="4030200200641" kind="1" star="3" level="5" mysSil="44" per="0" propType="4" propNum="21"/>
+<r id="151" name="Nhiếp Tâm Chi Luật" iconCode="4030200200642" kind="1" star="1" level="5" mysSil="32" per="0" propType="4" propNum="7"/>
+<r id="152" name="Nhiếp Tâm Chi Luật" iconCode="4030200200642" kind="1" star="2" level="5" mysSil="36" per="0" propType="4" propNum="14"/>
+<r id="153" name="Nhiếp Tâm Chi Luật" iconCode="4030200200642" kind="1" star="3" level="5" mysSil="44" per="0" propType="4" propNum="21"/>
+<r id="154" name="Liệt Diệm Trường Mâu" iconCode="4030200200643" kind="1" star="1" level="5" mysSil="32" per="0" propType="4" propNum="7"/>
+<r id="155" name="Liệt Diệm Trường Mâu" iconCode="4030200200643" kind="1" star="2" level="5" mysSil="36" per="0" propType="4" propNum="14"/>
+<r id="156" name="Liệt Diệm Trường Mâu" iconCode="4030200200643" kind="1" star="3" level="5" mysSil="44" per="0" propType="4" propNum="21"/>
+<r id="157" name="Hỏa Thần" iconCode="4030200200644" kind="1" star="1" level="5" mysSil="32" per="0" propType="4" propNum="7"/>
+<r id="158" name="Hỏa Thần" iconCode="4030200200644" kind="1" star="2" level="5" mysSil="36" per="0" propType="4" propNum="14"/>
+<r id="159" name="Hỏa Thần" iconCode="4030200200644" kind="1" star="3" level="5" mysSil="44" per="0" propType="4" propNum="21"/>
+<r id="160" name="Búa Vô Ảnh" iconCode="4030200200645" kind="1" star="1" level="5" mysSil="32" per="0" propType="4" propNum="7"/>
+<r id="161" name="Búa Vô Ảnh" iconCode="4030200200645" kind="1" star="2" level="5" mysSil="36" per="0" propType="4" propNum="14"/>
+<r id="162" name="Búa Vô Ảnh" iconCode="4030200200645" kind="1" star="3" level="5" mysSil="44" per="0" propType="4" propNum="21"/>
+<r id="163" name="Dao Găm Sát Thủ" iconCode="4030200200646" kind="1" star="1" level="5" mysSil="32" per="0" propType="5" propNum="6"/>
+<r id="164" name="Dao Găm Sát Thủ" iconCode="4030200200646" kind="1" star="2" level="5" mysSil="36" per="0" propType="5" propNum="11"/>
+<r id="165" name="Dao Găm Sát Thủ" iconCode="4030200200646" kind="1" star="3" level="5" mysSil="44" per="0" propType="5" propNum="17"/>
+<r id="166" name="Vạn Luận Chi Diệu" iconCode="4030200200647" kind="1" star="1" level="5" mysSil="32" per="0" propType="5" propNum="6"/>
+<r id="167" name="Vạn Luận Chi Diệu" iconCode="4030200200647" kind="1" star="2" level="5" mysSil="36" per="0" propType="5" propNum="11"/>
+<r id="168" name="Vạn Luận Chi Diệu" iconCode="4030200200647" kind="1" star="3" level="5" mysSil="44" per="0" propType="5" propNum="17"/>
+<r id="169" name="Huyền Ca" iconCode="4030200200648" kind="1" star="1" level="5" mysSil="32" per="0" propType="5" propNum="6"/>
+<r id="170" name="Huyền Ca" iconCode="4030200200648" kind="1" star="2" level="5" mysSil="36" per="0" propType="5" propNum="11"/>
+<r id="171" name="Huyền Ca" iconCode="4030200200648" kind="1" star="3" level="5" mysSil="44" per="0" propType="5" propNum="17"/>
+<r id="172" name="Súng Trường Sâm La" iconCode="4030200200649" kind="1" star="1" level="5" mysSil="32" per="0" propType="5" propNum="6"/>
+<r id="173" name="Súng Trường Sâm La" iconCode="4030200200649" kind="1" star="2" level="5" mysSil="36" per="0" propType="5" propNum="11"/>
+<r id="174" name="Súng Trường Sâm La" iconCode="4030200200649" kind="1" star="3" level="5" mysSil="44" per="0" propType="5" propNum="17"/>
+<r id="175" name="Huyết Xà Nhãn" iconCode="4030200200650" kind="1" star="1" level="5" mysSil="32" per="0" propType="5" propNum="6"/>
+<r id="176" name="Huyết Xà Nhãn" iconCode="4030200200650" kind="1" star="2" level="5" mysSil="36" per="0" propType="5" propNum="11"/>
+<r id="177" name="Huyết Xà Nhãn" iconCode="4030200200650" kind="1" star="3" level="5" mysSil="44" per="0" propType="5" propNum="17"/>
+<r id="178" name="Thép Rực Lửa Hồng" iconCode="4030200200651" kind="1" star="1" level="5" mysSil="32" per="0" propType="5" propNum="6"/>
+<r id="179" name="Thép Rực Lửa Hồng" iconCode="4030200200651" kind="1" star="2" level="5" mysSil="36" per="0" propType="5" propNum="11"/>
+<r id="180" name="Thép Rực Lửa Hồng" iconCode="4030200200651" kind="1" star="3" level="5" mysSil="44" per="0" propType="5" propNum="17"/>
+<r id="181" name="Đao Phá Hoại" iconCode="4030200200652" kind="1" star="1" level="6" mysSil="40" per="0" propType="4" propNum="7"/>
+<r id="182" name="Đao Phá Hoại" iconCode="4030200200652" kind="1" star="2" level="6" mysSil="52" per="0" propType="4" propNum="14"/>
+<r id="183" name="Đao Phá Hoại" iconCode="4030200200652" kind="1" star="3" level="6" mysSil="64" per="0" propType="4" propNum="21"/>
+<r id="184" name="Pháp Trượng Ma Đạo Sĩ" iconCode="4030200200653" kind="1" star="1" level="6" mysSil="40" per="0" propType="4" propNum="7"/>
+<r id="185" name="Pháp Trượng Ma Đạo Sĩ" iconCode="4030200200653" kind="1" star="2" level="6" mysSil="52" per="0" propType="4" propNum="14"/>
+<r id="186" name="Pháp Trượng Ma Đạo Sĩ" iconCode="4030200200653" kind="1" star="3" level="6" mysSil="64" per="0" propType="4" propNum="21"/>
+<r id="187" name="Sáo Dylan" iconCode="4030200200654" kind="1" star="1" level="6" mysSil="40" per="0" propType="4" propNum="7"/>
+<r id="188" name="Sáo Dylan" iconCode="4030200200654" kind="1" star="2" level="6" mysSil="52" per="0" propType="4" propNum="14"/>
+<r id="189" name="Sáo Dylan" iconCode="4030200200654" kind="1" star="3" level="6" mysSil="64" per="0" propType="4" propNum="21"/>
+<r id="190" name="Gậy Răng Sói Hàn Băng" iconCode="4030200200655" kind="1" star="1" level="6" mysSil="40" per="0" propType="4" propNum="7"/>
+<r id="191" name="Gậy Răng Sói Hàn Băng" iconCode="4030200200655" kind="1" star="2" level="6" mysSil="52" per="0" propType="4" propNum="14"/>
+<r id="192" name="Gậy Răng Sói Hàn Băng" iconCode="4030200200655" kind="1" star="3" level="6" mysSil="64" per="0" propType="4" propNum="21"/>
+<r id="193" name="Tia Sáng Công Lý" iconCode="4030200200656" kind="1" star="1" level="6" mysSil="40" per="0" propType="4" propNum="7"/>
+<r id="194" name="Tia Sáng Công Lý" iconCode="4030200200656" kind="1" star="2" level="6" mysSil="52" per="0" propType="4" propNum="14"/>
+<r id="195" name="Tia Sáng Công Lý" iconCode="4030200200656" kind="1" star="3" level="6" mysSil="64" per="0" propType="4" propNum="21"/>
+<r id="196" name="Ma Ảnh Chiến Chùy" iconCode="4030200200657" kind="1" star="1" level="6" mysSil="40" per="0" propType="4" propNum="7"/>
+<r id="197" name="Ma Ảnh Chiến Chùy" iconCode="4030200200657" kind="1" star="2" level="6" mysSil="52" per="0" propType="4" propNum="14"/>
+<r id="198" name="Ma Ảnh Chiến Chùy" iconCode="4030200200657" kind="1" star="3" level="6" mysSil="64" per="0" propType="4" propNum="21"/>
+<r id="199" name="Nguyệt Du Loan Đao" iconCode="4030200200658" kind="1" star="1" level="6" mysSil="40" per="0" propType="5" propNum="6"/>
+<r id="200" name="Nguyệt Du Loan Đao" iconCode="4030200200658" kind="1" star="2" level="6" mysSil="52" per="0" propType="5" propNum="11"/>
+<r id="201" name="Nguyệt Du Loan Đao" iconCode="4030200200658" kind="1" star="3" level="6" mysSil="64" per="0" propType="5" propNum="17"/>
+<r id="202" name="Ấn Phù Sư Tử" iconCode="4030200200659" kind="1" star="1" level="6" mysSil="40" per="0" propType="5" propNum="6"/>
+<r id="203" name="Ấn Phù Sư Tử" iconCode="4030200200659" kind="1" star="2" level="6" mysSil="52" per="0" propType="5" propNum="11"/>
+<r id="204" name="Ấn Phù Sư Tử" iconCode="4030200200659" kind="1" star="3" level="6" mysSil="64" per="0" propType="5" propNum="17"/>
+<r id="205" name="Tiếng Hót Họa Mi" iconCode="4030200200660" kind="1" star="1" level="6" mysSil="40" per="0" propType="5" propNum="6"/>
+<r id="206" name="Tiếng Hót Họa Mi" iconCode="4030200200660" kind="1" star="2" level="6" mysSil="52" per="0" propType="5" propNum="11"/>
+<r id="207" name="Tiếng Hót Họa Mi" iconCode="4030200200660" kind="1" star="3" level="6" mysSil="64" per="0" propType="5" propNum="17"/>
+<r id="208" name="Chế Tài" iconCode="4030200200661" kind="1" star="1" level="6" mysSil="40" per="0" propType="5" propNum="6"/>
+<r id="209" name="Chế Tài" iconCode="4030200200661" kind="1" star="2" level="6" mysSil="52" per="0" propType="5" propNum="11"/>
+<r id="210" name="Chế Tài" iconCode="4030200200661" kind="1" star="3" level="6" mysSil="64" per="0" propType="5" propNum="17"/>
+<r id="211" name="Cực Quang" iconCode="4030200200662" kind="1" star="1" level="6" mysSil="40" per="0" propType="5" propNum="6"/>
+<r id="212" name="Cực Quang" iconCode="4030200200662" kind="1" star="2" level="6" mysSil="52" per="0" propType="5" propNum="11"/>
+<r id="213" name="Cực Quang" iconCode="4030200200662" kind="1" star="3" level="6" mysSil="64" per="0" propType="5" propNum="17"/>
+<r id="214" name="Hư Không" iconCode="4030200200663" kind="1" star="1" level="6" mysSil="40" per="0" propType="5" propNum="6"/>
+<r id="215" name="Hư Không" iconCode="4030200200663" kind="1" star="2" level="6" mysSil="52" per="0" propType="5" propNum="11"/>
+<r id="216" name="Hư Không" iconCode="4030200200663" kind="1" star="3" level="6" mysSil="64" per="0" propType="5" propNum="17"/>
+<r id="217" name="Thuẫn Thương Lam" iconCode="4030200200664" kind="2" star="1" level="1" mysSil="5" per="0" propType="1" propNum="46"/>
+<r id="218" name="Thuẫn Thương Lam" iconCode="4030200200664" kind="2" star="2" level="1" mysSil="8" per="0" propType="1" propNum="93"/>
+<r id="219" name="Thuẫn Thương Lam" iconCode="4030200200664" kind="2" star="3" level="1" mysSil="16" per="0" propType="1" propNum="139"/>
+<r id="220" name="Thiết Bì Tatu" iconCode="4030200200665" kind="2" star="1" level="1" mysSil="5" per="0" propType="1" propNum="46"/>
+<r id="221" name="Thiết Bì Tatu" iconCode="4030200200665" kind="2" star="2" level="1" mysSil="8" per="0" propType="1" propNum="93"/>
+<r id="222" name="Thiết Bì Tatu" iconCode="4030200200665" kind="2" star="3" level="1" mysSil="16" per="0" propType="1" propNum="139"/>
+<r id="223" name="Bất Tử Khôi" iconCode="4030200200666" kind="2" star="1" level="1" mysSil="5" per="0" propType="1" propNum="46"/>
+<r id="224" name="Bất Tử Khôi" iconCode="4030200200666" kind="2" star="2" level="1" mysSil="8" per="0" propType="1" propNum="93"/>
+<r id="225" name="Bất Tử Khôi" iconCode="4030200200666" kind="2" star="3" level="1" mysSil="16" per="0" propType="1" propNum="139"/>
+<r id="226" name="Phục Trang Tinh Linh" iconCode="4030200200667" kind="2" star="1" level="1" mysSil="5" per="0" propType="1" propNum="46"/>
+<r id="227" name="Phục Trang Tinh Linh" iconCode="4030200200667" kind="2" star="2" level="1" mysSil="8" per="0" propType="1" propNum="93"/>
+<r id="228" name="Phục Trang Tinh Linh" iconCode="4030200200667" kind="2" star="3" level="1" mysSil="16" per="0" propType="1" propNum="139"/>
+<r id="229" name="Võ Phục Đoạn Đao" iconCode="4030200200668" kind="2" star="1" level="2" mysSil="13" per="0" propType="1" propNum="46"/>
+<r id="230" name="Võ Phục Đoạn Đao" iconCode="4030200200668" kind="2" star="2" level="2" mysSil="16" per="0" propType="1" propNum="93"/>
+<r id="231" name="Võ Phục Đoạn Đao" iconCode="4030200200668" kind="2" star="3" level="2" mysSil="24" per="0" propType="1" propNum="139"/>
+<r id="232" name="Thuẫn Dũng Sĩ" iconCode="4030200200669" kind="2" star="1" level="2" mysSil="13" per="0" propType="1" propNum="46"/>
+<r id="233" name="Thuẫn Dũng Sĩ" iconCode="4030200200669" kind="2" star="2" level="2" mysSil="16" per="0" propType="1" propNum="93"/>
+<r id="234" name="Thuẫn Dũng Sĩ" iconCode="4030200200669" kind="2" star="3" level="2" mysSil="24" per="0" propType="1" propNum="139"/>
+<r id="235" name="Giáp Kỵ Sĩ Cuồng Đồ" iconCode="4030200200670" kind="2" star="1" level="2" mysSil="13" per="0" propType="1" propNum="46"/>
+<r id="236" name="Giáp Kỵ Sĩ Cuồng Đồ" iconCode="4030200200670" kind="2" star="2" level="2" mysSil="16" per="0" propType="1" propNum="93"/>
+<r id="237" name="Giáp Kỵ Sĩ Cuồng Đồ" iconCode="4030200200670" kind="2" star="3" level="2" mysSil="24" per="0" propType="1" propNum="139"/>
+<r id="238" name="Chiến Giáp Hồng Liên" iconCode="4030200200671" kind="2" star="1" level="2" mysSil="13" per="0" propType="1" propNum="46"/>
+<r id="239" name="Chiến Giáp Hồng Liên" iconCode="4030200200671" kind="2" star="2" level="2" mysSil="16" per="0" propType="1" propNum="93"/>
+<r id="240" name="Chiến Giáp Hồng Liên" iconCode="4030200200671" kind="2" star="3" level="2" mysSil="24" per="0" propType="1" propNum="139"/>
+<r id="241" name="Khổng Tước Bào" iconCode="4030200200672" kind="2" star="1" level="3" mysSil="21" per="0" propType="1" propNum="46"/>
+<r id="242" name="Khổng Tước Bào" iconCode="4030200200672" kind="2" star="2" level="3" mysSil="24" per="0" propType="1" propNum="93"/>
+<r id="243" name="Khổng Tước Bào" iconCode="4030200200672" kind="2" star="3" level="3" mysSil="32" per="0" propType="1" propNum="139"/>
+<r id="244" name="Mão Chiến Sĩ Karla" iconCode="4030200200673" kind="2" star="1" level="3" mysSil="21" per="0" propType="1" propNum="46"/>
+<r id="245" name="Mão Chiến Sĩ Karla" iconCode="4030200200673" kind="2" star="2" level="3" mysSil="24" per="0" propType="1" propNum="93"/>
+<r id="246" name="Mão Chiến Sĩ Karla" iconCode="4030200200673" kind="2" star="3" level="3" mysSil="32" per="0" propType="1" propNum="139"/>
+<r id="247" name="Giáp Sắt Hổ Phách" iconCode="4030200200674" kind="2" star="1" level="3" mysSil="21" per="0" propType="1" propNum="46"/>
+<r id="248" name="Giáp Sắt Hổ Phách" iconCode="4030200200674" kind="2" star="2" level="3" mysSil="24" per="0" propType="1" propNum="93"/>
+<r id="249" name="Giáp Sắt Hổ Phách" iconCode="4030200200674" kind="2" star="3" level="3" mysSil="32" per="0" propType="1" propNum="139"/>
+<r id="250" name="Ma Khải Bối Đức" iconCode="4030200200675" kind="2" star="1" level="3" mysSil="21" per="0" propType="1" propNum="46"/>
+<r id="251" name="Ma Khải Bối Đức" iconCode="4030200200675" kind="2" star="2" level="3" mysSil="24" per="0" propType="1" propNum="93"/>
+<r id="252" name="Ma Khải Bối Đức" iconCode="4030200200675" kind="2" star="3" level="3" mysSil="32" per="0" propType="1" propNum="139"/>
+<r id="253" name="Hộ Thể Thánh Linh" iconCode="4030200200676" kind="2" star="1" level="4" mysSil="28" per="0" propType="1" propNum="46"/>
+<r id="254" name="Hộ Thể Thánh Linh" iconCode="4030200200676" kind="2" star="2" level="4" mysSil="32" per="0" propType="1" propNum="93"/>
+<r id="255" name="Hộ Thể Thánh Linh" iconCode="4030200200676" kind="2" star="3" level="4" mysSil="40" per="0" propType="1" propNum="139"/>
+<r id="256" name="Hộ Chân Giáo Kinh" iconCode="4030200200677" kind="2" star="1" level="4" mysSil="28" per="0" propType="1" propNum="46"/>
+<r id="257" name="Hộ Chân Giáo Kinh" iconCode="4030200200677" kind="2" star="2" level="4" mysSil="32" per="0" propType="1" propNum="93"/>
+<r id="258" name="Hộ Chân Giáo Kinh" iconCode="4030200200677" kind="2" star="3" level="4" mysSil="40" per="0" propType="1" propNum="139"/>
+<r id="259" name="Bộ Thira" iconCode="4030200200678" kind="2" star="1" level="4" mysSil="28" per="0" propType="1" propNum="46"/>
+<r id="260" name="Bộ Thira" iconCode="4030200200678" kind="2" star="2" level="4" mysSil="32" per="0" propType="1" propNum="93"/>
+<r id="261" name="Bộ Thira" iconCode="4030200200678" kind="2" star="3" level="4" mysSil="40" per="0" propType="1" propNum="139"/>
+<r id="262" name="Đề Giáp Kalma" iconCode="4030200200679" kind="2" star="1" level="4" mysSil="28" per="0" propType="1" propNum="46"/>
+<r id="263" name="Đề Giáp Kalma" iconCode="4030200200679" kind="2" star="2" level="4" mysSil="32" per="0" propType="1" propNum="93"/>
+<r id="264" name="Đề Giáp Kalma" iconCode="4030200200679" kind="2" star="3" level="4" mysSil="40" per="0" propType="1" propNum="139"/>
+<r id="265" name="Thuẫn Minerva" iconCode="4030200200680" kind="2" star="1" level="5" mysSil="32" per="0" propType="1" propNum="46"/>
+<r id="266" name="Thuẫn Minerva" iconCode="4030200200680" kind="2" star="2" level="5" mysSil="36" per="0" propType="1" propNum="93"/>
+<r id="267" name="Thuẫn Minerva" iconCode="4030200200680" kind="2" star="3" level="5" mysSil="44" per="0" propType="1" propNum="139"/>
+<r id="268" name="Ngân Giáp Aladin" iconCode="4030200200681" kind="2" star="1" level="5" mysSil="32" per="0" propType="1" propNum="46"/>
+<r id="269" name="Ngân Giáp Aladin" iconCode="4030200200681" kind="2" star="2" level="5" mysSil="36" per="0" propType="1" propNum="93"/>
+<r id="270" name="Ngân Giáp Aladin" iconCode="4030200200681" kind="2" star="3" level="5" mysSil="44" per="0" propType="1" propNum="139"/>
+<r id="271" name="Áo Giáp Long Huyết Chú " iconCode="4030200200682" kind="2" star="1" level="5" mysSil="32" per="0" propType="1" propNum="46"/>
+<r id="272" name="Áo Giáp Long Huyết Chú " iconCode="4030200200682" kind="2" star="2" level="5" mysSil="36" per="0" propType="1" propNum="93"/>
+<r id="273" name="Áo Giáp Long Huyết Chú " iconCode="4030200200682" kind="2" star="3" level="5" mysSil="44" per="0" propType="1" propNum="139"/>
+<r id="274" name="Áo Giáp Địa Ngục" iconCode="4030200200683" kind="2" star="1" level="5" mysSil="32" per="0" propType="1" propNum="46"/>
+<r id="275" name="Áo Giáp Địa Ngục" iconCode="4030200200683" kind="2" star="2" level="5" mysSil="36" per="0" propType="1" propNum="93"/>
+<r id="276" name="Áo Giáp Địa Ngục" iconCode="4030200200683" kind="2" star="3" level="5" mysSil="44" per="0" propType="1" propNum="139"/>
+<r id="277" name="Chiến Khải Hắc Thiết" iconCode="4030200200684" kind="2" star="1" level="6" mysSil="40" per="0" propType="1" propNum="46"/>
+<r id="278" name="Chiến Khải Hắc Thiết" iconCode="4030200200684" kind="2" star="2" level="6" mysSil="52" per="0" propType="1" propNum="93"/>
+<r id="279" name="Chiến Khải Hắc Thiết" iconCode="4030200200684" kind="2" star="3" level="6" mysSil="64" per="0" propType="1" propNum="139"/>
+<r id="280" name="Áo Giáp Hợp Kim" iconCode="4030200200685" kind="2" star="1" level="6" mysSil="40" per="0" propType="1" propNum="46"/>
+<r id="281" name="Áo Giáp Hợp Kim" iconCode="4030200200685" kind="2" star="2" level="6" mysSil="52" per="0" propType="1" propNum="93"/>
+<r id="282" name="Áo Giáp Hợp Kim" iconCode="4030200200685" kind="2" star="3" level="6" mysSil="64" per="0" propType="1" propNum="139"/>
+<r id="283" name="Áo Giáp Cuồng Chiến " iconCode="4030200200686" kind="2" star="1" level="6" mysSil="40" per="0" propType="1" propNum="46"/>
+<r id="284" name="Áo Giáp Cuồng Chiến " iconCode="4030200200686" kind="2" star="2" level="6" mysSil="52" per="0" propType="1" propNum="93"/>
+<r id="285" name="Áo Giáp Cuồng Chiến " iconCode="4030200200686" kind="2" star="3" level="6" mysSil="64" per="0" propType="1" propNum="139"/>
+<r id="286" name="Áo Giáp Kỵ Sĩ Thánh " iconCode="4030200200687" kind="2" star="1" level="6" mysSil="40" per="0" propType="1" propNum="46"/>
+<r id="287" name="Áo Giáp Kỵ Sĩ Thánh " iconCode="4030200200687" kind="2" star="2" level="6" mysSil="52" per="0" propType="1" propNum="93"/>
+<r id="288" name="Áo Giáp Kỵ Sĩ Thánh " iconCode="4030200200687" kind="2" star="3" level="6" mysSil="64" per="0" propType="1" propNum="139"/>
+<r id="289" name="Sách Ma Ác Ngôn" iconCode="4030200200688" kind="4" star="1" level="1" mysSil="5" per="0" propType="1" propNum="46"/>
+<r id="290" name="Sách Ma Ác Ngôn" iconCode="4030200200688" kind="4" star="2" level="1" mysSil="8" per="0" propType="1" propNum="93"/>
+<r id="291" name="Sách Ma Ác Ngôn" iconCode="4030200200688" kind="4" star="3" level="1" mysSil="16" per="0" propType="1" propNum="139"/>
+<r id="292" name="Sách Truyền Đạo" iconCode="4030200200689" kind="4" star="1" level="1" mysSil="5" per="0" propType="1" propNum="46"/>
+<r id="293" name="Sách Truyền Đạo" iconCode="4030200200689" kind="4" star="2" level="1" mysSil="8" per="0" propType="1" propNum="93"/>
+<r id="294" name="Sách Truyền Đạo" iconCode="4030200200689" kind="4" star="3" level="1" mysSil="16" per="0" propType="1" propNum="139"/>
+<r id="295" name="Ánh Sáng Thần Chúc" iconCode="4030200200690" kind="4" star="1" level="1" mysSil="5" per="0" propType="1" propNum="46"/>
+<r id="296" name="Ánh Sáng Thần Chúc" iconCode="4030200200690" kind="4" star="2" level="1" mysSil="8" per="0" propType="1" propNum="93"/>
+<r id="297" name="Ánh Sáng Thần Chúc" iconCode="4030200200690" kind="4" star="3" level="1" mysSil="16" per="0" propType="1" propNum="139"/>
+<r id="298" name="Di Sách Tông Đồ" iconCode="4030200200691" kind="4" star="1" level="1" mysSil="5" per="0" propType="1" propNum="46"/>
+<r id="299" name="Di Sách Tông Đồ" iconCode="4030200200691" kind="4" star="2" level="1" mysSil="8" per="0" propType="1" propNum="93"/>
+<r id="300" name="Di Sách Tông Đồ" iconCode="4030200200691" kind="4" star="3" level="1" mysSil="16" per="0" propType="1" propNum="139"/>
+<r id="301" name="Sách Huấn Luyện" iconCode="4030200200692" kind="4" star="1" level="2" mysSil="13" per="0" propType="1" propNum="46"/>
+<r id="302" name="Sách Huấn Luyện" iconCode="4030200200692" kind="4" star="2" level="2" mysSil="16" per="0" propType="1" propNum="93"/>
+<r id="303" name="Sách Huấn Luyện" iconCode="4030200200692" kind="4" star="3" level="2" mysSil="24" per="0" propType="1" propNum="139"/>
+<r id="304" name="Tấm Da Dê Thử Thách" iconCode="4030200200693" kind="4" star="1" level="2" mysSil="13" per="0" propType="1" propNum="46"/>
+<r id="305" name="Tấm Da Dê Thử Thách" iconCode="4030200200693" kind="4" star="2" level="2" mysSil="16" per="0" propType="1" propNum="93"/>
+<r id="306" name="Tấm Da Dê Thử Thách" iconCode="4030200200693" kind="4" star="3" level="2" mysSil="24" per="0" propType="1" propNum="139"/>
+<r id="307" name="Thánh Kinh Hayu" iconCode="4030200200694" kind="4" star="1" level="2" mysSil="13" per="0" propType="1" propNum="46"/>
+<r id="308" name="Thánh Kinh Hayu" iconCode="4030200200694" kind="4" star="2" level="2" mysSil="16" per="0" propType="1" propNum="93"/>
+<r id="309" name="Thánh Kinh Hayu" iconCode="4030200200694" kind="4" star="3" level="2" mysSil="24" per="0" propType="1" propNum="139"/>
+<r id="310" name="Ngôn Ngữ Đọa Lạc" iconCode="4030200200695" kind="4" star="1" level="2" mysSil="13" per="0" propType="1" propNum="46"/>
+<r id="311" name="Ngôn Ngữ Đọa Lạc" iconCode="4030200200695" kind="4" star="2" level="2" mysSil="16" per="0" propType="1" propNum="93"/>
+<r id="312" name="Ngôn Ngữ Đọa Lạc" iconCode="4030200200695" kind="4" star="3" level="2" mysSil="24" per="0" propType="1" propNum="139"/>
+<r id="313" name="Giam Mặc" iconCode="4030200200696" kind="4" star="1" level="3" mysSil="21" per="0" propType="1" propNum="46"/>
+<r id="314" name="Giam Mặc" iconCode="4030200200696" kind="4" star="2" level="3" mysSil="24" per="0" propType="1" propNum="93"/>
+<r id="315" name="Giam Mặc" iconCode="4030200200696" kind="4" star="3" level="3" mysSil="32" per="0" propType="1" propNum="139"/>
+<r id="316" name="Chỉ Dẫn Eros" iconCode="4030200200697" kind="4" star="1" level="3" mysSil="21" per="0" propType="1" propNum="46"/>
+<r id="317" name="Chỉ Dẫn Eros" iconCode="4030200200697" kind="4" star="2" level="3" mysSil="24" per="0" propType="1" propNum="93"/>
+<r id="318" name="Chỉ Dẫn Eros" iconCode="4030200200697" kind="4" star="3" level="3" mysSil="32" per="0" propType="1" propNum="139"/>
+<r id="319" name="Di Huấn Vương Giả" iconCode="4030200200698" kind="4" star="1" level="3" mysSil="21" per="0" propType="1" propNum="46"/>
+<r id="320" name="Di Huấn Vương Giả" iconCode="4030200200698" kind="4" star="2" level="3" mysSil="24" per="0" propType="1" propNum="93"/>
+<r id="321" name="Di Huấn Vương Giả" iconCode="4030200200698" kind="4" star="3" level="3" mysSil="32" per="0" propType="1" propNum="139"/>
+<r id="322" name="Cảnh Ngôn Cứu Thế" iconCode="4030200200699" kind="4" star="1" level="3" mysSil="21" per="0" propType="1" propNum="46"/>
+<r id="323" name="Cảnh Ngôn Cứu Thế" iconCode="4030200200699" kind="4" star="2" level="3" mysSil="24" per="0" propType="1" propNum="93"/>
+<r id="324" name="Cảnh Ngôn Cứu Thế" iconCode="4030200200699" kind="4" star="3" level="3" mysSil="32" per="0" propType="1" propNum="139"/>
+<r id="325" name="Mảnh Vỡ Tát Cổ" iconCode="4030200200700" kind="4" star="1" level="4" mysSil="28" per="0" propType="1" propNum="46"/>
+<r id="326" name="Mảnh Vỡ Tát Cổ" iconCode="4030200200700" kind="4" star="2" level="4" mysSil="32" per="0" propType="1" propNum="93"/>
+<r id="327" name="Mảnh Vỡ Tát Cổ" iconCode="4030200200700" kind="4" star="3" level="4" mysSil="40" per="0" propType="1" propNum="139"/>
+<r id="328" name="Thánh Kinh Vô Tự" iconCode="4030200200701" kind="4" star="1" level="4" mysSil="28" per="0" propType="1" propNum="46"/>
+<r id="329" name="Thánh Kinh Vô Tự" iconCode="4030200200701" kind="4" star="2" level="4" mysSil="32" per="0" propType="1" propNum="93"/>
+<r id="330" name="Thánh Kinh Vô Tự" iconCode="4030200200701" kind="4" star="3" level="4" mysSil="40" per="0" propType="1" propNum="139"/>
+<r id="331" name="Dị Bản Đọa Lạc" iconCode="4030200200702" kind="4" star="1" level="4" mysSil="28" per="0" propType="1" propNum="46"/>
+<r id="332" name="Dị Bản Đọa Lạc" iconCode="4030200200702" kind="4" star="2" level="4" mysSil="32" per="0" propType="1" propNum="93"/>
+<r id="333" name="Dị Bản Đọa Lạc" iconCode="4030200200702" kind="4" star="3" level="4" mysSil="40" per="0" propType="1" propNum="139"/>
+<r id="334" name="Con Đường Luân Hồi" iconCode="4030200200703" kind="4" star="1" level="4" mysSil="28" per="0" propType="1" propNum="46"/>
+<r id="335" name="Con Đường Luân Hồi" iconCode="4030200200703" kind="4" star="2" level="4" mysSil="32" per="0" propType="1" propNum="93"/>
+<r id="336" name="Con Đường Luân Hồi" iconCode="4030200200703" kind="4" star="3" level="4" mysSil="40" per="0" propType="1" propNum="139"/>
+<r id="337" name="Sách Ác Ma" iconCode="4030200200704" kind="4" star="1" level="5" mysSil="32" per="0" propType="1" propNum="46"/>
+<r id="338" name="Sách Ác Ma" iconCode="4030200200704" kind="4" star="2" level="5" mysSil="36" per="0" propType="1" propNum="93"/>
+<r id="339" name="Sách Ác Ma" iconCode="4030200200704" kind="4" star="3" level="5" mysSil="44" per="0" propType="1" propNum="139"/>
+<r id="340" name="Cứu Thua" iconCode="4030200200705" kind="4" star="1" level="5" mysSil="32" per="0" propType="1" propNum="46"/>
+<r id="341" name="Cứu Thua" iconCode="4030200200705" kind="4" star="2" level="5" mysSil="36" per="0" propType="1" propNum="93"/>
+<r id="342" name="Cứu Thua" iconCode="4030200200705" kind="4" star="3" level="5" mysSil="44" per="0" propType="1" propNum="139"/>
+<r id="343" name="Huyết Thư Long Ngữ" iconCode="4030200200706" kind="4" star="1" level="5" mysSil="32" per="0" propType="1" propNum="46"/>
+<r id="344" name="Huyết Thư Long Ngữ" iconCode="4030200200706" kind="4" star="2" level="5" mysSil="36" per="0" propType="1" propNum="93"/>
+<r id="345" name="Huyết Thư Long Ngữ" iconCode="4030200200706" kind="4" star="3" level="5" mysSil="44" per="0" propType="1" propNum="139"/>
+<r id="346" name="Sổ Tay Tiên Tri" iconCode="4030200200707" kind="4" star="1" level="5" mysSil="32" per="0" propType="1" propNum="46"/>
+<r id="347" name="Sổ Tay Tiên Tri" iconCode="4030200200707" kind="4" star="2" level="5" mysSil="36" per="0" propType="1" propNum="93"/>
+<r id="348" name="Sổ Tay Tiên Tri" iconCode="4030200200707" kind="4" star="3" level="5" mysSil="44" per="0" propType="1" propNum="139"/>
+<r id="349" name="Thánh Kinh Chúc Phúc" iconCode="4030200200708" kind="4" star="1" level="6" mysSil="40" per="0" propType="1" propNum="46"/>
+<r id="350" name="Thánh Kinh Chúc Phúc" iconCode="4030200200708" kind="4" star="2" level="6" mysSil="52" per="0" propType="1" propNum="93"/>
+<r id="351" name="Thánh Kinh Chúc Phúc" iconCode="4030200200708" kind="4" star="3" level="6" mysSil="64" per="0" propType="1" propNum="139"/>
+<r id="352" name="Thánh Quyết Quang" iconCode="4030200200709" kind="4" star="1" level="6" mysSil="40" per="0" propType="1" propNum="46"/>
+<r id="353" name="Thánh Quyết Quang" iconCode="4030200200709" kind="4" star="2" level="6" mysSil="52" per="0" propType="1" propNum="93"/>
+<r id="354" name="Thánh Quyết Quang" iconCode="4030200200709" kind="4" star="3" level="6" mysSil="64" per="0" propType="1" propNum="139"/>
+<r id="355" name="Hồi Tỉnh Lưu Vong" iconCode="4030200200710" kind="4" star="1" level="6" mysSil="40" per="0" propType="1" propNum="46"/>
+<r id="356" name="Hồi Tỉnh Lưu Vong" iconCode="4030200200710" kind="4" star="2" level="6" mysSil="52" per="0" propType="1" propNum="93"/>
+<r id="357" name="Hồi Tỉnh Lưu Vong" iconCode="4030200200710" kind="4" star="3" level="6" mysSil="64" per="0" propType="1" propNum="139"/>
+<r id="358" name="Chư Thần Phán Quyết" iconCode="4030200200711" kind="4" star="1" level="6" mysSil="40" per="0" propType="1" propNum="46"/>
+<r id="359" name="Chư Thần Phán Quyết" iconCode="4030200200711" kind="4" star="2" level="6" mysSil="52" per="0" propType="1" propNum="93"/>
+<r id="360" name="Chư Thần Phán Quyết" iconCode="4030200200711" kind="4" star="3" level="6" mysSil="64" per="0" propType="1" propNum="139"/>
+<r id="361" name="Dây Chuyền Dũng Khí" iconCode="4030200200712" kind="3" star="1" level="1" mysSil="5" per="0" propType="4" propNum="7"/>
+<r id="362" name="Dây Chuyền Dũng Khí" iconCode="4030200200712" kind="3" star="2" level="1" mysSil="8" per="0" propType="4" propNum="14"/>
+<r id="363" name="Dây Chuyền Dũng Khí" iconCode="4030200200712" kind="3" star="3" level="1" mysSil="16" per="0" propType="4" propNum="21"/>
+<r id="364" name="Nhẫn Ảo Tưởng" iconCode="4030200200713" kind="3" star="1" level="1" mysSil="5" per="0" propType="5" propNum="6"/>
+<r id="365" name="Nhẫn Ảo Tưởng" iconCode="4030200200713" kind="3" star="2" level="1" mysSil="8" per="0" propType="5" propNum="11"/>
+<r id="366" name="Nhẫn Ảo Tưởng" iconCode="4030200200713" kind="3" star="3" level="1" mysSil="16" per="0" propType="5" propNum="17"/>
+<r id="367" name="Dây Chuyền Tử Ma Tinh" iconCode="4030200200714" kind="3" star="1" level="1" mysSil="5" per="0" propType="4" propNum="7"/>
+<r id="368" name="Dây Chuyền Tử Ma Tinh" iconCode="4030200200714" kind="3" star="2" level="1" mysSil="8" per="0" propType="4" propNum="14"/>
+<r id="369" name="Dây Chuyền Tử Ma Tinh" iconCode="4030200200714" kind="3" star="3" level="1" mysSil="16" per="0" propType="4" propNum="21"/>
+<r id="370" name="Nhẫn Linh Hồn Băng Sinh" iconCode="4030200200715" kind="3" star="1" level="1" mysSil="5" per="0" propType="5" propNum="6"/>
+<r id="371" name="Nhẫn Linh Hồn Băng Sinh" iconCode="4030200200715" kind="3" star="2" level="1" mysSil="8" per="0" propType="5" propNum="11"/>
+<r id="372" name="Nhẫn Linh Hồn Băng Sinh" iconCode="4030200200715" kind="3" star="3" level="1" mysSil="16" per="0" propType="5" propNum="17"/>
+<r id="373" name="Dây Chuyền Ngọc Bích" iconCode="4030200200716" kind="3" star="1" level="2" mysSil="13" per="0" propType="4" propNum="7"/>
+<r id="374" name="Dây Chuyền Ngọc Bích" iconCode="4030200200716" kind="3" star="2" level="2" mysSil="16" per="0" propType="4" propNum="14"/>
+<r id="375" name="Dây Chuyền Ngọc Bích" iconCode="4030200200716" kind="3" star="3" level="2" mysSil="24" per="0" propType="4" propNum="21"/>
+<r id="376" name="Nhẫn Bí Pháp" iconCode="4030200200717" kind="3" star="1" level="2" mysSil="13" per="0" propType="5" propNum="6"/>
+<r id="377" name="Nhẫn Bí Pháp" iconCode="4030200200717" kind="3" star="2" level="2" mysSil="16" per="0" propType="5" propNum="11"/>
+<r id="378" name="Nhẫn Bí Pháp" iconCode="4030200200717" kind="3" star="3" level="2" mysSil="24" per="0" propType="5" propNum="17"/>
+<r id="379" name="Dây Chuyền Hạch Dung" iconCode="4030200200718" kind="3" star="1" level="2" mysSil="13" per="0" propType="4" propNum="7"/>
+<r id="380" name="Dây Chuyền Hạch Dung" iconCode="4030200200718" kind="3" star="2" level="2" mysSil="16" per="0" propType="4" propNum="14"/>
+<r id="381" name="Dây Chuyền Hạch Dung" iconCode="4030200200718" kind="3" star="3" level="2" mysSil="24" per="0" propType="4" propNum="21"/>
+<r id="382" name="Nhẫn Hỏa Viêm Quang " iconCode="4030200200719" kind="3" star="1" level="2" mysSil="13" per="0" propType="5" propNum="6"/>
+<r id="383" name="Nhẫn Hỏa Viêm Quang " iconCode="4030200200719" kind="3" star="2" level="2" mysSil="16" per="0" propType="5" propNum="11"/>
+<r id="384" name="Nhẫn Hỏa Viêm Quang " iconCode="4030200200719" kind="3" star="3" level="2" mysSil="24" per="0" propType="5" propNum="17"/>
+<r id="385" name="Dây Chuyền Nữ Thần Băng" iconCode="4030200200720" kind="3" star="1" level="3" mysSil="21" per="0" propType="4" propNum="7"/>
+<r id="386" name="Dây Chuyền Nữ Thần Băng" iconCode="4030200200720" kind="3" star="2" level="3" mysSil="24" per="0" propType="4" propNum="14"/>
+<r id="387" name="Dây Chuyền Nữ Thần Băng" iconCode="4030200200720" kind="3" star="3" level="3" mysSil="32" per="0" propType="4" propNum="21"/>
+<r id="388" name="Nhẫn Vạn Pháp Cực Uy" iconCode="4030200200721" kind="3" star="1" level="3" mysSil="21" per="0" propType="5" propNum="6"/>
+<r id="389" name="Nhẫn Vạn Pháp Cực Uy" iconCode="4030200200721" kind="3" star="2" level="3" mysSil="24" per="0" propType="5" propNum="11"/>
+<r id="390" name="Nhẫn Vạn Pháp Cực Uy" iconCode="4030200200721" kind="3" star="3" level="3" mysSil="32" per="0" propType="5" propNum="17"/>
+<r id="391" name="Hộ Phù Khố Đức" iconCode="4030200200722" kind="3" star="1" level="3" mysSil="21" per="0" propType="4" propNum="7"/>
+<r id="392" name="Hộ Phù Khố Đức" iconCode="4030200200722" kind="3" star="2" level="3" mysSil="24" per="0" propType="4" propNum="14"/>
+<r id="393" name="Hộ Phù Khố Đức" iconCode="4030200200722" kind="3" star="3" level="3" mysSil="32" per="0" propType="4" propNum="21"/>
+<r id="394" name="Nhẫn Sát Lục" iconCode="4030200200723" kind="3" star="1" level="3" mysSil="21" per="0" propType="5" propNum="6"/>
+<r id="395" name="Nhẫn Sát Lục" iconCode="4030200200723" kind="3" star="2" level="3" mysSil="24" per="0" propType="5" propNum="11"/>
+<r id="396" name="Nhẫn Sát Lục" iconCode="4030200200723" kind="3" star="3" level="3" mysSil="32" per="0" propType="5" propNum="17"/>
+<r id="397" name="Nhẫn Xương Thú Sa Mạ" iconCode="4030200200724" kind="3" star="1" level="4" mysSil="28" per="0" propType="5" propNum="6"/>
+<r id="398" name="Nhẫn Xương Thú Sa Mạ" iconCode="4030200200724" kind="3" star="2" level="4" mysSil="32" per="0" propType="5" propNum="11"/>
+<r id="399" name="Nhẫn Xương Thú Sa Mạ" iconCode="4030200200724" kind="3" star="3" level="4" mysSil="40" per="0" propType="5" propNum="17"/>
+<r id="400" name="Dây Chuyền Tín Ngưỡng" iconCode="4030200200725" kind="3" star="1" level="4" mysSil="28" per="0" propType="4" propNum="7"/>
+<r id="401" name="Dây Chuyền Tín Ngưỡng" iconCode="4030200200725" kind="3" star="2" level="4" mysSil="32" per="0" propType="4" propNum="14"/>
+<r id="402" name="Dây Chuyền Tín Ngưỡng" iconCode="4030200200725" kind="3" star="3" level="4" mysSil="40" per="0" propType="4" propNum="21"/>
+<r id="403" name="Nhẫn Nguyên Tố Giao " iconCode="4030200200726" kind="3" star="1" level="4" mysSil="28" per="0" propType="5" propNum="6"/>
+<r id="404" name="Nhẫn Nguyên Tố Giao " iconCode="4030200200726" kind="3" star="2" level="4" mysSil="32" per="0" propType="5" propNum="11"/>
+<r id="405" name="Nhẫn Nguyên Tố Giao " iconCode="4030200200726" kind="3" star="3" level="4" mysSil="40" per="0" propType="5" propNum="17"/>
+<r id="406" name="Dây Chuyền Tượng Thần" iconCode="4030200200727" kind="3" star="1" level="4" mysSil="28" per="0" propType="4" propNum="7"/>
+<r id="407" name="Dây Chuyền Tượng Thần" iconCode="4030200200727" kind="3" star="2" level="4" mysSil="32" per="0" propType="4" propNum="14"/>
+<r id="408" name="Dây Chuyền Tượng Thần" iconCode="4030200200727" kind="3" star="3" level="4" mysSil="40" per="0" propType="4" propNum="21"/>
+<r id="409" name="Nhẫn Thánh Đường" iconCode="4030200200728" kind="3" star="1" level="5" mysSil="32" per="0" propType="5" propNum="6"/>
+<r id="410" name="Nhẫn Thánh Đường" iconCode="4030200200728" kind="3" star="2" level="5" mysSil="36" per="0" propType="5" propNum="11"/>
+<r id="411" name="Nhẫn Thánh Đường" iconCode="4030200200728" kind="3" star="3" level="5" mysSil="44" per="0" propType="5" propNum="17"/>
+<r id="412" name="Dây Chuyền Sa Mạc" iconCode="4030200200729" kind="3" star="1" level="5" mysSil="32" per="0" propType="4" propNum="7"/>
+<r id="413" name="Dây Chuyền Sa Mạc" iconCode="4030200200729" kind="3" star="2" level="5" mysSil="36" per="0" propType="4" propNum="14"/>
+<r id="414" name="Dây Chuyền Sa Mạc" iconCode="4030200200729" kind="3" star="3" level="5" mysSil="44" per="0" propType="4" propNum="21"/>
+<r id="415" name="Nhẫn Bò Cạp Vàng" iconCode="4030200200730" kind="3" star="1" level="5" mysSil="32" per="0" propType="5" propNum="6"/>
+<r id="416" name="Nhẫn Bò Cạp Vàng" iconCode="4030200200730" kind="3" star="2" level="5" mysSil="36" per="0" propType="5" propNum="11"/>
+<r id="417" name="Nhẫn Bò Cạp Vàng" iconCode="4030200200730" kind="3" star="3" level="5" mysSil="44" per="0" propType="5" propNum="17"/>
+<r id="418" name="Dây Chuyền Nước Mắt " iconCode="4030200200731" kind="3" star="1" level="5" mysSil="32" per="0" propType="4" propNum="7"/>
+<r id="419" name="Dây Chuyền Nước Mắt " iconCode="4030200200731" kind="3" star="2" level="5" mysSil="36" per="0" propType="4" propNum="14"/>
+<r id="420" name="Dây Chuyền Nước Mắt " iconCode="4030200200731" kind="3" star="3" level="5" mysSil="44" per="0" propType="4" propNum="21"/>
+<r id="421" name="Nhẫn Long Tâm" iconCode="4030200200732" kind="3" star="1" level="6" mysSil="40" per="0" propType="5" propNum="6"/>
+<r id="422" name="Nhẫn Long Tâm" iconCode="4030200200732" kind="3" star="2" level="6" mysSil="52" per="0" propType="5" propNum="11"/>
+<r id="423" name="Nhẫn Long Tâm" iconCode="4030200200732" kind="3" star="3" level="6" mysSil="64" per="0" propType="5" propNum="17"/>
+<r id="424" name="Dây Chuyền Ước Nguyện" iconCode="4030200200733" kind="3" star="1" level="6" mysSil="40" per="0" propType="4" propNum="7"/>
+<r id="425" name="Dây Chuyền Ước Nguyện" iconCode="4030200200733" kind="3" star="2" level="6" mysSil="52" per="0" propType="4" propNum="14"/>
+<r id="426" name="Dây Chuyền Ước Nguyện" iconCode="4030200200733" kind="3" star="3" level="6" mysSil="64" per="0" propType="4" propNum="21"/>
+<r id="427" name="Nhẫn Kim Cương" iconCode="4030200200734" kind="3" star="1" level="6" mysSil="40" per="0" propType="5" propNum="6"/>
+<r id="428" name="Nhẫn Kim Cương" iconCode="4030200200734" kind="3" star="2" level="6" mysSil="52" per="0" propType="5" propNum="11"/>
+<r id="429" name="Nhẫn Kim Cương" iconCode="4030200200734" kind="3" star="3" level="6" mysSil="64" per="0" propType="5" propNum="17"/>
+<r id="430" name="Giá Chữ Thập Long" iconCode="4030200200735" kind="3" star="1" level="6" mysSil="40" per="0" propType="4" propNum="7"/>
+<r id="431" name="Giá Chữ Thập Long" iconCode="4030200200735" kind="3" star="2" level="6" mysSil="52" per="0" propType="4" propNum="14"/>
+<r id="432" name="Giá Chữ Thập Long" iconCode="4030200200735" kind="3" star="3" level="6" mysSil="64" per="0" propType="4" propNum="21"/>
+<r id="433" name="Xúc Tu Tinh Lịch" iconCode="4030200200736" kind="5" star="1" level="1" mysSil="5" per="0" propType="11" propNum="7"/>
+<r id="434" name="Xúc Tu Tinh Lịch" iconCode="4030200200736" kind="5" star="2" level="1" mysSil="8" per="0" propType="11" propNum="14"/>
+<r id="435" name="Xúc Tu Tinh Lịch" iconCode="4030200200736" kind="5" star="3" level="1" mysSil="16" per="0" propType="11" propNum="21"/>
+<r id="436" name="Tinh Đồ Thiên Hà" iconCode="4030200200737" kind="5" star="1" level="1" mysSil="5" per="0" propType="11" propNum="7"/>
+<r id="437" name="Tinh Đồ Thiên Hà" iconCode="4030200200737" kind="5" star="2" level="1" mysSil="8" per="0" propType="11" propNum="14"/>
+<r id="438" name="Tinh Đồ Thiên Hà" iconCode="4030200200737" kind="5" star="3" level="1" mysSil="16" per="0" propType="11" propNum="21"/>
+<r id="439" name="Thiên Thể Tinh Ảnh" iconCode="4030200200738" kind="5" star="1" level="1" mysSil="5" per="0" propType="11" propNum="7"/>
+<r id="440" name="Thiên Thể Tinh Ảnh" iconCode="4030200200738" kind="5" star="2" level="1" mysSil="8" per="0" propType="11" propNum="14"/>
+<r id="441" name="Thiên Thể Tinh Ảnh" iconCode="4030200200738" kind="5" star="3" level="1" mysSil="16" per="0" propType="11" propNum="21"/>
+<r id="442" name="Tập Thơ Hera" iconCode="4030200200739" kind="5" star="1" level="1" mysSil="5" per="0" propType="11" propNum="7"/>
+<r id="443" name="Tập Thơ Hera" iconCode="4030200200739" kind="5" star="2" level="1" mysSil="8" per="0" propType="11" propNum="14"/>
+<r id="444" name="Tập Thơ Hera" iconCode="4030200200739" kind="5" star="3" level="1" mysSil="16" per="0" propType="11" propNum="21"/>
+<r id="445" name="Vòng Ngọc Thiên Hựu" iconCode="4030200200740" kind="5" star="1" level="2" mysSil="13" per="0" propType="11" propNum="7"/>
+<r id="446" name="Vòng Ngọc Thiên Hựu" iconCode="4030200200740" kind="5" star="2" level="2" mysSil="16" per="0" propType="11" propNum="14"/>
+<r id="447" name="Vòng Ngọc Thiên Hựu" iconCode="4030200200740" kind="5" star="3" level="2" mysSil="24" per="0" propType="11" propNum="21"/>
+<r id="448" name="Quyền Trượng Hướng Thiện" iconCode="4030200200741" kind="5" star="1" level="2" mysSil="13" per="0" propType="11" propNum="7"/>
+<r id="449" name="Quyền Trượng Hướng Thiện" iconCode="4030200200741" kind="5" star="2" level="2" mysSil="16" per="0" propType="11" propNum="14"/>
+<r id="450" name="Quyền Trượng Hướng Thiện" iconCode="4030200200741" kind="5" star="3" level="2" mysSil="24" per="0" propType="11" propNum="21"/>
+<r id="451" name="Mũi Tên Xuyên Giáp" iconCode="4030200200742" kind="5" star="1" level="2" mysSil="13" per="0" propType="11" propNum="7"/>
+<r id="452" name="Mũi Tên Xuyên Giáp" iconCode="4030200200742" kind="5" star="2" level="2" mysSil="16" per="0" propType="11" propNum="14"/>
+<r id="453" name="Mũi Tên Xuyên Giáp" iconCode="4030200200742" kind="5" star="3" level="2" mysSil="24" per="0" propType="11" propNum="21"/>
+<r id="454" name="Băng Tinh Bất Hóa" iconCode="4030200200743" kind="5" star="1" level="2" mysSil="13" per="0" propType="11" propNum="7"/>
+<r id="455" name="Băng Tinh Bất Hóa" iconCode="4030200200743" kind="5" star="2" level="2" mysSil="16" per="0" propType="11" propNum="14"/>
+<r id="456" name="Băng Tinh Bất Hóa" iconCode="4030200200743" kind="5" star="3" level="2" mysSil="24" per="0" propType="11" propNum="21"/>
+<r id="457" name="Tháp Linh Thú Cổ Phục" iconCode="4030200200744" kind="5" star="1" level="3" mysSil="21" per="0" propType="11" propNum="7"/>
+<r id="458" name="Tháp Linh Thú Cổ Phục" iconCode="4030200200744" kind="5" star="2" level="3" mysSil="24" per="0" propType="11" propNum="14"/>
+<r id="459" name="Tháp Linh Thú Cổ Phục" iconCode="4030200200744" kind="5" star="3" level="3" mysSil="32" per="0" propType="11" propNum="21"/>
+<r id="460" name="Sỏi Vàng" iconCode="4030200200745" kind="5" star="1" level="3" mysSil="21" per="0" propType="11" propNum="7"/>
+<r id="461" name="Sỏi Vàng" iconCode="4030200200745" kind="5" star="2" level="3" mysSil="24" per="0" propType="11" propNum="14"/>
+<r id="462" name="Sỏi Vàng" iconCode="4030200200745" kind="5" star="3" level="3" mysSil="32" per="0" propType="11" propNum="21"/>
+<r id="463" name="Hoa Hồng Đóng Băng" iconCode="4030200200746" kind="5" star="1" level="3" mysSil="21" per="0" propType="11" propNum="7"/>
+<r id="464" name="Hoa Hồng Đóng Băng" iconCode="4030200200746" kind="5" star="2" level="3" mysSil="24" per="0" propType="11" propNum="14"/>
+<r id="465" name="Hoa Hồng Đóng Băng" iconCode="4030200200746" kind="5" star="3" level="3" mysSil="32" per="0" propType="11" propNum="21"/>
+<r id="466" name="Vương Miện Hiền Vương" iconCode="4030200200747" kind="5" star="1" level="3" mysSil="21" per="0" propType="11" propNum="7"/>
+<r id="467" name="Vương Miện Hiền Vương" iconCode="4030200200747" kind="5" star="2" level="3" mysSil="24" per="0" propType="11" propNum="14"/>
+<r id="468" name="Vương Miện Hiền Vương" iconCode="4030200200747" kind="5" star="3" level="3" mysSil="32" per="0" propType="11" propNum="21"/>
+<r id="469" name="Địa Đồ Trúc" iconCode="4030200200748" kind="5" star="1" level="4" mysSil="28" per="0" propType="11" propNum="7"/>
+<r id="470" name="Địa Đồ Trúc" iconCode="4030200200748" kind="5" star="2" level="4" mysSil="32" per="0" propType="11" propNum="14"/>
+<r id="471" name="Địa Đồ Trúc" iconCode="4030200200748" kind="5" star="3" level="4" mysSil="40" per="0" propType="11" propNum="21"/>
+<r id="472" name="Cỏ Ba Lá May Mắn" iconCode="4030200200749" kind="5" star="1" level="4" mysSil="28" per="0" propType="11" propNum="7"/>
+<r id="473" name="Cỏ Ba Lá May Mắn" iconCode="4030200200749" kind="5" star="2" level="4" mysSil="32" per="0" propType="11" propNum="14"/>
+<r id="474" name="Cỏ Ba Lá May Mắn" iconCode="4030200200749" kind="5" star="3" level="4" mysSil="40" per="0" propType="11" propNum="21"/>
+<r id="475" name="Băng Liên Khiết Tịnh" iconCode="4030200200750" kind="5" star="1" level="4" mysSil="28" per="0" propType="11" propNum="7"/>
+<r id="476" name="Băng Liên Khiết Tịnh" iconCode="4030200200750" kind="5" star="2" level="4" mysSil="32" per="0" propType="11" propNum="14"/>
+<r id="477" name="Băng Liên Khiết Tịnh" iconCode="4030200200750" kind="5" star="3" level="4" mysSil="40" per="0" propType="11" propNum="21"/>
+<r id="478" name="Hộ Phù Bí Nghi" iconCode="4030200200751" kind="5" star="1" level="4" mysSil="28" per="0" propType="11" propNum="7"/>
+<r id="479" name="Hộ Phù Bí Nghi" iconCode="4030200200751" kind="5" star="2" level="4" mysSil="32" per="0" propType="11" propNum="14"/>
+<r id="480" name="Hộ Phù Bí Nghi" iconCode="4030200200751" kind="5" star="3" level="4" mysSil="40" per="0" propType="11" propNum="21"/>
+<r id="481" name="Bức Tượng Thần Kỳ" iconCode="4030200200752" kind="5" star="1" level="5" mysSil="32" per="0" propType="11" propNum="7"/>
+<r id="482" name="Bức Tượng Thần Kỳ" iconCode="4030200200752" kind="5" star="2" level="5" mysSil="36" per="0" propType="11" propNum="14"/>
+<r id="483" name="Bức Tượng Thần Kỳ" iconCode="4030200200752" kind="5" star="3" level="5" mysSil="44" per="0" propType="11" propNum="21"/>
+<r id="484" name="Phong Linh Điểu" iconCode="4030200200753" kind="5" star="1" level="5" mysSil="32" per="0" propType="11" propNum="7"/>
+<r id="485" name="Phong Linh Điểu" iconCode="4030200200753" kind="5" star="2" level="5" mysSil="36" per="0" propType="11" propNum="14"/>
+<r id="486" name="Phong Linh Điểu" iconCode="4030200200753" kind="5" star="3" level="5" mysSil="44" per="0" propType="11" propNum="21"/>
+<r id="487" name="Tinh Trần Chi Sa" iconCode="4030200200754" kind="5" star="1" level="5" mysSil="32" per="0" propType="11" propNum="7"/>
+<r id="488" name="Tinh Trần Chi Sa" iconCode="4030200200754" kind="5" star="2" level="5" mysSil="36" per="0" propType="11" propNum="14"/>
+<r id="489" name="Tinh Trần Chi Sa" iconCode="4030200200754" kind="5" star="3" level="5" mysSil="44" per="0" propType="11" propNum="21"/>
+<r id="490" name="Thạch Điểu Bất Tử" iconCode="4030200200755" kind="5" star="1" level="5" mysSil="32" per="0" propType="11" propNum="7"/>
+<r id="491" name="Thạch Điểu Bất Tử" iconCode="4030200200755" kind="5" star="2" level="5" mysSil="36" per="0" propType="11" propNum="14"/>
+<r id="492" name="Thạch Điểu Bất Tử" iconCode="4030200200755" kind="5" star="3" level="5" mysSil="44" per="0" propType="11" propNum="21"/>
+<r id="493" name="Nụ Hôn Người Cá" iconCode="4030200200756" kind="5" star="1" level="6" mysSil="40" per="0" propType="11" propNum="7"/>
+<r id="494" name="Nụ Hôn Người Cá" iconCode="4030200200756" kind="5" star="2" level="6" mysSil="52" per="0" propType="11" propNum="14"/>
+<r id="495" name="Nụ Hôn Người Cá" iconCode="4030200200756" kind="5" star="3" level="6" mysSil="64" per="0" propType="11" propNum="21"/>
+<r id="496" name="Khắc Ấn Đông Mạt" iconCode="4030200200757" kind="5" star="1" level="6" mysSil="40" per="0" propType="11" propNum="7"/>
+<r id="497" name="Khắc Ấn Đông Mạt" iconCode="4030200200757" kind="5" star="2" level="6" mysSil="52" per="0" propType="11" propNum="14"/>
+<r id="498" name="Khắc Ấn Đông Mạt" iconCode="4030200200757" kind="5" star="3" level="6" mysSil="64" per="0" propType="11" propNum="21"/>
+<r id="499" name="Dây Chuyền Kỳ Tích" iconCode="4030200200758" kind="5" star="1" level="6" mysSil="40" per="0" propType="11" propNum="7"/>
+<r id="500" name="Dây Chuyền Kỳ Tích" iconCode="4030200200758" kind="5" star="2" level="6" mysSil="52" per="0" propType="11" propNum="14"/>
+<r id="501" name="Dây Chuyền Kỳ Tích" iconCode="4030200200758" kind="5" star="3" level="6" mysSil="64" per="0" propType="11" propNum="21"/>
+<r id="502" name="Lông Vũ Khiết Bạch" iconCode="4030200200759" kind="5" star="1" level="6" mysSil="40" per="0" propType="11" propNum="7"/>
+<r id="503" name="Lông Vũ Khiết Bạch" iconCode="4030200200759" kind="5" star="2" level="6" mysSil="52" per="0" propType="11" propNum="14"/>
+<r id="504" name="Lông Vũ Khiết Bạch" iconCode="4030200200759" kind="5" star="3" level="6" mysSil="64" per="0" propType="11" propNum="21"/>
+<r id="505" name="Cánh Quỷ Atula" iconCode="4030200200760" kind="6" star="1" level="1" mysSil="5" per="0" propType="4" propNum="7"/>
+<r id="506" name="Cánh Quỷ Atula" iconCode="4030200200760" kind="6" star="2" level="1" mysSil="8" per="0" propType="4" propNum="14"/>
+<r id="507" name="Cánh Quỷ Atula" iconCode="4030200200760" kind="6" star="3" level="1" mysSil="16" per="0" propType="4" propNum="21"/>
+<r id="508" name="Hỏa Vũ Tinh Linh" iconCode="4030200200761" kind="6" star="1" level="1" mysSil="5" per="0" propType="5" propNum="6"/>
+<r id="509" name="Hỏa Vũ Tinh Linh" iconCode="4030200200761" kind="6" star="2" level="1" mysSil="8" per="0" propType="5" propNum="11"/>
+<r id="510" name="Hỏa Vũ Tinh Linh" iconCode="4030200200761" kind="6" star="3" level="1" mysSil="16" per="0" propType="5" propNum="17"/>
+<r id="511" name="Phù Du Huyền Xúc" iconCode="4030200200762" kind="6" star="1" level="2" mysSil="13" per="0" propType="4" propNum="7"/>
+<r id="512" name="Phù Du Huyền Xúc" iconCode="4030200200762" kind="6" star="2" level="2" mysSil="16" per="0" propType="4" propNum="14"/>
+<r id="513" name="Phù Du Huyền Xúc" iconCode="4030200200762" kind="6" star="3" level="2" mysSil="24" per="0" propType="4" propNum="21"/>
+<r id="514" name="Vảy Cá Long Tộc" iconCode="4030200200763" kind="6" star="1" level="2" mysSil="13" per="0" propType="5" propNum="6"/>
+<r id="515" name="Vảy Cá Long Tộc" iconCode="4030200200763" kind="6" star="2" level="2" mysSil="16" per="0" propType="5" propNum="11"/>
+<r id="516" name="Vảy Cá Long Tộc" iconCode="4030200200763" kind="6" star="3" level="2" mysSil="24" per="0" propType="5" propNum="17"/>
+<r id="517" name="Đôi Cánh Luyện Kim" iconCode="4030200200764" kind="6" star="1" level="3" mysSil="21" per="0" propType="4" propNum="7"/>
+<r id="518" name="Đôi Cánh Luyện Kim" iconCode="4030200200764" kind="6" star="2" level="3" mysSil="24" per="0" propType="4" propNum="14"/>
+<r id="519" name="Đôi Cánh Luyện Kim" iconCode="4030200200764" kind="6" star="3" level="3" mysSil="32" per="0" propType="4" propNum="21"/>
+<r id="520" name="Băng Vũ Tinh Hà" iconCode="4030200200765" kind="6" star="1" level="3" mysSil="21" per="0" propType="5" propNum="6"/>
+<r id="521" name="Băng Vũ Tinh Hà" iconCode="4030200200765" kind="6" star="2" level="3" mysSil="24" per="0" propType="5" propNum="11"/>
+<r id="522" name="Băng Vũ Tinh Hà" iconCode="4030200200765" kind="6" star="3" level="3" mysSil="32" per="0" propType="5" propNum="17"/>
+<r id="523" name="Cánh Bướm Thương Viêm" iconCode="4030200200766" kind="6" star="1" level="4" mysSil="28" per="0" propType="4" propNum="7"/>
+<r id="524" name="Cánh Bướm Thương Viêm" iconCode="4030200200766" kind="6" star="2" level="4" mysSil="32" per="0" propType="4" propNum="14"/>
+<r id="525" name="Cánh Bướm Thương Viêm" iconCode="4030200200766" kind="6" star="3" level="4" mysSil="40" per="0" propType="4" propNum="21"/>
+<r id="526" name="Tinh Linh Phù Du" iconCode="4030200200767" kind="6" star="1" level="4" mysSil="28" per="0" propType="5" propNum="6"/>
+<r id="527" name="Tinh Linh Phù Du" iconCode="4030200200767" kind="6" star="2" level="4" mysSil="32" per="0" propType="5" propNum="11"/>
+<r id="528" name="Tinh Linh Phù Du" iconCode="4030200200767" kind="6" star="3" level="4" mysSil="40" per="0" propType="5" propNum="17"/>
+<r id="529" name="Ánh Sáng Đom Đóm" iconCode="4030200200768" kind="6" star="1" level="5" mysSil="32" per="0" propType="4" propNum="7"/>
+<r id="530" name="Ánh Sáng Đom Đóm" iconCode="4030200200768" kind="6" star="2" level="5" mysSil="36" per="0" propType="4" propNum="14"/>
+<r id="531" name="Ánh Sáng Đom Đóm" iconCode="4030200200768" kind="6" star="3" level="5" mysSil="44" per="0" propType="4" propNum="21"/>
+<r id="532" name="Cánh Ve Sắc Nhọn" iconCode="4030200200769" kind="6" star="1" level="5" mysSil="32" per="0" propType="5" propNum="6"/>
+<r id="533" name="Cánh Ve Sắc Nhọn" iconCode="4030200200769" kind="6" star="2" level="5" mysSil="36" per="0" propType="5" propNum="11"/>
+<r id="534" name="Cánh Ve Sắc Nhọn" iconCode="4030200200769" kind="6" star="3" level="5" mysSil="44" per="0" propType="5" propNum="17"/>
+<r id="535" name="Quang Minh Chi Lệ" iconCode="4030200200770" kind="6" star="1" level="6" mysSil="40" per="0" propType="4" propNum="7"/>
+<r id="536" name="Quang Minh Chi Lệ" iconCode="4030200200770" kind="6" star="2" level="6" mysSil="52" per="0" propType="4" propNum="14"/>
+<r id="537" name="Quang Minh Chi Lệ" iconCode="4030200200770" kind="6" star="3" level="6" mysSil="64" per="0" propType="4" propNum="21"/>
+<r id="538" name="Tịnh Hóa Chi Huy" iconCode="4030200200771" kind="6" star="1" level="6" mysSil="40" per="0" propType="5" propNum="6"/>
+<r id="539" name="Tịnh Hóa Chi Huy" iconCode="4030200200771" kind="6" star="2" level="6" mysSil="52" per="0" propType="5" propNum="11"/>
+<r id="540" name="Tịnh Hóa Chi Huy" iconCode="4030200200771" kind="6" star="3" level="6" mysSil="64" per="0" propType="5" propNum="17"/>
+<r id="541" name="Cát Mật Đồ" iconCode="4030200200772" kind="7" star="1" level="1" mysSil="5" per="0" propType="1" propNum="46"/>
+<r id="542" name="Cát Mật Đồ" iconCode="4030200200772" kind="7" star="2" level="1" mysSil="8" per="0" propType="1" propNum="93"/>
+<r id="543" name="Cát Mật Đồ" iconCode="4030200200772" kind="7" star="3" level="1" mysSil="16" per="0" propType="1" propNum="139"/>
+<r id="544" name="Tam Sa" iconCode="4030200200773" kind="7" star="1" level="1" mysSil="5" per="0" propType="1" propNum="46"/>
+<r id="545" name="Tam Sa" iconCode="4030200200773" kind="7" star="2" level="1" mysSil="8" per="0" propType="1" propNum="93"/>
+<r id="546" name="Tam Sa" iconCode="4030200200773" kind="7" star="3" level="1" mysSil="16" per="0" propType="1" propNum="139"/>
+<r id="547" name="Đuôi Bò Cạp Ma" iconCode="4030200200774" kind="7" star="1" level="2" mysSil="13" per="0" propType="1" propNum="46"/>
+<r id="548" name="Đuôi Bò Cạp Ma" iconCode="4030200200774" kind="7" star="2" level="2" mysSil="16" per="0" propType="1" propNum="93"/>
+<r id="549" name="Đuôi Bò Cạp Ma" iconCode="4030200200774" kind="7" star="3" level="2" mysSil="24" per="0" propType="1" propNum="139"/>
+<r id="550" name="Móng Vuốt Sư Tử" iconCode="4030200200775" kind="7" star="1" level="2" mysSil="13" per="0" propType="1" propNum="46"/>
+<r id="551" name="Móng Vuốt Sư Tử" iconCode="4030200200775" kind="7" star="2" level="2" mysSil="16" per="0" propType="1" propNum="93"/>
+<r id="552" name="Móng Vuốt Sư Tử" iconCode="4030200200775" kind="7" star="3" level="2" mysSil="24" per="0" propType="1" propNum="139"/>
+<r id="553" name="Cổ Đằng Bất Tử" iconCode="4030200200776" kind="7" star="1" level="3" mysSil="21" per="0" propType="1" propNum="46"/>
+<r id="554" name="Cổ Đằng Bất Tử" iconCode="4030200200776" kind="7" star="2" level="3" mysSil="24" per="0" propType="1" propNum="93"/>
+<r id="555" name="Cổ Đằng Bất Tử" iconCode="4030200200776" kind="7" star="3" level="3" mysSil="32" per="0" propType="1" propNum="139"/>
+<r id="556" name="Đầu Lâu Cự Thú" iconCode="4030200200777" kind="7" star="1" level="3" mysSil="21" per="0" propType="1" propNum="46"/>
+<r id="557" name="Đầu Lâu Cự Thú" iconCode="4030200200777" kind="7" star="2" level="3" mysSil="24" per="0" propType="1" propNum="93"/>
+<r id="558" name="Đầu Lâu Cự Thú" iconCode="4030200200777" kind="7" star="3" level="3" mysSil="32" per="0" propType="1" propNum="139"/>
+<r id="559" name="Phiến Đá Thần Bí" iconCode="4030200200778" kind="7" star="1" level="4" mysSil="28" per="0" propType="1" propNum="46"/>
+<r id="560" name="Phiến Đá Thần Bí" iconCode="4030200200778" kind="7" star="2" level="4" mysSil="32" per="0" propType="1" propNum="93"/>
+<r id="561" name="Phiến Đá Thần Bí" iconCode="4030200200778" kind="7" star="3" level="4" mysSil="40" per="0" propType="1" propNum="139"/>
+<r id="562" name="Kinh Văn Cao Thâm" iconCode="4030200200779" kind="7" star="1" level="4" mysSil="28" per="0" propType="1" propNum="46"/>
+<r id="563" name="Kinh Văn Cao Thâm" iconCode="4030200200779" kind="7" star="2" level="4" mysSil="32" per="0" propType="1" propNum="93"/>
+<r id="564" name="Kinh Văn Cao Thâm" iconCode="4030200200779" kind="7" star="3" level="4" mysSil="40" per="0" propType="1" propNum="139"/>
+<r id="565" name="Chìa Khóa Thạch Đầu" iconCode="4030200200780" kind="7" star="1" level="5" mysSil="32" per="0" propType="1" propNum="46"/>
+<r id="566" name="Chìa Khóa Thạch Đầu" iconCode="4030200200780" kind="7" star="2" level="5" mysSil="36" per="0" propType="1" propNum="93"/>
+<r id="567" name="Chìa Khóa Thạch Đầu" iconCode="4030200200780" kind="7" star="3" level="5" mysSil="44" per="0" propType="1" propNum="139"/>
+<r id="568" name="Thạch Quan Tinh Xảo" iconCode="4030200200781" kind="7" star="1" level="5" mysSil="32" per="0" propType="1" propNum="46"/>
+<r id="569" name="Thạch Quan Tinh Xảo" iconCode="4030200200781" kind="7" star="2" level="5" mysSil="36" per="0" propType="1" propNum="93"/>
+<r id="570" name="Thạch Quan Tinh Xảo" iconCode="4030200200781" kind="7" star="3" level="5" mysSil="44" per="0" propType="1" propNum="139"/>
+<r id="571" name="Bí Thảo Ẩm Ướt" iconCode="4030200200782" kind="7" star="1" level="6" mysSil="40" per="0" propType="1" propNum="46"/>
+<r id="572" name="Bí Thảo Ẩm Ướt" iconCode="4030200200782" kind="7" star="2" level="6" mysSil="52" per="0" propType="1" propNum="93"/>
+<r id="573" name="Bí Thảo Ẩm Ướt" iconCode="4030200200782" kind="7" star="3" level="6" mysSil="64" per="0" propType="1" propNum="139"/>
+<r id="574" name="Bão Cát" iconCode="4030200200783" kind="7" star="1" level="6" mysSil="40" per="0" propType="1" propNum="46"/>
+<r id="575" name="Bão Cát" iconCode="4030200200783" kind="7" star="2" level="6" mysSil="52" per="0" propType="1" propNum="93"/>
+<r id="576" name="Bão Cát" iconCode="4030200200783" kind="7" star="3" level="6" mysSil="64" per="0" propType="1" propNum="139"/>
+<r id="577" name="Huyền Cầm Tinh Thụ" iconCode="4030200200784" kind="8" star="1" level="1" mysSil="5" per="0" propType="11" propNum="7"/>
+<r id="578" name="Huyền Cầm Tinh Thụ" iconCode="4030200200784" kind="8" star="2" level="1" mysSil="8" per="0" propType="11" propNum="14"/>
+<r id="579" name="Huyền Cầm Tinh Thụ" iconCode="4030200200784" kind="8" star="3" level="1" mysSil="16" per="0" propType="11" propNum="21"/>
+<r id="580" name="Kính Nguyệt" iconCode="4030200200785" kind="8" star="1" level="1" mysSil="5" per="0" propType="11" propNum="7"/>
+<r id="581" name="Kính Nguyệt" iconCode="4030200200785" kind="8" star="2" level="1" mysSil="8" per="0" propType="11" propNum="14"/>
+<r id="582" name="Kính Nguyệt" iconCode="4030200200785" kind="8" star="3" level="1" mysSil="16" per="0" propType="11" propNum="21"/>
+<r id="583" name="Tất Hắc Chi Đồng" iconCode="4030200200786" kind="8" star="1" level="2" mysSil="13" per="0" propType="11" propNum="7"/>
+<r id="584" name="Tất Hắc Chi Đồng" iconCode="4030200200786" kind="8" star="2" level="2" mysSil="16" per="0" propType="11" propNum="14"/>
+<r id="585" name="Tất Hắc Chi Đồng" iconCode="4030200200786" kind="8" star="3" level="2" mysSil="24" per="0" propType="11" propNum="21"/>
+<r id="586" name="Ống Sáo Sâm Yêu" iconCode="4030200200787" kind="8" star="1" level="2" mysSil="13" per="0" propType="11" propNum="7"/>
+<r id="587" name="Ống Sáo Sâm Yêu" iconCode="4030200200787" kind="8" star="2" level="2" mysSil="16" per="0" propType="11" propNum="14"/>
+<r id="588" name="Ống Sáo Sâm Yêu" iconCode="4030200200787" kind="8" star="3" level="2" mysSil="24" per="0" propType="11" propNum="21"/>
+<r id="589" name="Đóa Hoa Khiết Tranh" iconCode="4030200200788" kind="8" star="1" level="3" mysSil="21" per="0" propType="11" propNum="7"/>
+<r id="590" name="Đóa Hoa Khiết Tranh" iconCode="4030200200788" kind="8" star="2" level="3" mysSil="24" per="0" propType="11" propNum="14"/>
+<r id="591" name="Đóa Hoa Khiết Tranh" iconCode="4030200200788" kind="8" star="3" level="3" mysSil="32" per="0" propType="11" propNum="21"/>
+<r id="592" name="Lá Kanem" iconCode="4030200200789" kind="8" star="1" level="3" mysSil="21" per="0" propType="11" propNum="7"/>
+<r id="593" name="Lá Kanem" iconCode="4030200200789" kind="8" star="2" level="3" mysSil="24" per="0" propType="11" propNum="14"/>
+<r id="594" name="Lá Kanem" iconCode="4030200200789" kind="8" star="3" level="3" mysSil="32" per="0" propType="11" propNum="21"/>
+<r id="595" name="Giọt Nước Ngưng Tụ" iconCode="4030200200790" kind="8" star="1" level="4" mysSil="28" per="0" propType="11" propNum="7"/>
+<r id="596" name="Giọt Nước Ngưng Tụ" iconCode="4030200200790" kind="8" star="2" level="4" mysSil="32" per="0" propType="11" propNum="14"/>
+<r id="597" name="Giọt Nước Ngưng Tụ" iconCode="4030200200790" kind="8" star="3" level="4" mysSil="40" per="0" propType="11" propNum="21"/>
+<r id="598" name="Hoa Kỳ Tích" iconCode="4030200200791" kind="8" star="1" level="4" mysSil="28" per="0" propType="11" propNum="7"/>
+<r id="599" name="Hoa Kỳ Tích" iconCode="4030200200791" kind="8" star="2" level="4" mysSil="32" per="0" propType="11" propNum="14"/>
+<r id="600" name="Hoa Kỳ Tích" iconCode="4030200200791" kind="8" star="3" level="4" mysSil="40" per="0" propType="11" propNum="21"/>
+<r id="601" name="Cây Mây Kiên Cố" iconCode="4030200200792" kind="8" star="1" level="5" mysSil="32" per="0" propType="11" propNum="7"/>
+<r id="602" name="Cây Mây Kiên Cố" iconCode="4030200200792" kind="8" star="2" level="5" mysSil="36" per="0" propType="11" propNum="14"/>
+<r id="603" name="Cây Mây Kiên Cố" iconCode="4030200200792" kind="8" star="3" level="5" mysSil="44" per="0" propType="11" propNum="21"/>
+<r id="604" name="Thạch Cựu Kala" iconCode="4030200200793" kind="8" star="1" level="5" mysSil="32" per="0" propType="11" propNum="7"/>
+<r id="605" name="Thạch Cựu Kala" iconCode="4030200200793" kind="8" star="2" level="5" mysSil="36" per="0" propType="11" propNum="14"/>
+<r id="606" name="Thạch Cựu Kala" iconCode="4030200200793" kind="8" star="3" level="5" mysSil="44" per="0" propType="11" propNum="21"/>
+<r id="607" name="Rừng Hồi Sức" iconCode="4030200200794" kind="8" star="1" level="6" mysSil="40" per="0" propType="11" propNum="7"/>
+<r id="608" name="Rừng Hồi Sức" iconCode="4030200200794" kind="8" star="2" level="6" mysSil="52" per="0" propType="11" propNum="14"/>
+<r id="609" name="Rừng Hồi Sức" iconCode="4030200200794" kind="8" star="3" level="6" mysSil="64" per="0" propType="11" propNum="21"/>
+<r id="610" name="Đá Sâm La" iconCode="4030200200795" kind="8" star="1" level="6" mysSil="40" per="0" propType="11" propNum="7"/>
+<r id="611" name="Đá Sâm La" iconCode="4030200200795" kind="8" star="2" level="6" mysSil="52" per="0" propType="11" propNum="14"/>
+<r id="612" name="Đá Sâm La" iconCode="4030200200795" kind="8" star="3" level="6" mysSil="64" per="0" propType="11" propNum="21"/>
+<r id="613" name="Dung Nham Thịnh Nộ" iconCode="4030200200796" kind="9" star="1" level="1" mysSil="5" per="0" propType="4" propNum="7"/>
+<r id="614" name="Dung Nham Thịnh Nộ" iconCode="4030200200796" kind="9" star="2" level="1" mysSil="8" per="0" propType="4" propNum="14"/>
+<r id="615" name="Dung Nham Thịnh Nộ" iconCode="4030200200796" kind="9" star="3" level="1" mysSil="16" per="0" propType="4" propNum="21"/>
+<r id="616" name="Mật Bảo Liệt Diễm" iconCode="4030200200797" kind="9" star="1" level="1" mysSil="5" per="0" propType="5" propNum="6"/>
+<r id="617" name="Mật Bảo Liệt Diễm" iconCode="4030200200797" kind="9" star="2" level="1" mysSil="8" per="0" propType="5" propNum="11"/>
+<r id="618" name="Mật Bảo Liệt Diễm" iconCode="4030200200797" kind="9" star="3" level="1" mysSil="16" per="0" propType="5" propNum="17"/>
+<r id="619" name="Hồn Hỏa" iconCode="4030200200798" kind="9" star="1" level="2" mysSil="13" per="0" propType="4" propNum="7"/>
+<r id="620" name="Hồn Hỏa" iconCode="4030200200798" kind="9" star="2" level="2" mysSil="16" per="0" propType="4" propNum="14"/>
+<r id="621" name="Hồn Hỏa" iconCode="4030200200798" kind="9" star="3" level="2" mysSil="24" per="0" propType="4" propNum="21"/>
+<r id="622" name="Phách Hỏa" iconCode="4030200200799" kind="9" star="1" level="2" mysSil="13" per="0" propType="5" propNum="6"/>
+<r id="623" name="Phách Hỏa" iconCode="4030200200799" kind="9" star="2" level="2" mysSil="16" per="0" propType="5" propNum="11"/>
+<r id="624" name="Phách Hỏa" iconCode="4030200200799" kind="9" star="3" level="2" mysSil="24" per="0" propType="5" propNum="17"/>
+<r id="625" name="Tinh Hoa Hỏa Diệm" iconCode="4030200200800" kind="9" star="1" level="3" mysSil="21" per="0" propType="4" propNum="7"/>
+<r id="626" name="Tinh Hoa Hỏa Diệm" iconCode="4030200200800" kind="9" star="2" level="3" mysSil="24" per="0" propType="4" propNum="14"/>
+<r id="627" name="Tinh Hoa Hỏa Diệm" iconCode="4030200200800" kind="9" star="3" level="3" mysSil="32" per="0" propType="4" propNum="21"/>
+<r id="628" name="Niết Bàn" iconCode="4030200200801" kind="9" star="1" level="3" mysSil="21" per="0" propType="5" propNum="6"/>
+<r id="629" name="Niết Bàn" iconCode="4030200200801" kind="9" star="2" level="3" mysSil="24" per="0" propType="5" propNum="11"/>
+<r id="630" name="Niết Bàn" iconCode="4030200200801" kind="9" star="3" level="3" mysSil="32" per="0" propType="5" propNum="17"/>
+<r id="631" name="Dục Hỏa" iconCode="4030200200802" kind="9" star="1" level="4" mysSil="28" per="0" propType="4" propNum="7"/>
+<r id="632" name="Dục Hỏa" iconCode="4030200200802" kind="9" star="2" level="4" mysSil="32" per="0" propType="4" propNum="14"/>
+<r id="633" name="Dục Hỏa" iconCode="4030200200802" kind="9" star="3" level="4" mysSil="40" per="0" propType="4" propNum="21"/>
+<r id="634" name="Hồng Liên Bất Diệt" iconCode="4030200200803" kind="9" star="1" level="4" mysSil="28" per="0" propType="5" propNum="6"/>
+<r id="635" name="Hồng Liên Bất Diệt" iconCode="4030200200803" kind="9" star="2" level="4" mysSil="32" per="0" propType="5" propNum="11"/>
+<r id="636" name="Hồng Liên Bất Diệt" iconCode="4030200200803" kind="9" star="3" level="4" mysSil="40" per="0" propType="5" propNum="17"/>
+<r id="637" name="Ma Hắc Viêm" iconCode="4030200200804" kind="9" star="1" level="5" mysSil="32" per="0" propType="4" propNum="7"/>
+<r id="638" name="Ma Hắc Viêm" iconCode="4030200200804" kind="9" star="2" level="5" mysSil="36" per="0" propType="4" propNum="14"/>
+<r id="639" name="Ma Hắc Viêm" iconCode="4030200200804" kind="9" star="3" level="5" mysSil="44" per="0" propType="4" propNum="21"/>
+<r id="640" name="Quỷ Lửa Tím" iconCode="4030200200805" kind="9" star="1" level="5" mysSil="32" per="0" propType="5" propNum="6"/>
+<r id="641" name="Quỷ Lửa Tím" iconCode="4030200200805" kind="9" star="2" level="5" mysSil="36" per="0" propType="5" propNum="11"/>
+<r id="642" name="Quỷ Lửa Tím" iconCode="4030200200805" kind="9" star="3" level="5" mysSil="44" per="0" propType="5" propNum="17"/>
+<r id="643" name="Tài Quyết" iconCode="4030200200806" kind="9" star="1" level="6" mysSil="40" per="0" propType="4" propNum="7"/>
+<r id="644" name="Tài Quyết" iconCode="4030200200806" kind="9" star="2" level="6" mysSil="52" per="0" propType="4" propNum="14"/>
+<r id="645" name="Tài Quyết" iconCode="4030200200806" kind="9" star="3" level="6" mysSil="64" per="0" propType="4" propNum="21"/>
+<r id="646" name="Nhiệt Ly Tâm" iconCode="4030200200807" kind="9" star="1" level="6" mysSil="40" per="0" propType="5" propNum="6"/>
+<r id="647" name="Nhiệt Ly Tâm" iconCode="4030200200807" kind="9" star="2" level="6" mysSil="52" per="0" propType="5" propNum="11"/>
+<r id="648" name="Nhiệt Ly Tâm" iconCode="4030200200807" kind="9" star="3" level="6" mysSil="64" per="0" propType="5" propNum="17"/>
+<r id="649" name="Rắn Độc Chín Đầu" iconCode="4030200200808" kind="10" star="1" level="1" mysSil="5" per="0" propType="1" propNum="46"/>
+<r id="650" name="Rắn Độc Chín Đầu" iconCode="4030200200808" kind="10" star="2" level="1" mysSil="8" per="0" propType="1" propNum="93"/>
+<r id="651" name="Rắn Độc Chín Đầu" iconCode="4030200200808" kind="10" star="3" level="1" mysSil="16" per="0" propType="1" propNum="139"/>
+<r id="652" name="Đao Kiếm Răng Hổ" iconCode="4030200200809" kind="10" star="1" level="1" mysSil="5" per="0" propType="1" propNum="46"/>
+<r id="653" name="Đao Kiếm Răng Hổ" iconCode="4030200200809" kind="10" star="2" level="1" mysSil="8" per="0" propType="1" propNum="93"/>
+<r id="654" name="Đao Kiếm Răng Hổ" iconCode="4030200200809" kind="10" star="3" level="1" mysSil="16" per="0" propType="1" propNum="139"/>
+<r id="655" name="Mãng Xà Sa Mạc" iconCode="4030200200810" kind="10" star="1" level="2" mysSil="13" per="0" propType="1" propNum="46"/>
+<r id="656" name="Mãng Xà Sa Mạc" iconCode="4030200200810" kind="10" star="2" level="2" mysSil="16" per="0" propType="1" propNum="93"/>
+<r id="657" name="Mãng Xà Sa Mạc" iconCode="4030200200810" kind="10" star="3" level="2" mysSil="24" per="0" propType="1" propNum="139"/>
+<r id="658" name="Thánh Long Giác" iconCode="4030200200811" kind="10" star="1" level="2" mysSil="13" per="0" propType="1" propNum="46"/>
+<r id="659" name="Thánh Long Giác" iconCode="4030200200811" kind="10" star="2" level="2" mysSil="16" per="0" propType="1" propNum="93"/>
+<r id="660" name="Thánh Long Giác" iconCode="4030200200811" kind="10" star="3" level="2" mysSil="24" per="0" propType="1" propNum="139"/>
+<r id="661" name="Hoa Văn Sói Xanh" iconCode="4030200200812" kind="10" star="1" level="3" mysSil="21" per="0" propType="1" propNum="46"/>
+<r id="662" name="Hoa Văn Sói Xanh" iconCode="4030200200812" kind="10" star="2" level="3" mysSil="24" per="0" propType="1" propNum="93"/>
+<r id="663" name="Hoa Văn Sói Xanh" iconCode="4030200200812" kind="10" star="3" level="3" mysSil="32" per="0" propType="1" propNum="139"/>
+<r id="664" name="Răng Thú Hợp Kim" iconCode="4030200200813" kind="10" star="1" level="3" mysSil="21" per="0" propType="1" propNum="46"/>
+<r id="665" name="Răng Thú Hợp Kim" iconCode="4030200200813" kind="10" star="2" level="3" mysSil="24" per="0" propType="1" propNum="93"/>
+<r id="666" name="Răng Thú Hợp Kim" iconCode="4030200200813" kind="10" star="3" level="3" mysSil="32" per="0" propType="1" propNum="139"/>
+<r id="667" name="Viêm Thú Hống" iconCode="4030200200814" kind="10" star="1" level="4" mysSil="28" per="0" propType="1" propNum="46"/>
+<r id="668" name="Viêm Thú Hống" iconCode="4030200200814" kind="10" star="2" level="4" mysSil="32" per="0" propType="1" propNum="93"/>
+<r id="669" name="Viêm Thú Hống" iconCode="4030200200814" kind="10" star="3" level="4" mysSil="40" per="0" propType="1" propNum="139"/>
+<r id="670" name="Tiếng Sáo Ma Phong" iconCode="4030200200815" kind="10" star="1" level="4" mysSil="28" per="0" propType="1" propNum="46"/>
+<r id="671" name="Tiếng Sáo Ma Phong" iconCode="4030200200815" kind="10" star="2" level="4" mysSil="32" per="0" propType="1" propNum="93"/>
+<r id="672" name="Tiếng Sáo Ma Phong" iconCode="4030200200815" kind="10" star="3" level="4" mysSil="40" per="0" propType="1" propNum="139"/>
+<r id="673" name="Hạt Nhân Nặc Mẫu" iconCode="4030200200816" kind="10" star="1" level="5" mysSil="32" per="0" propType="1" propNum="46"/>
+<r id="674" name="Hạt Nhân Nặc Mẫu" iconCode="4030200200816" kind="10" star="2" level="5" mysSil="36" per="0" propType="1" propNum="93"/>
+<r id="675" name="Hạt Nhân Nặc Mẫu" iconCode="4030200200816" kind="10" star="3" level="5" mysSil="44" per="0" propType="1" propNum="139"/>
+<r id="676" name="Chỉ Giáp Lang Yêu" iconCode="4030200200817" kind="10" star="1" level="5" mysSil="32" per="0" propType="1" propNum="46"/>
+<r id="677" name="Chỉ Giáp Lang Yêu" iconCode="4030200200817" kind="10" star="2" level="5" mysSil="36" per="0" propType="1" propNum="93"/>
+<r id="678" name="Chỉ Giáp Lang Yêu" iconCode="4030200200817" kind="10" star="3" level="5" mysSil="44" per="0" propType="1" propNum="139"/>
+<r id="679" name="Thủ Cốt Linh Thú" iconCode="4030200200818" kind="10" star="1" level="6" mysSil="40" per="0" propType="1" propNum="46"/>
+<r id="680" name="Thủ Cốt Linh Thú" iconCode="4030200200818" kind="10" star="2" level="6" mysSil="52" per="0" propType="1" propNum="93"/>
+<r id="681" name="Thủ Cốt Linh Thú" iconCode="4030200200818" kind="10" star="3" level="6" mysSil="64" per="0" propType="1" propNum="139"/>
+<r id="682" name="Vĩ Thích Ma Thú" iconCode="4030200200819" kind="10" star="1" level="6" mysSil="40" per="0" propType="1" propNum="46"/>
+<r id="683" name="Vĩ Thích Ma Thú" iconCode="4030200200819" kind="10" star="2" level="6" mysSil="52" per="0" propType="1" propNum="93"/>
+<r id="684" name="Vĩ Thích Ma Thú" iconCode="4030200200819" kind="10" star="3" level="6" mysSil="64" per="0" propType="1" propNum="139"/>
+<r id="685" name="Hồn Châu Thanh Mộc" iconCode="4030200200820" kind="11" star="1" level="1" mysSil="5" per="0" propType="11" propNum="7"/>
+<r id="686" name="Hồn Châu Thanh Mộc" iconCode="4030200200820" kind="11" star="2" level="1" mysSil="8" per="0" propType="11" propNum="14"/>
+<r id="687" name="Hồn Châu Thanh Mộc" iconCode="4030200200820" kind="11" star="3" level="1" mysSil="16" per="0" propType="11" propNum="21"/>
+<r id="688" name="Hồn Châu Huyết Lục" iconCode="4030200200821" kind="11" star="1" level="1" mysSil="5" per="0" propType="11" propNum="7"/>
+<r id="689" name="Hồn Châu Huyết Lục" iconCode="4030200200821" kind="11" star="2" level="1" mysSil="8" per="0" propType="11" propNum="14"/>
+<r id="690" name="Hồn Châu Huyết Lục" iconCode="4030200200821" kind="11" star="3" level="1" mysSil="16" per="0" propType="11" propNum="21"/>
+<r id="691" name="Hồn Châu Hắc Thiết" iconCode="4030200200822" kind="11" star="1" level="2" mysSil="13" per="0" propType="11" propNum="7"/>
+<r id="692" name="Hồn Châu Hắc Thiết" iconCode="4030200200822" kind="11" star="2" level="2" mysSil="16" per="0" propType="11" propNum="14"/>
+<r id="693" name="Hồn Châu Hắc Thiết" iconCode="4030200200822" kind="11" star="3" level="2" mysSil="24" per="0" propType="11" propNum="21"/>
+<r id="694" name="Hồn Châu Bạch Lộ" iconCode="4030200200823" kind="11" star="1" level="2" mysSil="13" per="0" propType="11" propNum="7"/>
+<r id="695" name="Hồn Châu Bạch Lộ" iconCode="4030200200823" kind="11" star="2" level="2" mysSil="16" per="0" propType="11" propNum="14"/>
+<r id="696" name="Hồn Châu Bạch Lộ" iconCode="4030200200823" kind="11" star="3" level="2" mysSil="24" per="0" propType="11" propNum="21"/>
+<r id="697" name="Hồn Châu Viêm Ma" iconCode="4030200200824" kind="11" star="1" level="3" mysSil="21" per="0" propType="11" propNum="7"/>
+<r id="698" name="Hồn Châu Viêm Ma" iconCode="4030200200824" kind="11" star="2" level="3" mysSil="24" per="0" propType="11" propNum="14"/>
+<r id="699" name="Hồn Châu Viêm Ma" iconCode="4030200200824" kind="11" star="3" level="3" mysSil="32" per="0" propType="11" propNum="21"/>
+<r id="700" name="Hồn Châu Thương Tuyết" iconCode="4030200200825" kind="11" star="1" level="3" mysSil="21" per="0" propType="11" propNum="7"/>
+<r id="701" name="Hồn Châu Thương Tuyết" iconCode="4030200200825" kind="11" star="2" level="3" mysSil="24" per="0" propType="11" propNum="14"/>
+<r id="702" name="Hồn Châu Thương Tuyết" iconCode="4030200200825" kind="11" star="3" level="3" mysSil="32" per="0" propType="11" propNum="21"/>
+<r id="703" name="Nguyên Hồn Thanh Mộc" iconCode="4030200200826" kind="11" star="1" level="4" mysSil="28" per="0" propType="11" propNum="7"/>
+<r id="704" name="Nguyên Hồn Thanh Mộc" iconCode="4030200200826" kind="11" star="2" level="4" mysSil="32" per="0" propType="11" propNum="14"/>
+<r id="705" name="Nguyên Hồn Thanh Mộc" iconCode="4030200200826" kind="11" star="3" level="4" mysSil="40" per="0" propType="11" propNum="21"/>
+<r id="706" name="Nguyên Hồn Huyết Lục" iconCode="4030200200827" kind="11" star="1" level="4" mysSil="28" per="0" propType="11" propNum="7"/>
+<r id="707" name="Nguyên Hồn Huyết Lục" iconCode="4030200200827" kind="11" star="2" level="4" mysSil="32" per="0" propType="11" propNum="14"/>
+<r id="708" name="Nguyên Hồn Huyết Lục" iconCode="4030200200827" kind="11" star="3" level="4" mysSil="40" per="0" propType="11" propNum="21"/>
+<r id="709" name="Nguyên Hồn Hắc Thiết" iconCode="4030200200828" kind="11" star="1" level="5" mysSil="32" per="0" propType="11" propNum="7"/>
+<r id="710" name="Nguyên Hồn Hắc Thiết" iconCode="4030200200828" kind="11" star="2" level="5" mysSil="36" per="0" propType="11" propNum="14"/>
+<r id="711" name="Nguyên Hồn Hắc Thiết" iconCode="4030200200828" kind="11" star="3" level="5" mysSil="44" per="0" propType="11" propNum="21"/>
+<r id="712" name="Nguyên Hồn Bạch Lộ" iconCode="4030200200829" kind="11" star="1" level="5" mysSil="32" per="0" propType="11" propNum="7"/>
+<r id="713" name="Nguyên Hồn Bạch Lộ" iconCode="4030200200829" kind="11" star="2" level="5" mysSil="36" per="0" propType="11" propNum="14"/>
+<r id="714" name="Nguyên Hồn Bạch Lộ" iconCode="4030200200829" kind="11" star="3" level="5" mysSil="44" per="0" propType="11" propNum="21"/>
+<r id="715" name="Nguyên Hồn Viêm Ma" iconCode="4030200200830" kind="11" star="1" level="6" mysSil="40" per="0" propType="11" propNum="7"/>
+<r id="716" name="Nguyên Hồn Viêm Ma" iconCode="4030200200830" kind="11" star="2" level="6" mysSil="52" per="0" propType="11" propNum="14"/>
+<r id="717" name="Nguyên Hồn Viêm Ma" iconCode="4030200200830" kind="11" star="3" level="6" mysSil="64" per="0" propType="11" propNum="21"/>
+<r id="718" name="Nguyên Hồn Thương Tu" iconCode="4030200200831" kind="11" star="1" level="6" mysSil="40" per="0" propType="11" propNum="7"/>
+<r id="719" name="Nguyên Hồn Thương Tu" iconCode="4030200200831" kind="11" star="2" level="6" mysSil="52" per="0" propType="11" propNum="14"/>
+<r id="720" name="Nguyên Hồn Thương Tu" iconCode="4030200200831" kind="11" star="3" level="6" mysSil="64" per="0" propType="11" propNum="21"/>
+</table>

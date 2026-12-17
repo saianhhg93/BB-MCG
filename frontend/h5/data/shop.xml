@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table id="53" name="shop" rows="121">
+<r id="1" name="Tiệm Giáp Xuất Vân Thôn" type="1"/>
+<r id="2" name="Tiệm Thuốc Xuất Vân Thôn" type="1"/>
+<r id="3" name="Tiệm Vũ Khí Xuất Vân Thôn" type="1"/>
+<r id="4" name="Tiệm Tạp Hóa Xuất Vân Thôn" type="1"/>
+<r id="5" name="Thương Nhân Đạo Cụ 1" type="1"/>
+<r id="6" name="Thương Nhân Đạo Cụ 2" type="1"/>
+<r id="7" name="Thương Nhân Đạo Cụ 3" type="1"/>
+<r id="8" name="Thương Nhân Đạo Cụ 4" type="1"/>
+<r id="9" name="Thương Nhân Đạo Cụ 5" type="1"/>
+<r id="10" name="Thương Nhân Đạo Cụ 6" type="1"/>
+<r id="11" name="Shop Điểm Lễ Tình Nhân" type="2"/>
+<r id="12" name="Thương Nhân Đồ Cưới" type="1"/>
+<r id="13" name="Shop Điểm Tết Nguyên Đán" type="2"/>
+<r id="14" name="Shop Điểm Tết Nguyên Tiêu" type="2"/>
+<r id="15" name="Shop Điểm Quốc Tế Lao Động" type="2"/>
+<r id="16" name="Shop Điểm Sự Kiện Hè" type="2"/>
+<r id="19" name="Tiệm Thuốc Đông Huyền Thành" type="1"/>
+<r id="20" name="Tiệm Thuốc Tinh Linh Thành" type="1"/>
+<r id="21" name="Tiệm Thực Phẩm" type="1"/>
+<r id="22" name="Tiệm Sách Kỹ Năng Liêu Vân" type="1"/>
+<r id="23" name="Tiệm Giáp Đông Huyền Thành" type="1"/>
+<r id="25" name="Tiệm Vũ Khí Đông Huyền Thành" type="1"/>
+<r id="27" name="Tiệm Trang Sức Đông Huyền Thành" type="1"/>
+<r id="28" name="Tiệm Trang Sức Tinh Linh Thành" type="1"/>
+<r id="32" name="Tiệm Tạp Hóa Đông Huyền Thành" type="1"/>
+<r id="33" name="Tiệm Sách Kỹ Năng Linh Vũ" type="1"/>
+<r id="34" name="Tiệm Sách Kỹ Năng Bàn Địa" type="1"/>
+<r id="35" name="Shop Quyển Trục" type="1"/>
+<r id="36" name="Shop Bảo Thạch" type="1"/>
+<r id="41" name="Shop Thực Phẩm" type="1"/>
+<r id="43" name="Tiệm Pet Đông Huyền Thành" type="1"/>
+<r id="44" name="Tiệm Pet Tinh Linh Thành" type="1"/>
+<r id="45" name="Tiệm Pet Xuất Vân Thôn" type="1"/>
+<r id="47" name="Tiệm Giáp Tiên Lạp Thành" type="1"/>
+<r id="48" name="Tiệm Giáp Tinh Linh Thành" type="1"/>
+<r id="49" name="Tiệm Giáp Bàng Bối Thành" type="1"/>
+<r id="50" name="Tiệm Vũ Khí Tiên Lạp Thành" type="1"/>
+<r id="51" name="Tiệm Vũ Khí Tinh Linh Thành" type="1"/>
+<r id="52" name="Tiệm Vũ Khí Bàng Bối Thành" type="1"/>
+<r id="53" name="Tiệm Trang Sức Tiên Lạp Thành" type="1"/>
+<r id="54" name="Tiệm Trang Sức Tinh Linh Thành 2" type="1"/>
+<r id="55" name="Tiệm Trang Sức Bàng Bối Thành" type="1"/>
+<r id="56" name="Tiệm Sách Kỹ Năng Thiên Thự" type="1"/>
+<r id="57" name="Tiệm Sách Kỹ Năng Thiên Khung" type="1"/>
+<r id="58" name="Tiệm Thuốc Bàng Bối Thành" type="1"/>
+<r id="59" name="Tiệm Thuốc Tiên Lạp Thành" type="1"/>
+<r id="60" name="Tiệm Tạp Hóa Tiên Lạp Thành" type="1"/>
+<r id="61" name="Tiệm Tạp Hóa Bàng Bối Thành" type="1"/>
+<r id="62" name="Tiệm Pet Bàng Bối Thành" type="1"/>
+<r id="63" name="Tiệm Pet Tiên Lạp Thành" type="1"/>
+<r id="64" name="Tiệm Tạp Hóa Tinh Linh Thành" type="1"/>
+<r id="65" name="Shop Bảo Vật" type="1"/>
+<r id="66" name="Shop Nguyên Liệu" type="1"/>
+<r id="67" name="Shop Pet" type="1"/>
+<r id="68" name="Tiệm Đạo Cụ Nhiệm Vụ" type="1"/>
+<r id="69" name="Tiệm Sách Kỹ Năng Lưu Hỏa" type="1"/>
+<r id="70" name="Shop Điểm Tích Lũy" type="1"/>
+<r id="71" name="Shop Điểm Giáng Sinh" type="2"/>
+<r id="72" name="Shop Điểm Tết Dương Lịch" type="2"/>
+<r id="73" name="Tiệm Thuốc Quyến Cố Thành" type="1"/>
+<r id="74" name="Tiệm Vũ Khí Quyến Cố Thành" type="1"/>
+<r id="75" name="Tiệm Giáp Quyến Cố Thành" type="1"/>
+<r id="76" name="Tiệm Tạp Hóa Quyến Cố Thành" type="1"/>
+<r id="77" name="Tiệm Pet Quyến Cố Thành" type="1"/>
+<r id="78" name="Tiệm Thực Phẩm Quyến Cố Thành" type="1"/>
+<r id="79" name="Shop Mê Cung" type="1"/>
+<r id="80" name="Khảo Quan Gian Lận" type="1"/>
+<r id="81" name="Shop Sách Kỹ Năng" type="1"/>
+<r id="82" name="Tiệm Dụng Cụ Thu Thập" type="1"/>
+<r id="83" name="Shop Bang Hội" type="2"/>
+<r id="84" name="Tiệm Bản Vẽ Sinh Hoạt" type="1"/>
+<r id="85" name="Shop Giác Đấu Trường" type="2"/>
+<r id="86" name="Shop Lễ Phục Sinh" type="1"/>
+<r id="87" name="Shop Cánh" type="1"/>
+<r id="88" name="Shop Thời Trang" type="1"/>
+<r id="89" name="Shop Phi Hành" type="1"/>
+<r id="90" name="Shop Giải Câu Cá" type="2"/>
+<r id="91" name="Shop Lễ Thất Tịch" type="2"/>
+<r id="92" name="Shop Ngày Độc Thân 11/11" type="2"/>
+<r id="93" name="Shop Đấu Pet Liên Server" type="2"/>
+<r id="94" name="Shop Lễ Tạ Ơn" type="1"/>
+<r id="95" name="Shop Đồ Mừng Tết" type="1"/>
+<r id="96" name="Shop Tiểu Tinh Linh" type="1"/>
+<r id="97" name="Shop Tết Đoan Ngọ" type="1"/>
+<r id="98" name="Shop Điểm Đấu Pet" type="2"/>
+<r id="99" name="Shop Kim Cương" type="1"/>
+<r id="101" name="Shop Điểm Sự Kiện Hè 2" type="2"/>
+<r id="102" name="Shop Mê Trận" type="1"/>
+<r id="103" name="Shop Quốc Khánh" type="2"/>
+<r id="104" name="Shop Thần Bí" type="1"/>
+<r id="105" name="Shop Quốc Khánh 2" type="2"/>
+<r id="106" name="Shop Đổi Pet" type="2"/>
+<r id="107" name="Shop Đổi Thưởng World Cup Brazil" type="2"/>
+<r id="108" name="Shop Đổi Thưởng World Cup Brazil 2" type="2"/>
+<r id="109" name="Shop Vàng" type="1"/>
+<r id="110" name="Thương Nhân Hành Không" type="1"/>
+<r id="111" name="Shop Điểm Quốc Tế Lao Động 2" type="2"/>
+<r id="112" name="Shop Chu Niên" type="2"/>
+<r id="113" name="Shop Tiêu Phí Chu Niên" type="2"/>
+<r id="114" name="Cửa Hàng Đậu Ma Lực" type="2"/>
+<r id="115" name="Shop PK Pet" type="2"/>
+<r id="116" name="Shop Sự Kiện Ngôi Sao Ma Lực" type="2"/>
+<r id="117" name="Shop Sự Kiện Vu Lan" type="1"/>
+<r id="118" name="Shop Sự Kiện Trung Thu" type="1"/>
+<r id="119" name="Shop Sự Kiện Quốc Khánh" type="2"/>
+<r id="120" name="Shop May Mắn Halloween" type="1"/>
+<r id="121" name="Shop Tết Dương Lịch" type="2"/>
+<r id="122" name="Shop Tết Nguyên Đán 2020" type="2"/>
+<r id="123" name="Shop Pet Mới Ma Lực 2020" type="1"/>
+<r id="124" name="Shop Valentine Trắng" type="1"/>
+<r id="125" name="Shop May Mắn Quốc Tế Thiếu Nhi" type="2"/>
+<r id="126" name="Shop Ngôi Sao Ma Lực 2020" type="2"/>
+<r id="127" name="Shop Điểm Đại Tiêu Trừ" type="2"/>
+<r id="128" name="Shop Quà Bất Ngờ Tiêu Phí" type="2"/>
+<r id="129" name="Shop Tết Đoan Ngọ 2021" type="1"/>
+<r id="130" name="Shop Máy Gacha Ma Lực" type="1"/>
+<r id="131" name="Shop May Mắn Đón Năm Mới" type="2"/>
+<r id="132" name="Shop Quà Bất Ngờ Tiêu Phí 2" type="2"/>
+<r id="133" name="Shop Sự Kiện Ngôi Sao Ma Lực 2" type="2"/>
+<r id="134" name="Cửa hàng Kho Báu Đại Mạc" type="2"/>
+<r id="135" name="Shop Hội Du Viên" type="2"/>
+</table>

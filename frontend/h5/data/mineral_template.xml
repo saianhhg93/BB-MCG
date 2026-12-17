@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table id="83" name="mineral_template" rows="10">
+<r id="1" name="Nham Quái Thường" tid="7" description="岩石的精华随着岁月累积渐渐变成的&#13;生物" num="100" actPnt="100" money="10000" time="60" iconCode="3060090000196" colorCode="0" resCode1="2060090000196" resCode2="2060090000197"/>
+<r id="2" name="Tinh Thụ Thường" tid="18" description="树木的精灵，被驯服后就一直被用来&#13;养殖" num="100" actPnt="100" money="10000" time="60" iconCode="3060090000198" colorCode="0" resCode1="2060090000198" resCode2="2060090000199"/>
+<r id="3" name="Tinh Quái Thường" tid="22" description="拥有神奇力量的结晶体，只需要一段&#13;时间就能结晶成矿" num="100" actPnt="100" money="10000" time="60" iconCode="3060090000200" colorCode="0" resCode1="2060090000200" resCode2="2060090000201"/>
+<r id="4" name="Nhện Tơ Thường" tid="25" description="生活在无忧大陆的特有蜘蛛，用其丝&#13;所织的布是人们生活不可或缺的材料" num="100" actPnt="100" money="10000" time="60" iconCode="3060090000202" colorCode="0" resCode1="2060090000202" resCode2="2060090000203"/>
+<r id="5" name="Cự Hùng Thường" tid="27" description="远古巨熊，拥有着珍贵而温暖的毛皮" num="100" actPnt="100" money="10000" time="60" iconCode="3060090000204" colorCode="0" resCode1="2060090000204" resCode2="2060090000205"/>
+<r id="6" name="Nham Quái Hiếm" tid="24" description="高级岩怪，可以提炼出比普通岩怪更&#13;稀有的金属" num="50" actPnt="100" money="10000" time="60" iconCode="3060090000196" colorCode="180" resCode1="2060090000196" resCode2="2060090000197"/>
+<r id="7" name="Tinh Thụ Hiếm" tid="21" description="高级树精灵，可以提供更优质的木料" num="50" actPnt="100" money="10000" time="60" iconCode="3060090000198" colorCode="180" resCode1="2060090000198" resCode2="2060090000199"/>
+<r id="8" name="Tinh Quái Hiếm" tid="23" description="由各种结晶体凝结成的冥智晶石，璀&#13;璨夺目" num="50" actPnt="100" money="10000" time="60" iconCode="3060090000200" colorCode="180" resCode1="2060090000200" resCode2="2060090000201"/>
+<r id="9" name="Nhện Tơ Hiếm" tid="26" description="高级丝蛛，吐出的丝更加坚韧有力，也&#13;更适合作为打造装备的原料" num="50" actPnt="100" money="10000" time="60" iconCode="3060090000202" colorCode="180" resCode1="2060090000202" resCode2="2060090000203"/>
+<r id="10" name="Cự Hùng Hiếm" tid="28" description="高级巨熊，坚韧的皮造就了其最强大&#13;的防御" num="50" actPnt="100" money="10000" time="60" iconCode="3060090000204" colorCode="180" resCode1="2060090000204" resCode2="2060090000205"/>
+</table>

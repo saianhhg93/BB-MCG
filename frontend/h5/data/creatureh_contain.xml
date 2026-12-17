@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table id="133" name="creatureh_contain" rows="30">
+<r id="11" name="Hoang Nguyên Thời Kế" num="10000" exp="15400" goldNum="2400" line="3|5|6|8|9|12"/>
+<r id="12" name="Hoang Nguyên Thời Kế" num="12000" exp="30800" goldNum="4800" line="3|5|6|8|9|12"/>
+<r id="13" name="Hoang Nguyên Thời Kế" num="14000" exp="46200" goldNum="7200" line="3|5|6|8|9|12"/>
+<r id="14" name="Hoang Nguyên Thời Kế" num="16000" exp="77000" goldNum="12000" line="3|5|6|8|9|12"/>
+<r id="15" name="Hoang Nguyên Thời Kế" num="18000" exp="138600" goldNum="21600" line="3|5|6|8|9|12"/>
+<r id="16" name="Hoang Nguyên Thời Kế" num="20000" exp="0" goldNum="0" line="3|5|6|8|9|12"/>
+<r id="21" name="Hỏa Diệm Thánh Bôi" num="10000" exp="15400" goldNum="2400" line="1|5|6|7|8|12"/>
+<r id="22" name="Hỏa Diệm Thánh Bôi" num="12000" exp="30800" goldNum="4800" line="1|5|6|7|8|12"/>
+<r id="23" name="Hỏa Diệm Thánh Bôi" num="14000" exp="46200" goldNum="7200" line="1|5|6|7|8|12"/>
+<r id="24" name="Hỏa Diệm Thánh Bôi" num="16000" exp="77000" goldNum="12000" line="1|5|6|7|8|12"/>
+<r id="25" name="Hỏa Diệm Thánh Bôi" num="18000" exp="138600" goldNum="21600" line="1|5|6|7|8|12"/>
+<r id="26" name="Hỏa Diệm Thánh Bôi" num="20000" exp="0" goldNum="0" line="1|5|6|7|8|12"/>
+<r id="31" name="Vương Miện Pha Lê" num="10000" exp="15400" goldNum="2400" line="1|2|6|8|9|12"/>
+<r id="32" name="Vương Miện Pha Lê" num="12000" exp="30800" goldNum="4800" line="1|2|6|8|9|12"/>
+<r id="33" name="Vương Miện Pha Lê" num="14000" exp="46200" goldNum="7200" line="1|2|6|8|9|12"/>
+<r id="34" name="Vương Miện Pha Lê" num="16000" exp="77000" goldNum="12000" line="1|2|6|8|9|12"/>
+<r id="35" name="Vương Miện Pha Lê" num="18000" exp="138600" goldNum="21600" line="1|2|6|8|9|12"/>
+<r id="36" name="Vương Miện Pha Lê" num="20000" exp="0" goldNum="0" line="1|2|6|8|9|12"/>
+<r id="41" name="Tử Điện Bảo Thạch" num="10000" exp="15400" goldNum="2400" line="1|2|6|7|8|10"/>
+<r id="42" name="Tử Điện Bảo Thạch" num="12000" exp="30800" goldNum="4800" line="1|2|6|7|8|10"/>
+<r id="43" name="Tử Điện Bảo Thạch" num="14000" exp="46200" goldNum="7200" line="1|2|6|7|8|10"/>
+<r id="44" name="Tử Điện Bảo Thạch" num="16000" exp="77000" goldNum="12000" line="1|2|6|7|8|10"/>
+<r id="45" name="Tử Điện Bảo Thạch" num="18000" exp="138600" goldNum="21600" line="1|2|6|7|8|10"/>
+<r id="46" name="Tử Điện Bảo Thạch" num="20000" exp="0" goldNum="0" line="1|2|6|7|8|10"/>
+<r id="51" name="Quang Huy Chi Hoàn" num="10000" exp="15400" goldNum="2400" line="2|3|6|7|11|12"/>
+<r id="52" name="Quang Huy Chi Hoàn" num="12000" exp="30800" goldNum="4800" line="2|3|6|7|11|12"/>
+<r id="53" name="Quang Huy Chi Hoàn" num="14000" exp="46200" goldNum="7200" line="2|3|6|7|11|12"/>
+<r id="54" name="Quang Huy Chi Hoàn" num="16000" exp="77000" goldNum="12000" line="2|3|6|7|11|12"/>
+<r id="55" name="Quang Huy Chi Hoàn" num="18000" exp="138600" goldNum="21600" line="2|3|6|7|11|12"/>
+<r id="56" name="Quang Huy Chi Hoàn" num="20000" exp="0" goldNum="0" line="2|3|6|7|11|12"/>
+</table>

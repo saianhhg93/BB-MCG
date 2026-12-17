@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table id="79" name="guide" rows="46">
+<r id="1" type="9" level="5" reference="-1" promptType="1" mouseX="0" mouseY="0" promptText="新手指引|欢迎你来到魔力学堂，这是一个梦幻宏大的世界，现在我们就开始这段奇妙的旅程吧，首先来学习如何做任务吧。一个任务有&lt;font color=&quot;#FF0000&quot;&gt;【接任务】&lt;/font&gt;与&lt;font color=&quot;#FF0000&quot;&gt;【交任务】&lt;/font&gt;两个部分，看见前面NPC头上的金色框框了吗？那就表示这个NPC有任务可以接哦！走过去，单击NPC就可以看见可以接的任务啦！" findNpcId="240" scPid="31" scQname="" scNpcid="-1" scOtherId="1" finishType="9"/>
+<r id="2" type="0" level="10" reference="530" promptType="0" mouseX="40" mouseY="270" promptText="点击此处接受任务" findNpcId="-1" scPid="530" scQname="实习开始" scNpcid="240" scOtherId="-1" finishType="-1"/>
+<r id="3" type="0" level="10" reference="280" promptType="0" mouseX="60" mouseY="353" promptText="点击此处接受任务" findNpcId="-1" scPid="280" scQname="实习开始" scNpcid="240" scOtherId="-1" finishType="-1"/>
+<r id="4" type="0" level="10" reference="2100" promptType="0" mouseX="-40" mouseY="63" promptText="点击NPC名字自动寻路" findNpcId="-1" scPid="2100" scQname="实习开始" scNpcid="-1" scOtherId="-1" finishType="-1"/>
+<r id="5" type="0" level="10" reference="530" promptType="0" mouseX="40" mouseY="270" promptText="点击此处完成任务" findNpcId="-1" scPid="530" scQname="实习开始" scNpcid="231" scOtherId="-1" finishType="-1"/>
+<r id="6" type="0" level="10" reference="280" promptType="0" mouseX="50" mouseY="353" promptText="点击此处完成任务" findNpcId="-1" scPid="280" scQname="实习开始" scNpcid="231" scOtherId="-1" finishType="-1"/>
+<r id="7" type="0" level="10" reference="530" promptType="0" mouseX="40" mouseY="270" promptText="点击此处接受任务" findNpcId="-1" scPid="530" scQname="领取武器" scNpcid="231" scOtherId="-1" finishType="-1"/>
+<r id="8" type="0" level="10" reference="280" promptType="0" mouseX="60" mouseY="353" promptText="点击此处接受任务" findNpcId="-1" scPid="280" scQname="领取武器" scNpcid="231" scOtherId="-1" finishType="-1"/>
+<r id="9" type="0" level="10" reference="2100" promptType="0" mouseX="-40" mouseY="63" promptText="点击NPC名字自动寻路" findNpcId="-1" scPid="2100" scQname="领取武器" scNpcid="-1" scOtherId="-1" finishType="-1"/>
+<r id="10" type="0" level="10" reference="530" promptType="0" mouseX="40" mouseY="270" promptText="点击此处完成任务" findNpcId="-1" scPid="530" scQname="领取武器" scNpcid="232" scOtherId="-1" finishType="-1"/>
+<r id="11" type="0" level="10" reference="280" promptType="0" mouseX="60" mouseY="353" promptText="点击此处完成任务" findNpcId="-1" scPid="280" scQname="领取武器" scNpcid="232" scOtherId="-1" finishType="-1"/>
+<r id="12" type="0" level="10" reference="530" promptType="0" mouseX="40" mouseY="270" promptText="点击此处接受任务" findNpcId="-1" scPid="530" scQname="领取防具" scNpcid="232" scOtherId="-1" finishType="-1"/>
+<r id="13" type="0" level="10" reference="280" promptType="0" mouseX="60" mouseY="353" promptText="点击此处接受任务" findNpcId="-1" scPid="280" scQname="领取防具" scNpcid="232" scOtherId="-1" finishType="-1"/>
+<r id="14" type="0" level="10" reference="2100" promptType="0" mouseX="-40" mouseY="63" promptText="点击NPC名字自动寻路" findNpcId="-1" scPid="2100" scQname="领取防具" scNpcid="-1" scOtherId="-1" finishType="-1"/>
+<r id="15" type="0" level="10" reference="530" promptType="0" mouseX="40" mouseY="270" promptText="点击此处完成任务" findNpcId="-1" scPid="530" scQname="领取防具" scNpcid="238" scOtherId="-1" finishType="-1"/>
+<r id="16" type="0" level="10" reference="280" promptType="0" mouseX="60" mouseY="353" promptText="点击此处完成任务" findNpcId="-1" scPid="280" scQname="领取防具" scNpcid="238" scOtherId="-1" finishType="-1"/>
+<r id="17" type="0" level="10" reference="530" promptType="0" mouseX="40" mouseY="270" promptText="点击此处接受任务" findNpcId="-1" scPid="530" scQname="领取宠物" scNpcid="238" scOtherId="-1" finishType="-1"/>
+<r id="18" type="0" level="10" reference="280" promptType="0" mouseX="60" mouseY="353" promptText="点击此处接受任务" findNpcId="-1" scPid="280" scQname="领取宠物" scNpcid="238" scOtherId="-1" finishType="-1"/>
+<r id="19" type="0" level="10" reference="2100" promptType="0" mouseX="-40" mouseY="63" promptText="点击NPC名字自动寻路" findNpcId="-1" scPid="2100" scQname="领取宠物" scNpcid="-1" scOtherId="-1" finishType="-1"/>
+<r id="20" type="0" level="10" reference="530" promptType="0" mouseX="40" mouseY="270" promptText="点击此处完成任务" findNpcId="-1" scPid="530" scQname="领取宠物" scNpcid="237" scOtherId="-1" finishType="-1"/>
+<r id="21" type="0" level="10" reference="280" promptType="0" mouseX="60" mouseY="353" promptText="点击此处完成任务" findNpcId="-1" scPid="280" scQname="领取宠物" scNpcid="237" scOtherId="-1" finishType="-1"/>
+<r id="22" type="0" level="10" reference="530" promptType="0" mouseX="40" mouseY="270" promptText="点击此处接受任务" findNpcId="-1" scPid="530" scQname="面见治安官" scNpcid="237" scOtherId="-1" finishType="-1"/>
+<r id="23" type="0" level="10" reference="280" promptType="0" mouseX="60" mouseY="353" promptText="点击此处接受任务" findNpcId="-1" scPid="280" scQname="面见治安官" scNpcid="237" scOtherId="-1" finishType="-1"/>
+<r id="24" type="0" level="10" reference="2100" promptType="0" mouseX="-40" mouseY="63" promptText="点击NPC名字自动寻路" findNpcId="-1" scPid="2100" scQname="面见治安官" scNpcid="-1" scOtherId="-1" finishType="-1"/>
+<r id="25" type="0" level="10" reference="530" promptType="0" mouseX="40" mouseY="270" promptText="点击此处完成任务" findNpcId="-1" scPid="530" scQname="面见治安官" scNpcid="455" scOtherId="-1" finishType="-1"/>
+<r id="26" type="0" level="10" reference="280" promptType="0" mouseX="60" mouseY="353" promptText="点击此处完成任务" findNpcId="-1" scPid="280" scQname="面见治安官" scNpcid="455" scOtherId="-1" finishType="-1"/>
+<r id="27" type="0" level="10" reference="530" promptType="0" mouseX="40" mouseY="270" promptText="点击此处接受任务" findNpcId="-1" scPid="530" scQname="治安官的委托" scNpcid="455" scOtherId="-1" finishType="-1"/>
+<r id="28" type="0" level="10" reference="280" promptType="0" mouseX="60" mouseY="353" promptText="点击此处接受任务" findNpcId="-1" scPid="280" scQname="治安官的委托" scNpcid="455" scOtherId="-1" finishType="-1"/>
+<r id="29" type="0" level="10" reference="2100" promptType="0" mouseX="-40" mouseY="63" promptText="点击NPC名字自动寻路" findNpcId="-1" scPid="2100" scQname="治安官的委托" scNpcid="-1" scOtherId="-1" finishType="-1"/>
+<r id="30" type="0" level="10" reference="530" promptType="0" mouseX="40" mouseY="270" promptText="点击此处完成任务" findNpcId="-1" scPid="530" scQname="治安官的委托" scNpcid="239" scOtherId="-1" finishType="-1"/>
+<r id="31" type="0" level="10" reference="280" promptType="0" mouseX="60" mouseY="353" promptText="点击此处完成任务" findNpcId="-1" scPid="280" scQname="治安官的委托" scNpcid="239" scOtherId="-1" finishType="-1"/>
+<r id="32" type="0" level="10" reference="530" promptType="0" mouseX="40" mouseY="270" promptText="点击此处接受任务" findNpcId="-1" scPid="530" scQname="去原野训练" scNpcid="239" scOtherId="-1" finishType="-1"/>
+<r id="33" type="0" level="10" reference="280" promptType="0" mouseX="60" mouseY="353" promptText="点击此处自动走到‘云台原野’" findNpcId="-1" scPid="280" scQname="去原野训练" scNpcid="239" scOtherId="-1" finishType="-1"/>
+<r id="34" type="0" level="10" reference="530" promptType="0" mouseX="40" mouseY="270" promptText="点击此处完成任务" findNpcId="-1" scPid="530" scQname="去原野训练" scNpcid="430" scOtherId="-1" finishType="-1"/>
+<r id="35" type="0" level="10" reference="280" promptType="0" mouseX="60" mouseY="353" promptText="点击此处完成任务" findNpcId="-1" scPid="280" scQname="去原野训练" scNpcid="430" scOtherId="-1" finishType="0"/>
+<r id="37" type="11" level="5" reference="2100" promptType="0" mouseX="-40" mouseY="63" promptText="点击NPC名字自动寻路" findNpcId="-1" scPid="-1" scQname="" scNpcid="-1" scOtherId="3" finishType="11"/>
+<r id="38" type="2" level="150" reference="801" promptType="0" mouseX="600" mouseY="100" promptText="请点击此处编辑您的庄园宠物配置" findNpcId="-1" scPid="801" scQname="" scNpcid="-1" scOtherId="-1" finishType="-1"/>
+<r id="39" type="2" level="150" reference="831" promptType="0" mouseX="42" mouseY="15" promptText="点击参加守护庄园的宠物" findNpcId="-1" scPid="831" scQname="" scNpcid="-1" scOtherId="-1" finishType="-1"/>
+<r id="40" type="2" level="150" reference="831" promptType="0" mouseX="270" mouseY="170" promptText="点击这里将宠物拖放到‘出战列表’" findNpcId="-1" scPid="831" scQname="" scNpcid="-1" scOtherId="1" finishType="-1"/>
+<r id="41" type="2" level="150" reference="831" promptType="0" mouseX="270" mouseY="200" promptText="点击这里配置宠物自动战斗的AI" findNpcId="-1" scPid="831" scQname="" scNpcid="-1" scOtherId="2" finishType="-1"/>
+<r id="42" type="2" level="150" reference="830" promptType="0" mouseX="20" mouseY="0" promptText="点击这里选取宠物技能" findNpcId="-1" scPid="830" scQname="" scNpcid="-1" scOtherId="-1" finishType="-1"/>
+<r id="43" type="2" level="150" reference="830" promptType="0" mouseX="180" mouseY="155" promptText="点击这里将技能添加到施放列表" findNpcId="-1" scPid="830" scQname="" scNpcid="-1" scOtherId="1" finishType="-1"/>
+<r id="44" type="2" level="150" reference="830" promptType="0" mouseX="280" mouseY="20" promptText="点击这里选择该技能的施放对象&#9;" findNpcId="-1" scPid="830" scQname="" scNpcid="-1" scOtherId="2" finishType="-1"/>
+<r id="45" type="2" level="150" reference="830" promptType="0" mouseX="355" mouseY="300" promptText="点击这里确认配置" findNpcId="-1" scPid="830" scQname="" scNpcid="-1" scOtherId="3" finishType="-1"/>
+<r id="46" type="2" level="150" reference="831" promptType="0" mouseX="330" mouseY="250" promptText="点击这里保存配置" findNpcId="-1" scPid="830" scQname="" scNpcid="-1" scOtherId="4" finishType="-1"/>
+<r id="47" type="2" level="200" reference="-1" promptType="0" mouseX="0" mouseY="0" promptText="" findNpcId="-1" scPid="830" scQname="" scNpcid="-1" scOtherId="4" finishType="2"/>
+</table>

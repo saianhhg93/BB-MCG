@@ -1,0 +1,1097 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table id="49" name="sceneitem_instance" rows="1094">
+<r id="730" tid="38" name="Đông Huyền Thành" posMapId="50" posDir="0" posX="405" posY="1849" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="731" tid="38" name="Vân Đài" posMapId="200" posDir="0" posX="1723" posY="604" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="732" tid="38" name="Đông Xuất Vân" posMapId="1" posDir="0" posX="1649" posY="1306" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="733" tid="38" name="Xuất Vân Thôn" posMapId="2" posDir="0" posX="120" posY="63" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="734" tid="38" name="Đông Huyền Thành" posMapId="2" posDir="0" posX="107" posY="1368" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="736" tid="38" name="Lê Dương Bắc" posMapId="9" posDir="0" posX="66" posY="2379" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="737" tid="38" name="Đông Huyền Thành" posMapId="15" posDir="0" posX="2424" posY="207" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="742" tid="38" name="Lê Dương Đảo" posMapId="5" posDir="0" posX="895" posY="-27" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="743" tid="38" name="Lê Dương Nam" posMapId="5" posDir="0" posX="1718" posY="1392" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="745" tid="38" name="Hư Không Mạc" posMapId="8" posDir="0" posX="75" posY="632" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="747" tid="38" name="Tháp Khắc Nguyên" posMapId="14" posDir="0" posX="536" posY="266" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="748" tid="38" name="Lê Dương Thôn" posMapId="6" posDir="0" posX="68" posY="1297" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="749" tid="38" name="Ngọc Phong Lâm" posMapId="6" posDir="0" posX="2314" posY="1455" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="750" tid="38" name="Lê Dương Nam" posMapId="16" posDir="0" posX="813" posY="4" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="751" tid="38" name="Quân Cổ Đạo" posMapId="16" posDir="0" posX="2295" posY="1095" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="752" tid="38" name="Ngọc Phong Lâm" posMapId="7" posDir="0" posX="175" posY="22" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="753" tid="38" name="Kỳ Thạch Địa" posMapId="7" posDir="0" posX="1916" posY="13" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="754" tid="38" name="Linh Lan" posMapId="7" posDir="0" posX="21" posY="1108" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="755" tid="38" name="Quân Cổ Đạo" posMapId="18" posDir="0" posX="5" posY="1701" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="756" tid="38" name="Quân Cổ Đạo" posMapId="19" posDir="0" posX="2817" posY="500" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="757" tid="38" name="Xuất Vân Thôn" posMapId="3" posDir="0" posX="53" posY="1094" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="758" tid="38" name="Thiện Tĩnh Địa" posMapId="3" posDir="0" posX="2042" posY="95" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="761" tid="38" name="Quang Bình Nguyên" posMapId="10" posDir="0" posX="412" posY="1786" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="762" tid="38" name="Trầm Thụy Lâm" posMapId="10" posDir="0" posX="1790" posY="27" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="764" tid="38" name="Tinh Linh Thành" posMapId="26" posDir="0" posX="1662" posY="24" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="765" tid="38" name="Bàn Địa Tộc" posMapId="26" posDir="0" posX="2709" posY="1344" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="766" tid="38" name="Quang Bình Nguyên" posMapId="12" posDir="0" posX="195" posY="1347" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="767" tid="38" name="Quang Bình Nguyên" posMapId="25" posDir="0" posX="2103" posY="1493" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="768" tid="38" name="Tinh Linh Thành" posMapId="27" posDir="0" posX="2585" posY="1787" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="769" tid="38" name="Vân Lộc Sơn" posMapId="27" posDir="0" posX="103" posY="120" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="770" tid="38" name="Trầm Thụy Lâm" posMapId="28" posDir="0" posX="2714" posY="1215" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="773" tid="38" name="Thiên Lục Châu" posMapId="38" posDir="0" posX="2120" posY="149" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="775" tid="38" name="Kỵ Bình Nguyên" posMapId="38" posDir="0" posX="2641" posY="1797" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="776" tid="38" name="Thiên Lục Châu" posMapId="11" posDir="0" posX="24" posY="1319" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="777" tid="38" name="Linh Vũ Tộc" posMapId="40" posDir="0" posX="2974" posY="1388" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="778" tid="38" name="Huyền Lâm Tộc" posMapId="40" posDir="0" posX="2744" posY="7" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="779" tid="38" name="Bàng Bối Thành" posMapId="40" posDir="0" posX="90" posY="1760" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="780" tid="38" name="Bàng Bối Thành" posMapId="41" posDir="0" posX="215" posY="181" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="781" tid="38" name="Cổ Đạo" posMapId="41" posDir="0" posX="2495" posY="1774" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="782" tid="38" name="Kỵ Bình Nguyên" posMapId="42" posDir="0" posX="-12" posY="64" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="786" tid="38" name="Thiên Lục Châu" posMapId="39" posDir="0" posX="39" posY="1230" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="788" tid="38" name="Lạp Tuyết Địa" posMapId="13" posDir="0" posX="1829" posY="1291" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="789" tid="38" name="Liêu Vân Tộc" posMapId="33" posDir="0" posX="110" posY="48" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="790" tid="38" name="Thiên Khung Tộc" posMapId="33" posDir="0" posX="2736" posY="117" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="791" tid="38" name="Tiên Lạp Thành" posMapId="33" posDir="0" posX="894" posY="1829" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="792" tid="38" name="Tiên Lạp Thành" posMapId="34" posDir="0" posX="30" posY="20" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="793" tid="38" name="Băng Tuyết Nguyên" posMapId="34" posDir="0" posX="2480" posY="421" layer="0" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="794" tid="38" name="Lạp Tuyết Địa" posMapId="31" posDir="0" posX="26" posY="61" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="795" tid="38" name="Anh Vũ Cảnh" posMapId="31" posDir="0" posX="4166" posY="2282" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="797" tid="38" name="Lạp Tuyết Địa" posMapId="32" posDir="0" posX="980" posY="1360" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="798" tid="38" name="Anh Vũ Cảnh" posMapId="35" posDir="0" posX="60" posY="87" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="811" tid="38" name="Tên" posMapId="300" posDir="0" posX="3408" posY="1905" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="812" tid="38" name="Vân Đài" posMapId="4" posDir="0" posX="176" posY="1767" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="853" tid="46" name="Tên" posMapId="9" posDir="0" posX="1526" posY="743" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="854" tid="76" name="Tên" posMapId="9" posDir="0" posX="1574" posY="1035" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="855" tid="76" name="Tên" posMapId="9" posDir="0" posX="1325" posY="1159" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="856" tid="76" name="Tên" posMapId="9" posDir="0" posX="2122" posY="1030" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="857" tid="76" name="Tên" posMapId="9" posDir="0" posX="2347" posY="1146" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="858" tid="76" name="Tên" posMapId="9" posDir="0" posX="2133" posY="1569" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="859" tid="76" name="Tên" posMapId="9" posDir="0" posX="2377" posY="1439" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="860" tid="76" name="Tên" posMapId="9" posDir="0" posX="1267" posY="1449" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="861" tid="76" name="Tên" posMapId="9" posDir="0" posX="1513" posY="1573" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="862" tid="75" name="Tên" posMapId="9" posDir="0" posX="2460" posY="1053" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="865" tid="57" name="Tên" posMapId="9" posDir="0" posX="778" posY="332" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="866" tid="58" name="Tên" posMapId="9" posDir="0" posX="2703" posY="1802" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="867" tid="58" name="Tên" posMapId="9" posDir="0" posX="2178" posY="2468" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="868" tid="57" name="Tên" posMapId="9" posDir="0" posX="2354" posY="2002" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="869" tid="73" name="Tên" posMapId="9" posDir="0" posX="1971" posY="2038" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="870" tid="57" name="Tên" posMapId="9" posDir="0" posX="303" posY="2214" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="871" tid="57" name="Tên" posMapId="9" posDir="0" posX="944" posY="1604" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="872" tid="57" name="Tên" posMapId="9" posDir="0" posX="903" posY="1795" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="873" tid="73" name="Tên" posMapId="9" posDir="0" posX="2214" posY="794" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="874" tid="81" name="Tên" posMapId="4" posDir="0" posX="754" posY="483" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="875" tid="81" name="Tên" posMapId="4" posDir="0" posX="2482" posY="1412" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="876" tid="82" name="Tên" posMapId="4" posDir="0" posX="1605" posY="663" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="877" tid="81" name="Tên" posMapId="4" posDir="0" posX="1297" posY="395" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="878" tid="82" name="Tên" posMapId="4" posDir="0" posX="2653" posY="1160" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="893" tid="51" name="Tên" posMapId="15" posDir="0" posX="630" posY="586" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="894" tid="51" name="Tên" posMapId="15" posDir="0" posX="432" posY="861" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="895" tid="51" name="Tên" posMapId="15" posDir="0" posX="650" posY="1438" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="896" tid="46" name="Tên" posMapId="15" posDir="0" posX="153" posY="708" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="897" tid="82" name="Tên" posMapId="15" posDir="0" posX="2729" posY="713" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="898" tid="81" name="Tên" posMapId="15" posDir="0" posX="2343" posY="639" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="899" tid="82" name="Tên" posMapId="15" posDir="0" posX="2075" posY="669" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="900" tid="81" name="Tên" posMapId="15" posDir="0" posX="1756" posY="656" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="901" tid="81" name="Tên" posMapId="15" posDir="0" posX="2442" posY="1144" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="902" tid="51" name="Tên" posMapId="15" posDir="0" posX="2013" posY="1508" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="903" tid="51" name="Tên" posMapId="15" posDir="0" posX="2168" posY="1648" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="904" tid="51" name="Tên" posMapId="15" posDir="0" posX="1739" posY="1627" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="905" tid="51" name="Tên" posMapId="15" posDir="0" posX="1495" posY="1453" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="906" tid="46" name="Tên" posMapId="15" posDir="0" posX="1352" posY="1532" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="907" tid="46" name="Tên" posMapId="15" posDir="0" posX="894" posY="891" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="908" tid="69" name="Tên" posMapId="15" posDir="0" posX="761" posY="1026" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="909" tid="51" name="Tên" posMapId="15" posDir="0" posX="1207" posY="755" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="910" tid="58" name="Tên" posMapId="15" posDir="0" posX="1504" posY="891" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="911" tid="57" name="Tên" posMapId="15" posDir="0" posX="2800" posY="991" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="915" tid="57" name="Tên" posMapId="15" posDir="0" posX="2625" posY="224" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="916" tid="57" name="Tên" posMapId="15" posDir="0" posX="2724" posY="309" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="917" tid="57" name="Tên" posMapId="9" posDir="0" posX="3292" posY="1243" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="918" tid="51" name="Tên" posMapId="9" posDir="0" posX="3337" posY="1537" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="919" tid="58" name="Tên" posMapId="9" posDir="0" posX="2703" posY="1801" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="920" tid="70" name="Tên" posMapId="9" posDir="0" posX="384" posY="1011" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="921" tid="71" name="Tên" posMapId="9" posDir="0" posX="635" posY="1043" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="922" tid="38" name="Đông Xuất Vân" posMapId="9" posDir="0" posX="2931" posY="1" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="923" tid="82" name="Tên" posMapId="15" posDir="0" posX="1298" posY="258" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="927" tid="78" name="Tên" posMapId="12" posDir="0" posX="342" posY="564" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="928" tid="78" name="Tên" posMapId="12" posDir="0" posX="534" posY="435" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="929" tid="78" name="Tên" posMapId="12" posDir="0" posX="585" posY="1109" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="930" tid="78" name="Tên" posMapId="12" posDir="0" posX="845" posY="1249" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="931" tid="77" name="Tên" posMapId="12" posDir="0" posX="1623" posY="927" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="932" tid="77" name="Tên" posMapId="12" posDir="0" posX="1560" posY="753" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="933" tid="77" name="Tên" posMapId="12" posDir="0" posX="1249" posY="595" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="934" tid="77" name="Tên" posMapId="12" posDir="0" posX="868" posY="1161" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="935" tid="77" name="Tên" posMapId="12" posDir="0" posX="614" posY="1024" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="936" tid="77" name="Tên" posMapId="12" posDir="0" posX="1908" posY="1072" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="937" tid="70" name="Tên" posMapId="19" posDir="0" posX="1348" posY="247" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="938" tid="70" name="Tên" posMapId="19" posDir="0" posX="1623" posY="1784" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="939" tid="70" name="Tên" posMapId="19" posDir="0" posX="2300" posY="1784" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="940" tid="71" name="Tên" posMapId="19" posDir="0" posX="1897" posY="1814" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="941" tid="71" name="Tên" posMapId="19" posDir="0" posX="2040" posY="1866" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="942" tid="70" name="Tên" posMapId="19" posDir="0" posX="2380" posY="1304" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="943" tid="71" name="Tên" posMapId="19" posDir="0" posX="421" posY="1460" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="944" tid="57" name="Tên" posMapId="19" posDir="0" posX="158" posY="1651" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="945" tid="57" name="Tên" posMapId="19" posDir="0" posX="1233" posY="1544" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="946" tid="57" name="Tên" posMapId="19" posDir="0" posX="1368" posY="1834" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="947" tid="57" name="Tên" posMapId="19" posDir="0" posX="2059" posY="1866" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="948" tid="57" name="Tên" posMapId="19" posDir="0" posX="2475" posY="1740" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="949" tid="57" name="Tên" posMapId="19" posDir="0" posX="1999" posY="235" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="950" tid="57" name="Tên" posMapId="19" posDir="0" posX="1411" posY="808" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="951" tid="70" name="Tên" posMapId="19" posDir="0" posX="529" posY="241" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="952" tid="69" name="Tên" posMapId="19" posDir="0" posX="2075" posY="697" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="953" tid="71" name="Tên" posMapId="19" posDir="0" posX="1865" posY="1889" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="954" tid="71" name="Tên" posMapId="18" posDir="0" posX="351" posY="1530" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="955" tid="70" name="Tên" posMapId="18" posDir="0" posX="170" posY="1727" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="956" tid="70" name="Tên" posMapId="18" posDir="0" posX="411" posY="1830" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="957" tid="70" name="Tên" posMapId="18" posDir="0" posX="435" posY="1569" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="958" tid="70" name="Tên" posMapId="18" posDir="0" posX="368" posY="1638" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="959" tid="71" name="Tên" posMapId="18" posDir="0" posX="369" posY="1621" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="960" tid="70" name="Tên" posMapId="18" posDir="0" posX="1077" posY="1048" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="961" tid="70" name="Tên" posMapId="18" posDir="0" posX="1407" posY="1184" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="962" tid="71" name="Tên" posMapId="18" posDir="0" posX="1585" posY="1111" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="963" tid="71" name="Tên" posMapId="18" posDir="0" posX="1957" posY="1054" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="964" tid="71" name="Tên" posMapId="18" posDir="0" posX="1890" posY="1111" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="965" tid="71" name="Tên" posMapId="18" posDir="0" posX="2110" posY="1127" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="966" tid="70" name="Tên" posMapId="18" posDir="0" posX="1824" posY="1260" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="967" tid="70" name="Tên" posMapId="18" posDir="0" posX="1675" posY="1260" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="968" tid="70" name="Tên" posMapId="18" posDir="0" posX="2314" posY="816" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="969" tid="70" name="Tên" posMapId="18" posDir="0" posX="2314" posY="485" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="970" tid="69" name="Tên" posMapId="18" posDir="0" posX="1596" posY="451" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="971" tid="70" name="Tên" posMapId="18" posDir="0" posX="728" posY="686" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="972" tid="70" name="Tên" posMapId="18" posDir="0" posX="561" posY="797" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="973" tid="69" name="Tên" posMapId="18" posDir="0" posX="103" posY="280" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="974" tid="70" name="Tên" posMapId="18" posDir="0" posX="319" posY="245" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="975" tid="71" name="Tên" posMapId="18" posDir="0" posX="334" posY="179" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="976" tid="70" name="Tên" posMapId="18" posDir="0" posX="429" posY="325" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="977" tid="70" name="Tên" posMapId="18" posDir="0" posX="516" posY="485" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="978" tid="70" name="Tên" posMapId="18" posDir="0" posX="455" posY="699" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="979" tid="70" name="Tên" posMapId="7" posDir="0" posX="347" posY="154" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="980" tid="70" name="Tên" posMapId="7" posDir="0" posX="855" posY="580" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="981" tid="71" name="Tên" posMapId="7" posDir="0" posX="368" posY="475" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="982" tid="70" name="Tên" posMapId="7" posDir="0" posX="116" posY="537" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="983" tid="70" name="Tên" posMapId="7" posDir="0" posX="-109" posY="702" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="984" tid="70" name="Tên" posMapId="7" posDir="0" posX="-34" posY="1434" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="985" tid="71" name="Tên" posMapId="7" posDir="0" posX="288" posY="1390" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="987" tid="70" name="Tên" posMapId="7" posDir="0" posX="206" posY="1569" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="988" tid="70" name="Tên" posMapId="7" posDir="0" posX="400" posY="1500" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="989" tid="71" name="Tên" posMapId="7" posDir="0" posX="187" posY="1404" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="991" tid="71" name="Tên" posMapId="7" posDir="0" posX="688" posY="1417" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="992" tid="70" name="Tên" posMapId="7" posDir="0" posX="719" posY="1606" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="993" tid="71" name="Tên" posMapId="7" posDir="0" posX="915" posY="1569" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="994" tid="70" name="Tên" posMapId="7" posDir="0" posX="978" posY="1479" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="995" tid="70" name="Tên" posMapId="7" posDir="0" posX="1283" posY="1535" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="996" tid="71" name="Tên" posMapId="7" posDir="0" posX="1377" posY="1353" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="997" tid="70" name="Tên" posMapId="7" posDir="0" posX="1498" posY="1304" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="998" tid="70" name="Tên" posMapId="7" posDir="0" posX="1556" posY="1562" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="999" tid="70" name="Tên" posMapId="7" posDir="0" posX="1686" posY="1507" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1000" tid="70" name="Tên" posMapId="7" posDir="0" posX="1772" posY="1350" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1001" tid="71" name="Tên" posMapId="7" posDir="0" posX="1779" posY="1245" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1002" tid="69" name="Tên" posMapId="7" posDir="0" posX="1981" posY="1347" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1003" tid="71" name="Tên" posMapId="7" posDir="0" posX="1322" posY="891" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1004" tid="70" name="Tên" posMapId="7" posDir="0" posX="1109" posY="836" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1005" tid="71" name="Tên" posMapId="7" posDir="0" posX="1090" posY="729" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1006" tid="70" name="Tên" posMapId="7" posDir="0" posX="1358" posY="591" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1007" tid="71" name="Tên" posMapId="7" posDir="0" posX="1355" posY="561" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1008" tid="58" name="Tên" posMapId="7" posDir="0" posX="1443" posY="658" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1009" tid="70" name="Tên" posMapId="7" posDir="0" posX="2013" posY="730" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1010" tid="70" name="Tên" posMapId="7" posDir="0" posX="2008" posY="544" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1011" tid="71" name="Tên" posMapId="7" posDir="0" posX="2064" posY="650" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1012" tid="58" name="Tên" posMapId="7" posDir="0" posX="1954" posY="429" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1013" tid="69" name="Tên" posMapId="7" posDir="0" posX="1697" posY="103" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1014" tid="70" name="Tên" posMapId="7" posDir="0" posX="1400" posY="200" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1015" tid="71" name="Tên" posMapId="7" posDir="0" posX="1569" posY="291" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1016" tid="71" name="Tên" posMapId="7" posDir="0" posX="1737" posY="321" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1017" tid="71" name="Tên" posMapId="7" posDir="0" posX="1623" posY="209" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1018" tid="70" name="Tên" posMapId="7" posDir="0" posX="2021" posY="131" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1019" tid="70" name="Tên" posMapId="7" posDir="0" posX="720" posY="281" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1020" tid="71" name="Tên" posMapId="7" posDir="0" posX="908" posY="218" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1021" tid="70" name="Tên" posMapId="7" posDir="0" posX="418" posY="700" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1022" tid="70" name="Tên" posMapId="7" posDir="0" posX="302" posY="815" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1023" tid="71" name="Tên" posMapId="7" posDir="0" posX="516" posY="807" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1024" tid="70" name="Tên" posMapId="7" posDir="0" posX="501" posY="885" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1025" tid="71" name="Tên" posMapId="7" posDir="0" posX="587" posY="679" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1038" tid="81" name="Tên" posMapId="27" posDir="0" posX="431" posY="192" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1039" tid="81" name="Tên" posMapId="27" posDir="0" posX="1102" posY="462" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1040" tid="82" name="Tên" posMapId="27" posDir="0" posX="1247" posY="642" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1041" tid="81" name="Tên" posMapId="27" posDir="0" posX="1082" posY="990" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1042" tid="81" name="Tên" posMapId="27" posDir="0" posX="675" posY="1311" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1043" tid="82" name="Tên" posMapId="27" posDir="0" posX="936" posY="1440" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1044" tid="82" name="Tên" posMapId="27" posDir="0" posX="463" posY="1862" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1045" tid="82" name="Tên" posMapId="27" posDir="0" posX="2412" posY="958" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1046" tid="81" name="Tên" posMapId="27" posDir="0" posX="1748" posY="739" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1047" tid="81" name="Tên" posMapId="27" posDir="0" posX="2722" posY="1246" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1048" tid="81" name="Tên" posMapId="27" posDir="0" posX="1309" posY="274" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1050" tid="46" name="Tên" posMapId="26" posDir="0" posX="1504" posY="753" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1051" tid="69" name="Tên" posMapId="26" posDir="0" posX="1291" posY="919" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1052" tid="70" name="Tên" posMapId="26" posDir="0" posX="2131" posY="1058" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1053" tid="70" name="Tên" posMapId="26" posDir="0" posX="1903" posY="656" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1055" tid="70" name="Tên" posMapId="26" posDir="0" posX="1676" posY="187" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1056" tid="70" name="Tên" posMapId="26" posDir="0" posX="997" posY="1014" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1057" tid="69" name="Tên" posMapId="26" posDir="0" posX="2428" posY="708" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1058" tid="71" name="Tên" posMapId="26" posDir="0" posX="2523" posY="583" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1059" tid="70" name="Tên" posMapId="26" posDir="0" posX="-74" posY="628" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1060" tid="80" name="Tên" posMapId="13" posDir="0" posX="623" posY="636" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1061" tid="80" name="Tên" posMapId="13" posDir="0" posX="707" posY="1019" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1063" tid="80" name="Tên" posMapId="13" posDir="0" posX="411" posY="1291" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1064" tid="80" name="Tên" posMapId="13" posDir="0" posX="258" posY="1392" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1065" tid="80" name="Tên" posMapId="13" posDir="0" posX="120" posY="1225" layer="2" colorCode="102" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1066" tid="80" name="Tên" posMapId="13" posDir="0" posX="48" posY="859" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1067" tid="80" name="Tên" posMapId="13" posDir="0" posX="1965" posY="313" layer="1" colorCode="102" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1068" tid="80" name="Tên" posMapId="13" posDir="0" posX="1373" posY="1134" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1069" tid="80" name="Tên" posMapId="13" posDir="0" posX="1432" posY="513" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1072" tid="69" name="Tên" posMapId="15" posDir="0" posX="884" posY="1578" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1073" tid="61" name="Tên" posMapId="15" posDir="0" posX="264" posY="321" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1074" tid="85" name="Tên" posMapId="32" posDir="0" posX="34" posY="814" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1075" tid="85" name="Tên" posMapId="32" posDir="0" posX="1702" posY="916" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1078" tid="38" name="Lê Dương Thôn" posMapId="17" posDir="0" posX="217" posY="1852" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1079" tid="58" name="Tên" posMapId="8" posDir="0" posX="324" posY="557" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1080" tid="58" name="Tên" posMapId="8" posDir="0" posX="382" posY="1427" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1081" tid="51" name="Tên" posMapId="8" posDir="0" posX="255" posY="1703" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1082" tid="81" name="Tên" posMapId="8" posDir="0" posX="784" posY="1547" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1083" tid="81" name="Tên" posMapId="8" posDir="0" posX="498" posY="1800" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1084" tid="81" name="Tên" posMapId="8" posDir="0" posX="-82" posY="1831" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1086" tid="81" name="Tên" posMapId="8" posDir="0" posX="677" posY="1026" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1087" tid="57" name="Tên" posMapId="8" posDir="0" posX="1063" posY="801" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1088" tid="82" name="Tên" posMapId="8" posDir="0" posX="1768" posY="645" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1089" tid="82" name="Tên" posMapId="8" posDir="0" posX="2110" posY="311" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1090" tid="82" name="Tên" posMapId="8" posDir="0" posX="620" posY="311" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1091" tid="81" name="Tên" posMapId="8" posDir="0" posX="1170" posY="333" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1092" tid="51" name="Tên" posMapId="8" posDir="0" posX="2226" posY="771" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1093" tid="81" name="Tên" posMapId="8" posDir="0" posX="2462" posY="946" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1094" tid="81" name="Tên" posMapId="8" posDir="0" posX="1665" posY="1682" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1095" tid="80" name="Tên" posMapId="31" posDir="0" posX="3711" posY="265" layer="2" colorCode="103" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1096" tid="80" name="Tên" posMapId="31" posDir="0" posX="4133" posY="-14" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1099" tid="80" name="Tên" posMapId="35" posDir="0" posX="221" posY="205" layer="1" colorCode="99" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1100" tid="80" name="Tên" posMapId="35" posDir="0" posX="-41" posY="843" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1101" tid="80" name="Tên" posMapId="35" posDir="0" posX="711" posY="1204" layer="1" colorCode="79" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1102" tid="80" name="Tên" posMapId="35" posDir="0" posX="1346" posY="1337" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1103" tid="80" name="Tên" posMapId="35" posDir="0" posX="1935" posY="435" layer="2" colorCode="100" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1104" tid="80" name="Tên" posMapId="35" posDir="0" posX="1346" posY="205" layer="1" colorCode="85" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1105" tid="80" name="Tên" posMapId="35" posDir="0" posX="1623" posY="-59" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1106" tid="46" name="Tên" posMapId="17" posDir="0" posX="1114" posY="413" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1107" tid="51" name="Tên" posMapId="17" posDir="0" posX="820" posY="420" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1109" tid="46" name="Tên" posMapId="17" posDir="0" posX="673" posY="700" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1110" tid="81" name="Tên" posMapId="17" posDir="0" posX="391" posY="1401" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1111" tid="81" name="Tên" posMapId="17" posDir="0" posX="340" posY="1845" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1112" tid="81" name="Tên" posMapId="17" posDir="0" posX="1246" posY="1813" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1113" tid="82" name="Tên" posMapId="17" posDir="0" posX="1453" posY="1770" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1114" tid="82" name="Tên" posMapId="17" posDir="0" posX="1763" posY="1837" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1115" tid="81" name="Tên" posMapId="17" posDir="0" posX="1716" posY="1141" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1117" tid="81" name="Tên" posMapId="17" posDir="0" posX="2298" posY="627" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1118" tid="82" name="Tên" posMapId="17" posDir="0" posX="1989" posY="617" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1119" tid="81" name="Tên" posMapId="17" posDir="0" posX="2383" posY="289" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1120" tid="51" name="Tên" posMapId="17" posDir="0" posX="2069" posY="1023" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1121" tid="82" name="Tên" posMapId="17" posDir="0" posX="355" posY="584" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1122" tid="51" name="Tên" posMapId="5" posDir="0" posX="923" posY="77" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1123" tid="58" name="Tên" posMapId="5" posDir="0" posX="615" posY="300" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1124" tid="58" name="Tên" posMapId="5" posDir="0" posX="283" posY="440" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1125" tid="51" name="Tên" posMapId="5" posDir="0" posX="758" posY="1257" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1126" tid="58" name="Tên" posMapId="5" posDir="0" posX="941" posY="1093" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1127" tid="51" name="Tên" posMapId="5" posDir="0" posX="1605" posY="594" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1129" tid="58" name="Tên" posMapId="6" posDir="0" posX="395" posY="385" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1130" tid="51" name="Tên" posMapId="6" posDir="0" posX="734" posY="885" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1131" tid="58" name="Tên" posMapId="6" posDir="0" posX="775" posY="1511" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1132" tid="51" name="Tên" posMapId="6" posDir="0" posX="168" posY="1438" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1133" tid="51" name="Tên" posMapId="6" posDir="0" posX="1523" posY="1315" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1134" tid="58" name="Tên" posMapId="6" posDir="1" posX="1851" posY="96" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1135" tid="64" name="Tên" posMapId="6" posDir="0" posX="2249" posY="427" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1136" tid="65" name="Tên" posMapId="6" posDir="0" posX="2312" posY="418" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1137" tid="66" name="Tên" posMapId="6" posDir="0" posX="2150" posY="-46" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1138" tid="57" name="Tên" posMapId="6" posDir="0" posX="1185" posY="1550" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1139" tid="57" name="Tên" posMapId="6" posDir="0" posX="1931" posY="1597" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1140" tid="57" name="Tên" posMapId="6" posDir="0" posX="2101" posY="1371" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1141" tid="58" name="Tên" posMapId="6" posDir="1" posX="1624" posY="1647" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1142" tid="61" name="Tên" posMapId="16" posDir="0" posX="1040" posY="417" layer="0" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1143" tid="62" name="Tên" posMapId="16" posDir="0" posX="1228" posY="306" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1144" tid="57" name="Tên" posMapId="16" posDir="0" posX="1124" posY="742" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1145" tid="57" name="Tên" posMapId="16" posDir="0" posX="1445" posY="1312" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1146" tid="57" name="Tên" posMapId="16" posDir="0" posX="685" posY="1217" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1147" tid="57" name="Tên" posMapId="16" posDir="0" posX="-4" posY="729" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1148" tid="57" name="Tên" posMapId="16" posDir="0" posX="1853" posY="1301" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1149" tid="57" name="Tên" posMapId="16" posDir="0" posX="1977" posY="1058" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1150" tid="57" name="Tên" posMapId="16" posDir="0" posX="1763" posY="308" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1151" tid="57" name="Tên" posMapId="16" posDir="0" posX="2134" posY="116" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1152" tid="58" name="Tên" posMapId="7" posDir="0" posX="10" posY="103" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1153" tid="71" name="Tên" posMapId="7" posDir="0" posX="22" posY="255" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1154" tid="70" name="Tên" posMapId="7" posDir="0" posX="-120" posY="402" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1155" tid="70" name="Tên" posMapId="19" posDir="0" posX="2767" posY="1670" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1156" tid="71" name="Tên" posMapId="19" posDir="0" posX="2721" posY="1793" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1157" tid="70" name="Tên" posMapId="19" posDir="0" posX="2790" posY="1814" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1158" tid="87" name="Tên" posMapId="39" posDir="0" posX="534" posY="399" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1159" tid="87" name="Tên" posMapId="39" posDir="0" posX="461" posY="1092" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1160" tid="58" name="Tên" posMapId="39" posDir="0" posX="1903" posY="909" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1161" tid="58" name="Tên" posMapId="39" posDir="0" posX="1918" posY="608" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1162" tid="58" name="Tên" posMapId="39" posDir="0" posX="1939" posY="802" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1164" tid="51" name="Tên" posMapId="40" posDir="0" posX="2661" posY="164" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1165" tid="51" name="Tên" posMapId="40" posDir="0" posX="2974" posY="90" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1167" tid="66" name="Tên" posMapId="40" posDir="1" posX="2546" posY="187" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1168" tid="51" name="Tên" posMapId="40" posDir="0" posX="2115" posY="1327" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1170" tid="58" name="Tên" posMapId="40" posDir="0" posX="728" posY="286" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1171" tid="58" name="Tên" posMapId="40" posDir="0" posX="64" posY="322" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1173" tid="72" name="Tên" posMapId="41" posDir="0" posX="335" posY="566" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1174" tid="72" name="Tên" posMapId="41" posDir="0" posX="997" posY="1535" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1175" tid="72" name="Tên" posMapId="41" posDir="0" posX="1380" posY="1387" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1176" tid="72" name="Tên" posMapId="41" posDir="0" posX="1908" posY="1294" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1177" tid="72" name="Tên" posMapId="41" posDir="0" posX="2708" posY="1823" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1178" tid="72" name="Tên" posMapId="41" posDir="0" posX="1817" posY="360" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1179" tid="87" name="Tên" posMapId="41" posDir="0" posX="2135" posY="384" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1180" tid="87" name="Tên" posMapId="41" posDir="0" posX="2088" posY="1452" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1181" tid="87" name="Tên" posMapId="41" posDir="0" posX="1484" posY="1412" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1182" tid="87" name="Tên" posMapId="41" posDir="0" posX="830" posY="1077" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1183" tid="87" name="Tên" posMapId="41" posDir="0" posX="-13" posY="505" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1184" tid="51" name="Tên" posMapId="42" posDir="0" posX="447" posY="246" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1185" tid="58" name="Tên" posMapId="42" posDir="0" posX="818" posY="347" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1186" tid="51" name="Tên" posMapId="42" posDir="0" posX="1080" posY="236" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1187" tid="58" name="Tên" posMapId="42" posDir="0" posX="1321" posY="349" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1188" tid="51" name="Tên" posMapId="42" posDir="0" posX="1368" posY="1103" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1190" tid="51" name="Tên" posMapId="42" posDir="0" posX="491" posY="1444" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1191" tid="58" name="Tên" posMapId="42" posDir="0" posX="134" posY="1230" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1192" tid="58" name="Tên" posMapId="42" posDir="0" posX="2362" posY="1689" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1193" tid="58" name="Tên" posMapId="42" posDir="0" posX="313" posY="956" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1194" tid="87" name="Tên" posMapId="42" posDir="0" posX="1777" posY="643" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1195" tid="87" name="Tên" posMapId="42" posDir="1" posX="2340" posY="159" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1196" tid="87" name="Tên" posMapId="42" posDir="0" posX="1202" posY="1414" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1197" tid="66" name="Tên" posMapId="38" posDir="0" posX="1052" posY="627" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1198" tid="87" name="Tên" posMapId="38" posDir="0" posX="641" posY="959" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1199" tid="87" name="Tên" posMapId="38" posDir="0" posX="866" posY="1736" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1200" tid="87" name="Tên" posMapId="38" posDir="0" posX="24" posY="1497" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1201" tid="87" name="Tên" posMapId="38" posDir="0" posX="1985" posY="1457" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1383" tid="38" name="Lưu Hỏa Tộc" posMapId="26" posDir="0" posX="16" posY="1483" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1391" tid="70" name="Tên" posMapId="25" posDir="0" posX="1233" posY="1462" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1392" tid="69" name="Tên" posMapId="25" posDir="0" posX="1702" posY="1228" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1393" tid="65" name="Tên" posMapId="25" posDir="0" posX="1882" posY="1130" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1394" tid="65" name="Tên" posMapId="25" posDir="0" posX="1627" posY="1216" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1401" tid="58" name="Tên" posMapId="8" posDir="0" posX="1881" posY="1279" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1402" tid="70" name="Tên" posMapId="25" posDir="0" posX="1911" posY="1607" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1403" tid="97" name="Tên" posMapId="25" posDir="0" posX="-29" posY="1249" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1404" tid="96" name="Tên" posMapId="25" posDir="0" posX="670" posY="1445" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1411" tid="97" name="Tên" posMapId="25" posDir="0" posX="1295" posY="910" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1412" tid="96" name="Tên" posMapId="25" posDir="0" posX="1419" posY="1126" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1413" tid="96" name="Tên" posMapId="25" posDir="0" posX="1971" posY="705" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1414" tid="96" name="Tên" posMapId="25" posDir="0" posX="1418" posY="-103" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1417" tid="81" name="Tên" posMapId="15" posDir="0" posX="1926" posY="935" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1418" tid="38" name="Tầng 2 Kho Báu Đại Mạc" posMapId="500" posDir="0" posX="621" posY="-12" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1419" tid="38" name="Tầng 1 Kho Báu Đại Mạc" posMapId="501" posDir="0" posX="579" posY="3677" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1420" tid="38" name="Tầng 3 Kho Báu Đại Mạc" posMapId="501" posDir="0" posX="4540" posY="930" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1421" tid="38" name="Tầng 2 Kho Báu Đại Mạc" posMapId="502" posDir="0" posX="3620" posY="159" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1422" tid="98" name="Lối Thoát Thần Bí 2" posMapId="502" posDir="0" posX="2645" posY="2015" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1423" tid="98" name="Lối Thoát Thần Bí" posMapId="502" posDir="0" posX="3648" posY="1620" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1424" tid="38" name="Tầng 3 Kho Báu Đại Mạc" posMapId="503" posDir="0" posX="3303" posY="1063" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1425" tid="38" name="Tầng 5 Kho Báu Đại Mạc" posMapId="503" posDir="0" posX="2069" posY="1768" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1426" tid="38" name="Tầng 4 Kho Báu Đại Mạc" posMapId="504" posDir="0" posX="1825" posY="1177" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1427" tid="38" name="Quang Linh Trận" posMapId="502" posDir="0" posX="3388" posY="1342" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1428" tid="38" name="Quang Linh Trận" posMapId="502" posDir="0" posX="2735" posY="287" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1429" tid="38" name="Ám Huyết Trận" posMapId="502" posDir="0" posX="4670" posY="685" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1430" tid="38" name="Ám Huyết Trận" posMapId="502" posDir="0" posX="4709" posY="3136" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1431" tid="38" name="Phong Sát Trận" posMapId="502" posDir="0" posX="2770" posY="2650" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1432" tid="38" name="Phong Sát Trận" posMapId="502" posDir="0" posX="974" posY="3063" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1433" tid="38" name="Địa Liệt Trận" posMapId="502" posDir="0" posX="3728" posY="2637" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1434" tid="38" name="Địa Liệt Trận" posMapId="502" posDir="0" posX="3121" posY="3420" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1435" tid="38" name="Thủy Diệt Trận" posMapId="502" posDir="0" posX="2678" posY="4187" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1436" tid="38" name="Thủy Diệt Trận" posMapId="502" posDir="0" posX="4508" posY="4167" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1437" tid="38" name="Hỏa Tuyệt Trận" posMapId="502" posDir="0" posX="107" posY="3500" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1438" tid="38" name="Hỏa Tuyệt Trận" posMapId="502" posDir="0" posX="1018" posY="1067" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1439" tid="38" name="Mê Tâm Trận" posMapId="502" posDir="0" posX="1761" posY="3162" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1440" tid="38" name="Mê Tâm Trận" posMapId="502" posDir="0" posX="2711" posY="720" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1441" tid="38" name="Loạn Thần Trận" posMapId="502" posDir="0" posX="1347" posY="793" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1442" tid="38" name="Loạn Thần Trận" posMapId="502" posDir="0" posX="1621" posY="1980" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1448" tid="58" name="Tên" posMapId="11" posDir="0" posX="979" posY="1160" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1449" tid="58" name="Tên" posMapId="11" posDir="0" posX="1148" posY="1274" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1450" tid="58" name="Tên" posMapId="11" posDir="0" posX="1049" posY="1241" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1451" tid="58" name="Tên" posMapId="11" posDir="0" posX="1090" posY="695" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1452" tid="58" name="Tên" posMapId="11" posDir="0" posX="771" posY="551" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1453" tid="101" name="Mê Huyễn Động" posMapId="33" posDir="0" posX="1772" posY="972" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1455" tid="38" name="Cảnh Kỹ Trường" posMapId="9" posDir="0" posX="256" posY="957" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1456" tid="38" name="Đông Huyền Thành" posMapId="2000" posDir="0" posX="610" posY="1374" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1457" tid="38" name="Tuyết Lâm" posMapId="35" posDir="0" posX="65" posY="1611" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1458" tid="38" name="Băng Tuyết Nguyên" posMapId="22" posDir="0" posX="2791" posY="56" layer="0" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1459" tid="38" name="Chỉ Phong Cốc" posMapId="42" posDir="0" posX="2134" posY="1794" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1460" tid="38" name="Cổ Đạo" posMapId="21" posDir="0" posX="2780" posY="83" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1477" tid="38" name="Mật Đạo 2" posMapId="140106" posDir="0" posX="100" posY="33" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1478" tid="38" name="Mật Đạo 1" posMapId="140105" posDir="0" posX="1323" posY="685" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1479" tid="67" name="Tên" posMapId="140106" posDir="0" posX="1288" posY="501" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1480" tid="67" name="Tên" posMapId="140106" posDir="0" posX="1105" posY="640" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1481" tid="67" name="Tên" posMapId="140106" posDir="0" posX="883" posY="309" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1482" tid="67" name="Tên" posMapId="140106" posDir="0" posX="652" posY="474" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1483" tid="67" name="Tên" posMapId="140105" posDir="0" posX="752" posY="71" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1486" tid="67" name="Tên" posMapId="140105" posDir="0" posX="334" posY="341" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1487" tid="67" name="Tên" posMapId="140105" posDir="0" posX="1075" posY="665" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1488" tid="67" name="Tên" posMapId="140105" posDir="0" posX="1379" posY="444" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1490" tid="67" name="Tên" posMapId="140106" posDir="0" posX="150" posY="131" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1491" tid="67" name="Tên" posMapId="140106" posDir="0" posX="465" posY="-45" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1492" tid="105" name="Tên" posMapId="99" posDir="0" posX="1253" posY="2283" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1493" tid="107" name="Tên" posMapId="99" posDir="0" posX="449" posY="1576" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1494" tid="108" name="Tên" posMapId="99" posDir="0" posX="1914" posY="505" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1495" tid="75" name="Tên" posMapId="99" posDir="0" posX="2147" posY="525" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1496" tid="75" name="Tên" posMapId="99" posDir="0" posX="2368" posY="26" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1497" tid="75" name="Tên" posMapId="99" posDir="0" posX="3166" posY="582" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1498" tid="75" name="Tên" posMapId="99" posDir="0" posX="3158" posY="1392" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1499" tid="75" name="Tên" posMapId="99" posDir="0" posX="2329" posY="2010" layer="0" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1500" tid="75" name="Tên" posMapId="99" posDir="0" posX="607" posY="514" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1501" tid="75" name="Tên" posMapId="99" posDir="0" posX="1141" posY="1052" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1502" tid="75" name="Tên" posMapId="99" posDir="0" posX="1779" posY="1004" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1503" tid="75" name="Tên" posMapId="99" posDir="0" posX="1797" posY="1431" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1504" tid="75" name="Tên" posMapId="99" posDir="0" posX="3311" posY="839" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1505" tid="75" name="Tên" posMapId="99" posDir="0" posX="2666" posY="203" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1523" tid="118" name="Tên" posMapId="4" posDir="0" posX="2656" posY="318" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1524" tid="119" name="Tên" posMapId="4" posDir="0" posX="2375" posY="451" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1525" tid="120" name="Tên" posMapId="4" posDir="0" posX="660" posY="571" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1526" tid="121" name="Tên" posMapId="4" posDir="0" posX="1242" posY="684" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1527" tid="122" name="Tên" posMapId="4" posDir="0" posX="1820" posY="685" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1528" tid="123" name="Tên" posMapId="4" posDir="0" posX="2461" posY="632" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1529" tid="124" name="Tên" posMapId="4" posDir="0" posX="2293" posY="810" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1531" tid="124" name="Tên" posMapId="4" posDir="0" posX="838" posY="927" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1532" tid="125" name="Tên" posMapId="4" posDir="0" posX="1560" posY="989" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1533" tid="126" name="Tên" posMapId="4" posDir="0" posX="310" posY="1632" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1534" tid="127" name="Tên" posMapId="5" posDir="0" posX="545" posY="1366" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1535" tid="128" name="Tên" posMapId="5" posDir="0" posX="107" posY="1385" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1536" tid="129" name="Tên" posMapId="5" posDir="0" posX="776" posY="304" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1537" tid="130" name="Tên" posMapId="5" posDir="0" posX="537" posY="706" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1538" tid="131" name="Tên" posMapId="5" posDir="0" posX="277" posY="1146" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1539" tid="132" name="Tên" posMapId="6" posDir="0" posX="928" posY="171" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1540" tid="81" name="Tên" posMapId="8" posDir="0" posX="352" posY="-67" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1541" tid="81" name="Tên" posMapId="8" posDir="0" posX="2398" posY="393" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1542" tid="134" name="Tên" posMapId="9" posDir="0" posX="1252" posY="2282" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1543" tid="135" name="Tên" posMapId="9" posDir="0" posX="3548" posY="1976" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1544" tid="136" name="Tên" posMapId="9" posDir="0" posX="450" posY="1577" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1545" tid="137" name="Tên" posMapId="9" posDir="0" posX="1914" posY="504" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1546" tid="138" name="Tên" posMapId="9" posDir="0" posX="3164" posY="1988" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1547" tid="138" name="Tên" posMapId="9" posDir="0" posX="3289" posY="2050" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1548" tid="138" name="Tên" posMapId="9" posDir="0" posX="3413" posY="2112" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1549" tid="138" name="Tên" posMapId="9" posDir="0" posX="3537" posY="2175" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1550" tid="139" name="Tên" posMapId="9" posDir="0" posX="1804" posY="705" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1551" tid="139" name="Tên" posMapId="9" posDir="0" posX="1800" posY="1437" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1552" tid="139" name="Tên" posMapId="9" posDir="0" posX="1142" posY="1055" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1553" tid="140" name="Tên" posMapId="9" posDir="0" posX="2994" posY="1709" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1554" tid="141" name="Tên" posMapId="9" posDir="0" posX="2845" posY="1243" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1555" tid="142" name="Tên" posMapId="9" posDir="0" posX="408" posY="237" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1556" tid="143" name="Tên" posMapId="9" posDir="0" posX="1779" posY="1915" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1557" tid="144" name="Tên" posMapId="9" posDir="0" posX="1792" posY="1116" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1558" tid="145" name="Tên" posMapId="9" posDir="0" posX="2756" posY="0" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1559" tid="146" name="Tên" posMapId="9" posDir="0" posX="400" posY="1116" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1560" tid="147" name="Tên" posMapId="9" posDir="0" posX="1085" posY="357" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1561" tid="148" name="Tên" posMapId="9" posDir="0" posX="1567" posY="-3" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1562" tid="149" name="Tên" posMapId="9" posDir="0" posX="1400" posY="86" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1563" tid="150" name="Tên" posMapId="9" posDir="0" posX="2194" posY="1608" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1574" tid="161" name="Tên" posMapId="11" posDir="0" posX="77" posY="1360" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1575" tid="162" name="Tên" posMapId="11" posDir="0" posX="620" posY="305" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1576" tid="163" name="Tên" posMapId="11" posDir="0" posX="1230" posY="413" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1577" tid="164" name="Tên" posMapId="11" posDir="0" posX="751" posY="850" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1578" tid="58" name="Tên" posMapId="11" posDir="0" posX="379" posY="1158" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1579" tid="58" name="Tên" posMapId="11" posDir="0" posX="513" posY="1125" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1580" tid="168" name="Tên" posMapId="15" posDir="0" posX="869" posY="643" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1581" tid="167" name="Tên" posMapId="15" posDir="0" posX="529" posY="610" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1582" tid="166" name="Tên" posMapId="15" posDir="0" posX="808" posY="391" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1584" tid="169" name="Tên" posMapId="16" posDir="0" posX="1226" posY="306" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1585" tid="51" name="Tên" posMapId="17" posDir="0" posX="790" posY="766" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1586" tid="170" name="Tên" posMapId="17" posDir="0" posX="1534" posY="346" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1587" tid="171" name="Tên" posMapId="18" posDir="0" posX="1109" posY="538" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1588" tid="172" name="Tên" posMapId="18" posDir="0" posX="1218" posY="696" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1589" tid="173" name="Tên" posMapId="18" posDir="0" posX="1952" posY="888" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1590" tid="174" name="Tên" posMapId="18" posDir="0" posX="953" posY="1220" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1591" tid="175" name="Tên" posMapId="18" posDir="0" posX="713" posY="1376" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1592" tid="176" name="Tên" posMapId="18" posDir="0" posX="2180" posY="377" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1593" tid="177" name="Tên" posMapId="21" posDir="0" posX="201" posY="1043" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1594" tid="177" name="Tên" posMapId="21" posDir="0" posX="2605" posY="1493" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1595" tid="177" name="Tên" posMapId="21" posDir="0" posX="2267" posY="1720" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1596" tid="177" name="Tên" posMapId="21" posDir="0" posX="1502" posY="1349" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1597" tid="177" name="Tên" posMapId="21" posDir="0" posX="1688" posY="561" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1598" tid="178" name="Tên" posMapId="21" posDir="0" posX="2386" posY="778" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1599" tid="178" name="Tên" posMapId="21" posDir="0" posX="1139" posY="516" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1600" tid="181" name="Tên" posMapId="25" posDir="0" posX="96" posY="732" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1601" tid="182" name="Tên" posMapId="25" posDir="0" posX="574" posY="1130" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1602" tid="97" name="Tên" posMapId="25" posDir="0" posX="590" posY="1364" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1603" tid="183" name="Tên" posMapId="26" posDir="0" posX="184" posY="727" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1604" tid="185" name="Tên" posMapId="26" posDir="0" posX="810" posY="1026" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1605" tid="184" name="Tên" posMapId="26" posDir="0" posX="2401" posY="991" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1606" tid="186" name="Tên" posMapId="26" posDir="0" posX="1768" posY="1126" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1607" tid="187" name="Tên" posMapId="26" posDir="0" posX="135" posY="1410" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1608" tid="188" name="Tên" posMapId="27" posDir="0" posX="577" posY="551" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1609" tid="194" name="Tên" posMapId="27" posDir="0" posX="2808" posY="1608" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1610" tid="193" name="Tên" posMapId="27" posDir="0" posX="1847" posY="1363" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1611" tid="192" name="Tên" posMapId="27" posDir="0" posX="1303" posY="1200" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1612" tid="191" name="Tên" posMapId="27" posDir="0" posX="1385" posY="1139" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1613" tid="190" name="Tên" posMapId="27" posDir="0" posX="330" posY="1176" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1615" tid="198" name="Tên" posMapId="28" posDir="0" posX="1656" posY="1307" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1617" tid="57" name="Tên" posMapId="28" posDir="0" posX="514" posY="1399" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1618" tid="203" name="Tên" posMapId="31" posDir="0" posX="231" posY="153" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1619" tid="208" name="Tên" posMapId="31" posDir="0" posX="27" posY="739" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1620" tid="205" name="Tên" posMapId="31" posDir="0" posX="929" posY="382" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1621" tid="207" name="Tên" posMapId="31" posDir="0" posX="550" posY="613" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1622" tid="206" name="Tên" posMapId="31" posDir="0" posX="2204" posY="550" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1623" tid="209" name="Tên" posMapId="31" posDir="0" posX="3091" posY="976" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1624" tid="211" name="Tên" posMapId="31" posDir="0" posX="783" posY="1256" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1625" tid="212" name="Tên" posMapId="31" posDir="0" posX="516" posY="1392" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1626" tid="216" name="Tên" posMapId="31" posDir="0" posX="1470" posY="2173" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1627" tid="215" name="Tên" posMapId="31" posDir="0" posX="3283" posY="1961" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1629" tid="201" name="Tên" posMapId="31" posDir="0" posX="3404" posY="0" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1630" tid="202" name="Tên" posMapId="31" posDir="0" posX="3837" posY="0" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1632" tid="210" name="Tên" posMapId="31" posDir="0" posX="2655" posY="1025" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1633" tid="204" name="Tên" posMapId="31" posDir="0" posX="337" posY="1246" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1634" tid="204" name="Tên" posMapId="31" posDir="0" posX="915" posY="1544" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1635" tid="204" name="Tên" posMapId="31" posDir="0" posX="1204" posY="1688" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1636" tid="204" name="Tên" posMapId="31" posDir="0" posX="1503" posY="1839" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1637" tid="204" name="Tên" posMapId="31" posDir="0" posX="2030" posY="2099" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1638" tid="204" name="Tên" posMapId="31" posDir="0" posX="2378" posY="2272" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1639" tid="204" name="Tên" posMapId="31" posDir="0" posX="3277" posY="184" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1640" tid="204" name="Tên" posMapId="31" posDir="1" posX="2762" posY="2079" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1641" tid="204" name="Tên" posMapId="31" posDir="1" posX="3100" posY="1907" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1642" tid="204" name="Tên" posMapId="31" posDir="1" posX="3722" posY="1600" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1643" tid="204" name="Tên" posMapId="31" posDir="1" posX="4064" posY="1428" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1644" tid="204" name="Tên" posMapId="31" posDir="0" posX="3625" posY="360" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1645" tid="204" name="Tên" posMapId="31" posDir="0" posX="3976" posY="534" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1646" tid="220" name="Tên" posMapId="32" posDir="0" posX="1362" posY="-42" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1647" tid="220" name="Tên" posMapId="32" posDir="0" posX="394" posY="919" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1648" tid="221" name="Tên" posMapId="33" posDir="0" posX="1149" posY="183" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1649" tid="222" name="Tên" posMapId="33" posDir="0" posX="673" posY="486" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1650" tid="223" name="Tên" posMapId="33" posDir="0" posX="1274" posY="1505" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1651" tid="226" name="Tên" posMapId="34" posDir="0" posX="1134" posY="1198" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1652" tid="227" name="Tên" posMapId="34" posDir="0" posX="2488" posY="1200" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1653" tid="224" name="Tên" posMapId="34" posDir="0" posX="1706" posY="1412" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1655" tid="229" name="Tên" posMapId="35" posDir="0" posX="2296" posY="991" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1656" tid="228" name="Tên" posMapId="35" posDir="0" posX="2682" posY="830" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1657" tid="231" name="Tên" posMapId="35" posDir="0" posX="2055" posY="1514" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1658" tid="232" name="Tên" posMapId="38" posDir="0" posX="417" posY="1820" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1659" tid="233" name="Tên" posMapId="38" posDir="0" posX="1926" posY="588" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1660" tid="234" name="Tên" posMapId="38" posDir="0" posX="539" posY="718" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1661" tid="235" name="Tên" posMapId="38" posDir="0" posX="1576" posY="999" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1662" tid="236" name="Tên" posMapId="38" posDir="0" posX="1" posY="1019" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1663" tid="237" name="Tên" posMapId="38" posDir="0" posX="886" posY="1363" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1664" tid="238" name="Tên" posMapId="38" posDir="0" posX="2359" posY="1603" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1665" tid="239" name="Tên" posMapId="38" posDir="0" posX="2111" posY="1754" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1666" tid="87" name="Tên" posMapId="38" posDir="0" posX="-9" posY="723" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1667" tid="240" name="Tên" posMapId="39" posDir="0" posX="210" posY="223" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1668" tid="241" name="Tên" posMapId="39" posDir="0" posX="1357" posY="683" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1669" tid="58" name="Tên" posMapId="39" posDir="0" posX="1402" posY="1342" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1670" tid="58" name="Tên" posMapId="39" posDir="0" posX="1257" posY="1274" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1671" tid="72" name="Tên" posMapId="38" posDir="0" posX="751" posY="221" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1672" tid="58" name="Tên" posMapId="40" posDir="0" posX="2880" posY="338" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1673" tid="242" name="Tên" posMapId="40" posDir="0" posX="328" posY="649" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1674" tid="243" name="Tên" posMapId="41" posDir="0" posX="461" posY="536" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1675" tid="244" name="Tên" posMapId="41" posDir="0" posX="1211" posY="509" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1676" tid="246" name="Tên" posMapId="41" posDir="0" posX="299" posY="1312" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1677" tid="247" name="Tên" posMapId="41" posDir="0" posX="737" posY="1433" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1678" tid="248" name="Tên" posMapId="41" posDir="0" posX="1375" posY="1522" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1679" tid="87" name="Tên" posMapId="41" posDir="0" posX="2609" posY="1037" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1680" tid="251" name="Tên" posMapId="42" posDir="0" posX="501" posY="682" layer="1" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1681" tid="252" name="Tên" posMapId="42" posDir="0" posX="1056" posY="588" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1682" tid="253" name="Tên" posMapId="42" posDir="0" posX="1534" posY="419" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1684" tid="250" name="Tên" posMapId="42" posDir="0" posX="1053" posY="1009" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1685" tid="254" name="Tên" posMapId="42" posDir="0" posX="664" posY="230" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1686" tid="87" name="Tên" posMapId="42" posDir="0" posX="2822" posY="164" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1687" tid="255" name="Tên" posMapId="21" posDir="0" posX="809" posY="1099" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1688" tid="261" name="Tên" posMapId="33" posDir="0" posX="1122" posY="1755" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1689" tid="256" name="Tên" posMapId="22" posDir="0" posX="58" posY="226" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1690" tid="257" name="Tên" posMapId="22" posDir="0" posX="416" posY="662" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1691" tid="258" name="名称" posMapId="22" posDir="0" posX="726" posY="792" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1693" tid="259" name="Tên" posMapId="22" posDir="0" posX="650" posY="1638" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1694" tid="259" name="Tên" posMapId="22" posDir="0" posX="1371" posY="1798" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1695" tid="259" name="Tên" posMapId="22" posDir="0" posX="1665" posY="1847" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1696" tid="259" name="Tên" posMapId="22" posDir="0" posX="743" posY="1113" layer="1" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1697" tid="259" name="Tên" posMapId="22" posDir="0" posX="2072" posY="1096" layer="1" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1698" tid="260" name="Tên" posMapId="22" posDir="0" posX="2244" posY="985" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1699" tid="260" name="Tên" posMapId="22" posDir="0" posX="1117" posY="394" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1700" tid="260" name="Tên" posMapId="22" posDir="0" posX="1155" posY="142" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1701" tid="259" name="Tên" posMapId="22" posDir="0" posX="1503" posY="511" layer="1" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1702" tid="259" name="Tên" posMapId="22" posDir="0" posX="2468" posY="1671" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1703" tid="259" name="Tên" posMapId="22" posDir="0" posX="2734" posY="1391" layer="1" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1704" tid="259" name="Tên" posMapId="22" posDir="0" posX="2570" posY="384" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1705" tid="259" name="Tên" posMapId="22" posDir="0" posX="1846" posY="40" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1717" tid="219" name="Tên" posMapId="31" posDir="0" posX="852" posY="1144" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1718" tid="274" name="Tên" posMapId="31" posDir="0" posX="1069" posY="1011" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1719" tid="274" name="Tên" posMapId="31" posDir="0" posX="1335" posY="877" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1720" tid="274" name="Tên" posMapId="31" posDir="0" posX="1601" posY="743" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1721" tid="274" name="Tên" posMapId="31" posDir="0" posX="1867" posY="610" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1722" tid="275" name="Tên" posMapId="31" posDir="0" posX="3995" posY="897" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1723" tid="38" name="Mê Huyễn Động Tầng 2" posMapId="2001" posDir="0" posX="2741" posY="2185" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1726" tid="279" name="Tên" posMapId="9" posDir="0" posX="1181" posY="1350" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1727" tid="278" name="Tên" posMapId="9" posDir="0" posX="2489" posY="213" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1728" tid="38" name="Mê Huyễn Động Tầng 1" posMapId="2002" posDir="0" posX="2272" posY="193" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1729" tid="38" name="Lạp Tuyết Địa" posMapId="2001" posDir="0" posX="252" posY="180" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1730" tid="82" name="Tên" posMapId="17" posDir="0" posX="2534" posY="500" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1731" tid="290" name="Tên" posMapId="23" posDir="0" posX="1207" posY="968" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1732" tid="284" name="Tên" posMapId="23" posDir="0" posX="576" posY="775" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1733" tid="285" name="Tên" posMapId="23" posDir="0" posX="2610" posY="1009" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1734" tid="286" name="Tên" posMapId="23" posDir="0" posX="2811" posY="573" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1735" tid="287" name="Tên" posMapId="23" posDir="0" posX="2476" posY="1413" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1736" tid="289" name="Tên" posMapId="23" posDir="0" posX="1285" posY="388" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1737" tid="288" name="Tên" posMapId="23" posDir="0" posX="1986" posY="1243" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1738" tid="288" name="Tên" posMapId="23" posDir="0" posX="2295" posY="1782" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1739" tid="38" name="Linh Lan" posMapId="23" posDir="0" posX="2804" posY="95" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1740" tid="38" name="Mê Quang Tự" posMapId="23" posDir="0" posX="83" posY="1803" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1741" tid="38" name="Phục Ma Cốc" posMapId="19" posDir="0" posX="35" posY="1521" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1742" tid="298" name="Tên" posMapId="1" posDir="0" posX="1135" posY="813" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1744" tid="297" name="Tên" posMapId="1" posDir="0" posX="412" posY="597" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1746" tid="296" name="Tên" posMapId="1" posDir="0" posX="448" posY="1074" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1747" tid="299" name="Tên" posMapId="1" posDir="0" posX="855" posY="1020" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1748" tid="300" name="Tên" posMapId="1" posDir="0" posX="1439" posY="1302" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1750" tid="291" name="Tên" posMapId="24" posDir="0" posX="2263" posY="396" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1751" tid="292" name="Tên" posMapId="24" posDir="0" posX="214" posY="1185" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1752" tid="293" name="Tên" posMapId="24" posDir="0" posX="2079" posY="995" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1753" tid="294" name="Tên" posMapId="24" posDir="0" posX="1480" posY="1223" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1754" tid="293" name="Tên" posMapId="24" posDir="0" posX="2271" posY="999" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1755" tid="293" name="Tên" posMapId="24" posDir="0" posX="1866" posY="1068" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1756" tid="38" name="Vân Lộc Sơn" posMapId="24" posDir="0" posX="2733" posY="50" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1757" tid="38" name="Hộ Chi Địa" posMapId="28" posDir="0" posX="289" posY="1809" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1758" tid="292" name="Tên" posMapId="24" posDir="0" posX="895" posY="1379" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1759" tid="292" name="Tên" posMapId="24" posDir="0" posX="-114" posY="970" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1760" tid="292" name="Tên" posMapId="24" posDir="0" posX="2537" posY="963" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1761" tid="292" name="Tên" posMapId="24" posDir="0" posX="1303" posY="1889" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1762" tid="292" name="Tên" posMapId="24" posDir="0" posX="2057" posY="1902" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1763" tid="292" name="Tên" posMapId="24" posDir="0" posX="1838" posY="1905" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1764" tid="38" name="Cổ Thành" posMapId="24" posDir="0" posX="17" posY="929" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1765" tid="295" name="Tên" posMapId="1" posDir="0" posX="390" posY="1132" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1766" tid="296" name="Tên" posMapId="1" posDir="0" posX="1147" posY="643" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1767" tid="299" name="Tên" posMapId="1" posDir="0" posX="1268" posY="1133" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1768" tid="295" name="Tên" posMapId="1" posDir="0" posX="170" posY="1024" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1769" tid="302" name="Tên" posMapId="1" posDir="0" posX="1523" posY="998" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1773" tid="282" name="Tên" posMapId="504" posDir="0" posX="1165" posY="720" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1776" tid="281" name="Tên" posMapId="504" posDir="0" posX="1490" posY="1028" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1777" tid="283" name="Tên" posMapId="504" posDir="0" posX="1291" posY="751" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1779" tid="98" name="Lối Thoát Thần Bí 1" posMapId="502" posDir="0" posX="2400" posY="2156" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1780" tid="280" name="Tên" posMapId="503" posDir="0" posX="1150" posY="1465" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1781" tid="280" name="Tên" posMapId="503" posDir="0" posX="1591" posY="1481" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1782" tid="280" name="Tên" posMapId="503" posDir="0" posX="316" posY="1490" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1783" tid="280" name="Tên" posMapId="503" posDir="0" posX="662" posY="867" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1784" tid="280" name="Tên" posMapId="503" posDir="0" posX="2095" posY="2578" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1785" tid="280" name="Tên" posMapId="503" posDir="0" posX="3181" posY="971" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1786" tid="280" name="Tên" posMapId="501" posDir="0" posX="1028" posY="3545" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1787" tid="280" name="Tên" posMapId="501" posDir="0" posX="2555" posY="3048" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1788" tid="280" name="Tên" posMapId="501" posDir="0" posX="2337" posY="2878" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1789" tid="280" name="Tên" posMapId="501" posDir="0" posX="3284" posY="2710" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1790" tid="280" name="Tên" posMapId="501" posDir="0" posX="4029" posY="3142" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1791" tid="280" name="Tên" posMapId="501" posDir="0" posX="4674" posY="931" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1792" tid="280" name="Tên" posMapId="500" posDir="0" posX="2579" posY="3097" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1793" tid="280" name="Tên" posMapId="500" posDir="0" posX="3786" posY="3038" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1794" tid="280" name="Tên" posMapId="500" posDir="0" posX="3779" posY="2791" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1795" tid="280" name="Tên" posMapId="500" posDir="0" posX="4054" posY="3191" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1796" tid="280" name="Tên" posMapId="500" posDir="0" posX="4622" posY="2075" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1797" tid="280" name="Tên" posMapId="500" posDir="0" posX="4076" posY="2337" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1798" tid="280" name="Tên" posMapId="500" posDir="0" posX="3854" posY="2486" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1799" tid="280" name="Tên" posMapId="500" posDir="0" posX="4544" posY="1846" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1800" tid="280" name="Tên" posMapId="500" posDir="0" posX="3444" posY="2031" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1801" tid="280" name="Tên" posMapId="500" posDir="0" posX="4439" posY="1533" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1802" tid="280" name="Tên" posMapId="500" posDir="0" posX="3790" posY="611" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1803" tid="280" name="Tên" posMapId="500" posDir="0" posX="3957" posY="940" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1804" tid="280" name="Tên" posMapId="500" posDir="0" posX="3175" posY="1068" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1805" tid="280" name="Tên" posMapId="500" posDir="0" posX="3862" posY="306" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1806" tid="280" name="Tên" posMapId="500" posDir="0" posX="4134" posY="431" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1807" tid="280" name="Tên" posMapId="500" posDir="0" posX="3014" posY="1420" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1808" tid="280" name="Tên" posMapId="500" posDir="0" posX="2882" posY="661" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1809" tid="280" name="Tên" posMapId="500" posDir="0" posX="1999" posY="1981" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1810" tid="280" name="Tên" posMapId="500" posDir="0" posX="2261" posY="2116" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1811" tid="280" name="Tên" posMapId="500" posDir="0" posX="3032" posY="2590" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1812" tid="280" name="Tên" posMapId="500" posDir="0" posX="3307" posY="2758" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1813" tid="305" name="Tên" posMapId="2" posDir="0" posX="837" posY="1103" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1814" tid="305" name="Tên" posMapId="2" posDir="0" posX="1783" posY="1066" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1815" tid="305" name="Tên" posMapId="2" posDir="0" posX="387" posY="1386" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1817" tid="307" name="Tên" posMapId="3" posDir="0" posX="1897" posY="89" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1818" tid="305" name="Tên" posMapId="2" posDir="0" posX="-86" posY="1040" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1819" tid="305" name="Tên" posMapId="2" posDir="0" posX="544" posY="878" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1820" tid="304" name="Tên" posMapId="2" posDir="0" posX="924" posY="734" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1821" tid="303" name="Tên" posMapId="2" posDir="0" posX="981" posY="688" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1822" tid="305" name="Tên" posMapId="2" posDir="0" posX="458" posY="80" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1823" tid="305" name="Tên" posMapId="2" posDir="0" posX="1738" posY="410" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1824" tid="308" name="Tên" posMapId="3" posDir="0" posX="362" posY="1217" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1825" tid="308" name="Tên" posMapId="3" posDir="0" posX="778" posY="1337" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1827" tid="306" name="Tên" posMapId="3" posDir="0" posX="1606" posY="1016" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1828" tid="309" name="Tên" posMapId="29" posDir="0" posX="23" posY="749" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1829" tid="310" name="Tên" posMapId="29" posDir="0" posX="424" posY="176" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1830" tid="311" name="Tên" posMapId="29" posDir="0" posX="229" posY="250" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1831" tid="311" name="Tên" posMapId="29" posDir="0" posX="631" posY="244" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1832" tid="38" name="Phục Ma Cốc" posMapId="29" posDir="0" posX="1902" posY="55" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1833" tid="38" name="Thần Di Cảnh" posMapId="29" posDir="0" posX="1214" posY="1566" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1834" tid="311" name="Tên" posMapId="29" posDir="0" posX="2037" posY="221" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1835" tid="311" name="Tên" posMapId="29" posDir="0" posX="2052" posY="424" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1839" tid="38" name="Mê Quang Tự" posMapId="36" posDir="0" posX="744" posY="5" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1840" tid="38" name="Thánh Ước Địa" posMapId="36" posDir="0" posX="2666" posY="1658" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1841" tid="38" name="Thần Di Cảnh" posMapId="20" posDir="0" posX="47" posY="1307" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1842" tid="38" name="Quyến Cố Thành" posMapId="20" posDir="0" posX="1796" posY="163" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1843" tid="316" name="Tên" posMapId="20" posDir="0" posX="270" posY="190" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1844" tid="315" name="Tên" posMapId="20" posDir="0" posX="155" posY="869" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1845" tid="314" name="Tên" posMapId="20" posDir="0" posX="1112" posY="1206" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1846" tid="313" name="Tên" posMapId="20" posDir="0" posX="785" posY="1240" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1847" tid="320" name="Tên" posMapId="30" posDir="0" posX="2629" posY="1282" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1848" tid="321" name="Tên" posMapId="30" posDir="0" posX="1736" posY="255" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1850" tid="318" name="Tên" posMapId="20" posDir="0" posX="2023" posY="1385" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1851" tid="318" name="Tên" posMapId="20" posDir="0" posX="1559" posY="1602" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1852" tid="316" name="Tên" posMapId="20" posDir="0" posX="343" posY="1336" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1853" tid="318" name="Tên" posMapId="20" posDir="0" posX="410" posY="164" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1854" tid="318" name="Tên" posMapId="20" posDir="0" posX="1429" posY="505" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1855" tid="318" name="Tên" posMapId="20" posDir="0" posX="1950" posY="629" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1856" tid="318" name="Tên" posMapId="20" posDir="0" posX="1868" posY="223" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1857" tid="317" name="Tên" posMapId="20" posDir="0" posX="52" posY="778" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1858" tid="38" name="Thánh Ước Địa" posMapId="30" posDir="0" posX="68" posY="1754" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1871" tid="322" name="Tên" posMapId="506" posDir="0" posX="1997" posY="1759" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1872" tid="322" name="Tên" posMapId="506" posDir="0" posX="2577" posY="2112" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1873" tid="322" name="Tên" posMapId="506" posDir="0" posX="3623" posY="1488" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1874" tid="322" name="Tên" posMapId="506" posDir="0" posX="2671" posY="693" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1875" tid="322" name="Tên" posMapId="506" posDir="0" posX="1982" posY="363" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1876" tid="322" name="Tên" posMapId="506" posDir="0" posX="1170" posY="1237" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1885" tid="323" name="Tên" posMapId="5" posDir="0" posX="1593" posY="1426" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1887" tid="151" name="Tên" posMapId="10" posDir="0" posX="1213" posY="648" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1888" tid="152" name="Tên" posMapId="10" posDir="0" posX="522" posY="965" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1889" tid="153" name="Tên" posMapId="10" posDir="0" posX="2084" posY="1126" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1890" tid="154" name="Tên" posMapId="10" posDir="0" posX="1252" posY="1368" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1891" tid="152" name="Tên" posMapId="10" posDir="0" posX="1848" posY="1274" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1892" tid="154" name="Tên" posMapId="10" posDir="0" posX="2140" posY="1096" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1893" tid="152" name="Tên" posMapId="10" posDir="0" posX="1660" posY="1883" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1894" tid="152" name="Tên" posMapId="10" posDir="0" posX="2156" posY="1873" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1895" tid="152" name="Tên" posMapId="10" posDir="0" posX="1236" posY="1883" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1896" tid="152" name="Tên" posMapId="10" posDir="0" posX="910" posY="1910" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1897" tid="154" name="Tên" posMapId="10" posDir="0" posX="1476" posY="164" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1898" tid="197" name="Tên" posMapId="28" posDir="0" posX="1758" posY="578" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1899" tid="327" name="Tên" posMapId="34" posDir="0" posX="85" posY="691" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1901" tid="249" name="Tên" posMapId="42" posDir="0" posX="1736" posY="1114" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1902" tid="325" name="Tên" posMapId="32" posDir="0" posX="770" posY="329" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1904" tid="325" name="Tên" posMapId="32" posDir="0" posX="993" posY="811" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1905" tid="326" name="Tên" posMapId="28" posDir="0" posX="588" posY="1051" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1906" tid="326" name="Tên" posMapId="28" posDir="0" posX="2496" posY="1199" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1907" tid="326" name="Tên" posMapId="28" posDir="0" posX="1752" posY="546" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1908" tid="225" name="Tên" posMapId="34" posDir="0" posX="2616" posY="543" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1909" tid="319" name="Tên" posMapId="36" posDir="0" posX="1409" posY="117" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1910" tid="328" name="Tên" posMapId="42" posDir="0" posX="105" posY="-13" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1911" tid="155" name="Tên" posMapId="7" posDir="0" posX="227" posY="118" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1912" tid="81" name="Tên" posMapId="15" posDir="0" posX="1917" posY="40" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1913" tid="51" name="Tên" posMapId="28" posDir="0" posX="1088" posY="1239" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1914" tid="115" name="Tên" posMapId="3" posDir="0" posX="286" posY="534" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1915" tid="152" name="Tên" posMapId="10" posDir="0" posX="2140" posY="623" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1916" tid="329" name="Tên" posMapId="510" posDir="0" posX="2480" posY="1580" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1917" tid="330" name="Tên" posMapId="514" posDir="0" posX="1119" posY="853" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1918" tid="331" name="Địa Phong Ấn" posMapId="511" posDir="0" posX="4178" posY="3505" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1919" tid="332" name="Phong Phong Ấn" posMapId="511" posDir="0" posX="3901" posY="409" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1920" tid="333" name="Quang Phong Ấn" posMapId="511" posDir="0" posX="876" posY="466" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1921" tid="334" name="Hỏa Phong Ấn" posMapId="511" posDir="0" posX="4243" posY="2230" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1922" tid="335" name="Thủy Phong Ấn" posMapId="511" posDir="0" posX="3075" posY="715" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1923" tid="336" name="Tên" posMapId="48" posDir="0" posX="113" posY="378" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1924" tid="337" name="Tên" posMapId="49" posDir="0" posX="1626" posY="837" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1925" tid="337" name="Tên" posMapId="49" posDir="0" posX="2157" posY="566" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1926" tid="339" name="Tên" posMapId="49" posDir="0" posX="594" posY="1713" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1927" tid="339" name="Tên" posMapId="49" posDir="0" posX="2172" posY="1537" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1928" tid="338" name="Tên" posMapId="49" posDir="0" posX="2417" posY="1343" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1929" tid="339" name="Tên" posMapId="49" posDir="0" posX="1578" posY="1236" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1930" tid="58" name="Tên" posMapId="49" posDir="0" posX="698" posY="431" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1931" tid="58" name="Tên" posMapId="49" posDir="0" posX="542" posY="706" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1932" tid="58" name="Tên" posMapId="49" posDir="0" posX="779" posY="812" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1933" tid="58" name="Tên" posMapId="49" posDir="0" posX="1781" posY="595" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1934" tid="58" name="Tên" posMapId="49" posDir="0" posX="1842" posY="951" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1935" tid="58" name="Tên" posMapId="49" posDir="0" posX="2719" posY="547" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1936" tid="58" name="Tên" posMapId="49" posDir="0" posX="959" posY="1390" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1937" tid="58" name="Tên" posMapId="49" posDir="0" posX="1863" posY="1372" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1938" tid="58" name="Tên" posMapId="49" posDir="0" posX="2261" posY="748" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1939" tid="58" name="Tên" posMapId="49" posDir="0" posX="275" posY="1770" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1940" tid="340" name="Tên" posMapId="49" posDir="0" posX="1345" posY="1713" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1941" tid="58" name="Tên" posMapId="49" posDir="0" posX="2166" posY="1518" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1942" tid="58" name="Tên" posMapId="49" posDir="0" posX="2069" posY="-12" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1943" tid="58" name="Tên" posMapId="49" posDir="0" posX="2662" posY="1258" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1944" tid="337" name="Tên" posMapId="49" posDir="0" posX="686" posY="1352" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1947" tid="38" name="Mật Đạo 2" posMapId="140104" posDir="0" posX="1304" posY="664" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1948" tid="80" name="Tên" posMapId="53" posDir="0" posX="221" posY="205" layer="1" colorCode="99" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1949" tid="80" name="Tên" posMapId="53" posDir="0" posX="-41" posY="843" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1950" tid="80" name="Tên" posMapId="53" posDir="0" posX="711" posY="1204" layer="1" colorCode="79" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1951" tid="80" name="Tên" posMapId="53" posDir="0" posX="1346" posY="1337" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1952" tid="80" name="Tên" posMapId="53" posDir="0" posX="1935" posY="435" layer="2" colorCode="100" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1953" tid="80" name="Tên" posMapId="53" posDir="0" posX="1346" posY="205" layer="1" colorCode="85" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1954" tid="80" name="Tên" posMapId="53" posDir="0" posX="1623" posY="-59" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1955" tid="229" name="Tên" posMapId="53" posDir="0" posX="2296" posY="991" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1956" tid="228" name="Tên" posMapId="53" posDir="0" posX="2682" posY="830" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1957" tid="231" name="Tên" posMapId="53" posDir="0" posX="2055" posY="1514" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1958" tid="38" name="Đoạn Cốc" posMapId="22" posDir="0" posX="2783" posY="1771" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1959" tid="38" name="Tuyết Lâm" posMapId="43" posDir="0" posX="139" posY="1" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1960" tid="343" name="Tên" posMapId="43" posDir="0" posX="586" posY="576" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1961" tid="345" name="Tên" posMapId="43" posDir="0" posX="2106" posY="944" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1962" tid="347" name="Tên" posMapId="43" posDir="0" posX="58" posY="385" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1963" tid="346" name="Tên" posMapId="43" posDir="0" posX="1742" posY="685" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1964" tid="343" name="Tên" posMapId="43" posDir="0" posX="1630" posY="1254" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1965" tid="343" name="Tên" posMapId="43" posDir="0" posX="1342" posY="1180" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1966" tid="344" name="Tên" posMapId="43" posDir="0" posX="1645" posY="1303" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1967" tid="341" name="Tên" posMapId="43" posDir="0" posX="899" posY="1061" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1968" tid="341" name="Tên" posMapId="43" posDir="0" posX="308" posY="441" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1969" tid="348" name="Tên" posMapId="43" posDir="0" posX="600" posY="795" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1970" tid="349" name="Tên" posMapId="54" posDir="0" posX="2029" posY="2130" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1971" tid="350" name="Tên" posMapId="54" posDir="0" posX="2192" posY="1572" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1972" tid="351" name="Tên" posMapId="54" posDir="0" posX="988" posY="931" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1973" tid="352" name="Tên" posMapId="54" posDir="0" posX="1056" posY="1000" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1974" tid="353" name="Tên" posMapId="54" posDir="0" posX="2840" posY="1183" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1975" tid="354" name="Tên" posMapId="54" posDir="0" posX="2208" posY="1469" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1976" tid="355" name="Tên" posMapId="54" posDir="0" posX="1587" posY="643" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1977" tid="356" name="Tên" posMapId="54" posDir="0" posX="795" posY="1280" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1978" tid="356" name="Tên" posMapId="54" posDir="0" posX="3131" posY="961" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1979" tid="356" name="Tên" posMapId="54" posDir="0" posX="1921" posY="357" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1980" tid="356" name="Tên" posMapId="54" posDir="0" posX="1214" posY="480" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1981" tid="356" name="Tên" posMapId="54" posDir="0" posX="150" posY="946" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1982" tid="356" name="Tên" posMapId="54" posDir="0" posX="1839" posY="2138" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1983" tid="356" name="Tên" posMapId="54" posDir="0" posX="2752" posY="2154" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1984" tid="356" name="Tên" posMapId="54" posDir="0" posX="3525" posY="1665" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1985" tid="38" name="Mị Hoặc Lâm" posMapId="55" posDir="0" posX="1644" posY="1241" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1986" tid="358" name="Điêu Linh Thôn" posMapId="55" posDir="0" posX="1441" posY="1283" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1987" tid="357" name="Điêu Linh Thôn" posMapId="55" posDir="0" posX="1551" posY="609" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1988" tid="359" name="Điêu Linh Thôn" posMapId="55" posDir="0" posX="1384" posY="1213" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1989" tid="358" name="Điêu Linh Thôn" posMapId="55" posDir="0" posX="1155" posY="552" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1990" tid="360" name="Điêu Linh Thôn" posMapId="55" posDir="0" posX="108" posY="1123" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1991" tid="361" name="Điêu Linh Thôn" posMapId="55" posDir="0" posX="473" posY="293" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1992" tid="362" name="Điêu Linh Thôn" posMapId="55" posDir="0" posX="242" posY="575" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1993" tid="363" name="Điêu Linh Thôn" posMapId="55" posDir="0" posX="1435" posY="1004" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1994" tid="364" name="Điêu Linh Thôn" posMapId="55" posDir="0" posX="817" posY="1117" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1995" tid="365" name="Điêu Linh Thôn" posMapId="55" posDir="0" posX="762" posY="880" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1996" tid="366" name="Điêu Linh Thôn" posMapId="55" posDir="0" posX="434" posY="1033" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1997" tid="367" name="Điêu Linh Thôn" posMapId="55" posDir="0" posX="681" posY="455" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1998" tid="368" name="Mị Hoặc Lâm" posMapId="56" posDir="0" posX="1838" posY="785" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="1999" tid="369" name="Mị Hoặc Lâm" posMapId="56" posDir="0" posX="1450" posY="1615" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2000" tid="370" name="Mị Hoặc Lâm" posMapId="56" posDir="0" posX="1066" posY="1458" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2001" tid="371" name="Mị Hoặc Lâm" posMapId="56" posDir="0" posX="1642" posY="1097" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2002" tid="372" name="Mị Hoặc Lâm" posMapId="56" posDir="0" posX="1876" posY="1520" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2003" tid="373" name="Mị Hoặc Lâm" posMapId="56" posDir="0" posX="1642" posY="1501" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2004" tid="374" name="Mị Hoặc Lâm" posMapId="56" posDir="0" posX="1882" posY="474" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2005" tid="375" name="Mị Hoặc Lâm" posMapId="56" posDir="0" posX="955" posY="1543" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2006" tid="376" name="Mị Hoặc Lâm" posMapId="56" posDir="0" posX="76" posY="924" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2007" tid="377" name="Mị Hoặc Lâm" posMapId="56" posDir="0" posX="330" posY="887" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2008" tid="378" name="Mị Hoặc Lâm" posMapId="56" posDir="0" posX="1678" posY="706" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2009" tid="379" name="Mị Hoặc Lâm" posMapId="56" posDir="0" posX="1996" posY="329" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2010" tid="38" name="Điêu Linh Thôn" posMapId="56" posDir="0" posX="229" posY="66" layer="1" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2011" tid="380" name="Nông Trường Pháp Thuật" posMapId="57" posDir="0" posX="99" posY="1428" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2012" tid="381" name="Nông Trường Pháp Thuật" posMapId="57" posDir="0" posX="1013" posY="1418" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2013" tid="382" name="Nông Trường Pháp Thuật" posMapId="57" posDir="0" posX="16" posY="604" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2014" tid="383" name="Nông Trường Pháp Thuật" posMapId="57" posDir="0" posX="1253" posY="1662" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2015" tid="384" name="Nông Trường Pháp Thuật" posMapId="57" posDir="0" posX="1978" posY="1013" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2016" tid="385" name="Nông Trường Pháp Thuật" posMapId="57" posDir="0" posX="2165" posY="382" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2017" tid="386" name="Nông Trường Pháp Thuật" posMapId="57" posDir="0" posX="878" posY="258" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2018" tid="38" name="Điêu Linh Thôn" posMapId="57" posDir="0" posX="183" posY="1737" layer="1" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2020" tid="38" name="Điêu Linh Thôn" posMapId="58" posDir="0" posX="183" posY="1737" layer="1" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2021" tid="386" name="Nông Trường Pháp Thuật" posMapId="58" posDir="0" posX="881" posY="258" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2022" tid="385" name="Nông Trường Pháp Thuật" posMapId="58" posDir="0" posX="2165" posY="382" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2023" tid="384" name="Nông Trường Pháp Thuật" posMapId="58" posDir="0" posX="1978" posY="1013" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2024" tid="383" name="Nông Trường Pháp Thuật" posMapId="58" posDir="0" posX="1253" posY="1662" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2025" tid="382" name="Nông Trường Pháp Thuật" posMapId="58" posDir="0" posX="16" posY="604" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2026" tid="381" name="Nông Trường Pháp Thuật" posMapId="58" posDir="0" posX="1013" posY="1418" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2027" tid="380" name="Nông Trường Pháp Thuật" posMapId="58" posDir="0" posX="99" posY="1428" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2036" tid="259" name="Tuyết Lâm" posMapId="22" posDir="0" posX="827" posY="870" layer="1" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2037" tid="259" name="Tuyết Lâm" posMapId="22" posDir="0" posX="1240" posY="792" layer="1" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2038" tid="259" name="Tuyết Lâm" posMapId="22" posDir="0" posX="726" posY="982" layer="1" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2039" tid="387" name="Tử Tức Đảo 02" posMapId="61" posDir="0" posX="2150" posY="350" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2046" tid="388" name="Tử Tức Đảo 03" posMapId="61" posDir="0" posX="1943" posY="474" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2047" tid="389" name="Tử Tức Đảo 04" posMapId="61" posDir="0" posX="1116" posY="590" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2048" tid="390" name="Tử Tức Đảo 05" posMapId="61" posDir="0" posX="2612" posY="769" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2050" tid="392" name="Tử Tức Đảo 07" posMapId="61" posDir="0" posX="1527" posY="1060" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2051" tid="393" name="Tử Tức Đảo 08" posMapId="61" posDir="0" posX="1141" posY="133" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2056" tid="395" name="Lễ Đường Kết Hôn 01" posMapId="63" posDir="0" posX="613" posY="1225" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2057" tid="396" name="Lễ Đường Kết Hôn 02" posMapId="63" posDir="0" posX="1789" posY="315" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2058" tid="397" name="Lễ Đường Kết Hôn 03" posMapId="63" posDir="0" posX="1844" posY="571" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2059" tid="397" name="Lễ Đường Kết Hôn 03" posMapId="63" posDir="0" posX="2047" posY="666" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2060" tid="397" name="Lễ Đường Kết Hôn 03" posMapId="63" posDir="0" posX="1855" posY="1452" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2061" tid="397" name="Lễ Đường Kết Hôn 03" posMapId="63" posDir="0" posX="2042" posY="1355" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="2062" tid="398" name="Kim Chỉ Động Thái Xuất Vân Thôn" posMapId="1" posDir="0" posX="1483" posY="497" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3334" tid="399" name="Tầng 1 Dung Hỏa Ngục ( id:517)" posMapId="517" posDir="0" posX="5084" posY="1041" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3335" tid="400" name="Tầng 1 Dung Hỏa Ngục ( id:517)" posMapId="517" posDir="0" posX="3682" posY="682" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3336" tid="400" name="Tầng 1 Dung Hỏa Ngục ( id:517)" posMapId="517" posDir="0" posX="2825" posY="461" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3337" tid="401" name="Tầng 1 Dung Hỏa Ngục ( id:517)" posMapId="517" posDir="0" posX="1073" posY="1326" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3338" tid="401" name="Tầng 1 Dung Hỏa Ngục ( id:517)" posMapId="517" posDir="0" posX="1849" posY="951" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3339" tid="402" name="Tầng 1 Dung Hỏa Ngục ( id:517)" posMapId="517" posDir="0" posX="3850" posY="1382" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3340" tid="403" name="Tầng 1 Dung Hỏa Ngục ( id:517)" posMapId="517" posDir="0" posX="3722" posY="2142" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3341" tid="403" name="Tầng 1 Dung Hỏa Ngục ( id:517)" posMapId="517" posDir="0" posX="4696" posY="2056" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3342" tid="403" name="Tầng 1 Dung Hỏa Ngục ( id:517)" posMapId="517" posDir="0" posX="4741" posY="1549" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3349" tid="403" name="Tầng 2 Dung Hỏa Ngục ( id:518)" posMapId="518" posDir="0" posX="2300" posY="2142" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3350" tid="403" name="Tầng 2 Dung Hỏa Ngục ( id:518)" posMapId="518" posDir="0" posX="1324" posY="2055" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3354" tid="409" name="Tầng 3 Dung Hỏa Ngục ( id:519)" posMapId="519" posDir="0" posX="648" posY="549" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3355" tid="409" name="Tầng 3 Dung Hỏa Ngục ( id:519)" posMapId="519" posDir="0" posX="1811" posY="295" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3356" tid="409" name="Tầng 3 Dung Hỏa Ngục ( id:519)" posMapId="519" posDir="0" posX="2968" posY="347" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3357" tid="409" name="Tầng 3 Dung Hỏa Ngục ( id:519)" posMapId="519" posDir="0" posX="2852" posY="1953" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3358" tid="433" name="Tầng 4 Dung Hỏa Ngục ( id:520)" posMapId="520" posDir="0" posX="1756" posY="840" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3359" tid="410" name="Tầng 3 Dung Hỏa Ngục ( id:519)" posMapId="519" posDir="0" posX="2260" posY="1013" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3365" tid="405" name="Tầng 2 Dung Hỏa Ngục ( id:518)" posMapId="518" posDir="0" posX="881" posY="1044" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3366" tid="406" name="Tầng 2 Dung Hỏa Ngục ( id:518)" posMapId="518" posDir="0" posX="1284" posY="1550" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3367" tid="404" name="Tầng 2 Dung Hỏa Ngục ( id:518)" posMapId="518" posDir="0" posX="2151" posY="1381" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3368" tid="407" name="Tầng 2 Dung Hỏa Ngục ( id:518)" posMapId="518" posDir="0" posX="4867" posY="1325" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3369" tid="407" name="Tầng 2 Dung Hỏa Ngục ( id:518)" posMapId="518" posDir="0" posX="4091" posY="950" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3370" tid="408" name="Tầng 2 Dung Hỏa Ngục ( id:518)" posMapId="518" posDir="0" posX="2304" posY="682" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3371" tid="411" name="Vĩnh Dạ Cảng ( id:67)" posMapId="67" posDir="0" posX="1272" posY="959" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3372" tid="412" name="Vĩnh Dạ Cảng ( id:67)" posMapId="67" posDir="0" posX="1230" posY="232" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3373" tid="416" name="Tàn Dương Mạc ( id:69)" posMapId="69" posDir="0" posX="764" posY="1523" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3374" tid="413" name="Phong Bạo Cốc ( id:68)" posMapId="68" posDir="0" posX="1507" posY="467" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3375" tid="414" name="Phong Bạo Cốc ( id:68)" posMapId="68" posDir="0" posX="1876" posY="1345" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3376" tid="415" name="Phong Bạo Cốc ( id:68)" posMapId="68" posDir="0" posX="1507" posY="1369" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3377" tid="417" name="Mã Thạch Tuyết ( id:70)" posMapId="70" posDir="0" posX="1176" posY="2451" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3378" tid="418" name="Mã Thạch Tuyết ( id:70)" posMapId="70" posDir="0" posX="1214" posY="460" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3379" tid="419" name="Mã Thạch Tuyết ( id:70)" posMapId="70" posDir="0" posX="1881" posY="1758" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3380" tid="422" name="Mã Thạch Tuyết ( id:70)" posMapId="70" posDir="0" posX="1676" posY="2855" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3381" tid="423" name="Mã Thạch Tuyết ( id:70)" posMapId="70" posDir="0" posX="2556" posY="2385" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3382" tid="424" name="Mã Thạch Tuyết ( id:70)" posMapId="70" posDir="0" posX="2834" posY="1616" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3383" tid="424" name="Mã Thạch Tuyết ( id:70)" posMapId="70" posDir="0" posX="1871" posY="590" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3384" tid="424" name="Mã Thạch Tuyết ( id:70)" posMapId="70" posDir="0" posX="2871" posY="685" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3386" tid="425" name="Mã Thạch Tuyết ( id:70)" posMapId="70" posDir="0" posX="2144" posY="819" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3387" tid="420" name="Mã Thạch Tuyết ( id:70)" posMapId="70" posDir="0" posX="1483" posY="2814" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3388" tid="349" name="Đấu Trường Đoạt Bảo" posMapId="101" posDir="0" posX="2029" posY="2130" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3389" tid="350" name="Đấu Trường Đoạt Bảo" posMapId="101" posDir="0" posX="2192" posY="1572" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3390" tid="351" name="Đấu Trường Đoạt Bảo" posMapId="101" posDir="0" posX="988" posY="931" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3391" tid="352" name="Đấu Trường Đoạt Bảo" posMapId="101" posDir="0" posX="1056" posY="1000" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3392" tid="353" name="Đấu Trường Đoạt Bảo" posMapId="101" posDir="0" posX="2840" posY="1183" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3393" tid="354" name="Đấu Trường Đoạt Bảo" posMapId="101" posDir="0" posX="2208" posY="1469" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3394" tid="355" name="Đấu Trường Đoạt Bảo" posMapId="101" posDir="0" posX="1587" posY="643" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3395" tid="356" name="Đấu Trường Đoạt Bảo" posMapId="101" posDir="0" posX="795" posY="1280" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3396" tid="356" name="Đấu Trường Đoạt Bảo" posMapId="101" posDir="0" posX="3131" posY="961" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3397" tid="356" name="Đấu Trường Đoạt Bảo" posMapId="101" posDir="0" posX="1921" posY="357" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3398" tid="356" name="Đấu Trường Đoạt Bảo" posMapId="101" posDir="0" posX="1214" posY="480" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3399" tid="356" name="Đấu Trường Đoạt Bảo" posMapId="101" posDir="0" posX="150" posY="946" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3400" tid="356" name="Đấu Trường Đoạt Bảo" posMapId="101" posDir="0" posX="1839" posY="2138" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3401" tid="356" name="Đấu Trường Đoạt Bảo" posMapId="101" posDir="0" posX="2752" posY="2154" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3402" tid="356" name="Đấu Trường Đoạt Bảo" posMapId="101" posDir="0" posX="3525" posY="1665" layer="1" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3403" tid="427" name="Nơi Thi Câu Cá ( id:102)" posMapId="102" posDir="0" posX="217" posY="3803" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3404" tid="426" name="Nơi Thi Câu Cá ( id:102)" posMapId="102" posDir="0" posX="1404" posY="1589" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3405" tid="428" name="Nơi Thi Câu Cá ( id:102)" posMapId="102" posDir="0" posX="524" posY="4554" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3406" tid="429" name="Nơi Thi Câu Cá ( id:102)" posMapId="102" posDir="0" posX="29" posY="4219" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3407" tid="430" name="Nơi Thi Câu Cá ( id:102)" posMapId="102" posDir="0" posX="1524" posY="3108" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3408" tid="431" name="Nơi Thi Câu Cá ( id:102)" posMapId="102" posDir="0" posX="1816" posY="2955" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3409" tid="432" name="Nơi Thi Câu Cá ( id:102)" posMapId="102" posDir="0" posX="2362" posY="3689" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3410" tid="38" name="Vĩnh Dạ Cảng" posMapId="61" posDir="0" posX="2789" posY="173" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3411" tid="38" name="Tử Tức Đảo" posMapId="67" posDir="0" posX="75" posY="1340" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3412" tid="434" name="Không Trung Viên ( id:71)" posMapId="71" posDir="0" posX="1069" posY="565" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3413" tid="434" name="Không Trung Viên ( id:71)" posMapId="71" posDir="0" posX="993" posY="1160" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3414" tid="434" name="Không Trung Viên ( id:71)" posMapId="71" posDir="0" posX="1627" posY="750" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3415" tid="434" name="Không Trung Viên ( id:71)" posMapId="71" posDir="0" posX="981" posY="581" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3417" tid="397" name="Lễ Đường Hôn Lễ Quý Giá ( id:65)" posMapId="65" posDir="0" posX="1845" posY="569" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3418" tid="397" name="Lễ Đường Hôn Lễ Quý Giá ( id:65)" posMapId="65" posDir="0" posX="2041" posY="1355" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3419" tid="397" name="Lễ Đường Hôn Lễ Quý Giá ( id:65)" posMapId="65" posDir="0" posX="1855" posY="1453" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3420" tid="397" name="Lễ Đường Hôn Lễ Quý Giá ( id:65)" posMapId="65" posDir="0" posX="2049" posY="667" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3423" tid="397" name="Lễ Đường Hôn Lễ Thông Thường ( id:64)" posMapId="64" posDir="0" posX="2048" posY="665" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3424" tid="397" name="Lễ Đường Hôn Lễ Thông Thường ( id:64)" posMapId="64" posDir="0" posX="1844" posY="572" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3425" tid="397" name="Lễ Đường Hôn Lễ Thông Thường ( id:64)" posMapId="64" posDir="0" posX="2043" posY="1354" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3426" tid="397" name="Lễ Đường Hôn Lễ Thông Thường ( id:64)" posMapId="64" posDir="0" posX="1855" posY="1451" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3427" tid="395" name="Lễ Đường Hôn Lễ Thông Thường ( id:64)" posMapId="64" posDir="0" posX="611" posY="1223" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3428" tid="396" name="Lễ Đường Hôn Lễ Thông Thường ( id:64)" posMapId="64" posDir="0" posX="1788" posY="317" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3429" tid="435" name="Lễ Đường Hôn Lễ Quý Giá ( id:65)" posMapId="65" posDir="0" posX="947" posY="1480" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3430" tid="435" name="Lễ Đường Hôn Lễ Quý Giá ( id:65)" posMapId="65" posDir="0" posX="512" posY="1272" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3431" tid="395" name="Lễ Đường Hôn Lễ Quý Giá ( id:65)" posMapId="65" posDir="0" posX="612" posY="1224" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3433" tid="436" name="Lễ Đường Hôn Lễ Quý Giá ( id:65)" posMapId="65" posDir="0" posX="2264" posY="835" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3434" tid="435" name="Lễ Đường Hôn Lễ Quý Giá ( id:65)" posMapId="65" posDir="0" posX="1319" posY="1666" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3435" tid="396" name="Lễ Đường Hôn Lễ Quý Giá ( id:65)" posMapId="65" posDir="0" posX="1791" posY="316" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3436" tid="435" name="Lễ Đường Hôn Lễ Cao Cấp ( id:63)" posMapId="63" posDir="0" posX="510" posY="1271" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3437" tid="435" name="Lễ Đường Hôn Lễ Cao Cấp ( id:63)" posMapId="63" posDir="0" posX="947" posY="1479" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3438" tid="38" name="Vĩnh Dạ Cảng" posMapId="70" posDir="0" posX="61" posY="2466" layer="0" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3439" tid="38" name="Mã Thạch Tuyết" posMapId="67" posDir="0" posX="1933" posY="577" layer="0" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3441" tid="438" name="Tầng 1 Hải Dương ( id:521)" posMapId="521" posDir="0" posX="1739" posY="437" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3442" tid="437" name="Tầng 1 Hải Dương ( id:521)" posMapId="521" posDir="0" posX="1177" posY="304" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3443" tid="438" name="Tầng 1 Hải Dương ( id:521)" posMapId="521" posDir="0" posX="1265" posY="1455" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3445" tid="439" name="Tầng 2 Hải Dương ( id:522)" posMapId="522" posDir="0" posX="1690" posY="460" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3446" tid="439" name="Tầng 2 Hải Dương ( id:522)" posMapId="522" posDir="0" posX="2731" posY="327" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3447" tid="439" name="Tầng 2 Hải Dương ( id:522)" posMapId="522" posDir="0" posX="2770" posY="1482" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3448" tid="439" name="Tầng 2 Hải Dương ( id:522)" posMapId="522" posDir="0" posX="1216" posY="1480" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3449" tid="440" name="Tầng 3 Hải Dương ( id:523)" posMapId="523" posDir="0" posX="1266" posY="1455" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3451" tid="440" name="Tầng 3 Hải Dương ( id:523)" posMapId="523" posDir="0" posX="2777" posY="304" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3452" tid="440" name="Tầng 3 Hải Dương ( id:523)" posMapId="523" posDir="0" posX="2820" posY="1455" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3453" tid="440" name="Tầng 3 Hải Dương ( id:523)" posMapId="523" posDir="0" posX="1737" posY="439" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3454" tid="441" name="Tầng 3 Hải Dương ( id:523)" posMapId="523" posDir="0" posX="1178" posY="303" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3455" tid="442" name="Tầng 4 Hải Dương ( id:524)" posMapId="524" posDir="0" posX="43" posY="303" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3456" tid="443" name="Tầng 4 Hải Dương ( id:524)" posMapId="524" posDir="0" posX="1088" posY="436" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3457" tid="444" name="Tầng 4 Hải Dương ( id:524)" posMapId="524" posDir="0" posX="1686" posY="301" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3459" tid="446" name="Tầng 4 Hải Dương ( id:524)" posMapId="524" posDir="0" posX="2464" posY="413" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3461" tid="443" name="Tầng 4 Hải Dương ( id:524)" posMapId="524" posDir="0" posX="1561" posY="1458" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3462" tid="442" name="Tầng 4 Hải Dương ( id:524)" posMapId="524" posDir="0" posX="2673" posY="959" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3463" tid="448" name="Tầng 5 Hải Dương ( id:525)" posMapId="525" posDir="0" posX="905" posY="1091" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3464" tid="449" name="Tầng 5 Hải Dương ( id:525)" posMapId="525" posDir="0" posX="1216" posY="1481" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3465" tid="450" name="Tầng 5 Hải Dương ( id:525)" posMapId="525" posDir="0" posX="2230" posY="1257" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3466" tid="450" name="Tầng 5 Hải Dương ( id:525)" posMapId="525" posDir="0" posX="2770" posY="1478" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3467" tid="449" name="Tầng 5 Hải Dương ( id:525)" posMapId="525" posDir="0" posX="2733" posY="327" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3468" tid="451" name="Tầng 5 Hải Dương ( id:525)" posMapId="525" posDir="0" posX="1284" posY="493" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3469" tid="438" name="Tầng 1 Thế Giới Đại Dương ( id:521)" posMapId="521" posDir="0" posX="2777" posY="303" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3470" tid="38" name="Hộ Chi Địa" posMapId="37" posDir="0" posX="2501" posY="1" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3471" tid="38" name="Chỉ Phong Cốc" posMapId="44" posDir="0" posX="2762" posY="1633" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3472" tid="38" name="Đăng Vân Địa " posMapId="21" posDir="0" posX="51" posY="1504" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3473" tid="38" name="Đông Huyền Thành" posMapId="523" posDir="0" posX="107" posY="1711" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3474" tid="38" name="Tầng 4 Thế Giới Hải Dương" posMapId="523" posDir="0" posX="2665" posY="348" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3475" tid="38" name="Tầng 3 Thế Giới Hải Dương" posMapId="524" posDir="0" posX="176" posY="366" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3476" tid="38" name="Tầng 5 Thế Giới Hải Dương" posMapId="524" posDir="0" posX="2625" posY="92" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3477" tid="38" name="Tầng 4 Thế Giới Hải Dương" posMapId="531" posDir="0" posX="180" posY="1160" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3478" tid="38" name="Đông Huyền Thành" posMapId="526" posDir="0" posX="490" posY="1460" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3479" tid="38" name="Đông Huyền Thành" posMapId="528" posDir="0" posX="900" posY="1580" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3480" tid="51" name="Vân Đài Trong Mộng (id:2014)" posMapId="2014" posDir="0" posX="367" posY="702" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3481" tid="51" name="Vân Đài Trong Mộng (id:2014)" posMapId="2014" posDir="0" posX="813" posY="1125" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3482" tid="51" name="Vân Đài Trong Mộng (id:2014)" posMapId="2014" posDir="0" posX="1270" posY="415" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3483" tid="51" name="Vân Đài Trong Mộng (id:2014)" posMapId="2014" posDir="0" posX="2331" posY="523" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3484" tid="51" name="Vân Đài Trong Mộng (id:2014)" posMapId="2014" posDir="0" posX="1761" posY="1240" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3485" tid="455" name="Vân Đài Năm Xưa" posMapId="2014" posDir="0" posX="1" posY="0" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3502" tid="153" name="Ký Ức Tinh Linh Thành (ID: 533)" posMapId="533" posDir="0" posX="2084" posY="1126" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3503" tid="154" name="Ký Ức Tinh Linh Thành (ID: 533)" posMapId="533" posDir="0" posX="2142" posY="1098" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3504" tid="154" name="Ký Ức Tinh Linh Thành (ID: 533)" posMapId="533" posDir="0" posX="1476" posY="163" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3505" tid="152" name="Ký Ức Tinh Linh Thành (ID: 533)" posMapId="533" posDir="0" posX="2140" posY="622" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3507" tid="152" name="Ký Ức Tinh Linh Thành (ID: 533)" posMapId="533" posDir="0" posX="907" posY="1908" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3508" tid="152" name="Ký Ức Tinh Linh Thành (ID: 533)" posMapId="533" posDir="0" posX="1237" posY="1883" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3509" tid="152" name="Ký Ức Tinh Linh Thành (ID: 533)" posMapId="533" posDir="0" posX="1660" posY="1882" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3511" tid="152" name="Ký Ức Tinh Linh Thành (ID: 533)" posMapId="533" posDir="0" posX="2159" posY="1873" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3512" tid="152" name="Ký Ức Tinh Linh Thành (ID: 533)" posMapId="533" posDir="0" posX="524" posY="966" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3513" tid="154" name="Ký Ức Tinh Linh Thành (ID: 533)" posMapId="533" posDir="0" posX="1251" posY="1368" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3515" tid="151" name="Ký Ức Tinh Linh Thành (ID: 533)" posMapId="533" posDir="0" posX="1213" posY="648" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3516" tid="456" name="Chiến Trường Tu La" posMapId="78" posDir="0" posX="1337" posY="533" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3517" tid="457" name="Chiến Trường Tu La" posMapId="78" posDir="0" posX="2293" posY="526" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3518" tid="458" name="Chiến Trường Tu La" posMapId="78" posDir="0" posX="1325" posY="1691" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3519" tid="459" name="Chiến Trường Tu La" posMapId="78" posDir="0" posX="2268" posY="1675" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3520" tid="460" name="Chiến Trường Tu La" posMapId="78" posDir="0" posX="3248" posY="555" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3521" tid="461" name="Chiến Trường Tu La" posMapId="78" posDir="0" posX="4206" posY="524" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3522" tid="462" name="Chiến Trường Tu La" posMapId="78" posDir="0" posX="3261" posY="1661" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3523" tid="463" name="Chiến Trường Tu La" posMapId="78" posDir="0" posX="4248" posY="1627" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3524" tid="464" name="Chiến Trường Tu La" posMapId="78" posDir="0" posX="5012" posY="2644" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3525" tid="465" name="Chiến Trường Tu La" posMapId="78" posDir="0" posX="3826" posY="2681" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3526" tid="466" name="Chiến Trường Tu La" posMapId="78" posDir="0" posX="5607" posY="1163" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3527" tid="467" name="Hành Lang Vô Tận  - Khởi Trình" posMapId="79" posDir="0" posX="420" posY="631" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3528" tid="468" name="Hành Lang Vô Tận  - Hỏa Diệm" posMapId="80" posDir="0" posX="434" posY="599" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3529" tid="469" name="Hành Lang Vô Tận  - Băng Lửa" posMapId="81" posDir="0" posX="421" posY="634" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3530" tid="470" name="Hành Lang Vô Tận  - Quyết Định" posMapId="82" posDir="0" posX="412" posY="630" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3531" tid="471" name="Hành Lang Vô Tận  - Đoạn Không" posMapId="83" posDir="0" posX="410" posY="625" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3532" tid="472" name="Hành Lang Vô Tận  - Địa Ngục" posMapId="84" posDir="0" posX="415" posY="625" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3533" tid="473" name="Hành Lang Vô Tận  - Thâm Uyên" posMapId="85" posDir="0" posX="444" posY="600" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3534" tid="474" name="Hành Lang Vô Tận  - Luân Hồi" posMapId="86" posDir="0" posX="420" posY="630" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3535" tid="475" name="Tường Huyết Sắc Cổ Bảo" posMapId="110" posDir="0" posX="1188" posY="928" layer="2" colorCode="" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3536" tid="38" name="Tầng 2 Kho Báu Đại Mạc" posMapId="600" posDir="0" posX="621" posY="-12" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3537" tid="280" name="Tên" posMapId="600" posDir="0" posX="2579" posY="3097" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3538" tid="280" name="Tên" posMapId="600" posDir="0" posX="3786" posY="3038" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3539" tid="280" name="Tên" posMapId="600" posDir="0" posX="3779" posY="2791" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3540" tid="280" name="Tên" posMapId="600" posDir="0" posX="4054" posY="3191" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3541" tid="280" name="Tên" posMapId="600" posDir="0" posX="4622" posY="2075" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3542" tid="280" name="Tên" posMapId="600" posDir="0" posX="4076" posY="2337" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3543" tid="280" name="Tên" posMapId="600" posDir="0" posX="3854" posY="2486" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3544" tid="280" name="Tên" posMapId="600" posDir="0" posX="4544" posY="1846" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3545" tid="280" name="Tên" posMapId="600" posDir="0" posX="3444" posY="2031" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3546" tid="280" name="Tên" posMapId="600" posDir="0" posX="4439" posY="1533" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3547" tid="280" name="Tên" posMapId="600" posDir="0" posX="3790" posY="611" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3548" tid="280" name="Tên" posMapId="600" posDir="0" posX="3957" posY="940" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3549" tid="280" name="Tên" posMapId="600" posDir="0" posX="3175" posY="1068" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3550" tid="280" name="Tên" posMapId="600" posDir="0" posX="3862" posY="306" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3551" tid="280" name="Tên" posMapId="600" posDir="0" posX="4134" posY="431" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3552" tid="280" name="Tên" posMapId="600" posDir="0" posX="3014" posY="1420" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3553" tid="280" name="Tên" posMapId="600" posDir="0" posX="2882" posY="661" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3554" tid="280" name="Tên" posMapId="600" posDir="0" posX="1999" posY="1981" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3555" tid="280" name="Tên" posMapId="600" posDir="0" posX="2261" posY="2116" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3556" tid="280" name="Tên" posMapId="600" posDir="0" posX="3032" posY="2590" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3557" tid="280" name="Tên" posMapId="600" posDir="0" posX="3307" posY="2758" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3558" tid="38" name="Tầng 1 Kho Báu Đại Mạc" posMapId="601" posDir="0" posX="579" posY="3677" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3559" tid="38" name="Tầng 3 Kho Báu Đại Mạc" posMapId="601" posDir="0" posX="4540" posY="930" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3560" tid="280" name="Tên" posMapId="601" posDir="0" posX="1028" posY="3545" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3561" tid="280" name="Tên" posMapId="601" posDir="0" posX="2555" posY="3048" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3562" tid="280" name="Tên" posMapId="601" posDir="0" posX="2337" posY="2878" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3563" tid="280" name="Tên" posMapId="601" posDir="0" posX="3284" posY="2710" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3564" tid="280" name="Tên" posMapId="601" posDir="0" posX="4029" posY="3142" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3565" tid="280" name="Tên" posMapId="601" posDir="0" posX="4674" posY="931" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3566" tid="38" name="Tầng 2 Kho Báu Đại Mạc" posMapId="602" posDir="0" posX="3620" posY="159" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3567" tid="98" name="Cổng Thần Bí 2" posMapId="602" posDir="0" posX="2645" posY="2015" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3568" tid="98" name="Cổng Thần Bí 3" posMapId="602" posDir="0" posX="3648" posY="1620" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3569" tid="38" name="Ma Trận Quang" posMapId="602" posDir="0" posX="3388" posY="1342" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3570" tid="38" name="Ma Trận Quang" posMapId="602" posDir="0" posX="2735" posY="287" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3571" tid="38" name="Ma Trận Ám" posMapId="602" posDir="0" posX="4670" posY="685" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3572" tid="38" name="Ma Trận Ám" posMapId="602" posDir="0" posX="4709" posY="3136" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3573" tid="38" name="Ma Trận Phong" posMapId="602" posDir="0" posX="2770" posY="2650" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3574" tid="38" name="Ma Trận Phong" posMapId="602" posDir="0" posX="974" posY="3063" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3575" tid="38" name="Ma Trận Địa" posMapId="602" posDir="0" posX="3728" posY="2637" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3576" tid="38" name="Ma Trận Địa" posMapId="602" posDir="0" posX="3121" posY="3420" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3577" tid="38" name="Ma Trận Băng" posMapId="602" posDir="0" posX="2678" posY="4187" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3578" tid="38" name="Ma Trận Băng" posMapId="602" posDir="0" posX="4508" posY="4167" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3579" tid="38" name="Ma Trận Hỏa" posMapId="602" posDir="0" posX="107" posY="3500" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3580" tid="38" name="Ma Trận Hỏa" posMapId="602" posDir="0" posX="1018" posY="1067" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3581" tid="38" name="Ma Trận Hỗn" posMapId="602" posDir="0" posX="1761" posY="3162" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3582" tid="38" name="Ma Trận Hỗn" posMapId="602" posDir="0" posX="2711" posY="720" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3583" tid="38" name="Ma Trận Độn" posMapId="602" posDir="0" posX="1347" posY="793" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3584" tid="38" name="Ma Trận Độn" posMapId="602" posDir="0" posX="1621" posY="1980" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3585" tid="98" name="Cổng Thần Bí 1" posMapId="602" posDir="0" posX="2400" posY="2156" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3586" tid="38" name="Tầng 3 Kho Báu Đại Mạc" posMapId="603" posDir="0" posX="3303" posY="1063" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3587" tid="38" name="Tầng 5 Kho Báu Đại Mạc" posMapId="603" posDir="0" posX="2069" posY="1768" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3588" tid="280" name="Tên" posMapId="603" posDir="0" posX="1150" posY="1465" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3589" tid="280" name="Tên" posMapId="603" posDir="0" posX="1591" posY="1481" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3590" tid="280" name="Tên" posMapId="603" posDir="0" posX="316" posY="1490" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3591" tid="280" name="Tên" posMapId="603" posDir="0" posX="662" posY="867" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3592" tid="280" name="Tên" posMapId="603" posDir="0" posX="2095" posY="2578" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3593" tid="280" name="Tên" posMapId="603" posDir="0" posX="3181" posY="971" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3594" tid="38" name="Tầng 4 Kho Báu Đại Mạc" posMapId="604" posDir="0" posX="1825" posY="1177" layer="0" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3595" tid="282" name="Tên" posMapId="604" posDir="0" posX="1165" posY="720" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3596" tid="281" name="Tên" posMapId="604" posDir="0" posX="1490" posY="1028" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+<r id="3597" tid="283" name="Tên" posMapId="604" posDir="0" posX="1291" posY="751" layer="2" colorCode="0" brightCode="" ownerId="" ownerType="" maker="" deadLine=""/>
+</table>

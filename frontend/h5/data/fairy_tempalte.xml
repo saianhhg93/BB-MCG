@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table id="86" name="fairy_tempalte" rows="22">
+<r id="1" name="Thiên Sứ Poli" rc="2060100300001" cc="0" sta="5" ste="5" agi="5" inte="5" ener="5" staG="5.0" steG="5.0" agiG="5.0" inteG="5.0" enerG="5.0"/>
+<r id="2" name="Rocky" rc="2060100300002" cc="0" sta="6" ste="8" agi="15" inte="6" ener="5" staG="6.0" steG="8.0" agiG="15.0" inteG="6.0" enerG="5.0"/>
+<r id="3" name="Băng Nữ Koura" rc="2060100300003" cc="0" sta="6" ste="5" agi="6" inte="8" ener="15" staG="6.0" steG="5.0" agiG="6.0" inteG="8.0" enerG="15.0"/>
+<r id="4" name="Puca" rc="2060100300004" cc="0" sta="15" ste="6" agi="8" inte="5" ener="6" staG="15.0" steG="6.0" agiG="8.0" inteG="5.0" enerG="6.0"/>
+<r id="5" name="Rồng Xanh Abu" rc="2060100300005" cc="0" sta="10" ste="15" agi="5" inte="5" ener="5" staG="10.0" steG="15.0" agiG="5.0" inteG="5.0" enerG="5.0"/>
+<r id="6" name="Yêu Tinh Nicole" rc="2060100300006" cc="0" sta="5" ste="5" agi="5" inte="15" ener="10" staG="5.0" steG="5.0" agiG="5.0" inteG="15.0" enerG="10.0"/>
+<r id="7" name="Tuần Lộc Miya" rc="2060100300007" cc="0" sta="6" ste="5" agi="6" inte="8" ener="15" staG="6.0" steG="5.0" agiG="6.0" inteG="8.0" enerG="15.0"/>
+<r id="8" name="Thiên Sứ Bụt" rc="2060100300008" cc="0" sta="15" ste="6" agi="8" inte="5" ener="6" staG="15.0" steG="6.0" agiG="8.0" inteG="5.0" enerG="6.0"/>
+<r id="9" name="Minions" rc="2060100300009" cc="0" sta="6" ste="8" agi="15" inte="6" ener="5" staG="6.0" steG="8.0" agiG="15.0" inteG="6.0" enerG="5.0"/>
+<r id="10" name="Casper" rc="2060100300010" cc="0" sta="5" ste="5" agi="5" inte="5" ener="5" staG="5.0" steG="5.0" agiG="5.0" inteG="5.0" enerG="5.0"/>
+<r id="11" name="Thần Chết" rc="2060100300011" cc="0" sta="6" ste="5" agi="6" inte="8" ener="15" staG="6.0" steG="5.0" agiG="6.0" inteG="8.0" enerG="15.0"/>
+<r id="12" name="Hàn Sương Băng Long" rc="2060100300012" cc="0" sta="16" ste="6" agi="8" inte="6" ener="6" staG="16.0" steG="6.0" agiG="8.0" inteG="6.0" enerG="6.0"/>
+<r id="13" name="U Độc Minh Phượng" rc="2060100300013" cc="0" sta="6" ste="6" agi="6" inte="8" ener="16" staG="6.0" steG="6.0" agiG="6.0" inteG="8.0" enerG="16.0"/>
+<r id="14" name="Thánh Quang Thiên Sứ" rc="2060100300014" cc="0" sta="6" ste="8" agi="16" inte="6" ener="6" staG="6.0" steG="8.0" agiG="16.0" inteG="6.0" enerG="6.0"/>
+<r id="15" name="Bánh Ú Ú" rc="2060100300015" cc="0" sta="6" ste="8" agi="15" inte="6" ener="5" staG="6.0" steG="8.0" agiG="15.0" inteG="6.0" enerG="5.0"/>
+<r id="16" name="Thỏ Núng Nính" rc="2060100300016" cc="0" sta="6" ste="8" agi="15" inte="6" ener="5" staG="6.0" steG="8.0" agiG="15.0" inteG="6.0" enerG="5.0"/>
+<r id="17" name="Cặp Ma Lực" rc="2060100300017" cc="0" sta="10" ste="15" agi="5" inte="5" ener="5" staG="10.0" steG="15.0" agiG="5.0" inteG="5.0" enerG="5.0"/>
+<r id="18" name="Trà Sữa Ngọt Ngào" rc="2060100300018" cc="0" sta="5" ste="5" agi="5" inte="5" ener="5" staG="5.0" steG="5.0" agiG="5.0" inteG="5.0" enerG="5.0"/>
+<r id="19" name="Mã Thượng Hữu Tài" rc="2060100300019" cc="0" sta="5" ste="5" agi="5" inte="5" ener="5" staG="5.0" steG="5.0" agiG="5.0" inteG="5.0" enerG="5.0"/>
+<r id="20" name="Đầu Bếp Bánh Mì" rc="2060100300020" cc="0" sta="5" ste="5" agi="5" inte="5" ener="5" staG="5.0" steG="5.0" agiG="5.0" inteG="5.0" enerG="5.0"/>
+<r id="21" name="Mùa Hè Mát Ngọt" rc="2060100300021" cc="0" sta="5" ste="5" agi="5" inte="5" ener="5" staG="5.0" steG="5.0" agiG="5.0" inteG="5.0" enerG="5.0"/>
+<r id="22" name="Hương Quế Lay Động" rc="2060100300022" cc="0" sta="5" ste="5" agi="5" inte="5" ener="5" staG="5.0" steG="5.0" agiG="5.0" inteG="5.0" enerG="5.0"/>
+</table>

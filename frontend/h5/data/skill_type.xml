@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table id="57" name="skill_type" rows="11">
+<r id="1" kid="1" name="物理近战"/>
+<r id="2" kid="2" name="物理远程(子弹)"/>
+<r id="3" kid="3" name="魔法直接伤害"/>
+<r id="4" kid="8" name="魔法子弹伤害"/>
+<r id="5" kid="5" name="魔法恢复"/>
+<r id="6" kid="4" name="状态施加"/>
+<r id="7" kid="6" name="状态清除"/>
+<r id="8" kid="7" name="功能伤害"/>
+<r id="9" kid="9" name="功能恢复"/>
+<r id="10" kid="10" name="其他(被动等)"/>
+<r id="11" kid="11" name="护卫"/>
+</table>

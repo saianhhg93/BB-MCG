@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table id="85" name="diary" rows="44">
+<r id="1" name="Hoàn thành Nhiệm vụ gia tộc" act="1" max="20" linkType="-1" nid="-1" info="Hoàn thành 1 Nhiệm vụ gia tộc, nhận 1 điểm năng nổ" pos="14"/>
+<r id="2" name="Hoàn thành Nhiệm vụ treo thưởng" act="1" max="50" linkType="1" nid="568" info="Hoàn thành 1 Nhiệm vụ treo thưởng, nhận 1 điểm năng nổ" pos="13"/>
+<r id="3" name="Hoàn thành Nhiệm vụ tu hành" act="2" max="20" linkType="1" nid="434" info="Hoàn thành 1 Nhiệm vụ tu hành, nhận 2 điểm năng nổ" pos="19"/>
+<r id="4" name="Hoàn thành Nhiệm vụ thần tu" act="5" max="10" linkType="1" nid="929" info="Hoàn thành 1 Nhiệm vụ thần tu, nhận 1 điểm năng nổ" pos="18"/>
+<r id="5" name="Hoàn thành nhiệm vụ Bang Hội" act="2" max="15" linkType="1" nid="1069" info="Hoàn thành 1 nhiệm vụ Bang hội, nhận 2 điểm năng nổ" pos="15"/>
+<r id="6" name="Hoàn thành Nhiệm vụ Hồ Đông Huyền" act="5" max="2" linkType="1" nid="280" info="Hoàn thành 1 Nhiệm vụ Hồ Đông Huyền, nhận 5 điểm năng nổ" pos="21"/>
+<r id="7" name="Hoàn thành Nhiệm vụ Tiệm Thuốc Đông Huyền" act="5" max="2" linkType="1" nid="412" info="Hoàn thành 1 Nhiệm vụ Tiệm Thuốc Đông Huyền, nhận 5 điểm năng nổ" pos="22"/>
+<r id="8" name="Hoàn thành Nhiệm vụ Nông Trường Pháp Thuật" act="5" max="2" linkType="1" nid="1263" info="Hoàn thành 1 Nhiệm vụ Nông Trường Pháp Thuật, nhận 5 điểm năng nổ" pos="23"/>
+<r id="9" name="Vượt Ảo Ma Tháp Dạng Thường 1 Lần" act="10" max="1" linkType="2" nid="993" info="Hoàn thành 1 lần vượt tháp dạng thường nhận phần thưởng, nhận 10 điểm năng nổ" pos="36"/>
+<r id="10" name="Vượt Ảo Ma Tháp Dạng Thường 2 Lần" act="20" max="1" linkType="2" nid="993" info="Hoàn thành 2 lần vượt tháp dạng thường nhận phần thưởng, nhận 20 điểm năng nổ" pos="37"/>
+<r id="11" name="Vượt Ảo Ma Tháp Dạng Thường 3 Lần" act="30" max="1" linkType="2" nid="993" info="Hoàn thành 3 lần vượt tháp dạng thường nhận phần thưởng, nhận 30 điểm năng nổ" pos="38"/>
+<r id="12" name="Vượt Ảo Ma Tháp Dạng Khiêu Chiến 1 Lần" act="40" max="1" linkType="2" nid="993" info="Hoàn thành 1 lần vượt tháp dạng khiêu chiến nhận phần thưởng, nhận 40 điểm năng nổ" pos="39"/>
+<r id="13" name="Hoàn thành 50 vòng Nhiệm vụ 200 vòng" act="45" max="1" linkType="1" nid="48" info="Hoàn thành 50 vòng Nhiệm vụ 200 vòng, nhận 45 điểm năng nổ" pos="40"/>
+<r id="14" name="Hoàn thành 100 vòng Nhiệm vụ 200 vòng" act="45" max="1" linkType="1" nid="48" info="Hoàn thành 100 vòng Nhiệm vụ 200 vòng, nhận 45 điểm năng nổ" pos="41"/>
+<r id="15" name="Hoàn thành 150 vòng Nhiệm vụ 200 vòng" act="45" max="1" linkType="1" nid="48" info="Hoàn thành 150 vòng Nhiệm vụ 200 vòng, nhận 45 điểm năng nổ" pos="42"/>
+<r id="16" name="Hoàn thành 200 vòng Nhiệm vụ 200 vòng" act="45" max="1" linkType="1" nid="48" info="Hoàn thành 200 vòng Nhiệm vụ 200 vòng, nhận 45 điểm năng nổ" pos="43"/>
+<r id="17" name="Hoàn Thành Nhiệm Vụ Trừ Ma" act="4" max="10" linkType="1" nid="3" info="Hoàn thành 1 Nhiệm Vụ Trừ Ma, nhận 4 điểm năng nổ" pos="17"/>
+<r id="19" name="Hoàn Thành Nhiệm Vụ Trị An" act="4" max="10" linkType="1" nid="277" info="Hoàn thành 1 Nhiệm Vụ Trị An, nhận 4 điểm năng nổ" pos="16"/>
+<r id="20" name="Hoàn Thành Nhiệm Vụ Rèn Luyện Pet" act="2" max="20" linkType="1" nid="280" info="Hoàn thành Nhiệm vụ Rèn Luyện Pet, nhận 2 điểm năng nổ" pos="20"/>
+<r id="21" name="Hoàn thành Phụ bản Mê Huyễn Động cấp 50" act="20" max="1" linkType="1" nid="200" info="Hoàn thành Phụ bản Mê Huyễn Động cấp 50, nhận 20 điểm năng nổ" pos="29"/>
+<r id="22" name="Hoàn thành Phụ bản Kho Báu Đại Mạc cấp 60" act="20" max="1" linkType="1" nid="200" info="Hoàn thành Phụ bản Kho Báu Đại Mạc cấp 60, nhận 20 điểm năng nổ" pos="30"/>
+<r id="23" name="Hoàn thành Phụ bản Lục Tiên Cảnh cấp 80" act="20" max="1" linkType="1" nid="200" info="Hoàn thành Phụ bản Lục Tiên Cảnh cấp 80, nhận 20 điểm năng nổ" pos="31"/>
+<r id="24" name="Hoàn thành Phụ bản Liệt Diễm Thâm Uyên cấp 90" act="30" max="1" linkType="1" nid="200" info="Hoàn thành Phụ bản Liệt Diễm Thâm Uyên cấp 90, nhận 30 điểm năng nổ" pos="32"/>
+<r id="25" name="Hoàn thành Phụ bản Trở Về Lang Huyệt cấp 100" act="30" max="1" linkType="1" nid="200" info="Hoàn thành Phụ bản Trở Về Lang Huyệt cấp 100, nhận 30 điểm năng nổ" pos="33"/>
+<r id="26" name="Tham gia Đấu Pet" act="3" max="30" linkType="2" nid="834" info="Trong trận đấu Pet, chủ động khiêu chiến người khác, nhận 1 điểm năng nổ" pos="9"/>
+<r id="27" name="Thu hoạch Trang Viên" act="1" max="1" linkType="2" nid="801" info="Thu thập Tinh Quái ở Trang Viên, nhận 1 điểm năng nổ" pos="10"/>
+<r id="28" name="Thu hoạch Trang Viên bạn bè" act="1" max="1" linkType="2" nid="801" info="Thu thập Tinh Quái ở Trang Viên bạn bè, nhận 1 điểm năng nổ" pos="11"/>
+<r id="29" name="Mỗi ngày đăng nhập" act="1" max="1" linkType="-1" nid="-1" info="Mỗi ngày dăng nhập lần đầu, nhận 1 điểm năng nổ" pos="7"/>
+<r id="30" name="Hoàn Thành Sự Kiện Bảo Vệ Vô Ưu" act="1" max="-1" linkType="3" nid="15" info="Mỗi lần giết 1 quái vật, nhận 1 điểm năng nổ" pos="24"/>
+<r id="31" name="Hoàn Thành Sự Kiện Ác Linh Hiện Thế" act="1" max="-1" linkType="3" nid="14" info="Mỗi lần giết 1 quái vật, nhận 1 điểm năng nổ" pos="25"/>
+<r id="33" name="Tích lũy online 30 phút" act="1" max="12" linkType="-1" nid="-1" info="Tích lũy online 30 phút" pos="8"/>
+<r id="34" name="Tạo hoặc Gia nhập 1 nhóm" act="1" max="1" linkType="2" nid="560" info="Trong phần [Nhóm] sử dụng chức năng mời nhóm, mỗi lần tạo hoặc gia nhập nhóm, nhận 1 điểm năng nổ" pos="12"/>
+<r id="35" name="Hoàn thành Phụ bản Quỷ Hút Máu cấp 120&#9;&#9;&#9;&#9;&#9;&#9;&#13;" act="30" max="1" linkType="1" nid="200" info="Hoàn thành phụ bản Trở Về Lang Huyệt cấp 100, nhận 30 điểm năng nổ" pos="34"/>
+<r id="36" name="Hoàn thành phụ bản Mê Trận" act="40" max="1" linkType="-1" nid="-1" info="Hoàn thành phụ bản Mê Trận, nhận 40 điểm năng nổ" pos="26"/>
+<r id="37" name="Hoàn thành Sổ Tay Ma Vật" act="5" max="10" linkType="2" nid="931" info="Mỗi lần khiêu chiến nhận thưởng, nhận 5 điểm năng nổ" pos="27"/>
+<r id="38" name="Hoàn thành Kiếp Nạn Vô Ưu" act="30" max="1" linkType="2" nid="-1" info="Nhận thưởng Kiếp Nạn Vô Ưu, nhận 30 điểm năng nổ" pos="28"/>
+<r id="41" name="Hoàn thành phụ bản Thế Giới Số lv150" act="30" max="1" linkType="1" nid="200" info="Hoàn thành phụ bản Thế Giới Số lv150, nhận 30 điểm năng nổ" pos="35"/>
+<r id="42" name="Nuôi dưỡng Tiểu Tinh Linh một lần" act="1" max="1" linkType="2" nid="838" info="Nuôi dưỡng Tiểu Tinh Linh một lần, nhận 1 điểm năng nổ" pos="0"/>
+<r id="43" name="Thu thập Năng Lượng Tự Nhiên một lần" act="1" max="1" linkType="2" nid="883" info="Thu thập Năng Lượng Tự Nhiên một lần, nhận 1 điểm năng nổ" pos="1"/>
+<r id="44" name="Rút Công Thức Thời Trang một lần" act="1" max="1" linkType="2" nid="926" info="Rút Công Thức Thời Trang một lần, nhận 1 điểm năng nổ" pos="2"/>
+<r id="45" name="Chế tạo Bí Bảo một lần" act="1" max="1" linkType="2" nid="941" info="Chế tạo Bí Bảo một lần, nhận 1 điểm năng nổ" pos="3"/>
+<r id="46" name="Rút Thẻ Pha Lê một lần" act="1" max="1" linkType="2" nid="849" info="Rút Thẻ Pha Lê một lần, nhận 1 điểm năng nổ" pos="4"/>
+<r id="47" name="Tu Luyện Tinh Cung một lần" act="1" max="1" linkType="2" nid="230" info="Tu Luyện Tinh Cung một lần, nhận 1 điểm năng nổ" pos="5"/>
+<r id="48" name="Đổi thưởng tại Không Gian Điêu Khắc một lần" act="1" max="1" linkType="2" nid="979" info="Đổi thưởng tại Không Gian Điêu Khắc một lần, nhận 1 điểm năng nổ" pos="6"/>
+</table>

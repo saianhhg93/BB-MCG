@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table id="127" name="prs_chip" rows="10">
+<r id="1" name="Mảnh Nữ Thần Âm Nhạc" costCrystal="200" showId="1" position="1" iconCode="3060100001245"/>
+<r id="2" name="Mảnh Nữ Thần Ánh Trăng" costCrystal="620" showId="2" position="2" iconCode="3060100001247"/>
+<r id="3" name="Mảnh Nữ Thần Tự Do" costCrystal="300" showId="3" position="3" iconCode="3060100001238"/>
+<r id="4" name="Mảnh Nữ Thần Hỏa Diệm" costCrystal="1000" showId="4" position="4" iconCode="3060100001239"/>
+<r id="5" name="Mảnh Nữ Thần Chiến Binh" costCrystal="400" showId="5" position="5" iconCode="3060100001244"/>
+<r id="6" name="Mảnh Nữ Thần Hòa Bình" costCrystal="1220" showId="6" position="6" iconCode="3060100001246"/>
+<r id="7" name="Mảnh Nữ Thần Tình Yêu" costCrystal="500" showId="7" position="7" iconCode="3060100001243"/>
+<r id="8" name="Mảnh Nữ Thần Thánh Khiết" costCrystal="1500" showId="8" position="8" iconCode="3060100001242"/>
+<r id="9" name="Mảnh Nữ Thần Tư Pháp" costCrystal="600" showId="9" position="9" iconCode="3060100001241"/>
+<r id="10" name="Mảnh Thần Hậu Gabriel" costCrystal="2000" showId="10" position="10" iconCode="3060100001240"/>
+</table>
