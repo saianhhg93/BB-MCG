@@ -16,3 +16,7 @@
   - Requires `FeatureStoneSeal` (`stone[equipSid]`) with `lvl >= 5` and `>= 10` filled holes (`s1..s10 > 0`), plus an equipped item in that slot with durability `> 0`.
   - Rejects books belonging to the character's own class (`book.Cls == char.ClassID`) and duplicate `tid` across slots `3` & `7`.
   - **CRITICAL H5 Trap:** Both `skillGemSet` and `skillGemRemove` MUST include `"data": stoneSealData` alongside `"flag": true, "gems": ...` because the client `onAnswer` handler overwrites `this.charFlag = resp.data ?? null`.
+  - **FIX_20 Slot, Rollback & Activation Parity (`application/skillgem/service.go`, `handlers/skillgem/handler.go`, `application/skill/service.go`):**
+    - `annotateGemEntries` adds `"on": isStoneSealUnlocked && hasValidEquippedTarget` onto each gem slot (`"3"`, `"7"`) while preserving `"data": stoneSealData`.
+    - `SetWithSlotUpdate` captures consumed book item metadata before consumption and rolls back on `saveGemsState` error; handler pushes `onDelCharactorSlot` or `onUpChaSlotStackNum` after `SetWithSlotUpdate`.
+    - `HasActiveGemSkill` + `SkillGemOwnershipChecker` (wired in `cmd/gameserver/main.go`) authorizes cross-class gem skills at cast time only while `on == true`.

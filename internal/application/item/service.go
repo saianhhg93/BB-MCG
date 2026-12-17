@@ -620,6 +620,9 @@ func (s *Service) GetItemByID(ctx context.Context, charID int64, itemID int64) (
 	if err != nil {
 		return nil, err
 	}
+	if it == nil {
+		return nil, pkgerrors.ErrItemNotFound
+	}
 	if it.CharacterID != charID {
 		return nil, pkgerrors.ErrItemNotOwned
 	}

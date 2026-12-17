@@ -103,8 +103,7 @@ func (s *Service) LearnSkillFromBook(ctx context.Context, charID int64, petID in
 
 	originalPet := clonePetSnapshot(p)
 	setPetSkillSlotValue(p, slot, skillTemplate.GetID())
-	s.syncPetSkillBonuses(p)
-	p.RecalculateStats()
+	s.enrichPetPreservingVitals(ctx, p)
 
 	if err := s.petRepo.Save(ctx, p); err != nil {
 		return nil, err

@@ -6,6 +6,7 @@ package combat
 import (
 	"context"
 	"fmt"
+	"math"
 	"slices"
 
 	"mcgame-server/internal/domain/character"
@@ -58,14 +59,14 @@ func copyCharStatsToParticipant(p *combat.Participant, c *character.Character) {
 	p.CriticalDmg = c.CriticalDmg
 	p.Counter = c.FinalCounter
 	p.Combo = c.FinalCombo
-	p.PraDef = int(c.FinalPraDef)
-	p.PraMagDef = int(c.FinalPraMagDef)
+	p.PraDef = int(math.Round(c.FinalPraDef))
+	p.PraMagDef = int(math.Round(c.FinalPraMagDef))
 	p.ReduceHurt1 = c.FinalReduceHurt1
 	p.ReduceHurt2 = c.FinalReduceHurt2
-	p.ResiCritical = int(c.FinalResiCritical)
-	p.ResiDefy = int(c.FinalResiDefy)
-	p.EnhPhyHurt = int(c.FinalEnhPhyHurt)
-	p.EnhMagicHurt = int(c.FinalEnhMagicHurt)
+	p.ResiCritical = int(math.Round(c.FinalResiCritical))
+	p.ResiDefy = int(math.Round(c.FinalResiDefy))
+	p.EnhPhyHurt = int(math.Round(c.FinalEnhPhyHurt))
+	p.EnhMagicHurt = int(math.Round(c.FinalEnhMagicHurt))
 	p.Ee = c.Ee
 	p.Ef = c.Ef
 	p.En = c.En
@@ -105,6 +106,7 @@ func (s *Service) buildPetParticipantFromPet(battlePet *domainpet.Pet, charID in
 	petParticipant.CurrentHP = battlePet.CurrentHP
 	petParticipant.MaxMP = battlePet.MaxMP
 	petParticipant.CurrentMP = battlePet.CurrentMP
+	petParticipant.IsAlive = battlePet.CurrentHP > 0
 
 	combatStats := battlePet.GetCombatStats()
 	petParticipant.Attack = combatStats["attack"]

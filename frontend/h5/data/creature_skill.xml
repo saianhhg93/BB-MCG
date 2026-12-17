@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<table id="14" name="creature_skill" rows="1892">
-<r id="1" cid="152" sid="2654" position=""/>
+<table id="14" name="creature_skill" rows="1873">
 <r id="2" cid="152" sid="2608" position=""/>
 <r id="3" cid="204" sid="3783" position=""/>
 <r id="4" cid="691" sid="3783" position=""/>
@@ -23,7 +22,6 @@
 <r id="34" cid="166" sid="2758" position=""/>
 <r id="35" cid="166" sid="2673" position=""/>
 <r id="37" cid="169" sid="2666" position=""/>
-<r id="39" cid="169" sid="2602" position=""/>
 <r id="40" cid="169" sid="2668" position=""/>
 <r id="41" cid="171" sid="2089" position=""/>
 <r id="42" cid="171" sid="2002" position=""/>
@@ -183,7 +181,6 @@
 <r id="302" cid="153" sid="2075" position=""/>
 <r id="303" cid="245" sid="2886" position=""/>
 <r id="305" cid="223" sid="2388" position=""/>
-<r id="307" cid="231" sid="2345" position=""/>
 <r id="308" cid="222" sid="1833" position=""/>
 <r id="309" cid="222" sid="2610" position=""/>
 <r id="310" cid="222" sid="3117" position=""/>
@@ -233,11 +230,6 @@
 <r id="378" cid="279" sid="2996" position=""/>
 <r id="379" cid="279" sid="3002" position=""/>
 <r id="380" cid="279" sid="3026" position=""/>
-<r id="381" cid="281" sid="3020" position=""/>
-<r id="382" cid="281" sid="3008" position=""/>
-<r id="383" cid="281" sid="3014" position=""/>
-<r id="384" cid="283" sid="2906" position=""/>
-<r id="385" cid="283" sid="2888" position=""/>
 <r id="387" cid="260" sid="1990" position=""/>
 <r id="388" cid="260" sid="3060" position=""/>
 <r id="389" cid="298" sid="3150" position=""/>
@@ -323,9 +315,7 @@
 <r id="511" cid="337" sid="2148" position=""/>
 <r id="512" cid="337" sid="2199" position=""/>
 <r id="523" cid="344" sid="3235" position=""/>
-<r id="524" cid="345" sid="3235" position=""/>
 <r id="525" cid="344" sid="2835" position=""/>
-<r id="526" cid="345" sid="2835" position=""/>
 <r id="527" cid="346" sid="2948" position=""/>
 <r id="528" cid="346" sid="2930" position=""/>
 <r id="529" cid="346" sid="2924" position=""/>
@@ -533,7 +523,6 @@
 <r id="867" cid="490" sid="3478" position=""/>
 <r id="868" cid="490" sid="3479" position=""/>
 <r id="882" cid="496" sid="3492" position=""/>
-<r id="893" cid="500" sid="3493" position=""/>
 <r id="900" cid="489" sid="1801" position=""/>
 <r id="901" cid="489" sid="1874" position=""/>
 <r id="902" cid="489" sid="3491" position=""/>
@@ -1139,12 +1128,6 @@
 <r id="1710" cid="756" sid="2076" position=""/>
 <r id="1711" cid="756" sid="2106" position=""/>
 <r id="1712" cid="756" sid="3567" position=""/>
-<r id="1713" cid="757" sid="2241" position=""/>
-<r id="1714" cid="757" sid="2262" position=""/>
-<r id="1715" cid="757" sid="2251" position=""/>
-<r id="1716" cid="758" sid="2008" position=""/>
-<r id="1717" cid="758" sid="2910" position=""/>
-<r id="1718" cid="758" sid="2904" position=""/>
 <r id="1719" cid="760" sid="2221" position=""/>
 <r id="1720" cid="760" sid="2241" position=""/>
 <r id="1721" cid="760" sid="2262" position=""/>
@@ -1160,7 +1143,6 @@
 <r id="1731" cid="753" sid="3444" position=""/>
 <r id="1732" cid="753" sid="3577" position=""/>
 <r id="1733" cid="753" sid="3555" position=""/>
-<r id="1734" cid="594" sid="3806" position=""/>
 <r id="1735" cid="776" sid="4739" position=""/>
 <r id="1737" cid="789" sid="1060" position=""/>
 <r id="1738" cid="789" sid="1773" position=""/>
@@ -1213,7 +1195,6 @@
 <r id="1803" cid="558" sid="2142" position=""/>
 <r id="1804" cid="871" sid="1907" position=""/>
 <r id="1810" cid="870" sid="2004" position=""/>
-<r id="1821" cid="886" sid="2107" position=""/>
 <r id="1822" cid="876" sid="5133" position=""/>
 <r id="1823" cid="876" sid="5144" position=""/>
 <r id="1825" cid="719" sid="2220" position=""/>

@@ -12,15 +12,15 @@ type BuyResult struct {
 	AddedItemDTOs []map[string]interface{} `json:"addedItemDtos"`
 }
 
-// SellResult contains the result of selling an item
 type SellResult struct {
 	NewMoney int64 `json:"newMoney"`
+	SlotSID  int   `json:"slotSid"`
 }
 
-// ExchangeResult contains the result of an item exchange
 type ExchangeResult struct {
-	NewPoints int                    `json:"newPoints"`
-	ItemData  map[string]interface{} `json:"itemData"`
+	NewPoints     int                      `json:"newPoints"`
+	ItemData      map[string]interface{}   `json:"itemData"`
+	AddedItemDTOs []map[string]interface{} `json:"addedItemDtos"`
 }
 
 // RepairResult contains the result of repairing items

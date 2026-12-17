@@ -2,6 +2,7 @@
 package rtmp
 
 import (
+	"strconv"
 	"time"
 )
 
@@ -150,11 +151,19 @@ func (c *Connection) WaitForSkillTemplateLoaded(skillID int, timeout time.Durati
 	}
 }
 
+func (c *Connection) IsWebSocket() bool {
+	if c == nil {
+		return false
+	}
+	sess := c.GetSession()
+	return sess != nil && sess.Protocol == "ws"
+}
+
 func PreloadCreatureTemplates(conn *Connection, creatures map[int]string, waitTimeout time.Duration) {
 	if conn == nil || len(creatures) == 0 || conn.GetTransport() == nil {
 		return
 	}
-	if sess := conn.GetSession(); sess != nil && sess.Protocol == "ws" {
+	if conn.IsWebSocket() {
 		return
 	}
 	missing := make([]int, 0, len(creatures))
@@ -178,4 +187,53 @@ func PreloadCreatureTemplates(conn *Connection, creatures map[int]string, waitTi
 	for _, tid := range missing {
 		conn.WaitForCreatureTemplateLoaded(tid, waitTimeout)
 	}
+}
+
+func extractPetAddMeta(petDTO map[string]interface{}) (int, string) {
+	if petDTO == nil {
+		return 0, ""
+	}
+	src := petDTO
+	if dataMap, ok := petDTO["data"].(map[string]interface{}); ok && dataMap != nil {
+		src = dataMap
+	}
+	tid := 0
+	switch v := src["tid"].(type) {
+	case int:
+		tid = v
+	case int32:
+		tid = int(v)
+	case int64:
+		tid = int(v)
+	case float64:
+		tid = int(v)
+	case string:
+		if parsed, err := strconv.Atoi(v); err == nil {
+			tid = parsed
+		}
+	}
+	name, _ := src["petName"].(string)
+	if name == "" {
+		name, _ = src["name"].(string)
+	}
+	return tid, name
+}
+
+func SendOnAddPet(conn *Connection, petDTO map[string]interface{}, tid int, name string, waitTimeout time.Duration) error {
+	if conn == nil || petDTO == nil {
+		return nil
+	}
+	if tid <= 0 || name == "" {
+		parsedTID, parsedName := extractPetAddMeta(petDTO)
+		if tid <= 0 {
+			tid = parsedTID
+		}
+		if name == "" {
+			name = parsedName
+		}
+	}
+	if tid > maxEmbeddedSWFCreatureID && !conn.IsWebSocket() && conn.GetTransport() != nil && !conn.HasLoadedCreatureTemplate(tid) {
+		PreloadCreatureTemplates(conn, map[int]string{tid: name}, waitTimeout)
+	}
+	return conn.SendCallback("onAddPet", petDTO)
 }

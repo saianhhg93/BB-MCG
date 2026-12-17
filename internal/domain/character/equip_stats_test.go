@@ -78,6 +78,7 @@ func TestBuildViewPropertiesWithEquipment_UsesComputedFinalFields(t *testing.T) 
 func TestApplyEquipmentBonuses_FinalAddsWriteDirectlyToFinalFields(t *testing.T) {
 	char := &Character{}
 	char.RecalculateStats()
+	baseCrit := char.FinalCritical
 	baseCritDmg := char.FinalCriticalDamage
 	baseDefy := char.FinalDefy
 	baseResiCrit := char.FinalResiCritical
@@ -90,10 +91,14 @@ func TestApplyEquipmentBonuses_FinalAddsWriteDirectlyToFinalFields(t *testing.T)
 	bonuses.AddFinal(31, 0.32)
 	bonuses.AddFinal(34, 2.4)
 	bonuses.AddFinal(61, 1.5)
+	bonuses.AddFinal(71, 5.5)
 	char.ApplyEquipmentBonuses(bonuses)
 
-	if got := char.FinalCriticalDamage - baseCritDmg; got != 0.4 {
-		t.Fatalf("FinalCriticalDamage delta = %v, want 0.4", got)
+	if got := char.FinalCritical - baseCrit; got != 0.4 {
+		t.Fatalf("FinalCritical delta = %v, want 0.4", got)
+	}
+	if got := char.FinalCriticalDamage - baseCritDmg; got != 5.5 {
+		t.Fatalf("FinalCriticalDamage delta = %v, want 5.5", got)
 	}
 	if got := char.FinalDefy - baseDefy; got != 1.5 {
 		t.Fatalf("FinalDefy delta = %v, want 1.5", got)

@@ -8,6 +8,7 @@ package auth
 
 import (
 	"strconv"
+	"time"
 
 	"mcgame-server/internal/domain/character"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -167,6 +168,6 @@ func preloadLoginPets(conn *rtmp.Connection, payload map[string]interface{}) {
 		}
 	}
 	if len(missing) > 0 {
-		rtmp.PreloadCreatureTemplates(conn, missing, 0)
+		rtmp.PreloadCreatureTemplates(conn, missing, 150*time.Millisecond)
 	}
 }

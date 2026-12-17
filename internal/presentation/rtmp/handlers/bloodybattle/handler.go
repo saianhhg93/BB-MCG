@@ -22,6 +22,9 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("getBBPersonalScore", h.GetBBPersonalScore)
 	dispatcher.Register("bbLeaveScene", h.BBLeaveScene)
 	dispatcher.Register("bbTransToSafe", h.BBTransToSafe)
+	dispatcher.Register("enterBloodyBattle", h.EnterBloodyBattle)
+	dispatcher.Register("dotaGetPanelData", h.DotaGetPanelData)
+	dispatcher.Register("dotaGetRankAward", h.DotaGetRankAward)
 }
 
 func (h *Handler) GetBloodyBattleInfo(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
@@ -97,4 +100,41 @@ func (h *Handler) BBTransToSafe(ctx *rtmp.RPCContext, _ []interface{}) (interfac
 		"posY":  appbb.BloodyBattleSafeY,
 	})
 	return nil, nil
+}
+
+func (h *Handler) EnterBloodyBattle(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	if ctx == nil || ctx.Connection == nil {
+		return false, nil
+	}
+	charID := ctx.Connection.GetCharacterID()
+	if charID <= 0 {
+		return false, nil
+	}
+	oldMap, _ := ctx.Connection.GetSceneInfo()
+	chID := ctx.Connection.GetChannelID()
+	if h.sceneManager != nil && oldMap != appbb.BloodyBattleMapID {
+		h.sceneManager.MoveToScene(chID, oldMap, appbb.BloodyBattleMapID, ctx.Connection)
+	}
+	ctx.Connection.SetSceneInfo(appbb.BloodyBattleMapID, charID)
+	_ = ctx.Connection.SendCallback("onChangeScene", map[string]interface{}{
+		"mapId": appbb.BloodyBattleMapID,
+		"posX":  appbb.BloodyBattleSafeX,
+		"posY":  appbb.BloodyBattleSafeY,
+	})
+	return true, nil
+}
+
+func (h *Handler) DotaGetPanelData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	if h.service == nil {
+		return map[string]interface{}{"state": 0, "rank": []interface{}{}}, nil
+	}
+	return h.service.GetInfo(ctx.Context), nil
+}
+
+func (h *Handler) DotaGetRankAward(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	if ctx == nil || ctx.Connection == nil || h.service == nil {
+		return false, nil
+	}
+	score := h.service.GetPersonalScore(ctx.Context, ctx.Connection.GetCharacterID())
+	return score > 0, nil
 }

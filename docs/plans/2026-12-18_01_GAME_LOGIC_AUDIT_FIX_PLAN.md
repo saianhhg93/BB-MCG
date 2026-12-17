@@ -14,8 +14,8 @@
 | Đợt | Tên đợt | Trạng thái | Local Commit | Hồ sơ xuất ra | Ghi chú |
 |---|---|---|---|---|---|
 | **Đợt 1 (`FIX_18`)** | P0 Bảo mật, Chống Dupe & Chống Mất Dữ Liệu | `[x]` Đã hoàn thành & Verify | `a33e5df` | `docs/FIX_18_SECURITY_ANTI_DUPE_AND_SHUTDOWN.md`, `logs/build_test_fix18_20261218.log` | Dừng chờ duyệt trước Đợt 2 |
-| **Đợt 2 (`FIX_19`)** | P0 Combat, World Boss & Pet/Skill Cốt Lõi | `[x]` Đã hoàn thành & Verify | `fix/19-local` | `docs/FIX_19_COMBAT_WORLDBOSS_AND_PET_SKILLS.md`, `logs/build_test_fix19_20261218.log` | Seed `zzz_flash_asset_compat`, `turn_executor`, `detectBossKills`, `finalizeTimedOutBattle` |
-| **Đợt 3 (`FIX_20`)** | P1 Protocol Parity Flash/H5, Dispatcher, Cache Pet & Stats | `[ ]` Chờ triển khai | — | `docs/FIX_20_*.md`, `logs/build_test_fix20_20261218.log` | 6 duplicate RPC + `backlog_panels`, `ws_notify_rpcs`, `send_item`, `CachedPetRepository`, Skill Gem `"on"`, H5 XML |
+| **Đợt 2 (`FIX_19`)** | P0 Combat, World Boss & Pet/Skill Cốt Lõi | `[x]` Đã hoàn thành & Verify | `83498a7` | `docs/FIX_19_COMBAT_WORLDBOSS_AND_PET_SKILLS.md`, `logs/build_test_fix19_20261218.log` | Seed `zzz_flash_asset_compat`, `turn_executor`, `detectBossKills`, `finalizeTimedOutBattle` |
+| **Đợt 3 (`FIX_20`)** | P1 Protocol Parity Flash/H5, Dispatcher, Cache Pet & Stats | `[x]` Đã hoàn thành & Verify | *(commit cục bộ kế tiếp)* | `docs/FIX_20_PROTOCOL_PARITY_PET_CACHE_AND_STATS.md`, `logs/build_test_fix20_20261218.log` | 7 duplicate RPC + 43 stub `backlog_panels`, `ws_notify_rpcs`, `send_item`, `CachedPetRepository`, Skill Gem `"on"`, H5 XML (`4934` skills), `23` `xmlPet` |
 | **Đợt 4 (`FIX_21`)** | P1/P2 Múi giờ ICT, Persistence RAM-only & Schedulers | `[ ]` Chờ triển khai | — | `docs/FIX_21_*.md`, `logs/build_test_fix21_20261218.log` | `pkg/gametime` ICT, persist `sendCombineBuy`/`rewardStates`/`findBackStates`, schedulers |
 | **Đợt 5 (`FIX_22`)** | P2 Hoàn thiện Tính năng Mở rộng & Lỗi nhẹ | `[ ]` Chờ triển khai | — | `docs/FIX_22_*.md`, `logs/build_test_fix22_20261218.log` | Achievement, DailyAct, Title, Guild, Marriage, Pet Guard/PVE, `phase4Stubs`, GiftCode, Ranking, Tutor |
 
@@ -36,10 +36,10 @@
 - `[x]` Sửa `detectBossKills`, `dispatchScheduleBossKills`, nạp Schedule Boss từ `data_tbl_npc_creature` với `BossCtx` (`BuildNPCTemplatesForCharacter` cho solo & party).
 - `[x]` Sửa `finalizeTimedOutBattle`, re-arm deadline, bỏ trùng `onBattlePlayList`, thêm `battleService.Stop()`, sửa `HandleCharacterDisconnect` party và `shouldAutoDefendEmptyPing`.
 
-### Đợt 3 — `FIX_20`: P1 Protocol Parity Flash/H5, Dispatcher, Cache Pet & Stats `[ ]`
-- Dọn 6 duplicate RPC + 44 stub `backlog_panels.go` + 4 mock `shop/service.go`; bật panic khi trùng RPC ở `dispatcher.go`; sửa `onlinecompat/handler_test.go`.
-- Sửa `UpMedal`/`BreakMedal`, gỡ 10 RPC khỏi `ws_notify_rpcs.go`, đồng bộ `adminhttp/send_item.go` với `display_contract.go`.
-- Chuẩn hóa Stats + `EnrichPet` + `CachedPetRepository` + Skill Gem `"on"` & xóa sách + helper `onAddPet` preload + `SWFSafeSkillID` + `zz_test_gold_shop.sql` (23 slot) + `frontend/h5/data/skill.xml` & dọn seed mồ côi.
+### Đợt 3 — `FIX_20`: P1 Protocol Parity Flash/H5, Dispatcher, Cache Pet & Stats `[x]`
+- `[x]` Dọn 7 duplicate RPC + 43 stub `backlog_panels.go` + 4 mock `shop/service.go`; bật panic khi trùng RPC ở `dispatcher.go`; sửa `onlinecompat/handler_test.go`.
+- `[x]` Sửa `UpMedal`/`BreakMedal`, gỡ 10 RPC khỏi `ws_notify_rpcs.go`, đồng bộ `adminhttp/send_item.go` với `display_contract.go`.
+- `[x]` Chuẩn hóa Stats + `EnrichPet` + `CachedPetRepository` + Skill Gem `"on"` & xóa sách + helper `SendOnAddPet` preload + `SWFSafeSkillID` + `parseExactPetQuality` (`cấm` vs `cam`) + `isPetItem` (`506`) + `zz_test_gold_shop.sql` (23 slot) + `frontend/h5/data/{skill,creature_handbook,creature_skill}.xml(.gz)` & dọn seed mồ côi (`zzz_fix20_pet_skill_data_cleanup.sql`).
 
 ### Đợt 4 — `FIX_21`: P1/P2 Múi giờ ICT, Persistence RAM-only & Schedulers `[ ]`
 - Tạo `pkg/gametime` (ICT) cho 20 service; persist `sendCombineBuy`, `rewardStates` (fix race + DTO), `findBackStates`, `worldboss` theo `EventDate`.

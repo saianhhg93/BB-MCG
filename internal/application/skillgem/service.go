@@ -272,48 +272,103 @@ func (s *Service) Init(ctx context.Context, charID int64) (map[string]interface{
 	if err != nil {
 		return nil, err
 	}
+	var stoneSealData map[string]interface{}
+	if s.stoneSealService != nil {
+		stoneSealData, _ = s.stoneSealService.GetData(ctx, charID)
+	}
+	s.annotateGemEntries(ctx, charID, gems, stoneSealData)
 	return map[string]interface{}{
 		"books": books,
 		"gems":  gems,
 	}, nil
 }
 
+type SetSlotUpdate struct {
+	ItemID         int64
+	SlotSID        int
+	RemainingStack int
+	Deleted        bool
+	IsTempBag      bool
+}
+
+func (s *Service) annotateGemEntries(ctx context.Context, charID int64, gems map[string]interface{}, stoneSealData map[string]interface{}) {
+	for _, k := range []string{"3", "7"} {
+		entry, ok := gems[k].(map[string]interface{})
+		if !ok || entry == nil {
+			continue
+		}
+		equipSid, _ := strconv.Atoi(k)
+		entry["on"] = isStoneSealUnlocked(stoneSealData, equipSid) && s.hasValidEquippedTarget(ctx, charID, equipSid)
+	}
+}
+
+func (s *Service) HasActiveGemSkill(ctx context.Context, charID int64, skillID int) (bool, error) {
+	if skillID <= 0 {
+		return false, nil
+	}
+	gems, err := s.loadGemsState(ctx, charID)
+	if err != nil || len(gems) == 0 {
+		return false, err
+	}
+	var stoneSealData map[string]interface{}
+	if s.stoneSealService != nil {
+		stoneSealData, _ = s.stoneSealService.GetData(ctx, charID)
+	}
+	s.annotateGemEntries(ctx, charID, gems, stoneSealData)
+	for _, k := range []string{"3", "7"} {
+		entry, ok := gems[k].(map[string]interface{})
+		if !ok || entry == nil {
+			continue
+		}
+		active, _ := entry["on"].(bool)
+		if active && toIntVal(entry["sid"]) == skillID {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 func (s *Service) Set(ctx context.Context, charID int64, equipSid int, rowID int64, isTempBag bool) (map[string]interface{}, error) {
+	res, _, err := s.SetWithSlotUpdate(ctx, charID, equipSid, rowID, isTempBag)
+	return res, err
+}
+
+func (s *Service) SetWithSlotUpdate(ctx context.Context, charID int64, equipSid int, rowID int64, isTempBag bool) (map[string]interface{}, *SetSlotUpdate, error) {
 	if equipSid != 3 && equipSid != 7 {
-		return map[string]interface{}{"flag": false, "type": 1}, nil
+		return map[string]interface{}{"flag": false, "type": 1}, nil, nil
 	}
 	if s.stoneSealService == nil || s.charRepo == nil || s.itemService == nil {
-		return nil, pkgerrors.ErrSystemError
+		return nil, nil, pkgerrors.ErrSystemError
 	}
 	stoneSealData, err := s.stoneSealService.GetData(ctx, charID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if !isStoneSealUnlocked(stoneSealData, equipSid) {
-		return map[string]interface{}{"flag": false, "type": 2}, nil
+		return map[string]interface{}{"flag": false, "type": 2}, nil, nil
 	}
 	if !s.hasValidEquippedTarget(ctx, charID, equipSid) {
-		return map[string]interface{}{"flag": false, "type": 3}, nil
+		return map[string]interface{}{"flag": false, "type": 3}, nil, nil
 	}
 	bookItem, err := s.resolveBookItem(ctx, charID, rowID, isTempBag)
 	if err != nil || bookItem == nil || bookItem.StackCount < 1 {
-		return map[string]interface{}{"flag": false, "type": 4}, nil
+		return map[string]interface{}{"flag": false, "type": 4}, nil, nil
 	}
 	_, byTid := s.buildBooks()
 	book, exists := byTid[bookItem.TemplateID]
 	if !exists {
-		return map[string]interface{}{"flag": false, "type": 4}, nil
+		return map[string]interface{}{"flag": false, "type": 4}, nil, nil
 	}
 	char, err := s.charRepo.FindByID(ctx, charID)
 	if err != nil || char == nil {
-		return nil, pkgerrors.ErrNotFound
+		return nil, nil, pkgerrors.ErrNotFound
 	}
 	if book.Cls > 0 && book.Cls == char.ClassID {
-		return map[string]interface{}{"flag": false, "type": 5}, nil
+		return map[string]interface{}{"flag": false, "type": 5}, nil, nil
 	}
 	gems, err := s.loadGemsState(ctx, charID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	otherKey := "7"
 	if equipSid == 7 {
@@ -321,25 +376,52 @@ func (s *Service) Set(ctx context.Context, charID int64, equipSid int, rowID int
 	}
 	if otherMap, ok := gems[otherKey].(map[string]interface{}); ok && otherMap != nil {
 		if toIntVal(otherMap["tid"]) == book.Tid {
-			return map[string]interface{}{"flag": false, "type": 6}, nil
+			return map[string]interface{}{"flag": false, "type": 6}, nil, nil
 		}
 	}
-	if _, _, consErr := s.itemService.ConsumeItemStackByID(ctx, charID, bookItem.ID, 1); consErr != nil {
-		return map[string]interface{}{"flag": false, "type": 4}, nil
+	bookID := bookItem.ID
+	bookSlotSID := bookItem.CalculateSID()
+	bookTplID := bookItem.TemplateID
+	bookType := bookItem.ItemType
+	bookBound := bookItem.IsBound
+	bookColor := bookItem.ColorCode
+	bookSlotType := bookItem.SlotType
+	bookSlotIdx := bookItem.SlotIndex
+	updatedItem, deleted, consErr := s.itemService.ConsumeItemStackByID(ctx, charID, bookItem.ID, 1)
+	if consErr != nil {
+		return map[string]interface{}{"flag": false, "type": 4}, nil, nil
 	}
 	gems[strconv.Itoa(equipSid)] = map[string]interface{}{
 		"tid":   book.Tid,
 		"sid":   book.Sid,
 		"level": book.Level,
+		"on":    true,
 	}
+	s.annotateGemEntries(ctx, charID, gems, stoneSealData)
 	if err := s.saveGemsState(ctx, charID, gems); err != nil {
-		return nil, err
+		if deleted {
+			_, _ = s.itemService.AddItemWithBindAndColorAtSlot(ctx, charID, bookTplID, bookType, 1, bookBound, bookColor, bookSlotType, bookSlotIdx)
+		} else {
+			_, _ = s.itemService.AddItemWithBindAndColor(ctx, charID, bookTplID, bookType, 1, bookBound, bookColor)
+		}
+		return nil, nil, err
+	}
+	remStack := 0
+	if !deleted && updatedItem != nil {
+		remStack = updatedItem.StackCount
+	}
+	slotUpdate := &SetSlotUpdate{
+		ItemID:         bookID,
+		SlotSID:        bookSlotSID,
+		RemainingStack: remStack,
+		Deleted:        deleted,
+		IsTempBag:      isTempBag,
 	}
 	return map[string]interface{}{
 		"flag": true,
 		"gems": gems,
 		"data": stoneSealData,
-	}, nil
+	}, slotUpdate, nil
 }
 
 func (s *Service) Remove(ctx context.Context, charID int64, equipSid int) (map[string]interface{}, error) {
@@ -362,6 +444,7 @@ func (s *Service) Remove(ctx context.Context, charID int64, equipSid int) (map[s
 		return map[string]interface{}{"flag": false, "type": 2}, nil
 	}
 	delete(gems, slotKey)
+	s.annotateGemEntries(ctx, charID, gems, stoneSealData)
 	if err := s.saveGemsState(ctx, charID, gems); err != nil {
 		return nil, err
 	}

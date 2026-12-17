@@ -236,6 +236,9 @@ func (d *RPCDispatcher) IsQuiet(method string) bool {
 func (d *RPCDispatcher) Register(method string, handler HandlerFunc) {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
+	if _, exists := d.handlers[method]; exists {
+		panic(fmt.Sprintf("duplicate RPC registration: %s", method))
+	}
 	d.handlers[method] = handler
 }
 

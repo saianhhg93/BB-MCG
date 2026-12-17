@@ -59,8 +59,11 @@ func applyDressPropBonus(bonuses *domainchar.EquipmentStatBonuses, propID int, r
 		return
 	}
 
-	value := domainchar.NormalizeRatePropValue(statProp, rawValue)
+	value := rawValue
 	if domainchar.UsesFloatBonus(statProp) {
+		if value > 0 && value < 1 {
+			value *= 100
+		}
 		bonuses.AddFloat(statProp, value)
 		return
 	}

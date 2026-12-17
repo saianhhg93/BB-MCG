@@ -226,8 +226,8 @@ func creatureSummonAliases(name string) []string {
 	}
 
 	aliases := []string{normalized}
-	withoutBrackets := strings.TrimSpace(bracketSegmentPattern.ReplaceAllString(normalized, " "))
-	withoutBrackets = strings.Join(strings.Fields(withoutBrackets), " ")
+	strippedRaw := bracketSegmentPattern.ReplaceAllString(name, " ")
+	withoutBrackets := strings.TrimSpace(normalizePetSummonText(strippedRaw))
 	if withoutBrackets != "" && withoutBrackets != normalized {
 		aliases = append(aliases, withoutBrackets)
 	}
@@ -315,7 +315,7 @@ func normalizePetSummonText(value string) string {
 	return builder.String()
 }
 
-var bracketSegmentPattern = regexp.MustCompile(`[\(\[\{].*?[\)\]\}]`)
+var bracketSegmentPattern = regexp.MustCompile(`[\(\[\{【].*?[\)\]\}】]`)
 
 var vietnameseSummonReplacer = strings.NewReplacer(
 	"à", "a", "á", "a", "ạ", "a", "ả", "a", "ã", "a",

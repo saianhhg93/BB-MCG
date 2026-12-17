@@ -111,6 +111,7 @@ func (h *Handler) RegisterHandlers(d *rtmp.RPCDispatcher) {
 	d.Register("ASISignIn", h.ASISignIn)
 	d.Register("ASIReSignIn", h.ASIReSignIn)
 	d.Register("getASIBigAward", h.GetASIBigAward)
+	h.registerPanelInitHandlers(d)
 }
 
 func charIDFromCtx(ctx *rtmp.RPCContext) (int64, bool) {

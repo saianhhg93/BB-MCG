@@ -105,9 +105,16 @@ func (h *Handler) SkillGemSet(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	if len(args) >= 3 {
 		isTempBag = parseBoolArg(args[2])
 	}
-	res, opErr := h.service.Set(ctx.Context, charID, int(equipSid64), rowID, isTempBag)
+	res, slotUpdate, opErr := h.service.SetWithSlotUpdate(ctx.Context, charID, int(equipSid64), rowID, isTempBag)
 	if opErr != nil {
 		return map[string]interface{}{"flag": false, "type": 1}, nil
+	}
+	if slotUpdate != nil && !slotUpdate.IsTempBag {
+		if slotUpdate.Deleted {
+			_ = ctx.Connection.SendCallback("onDelCharactorSlot", float64(slotUpdate.ItemID), slotUpdate.SlotSID)
+		} else {
+			_ = ctx.Connection.SendCallback("onUpChaSlotStackNum", float64(slotUpdate.ItemID), float64(slotUpdate.RemainingStack), slotUpdate.SlotSID)
+		}
 	}
 	return res, nil
 }

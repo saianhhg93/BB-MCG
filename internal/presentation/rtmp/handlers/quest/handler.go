@@ -72,6 +72,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("takeLoop", h.TakeLoop)
 	dispatcher.Register("cancelLoop", h.CancelLoop)
 	dispatcher.Register("loopRepaire", h.LoopRepaire)
+	dispatcher.Register("getAutoTaskData", h.GetAutoTaskData)
 	dispatcher.Register("autoTaskStart", h.AutoTaskStart)
 	dispatcher.Register("autoTaskCancel", h.AutoTaskCancel)
 	dispatcher.Register("autoTaskComplete", h.AutoTaskComplete)

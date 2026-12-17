@@ -24,6 +24,7 @@ func (h *Handler) registerContentionHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("minusMoneyForCrossContention", h.MinusMoneyForCrossContention)
 	dispatcher.Register("getCrossContentionFlag", h.GetCrossContentionFlag)
 	dispatcher.Register("getCrossContentionSingleState", h.GetCrossContentionSingleState)
+	dispatcher.Register("getCrossContentionTotalState", h.GetCrossContentionTotalState)
 }
 
 func (h *Handler) broadcastParty(ctx context.Context, charID int64, method string, args ...interface{}) {
@@ -222,4 +223,29 @@ func (h *Handler) GetCrossContentionSingleState(ctx *rtmp.RPCContext, args []int
 	}
 	_ = ctx.Connection.SendCallback("onGetCrossContentionSingleState", h.service.ContentionSingleStateDTO(ctx.Context, mapID))
 	return nil, nil
+}
+
+func (h *Handler) TeamCrossPKGetData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	if h.service == nil {
+		return map[string]interface{}{}, nil
+	}
+	votes := h.service.ListVotes(ctx.Context)
+	bet := h.service.GetBetData(ctx.Context)
+	if ctx != nil && ctx.Connection != nil {
+		_ = ctx.Connection.SendCallback("onGetEnroll", map[string]interface{}{"tName": "", "type": 1})
+	}
+	return map[string]interface{}{
+		"votes":   votes,
+		"betData": bet,
+		"betOpen": true,
+	}, nil
+}
+
+func (h *Handler) GetCrossContentionTotalState(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	if ctx == nil || ctx.Connection == nil || h.service == nil {
+		return map[string]interface{}{}, nil
+	}
+	payload := h.service.ContentionFlagDTO(ctx.Context, ctx.Connection.GetCharacterID())
+	_ = ctx.Connection.SendCallback("onGetCrossContentionTotalState", payload)
+	return payload, nil
 }

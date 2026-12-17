@@ -33,11 +33,16 @@ type CharacterRepository interface {
 	Update(ctx context.Context, character *domainchar.Character) error
 }
 
+type SkillGemOwnershipChecker interface {
+	HasActiveGemSkill(ctx context.Context, charID int64, skillID int) (bool, error)
+}
+
 type Service struct {
-	skillRepo domainskill.Repository
-	charRepo  CharacterRepository
-	gameData  *gamedata.Manager
-	logger    *zap.Logger
+	skillRepo       domainskill.Repository
+	charRepo        CharacterRepository
+	gameData        *gamedata.Manager
+	skillGemChecker SkillGemOwnershipChecker
+	logger          *zap.Logger
 }
 
 func NewService(skillRepo domainskill.Repository, logger *zap.Logger) *Service {
@@ -53,6 +58,10 @@ func (s *Service) SetCharacterRepository(repo CharacterRepository) {
 
 func (s *Service) SetGameDataManager(manager *gamedata.Manager) {
 	s.gameData = manager
+}
+
+func (s *Service) SetSkillGemChecker(checker SkillGemOwnershipChecker) {
+	s.skillGemChecker = checker
 }
 
 func (s *Service) GetSkillsForCallback(ctx context.Context, charID int64) ([]map[string]interface{}, error) {
@@ -112,7 +121,11 @@ func (s *Service) GetSkill(ctx context.Context, charID int64, skillID int) (*dom
 }
 
 func (s *Service) HasSkill(ctx context.Context, charID int64, skillID int) (bool, error) {
-	return s.skillRepo.HasSkill(ctx, charID, skillID)
+	has, err := s.skillRepo.HasSkill(ctx, charID, skillID)
+	if err != nil || has || s.skillGemChecker == nil {
+		return has, err
+	}
+	return s.skillGemChecker.HasActiveGemSkill(ctx, charID, skillID)
 }
 
 func (s *Service) LearnSkill(ctx context.Context, charID int64, skillID int) (*domainskill.CharacterSkill, error) {

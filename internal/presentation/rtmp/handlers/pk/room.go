@@ -44,6 +44,10 @@ func (h *Handler) InitPVPRoom(ctx *rtmp.RPCContext, _ []interface{}) (interface{
 	return h.roomService.ListRoomsDTO(), nil
 }
 
+func (h *Handler) CheckPVPLine(_ *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	return h.roomService != nil, nil
+}
+
 func (h *Handler) CreatePVPRoom(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
 	if ctx == nil || ctx.Connection == nil || h.roomService == nil {
 		return nil, nil

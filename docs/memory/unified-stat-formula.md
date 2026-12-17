@@ -28,6 +28,10 @@ All character, pet, creature, and boss stat calculations now share a single form
 
 **Bosses:** Follow the creature flow via `CalculateCreatureStats`; no separate boss multiplier was introduced.
 
+## FIX_20 Unit & Pipeline Alignment (2026-12-18)
+- **`FinalDebuffResiRate` & `FinalAdds[13]` (`domain/character/{character,equip_stats,effective}.go`):** `PropDebuffResist` routes into `FinalDebuffResiRate` (serialized to DTO `"finalDebuffResiRate"`). `applyFinalAdds` routes `case 13 -> FinalCritical` and `case 71 -> FinalCriticalDamage`. `NormalizeRatePropValue` no longer has the `< 1 => *100` cliff (explicit fraction-to-percent scaling for `data_tbl_dress` stays in `application/dress/bonuses.go`). `effective.go` & `combat/encounter.go` use `math.Round` when converting percent rates to per-mille.
+- **WarSprite & MonsterHeart (`application/statfeature/{character,monster_heart_bonus}.go`):** WarSprite `propID == 13` uses `AddFinal(13, scaled)` and other feature bonuses route through `applyScaledFeaturePropBonus`; MonsterHeart `propID == 13` uses `AddFinal(13, value)` and `propID == 71` scales by `/100.0`.
+
 References:
 
 - Plan: `docs/plans/2026-04-23_01_UNIFIED_STAT_FORMULA_PLAN.md`

@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strconv"
+	"strings"
 	"sync"
 
 	"mcgame-server/internal/application/item"
@@ -484,21 +486,176 @@ func (s *shopService) BuySystemItem(ctx context.Context, characterID int64, shop
 }
 
 func (s *shopService) SellItem(ctx context.Context, characterID int64, inventoryItemID int64) (*SellResult, error) {
-	// Mock: assume sell is successful
+	if inventoryItemID <= 0 {
+		return nil, errors.New("invalid inventory item id")
+	}
+	if s.charRepo == nil || s.itemService == nil {
+		return nil, errors.New("shop dependencies not initialized")
+	}
+	it, err := s.itemService.GetItemByID(ctx, characterID, inventoryItemID)
+	if err != nil || it == nil {
+		return nil, errors.New("item not found")
+	}
+	if it.CharacterID != characterID || it.SlotType != pkgitem.SlotTypeBag || it.StackCount <= 0 {
+		return nil, errors.New("item cannot be sold")
+	}
+	unitPrice := s.resolveSellUnitPrice(it)
+	totalValue, ok := mulInt64Checked(unitPrice, int64(it.StackCount))
+	if !ok || totalValue <= 0 {
+		return nil, errors.New("sell value overflow")
+	}
+	slotSID := it.CalculateSID()
+	qty := it.StackCount
+	tplID := it.TemplateID
+	itType := it.ItemType
+	bound := it.IsBound
+	colorCode := it.ColorCode
+	if _, deleted, err := s.itemService.ConsumeItemStackByID(ctx, characterID, it.ID, qty); err != nil || !deleted {
+		return nil, errors.New("failed to remove sold item")
+	}
+	char, err := s.charRepo.FindByID(ctx, characterID)
+	if err != nil || char == nil {
+		_, _ = s.itemService.AddItemWithBindAndColor(ctx, characterID, tplID, itType, qty, bound, colorCode)
+		return nil, errors.New("character not found")
+	}
+	newMoney, ok := char.AddBasicCurrency(character.BasicCurrencyMoney, totalValue)
+	if !ok {
+		_, _ = s.itemService.AddItemWithBindAndColor(ctx, characterID, tplID, itType, qty, bound, colorCode)
+		return nil, errors.New("failed to add money")
+	}
+	if err := s.charRepo.Update(ctx, char); err != nil {
+		_, _ = s.itemService.AddItemWithBindAndColor(ctx, characterID, tplID, itType, qty, bound, colorCode)
+		return nil, err
+	}
 	return &SellResult{
-		NewMoney: 1234567,
+		NewMoney: newMoney,
+		SlotSID:  slotSID,
 	}, nil
 }
 
+func (s *shopService) resolveSellUnitPrice(it *pkgitem.Item) int64 {
+	if it == nil || s.itemService == nil {
+		return 1
+	}
+	if it.ItemType == pkgitem.ItemTypeEquipment {
+		if tpl := s.itemService.GetEquipmentTemplate(it.TemplateID); tpl != nil && tpl.Price > 1 {
+			return int64(tpl.Price) / 2
+		}
+		return 1
+	}
+	if tpl := s.itemService.GetItemTemplate(it.TemplateID); tpl != nil && tpl.Price > 1 {
+		return int64(tpl.Price) / 2
+	}
+	return 1
+}
+
 func (s *shopService) ExchangeItem(ctx context.Context, characterID int64, creditID string, amount int) (*ExchangeResult, error) {
-	// Mock: assume exchange is successful
+	if amount <= 0 || amount > maxShopPurchaseAmount {
+		return nil, errors.New("invalid exchange amount")
+	}
+	if s.charRepo == nil || s.itemService == nil || s.gameDataRec == nil {
+		return nil, errors.New("shop dependencies not initialized")
+	}
+	cid, err := strconv.Atoi(strings.TrimSpace(creditID))
+	if err != nil || cid <= 0 {
+		return nil, errors.New("invalid credit id")
+	}
+	creditTpl := s.gameDataRec.GetCredit(cid)
+	if creditTpl == nil || int(creditTpl.IsSell) == 0 || int(creditTpl.ItemID) <= 0 {
+		return nil, errors.New("exchange entry not found")
+	}
+	need1, ok1 := mulInt64Checked(int64(creditTpl.CNum1), int64(amount))
+	need2, ok2 := mulInt64Checked(int64(creditTpl.CNum2), int64(amount))
+	if !ok1 || !ok2 {
+		return nil, errors.New("exchange cost overflow")
+	}
+	if need1 > math.MaxInt || need2 > math.MaxInt {
+		return nil, errors.New("exchange cost exceeds limit")
+	}
+	token1 := int(creditTpl.CType1)
+	token2 := int(creditTpl.CType2)
+	if token1 > 0 && need1 > 0 {
+		have, err := s.itemService.CountCarriedItemsByTemplateID(ctx, characterID, token1)
+		if err != nil || have < int(need1) {
+			return nil, errors.New("insufficient exchange materials")
+		}
+	}
+	if token2 > 0 && need2 > 0 {
+		have, err := s.itemService.CountCarriedItemsByTemplateID(ctx, characterID, token2)
+		if err != nil || have < int(need2) {
+			return nil, errors.New("insufficient secondary exchange materials")
+		}
+	}
+	freeSlots, err := s.itemService.GetBagRemainingSlots(ctx, characterID)
+	if err != nil || freeSlots < 1 {
+		return nil, errors.New("inventory is full")
+	}
+	if token1 > 0 && need1 > 0 {
+		if _, err := s.itemService.ConsumeCarriedItemsByTemplateID(ctx, characterID, token1, int(need1)); err != nil {
+			return nil, err
+		}
+	}
+	if token2 > 0 && need2 > 0 {
+		if _, err := s.itemService.ConsumeCarriedItemsByTemplateID(ctx, characterID, token2, int(need2)); err != nil {
+			if token1 > 0 && need1 > 0 {
+				_, _ = s.itemService.AddItemWithBindAndColor(ctx, characterID, token1, pkgitem.ItemTypeMaterial, int(need1), false, 0)
+			}
+			return nil, err
+		}
+	}
+	itType := pkgitem.ItemTypeMaterial
+	itemTableType := 29
+	if int(creditTpl.Type) == 19 {
+		itType = pkgitem.ItemTypeEquipment
+		itemTableType = 19
+	} else if tpl := s.itemService.GetItemTemplate(int(creditTpl.ItemID)); tpl != nil {
+		itType = pkgitem.ItemTypeConsumable
+		if int(tpl.Kind) == 1 {
+			itType = pkgitem.ItemTypeEquipment
+		}
+	}
+	binded := int(creditTpl.Bind) > 0
+	colorCode := int(math.Ceil(creditTpl.Quality / 5))
+	beforeStacks, err := s.snapshotPurchaseBagStacks(ctx, characterID, int(creditTpl.ItemID), itType, binded)
+	if err != nil {
+		s.refundExchangeTokens(ctx, characterID, token1, int(need1), token2, int(need2))
+		return nil, err
+	}
+	addedItem, err := s.itemService.AddItemWithBindAndColor(ctx, characterID, int(creditTpl.ItemID), itType, amount, binded, colorCode)
+	if err != nil {
+		s.refundExchangeTokens(ctx, characterID, token1, int(need1), token2, int(need2))
+		return nil, err
+	}
+	addedItemDTOs, err := s.changedPurchaseBagDTOs(ctx, characterID, int(creditTpl.ItemID), itType, binded, beforeStacks)
+	if err != nil {
+		s.rollbackPurchases(ctx, characterID, []purchaseRollbackRecord{{templateID: int(creditTpl.ItemID), itemType: itType, isBound: binded, before: beforeStacks}})
+		s.refundExchangeTokens(ctx, characterID, token1, int(need1), token2, int(need2))
+		return nil, err
+	}
+	points := 0
+	if char, charErr := s.charRepo.FindByID(ctx, characterID); charErr == nil && char != nil {
+		points = char.AchillesMedal
+	}
 	return &ExchangeResult{
-		NewPoints: 500,
+		NewPoints: points,
 		ItemData: map[string]interface{}{
-			"t": 19,   // TBL_EQUIPT_TEMPLATE
-			"i": 2001, // Mock equipment ID
+			"t": itemTableType,
+			"i": addedItem.TemplateID,
+			"q": amount,
+			"s": "",
+			"c": pkgitem.PopupNoticeColor(itType, addedItem.ColorCode),
 		},
+		AddedItemDTOs: addedItemDTOs,
 	}, nil
+}
+
+func (s *shopService) refundExchangeTokens(ctx context.Context, charID int64, t1, n1, t2, n2 int) {
+	if t1 > 0 && n1 > 0 {
+		_, _ = s.itemService.AddItemWithBindAndColor(ctx, charID, t1, pkgitem.ItemTypeMaterial, n1, false, 0)
+	}
+	if t2 > 0 && n2 > 0 {
+		_, _ = s.itemService.AddItemWithBindAndColor(ctx, charID, t2, pkgitem.ItemTypeMaterial, n2, false, 0)
+	}
 }
 
 func (s *shopService) RepairItems(ctx context.Context, characterID int64, repairType int) (*RepairResult, error) {
@@ -516,37 +673,16 @@ func (s *shopService) RepairItems(ctx context.Context, characterID int64, repair
 	}, nil
 }
 
-func (s *shopService) GetUpdateLimit(ctx context.Context, characterID int64) (*UpdateLimitResult, error) {
-	// FLOW XỬ LÝ BUSINESS LOGIC:
-	// 1. Xác định các mốc thời gian:
-	//    - Hôm nay (00:00:00 đến hiện tại)
-	//    - Tuần này (Thứ 2 đến hiện tại)
-	//    - Tháng này (Ngày 1 đến hiện tại)
-	// 2. Truy vấn Database (bảng log giao dịch/mua sắm):
-	//    - SELECT credit_id, SUM(amount) FROM shop_logs
-	//      WHERE character_id = ? AND time >= [Mốc thời gian]
-	//      GROUP BY credit_id
-	// 3. Phân loại kết quả vào các Map (DayDict, WeekDict, MonthDict, TotalDict).
-	// 4. Client sẽ dùng dữ liệu này trừ đi giới hạn trong cấu hình TBL_CREDIT để hiển thị số lượng còn lại.
-
-	// Mock: Giả lập một vài dữ liệu để Client hiển thị
+func (s *shopService) GetUpdateLimit(_ context.Context, _ int64) (*UpdateLimitResult, error) {
 	return &UpdateLimitResult{
-		// Ví dụ: Vật phẩm 'item_1' hôm nay đã mua 2 cái
-		DayDict: map[string]int{
-			"1": 2, // '1' là creditID (giả định)
-		},
-		// Ví dụ: Vật phẩm 'item_2' tuần này đã mua 5 cái
-		WeekDict: map[string]int{
-			"2": 5,
-		},
+		DayDict:   make(map[string]int),
+		WeekDict:  make(map[string]int),
 		MonthDict: make(map[string]int),
 		TotalDict: make(map[string]int),
 	}, nil
 }
-func (s *shopService) GetShopAwardStr(ctx context.Context, characterID int64) (string, error) {
-	// GetShopAwardStr returns a string description of shop awards/rewards
-	// Used in SystemShopTrolleyPanel to display award information
-	// Mock: return empty string or formatted award description
+
+func (s *shopService) GetShopAwardStr(_ context.Context, _ int64) (string, error) {
 	return "", nil
 }
 

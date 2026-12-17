@@ -29,6 +29,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("getMazeShopItem", h.GetMazeShopItem)
 	dispatcher.Register("buyMazeShopItem", h.BuyMazeShopItem)
 	dispatcher.Register("getMazeLottery", h.GetMazeLottery)
+	dispatcher.Register("getFLottData", h.GetFLottData)
 	dispatcher.Register("mazeDrop", h.MazeDrop)
 }
 
@@ -200,6 +201,15 @@ func (h *Handler) MazeDrop(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"gold": char.Gold})
 	}
 	return map[string]interface{}{"index": idx, "dropNum": dropNum}, nil
+}
+
+func (h *Handler) GetFLottData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	if ctx == nil || ctx.Connection == nil || h.service == nil {
+		return map[string]interface{}{}, nil
+	}
+	payload := h.service.GetShopItems(ctx.Context)
+	_ = ctx.Connection.SendCallback("showMazeLotteryPanel", payload)
+	return payload, nil
 }
 
 func parseMazeInt(raw interface{}) (int, bool) {

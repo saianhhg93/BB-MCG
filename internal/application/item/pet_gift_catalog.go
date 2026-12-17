@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
@@ -386,33 +387,34 @@ func parseExactPetQuality(tpl *models.ItemTemplateTemplate) float64 {
 	}
 
 	normDesc := normalizePetSummonText(tpl.Description)
-	if strings.Contains(normDesc, " pham chat cam ") || strings.Contains(normDesc, " mau cam ") || strings.Contains(normDesc, " pet cam ") || strings.Contains(normDesc, " ao hoa cam ") || strings.Contains(normDesc, " bao bao cam ") || strings.Contains(normDesc, " cam ") {
+	diacDesc := normalizeDiacriticLower(tpl.Description)
+	if strings.Contains(diacDesc, " phẩm chất cam ") || strings.Contains(diacDesc, " màu cam ") || strings.Contains(diacDesc, " pet cam ") || strings.Contains(diacDesc, " ảo hóa cam ") || strings.Contains(diacDesc, " bảo bảo cam ") || strings.Contains(diacDesc, " cam ") {
 		return 2.5
 	}
-	if strings.Contains(normDesc, " pham chat tim ") || strings.Contains(normDesc, " mau tim ") || strings.Contains(normDesc, " pet tim ") || strings.Contains(normDesc, " tim ") {
+	if strings.Contains(diacDesc, " phẩm chất tím ") || strings.Contains(diacDesc, " màu tím ") || strings.Contains(diacDesc, " pet tím ") || strings.Contains(diacDesc, " tím ") {
 		return 1.9
 	}
-	if strings.Contains(normDesc, " pham chat xanh duong ") || strings.Contains(normDesc, " mau xanh duong ") || strings.Contains(normDesc, " xanh duong ") || strings.Contains(normDesc, " xanh lam ") || strings.Contains(normDesc, " pet lam ") || strings.Contains(normDesc, " mau lam ") || strings.Contains(normDesc, " lam ") {
+	if strings.Contains(normDesc, " pham chat xanh duong ") || strings.Contains(normDesc, " mau xanh duong ") || strings.Contains(normDesc, " xanh duong ") || strings.Contains(normDesc, " xanh lam ") || strings.Contains(diacDesc, " pet lam ") || strings.Contains(diacDesc, " màu lam ") || strings.Contains(diacDesc, " lam ") {
 		return 1.5
 	}
-	if strings.Contains(normDesc, " pham chat luc ") || strings.Contains(normDesc, " mau luc ") || strings.Contains(normDesc, " xanh la ") || strings.Contains(normDesc, " pet luc ") {
+	if strings.Contains(diacDesc, " phẩm chất lục ") || strings.Contains(diacDesc, " màu lục ") || strings.Contains(normDesc, " xanh la ") || strings.Contains(diacDesc, " pet lục ") {
 		return 1.3
 	}
 	if strings.Contains(normDesc, " mau xanh ") {
 		return 1.4
 	}
 
-	normName := normalizePetSummonText(tpl.Name)
-	if strings.Contains(normName, " cam ") {
+	diacName := normalizeDiacriticLower(tpl.Name)
+	if strings.Contains(diacName, " cam ") {
 		return 2.5
 	}
-	if strings.Contains(normName, " tim ") {
+	if strings.Contains(diacName, " tím ") {
 		return 1.9
 	}
-	if strings.Contains(normName, " lam ") || strings.Contains(normName, " xanh duong ") {
+	if strings.Contains(diacName, " lam ") || strings.Contains(normalizePetSummonText(tpl.Name), " xanh duong ") {
 		return 1.5
 	}
-	if strings.Contains(normName, " luc ") {
+	if strings.Contains(diacName, " lục ") {
 		return 1.3
 	}
 
@@ -427,6 +429,32 @@ func parseExactPetQuality(tpl *models.ItemTemplateTemplate) float64 {
 		return 2.5
 	}
 	return 0
+}
+
+func normalizeDiacriticLower(value string) string {
+	if strings.TrimSpace(value) == "" {
+		return ""
+	}
+	lowered := strings.ToLower(value)
+	var builder strings.Builder
+	builder.Grow(len(lowered) + 2)
+	builder.WriteByte(' ')
+	lastSpace := true
+	for _, r := range lowered {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.Is(unicode.Mn, r) || unicode.Is(unicode.Mc, r) {
+			builder.WriteRune(r)
+			lastSpace = false
+			continue
+		}
+		if !lastSpace {
+			builder.WriteByte(' ')
+			lastSpace = true
+		}
+	}
+	if !lastSpace {
+		builder.WriteByte(' ')
+	}
+	return builder.String()
 }
 
 func parseGiftBoxQuality(tpl *models.ItemTemplateTemplate) int {

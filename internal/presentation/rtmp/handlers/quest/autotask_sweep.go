@@ -5,6 +5,15 @@ import (
 	"mcgame-server/internal/infrastructure/rtmp"
 )
 
+func (h *Handler) GetAutoTaskData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	if ctx == nil || ctx.Connection == nil || h.autoTaskSweep == nil {
+		return map[string]interface{}{}, nil
+	}
+	wire := h.autoTaskSweep.BuildAutoTaskWire(ctx.Context, ctx.Connection.GetCharacterID())
+	_ = ctx.Connection.SendCallback("onAutoTaskLogin", wire)
+	return wire, nil
+}
+
 func (h *Handler) AutoTaskStart(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if ctx == nil || ctx.Connection == nil || h.autoTaskSweep == nil || len(args) < 1 {
 		return nil, nil

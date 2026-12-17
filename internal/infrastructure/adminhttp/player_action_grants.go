@@ -87,7 +87,7 @@ func (s *Server) executeGrantPet(w http.ResponseWriter, ctx context.Context, cha
 			if p == nil {
 				continue
 			}
-			_ = conn.SendCallback("onAddPet", p.ToDTO())
+			_ = rtmp.SendOnAddPet(conn, p.ToDTO(), p.TemplateID, p.Name, 400*time.Millisecond)
 		}
 	}
 

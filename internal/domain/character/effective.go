@@ -3,7 +3,11 @@
 // Character → EffectiveStats projection for the per-mille combat pipeline.
 package character
 
-import "mcgame-server/internal/domain/stats"
+import (
+	"math"
+
+	"mcgame-server/internal/domain/stats"
+)
 
 func (c *Character) Effective() stats.EffectiveStats {
 	es := stats.NewEffectiveStats()
@@ -24,13 +28,13 @@ func (c *Character) Effective() stats.EffectiveStats {
 	es.Set(stats.PropCounter, int64(c.FinalCounter)*10)
 	es.Set(stats.PropCombo, int64(c.FinalCombo)*10)
 
-	es.Set(stats.PropDefy, int64(c.FinalPraDef)*10)
-	es.Set(stats.PropMagDefy, int64(c.FinalPraMagDef)*10)
-	es.Set(stats.PropResistDefy, int64(c.FinalResiDefy)*10)
-	es.Set(stats.PropResistCrit, int64(c.FinalResiCritical)*10)
+	es.Set(stats.PropDefy, int64(math.Round(c.FinalPraDef*10)))
+	es.Set(stats.PropMagDefy, int64(math.Round(c.FinalPraMagDef*10)))
+	es.Set(stats.PropResistDefy, int64(math.Round(c.FinalResiDefy*10)))
+	es.Set(stats.PropResistCrit, int64(math.Round(c.FinalResiCritical*10)))
 
-	es.Set(stats.PropFinalPhysDmgUp, stats.PerMille+int64(c.FinalEnhPhyHurt)*10)
-	es.Set(stats.PropFinalMagDmgUp, stats.PerMille+int64(c.FinalEnhMagicHurt)*10)
+	es.Set(stats.PropFinalPhysDmgUp, stats.PerMille+int64(math.Round(c.FinalEnhPhyHurt*10)))
+	es.Set(stats.PropFinalMagDmgUp, stats.PerMille+int64(math.Round(c.FinalEnhMagicHurt*10)))
 	es.Set(stats.PropFinalPhysDmgDown, 0)
 	es.Set(stats.PropFinalMagDmgDown, 0)
 

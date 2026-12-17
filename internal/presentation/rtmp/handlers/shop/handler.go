@@ -58,7 +58,6 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("buySystemItemClient", h.BuySystemItemClient)
 	dispatcher.Register("sellItem", h.SellItem)
 	dispatcher.Register("exchangeItem", h.ExchangeItem)
-	dispatcher.Register("repairAll", h.RepairAll)
 	dispatcher.Register("shopClosePanel", h.ShopClosePanel)
 	dispatcher.Register("unlockMoney", h.UnlockMoney)
 	dispatcher.Register("updateLimit", h.UpdateLimit)

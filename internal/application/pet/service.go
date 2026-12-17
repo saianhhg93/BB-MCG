@@ -867,6 +867,10 @@ func (s *Service) enrichPet(ctx context.Context, p *domainpet.Pet) {
 	p.RecalculateStats()
 }
 
+func (s *Service) EnrichPet(ctx context.Context, p *domainpet.Pet) {
+	s.enrichPetPreservingVitals(ctx, p)
+}
+
 func (s *Service) enrichPetPreservingVitals(ctx context.Context, p *domainpet.Pet) *domainpet.Pet {
 	if p == nil {
 		return nil
@@ -878,6 +882,40 @@ func (s *Service) enrichPetPreservingVitals(ctx context.Context, p *domainpet.Pe
 	p.CurrentHP = currentHP
 	p.CurrentMP = currentMP
 	return p
+}
+
+func (s *Service) syncPetByEquippedItem(ctx context.Context, charID int64, itemID int64) {
+	if s.petRepo == nil || charID <= 0 || itemID <= 0 {
+		return
+	}
+	pets, err := s.petRepo.FindByCharacterID(ctx, charID)
+	if err != nil {
+		return
+	}
+	for _, p := range pets {
+		if p == nil {
+			continue
+		}
+		matched := false
+		for slot := 1; slot <= domainpet.TotalPetEquipmentSlots; slot++ {
+			if p.EquipmentItemID(slot) == itemID {
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			continue
+		}
+		s.enrichPetPreservingVitals(ctx, p)
+		if saveErr := s.petRepo.Save(ctx, p); saveErr != nil && s.logger != nil {
+			s.logger.Warn("Failed to save pet after equipped item update",
+				zap.Int64("character_id", charID),
+				zap.Int64("pet_id", p.ID),
+				zap.Int64("item_id", itemID),
+				zap.Error(saveErr))
+		}
+		break
+	}
 }
 
 func mergePetEquipmentBonuses(base, extra domainpet.EquipmentStatBonuses) domainpet.EquipmentStatBonuses {

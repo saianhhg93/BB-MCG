@@ -195,16 +195,19 @@ func (p *PlayerData) AddSkillWithoutDirty(sk *skill.CharacterSkill) {
 }
 
 func (p *PlayerData) SetPet(pt *pet.Pet) {
+	if pt == nil {
+		return
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.Pets[pt.ID] = pt
+	p.Pets[pt.ID] = pt.Clone()
 	p.dirtyPets[pt.ID] = true
 }
 
 func (p *PlayerData) GetPet(id int64) *pet.Pet {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
-	return p.Pets[id]
+	return p.Pets[id].Clone()
 }
 
 func (p *PlayerData) GetPets() []*pet.Pet {
@@ -212,9 +215,42 @@ func (p *PlayerData) GetPets() []*pet.Pet {
 	defer p.mu.RUnlock()
 	pets := make([]*pet.Pet, 0, len(p.Pets))
 	for _, pt := range p.Pets {
-		pets = append(pets, pt)
+		pets = append(pets, pt.Clone())
 	}
 	return pets
+}
+
+func (p *PlayerData) UpdatePet(id int64, fn func(*pet.Pet)) (*pet.Pet, bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	existing := p.Pets[id]
+	if existing == nil {
+		return nil, false
+	}
+	cloned := existing.Clone()
+	if fn != nil {
+		fn(cloned)
+	}
+	p.Pets[id] = cloned
+	p.dirtyPets[id] = true
+	return cloned.Clone(), true
+}
+
+func (p *PlayerData) ClearFollowingPets() []*pet.Pet {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	changed := make([]*pet.Pet, 0)
+	for id, pt := range p.Pets {
+		if pt == nil || !pt.IsFollowing {
+			continue
+		}
+		cloned := pt.Clone()
+		cloned.IsFollowing = false
+		p.Pets[id] = cloned
+		p.dirtyPets[id] = true
+		changed = append(changed, cloned.Clone())
+	}
+	return changed
 }
 
 func (p *PlayerData) DeletePet(id int64) {
@@ -226,9 +262,12 @@ func (p *PlayerData) DeletePet(id int64) {
 }
 
 func (p *PlayerData) AddPetWithoutDirty(pt *pet.Pet) {
+	if pt == nil {
+		return
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.Pets[pt.ID] = pt
+	p.Pets[pt.ID] = pt.Clone()
 }
 
 func (p *PlayerData) SetQuest(q *quest.QuestProgress) {

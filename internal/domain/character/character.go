@@ -308,6 +308,7 @@ type Character struct {
 	FinalCounter        int
 	FinalCritical       float64
 	FinalCriticalDamage float64
+	FinalDebuffResiRate float64
 	FinalDebuffSuccRate float64
 	FinalDefence        float64
 	FinalDefy           float64
@@ -949,6 +950,7 @@ func (c *Character) ToDTO() map[string]interface{} {
 		"finalCounter":        c.FinalCounter,
 		"finalCritical":       c.FinalCritical,
 		"finalCriticalDamage": c.FinalCriticalDamage,
+		"finalDebuffResiRate": c.FinalDebuffResiRate,
 		"finalDebuffSuccRate": c.FinalDebuffSuccRate,
 		"finalDefence":        c.FinalDefence,
 		"finalDefy":           c.FinalDefy,

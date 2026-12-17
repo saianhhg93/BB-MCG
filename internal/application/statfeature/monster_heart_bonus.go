@@ -12,6 +12,10 @@ func applyScaledFeaturePropBonus(bonuses *domainchar.EquipmentStatBonuses, propI
 	if bonuses == nil || propID <= 0 || value == 0 {
 		return
 	}
+	if propID == 13 {
+		bonuses.AddFinal(13, value)
+		return
+	}
 	statProp := domainchar.NormalizeCharacterPropType(propID)
 	if statProp == 0 {
 		return
@@ -25,7 +29,7 @@ func applyScaledFeaturePropBonus(bonuses *domainchar.EquipmentStatBonuses, propI
 
 func scaleMonsterHeartRaw(propID int, raw float64) float64 {
 	switch propID {
-	case 59, 60, 62, 63:
+	case 59, 60, 62, 63, 71:
 		return raw / 100.0
 	default:
 		return raw / 10000.0

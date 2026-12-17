@@ -2,9 +2,18 @@
 BEGIN;
 
 DELETE FROM data.data_tbl_shop_slot WHERE id >= 2000000;
-UPDATE data.data_tbl_shop_slot SET st = 5 WHERE id < 2000000 AND sid IN (35, 36, 65, 66, 67, 81, 88, 89) AND id NOT IN (3456, 3473, 3494, 3590, 3739, 3897, 4131, 4163, 4218, 4263, 4514, 4819, 44875, 44876);
+UPDATE data.data_tbl_shop_slot SET st = 5 WHERE id < 2000000 AND sid IN (35, 36, 65, 66, 67, 81, 88, 89) AND id NOT IN (2095, 2096, 2097, 2115, 2116, 2117, 3279, 3435, 3456, 3457, 3473, 3494, 3590, 3739, 3897, 4131, 4163, 4218, 4263, 4514, 4819, 44875, 44876);
 
+UPDATE data.data_tbl_shop_slot SET sid = 67, gold = 1, money = 0, point = 0, price_all = NULL, gt = 1, sale = 0, amount = -1, st = 0, p_type1 = 0, p_num1 = 0, p_type2 = 0, p_num2 = 0 WHERE id = 2095;
+UPDATE data.data_tbl_shop_slot SET sid = 67, gold = 1, money = 0, point = 0, price_all = NULL, gt = 1, sale = 0, amount = -1, st = 0, p_type1 = 0, p_num1 = 0, p_type2 = 0, p_num2 = 0 WHERE id = 2096;
+UPDATE data.data_tbl_shop_slot SET sid = 67, gold = 1, money = 0, point = 0, price_all = NULL, gt = 1, sale = 0, amount = -1, st = 0, p_type1 = 0, p_num1 = 0, p_type2 = 0, p_num2 = 0 WHERE id = 2097;
+UPDATE data.data_tbl_shop_slot SET sid = 67, gold = 1, money = 0, point = 0, price_all = NULL, gt = 1, sale = 0, amount = -1, st = 0, p_type1 = 0, p_num1 = 0, p_type2 = 0, p_num2 = 0 WHERE id = 2115;
+UPDATE data.data_tbl_shop_slot SET sid = 67, gold = 1, money = 0, point = 0, price_all = NULL, gt = 1, sale = 0, amount = -1, st = 0, p_type1 = 0, p_num1 = 0, p_type2 = 0, p_num2 = 0 WHERE id = 2116;
+UPDATE data.data_tbl_shop_slot SET sid = 67, gold = 1, money = 0, point = 0, price_all = NULL, gt = 1, sale = 0, amount = -1, st = 0, p_type1 = 0, p_num1 = 0, p_type2 = 0, p_num2 = 0 WHERE id = 2117;
+UPDATE data.data_tbl_shop_slot SET sid = 67, gold = 1, money = 0, point = 0, price_all = NULL, gt = 1, sale = 0, amount = -1, st = 0, p_type1 = 0, p_num1 = 0, p_type2 = 0, p_num2 = 0 WHERE id = 3279;
+UPDATE data.data_tbl_shop_slot SET sid = 67, gold = 1, money = 0, point = 0, price_all = NULL, gt = 1, sale = 0, amount = -1, st = 0, p_type1 = 0, p_num1 = 0, p_type2 = 0, p_num2 = 0 WHERE id = 3435;
 UPDATE data.data_tbl_shop_slot SET sid = 67, gold = 1, money = 0, point = 0, price_all = NULL, gt = 1, sale = 0, amount = -1, st = 0, p_type1 = 0, p_num1 = 0, p_type2 = 0, p_num2 = 0 WHERE id = 3456;
+UPDATE data.data_tbl_shop_slot SET sid = 67, gold = 1, money = 0, point = 0, price_all = NULL, gt = 1, sale = 0, amount = -1, st = 0, p_type1 = 0, p_num1 = 0, p_type2 = 0, p_num2 = 0 WHERE id = 3457;
 UPDATE data.data_tbl_shop_slot SET sid = 67, gold = 1, money = 0, point = 0, price_all = NULL, gt = 1, sale = 0, amount = -1, st = 0, p_type1 = 0, p_num1 = 0, p_type2 = 0, p_num2 = 0 WHERE id = 3473;
 UPDATE data.data_tbl_shop_slot SET sid = 67, gold = 1, money = 0, point = 0, price_all = NULL, gt = 1, sale = 0, amount = -1, st = 0, p_type1 = 0, p_num1 = 0, p_type2 = 0, p_num2 = 0 WHERE id = 3494;
 UPDATE data.data_tbl_shop_slot SET sid = 67, gold = 1, money = 0, point = 0, price_all = NULL, gt = 1, sale = 0, amount = -1, st = 0, p_type1 = 0, p_num1 = 0, p_type2 = 0, p_num2 = 0 WHERE id = 3590;
@@ -5107,5 +5116,7 @@ ON CONFLICT (id) DO UPDATE SET
   p_num1 = EXCLUDED.p_num1,
   p_type2 = EXCLUDED.p_type2,
   p_num2 = EXCLUDED.p_num2;
+
+DELETE FROM data.data_tbl_shop_slot WHERE id >= 2000000 AND item_id IN (1178, 1310, 1326, 1398, 1529, 1532, 1877, 2019, 2085);
 
 COMMIT;

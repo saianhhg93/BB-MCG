@@ -17,6 +17,9 @@ func NewHandler(service *appflop.Service) *Handler {
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("getFlopPassConf", h.GetFlopPassConf)
+	dispatcher.Register("initFlopPassData", h.InitFlopPassData)
+	dispatcher.Register("loadFlopRank", h.LoadFlopRank)
+	dispatcher.Register("flopRestart", h.FlopRestart)
 	dispatcher.Register("flopCard", h.FlopCard)
 	dispatcher.Register("flopDelBoss", h.FlopDelBoss)
 	dispatcher.Register("flopReborn", h.FlopReborn)
@@ -36,6 +39,32 @@ func (h *Handler) GetFlopPassConf(ctx *rtmp.RPCContext, _ []interface{}) (interf
 		return map[string]interface{}{}, nil
 	}
 	return h.service.GetConf(ctx.Context, ctx.Connection.GetCharacterID()), nil
+}
+
+func (h *Handler) InitFlopPassData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	if ctx == nil || ctx.Connection == nil || h.service == nil {
+		return map[string]interface{}{"rank": []interface{}{}, "myRank": -1, "award": 0}, nil
+	}
+	conf := h.service.GetConf(ctx.Context, ctx.Connection.GetCharacterID())
+	return map[string]interface{}{"conf": conf, "rank": []interface{}{}, "myRank": -1, "award": 0}, nil
+}
+
+func (h *Handler) LoadFlopRank(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	if ctx == nil || ctx.Connection == nil || h.service == nil {
+		return map[string]interface{}{"rank": []interface{}{}, "myRank": -1}, nil
+	}
+	conf := h.service.GetConf(ctx.Context, ctx.Connection.GetCharacterID())
+	return map[string]interface{}{"conf": conf, "rank": []interface{}{}, "myRank": -1}, nil
+}
+
+func (h *Handler) FlopRestart(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	if ctx == nil || ctx.Connection == nil || h.service == nil {
+		return map[string]interface{}{"flag": 0}, nil
+	}
+	char, st := h.service.Reborn(ctx.Context, ctx.Connection.GetCharacterID())
+	sendGoldUPP(ctx, char)
+	_ = ctx.Connection.SendCallback("onFlopRestart", st)
+	return st, nil
 }
 
 func (h *Handler) FlopCard(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {

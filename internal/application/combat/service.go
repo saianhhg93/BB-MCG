@@ -35,6 +35,7 @@ type EquipmentStatsProvider interface {
 
 type BattlePetProvider interface {
 	GetActivePet(ctx context.Context, charID int64) (*domainpet.Pet, error)
+	EnrichPet(ctx context.Context, p *domainpet.Pet)
 }
 
 type RateProvider interface {
@@ -381,10 +382,14 @@ func (s *Service) ResolveBattlePetSelection(ctx context.Context, charID int64, p
 	if petEntity == nil || petEntity.CharacterID != charID {
 		return nil, pkgerrors.ErrInvalidTarget
 	}
-	if petEntity.Life <= 0 {
+	if petEntity.Life <= 0 || petEntity.CurrentHP <= 0 {
 		return nil, pkgerrors.ErrPetDead
 	}
-	s.populateBattlePetCreatureData(petEntity)
+	if s.battlePetProvider != nil {
+		s.battlePetProvider.EnrichPet(ctx, petEntity)
+	} else {
+		s.populateBattlePetCreatureData(petEntity)
+	}
 	return s.buildPetParticipantFromPet(petEntity, charID, position), nil
 }
 
@@ -576,6 +581,7 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 
 	s.applyCharacterRewards(ctx, battle, result)
 	s.applyPetRewards(ctx, battle, result)
+	s.persistBattlePetVitals(ctx, battle)
 	s.applyPetLifeDrain(ctx, battle)
 	s.ApplyItemDrops(ctx, battle, result)
 	s.ApplyBossLootDrops(ctx, battle, result)

@@ -205,7 +205,12 @@ func (s *Service) applyWarSpriteBonus(bonuses *domainchar.EquipmentStatBonuses, 
 	}
 	totals := domainwsp.AggregateMultiplied(domainwsp.Decode(state), s.gameDataManager.GetWarSprite)
 	for propID, total := range totals {
-		applyCharacterPropBonus(bonuses, propID, scaleWarSpriteRawValue(propID, float64(total)))
+		scaled := scaleWarSpriteRawValue(propID, float64(total))
+		if propID == 13 {
+			bonuses.AddFinal(13, scaled)
+			continue
+		}
+		applyScaledFeaturePropBonus(bonuses, propID, scaled)
 	}
 }
 

@@ -44,7 +44,8 @@ var xmlPetIDs = map[int]bool{
 	3624: true, 3254: true, 3615: true, 3616: true, 3402: true, 3312: true,
 	2815: true, 2789: true, 2516: true, 2262: true, 2128: true, 1532: true,
 	2084: true, 1310: true, 3574: true, 4190: true, 5937: true, 6132: true,
-	6297: true,
+	6297: true, 1178: true, 1326: true, 1398: true, 1529: true, 1877: true,
+	2019: true, 2085: true,
 }
 
 func containsAny(s string, keywords []string) bool {
@@ -451,6 +452,9 @@ func main() {
 		for i := start; i < end; i++ {
 			it := newItems[i]
 			sid := classifyGoldShopSid(it.id, it.itemType, it.useType, it.name, it.info, it.description, petNames)
+			if xmlPetIDs[it.id] {
+				sid = sidPet
+			}
 			posBySid[sid]++
 			countsBySid[sid]++
 			quality := 0

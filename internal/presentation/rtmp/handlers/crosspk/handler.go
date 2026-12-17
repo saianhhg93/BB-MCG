@@ -38,6 +38,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("teamCrossPKEnroll", h.TeamCrossPKEnroll)
 	dispatcher.Register("teamCrossPKGetAward", h.TeamCrossPKGetAward)
 	dispatcher.Register("teamCrossPKGetBetData", h.TeamCrossPKGetBetData)
+	dispatcher.Register("teamCrossPKGetData", h.TeamCrossPKGetData)
 	dispatcher.Register("teamCrossPKMemberAgree", h.TeamCrossPKMemberAgree)
 	dispatcher.Register("teamCrossPKMobai", h.TeamCrossPKMobai)
 	h.registerContentionHandlers(dispatcher)

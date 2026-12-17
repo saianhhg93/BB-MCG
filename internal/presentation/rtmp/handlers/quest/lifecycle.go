@@ -4,6 +4,7 @@ package quest
 
 import (
 	"strconv"
+	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
@@ -320,7 +321,7 @@ func (h *Handler) FinishQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		}
 		if pets, ok := rewards["pets"].([]map[string]interface{}); ok {
 			for _, petDTO := range pets {
-				_ = ctx.Connection.SendCallback("onAddPet", petDTO)
+				_ = rtmp.SendOnAddPet(ctx.Connection, petDTO, 0, "", 400*time.Millisecond)
 			}
 		}
 		if consumedPets, ok := rewards["consumedPets"].([]int64); ok {

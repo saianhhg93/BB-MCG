@@ -702,6 +702,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	wingHandler.RegisterHandlers(dispatcher)
 
 	skillGemService := appskillgem.NewService(statFeatureRepo, characterRepo, itemService, stoneSealService, gameDataManager, log)
+	skillService.SetSkillGemChecker(skillGemService)
 	skillGemHandler := skillgemhandler.NewHandler(skillGemService, log)
 	skillGemHandler.RegisterHandlers(dispatcher)
 
@@ -980,6 +981,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	sthService := appsth.NewService(phase6aSTHRepo, statFeatureRepo, characterRepo, gameDataManager, p5ItemAdapter, log)
 	sthHandler := sthhandler.NewHandler(sthService, rtmpServer)
+	sthHandler.SetGroupService(groupService)
 	sthHandler.RegisterHandlers(dispatcher)
 
 	phase6bMinigameRepo := postgres.NewPhase6BMinigameRepository(gameDb)

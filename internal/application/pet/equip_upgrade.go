@@ -143,6 +143,9 @@ func (s *Service) PetEquLevelUp(ctx context.Context, charID, equID, matID int64)
 	if err := s.itemRepo.Update(ctx, equ); err != nil {
 		return map[string]interface{}{"flag": false}, nil, err
 	}
+	if equ.SlotType == domainitem.SlotTypePetEquipped {
+		s.syncPetByEquippedItem(ctx, charID, equ.ID)
+	}
 
 	nextNext := -1
 	if nextTpl.NextEquTid > 0 {
@@ -210,6 +213,9 @@ func (s *Service) PetEquModColor(ctx context.Context, charID, equID, matID int64
 	equ.Properties["color"] = equ.ColorCode
 	if err := s.itemRepo.Update(ctx, equ); err != nil {
 		return map[string]interface{}{"flag": false, "num": reqCount}, nil, err
+	}
+	if equ.SlotType == domainitem.SlotTypePetEquipped {
+		s.syncPetByEquippedItem(ctx, charID, equ.ID)
 	}
 	return map[string]interface{}{
 		"flag": true,
@@ -300,6 +306,9 @@ func (s *Service) SurePetEquModBind(ctx context.Context, charID int64, decision 
 	equ.Properties["bindMainPropNum2"] = pending.B12
 	if err := s.itemRepo.Update(ctx, equ); err != nil {
 		return map[string]interface{}{"f": ""}, nil, err
+	}
+	if equ.SlotType == domainitem.SlotTypePetEquipped {
+		s.syncPetByEquippedItem(ctx, charID, equ.ID)
 	}
 	return map[string]interface{}{
 		"f":  "sure",

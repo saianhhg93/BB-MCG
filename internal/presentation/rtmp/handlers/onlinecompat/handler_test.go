@@ -31,8 +31,8 @@ func TestOnlineCompatAndStubEmpty(t *testing.T) {
 
 func TestNoDuplicateRPCRegistrationsAcrossHandlers(t *testing.T) {
 	seen := map[string]string{}
-	handlersRoot := filepath.Dir(".")
-	reReg := regexp.MustCompile(`(?:dispatcher|d)\.Register\("([^"]+)"`)
+	handlersRoot := ".."
+	reReg := regexp.MustCompile(`(?:(?:dispatcher|d)\.Register|\bregister)\("([^"]+)"`)
 
 	err := filepath.WalkDir(handlersRoot, func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(d.Name(), ".go") || strings.HasSuffix(d.Name(), "_test.go") {

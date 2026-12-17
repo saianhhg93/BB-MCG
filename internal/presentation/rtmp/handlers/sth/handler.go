@@ -4,17 +4,23 @@ package sth
 import (
 	"strconv"
 
+	appgroup "mcgame-server/internal/application/group"
 	appsth "mcgame-server/internal/application/sth"
 	"mcgame-server/internal/infrastructure/rtmp"
 )
 
 type Handler struct {
-	service    *appsth.Service
-	rtmpServer *rtmp.Server
+	service      *appsth.Service
+	groupService *appgroup.Service
+	rtmpServer   *rtmp.Server
 }
 
 func NewHandler(service *appsth.Service, rtmpServer *rtmp.Server) *Handler {
 	return &Handler{service: service, rtmpServer: rtmpServer}
+}
+
+func (h *Handler) SetGroupService(svc *appgroup.Service) {
+	h.groupService = svc
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
@@ -36,6 +42,28 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("setSTHIfCheck", h.SetSTHIfCheck)
 	dispatcher.Register("STHCancelTrip", h.STHCancelTrip)
 	dispatcher.Register("STHForHelp", h.STHForHelp)
+	dispatcher.Register("canEnterTreasureHunt", h.CanEnterTreasureHunt)
+	dispatcher.Register("sthPlayIsInGroup", h.STHPlayIsInGroup)
+}
+
+func (h *Handler) CanEnterTreasureHunt(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	if ctx == nil || ctx.Connection == nil || h.service == nil {
+		return map[string]interface{}{"flag": false, "type": 0}, nil
+	}
+	charID := ctx.Connection.GetCharacterID()
+	if charID <= 0 {
+		return map[string]interface{}{"flag": false, "type": 0}, nil
+	}
+	_, _, _ = h.service.GetData(ctx.Context, charID)
+	return map[string]interface{}{"flag": true, "type": 1}, nil
+}
+
+func (h *Handler) STHPlayIsInGroup(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	if ctx == nil || ctx.Connection == nil || h.groupService == nil {
+		return false, nil
+	}
+	grp, err := h.groupService.GetGroupByMember(ctx.Context, ctx.Connection.GetCharacterID())
+	return err == nil && grp != nil && len(grp.Members) > 1, nil
 }
 
 func (h *Handler) GetSecretTreasureHuntData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {

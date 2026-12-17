@@ -3,7 +3,6 @@
 package item
 
 import (
-	"fmt"
 	"strconv"
 	"time"
 
@@ -159,6 +158,21 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 			data := map[string]interface{}{
 				"packItemList": packItemList,
 				"packGetNum":   giftBox.GetNum,
+			}
+			missingCreatures := make(map[int]string)
+			for _, choice := range giftBox.Choices {
+				if choice != nil && choice.TableType == 12 && choice.ID > 2330 {
+					cName := ""
+					if h.gameData != nil {
+						if tpl := h.gameData.GetCreature(choice.ID); tpl != nil {
+							cName = tpl.Name
+						}
+					}
+					missingCreatures[choice.ID] = cName
+				}
+			}
+			if len(missingCreatures) > 0 && !ctx.Connection.IsWebSocket() {
+				rtmp.PreloadCreatureTemplates(ctx.Connection, missingCreatures, 250*time.Millisecond)
 			}
 			slotSID := int(usedItem.CalculateSID())
 			ctx.Connection.SendCallback("itemMultitoSel", data, usedItem.ID)
@@ -406,38 +420,7 @@ func (h *Handler) sendEffectCallbacks(ctx *rtmp.RPCContext, result map[string]in
 }
 
 func sendOnAddPetSafe(conn *rtmp.Connection, petDTO map[string]interface{}) {
-	if conn == nil || petDTO == nil {
-		return
-	}
-	tid := 0
-	petName := ""
-	if dataMap, ok := petDTO["data"].(map[string]interface{}); ok && dataMap != nil {
-		if parsedTID, ok := parseFlexibleInt64(dataMap["tid"]); ok {
-			tid = int(parsedTID)
-		}
-		if name, ok := dataMap["petName"].(string); ok {
-			petName = name
-		}
-	}
-	if conn.GetTransport() == nil || conn.HasLoadedCreatureTemplate(tid) {
-		conn.SendCallback("onAddPet", petDTO)
-		return
-	}
-
-	_ = conn.SendCallback("onSay", map[string]interface{}{
-		"channelId": 1,
-		"type":      12,
-		"id":        tid,
-		"name":      petName,
-		"msg":       fmt.Sprintf("Triệu hồi pet %s!", petName),
-		"pmLevel":   0,
-	})
-
-	go func() {
-		conn.WaitForCreatureTemplateLoaded(tid, 600*time.Millisecond)
-		time.Sleep(80 * time.Millisecond)
-		_ = conn.SendCallback("onAddPet", petDTO)
-	}()
+	_ = rtmp.SendOnAddPet(conn, petDTO, 0, "", 400*time.Millisecond)
 }
 
 func (h *Handler) SelMultiItemByIdx(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {

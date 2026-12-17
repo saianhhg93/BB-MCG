@@ -6,6 +6,7 @@ package pet
 import (
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	domainelement "mcgame-server/internal/domain/element"
@@ -144,6 +145,8 @@ func NewPet(characterID int64, template *PetTemplate, name string) *Pet {
 	}
 
 	pet.RecalculateStats()
+	pet.CurrentHP = pet.MaxHP
+	pet.CurrentMP = pet.MaxMP
 	return pet
 }
 
@@ -185,6 +188,8 @@ func NewPetFromCreature(characterID int64, template *models.CreatureTemplate) *P
 	pet.Property["state"] = 3 // Per log for newly added pet
 
 	pet.RecalculateStats()
+	pet.CurrentHP = pet.MaxHP
+	pet.CurrentMP = pet.MaxMP
 	return pet
 }
 
@@ -203,11 +208,26 @@ func (p *Pet) RecalculateStats() {
 	attInt := creatureDataFloat(p.CreatureData, "attIntelligence") + levelBonus
 	attEng := creatureDataFloat(p.CreatureData, "attEnergy") + levelBonus
 
-	aptStr := creatureDataFloat(p.CreatureData, "aptStrength")
-	aptAgi := creatureDataFloat(p.CreatureData, "aptAgility")
-	aptStam := creatureDataFloat(p.CreatureData, "aptStamina")
-	aptInt := creatureDataFloat(p.CreatureData, "aptIntelligence")
-	aptEng := creatureDataFloat(p.CreatureData, "aptEnergy")
+	aptStr := float64(p.AptStrength)
+	if aptStr <= 0 {
+		aptStr = creatureDataFloat(p.CreatureData, "aptStrength")
+	}
+	aptAgi := float64(p.AptAgility)
+	if aptAgi <= 0 {
+		aptAgi = creatureDataFloat(p.CreatureData, "aptAgility")
+	}
+	aptStam := float64(p.AptStamina)
+	if aptStam <= 0 {
+		aptStam = creatureDataFloat(p.CreatureData, "aptStamina")
+	}
+	aptInt := float64(p.AptIntelligence)
+	if aptInt <= 0 {
+		aptInt = creatureDataFloat(p.CreatureData, "aptIntelligence")
+	}
+	aptEng := float64(p.AptEnergy)
+	if aptEng <= 0 {
+		aptEng = creatureDataFloat(p.CreatureData, "aptEnergy")
+	}
 
 	profile := stats.Profile{
 		SeedHP:          20,
@@ -278,14 +298,10 @@ func (p *Pet) RecalculateStats() {
 	p.applyEquipmentBonuses()
 	p.applySkillBonuses()
 
-	if p.CurrentHP == 0 {
-		p.CurrentHP = p.MaxHP
-	} else if p.CurrentHP > p.MaxHP {
+	if p.CurrentHP > p.MaxHP {
 		p.CurrentHP = p.MaxHP
 	}
-	if p.CurrentMP == 0 {
-		p.CurrentMP = p.MaxMP
-	} else if p.CurrentMP > p.MaxMP {
+	if p.CurrentMP > p.MaxMP {
 		p.CurrentMP = p.MaxMP
 	}
 }
@@ -506,6 +522,12 @@ func (p *Pet) ToDTO() map[string]interface{} {
 	// Property Block (Final Stats)
 	prop := make(map[string]interface{})
 	for k, v := range p.Property {
+		if isPetSkillSlotKey(k) {
+			if sid, parsed := parsePetSkillInt(v); parsed && sid > 0 {
+				prop[k] = SWFSafeSkillID(sid)
+				continue
+			}
+		}
 		prop[k] = v
 	}
 	prop["growRate"] = p.GrowRate
@@ -725,7 +747,7 @@ func (p *Pet) ToDetailDTO() map[string]interface{} {
 	skillDTOs := make([]map[string]interface{}, len(skills))
 	for i, s := range skills {
 		skillDTOs[i] = map[string]interface{}{
-			"id":    s.ID,
+			"id":    SWFSafeSkillID(s.ID),
 			"level": s.Level,
 			"slot":  s.Slot,
 		}
@@ -1235,4 +1257,12 @@ func parsePetSkillInt(val interface{}) (int, bool) {
 	default:
 		return 0, false
 	}
+}
+
+func isPetSkillSlotKey(key string) bool {
+	if !strings.HasPrefix(key, "skill") {
+		return false
+	}
+	slot, err := strconv.Atoi(strings.TrimPrefix(key, "skill"))
+	return err == nil && slot >= 1 && slot <= 15
 }

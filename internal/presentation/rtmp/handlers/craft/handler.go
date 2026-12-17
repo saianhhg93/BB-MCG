@@ -21,5 +21,4 @@ func NewHandler(logger *zap.Logger) *Handler {
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
-	dispatcher.Register("onGetMakeLimitTimes", h.GetMakeLimitTimes)
 }

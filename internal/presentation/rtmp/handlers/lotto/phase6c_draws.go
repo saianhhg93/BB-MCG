@@ -13,6 +13,8 @@ func (h *Handler) registerPhase6CDraws(d *rtmp.RPCDispatcher) {
 	d.Register("lotteryResultBoast", h.lotteryResultBoast)
 	d.Register("luckDrawResultBoast", h.luckDrawResultBoast)
 	d.Register("getDialkey", h.getDialkey)
+	d.Register("getLotteryData", h.getLotteryData)
+	d.Register("getLuckDrawData", h.getLuckDrawData)
 }
 
 func (h *Handler) fLotteryByClient(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
@@ -118,4 +120,30 @@ func (h *Handler) getDialkey(ctx *rtmp.RPCContext, _ []interface{}) (interface{}
 	res := h.service.GetDialKey(ctx.Context, charID)
 	_ = ctx.Connection.SendCallback("onGetDialkey", res)
 	return res, nil
+}
+
+func (h *Handler) getLotteryData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	charID, ok := charIDFromCtx(ctx)
+	if !ok {
+		return []interface{}{}, nil
+	}
+	bag, err := h.service.GetBag(ctx.Context, charID, applotto.BagLottery)
+	if err != nil {
+		return []interface{}{}, nil
+	}
+	_ = ctx.Connection.SendCallback("updateLotteryBag", bag)
+	return bag, nil
+}
+
+func (h *Handler) getLuckDrawData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	charID, ok := charIDFromCtx(ctx)
+	if !ok {
+		return []interface{}{}, nil
+	}
+	bag, err := h.service.GetBag(ctx.Context, charID, applotto.BagLuckDraw)
+	if err != nil {
+		return []interface{}{}, nil
+	}
+	_ = ctx.Connection.SendCallback("updateLuckDrawBag", bag)
+	return bag, nil
 }

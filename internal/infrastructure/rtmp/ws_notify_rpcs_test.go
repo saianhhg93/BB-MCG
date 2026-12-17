@@ -72,6 +72,9 @@ func TestShouldSuppressWSResult_PreservesCalledAndDualModeRPCs(t *testing.T) {
 		"sureChangeSoul", "sureChangeWingBind", "sureChangeWingPrefix",
 		"toSafe", "unlockMoney",
 		"getLineInfo", "getASIInfo", "bloodBagInfo", "gdc", "gdd",
+		"resetTalentSlot", "upTalentStone", "mazeLeave", "upTeacher",
+		"proposalToSomeOne", "buySystemItemMulti", "getPetGuardData",
+		"us", "upMedal", "buySystemItemClient",
 	}
 	for _, method := range awaitedRPCs {
 		if shouldSuppressWSResult(wsSession, method) {

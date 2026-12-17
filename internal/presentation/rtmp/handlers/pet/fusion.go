@@ -6,6 +6,7 @@ import (
 	"errors"
 
 	apppet "mcgame-server/internal/application/pet"
+	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
@@ -209,7 +210,11 @@ func (h *Handler) PetBook(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		return rtmp.ErrorToResponse(err), nil
 	}
 
-	_ = ctx.Connection.SendCallback("onUpdatePet", float64(result.Pet.ID), result.SlotKey, float64(result.SkillID))
+	wireSkillID := result.SkillID
+	if !ctx.Connection.IsWebSocket() {
+		wireSkillID = domainpet.SWFSafeSkillID(result.SkillID)
+	}
+	_ = ctx.Connection.SendCallback("onUpdatePet", float64(result.Pet.ID), result.SlotKey, float64(wireSkillID))
 	sendPetPropRefresh(ctx, result.Pet)
 
 	h.logger.Info("Pet learned skill from book",

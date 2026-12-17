@@ -109,8 +109,14 @@ func (s *Service) applyPetRewards(ctx context.Context, battle *domcombat.Battle,
 		if err != nil || battlePet == nil {
 			continue
 		}
+		if s.battlePetProvider != nil {
+			s.battlePetProvider.EnrichPet(ctx, battlePet)
+		}
 
 		leveledUp := battlePet.GainExperience(petExp)
+		if leveledUp && s.battlePetProvider != nil {
+			s.battlePetProvider.EnrichPet(ctx, battlePet)
+		}
 		if err := s.petRepo.Save(ctx, battlePet); err != nil {
 			s.logger.Warn("Failed to save pet rewards",
 				zap.Int64("pet_id", battlePet.ID),
@@ -514,6 +520,46 @@ func splitReward(total int64, recipients int) int64 {
 }
 
 const petBattleLifeDrain = 10
+
+func (s *Service) persistBattlePetVitals(ctx context.Context, battle *domcombat.Battle) {
+	if s.petRepo == nil || battle == nil {
+		return
+	}
+
+	for _, p := range battle.Participants {
+		if p == nil || p.Side != domcombat.SidePlayer || p.EntityType != domcombat.ParticipantTypePet {
+			continue
+		}
+
+		pet, err := s.petRepo.FindByID(ctx, p.EntityID)
+		if err != nil || pet == nil {
+			continue
+		}
+
+		hp := p.CurrentHP
+		if hp < 0 {
+			hp = 0
+		}
+		if pet.MaxHP > 0 && hp > pet.MaxHP {
+			hp = pet.MaxHP
+		}
+		mp := p.CurrentMP
+		if mp < 0 {
+			mp = 0
+		}
+		if pet.MaxMP > 0 && mp > pet.MaxMP {
+			mp = pet.MaxMP
+		}
+		pet.CurrentHP = hp
+		pet.CurrentMP = mp
+
+		if err := s.petRepo.Save(ctx, pet); err != nil {
+			s.logger.Warn("Failed to save pet vitals after battle",
+				zap.Int64("pet_id", pet.ID),
+				zap.Error(err))
+		}
+	}
+}
 
 func (s *Service) applyPetLifeDrain(ctx context.Context, battle *domcombat.Battle) {
 	if s.petRepo == nil || battle == nil {

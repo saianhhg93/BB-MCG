@@ -456,7 +456,7 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 				if pets, ok := rewardDTO["pets"].([]map[string]interface{}); ok {
 					for _, petReward := range pets {
 						if petData, ok := petReward["pet"].(map[string]interface{}); ok {
-							_ = ctx.Connection.SendCallback("onAddPet", petData)
+							_ = rtmp.SendOnAddPet(ctx.Connection, petData, 0, "", 400*time.Millisecond)
 						}
 					}
 				}

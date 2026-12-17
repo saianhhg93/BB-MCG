@@ -388,7 +388,7 @@ func (h *Handler) isPetItem(it *domainitem.Item) bool {
 		}
 		if tpl := h.itemService.GetItemTemplate(it.TemplateID); tpl != nil {
 			switch int(tpl.Type) {
-			case 507, 508, 512, 513, 550:
+			case 506, 507, 508, 512, 513, 550:
 				return true
 			}
 		}

@@ -186,6 +186,9 @@ func (s *Service) SublimePetEquip(ctx context.Context, charID, equID, dustID int
 	if err := s.itemRepo.Update(ctx, equ); err != nil {
 		return nil, err
 	}
+	if equ.SlotType == domainitem.SlotTypePetEquipped {
+		s.syncPetByEquippedItem(ctx, charID, equ.ID)
+	}
 
 	return &PetSublimeResult{
 		ItemID:        equ.ID,
@@ -280,6 +283,9 @@ func (s *Service) RestrainPetEquip(ctx context.Context, charID, equID, dustID in
 	if err := s.itemRepo.Update(ctx, equ); err != nil {
 		return nil, err
 	}
+	if equ.SlotType == domainitem.SlotTypePetEquipped {
+		s.syncPetByEquippedItem(ctx, charID, equ.ID)
+	}
 
 	return &PetSublimeResult{
 		ItemID:        equ.ID,
@@ -313,6 +319,9 @@ func (s *Service) SurePetEquModPre(ctx context.Context, charID int64, decision i
 	}
 	if err := s.itemRepo.Update(ctx, equ); err != nil {
 		return map[string]interface{}{"f": ""}, nil, err
+	}
+	if equ.SlotType == domainitem.SlotTypePetEquipped {
+		s.syncPetByEquippedItem(ctx, charID, equ.ID)
 	}
 	dto := s.itemService.BuildClientItemDTO(equ)
 	return map[string]interface{}{

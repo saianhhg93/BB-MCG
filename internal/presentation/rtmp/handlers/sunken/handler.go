@@ -28,6 +28,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("sunkenEnter", h.SunkenEnter)
 	dispatcher.Register("sunkenLeave", h.SunkenLeave)
 	dispatcher.Register("sunkenTopAwardTake", h.SunkenTopAwardTake)
+	dispatcher.Register("dxdGetIn", h.DXDGetIn)
 }
 
 func (h *Handler) partyMemberIDs(ctx context.Context, charID int64) []int64 {
@@ -51,6 +52,16 @@ func (h *Handler) SunkenGetData(ctx *rtmp.RPCContext, _ []interface{}) (interfac
 	}
 	charID := ctx.Connection.GetCharacterID()
 	return h.service.GetData(ctx.Context, charID, h.partyMemberIDs(ctx.Context, charID)), nil
+}
+
+func (h *Handler) DXDGetIn(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	if ctx == nil || ctx.Connection == nil || h.service == nil {
+		return false, nil
+	}
+	charID := ctx.Connection.GetCharacterID()
+	_, resp := h.service.Enter(ctx.Context, charID, h.partyMemberIDs(ctx.Context, charID))
+	ok, _ := resp["f"].(bool)
+	return ok, nil
 }
 
 func (h *Handler) SunkenEnter(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {

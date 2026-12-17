@@ -16,8 +16,13 @@ import (
 	"go.uber.org/zap"
 
 	"mcgame-server/internal/domain/item"
+	domainmw "mcgame-server/internal/domain/magicweapon"
 	pkgerrors "mcgame-server/pkg/errors"
 )
+
+type itemDTOBuilder interface {
+	BuildClientItemDTO(it *item.Item) map[string]interface{}
+}
 
 const (
 	adminSendItemMaxCount = 9_999
@@ -66,6 +71,7 @@ type adminSendItemTemplate struct {
 	TemplateTableID   int
 	TemplateTableName string
 	ItemType          item.ItemType
+	Kind              int
 	MaxStack          int
 	BindType          int
 	ColorCode         int
@@ -320,7 +326,11 @@ func (s *Server) handlePlayerSendItem(w http.ResponseWriter, r *http.Request) {
 	if conn != nil {
 		liveDelivered := true
 		for _, changedItem := range changedItems {
-			if err := conn.SendCallback("onAddCharactorSlot", changedItem.ToDTO()); err != nil {
+			payload := changedItem.ToDTO()
+			if builder, ok := s.templateProvider.(itemDTOBuilder); ok {
+				payload = builder.BuildClientItemDTO(changedItem)
+			}
+			if err := conn.SendCallback("onAddCharactorSlot", payload); err != nil {
 				liveDelivered = false
 				s.logger.Warn("admin send-item: failed to push inventory callback",
 					zap.Int64("character_id", req.PlayerID),
@@ -481,6 +491,7 @@ func (s *Server) resolveSendItemTemplate(itemID int, templateTableID int) (*admi
 			TemplateTableID:   19,
 			TemplateTableName: "equipt_template",
 			ItemType:          item.ItemTypeEquipment,
+			Kind:              int(math.Trunc(equipmentTemplate.Kind)),
 			MaxStack:          maxStack,
 			BindType:          max(0, int(math.Trunc(equipmentTemplate.BindType))),
 			ColorCode:         colorCode,
@@ -530,6 +541,7 @@ func (s *Server) resolveSendItemTemplate(itemID int, templateTableID int) (*admi
 		TemplateTableID:   29,
 		TemplateTableName: "item_template",
 		ItemType:          itemType,
+		Kind:              max(0, int(math.Trunc(itemTemplate.Kind))),
 		MaxStack:          maxStack,
 		BindType:          max(0, int(math.Trunc(itemTemplate.BindType))),
 		ColorCode:         colorCode,
@@ -647,6 +659,7 @@ func buildAdminSendItemInstance(
 		}
 
 		instance.EnchantLevel = strengthenLevel
+		instance.StarLevel = strengthenLevel
 		instance.MaxDurability = intPointer(resolvedEndureMax)
 		instance.Durability = intPointer(min(resolvedEndureLeft, resolvedEndureMax))
 		instance.Properties = buildAdminEquipmentProperties(templateData, options, isBound, colorCode, *instance.Durability, *instance.MaxDurability, createdBy, strengthenLevel)
@@ -686,10 +699,9 @@ func buildAdminEquipmentProperties(
 		"bindMainPropNum1": templateData.BindPropNum,
 		"bindMainPropNum2": templateData.BindPropNum,
 		"element":          0,
-		"preNameType":      item.EquipmentPrefixTypeFromColorCode(colorCode),
 		"t":                buildTemplateTimeValue(templateData.TemplateT),
 		"holeNum":          holeNum,
-		"tid":              strconv.Itoa(templateData.ItemID),
+		"tid":              templateData.ItemID,
 		"maker":            createdBy,
 		"endureLeft":       strconv.Itoa(endureLeft),
 		"endureMax":        strconv.Itoa(endureMax),
@@ -698,12 +710,31 @@ func buildAdminEquipmentProperties(
 		"flag3":            nil,
 		"upgradeNum":       strengthenLevel,
 		"binded":           boolToFlagString(isBound),
-		"color":            strconv.Itoa(colorCode),
+		"colorCode":        colorCode,
+		"color":            item.EquipmentDisplayColorFromColorCode(colorCode),
 		"timeStamp":        nil,
 	}
 
+	if templateData.Kind == domainmw.ItemKind {
+		qVal := strengthenLevel
+		if qVal > 8 {
+			qVal = 8
+		}
+		if qVal < 0 {
+			qVal = 0
+		}
+		properties["q"] = qVal
+	} else {
+		properties["preNameType"] = item.EquipmentPrefixTypeFromColorCode(colorCode)
+	}
+
 	for index := 1; index <= 10; index++ {
-		properties["t"+strconv.Itoa(index)] = 0
+		properties["t"+strconv.Itoa(index)] = -1
+	}
+	if templateData.Kind != 13 {
+		for index := 1; index <= holeNum && index <= 10; index++ {
+			properties["t"+strconv.Itoa(index)] = 0
+		}
 	}
 
 	if options != nil {
@@ -775,11 +806,12 @@ func buildAdminEquipmentProperties(
 		}
 	}
 
-	properties["tid"] = strconv.Itoa(templateData.ItemID)
+	properties["tid"] = templateData.ItemID
 	properties["holeNum"] = holeNum
 	properties["upgradeNum"] = strengthenLevel
 	properties["binded"] = boolToFlagString(isBound)
-	properties["color"] = strconv.Itoa(colorCode)
+	properties["colorCode"] = colorCode
+	properties["color"] = item.EquipmentDisplayColorFromColorCode(colorCode)
 	properties["endureLeft"] = strconv.Itoa(endureLeft)
 	properties["endureMax"] = strconv.Itoa(endureMax)
 
@@ -793,10 +825,11 @@ func buildAdminItemProperties(
 	colorCode int,
 ) map[string]interface{} {
 	properties := map[string]interface{}{
-		"tid":    strconv.Itoa(templateData.ItemID),
-		"t":      buildTemplateTimeValue(templateData.TemplateT),
-		"binded": boolToFlagString(isBound),
-		"color":  strconv.Itoa(colorCode),
+		"tid":       templateData.ItemID,
+		"t":         buildTemplateTimeValue(templateData.TemplateT),
+		"binded":    boolToFlagString(isBound),
+		"colorCode": colorCode,
+		"color":     item.EquipmentDisplayColorFromColorCode(colorCode),
 	}
 
 	if options != nil && len(options.RawProperties) > 0 {
@@ -808,9 +841,10 @@ func buildAdminItemProperties(
 	if _, ok := properties["t"]; !ok {
 		properties["t"] = buildTemplateTimeValue(templateData.TemplateT)
 	}
-	properties["tid"] = strconv.Itoa(templateData.ItemID)
+	properties["tid"] = templateData.ItemID
 	properties["binded"] = boolToFlagString(isBound)
-	properties["color"] = strconv.Itoa(colorCode)
+	properties["colorCode"] = colorCode
+	properties["color"] = item.EquipmentDisplayColorFromColorCode(colorCode)
 
 	return properties
 }

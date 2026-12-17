@@ -119,6 +119,9 @@ func (h *Handler) SellItem(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		return nil, err
 	}
 
+	if res.SlotSID > 0 {
+		_ = ctx.Connection.SendCallback("onDelCharactorSlot", float64(inventoryItemID), res.SlotSID)
+	}
 	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"money": res.NewMoney})
 
 	return true, nil
@@ -139,6 +142,9 @@ func (h *Handler) ExchangeItem(ctx *rtmp.RPCContext, args []interface{}) (interf
 		return nil, err
 	}
 
+	for _, slotDTO := range res.AddedItemDTOs {
+		_ = ctx.Connection.SendCallback("onAddCharactorSlot", slotDTO)
+	}
 	_ = ctx.Connection.SendCallback("onAddItem", res.ItemData)
 	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"cbM": res.NewPoints})
 

@@ -140,11 +140,9 @@ func (r *CachedPetRepository) UpdateFollowState(ctx context.Context, petID int64
 
 	r.cache.mu.RLock()
 	for _, data := range r.cache.activeSessions {
-		if p := data.GetPet(petID); p != nil {
-			charID = p.CharacterID
+		if updated, ok := data.UpdatePet(petID, func(p *pet.Pet) { p.IsFollowing = isFollowing }); ok {
+			charID = updated.CharacterID
 			foundInCache = true
-			p.IsFollowing = isFollowing
-			data.SetPet(p)
 			break
 		}
 	}
@@ -154,7 +152,9 @@ func (r *CachedPetRepository) UpdateFollowState(ctx context.Context, petID int64
 		petMap, _ := r.cache.coldLoader.GetPets(ctx, charID)
 		if petMap != nil {
 			if p := petMap[petID]; p != nil {
-				p.IsFollowing = isFollowing
+				cloned := p.Clone()
+				cloned.IsFollowing = isFollowing
+				petMap[petID] = cloned
 				_ = r.cache.coldLoader.SavePets(ctx, charID, petMap)
 			}
 		}
@@ -168,19 +168,13 @@ func (r *CachedPetRepository) UpdateFollowState(ctx context.Context, petID int64
 
 func (r *CachedPetRepository) ClearFollowing(ctx context.Context, characterID int64) error {
 	if data := r.cache.GetPlayer(characterID); data != nil {
-		pets := data.GetPets()
-		for _, p := range pets {
-			if p.IsFollowing {
-				p.IsFollowing = false
-				data.SetPet(p)
-			}
-		}
+		data.ClearFollowingPets()
 
 		if r.cache.coldLoader != nil {
 			petMap, _ := r.cache.coldLoader.GetPets(ctx, characterID)
 			if petMap != nil {
 				for _, p := range petMap {
-					if p.IsFollowing {
+					if p != nil && p.IsFollowing {
 						p.IsFollowing = false
 					}
 				}
@@ -191,19 +185,22 @@ func (r *CachedPetRepository) ClearFollowing(ctx context.Context, characterID in
 		return nil
 	}
 
+	if err := r.delegate.ClearFollowing(ctx, characterID); err != nil {
+		return err
+	}
+
 	if r.cache.coldLoader != nil {
 		petMap, err := r.cache.coldLoader.GetPets(ctx, characterID)
 		if err == nil && petMap != nil {
 			for _, p := range petMap {
-				if p.IsFollowing {
+				if p != nil && p.IsFollowing {
 					p.IsFollowing = false
 				}
 			}
 			_ = r.cache.coldLoader.SavePets(ctx, characterID, petMap)
-			return nil
 		}
 	}
-	return r.delegate.ClearFollowing(ctx, characterID)
+	return nil
 }
 
 func (r *CachedPetRepository) upsertColdPet(ctx context.Context, p *pet.Pet) {

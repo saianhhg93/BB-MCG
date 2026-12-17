@@ -78,6 +78,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("answerMQDT", h.AnswerMQDT)
 	dispatcher.Register("completeMQDT", h.CompleteMQDT)
 	dispatcher.Register("startGame", h.StartGame)
+	h.registerPanelHandlers(dispatcher)
 }
 
 func charIDFromCtx(ctx *rtmp.RPCContext) (int64, bool) {

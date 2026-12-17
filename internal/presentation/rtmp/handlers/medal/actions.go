@@ -81,8 +81,7 @@ func (h *Handler) UpMedal(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		h.logger.Warn("upMedal failed", zap.Int64("char_id", charID), zap.Error(err))
 		return nil, nil
 	}
-	h.push(ctx, "onUpMedal", opResultWire(res))
-	return nil, nil
+	return opResultWire(res), nil
 }
 
 func (h *Handler) BreakMedal(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -104,8 +103,7 @@ func (h *Handler) BreakMedal(ctx *rtmp.RPCContext, args []interface{}) (interfac
 		h.logger.Warn("breakMedal failed", zap.Int64("char_id", charID), zap.Error(err))
 		return nil, nil
 	}
-	h.push(ctx, "onBreakMedal", opResultWire(res))
-	return nil, nil
+	return opResultWire(res), nil
 }
 
 func opResultWire(res *appmedal.OpResult) map[string]interface{} {

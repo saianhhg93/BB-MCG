@@ -71,4 +71,5 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("getLastPVPRank", h.GetLastPVPRank)
 	dispatcher.Register("getCrossBattleRank", h.GetCrossBattleRank)
 	dispatcher.Register("applyReplayInfoByBid", h.ApplyReplayInfoByBid)
+	dispatcher.Register("checkPVPLine", h.CheckPVPLine)
 }

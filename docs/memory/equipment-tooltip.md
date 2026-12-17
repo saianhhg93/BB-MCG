@@ -78,3 +78,7 @@ Equipment position determines callback type:
 ### GetInitSlot
 
 `getInitSlot` RPC retrieves all items for a character, builds full inventory response with bag/equip state. Uses shared `BuildClientItemDTO()` from the display contract.
+
+### Admin Grant DTO Parity (`FIX_20`)
+
+`internal/infrastructure/adminhttp/send_item.go` follows the exact same `display_contract.go` invariants when creating/pushing admin-granted items: `t1..t10 = -1` (setting `0` on `1..holeNum` for non-wings), `color` (0-based int) + `colorCode`, `StarLevel = strengthenLevel`, Magic Weapon `q` without `preNameType`, Wing `kind == 13` `holeNum`, integer `tid`, and live push via `itemDTOBuilder.BuildClientItemDTO`.

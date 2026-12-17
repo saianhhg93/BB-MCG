@@ -118,7 +118,6 @@ func (h *Handler) SetConfigStore(cs *configstore.Store) {
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("hitNpc", h.HitNpc)
 	dispatcher.Register("clickBoss", h.HitNpc)
-	dispatcher.Register("clickNpc", h.HitNpc)
 	dispatcher.Register("cb", h.CheckBattle)
 	dispatcher.Register("cbom", h.CheckBattleOnMove)
 	dispatcher.Register("battleFieldGetInfo", h.GetBattleInfo)

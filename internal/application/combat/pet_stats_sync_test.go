@@ -22,6 +22,9 @@ func (p *fix16BattlePetProvider) GetActivePet(ctx context.Context, charID int64)
 	return p.pet, nil
 }
 
+func (p *fix16BattlePetProvider) EnrichPet(context.Context, *domainpet.Pet) {
+}
+
 func TestFix16_GetBattlePet_UsesEnrichedBattlePetProvider(t *testing.T) {
 	enriched := &domainpet.Pet{
 		ID:           99,

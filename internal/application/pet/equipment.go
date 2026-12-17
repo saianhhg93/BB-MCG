@@ -148,9 +148,7 @@ func (s *Service) EquipPetItem(ctx context.Context, charID int64, petID int64, i
 	}
 
 	p.SetEquipmentItemID(slot, item.ID)
-	s.syncPetEquipmentBonuses(ctx, p)
-	s.syncPetSkillBonuses(p)
-	p.RecalculateStats()
+	s.enrichPetPreservingVitals(ctx, p)
 
 	if err := s.petRepo.Save(ctx, p); err != nil {
 		if displacedSnapshot != nil {
@@ -225,9 +223,7 @@ func (s *Service) UnequipPetItem(ctx context.Context, charID int64, petID int64,
 	item.MoveTo(domainitem.SlotTypeBag, bagSlot)
 
 	p.SetEquipmentItemID(slot, 0)
-	s.syncPetEquipmentBonuses(ctx, p)
-	s.syncPetSkillBonuses(p)
-	p.RecalculateStats()
+	s.enrichPetPreservingVitals(ctx, p)
 
 	if err := s.petRepo.Save(ctx, p); err != nil {
 		_ = s.itemRepo.MoveItem(ctx, itemSnapshot.ItemID, itemSnapshot.SlotType, itemSnapshot.SlotIndex)
@@ -597,9 +593,7 @@ func (s *Service) movePetEquipmentToBag(ctx context.Context, p *domainpet.Pet) e
 		return nil
 	}
 
-	s.syncPetEquipmentBonuses(ctx, p)
-	s.syncPetSkillBonuses(p)
-	p.RecalculateStats()
+	s.enrichPetPreservingVitals(ctx, p)
 
 	return s.petRepo.Save(ctx, p)
 }

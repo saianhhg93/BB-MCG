@@ -23,3 +23,7 @@ Provides compatibility shell verification after migrating all active `mch5.beyon
 - All `// TODO:` notes live in file-level headers (no inline comments in `.go` files).
 - New methods are NOT added to `quietMethods` in `internal/infrastructure/rtmp/dispatcher.go` until confirmed in-game.
 - `handler_test.go` enforces zero overlap with all other handler packages under `internal/presentation/rtmp/handlers/`.
+- **`FIX_20` Dispatcher & WS Parity Invariants:**
+  - `RPCDispatcher.Register()` panics immediately on duplicate RPC names (`duplicate RPC registration: <method>`). `onlinecompat/handler_test.go` scans `handlers/` recursively (`handlersRoot = ".."`, `\bregister\(`) to enforce 0 duplicate RPCs across packages.
+  - `internal/presentation/rtmp/handlers/activity/backlog_panels.go` retains only `getStartingActList` and `getWorldCupGoldPoint`; all 43 former backlog stub RPCs live in their real domain handlers (`bloodybattle`, `sth`, `pk`, `sunken`, `floppass`, `lotto`, `maze`, `quest`, `crosspk`, `minigame`, `phase6events`).
+  - `UpMedal`/`BreakMedal` (`handlers/medal/actions.go`) return Responder results directly without pushing extra callbacks; the 10 Responder/Dual-mode RPCs (`resetTalentSlot`, `upTalentStone`, `mazeLeave`, `upTeacher`, `proposalToSomeOne`, `buySystemItemMulti`, `getPetGuardData`, `us`, `upMedal`, `buySystemItemClient`) are excluded from `ws_notify_rpcs.go` so H5 WS awaits their `_result`.
