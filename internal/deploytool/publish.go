@@ -18,6 +18,10 @@ const MaxRepoFileBytes = int64(50 * 1024 * 1024)
 
 var excludedRepoPrefixes = []string{
 	".git/",
+	".agents/",
+	".claude/",
+	".kilo/",
+	".vscode/",
 	".venv/",
 	".gocache/",
 	".next/",
@@ -71,6 +75,9 @@ func IsExcludedFromRepo(relPath string) bool {
 		return true
 	}
 	base := filepath.Base(norm)
+	if strings.HasSuffix(base, ".code-workspace") {
+		return true
+	}
 	if base == ".DS_Store" || strings.HasSuffix(base, ".log") || strings.HasSuffix(base, "_bug.swf") || strings.HasSuffix(base, ".exe") {
 		if norm != "docs/flashplayer/flashplayer_32_sa.exe" && norm != "docs/flashplayer/flashplayer_32_sa_debug.exe" {
 			return true

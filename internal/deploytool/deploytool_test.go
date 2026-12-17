@@ -149,11 +149,20 @@ func TestScanRepoFilesSafetyFilters(t *testing.T) {
 	_ = os.MkdirAll(filepath.Join(root, "docker"), 0o755)
 	_ = os.MkdirAll(filepath.Join(root, "frontend", "s", "res"), 0o755)
 	_ = os.MkdirAll(filepath.Join(root, "cmd", "gameserver"), 0o755)
+	_ = os.MkdirAll(filepath.Join(root, ".agents", "skills"), 0o755)
+	_ = os.MkdirAll(filepath.Join(root, ".claude"), 0o755)
+	_ = os.MkdirAll(filepath.Join(root, ".kilo"), 0o755)
+	_ = os.MkdirAll(filepath.Join(root, ".vscode"), 0o755)
 
 	_ = os.WriteFile(filepath.Join(root, "docker", ".env"), []byte("SECRET=1"), 0o644)
 	_ = os.WriteFile(filepath.Join(root, "docker", ".env.example"), []byte("SERVER_NAME=BB MCG"), 0o644)
 	_ = os.WriteFile(filepath.Join(root, "frontend", "s", "res", "big.png"), []byte("img"), 0o644)
 	_ = os.WriteFile(filepath.Join(root, "cmd", "gameserver", "main.go"), []byte("package main"), 0o644)
+	_ = os.WriteFile(filepath.Join(root, ".agents", "skills", "x.md"), []byte("agent"), 0o644)
+	_ = os.WriteFile(filepath.Join(root, ".claude", "settings.json"), []byte("{}"), 0o644)
+	_ = os.WriteFile(filepath.Join(root, ".kilo", "kilo.jsonc"), []byte("{}"), 0o644)
+	_ = os.WriteFile(filepath.Join(root, ".vscode", "mcp.json"), []byte("{}"), 0o644)
+	_ = os.WriteFile(filepath.Join(root, "MCG.code-workspace"), []byte("{}"), 0o644)
 
 	files, _, err := ScanRepoFiles(root, 1024*1024)
 	if err != nil {
@@ -165,6 +174,11 @@ func TestScanRepoFilesSafetyFilters(t *testing.T) {
 	}
 	if strings.Contains(joined, "frontend/s/res") {
 		t.Fatalf("frontend/s/res must be excluded from repo files: %v", files)
+	}
+	for _, forbidden := range []string{".agents", ".claude", ".kilo", ".vscode", "MCG.code-workspace"} {
+		if strings.Contains(joined, forbidden) {
+			t.Fatalf("%s must be excluded from repo files: %v", forbidden, files)
+		}
 	}
 	if !strings.Contains(joined, "docker/.env.example") || !strings.Contains(joined, "cmd/gameserver/main.go") {
 		t.Fatalf("expected example env and source file in scan output: %v", files)

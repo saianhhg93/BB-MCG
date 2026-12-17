@@ -38,3 +38,8 @@ temp/*.json
 temp/**/*/*.json
 temp/exported-resources/
 temp/online_client/
+.agents/
+.claude/
+.kilo/
+.vscode/
+*.code-workspace
