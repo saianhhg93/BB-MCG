@@ -26,7 +26,7 @@ mkdir -p "$TARGET_DIR"
 TARGET_DIR="$(cd "$TARGET_DIR" && pwd)"
 
 if [ ! -d "$TARGET_DIR/.git" ] && [ -n "$GITHUB_REPO_URL" ]; then
-  echo "[1/5] Cloning repository..."
+  echo "[1/7] Cloning repository..."
   CLONE_URL="$GITHUB_REPO_URL"
   if [ -n "$GITHUB_PAT" ] && [[ "$GITHUB_REPO_URL" == https://* ]]; then
     CLONE_URL="${GITHUB_REPO_URL/https:\/\//https:\/\/x-access-token:${GITHUB_PAT}@}"
@@ -37,7 +37,7 @@ fi
 ENV_FILE="$TARGET_DIR/docker/.env"
 EXAMPLE_FILE="$TARGET_DIR/docker/.env.example"
 if [ ! -f "$ENV_FILE" ]; then
-  echo "[2/5] Creating docker/.env from docker/.env.example..."
+  echo "[2/7] Creating docker/.env from docker/.env.example..."
   cp "$EXAMPLE_FILE" "$ENV_FILE"
 fi
 
@@ -129,7 +129,7 @@ download_assets_fallback() {
   rm -f "$zip_path"
 
   if [ -n "${ASSETS_GDRIVE_URL:-}" ]; then
-    echo "[3/5] Trying Google Drive assets download..."
+    echo "[3/7] Trying Google Drive assets download..."
     if download_gdrive "$ASSETS_GDRIVE_URL" "$zip_path"; then
       echo "[OK] Downloaded assets from Google Drive."
       return 0
@@ -138,7 +138,7 @@ download_assets_fallback() {
   fi
 
   if [ -n "${ASSETS_MEDIAFIRE_URL:-}" ]; then
-    echo "[3/5] Trying MediaFire assets download..."
+    echo "[3/7] Trying MediaFire assets download..."
     rm -f "$zip_path"
     if download_mediafire "$ASSETS_MEDIAFIRE_URL" "$zip_path"; then
       echo "[OK] Downloaded assets from MediaFire."
@@ -148,7 +148,7 @@ download_assets_fallback() {
   fi
 
   if [ -n "${ASSETS_GITHUB_RELEASE_URL:-}" ]; then
-    echo "[3/5] Trying GitHub Releases assets download..."
+    echo "[3/7] Trying GitHub Releases assets download..."
     rm -f "$zip_path"
     if download_github "$ASSETS_GITHUB_RELEASE_URL" "$zip_path"; then
       echo "[OK] Downloaded assets from GitHub Releases."
@@ -163,14 +163,186 @@ download_assets_fallback() {
 
 if [ ! -d "$TARGET_DIR/frontend/s/res" ] || [ -z "$(ls -A "$TARGET_DIR/frontend/s/res" 2>/dev/null || true)" ]; then
   download_assets_fallback
-  echo "[4/5] Extracting bb-mcg-assets.zip into frontend/..."
+  echo "[4/7] Extracting bb-mcg-assets.zip into frontend/..."
   mkdir -p "$TARGET_DIR/frontend"
   unzip -oq "$TARGET_DIR/temp/bb-mcg-assets.zip" -d "$TARGET_DIR/frontend"
   rm -f "$TARGET_DIR/temp/bb-mcg-assets.zip"
 else
-  echo "[3-4/5] frontend/s/res already present; skipping assets download."
+  echo "[3-4/7] frontend/s/res already present; skipping assets download."
 fi
 
-echo "[5/5] Starting Docker Compose stack..."
-docker compose -f "$TARGET_DIR/docker/docker-compose.yml" up -d --build
+COMPOSE_FILE="$TARGET_DIR/docker/docker-compose.yml"
+DB_CONTAINER="supabase-db"
+DB_USER="postgres"
+DB_NAME="${POSTGRES_DB:-postgres}"
+
+psql_query() {
+  docker exec "$DB_CONTAINER" psql -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 -tAc "$1"
+}
+
+sql_escape() {
+  printf '%s' "$1" | sed "s/'/''/g"
+}
+
+sha256_file() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | awk '{print $1}'
+  else
+    cksum "$1" | awk '{print $1 "-" $2}'
+  fi
+}
+
+wait_for_db() {
+  local max_attempts=90
+  local attempt=1
+  echo "[5/7] Waiting for $DB_CONTAINER to become ready (pg_isready)..."
+  while [ "$attempt" -le "$max_attempts" ]; do
+    if docker exec "$DB_CONTAINER" pg_isready -U "$DB_USER" -h localhost -d "$DB_NAME" >/dev/null 2>&1; then
+      if [ "$(psql_query "SELECT 1" 2>/dev/null | tr -d '[:space:]')" = "1" ]; then
+        echo "[OK] $DB_CONTAINER is ready."
+        return 0
+      fi
+    fi
+    attempt=$((attempt + 1))
+    sleep 2
+  done
+  echo "[ERROR] Timed out waiting for $DB_CONTAINER readiness." >&2
+  return 1
+}
+
+bootstrap_database() {
+  echo "[6/7] Running migrations, seeds, and verifying public.list_gateway_config()..."
+  docker exec -i "$DB_CONTAINER" psql -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'SQL'
+CREATE SCHEMA IF NOT EXISTS supabase_migrations;
+CREATE TABLE IF NOT EXISTS supabase_migrations.schema_migrations (
+    version text NOT NULL PRIMARY KEY,
+    statements text[],
+    name text
+);
+CREATE TABLE IF NOT EXISTS supabase_migrations.seed_files (
+    path text NOT NULL PRIMARY KEY,
+    hash text NOT NULL
+);
+SQL
+
+  local applied_migrations migration_files skip_migrations mig_total mig_applied mig_skipped
+  applied_migrations="$(psql_query "SELECT version FROM supabase_migrations.schema_migrations" | tr -d '\r')"
+  migration_files="$(find "$TARGET_DIR/supabase/migrations" -maxdepth 1 -type f -name '*.sql' | LC_ALL=C sort)"
+  if [ -z "$migration_files" ]; then
+    echo "[ERROR] No migration files found in $TARGET_DIR/supabase/migrations." >&2
+    return 1
+  fi
+
+  skip_migrations="false"
+  mig_total=0
+  mig_applied=0
+  mig_skipped=0
+
+  if [ -z "$applied_migrations" ]; then
+    local has_tables gw_status
+    has_tables="$(psql_query "SELECT CASE WHEN to_regclass('data.data_tbl_achievement') IS NOT NULL THEN 'yes' ELSE 'no' END" | tr -d '[:space:]')"
+    if [ "$has_tables" = "yes" ]; then
+      gw_status="$(psql_query "SELECT CASE WHEN to_regprocedure('public.list_gateway_config()') IS NOT NULL THEN 'ok' ELSE 'missing' END" | tr -d '[:space:]')"
+      if [ "$gw_status" = "ok" ]; then
+        echo "[DB] Existing migrated schema detected without history; skipping migrations."
+        skip_migrations="true"
+      else
+        echo "[ERROR] Database has existing tables without migration history and public.list_gateway_config() is missing." >&2
+        return 1
+      fi
+    fi
+  fi
+
+  while IFS= read -r mig_path; do
+    [ -n "$mig_path" ] || continue
+    mig_total=$((mig_total + 1))
+    if [ "$skip_migrations" = "true" ]; then
+      mig_skipped=$((mig_skipped + 1))
+      continue
+    fi
+    local base stem version name esc_ver esc_name
+    base="$(basename "$mig_path")"
+    stem="${base%.sql}"
+    if [[ "$stem" == *_* ]]; then
+      version="${stem%%_*}"
+      name="${stem#*_}"
+    else
+      version="$stem"
+      name="$stem"
+    fi
+    if printf '%s\n' "$applied_migrations" | grep -qxF "$version"; then
+      mig_skipped=$((mig_skipped + 1))
+      continue
+    fi
+    echo "[DB] Applying migration $base..."
+    docker exec -i "$DB_CONTAINER" psql -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 --single-transaction < "$mig_path"
+    esc_ver="$(sql_escape "$version")"
+    esc_name="$(sql_escape "$name")"
+    psql_query "INSERT INTO supabase_migrations.schema_migrations (version, name) VALUES ('${esc_ver}', '${esc_name}') ON CONFLICT (version) DO NOTHING;" >/dev/null
+    mig_applied=$((mig_applied + 1))
+  done <<< "$migration_files"
+
+  local seed_total seed_applied seed_skipped
+  seed_total=0
+  seed_applied=0
+  seed_skipped=0
+
+  if [ -d "$TARGET_DIR/supabase/seeds" ]; then
+    local seed_files applied_seeds skip_seeds
+    seed_files="$(find "$TARGET_DIR/supabase/seeds" -maxdepth 1 -type f -name '*.sql' | LC_ALL=C sort)"
+    if [ -n "$seed_files" ]; then
+      applied_seeds="$(psql_query "SELECT path FROM supabase_migrations.seed_files" | tr -d '\r')"
+      skip_seeds="false"
+      if [ -z "$applied_seeds" ]; then
+        local has_seed_data
+        has_seed_data="$(psql_query "SELECT CASE WHEN EXISTS (SELECT 1 FROM data.data_tbl_achievement LIMIT 1) THEN 'yes' ELSE 'no' END" | tr -d '[:space:]')"
+        if [ "$has_seed_data" = "yes" ]; then
+          echo "[DB] Existing seed data detected without history; skipping seeds."
+          skip_seeds="true"
+        fi
+      fi
+
+      while IFS= read -r seed_path; do
+        [ -n "$seed_path" ] || continue
+        seed_total=$((seed_total + 1))
+        if [ "$skip_seeds" = "true" ]; then
+          seed_skipped=$((seed_skipped + 1))
+          continue
+        fi
+        local base rel_key seed_hash esc_key esc_hash
+        base="$(basename "$seed_path")"
+        rel_key="supabase/seeds/${base}"
+        if printf '%s\n' "$applied_seeds" | grep -qxF "$rel_key" || printf '%s\n' "$applied_seeds" | grep -qxF "$base"; then
+          seed_skipped=$((seed_skipped + 1))
+          continue
+        fi
+        echo "[DB] Applying seed $base..."
+        docker exec -i "$DB_CONTAINER" psql -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 < "$seed_path"
+        seed_hash="$(sha256_file "$seed_path")"
+        esc_key="$(sql_escape "$rel_key")"
+        esc_hash="$(sql_escape "$seed_hash")"
+        psql_query "INSERT INTO supabase_migrations.seed_files (path, hash) VALUES ('${esc_key}', '${esc_hash}') ON CONFLICT (path) DO UPDATE SET hash = EXCLUDED.hash;" >/dev/null
+        seed_applied=$((seed_applied + 1))
+      done <<< "$seed_files"
+    fi
+  fi
+
+  local gw_check
+  gw_check="$(psql_query "SELECT CASE WHEN to_regprocedure('public.list_gateway_config()') IS NOT NULL THEN 'ok' ELSE 'missing' END" | tr -d '[:space:]')"
+  if [ "$gw_check" != "ok" ]; then
+    echo "[ERROR] Required function public.list_gateway_config() is missing in database." >&2
+    return 1
+  fi
+  echo "[OK] Database ready (migrations: +${mig_applied}/${mig_total}, seeds: +${seed_applied}/${seed_total}, public.list_gateway_config() OK)."
+}
+
+echo "[5/7] Starting supabase-db container..."
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d db
+wait_for_db
+bootstrap_database
+
+echo "[7/7] Starting full Docker Compose stack (including mcgame-server)..."
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --build
 echo "[DONE] BB MCG installed! Web: http://${SERVER_PUBLIC_HOST}:${WEB_HTTP_PORT} | H5: http://${SERVER_PUBLIC_HOST}:${WEB_HTTP_PORT}/h5/ | Admin: http://${SERVER_PUBLIC_HOST}:${DASHBOARD_PORT}"

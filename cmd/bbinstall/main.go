@@ -138,7 +138,26 @@ func run() error {
 	}
 
 	composeFile := filepath.Join(absDir, "docker", "docker-compose.yml")
-	if err := runCmd(absDir, "docker", "compose", "-f", composeFile, "up", "-d", "--build"); err != nil {
+	if err := runCmd(absDir, "docker", "compose", "--env-file", envPath, "-f", composeFile, "up", "-d", "db"); err != nil {
+		return fmt.Errorf("khoi dong container supabase-db that bai: %w", err)
+	}
+
+	envValues, _ := deploytool.ReadEnvMap(envPath)
+	dbName := firstNonEmpty(envValues["POSTGRES_DB"], "postgres")
+	dbStats, err := deploytool.BootstrapDatabase(context.Background(), deploytool.DBBootstrapOptions{
+		RepoRoot:      absDir,
+		ContainerName: "supabase-db",
+		DBUser:        "postgres",
+		DBName:        dbName,
+		Logf:          func(f string, a ...any) { fmt.Printf("[DB] "+f+"\n", a...) },
+	})
+	if err != nil {
+		return fmt.Errorf("khoi tao database that bai: %w", err)
+	}
+	fmt.Printf("[OK] Database san sang (migrations: +%d/%d, seeds: +%d/%d, public.list_gateway_config() OK).\n",
+		dbStats.MigrationsApplied, dbStats.MigrationsTotal, dbStats.SeedsApplied, dbStats.SeedsTotal)
+
+	if err := runCmd(absDir, "docker", "compose", "--env-file", envPath, "-f", composeFile, "up", "-d", "--build"); err != nil {
 		return fmt.Errorf("docker compose up that bai: %w", err)
 	}
 	fmt.Printf("\n[HOAN TAT] BB MCG da khoi dong! Web: http://%s:%s | H5: http://%s:%s/h5/ | Admin: http://%s:%s\n",
