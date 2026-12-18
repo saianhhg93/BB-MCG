@@ -2,7 +2,7 @@
 
 This file is an **index** of per-feature memory documents under `docs/memory/`. Each linked file is the authoritative source for that feature. When new learnings are merged, update or create the matching `docs/memory/<feature>.md` file — never edit this index to hold new content. Add a new bullet here only when you create a brand-new memory file.
 
-> Last reorganized: 2026-05-03 (knowledge base split per feature).
+> Last reorganized: 2026-05-03 (knowledge base split per feature); index verified & synced: 2026-12-18 (through FIX_26 / FEAT_14).
 
 ## Game-Data Tables (full reference)
 
@@ -12,7 +12,7 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 ## Architecture & Protocol
 
 - [Architecture & Protocol](memory/architecture-protocol.md) — RTMP/AMF0, channel isolation, creature hierarchy, RTMPE v6 fixes.
-- [Login & Auth Flow](memory/login-auth-flow.md) — deployment modes, connection handling, character list, chooseCharactor, force-login, dual-device, kick, secondary password.
+- [Login & Auth Flow](memory/login-auth-flow.md) — deployment modes, connection handling, character list, chooseCharactor, force-login, dual-device, kick, secondary password; Flash & H5 case-insensitive ID/Email login (`FIX_25`).
 - [Handler Package Structure](memory/handler-package-structure.md) — feature directory layout under `internal/presentation/rtmp/handlers/`.
 - [Application Services](memory/application-services.md) — full list of `internal/application/*` services and responsibilities.
 - [RPC Reference](memory/rpc-reference.md) — rate limits, settings RPC, pet element payloads.
@@ -26,7 +26,7 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 
 - [Battle & Combat System](memory/battle-combat.md) — turn flow, command handling, skill backend, animation effects, BattleService worker, damage formula, encounter balance, revive, solo-vs-pet, client protocol alignment.
 - [PvP / APVP Gating](memory/pvp-apvp.md) — minimap PK toggle, PVPStartClient, target opt-in, 25s deadline.
-- [PvE, Boss, PvP, Sunken & Magic King](memory/pve-boss-pvp-sunken-magicking.md) — `FEAT_07` 85 RPCs (`BloodBag ep`, World Boss, Bloody Battle scalar score, Dota/Trials/NineFloor/HMT/DXD/Watch, 3v3 PVP Room, Cross PK, Cross Contention linked-list DTO, Sunken City `{f, e}`, Magic King `pos=10` swap & F02 currency sources).
+- [PvE, Boss, PvP, Sunken & Magic King](memory/pve-boss-pvp-sunken-magicking.md) — `FEAT_07` 85 RPCs (`BloodBag ep`, World Boss, Bloody Battle scalar score, Dota/Trials/NineFloor/HMT/DXD/Watch, 3v3 PVP Room, Cross PK, Cross Contention linked-list DTO, Sunken City `{f, e}`, Magic King `pos=10` swap & F02 currency sources); `FIX_21` ICT event schedulers (`WorldBoss`, `BloodyBattle`, `MagicKing`, `Sunken`), `FIX_24` `canEnterWbMap` (`onSceneEnter` + `initWbView`), and `FIX_26` HMT 10-min block rooms & Trials `trialsPanelInit`/`onSceneEnter`.
 - [Cross-Server Battle Flow](memory/cross-server-battle.md) — original-server vs battle-server routing.
 - [Movement & Position](memory/movement-position.md) — udcp speed validation.
 - [Group / Party System](memory/group-party.md) — invite/join/leave, leader transfer, AFK, transport follow-through, mList rules.
@@ -50,9 +50,9 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 
 ## Pets
 
-- [Pet System](memory/pet-system.md) — leveling, attribute points, life meter, cache read order, client-state contract, slot opening, follow scene, skill slot opening, pet guard, skill book, eligibility, equipment, bind/skill-delete, bag summon.
+- [Pet System](memory/pet-system.md) — leveling, attribute points, life meter, cache read order, client-state contract, slot opening, follow scene, skill slot opening, pet guard, skill book, eligibility, equipment, bind/skill-delete, bag summon, `FIX_24` top-level `pi`/`soulInfo` (`PetSoulPanel` `#1009`), and `FIX_25` Chân Hồn Pet (`PRS` 13 RPCs + combat pet bonus aggregation).
 - [Pet Guard](memory/pet-guard.md) — 5×5 slot grid, `upGuardSid` gold-cost upgrade flow, petguardout token follow-up.
-- [Pet PVE](memory/pet_ppve.md) — Không Gian Điêu Khắc tower: login wire (petPVEData/petTalentInfo/petStoneBag populated from state), 6 panel RPCs, tiered gold + KP exchanges, two-marker daily reset, deferrals.
+- [Pet PVE](memory/pet_ppve.md) — Không Gian Điêu Khắc tower: login wire (petPVEData/petTalentInfo/petStoneBag populated from state), 6 panel RPCs, tiered gold + KP exchanges, two-marker daily reset, deferrals, `FIX_22` pet power check & `ExchangeKPByGold` 20/day cap, `FIX_26` `normalizePPVEParts` (`p.s0..p.s7`) preventing `PET_PVE_PANEL[13]`.
 
 ## Progression & Systems
 
@@ -77,8 +77,8 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 - [TBL_QUEST_PRE](database/details/TBL_QUEST_PRE.md) — 2007 prerequisite rows; kind (item/prior quest), preQuestType AND/OR logic in TBL_QUEST.
 - [TBL_QUEST_LOOP](database/details/TBL_QUEST_LOOP.md) — 11 repeatable loop-quest series; nid NPC, num rounds, refresh cooldown, team composition, server-side scriptGet/scriptGiveUp.
 - [Quest Loop System](memory/quest-loop-system.md) — TBL_QUEST_LOOP + type=7 "Nhiệm Vụ Vòng" repeatable series, takeLoop/cancelLoop/loopRepaire RPCs, type-1 cancel guard, type-6 daily re-take gating, Trị An/Trừ Ma loop-boss summon.
-- [Maze, Secret Treasure Hunt & Auto Task](memory/maze-sth-autotask.md) — `FEAT_08A` 44 RPCs (`maze*`, `STH` board + `player.sth_rankings`, `autoTask*`, `taskSweep*`).
-- [Mini-Games System](memory/minigames.md) — `FEAT_08B` 52 RPCs (`Duiduipeng`, `Sudoku`, `SmallGame`, `HorseRace`, `Monopoly`, `Diabetes`, `Wasteland`, `XCDS`, `TripleTown`, `Hula`, `Quiz/Tickets/MQDT`, `CardGamePoker`).
+- [Maze, Secret Treasure Hunt & Auto Task](memory/maze-sth-autotask.md) — `FEAT_08A` 44 RPCs (`maze*`, `STH` board + `player.sth_rankings`, `autoTask*`, `taskSweep*`), `FIX_18` anti-dupe step guards, `FIX_26` `sthPlayIsInGroup` object (`{openflag, group}`).
+- [Mini-Games System](memory/minigames.md) — `FEAT_08B` 52 RPCs (`Duiduipeng`, `Sudoku`, `SmallGame`, `HorseRace`, `Monopoly`, `Diabetes`, `Wasteland`, `XCDS`, `TripleTown`, `Hula`, `Quiz/Tickets/MQDT`, `CardGamePoker` incl. `FIX_24` `CardGamePoker` 5-RPC flow & anti-dupe).
 - [Events, Lottery, Welfare & Flop Pass](memory/events-lottery-floppass.md) — `FEAT_08C` 93 RPCs (`lotto`, `floppass`, `phase6events` incl. WaWa, Anniversary, Commercial/Welfare, MYTC, TXKC, MCZD, Seasonal, and final 3 stubs -> `0` compat / `0` stub remaining).
 - [TBL_ANSWER](database/details/TBL_ANSWER.md) — 3627 quiz questions; t/a/b/c/d/r fields for Maze and Answer panel events.
 - [TBL_CHARACTOR_QUEST](database/details/TBL_CHARACTOR_QUEST.md) — runtime per-character active quest state (empty static export); fields confirmed from AS client.
@@ -168,19 +168,19 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 
 ## Activity Panels & VIP
 
-- [Activity System](memory/activity-system.md) — Send Combine + Boss Daily buttons, real Send Combine payload, buySendCombine, DB-backed activity list, icon starter RPCs, historical compatibility backlog.
+- [Activity System](memory/activity-system.md) — Send Combine + Boss Daily buttons, real Send Combine payload, buySendCombine, DB-backed activity list, icon starter RPCs, historical compatibility backlog, live admin broadcast (`updateActivityList`/`updateActivityState`), and `FIX_26` Flash `ActivityCanvas` ID `> 83` filter (`callback_activity_flash.go`).
 - [Boss Daily Panel](memory/boss-daily.md) — `bossDailyGetData` + `onOpenBossDailyPanel` payload.
 - [Schedule Boss System](memory/schedule-boss.md) — per-channel ground-boss respawn loop with cooldown-based scheduler, kill hook in `combat.EndBattle`, and scene-join dead-boss filter.
 - [Boss Loot System](memory/boss-loot.md) — unified `data_tbl_boss_loot` shared by schedule + daily kills, canonical `schedule_boss.nid` key, `BossContext` on `combat.Battle`, kill detection in `combat.EndBattle`. Also covers the box-items-style `type` dispatch (30/31/35) used by both boss_loot AND creature_loot for currency / exp / wallet drops + the admin editor at `/dashboard/boss-loot`.
 - [Daily Sign-In](memory/daily-signin.md) — modern `DailySignInPanel` + legacy `SignInPanel`, single per-month ledger, Gold-priced retroactive/crit, `inc` reward pools.
 - [Daily Act Panel](memory/daily-act.md) — DailyActPanel diary tasks, vitality points, activity-chest claim, and `updateDiaryData` push.
-- [VIP Shop](memory/vip-shop.md) — getVipShopConfig contract, slot fields, activity icon visibility.
-- [PM / VIP System](memory/pm-vip-system.md) — VIP persistence, buyPm, daily PM exp, doPmOperation, PM right rewards.
+- [VIP Shop](memory/vip-shop.md) — getVipShopConfig contract, slot fields, activity icon visibility, `FIX_21`/`FIX_23` per-player lock + purchase rollback & H5 `onShopTables` dependency.
+- [PM / VIP System](memory/pm-vip-system.md) — VIP persistence, buyPm, daily PM exp, doPmOperation, PM right rewards, `FIX_24` Responder-only `initPmData`/`buyPm` (no `#1069`).
 - [PM Reward Binding & Right 13 Transform](memory/pm-reward-binding.md) — bound-policy alignment, daily transform via TBL_CREATURE.
 
 ## Shops & Economy
 
-- [Shop System](memory/shop-system.md) — direct NPC routing, shop purchase bag-slot sync.
+- [Shop System](memory/shop-system.md) — direct NPC routing, shop purchase bag-slot sync, dynamic Gold Mall config, `FIX_20` 4 mocks replaced & 23 `xmlPet` slots restored, `FIX_23` H5 `onShopTables` push + `st=1..4` tabs + ICT `GetLimitTimeShop`, and `FEAT_14` Tab 7 open/close & timed sale pricing (`pricing.go`, `data.scan_all_shops()`).
 - [Currencies (moneyType ↔ DB ↔ DTO)](memory/currencies.md) — KV persistence model, DTO/moneyType key alignment, Flash hasOwnProperty trap, Vietnamese label sources.
 - [TBL_SHOP](database/details/TBL_SHOP.md) — 121-row shop directory; type 1=NPC gold/money shops, type 2=event/point shops; sid primary key.
 - [TBL_SHOP_SLOT](database/details/TBL_SHOP_SLOT.md) — 2542 purchasable item slots; multi-currency pricing (gold/money/point/pType1-2), amount limits, st visibility flag.
@@ -201,14 +201,14 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 
 ## Database, Cache & Infrastructure
 
-- [Gateway Config & Runtime Config](memory/gateway-config-runtime.md) — `public.gateway_config` + `server_settings` / `game_tuning` / `gm_settings` tables, LISTEN/NOTIFY hot-reload, mode collapse to monolith/line, dashboard CRUD pages.
-- [Database & Infrastructure](memory/database-infrastructure.md) — Supabase deployment, dev compose, Redis cache, giftcode tables, infra layer, migrations, game-data export, seed sync, missing-cell remediation, character table split, DB-function workflow.
+- [Gateway Config & Runtime Config](memory/gateway-config-runtime.md) — `public.gateway_config` + `server_settings` / `game_tuning` / `gm_settings` tables, LISTEN/NOTIFY hot-reload, mode collapse to monolith/line, dashboard CRUD pages, and `FEAT_14` `BB MCG [N]` default channel naming (`public.upsert_gateway_config`, `db_line_provider.go`, `line-form.tsx`, `zzz_fix26_channel_names_bb_mcg.sql`).
+- [Database & Infrastructure](memory/database-infrastructure.md) — Supabase deployment, dev compose, Redis cache, giftcode tables, infra layer, migrations, game-data export, seed sync, missing-cell remediation, character table split, DB-function workflow, and `internal/deploytool/dbbootstrap.go` + `scripts/install_server.sh` DB bootstrap & `list_gateway_config()` installer verification.
 - [Cache Write-Behind Contract](memory/cache-write-behind.md) — `Cached*Repository.Update` write-behind, quest repo wiring, debug player-data dump flag.
 - [Resource Hash Restore Workflow](memory/resource-hash-workflow.md) — `restore_resources`, `crawl-res`, missing-path backfill.
 
 ## Admin Dashboard
 
-- [Dashboard](memory/dashboard.md) — send-item, sessions API, data sources, box-items management, pet filter, player-management redesign, items/pets tabs.
+- [Dashboard](memory/dashboard.md) — fail-closed internal Admin HTTP (`:8081` vs public WS `:8080`, `FIX_18`), send-item, sessions API, box-items weighted picker, `/dashboard/game-editor` 7 Vietnamese tabs (incl. Tab 6 Rates `FEAT_13` & Tab 7 Shop Manager `FEAT_14` with timed sales, `zz_admin_panel_overrides.sql` & atomic hot-reload), visual Player Game Systems editors with live RTMP sync (`player_action_feature_sync.go`), and full Vietnamese Player Management UI.
 
 ## Tooling & Roadmap
 
@@ -218,6 +218,11 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 - [H5 Client Integration (FEAT_11)](FEAT_11_H5_CLIENT_INTEGRATION.md) — Cocos Creator 4.0 H5 client (`frontend/h5/`, dynamic `local-config.js`), RFC 6455 `mcgame.amf0` WebSocket transport (`/tcn`, `/scene`) in Go, `setLocale` RPC, Nginx `/h5/` & `/assets/` fallback proxy, preserving Flash RTMP `1935`.
 - [Branding, Packaging & Handoff (FEAT_12)](FEAT_12_BRANDING_PACKAGING_AND_HANDOFF.md) — Unified `BB MCG` / `BB MCG Admin` branding, `ID/Email` auth & registration, centralized `.env` + `set_endpoint.ps1`, `_output/{repo,release,tools}` packager (`bb-publish`, `bb-install`, `bb-update`, Linux `.sh` with GDrive → MediaFire → GitHub Releases fallback), and `AI_HANDOFF.md`.
 - [Game Rates & Probability Editor Tab (FEAT_13)](FEAT_13_GAME_RATES_EDITOR_TAB.md) — Tab 6 (`6. Tỉ lệ & Xác suất`) on `/dashboard/game-editor`: 25 runtime Go `public.game_tuning` rates + 13 `data.data_tbl_*` rate tables (excluding Tab 2 gift boxes), hot-reload, batch scaling, and override seed persistence.
+- [Game Logic Audit & 5-Wave Fix Plan (FIX_18 – FIX_22)](plans/2026-12-18_01_GAME_LOGIC_AUDIT_FIX_PLAN.md) — audit verification ([2026-12-18_01_GAME_LOGIC_AUDIT_VERIFICATION.md](research/2026-12-18_01_GAME_LOGIC_AUDIT_VERIFICATION.md)) & [GAME_LOGIC_AUDIT.md](reports/GAME_LOGIC_AUDIT.md) executed across 5 waves: security/anti-dupe/shutdown (`FIX_18`), combat/boss/pet-skills (`FIX_19`), protocol parity/dispatcher/stats/H5 XML (`FIX_20`), ICT timezone/persistence/schedulers (`FIX_21`), and extended P2 features (`FIX_22`).
+- [Post-Fix Shop & Server Re-Audit (FIX_23)](FIX_23_SHOP_EMPTY_AND_REAUDIT_FIXES.md) — Flash/H5 empty shop fix (`onShopTables`, `st=1..4` tabs, `GetLimitTimeShop`) and full server re-audit ([2026-12-18_02_POST_FIX_SERVER_AND_SHOP_AUDIT.md](research/2026-12-18_02_POST_FIX_SERVER_AND_SHOP_AUDIT.md)).
+- [Flash & H5 Smoke-Test Fixes (FIX_24 – FIX_26)](FIX_26_HMT_PPVE_STH_TRIALS_AND_ACTIVITY_ICONS.md) — `FIX_24` (CardGamePoker, PetSoulPanel, PM callbacks, WorldBoss/Astrology, NewServer EXP floor), `FIX_25` (Flash ID/Email login & full Pet PRS), and `FIX_26` (HMT rooms, Pet PVE `p.s0..s7`, Flash ActivityCanvas `>83` filter, STH `{openflag,group}`, Trials `trialsPanelInit`/`onSceneEnter`).
+- [Activities & Events Full Audit (FEAT_14)](reports/ACTIVITIES_AUDIT.md) — 102-item audit (`86` `data_tbl_activity` slots `0..85` + `16` standalone event systems: `33` full, `54` partial, `15` inactive/broken) alongside Tab 7 Shop Manager, visual Game Systems editors, Vietnamese Player UI, and `BB MCG [N]` channel naming.
+- [Changelog of Fixes](CHANGELOG_FIXES.md) — chronological 6-column log of all `FIX_*` & `FEAT_*` releases through `FIX_26`.
 
 ## Monitoring
 
