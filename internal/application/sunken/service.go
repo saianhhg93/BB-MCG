@@ -3,13 +3,13 @@ package sunken
 
 import (
 	"context"
-	"fmt"
 	"sync"
 	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainpk "mcgame-server/internal/domain/pk"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -49,6 +49,7 @@ type Service struct {
 	logger      *zap.Logger
 	mu          sync.RWMutex
 	activeRuns  map[int64]*domainpk.SunkenRunRecord
+	startedAt   map[int64]time.Time
 	nowFn       func() time.Time
 }
 
@@ -63,23 +64,17 @@ func NewService(repo Repository, charRepo CharacterStore, featureRepo domainfeat
 		items:       items,
 		logger:      logger,
 		activeRuns:  make(map[int64]*domainpk.SunkenRunRecord),
-		nowFn:       time.Now,
+		startedAt:   make(map[int64]time.Time),
+		nowFn:       gametime.Now,
 	}
 }
 
 func (s *Service) WeekKey() string {
-	y, w := s.nowFn().ISOWeek()
-	return fmt.Sprintf("%d-W%02d", y, w)
+	return gametime.ISOWeekKey(s.nowFn())
 }
 
 func (s *Service) NextResetMs() int64 {
-	now := s.nowFn()
-	daysUntilMon := (8 - int(now.Weekday())) % 7
-	if daysUntilMon == 0 {
-		daysUntilMon = 7
-	}
-	nextMon := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location()).AddDate(0, 0, daysUntilMon)
-	return nextMon.UnixMilli()
+	return gametime.NextWeekMonday(s.nowFn()).UnixMilli()
 }
 
 func (s *Service) GetData(ctx context.Context, charID int64, partyMemberIDs []int64) map[string]interface{} {
@@ -183,7 +178,7 @@ func (s *Service) Enter(ctx context.Context, charID int64, partyMemberIDs []int6
 	if readSunkenBool(st, "used_"+weekKey) {
 		return map[string]interface{}{"f": false, "e": "SUNKEN_ERR_USED"}, nil
 	}
-	if len(partyMemberIDs) > 0 && len(partyMemberIDs) < SunkenTeamMin {
+	if len(partyMemberIDs) < SunkenTeamMin || len(partyMemberIDs) > SunkenTeamMax {
 		return map[string]interface{}{"f": false, "e": "SUNKEN_ERR_AWAY"}, nil
 	}
 
@@ -223,15 +218,17 @@ func (s *Service) Enter(ctx context.Context, charID int64, partyMemberIDs []int6
 			run.RunID = rid
 		}
 	}
+	now := s.nowFn()
 	s.mu.Lock()
 	s.activeRuns[charID] = &run
+	s.startedAt[charID] = now
 	s.mu.Unlock()
 
 	st["used_"+weekKey] = true
 	s.saveFeature(ctx, charID, st)
 	_ = s.charRepo.UpdatePosition(ctx, charID, domainchar.Position{MapID: SunkenStartMapID, X: 600, Y: 600})
 
-	endAt := s.nowFn().Add(time.Duration(SunkenMinutes) * time.Minute).UnixMilli()
+	endAt := now.Add(time.Duration(SunkenMinutes) * time.Minute).UnixMilli()
 	stateDTO := map[string]interface{}{
 		"stage":    1,
 		"floor":    1,
@@ -249,11 +246,57 @@ func (s *Service) Enter(ctx context.Context, charID int64, partyMemberIDs []int6
 func (s *Service) Leave(ctx context.Context, charID int64) bool {
 	s.mu.Lock()
 	delete(s.activeRuns, charID)
+	delete(s.startedAt, charID)
 	s.mu.Unlock()
 	if s.charRepo != nil && charID > 0 {
 		_ = s.charRepo.UpdatePosition(ctx, charID, domainchar.Position{MapID: SunkenPortMapID, X: 800, Y: 600})
 	}
 	return true
+}
+
+func (s *Service) CompleteRun(ctx context.Context, charID int64) error {
+	weekKey := s.WeekKey()
+	s.mu.Lock()
+	run := s.activeRuns[charID]
+	var copyRun domainpk.SunkenRunRecord
+	if run != nil {
+		run.Cleared = true
+		copyRun = *run
+	}
+	started := s.startedAt[charID]
+	if !started.IsZero() && run != nil {
+		copyRun.DurationMs = s.nowFn().Sub(started).Milliseconds()
+	}
+	delete(s.startedAt, charID)
+	s.mu.Unlock()
+
+	if copyRun.LeaderID > 0 && s.repo != nil {
+		_, _ = s.repo.UpsertSunkenRun(ctx, copyRun)
+	}
+	st := s.loadFeature(ctx, charID)
+	st["cleared_"+weekKey] = true
+	s.saveFeature(ctx, charID, st)
+	return nil
+}
+
+func (s *Service) ExpireTimedOutRuns(ctx context.Context, now time.Time) []int64 {
+	cutoff := now.Add(-time.Duration(SunkenMinutes) * time.Minute)
+	var expired []int64
+	s.mu.Lock()
+	for cid, start := range s.startedAt {
+		if !start.After(cutoff) {
+			expired = append(expired, cid)
+			delete(s.startedAt, cid)
+			delete(s.activeRuns, cid)
+		}
+	}
+	s.mu.Unlock()
+	for _, cid := range expired {
+		if s.charRepo != nil && cid > 0 {
+			_ = s.charRepo.UpdatePosition(ctx, cid, domainchar.Position{MapID: SunkenPortMapID, X: 800, Y: 600})
+		}
+	}
+	return expired
 }
 
 func (s *Service) TakeTopAward(ctx context.Context, charID int64) (*domainchar.Character, bool) {
@@ -268,6 +311,9 @@ func (s *Service) TakeTopAward(ctx context.Context, charID int64) (*domainchar.C
 	ranks := s.listRanks(ctx, weekKey, 20)
 	ranked := false
 	for _, r := range ranks {
+		if !r.Cleared {
+			continue
+		}
 		if r.LeaderID == charID {
 			ranked = true
 			break

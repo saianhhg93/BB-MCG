@@ -8,11 +8,15 @@ import (
 )
 
 func (s *Service) LoadLoginJSON(ctx context.Context, charID int64) string {
+	countdown := ""
+	if s != nil {
+		countdown = s.ResetTimeCountdown()
+	}
 	crystals, err := s.Load(ctx, charID)
 	if err != nil || len(crystals) == 0 {
-		return CrystalsToLoginJSON(defaultCrystals(), "")
+		return CrystalsToLoginJSON(defaultCrystals(), countdown)
 	}
-	return CrystalsToLoginJSON(crystals, "")
+	return CrystalsToLoginJSON(crystals, countdown)
 }
 
 func CrystalsToLoginJSON(crystals []Crystal, resetTime string) string {

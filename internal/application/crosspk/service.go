@@ -13,6 +13,7 @@ import (
 	domainitem "mcgame-server/internal/domain/item"
 	domainpk "mcgame-server/internal/domain/pk"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -73,13 +74,12 @@ func NewService(repo Repository, charRepo CharacterStore, featureRepo domainfeat
 		logger:      logger,
 		localTeams:  make(map[int64]*domainpk.CrossPKTeamRecord),
 		pendingVote: make(map[int64]bool),
-		nowFn:       time.Now,
+		nowFn:       gametime.Now,
 	}
 }
 
 func (s *Service) SeasonKey() string {
-	y, w := s.nowFn().ISOWeek()
-	return fmt.Sprintf("%d-W%02d", y, w)
+	return gametime.ISOWeekKey(s.nowFn())
 }
 
 func (s *Service) CrossPKMobai(ctx context.Context, charID int64, index int, teamID int64) (int, int64, *domainchar.Character) {

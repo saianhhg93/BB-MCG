@@ -7,12 +7,12 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"time"
 
 	"mcgame-server/internal/domain/character"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -237,7 +237,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		idStr := funcID[len("chu_ma_dien_enter_"):]
 		npcID, _ := strconv.Atoi(idStr)
 
-		now := time.Now()
+		now := gametime.Now()
 		hour := now.Hour()
 		minute := now.Minute()
 

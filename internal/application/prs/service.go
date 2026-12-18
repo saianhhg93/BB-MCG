@@ -29,6 +29,7 @@ import (
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -85,7 +86,7 @@ func NewService(featureRepo domainfeature.Repository, charRepo domainchar.Reposi
 		gameData:    gameData,
 		logger:      logger,
 		rng:         rand.New(rand.NewSource(time.Now().UnixNano())),
-		nowFn:       time.Now,
+		nowFn:       gametime.Now,
 	}
 }
 

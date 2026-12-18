@@ -13,6 +13,7 @@ import (
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/persistence/postgres"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -78,7 +79,7 @@ func NewService(
 		gameData:    gameData,
 		items:       items,
 		logger:      logger,
-		nowFn:       time.Now,
+		nowFn:       gametime.Now,
 		rng:         rand.New(rand.NewSource(time.Now().UnixNano())),
 		memStates:   make(map[int64]map[string]interface{}),
 	}
@@ -104,11 +105,11 @@ func (s *Service) randInt(n int) int {
 }
 
 func (s *Service) todayKey() string {
-	return s.nowFn().Format("2006-01-02")
+	return gametime.DayKey(s.nowFn())
 }
 
 func (s *Service) monthKey() string {
-	return s.nowFn().Format("2006-01")
+	return gametime.MonthKey(s.nowFn())
 }
 
 func (s *Service) loadState(ctx context.Context, charID int64) map[string]interface{} {

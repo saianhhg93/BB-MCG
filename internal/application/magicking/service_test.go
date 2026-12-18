@@ -4,10 +4,12 @@ package magicking
 import (
 	"context"
 	"testing"
+	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainpet "mcgame-server/internal/domain/pet"
 	domainpk "mcgame-server/internal/domain/pk"
+	"mcgame-server/pkg/gametime"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -69,6 +71,7 @@ func TestMagicKingFormationSwapAndFlow(t *testing.T) {
 	}
 	repo := &mkTestRepo{entries: map[int64]domainpk.MagicKingEntry{}}
 	svc := NewService(repo, &mkCharStore{c: c}, &mkPetStore{pets: pets}, nil, zap.NewNop())
+	svc.nowFn = func() time.Time { return time.Date(2026, 10, 7, 12, 0, 0, 0, gametime.ICT) }
 	ctx := context.Background()
 
 	seats := []domainpk.MagicKingSeat{

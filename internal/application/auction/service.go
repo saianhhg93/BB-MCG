@@ -268,6 +268,52 @@ func (s *Service) CancelAuction(ctx context.Context, sellerID, auctionID int64) 
 	return locked, nil
 }
 
+func (s *Service) SweepExpired(ctx context.Context, batchSize int) (int, error) {
+	if s == nil || s.repo == nil {
+		return 0, nil
+	}
+	if batchSize <= 0 {
+		batchSize = 50
+	}
+	ids, err := s.repo.ListExpiredActiveIDs(ctx, batchSize)
+	if err != nil {
+		return 0, err
+	}
+	processed := 0
+	for _, auctionID := range ids {
+		locked, lockErr := s.repo.ExecuteLocked(ctx, auctionID, func(a *domainauction.Auction) (int, error) {
+			if !time.Now().After(a.ExpiresAt) {
+				return 0, errors.New("auction not yet expired")
+			}
+			return domainauction.StatusExpired, nil
+		})
+		if lockErr != nil || locked == nil {
+			continue
+		}
+		s.version.Add(1)
+		if s.mailService != nil {
+			restoredProps, _ := extractRestoredProps(locked.ItemProperties)
+			att := []domainmail.Attachment{{
+				SlotIndex:  0,
+				TemplateID: locked.TemplateID,
+				StackCount: locked.StackCount,
+				IsBound:    false,
+				Properties: restoredProps,
+			}}
+			if _, mailErr := s.mailService.SendSystemMail(ctx, locked.SellerID, "Đấu giá hết hạn", "Vật phẩm đấu giá đã hết hạn và được hoàn trả.", 0, 0, att); mailErr != nil {
+				if _, retryErr := s.mailService.SendSystemMail(ctx, locked.SellerID, "Đấu giá hết hạn", "Vật phẩm đấu giá đã hết hạn và được hoàn trả.", 0, 0, att); retryErr != nil {
+					s.logger.Error("Failed to return expired auction item via mail",
+						zap.Int64("auction_id", auctionID),
+						zap.Int64("seller_id", locked.SellerID),
+						zap.Error(retryErr))
+				}
+			}
+		}
+		processed++
+	}
+	return processed, nil
+}
+
 func (s *Service) Buyout(ctx context.Context, buyerID, auctionID int64) (*BuyoutResult, error) {
 	var buyerSnapshot *domainchar.Character
 	var origBuyer *domainchar.Character

@@ -6,9 +6,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -42,10 +44,38 @@ type Service struct {
 	repo   domainfeature.Repository
 	chars  CharacterAccessor
 	logger *zap.Logger
+	nowFn  func() time.Time
 }
 
 func NewService(repo domainfeature.Repository, chars CharacterAccessor, logger *zap.Logger) *Service {
-	return &Service{repo: repo, chars: chars, logger: logger}
+	return &Service{repo: repo, chars: chars, logger: logger, nowFn: gametime.Now}
+}
+
+func (s *Service) SetNowFunc(fn func() time.Time) {
+	if fn != nil {
+		s.nowFn = fn
+	}
+}
+
+func (s *Service) currentNow() time.Time {
+	if s != nil && s.nowFn != nil {
+		return gametime.InICT(s.nowFn())
+	}
+	return gametime.Now()
+}
+
+func (s *Service) ResetTimeCountdown() string {
+	now := s.currentNow()
+	nextMon := gametime.NextWeekMonday(now)
+	rem := nextMon.Sub(now)
+	if rem < 0 {
+		rem = 0
+	}
+	totalMin := int(rem.Minutes())
+	days := totalMin / (24 * 60)
+	hours := (totalMin % (24 * 60)) / 60
+	mins := totalMin % 60
+	return fmt.Sprintf("%d|%d|%d", days, hours, mins)
 }
 
 type Crystal struct {
@@ -83,11 +113,31 @@ func (s *Service) Load(ctx context.Context, charID int64) ([]Crystal, error) {
 	if err != nil {
 		return nil, fmt.Errorf("magiccrystal: load feature state: %w", err)
 	}
+	currentWeek := gametime.ISOWeekKey(s.currentNow())
 	for _, st := range states {
 		if st == nil || st.FeatureKey != domainfeature.FeatureMagicCrystal {
 			continue
 		}
-		return decodeCrystals(st.State), nil
+		crystals := decodeCrystals(st.State)
+		storedWeek := decodeWeekKey(st.State)
+		if storedWeek != "" && storedWeek != currentWeek {
+			resetOccurred := false
+			for i := range crystals {
+				if crystals[i].S != 0 {
+					crystals[i].S = 0
+					resetOccurred = true
+				}
+			}
+			_ = resetOccurred
+			_ = s.saveCrystals(ctx, charID, crystals)
+			if s.chars != nil {
+				if char, charErr := s.chars.GetByID(ctx, charID); charErr == nil && char != nil && char.MagicCrystalLimit != 0 {
+					char.MagicCrystalLimit = 0
+					_ = s.chars.Save(ctx, char)
+				}
+			}
+		}
+		return crystals, nil
 	}
 	return defaultCrystals(), nil
 }
@@ -96,7 +146,7 @@ func (s *Service) saveCrystals(ctx context.Context, charID int64, crystals []Cry
 	if s == nil || s.repo == nil {
 		return nil
 	}
-	state := encodeCrystals(crystals)
+	state := encodeCrystalsWithWeek(crystals, gametime.ISOWeekKey(s.currentNow()))
 	return s.repo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
 		CharacterID: charID,
 		FeatureKey:  domainfeature.FeatureMagicCrystal,
@@ -114,6 +164,7 @@ func (s *Service) Activate(ctx context.Context, charID int64, slot int) (Mutatio
 	if err != nil {
 		return MutationResult{}, err
 	}
+	prevRec, prevPre, prevLimit := char.MagicCrystalRec, char.MagicCrystalPre, char.MagicCrystalLimit
 
 	crystals, err := s.Load(ctx, charID)
 	if err != nil {
@@ -132,7 +183,7 @@ func (s *Service) Activate(ctx context.Context, charID int64, slot int) (Mutatio
 	c.Lv = 0
 	c.Max = SlotMaxAt(0)
 
-	if err := s.persist(ctx, char, crystals); err != nil {
+	if err := s.persistWithRollback(ctx, char, prevRec, prevPre, prevLimit, crystals); err != nil {
 		return MutationResult{}, err
 	}
 
@@ -153,6 +204,7 @@ func (s *Service) LevelUp(ctx context.Context, charID int64, slot int) (Mutation
 	if err != nil {
 		return MutationResult{}, err
 	}
+	prevRec, prevPre, prevLimit := char.MagicCrystalRec, char.MagicCrystalPre, char.MagicCrystalLimit
 
 	crystals, err := s.Load(ctx, charID)
 	if err != nil {
@@ -177,7 +229,7 @@ func (s *Service) LevelUp(ctx context.Context, charID int64, slot int) (Mutation
 	c.Lv++
 	c.Max = SlotMaxAt(c.Lv)
 
-	if err := s.persist(ctx, char, crystals); err != nil {
+	if err := s.persistWithRollback(ctx, char, prevRec, prevPre, prevLimit, crystals); err != nil {
 		return MutationResult{}, err
 	}
 
@@ -204,6 +256,7 @@ func (s *Service) AddPower(ctx context.Context, charID int64, slot, amount int, 
 	if err != nil {
 		return MutationResult{}, err
 	}
+	prevRec, prevPre, prevLimit := char.MagicCrystalRec, char.MagicCrystalPre, char.MagicCrystalLimit
 
 	crystals, err := s.Load(ctx, charID)
 	if err != nil {
@@ -241,7 +294,7 @@ func (s *Service) AddPower(ctx context.Context, charID int64, slot, amount int, 
 		newTotal = char.MagicCrystalLimit
 	}
 
-	if err := s.persist(ctx, char, crystals); err != nil {
+	if err := s.persistWithRollback(ctx, char, prevRec, prevPre, prevLimit, crystals); err != nil {
 		return MutationResult{}, err
 	}
 
@@ -262,6 +315,7 @@ func (s *Service) Recover(ctx context.Context, charID int64, slot int) (Mutation
 	if err != nil {
 		return MutationResult{}, err
 	}
+	prevRec, prevPre, prevLimit := char.MagicCrystalRec, char.MagicCrystalPre, char.MagicCrystalLimit
 
 	crystals, err := s.Load(ctx, charID)
 	if err != nil {
@@ -289,7 +343,7 @@ func (s *Service) Recover(ctx context.Context, charID int64, slot int) (Mutation
 	c.L = 0
 	c.S = 0
 
-	if err := s.persist(ctx, char, crystals); err != nil {
+	if err := s.persistWithRollback(ctx, char, prevRec, prevPre, prevLimit, crystals); err != nil {
 		return MutationResult{}, err
 	}
 
@@ -317,12 +371,16 @@ func (s *Service) loadCharacter(ctx context.Context, charID int64) (*domainchar.
 	return char, nil
 }
 
-func (s *Service) persist(ctx context.Context, char *domainchar.Character, crystals []Crystal) error {
-	if err := s.saveCrystals(ctx, char.ID, crystals); err != nil {
-		return fmt.Errorf("magiccrystal: save state: %w", err)
-	}
+func (s *Service) persistWithRollback(ctx context.Context, char *domainchar.Character, prevRec, prevPre, prevLimit int, crystals []Crystal) error {
 	if err := s.chars.Save(ctx, char); err != nil {
 		return fmt.Errorf("magiccrystal: save character: %w", err)
+	}
+	if err := s.saveCrystals(ctx, char.ID, crystals); err != nil {
+		char.MagicCrystalRec = prevRec
+		char.MagicCrystalPre = prevPre
+		char.MagicCrystalLimit = prevLimit
+		_ = s.chars.Save(ctx, char)
+		return fmt.Errorf("magiccrystal: save state: %w", err)
 	}
 	return nil
 }

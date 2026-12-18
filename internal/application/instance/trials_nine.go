@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+	"mcgame-server/pkg/gametime"
 )
 
 const (
@@ -41,9 +41,7 @@ var (
 )
 
 func (s *Service) TrialsWeekKey() string {
-	now := s.nowFn()
-	offset := (int(now.Weekday()) + 6) % 7
-	mon := now.AddDate(0, 0, -offset)
+	mon := gametime.StartOfWeekMonday(s.nowFn())
 	return fmt.Sprintf("%d|%d|1", int(mon.Month())-1, mon.Day())
 }
 
@@ -178,7 +176,7 @@ func (s *Service) AttachNineFloorBoss(ctx context.Context, charID int64, floor i
 		return 0, false
 	}
 	st := s.loadFeatureMap(ctx, charID, domainfeature.FeatureNineFloor)
-	today := s.nowFn().Format("2006-01-02")
+	today := gametime.DayKey(s.nowFn())
 	if savedDay, _ := st["day"].(string); savedDay != today {
 		st["day"] = today
 		st["claimed"] = 0
@@ -211,7 +209,7 @@ func (s *Service) GetNineBossAward(ctx context.Context, charID int64, floorID, a
 		return nil, s.buildNineFloorPayload(0, 0, ""), false
 	}
 	st := s.loadFeatureMap(ctx, charID, domainfeature.FeatureNineFloor)
-	today := s.nowFn().Format("2006-01-02")
+	today := gametime.DayKey(s.nowFn())
 	if savedDay, _ := st["day"].(string); savedDay != today {
 		st["day"] = today
 		st["claimed"] = 0
@@ -246,7 +244,6 @@ func (s *Service) GetNineBossAward(ctx context.Context, charID int64, floorID, a
 	st["claimed"] = claimed
 	st["digits"] = digits
 	s.saveFeatureMap(ctx, charID, domainfeature.FeatureNineFloor, st)
-	_ = time.Second
 	return char, s.buildNineFloorPayload(topFloor, claimed, digits), ok
 }
 

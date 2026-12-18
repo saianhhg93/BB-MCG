@@ -3,7 +3,6 @@ package sth
 
 import (
 	"context"
-	"fmt"
 	"math/rand"
 	"strconv"
 	"time"
@@ -12,6 +11,7 @@ import (
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/persistence/postgres"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -69,14 +69,13 @@ func NewService(repo RankRepository, featureRepo domainfeature.Repository, charR
 		gameData:    gameData,
 		items:       items,
 		logger:      logger,
-		nowFn:       time.Now,
+		nowFn:       gametime.Now,
 		rngFn:       rand.Intn,
 	}
 }
 
 func (s *Service) WeekKey() string {
-	y, w := s.nowFn().ISOWeek()
-	return fmt.Sprintf("%d-W%02d", y, w)
+	return gametime.ISOWeekKey(s.nowFn())
 }
 
 func (s *Service) GetCharName(ctx context.Context, charID int64) string {
@@ -286,7 +285,7 @@ func (s *Service) advanceGrid(st map[string]interface{}, step int) {
 }
 
 func (s *Service) loadDayState(ctx context.Context, charID int64) map[string]interface{} {
-	today := s.nowFn().Format("2006-01-02")
+	today := gametime.DayKey(s.nowFn())
 	out := map[string]interface{}{
 		"day":         today,
 		"atGridNum":   1,

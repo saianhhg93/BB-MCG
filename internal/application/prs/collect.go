@@ -30,6 +30,8 @@ import (
 	"fmt"
 	"sort"
 
+	"mcgame-server/pkg/gametime"
+
 	"go.uber.org/zap"
 )
 
@@ -110,7 +112,7 @@ func (s *Service) chipTableID(chipID int) int {
 }
 
 func (s *Service) today() string {
-	return s.nowFn().Format(dayLayout)
+	return gametime.DayKey(s.nowFn())
 }
 
 func (s *Service) FreeCollect(ctx context.Context, charID int64) (*State, []ChipReward, error) {

@@ -16,6 +16,7 @@ import (
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -64,8 +65,7 @@ func (s *DailyActService) SetBroadcaster(b DailyActBroadcaster) {
 }
 
 func today() time.Time {
-	now := time.Now()
-	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	return gametime.StartOfDay(gametime.Now())
 }
 
 func (s *DailyActService) GetState(ctx context.Context, characterID int64) (map[string]interface{}, error) {

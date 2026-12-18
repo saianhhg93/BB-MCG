@@ -23,10 +23,10 @@ package pet
 import (
 	"context"
 	"errors"
-	"time"
 
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata/models"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -47,7 +47,7 @@ var (
 )
 
 func ppveToday() string {
-	return time.Now().Format("2006-01-02")
+	return gametime.DayKey(gametime.Now())
 }
 
 type PPVEGameData interface {

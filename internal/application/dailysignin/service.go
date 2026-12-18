@@ -25,6 +25,7 @@ import (
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata/models"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -97,7 +98,7 @@ func NewService(
 		items:   items,
 		logger:  logger,
 		cfg:     DefaultConfig(),
-		nowFn:   time.Now,
+		nowFn:   gametime.Now,
 		rng:     rand.New(rand.NewSource(time.Now().UnixNano())),
 	}
 }
@@ -222,7 +223,7 @@ func (s *Service) computeAwardDay(ctx context.Context, rec *dailysignin.Record, 
 }
 
 func (s *Service) GetState(ctx context.Context, characterID int64) (*State, error) {
-	now := s.nowFn()
+	now := gametime.InICT(s.nowFn())
 	rec, err := s.records.Get(ctx, characterID, now.Year(), int(now.Month()))
 	if err != nil {
 		return nil, err
@@ -248,7 +249,7 @@ func (s *Service) ListLuckyTiers(ctx context.Context, year, month int) []dailysi
 }
 
 func (s *Service) Now() time.Time {
-	return s.nowFn()
+	return gametime.InICT(s.nowFn())
 }
 
 func (s *Service) requireLevel(ctx context.Context, characterID int64) (*domainchar.Character, error) {
@@ -270,7 +271,7 @@ func (s *Service) DoSignin(ctx context.Context, characterID int64) (*Outcome, er
 	if _, err := s.requireLevel(ctx, characterID); err != nil {
 		return nil, err
 	}
-	now := s.nowFn()
+	now := gametime.InICT(s.nowFn())
 	year, month, day := now.Year(), int(now.Month()), now.Day()
 
 	pre, err := s.records.Get(ctx, characterID, year, month)
@@ -314,7 +315,7 @@ func (s *Service) GetAward(ctx context.Context, characterID int64) (*Outcome, er
 	if err != nil {
 		return nil, err
 	}
-	now := s.nowFn()
+	now := gametime.InICT(s.nowFn())
 	year, month, today := now.Year(), int(now.Month()), now.Day()
 
 	pre, err := s.records.Get(ctx, characterID, year, month)
@@ -371,7 +372,7 @@ func (s *Service) Retroactive(ctx context.Context, characterID int64) (*Outcome,
 	if err != nil {
 		return nil, err
 	}
-	now := s.nowFn()
+	now := gametime.InICT(s.nowFn())
 	year, month, today := now.Year(), int(now.Month()), now.Day()
 
 	pre, err := s.records.Get(ctx, characterID, year, month)
@@ -424,7 +425,7 @@ func (s *Service) UpCrit(ctx context.Context, characterID int64) (*Outcome, erro
 	if err != nil {
 		return nil, err
 	}
-	now := s.nowFn()
+	now := gametime.InICT(s.nowFn())
 	year, month := now.Year(), int(now.Month())
 
 	pre, err := s.records.Get(ctx, characterID, year, month)
@@ -502,7 +503,7 @@ func (s *Service) DoLegacySignin(ctx context.Context, characterID int64) (*Legac
 		return nil, err
 	}
 	return &LegacyResult{
-		State:   out.Record.LegacyState(s.nowFn().Day()),
+		State:   out.Record.LegacyState(gametime.InICT(s.nowFn()).Day()),
 		Granted: out.Granted,
 		Record:  out.Record,
 	}, nil

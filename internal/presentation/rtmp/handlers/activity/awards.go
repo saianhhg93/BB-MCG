@@ -9,6 +9,7 @@ import (
 
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -177,10 +178,10 @@ func (h *Handler) CheckDoubleExpTime(ctx *rtmp.RPCContext, args []interface{}) (
 		return nil, pkgerrors.ErrUnauthorized
 	}
 
-	now := time.Now()
+	now := gametime.Now()
 	isDoubleExpActive := now.Hour() >= 18 && now.Hour() < 22
 	if isDoubleExpActive {
-		endTime := time.Date(now.Year(), now.Month(), now.Day(), 22, 0, 0, 0, now.Location())
+		endTime := time.Date(now.Year(), now.Month(), now.Day(), 22, 0, 0, 0, gametime.ICT)
 		if now.After(endTime) {
 			endTime = endTime.Add(24 * time.Hour)
 		}

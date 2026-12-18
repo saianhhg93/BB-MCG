@@ -8,6 +8,7 @@ import (
 
 	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/gamedata/models"
+	"mcgame-server/pkg/gametime"
 )
 
 type mqdtSession struct {
@@ -238,7 +239,7 @@ func (s *Service) SubmitQuestion(ctx context.Context, charID int64, ticketID int
 		content = content[:1000]
 	}
 	if s.rankRepo != nil && charID > 0 {
-		_, _ = s.rankRepo.UpsertQuizTicket(ctx, ticketID, charID, title, contact, content, s.nowFn().Format("2006-01-02 15:04:05"))
+		_, _ = s.rankRepo.UpsertQuizTicket(ctx, ticketID, charID, title, contact, content, gametime.InICT(s.nowFn()).Format("2006-01-02 15:04:05"))
 	}
 	return s.GetQuestionList(ctx, charID, 0)
 }

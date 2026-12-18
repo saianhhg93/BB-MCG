@@ -10,6 +10,7 @@ const (
 	StatusActive    = 0
 	StatusSold      = 1
 	StatusCancelled = 2
+	StatusExpired   = 3
 
 	AuctionTypeMoney    = 1
 	AuctionTypeGold     = 2
@@ -61,6 +62,7 @@ type CreateRequest struct {
 
 type Repository interface {
 	ListActive(ctx context.Context, limit int) ([]*Auction, error)
+	ListExpiredActiveIDs(ctx context.Context, limit int) ([]int64, error)
 	GetCharacterNames(ctx context.Context, ids []int64) (map[int64]string, error)
 	Create(ctx context.Context, a *Auction) (int64, error)
 	ExecuteLocked(ctx context.Context, auctionID int64, fn func(locked *Auction) (newStatus int, err error)) (*Auction, error)

@@ -28,10 +28,13 @@ import (
 	"context"
 	"errors"
 	"math/rand"
+	"strconv"
 	"sync"
+	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -58,6 +61,7 @@ type AstrologicState struct {
 	RefreshCount    int
 	BuyPickCount    int
 	FormulasClaimed []int
+	ResetDate       string
 }
 
 type PickResult struct {
@@ -89,6 +93,7 @@ type Service struct {
 	charRepo    domainchar.Repository
 	logger      *zap.Logger
 	playerLocks sync.Map
+	nowFn       func() time.Time
 }
 
 func NewService(repo domainfeature.Repository, charRepo domainchar.Repository, logger *zap.Logger) *Service {
@@ -99,6 +104,13 @@ func NewService(repo domainfeature.Repository, charRepo domainchar.Repository, l
 		repo:     repo,
 		charRepo: charRepo,
 		logger:   logger,
+		nowFn:    gametime.Now,
+	}
+}
+
+func (s *Service) SetNowFunc(fn func() time.Time) {
+	if fn != nil {
+		s.nowFn = fn
 	}
 }
 
@@ -108,20 +120,37 @@ func (s *Service) playerLock(charID int64) *sync.Mutex {
 }
 
 func (s *Service) Load(ctx context.Context, charID int64) (*AstrologicState, error) {
+	today := gametime.DayKey(s.nowFn())
 	if s == nil || s.repo == nil {
-		return defaultState(), nil
+		st := defaultState()
+		st.ResetDate = today
+		return st, nil
 	}
 	states, err := s.repo.ListCharacterFeatureStates(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
+	var state *AstrologicState
 	for _, st := range states {
 		if st == nil || st.FeatureKey != domainfeature.FeatureMagicArray {
 			continue
 		}
-		return decodeState(st.State), nil
+		state = decodeState(st.State)
+		break
 	}
-	return defaultState(), nil
+	if state == nil {
+		state = defaultState()
+	}
+	if state.ResetDate != today {
+		state.StarsCollected = []int{}
+		state.StarsToPick = []int{}
+		state.PickCount = 0
+		state.RefreshCount = 0
+		state.BuyPickCount = 0
+		state.FormulasClaimed = []int{}
+		state.ResetDate = today
+	}
+	return state, nil
 }
 
 func (s *Service) GetAstrologicData(ctx context.Context, charID int64) (*AstrologicState, error) {
@@ -209,7 +238,11 @@ func (s *Service) PickStar(ctx context.Context, charID int64, sidArg int) (*Pick
 
 	award := evaluateFormulas(state.StarsCollected, state.FormulasClaimed)
 	if award != nil {
-		state.FormulasClaimed = append(state.FormulasClaimed, award.Aid)
+		if fidInt, convErr := strconv.Atoi(award.Fid); convErr == nil && fidInt > 0 {
+			state.FormulasClaimed = append(state.FormulasClaimed, fidInt)
+		} else {
+			state.FormulasClaimed = append(state.FormulasClaimed, award.Aid)
+		}
 	}
 
 	npPntDelta := NpPntPerPick

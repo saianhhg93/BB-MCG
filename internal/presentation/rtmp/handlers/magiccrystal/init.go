@@ -27,7 +27,7 @@ func (h *Handler) InitMagicCrystalData(ctx *rtmp.RPCContext, args []interface{})
 					zap.Int64("character_id", charID),
 					zap.Error(loadErr))
 			} else {
-				wire = appmagiccrystal.CrystalsToInitWire(crystals, "")
+				wire = appmagiccrystal.CrystalsToInitWire(crystals, h.service.ResetTimeCountdown())
 			}
 		}
 	}

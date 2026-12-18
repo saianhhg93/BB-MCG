@@ -16,6 +16,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"sync"
 	"time"
 
 	"mcgame-server/internal/domain/character"
@@ -142,6 +143,11 @@ func (s *shopService) RefreshVIPShopConfig(ctx context.Context, characterID int6
 	}, nil
 }
 
+func (s *shopService) vipCharLock(characterID int64) *sync.Mutex {
+	v, _ := s.vipBuyLocks.LoadOrStore(characterID, &sync.Mutex{})
+	return v.(*sync.Mutex)
+}
+
 func (s *shopService) BuyVIPShopItem(ctx context.Context, characterID int64, shopSlotID, amount int) (*VIPShopPurchaseResult, error) {
 	if amount != 1 {
 		amount = 1
@@ -149,6 +155,10 @@ func (s *shopService) BuyVIPShopItem(ctx context.Context, characterID int64, sho
 	if err := s.requireVIPShopDeps(); err != nil {
 		return nil, err
 	}
+
+	charMu := s.vipCharLock(characterID)
+	charMu.Lock()
+	defer charMu.Unlock()
 
 	char, now, err := s.requireActiveVIPCharacter(ctx, characterID)
 	if err != nil {
@@ -181,16 +191,16 @@ func (s *shopService) BuyVIPShopItem(ctx context.Context, characterID int64, sho
 		return nil, fmt.Errorf("shop slot %d not found", shopSlotID)
 	}
 
-	inserted, err := s.vipShopRepo.RecordPurchase(ctx, characterID, rotation.RotationEpoch, int32(shopSlotID), int32(amount))
+	purchase, err := s.buyVIPSlotItem(ctx, char, slot, amount, now)
 	if err != nil {
 		return nil, err
 	}
-	if !inserted {
-		return nil, ErrVIPShopSlotAlreadyPurchased
-	}
 
-	purchase, err := s.buyVIPSlotItem(ctx, char, slot, amount, now)
-	if err != nil {
+	inserted, err := s.vipShopRepo.RecordPurchase(ctx, characterID, rotation.RotationEpoch, int32(shopSlotID), int32(amount))
+	if err != nil || !inserted {
+		if err == nil {
+			err = ErrVIPShopSlotAlreadyPurchased
+		}
 		return nil, err
 	}
 

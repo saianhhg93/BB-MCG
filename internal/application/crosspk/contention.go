@@ -8,6 +8,7 @@ import (
 	domainchar "mcgame-server/internal/domain/character"
 	domainpk "mcgame-server/internal/domain/pk"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+	"mcgame-server/pkg/gametime"
 )
 
 const (
@@ -45,7 +46,7 @@ func BuildMembersLinkedList(members []domainpk.ContentionMember) interface{} {
 
 func (s *Service) ContentionFlagDTO(ctx context.Context, charID int64) map[string]interface{} {
 	st := s.loadFeature(ctx, charID, domainfeature.FeatureCrossContention)
-	today := s.nowFn().Format("2006-01-02")
+	today := gametime.DayKey(s.nowFn())
 	ensureMode := func(prefix string, baseValid int) map[string]interface{} {
 		day, _ := st[prefix+"_day"].(string)
 		validNum := intFromState(st, prefix+"_valid", baseValid)
@@ -82,7 +83,7 @@ func (s *Service) FightContentionPoint(ctx context.Context, charID int64, mapID,
 		return nil, nil, nil, false
 	}
 	st := s.loadFeature(ctx, charID, domainfeature.FeatureCrossContention)
-	today := s.nowFn().Format("2006-01-02")
+	today := gametime.DayKey(s.nowFn())
 	prefix := "pvp"
 	baseMax := ContentionPVPMax
 	if isPVE {
@@ -250,7 +251,7 @@ func (s *Service) MinusMoneyForContention(ctx context.Context, charID int64, opT
 		prefix = "pve"
 		baseMax = ContentionPVEMax
 	}
-	today := s.nowFn().Format("2006-01-02")
+	today := gametime.DayKey(s.nowFn())
 	if day, _ := st[prefix+"_day"].(string); day != today {
 		st[prefix+"_day"] = today
 		st[prefix+"_valid"] = baseMax

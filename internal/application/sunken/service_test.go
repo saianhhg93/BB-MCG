@@ -4,10 +4,12 @@ package sunken
 import (
 	"context"
 	"testing"
+	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainpk "mcgame-server/internal/domain/pk"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+	"mcgame-server/pkg/gametime"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -84,10 +86,46 @@ func TestSunkenEnterLeaveAndTopAward(t *testing.T) {
 	if data["cfg"] == nil || data["top"] == nil {
 		t.Fatalf("SunkenGetData missing required blocks: %#v", data)
 	}
+	if _, ok := svc.TakeTopAward(ctx, 55); ok {
+		t.Fatalf("expected TakeTopAward rejected before CompleteRun")
+	}
+	if err := svc.CompleteRun(ctx, 55); err != nil {
+		t.Fatalf("CompleteRun failed: %v", err)
+	}
 	if _, ok := svc.TakeTopAward(ctx, 55); !ok || c.MCBeans != SunkenBonusBeans {
 		t.Fatalf("TakeTopAward failed: ok=%v mcbeans=%d", ok, c.MCBeans)
 	}
 	if !svc.Leave(ctx, 55) {
 		t.Fatalf("Leave failed")
+	}
+}
+
+func TestSunkenLifecycleValidationAndTimeout(t *testing.T) {
+	ctx := context.Background()
+	c := domainchar.NewCharacter(uuid.New(), "SunkenSolo", 1, 0)
+	c.ID, c.Level = 77, 80
+	svc := NewService(&sunkenTestRepo{}, &sunkenCharStore{c: c}, &sunkenFeatRepo{states: map[string]*domainfeature.CharacterFeatureState{}}, nil, zap.NewNop())
+
+	start := time.Date(2026, 10, 7, 10, 0, 0, 0, gametime.ICT)
+	svc.nowFn = func() time.Time { return start }
+
+	if res, _ := svc.Enter(ctx, 77, nil); res["f"] != false {
+		t.Fatalf("expected solo empty Enter rejected, got %#v", res)
+	}
+	if res, _ := svc.Enter(ctx, 77, []int64{77}); res["f"] != false {
+		t.Fatalf("expected single-player Enter rejected, got %#v", res)
+	}
+	if res, _ := svc.Enter(ctx, 77, []int64{77, 78, 79, 80, 81, 82}); res["f"] != false {
+		t.Fatalf("expected oversized 6-player Enter rejected, got %#v", res)
+	}
+
+	if res, _ := svc.Enter(ctx, 77, []int64{77, 78, 79}); res["f"] != true {
+		t.Fatalf("expected 3-player Enter accepted, got %#v", res)
+	}
+	if expired := svc.ExpireTimedOutRuns(ctx, start.Add(60*time.Minute)); len(expired) != 0 {
+		t.Fatalf("expected 0 expired at 60m, got %v", expired)
+	}
+	if expired := svc.ExpireTimedOutRuns(ctx, start.Add(121*time.Minute)); len(expired) != 1 || expired[0] != 77 {
+		t.Fatalf("expected char 77 expired after 121m, got %v", expired)
 	}
 }

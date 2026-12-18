@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"mcgame-server/internal/gamedata/predef"
+	"mcgame-server/pkg/gametime"
 )
 
 // completionDateRepository is an optional capability of quest.Repository:
@@ -26,8 +27,7 @@ type completionDateRepository interface {
 }
 
 func startOfToday() time.Time {
-	now := time.Now()
-	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	return gametime.StartOfDay(gametime.Now())
 }
 
 // GetCompletedQuestIDs returns quest IDs that should gate re-take/prereqs.

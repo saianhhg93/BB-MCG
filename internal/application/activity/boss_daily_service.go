@@ -12,6 +12,7 @@ import (
 	domainactivity "mcgame-server/internal/domain/activity"
 	domainchar "mcgame-server/internal/domain/character"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -41,7 +42,7 @@ func NewBossDailyService(charRepo domainchar.Repository, logger *zap.Logger) *Bo
 	return &BossDailyService{
 		charRepo: charRepo,
 		logger:   logger,
-		nowFn:    time.Now,
+		nowFn:    gametime.Now,
 	}
 }
 
@@ -118,6 +119,9 @@ func (s *BossDailyService) ValidateBossDailyBattle(ctx context.Context, characte
 	currentDay := bossDailyCycleDay(now)
 	if state.IsNewDay(currentDay) {
 		state.Reset(currentDay, now.UnixMilli())
+	}
+	if state.UsedCount >= bossDailyDefaultTotal {
+		return nil, errors.New("daily boss limit reached")
 	}
 
 	bossIDStr := fmt.Sprintf("%d", bossID)
@@ -212,7 +216,18 @@ func (s *BossDailyService) BossDailyFinishByCard(ctx context.Context, characterI
 		return err
 	}
 
+	now := s.nowFn()
 	state := domainactivity.FromMap(char.BossDaily)
+	currentDay := bossDailyCycleDay(now)
+	if state.IsNewDay(currentDay) {
+		state.Reset(currentDay, now.UnixMilli())
+		char.BossDaily = state.ToMap()
+		_ = s.charRepo.Update(ctx, char)
+		return errors.New("boss not defeated today")
+	}
+	if state.UsedCount >= bossDailyDefaultTotal {
+		return errors.New("daily boss limit reached")
+	}
 
 	bossIDStr := fmt.Sprintf("%d", bossID)
 	if doneVal, ok := state.DoneForDay[bossIDStr]; !ok {
@@ -234,9 +249,14 @@ func (s *BossDailyService) BossDailyFinishByCard(ctx context.Context, characterI
 		}
 	}
 
-	return nil
+	state.UsedCount++
+	state.Day = currentDay
+	state.Now = now.UnixMilli()
+	char.BossDaily = state.ToMap()
+	return s.charRepo.Update(ctx, char)
 }
 
 func bossDailyCycleDay(now time.Time) string {
-	return domainactivity.BossDailyCycleDay(int(now.Month())-1, now.Day(), int(now.Weekday()))
+	ict := gametime.InICT(now)
+	return domainactivity.BossDailyCycleDay(int(ict.Month())-1, ict.Day(), int(ict.Weekday()))
 }

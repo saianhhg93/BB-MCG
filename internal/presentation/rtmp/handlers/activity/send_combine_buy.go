@@ -4,11 +4,13 @@
 package activity
 
 import (
+	"context"
 	"strconv"
 	"strings"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
+	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
@@ -45,7 +47,7 @@ func (h *Handler) BuySendCombine(ctx *rtmp.RPCContext, args []interface{}) (inte
 		return nil, pkgerrors.ErrInvalidInput
 	}
 
-	currentBuyNum := h.getSendCombineBuyCount(characterID, activityID)
+	currentBuyNum := h.getSendCombineBuyCount(ctx.Context, characterID, activityID)
 	if currentBuyNum >= activity.Limit {
 		h.sendSendCombineNotice(ctx, "onRedMsg", sendCombineMsgLimitReached)
 		return currentBuyNum, nil
@@ -99,7 +101,7 @@ func (h *Handler) BuySendCombine(ctx *rtmp.RPCContext, args []interface{}) (inte
 		return currentBuyNum, nil
 	}
 
-	addedItems := make([]interface{}, 0, len(prepared))
+	addedItems := make([]map[string]interface{}, 0, len(prepared))
 	type rollbackEntry struct {
 		itemID   int64
 		stackNum int
@@ -125,7 +127,7 @@ func (h *Handler) BuySendCombine(ctx *rtmp.RPCContext, args []interface{}) (inte
 		}
 
 		rollbacks = append(rollbacks, rollbackEntry{itemID: addedItem.ID, stackNum: award.stackNum})
-		addedItems = append(addedItems, addedItem)
+		addedItems = append(addedItems, h.buildActivityItemDTO(addedItem))
 	}
 
 	if err := h.characterRepo.Update(ctx.Context, character); err != nil {
@@ -133,7 +135,7 @@ func (h *Handler) BuySendCombine(ctx *rtmp.RPCContext, args []interface{}) (inte
 		return nil, err
 	}
 
-	newBuyNum := h.incrementSendCombineBuyCount(characterID, activityID)
+	newBuyNum := h.incrementSendCombineBuyCount(ctx.Context, characterID, activityID)
 
 	if ctx.Connection != nil {
 		for _, added := range addedItems {
@@ -294,11 +296,67 @@ func applySendCombineCost(characterState *domainchar.Character, currency string,
 	}
 }
 
-func (h *Handler) getSendCombineBuyCounts(characterID int64) map[string]int {
+func (h *Handler) buildActivityItemDTO(it *domainitem.Item) map[string]interface{} {
+	if it == nil {
+		return nil
+	}
+	if h != nil && h.itemService != nil {
+		return h.itemService.BuildClientItemDTO(it)
+	}
+	return it.ToDTO()
+}
+
+func (h *Handler) hydrateSendCombineBuyCountsLocked(ctx context.Context, characterID int64) map[string]int {
+	if current, ok := h.sendCombineBuy[characterID]; ok && current != nil {
+		return current
+	}
+	counts := make(map[string]int)
+	if h.statFeatureRepo != nil && characterID > 0 {
+		if ctx == nil {
+			ctx = context.Background()
+		}
+		if states, err := h.statFeatureRepo.ListCharacterFeatureStates(ctx, characterID); err == nil {
+			for _, st := range states {
+				if st == nil || st.FeatureKey != domainfeature.FeatureSendCombine || st.State == nil {
+					continue
+				}
+				if rawCounts, ok := st.State["counts"].(map[string]interface{}); ok {
+					for actID, rawVal := range rawCounts {
+						if n, ok := parseIntArg(rawVal); ok && n > 0 {
+							counts[actID] = n
+						}
+					}
+				}
+			}
+		}
+	}
+	h.sendCombineBuy[characterID] = counts
+	return counts
+}
+
+func (h *Handler) persistSendCombineBuyCounts(ctx context.Context, characterID int64, counts map[string]int) {
+	if h.statFeatureRepo == nil || characterID <= 0 {
+		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	wireCounts := make(map[string]interface{}, len(counts))
+	for k, v := range counts {
+		wireCounts[k] = v
+	}
+	_ = h.statFeatureRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
+		CharacterID: characterID,
+		FeatureKey:  domainfeature.FeatureSendCombine,
+		State:       map[string]interface{}{"counts": wireCounts},
+	})
+}
+
+func (h *Handler) getSendCombineBuyCounts(ctx context.Context, characterID int64) map[string]int {
 	h.sendCombineMu.Lock()
 	defer h.sendCombineMu.Unlock()
 
-	current := h.sendCombineBuy[characterID]
+	current := h.hydrateSendCombineBuyCountsLocked(ctx, characterID)
 	if len(current) == 0 {
 		return map[string]int{}
 	}
@@ -311,30 +369,27 @@ func (h *Handler) getSendCombineBuyCounts(characterID int64) map[string]int {
 	return result
 }
 
-func (h *Handler) getSendCombineBuyCount(characterID int64, activityID string) int {
+func (h *Handler) getSendCombineBuyCount(ctx context.Context, characterID int64, activityID string) int {
 	h.sendCombineMu.Lock()
 	defer h.sendCombineMu.Unlock()
 
-	perCharacter := h.sendCombineBuy[characterID]
-	if perCharacter == nil {
-		return 0
-	}
-
+	perCharacter := h.hydrateSendCombineBuyCountsLocked(ctx, characterID)
 	return perCharacter[activityID]
 }
 
-func (h *Handler) incrementSendCombineBuyCount(characterID int64, activityID string) int {
+func (h *Handler) incrementSendCombineBuyCount(ctx context.Context, characterID int64, activityID string) int {
 	h.sendCombineMu.Lock()
-	defer h.sendCombineMu.Unlock()
-
-	perCharacter := h.sendCombineBuy[characterID]
-	if perCharacter == nil {
-		perCharacter = make(map[string]int)
-		h.sendCombineBuy[characterID] = perCharacter
-	}
-
+	perCharacter := h.hydrateSendCombineBuyCountsLocked(ctx, characterID)
 	perCharacter[activityID]++
-	return perCharacter[activityID]
+	next := perCharacter[activityID]
+	snapshot := make(map[string]int, len(perCharacter))
+	for k, v := range perCharacter {
+		snapshot[k] = v
+	}
+	h.sendCombineMu.Unlock()
+
+	h.persistSendCombineBuyCounts(ctx, characterID, snapshot)
+	return next
 }
 
 func (h *Handler) sendSendCombineNotice(ctx *rtmp.RPCContext, callbackName string, message string) {

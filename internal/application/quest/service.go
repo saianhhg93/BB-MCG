@@ -23,6 +23,7 @@ import (
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/domain/quest"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 
@@ -1056,19 +1057,13 @@ func (s *Service) OnBattleWon(ctx context.Context, charID int64, battleType int)
 }
 
 func (s *Service) GetLoopQuestStartTime(questType int) int64 {
-	now := time.Now()
+	now := gametime.Now()
 
 	switch questType {
 	case 1:
-		return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location()).Unix()
+		return gametime.StartOfDay(now).Unix()
 	case 2:
-		weekday := int(now.Weekday())
-		if weekday == 0 {
-			weekday = 7
-		}
-		daysToMonday := weekday - 1
-		monday := now.AddDate(0, 0, -daysToMonday)
-		return time.Date(monday.Year(), monday.Month(), monday.Day(), 0, 0, 0, 0, now.Location()).Unix()
+		return gametime.StartOfWeekMonday(now).Unix()
 	default:
 		return 0
 	}
@@ -1756,7 +1751,7 @@ func (s *Service) LoadCallBoard(ctx context.Context, charID int64) ([]*models.Qu
 }
 
 func (s *Service) checkDailyRefreshLimit(charID int64) bool {
-	now := time.Now().Format("2006-01-02")
+	now := gametime.DayKey(gametime.Now())
 	val, ok := s.refreshCounts.Load(charID)
 	if !ok {
 		return true
@@ -1769,7 +1764,7 @@ func (s *Service) checkDailyRefreshLimit(charID int64) bool {
 }
 
 func (s *Service) incrementDailyRefreshLimit(charID int64) {
-	now := time.Now().Format("2006-01-02")
+	now := gametime.DayKey(gametime.Now())
 	val, ok := s.refreshCounts.Load(charID)
 	var counter *dailyCounter
 	if !ok {

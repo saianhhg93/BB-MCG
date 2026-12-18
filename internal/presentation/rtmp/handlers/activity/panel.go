@@ -116,7 +116,7 @@ func (h *Handler) GetSendCombineAct(ctx *rtmp.RPCContext, args []interface{}) (i
 		zap.Uint32("conn_id", ctx.ConnID),
 		zap.Int64("character_id", characterID))
 
-	activities := buildSendCombineActivitiesWithBuyCounts(h.getSendCombineBuyCounts(characterID))
+	activities := buildSendCombineActivitiesWithBuyCounts(h.getSendCombineBuyCounts(ctx.Context, characterID))
 
 	h.logger.Info("GetSendCombineAct: returning send combine activities",
 		zap.Uint32("conn_id", ctx.ConnID),

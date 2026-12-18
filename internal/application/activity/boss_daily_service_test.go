@@ -263,6 +263,7 @@ func TestBossDailyFinishByCard_BossDefeated(t *testing.T) {
 	}
 	repo := newPremiumTestCharacterRepo(char)
 	svc := NewBossDailyService(repo, zap.NewNop())
+	svc.SetNowFunc(fixedTime(time.Date(2026, 4, 13, 10, 0, 0, 0, time.UTC)))
 
 	err := svc.BossDailyFinishByCard(context.Background(), 1, 2204)
 	if err != nil {
@@ -281,6 +282,7 @@ func TestBossDailyFinishByCard_BossNotDefeated(t *testing.T) {
 	}
 	repo := newPremiumTestCharacterRepo(char)
 	svc := NewBossDailyService(repo, zap.NewNop())
+	svc.SetNowFunc(fixedTime(time.Date(2026, 4, 13, 10, 0, 0, 0, time.UTC)))
 
 	err := svc.BossDailyFinishByCard(context.Background(), 1, 2204)
 	if err == nil {

@@ -10,6 +10,7 @@ import (
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -51,14 +52,15 @@ func NewService(featureRepo domainfeature.Repository, charRepo CharacterStore, r
 		rankRepo:    rankRepo,
 		items:       items,
 		logger:      logger,
-		nowFn:       time.Now,
+		nowFn:       gametime.Now,
 		rng:         rand.New(rand.NewSource(time.Now().UnixNano())),
 		memStates:   make(map[int64]map[string]interface{}),
 	}
 }
 
 func (s *Service) seasonKey() string {
-	y, w := s.nowFn().ISOWeek()
+	ict := gametime.InICT(s.nowFn())
+	y, w := ict.ISOWeek()
 	return strconv.Itoa(y*100 + w)
 }
 
@@ -72,7 +74,7 @@ func (s *Service) randInt(n int) int {
 }
 
 func (s *Service) defaultConf() map[string]interface{} {
-	now := s.nowFn()
+	now := gametime.InICT(s.nowFn())
 	start := now.Add(-24 * time.Hour).UnixMilli()
 	end := now.Add(7 * 24 * time.Hour).UnixMilli()
 	pi := map[string]interface{}{}

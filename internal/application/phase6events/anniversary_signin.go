@@ -5,6 +5,7 @@ import (
 	"context"
 
 	domainchar "mcgame-server/internal/domain/character"
+	"mcgame-server/pkg/gametime"
 )
 
 const (
@@ -70,7 +71,7 @@ func (s *Service) buildASIResponse(asi map[string]interface{}) map[string]interf
 	dateResp := make([]int, asiDayCount)
 	copy(dateResp, dates)
 	return map[string]interface{}{
-		"today":         s.nowFn().Format("0102"),
+		"today":         gametime.InICT(s.nowFn()).Format("0102"),
 		"date":          dateResp,
 		"isGetBigAward": intFromMap(asi, "isGetBigAward", 0),
 	}

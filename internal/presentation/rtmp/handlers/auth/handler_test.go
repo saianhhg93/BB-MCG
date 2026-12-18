@@ -454,8 +454,8 @@ func TestBuildOnChooseCharactorPayload_IncludesMainActivityStartedEntries(t *tes
 	if !ok {
 		t.Fatalf("startedActList type = %T, want []interface{}", payload["startedActList"])
 	}
-	if len(startedActList) != 84 {
-		t.Fatalf("startedActList length = %d, want 84", len(startedActList))
+	if len(startedActList) != 86 {
+		t.Fatalf("startedActList length = %d, want 86", len(startedActList))
 	}
 
 	entriesByID := make(map[int]map[string]interface{}, len(startedActList))

@@ -16,6 +16,7 @@ import (
 	appstar "mcgame-server/internal/application/star"
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -75,7 +76,7 @@ type BattleEndResult struct {
 }
 
 func (s *Service) currentCycle() int {
-	now := s.nowFunc()
+	now := gametime.InICT(s.nowFunc())
 	return now.Year()*10000 + int(now.Month())*100 + now.Day()
 }
 

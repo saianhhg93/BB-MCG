@@ -63,6 +63,7 @@ type Service struct {
 	catchHandler       combat.CatchHandler
 	scheduleBoss       *appsb.Service
 	bossLoot           *appbossloot.Service
+	bloodyBattle       BloodyBattleRecorder
 	logger             *zap.Logger
 	gamedataManager    *gamedata.Manager
 	gamedataManagerMu  sync.RWMutex
@@ -141,6 +142,14 @@ func (s *Service) SetScheduleBossService(sb *appsb.Service) {
 
 func (s *Service) SetBossLootService(bl *appbossloot.Service) {
 	s.bossLoot = bl
+}
+
+type BloodyBattleRecorder interface {
+	OnMap110BattleEnd(ctx context.Context, winnerCharIDs []int64, isPVP bool)
+}
+
+func (s *Service) SetBloodyBattleRecorder(r BloodyBattleRecorder) {
+	s.bloodyBattle = r
 }
 
 func (s *Service) SetRateProvider(p RateProvider) {
@@ -577,6 +586,17 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 
 	if winner == combat.SidePlayer && s.scheduleBoss != nil && battle.ChannelID > 0 {
 		s.dispatchScheduleBossKills(battle)
+	}
+	if battle.MapID == 110 && s.bloodyBattle != nil {
+		var winnerCharIDs []int64
+		for _, p := range battle.GetParticipantsBySide(winner) {
+			if p != nil && p.EntityType == combat.ParticipantTypeCharacter && p.EntityID > 0 {
+				winnerCharIDs = append(winnerCharIDs, p.EntityID)
+			}
+		}
+		if len(winnerCharIDs) > 0 {
+			s.bloodyBattle.OnMap110BattleEnd(ctx, winnerCharIDs, battle.BattleType == combat.BattleTypePVP)
+		}
 	}
 
 	s.applyCharacterRewards(ctx, battle, result)

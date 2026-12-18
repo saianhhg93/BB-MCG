@@ -60,12 +60,12 @@ func (s *Service) LookFormula(ctx context.Context, charID int64, fid int) (*Look
 	}, nil
 }
 
-var staticAwardIDs = []int{0, 90, 140}
+var staticAwardIDs = []int{0, 90, 140, 140, 195, 195}
 
 func evaluateFormulas(collected []int, claimed []int) *FormulaAward {
 	claimedSet := make(map[int]bool, len(claimed))
-	for _, aid := range claimed {
-		claimedSet[aid] = true
+	for _, cid := range claimed {
+		claimedSet[cid] = true
 	}
 	collectedSet := make(map[int]bool, len(collected))
 	for _, s := range collected {
@@ -82,7 +82,7 @@ func evaluateFormulas(collected []int, claimed []int) *FormulaAward {
 		if aid <= 0 {
 			continue
 		}
-		if claimedSet[aid] {
+		if claimedSet[i] {
 			continue
 		}
 		allMatch := true

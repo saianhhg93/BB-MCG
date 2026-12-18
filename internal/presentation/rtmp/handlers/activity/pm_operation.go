@@ -17,6 +17,7 @@ import (
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -236,7 +237,7 @@ func (h *Handler) applyPMOperationReward(ctx *rtmp.RPCContext, characterID int64
 		if h.characterRepo == nil || h.gameData == nil {
 			return pkgerrors.ErrSystemError
 		}
-		resCode, ok := pmTransformResCodeFromCreatures(h.gameData, characterID, time.Now())
+		resCode, ok := pmTransformResCodeFromCreatures(h.gameData, characterID, gametime.Now())
 		if !ok {
 			return errPMOperationRewardUnsupported
 		}
@@ -245,13 +246,39 @@ func (h *Handler) applyPMOperationReward(ctx *rtmp.RPCContext, characterID int64
 		if err != nil {
 			return err
 		}
-		expiresAt := pmTransformExpiryAt(time.Now())
+		expiresAt := pmTransformExpiryAt(gametime.Now())
 		char.SetPMTransform(resCode, expiresAt)
 		if err := h.characterRepo.Update(ctx.Context, char); err != nil {
 			return err
 		}
 
 		h.sendPMTransformCallbacks(ctx, char, resCode)
+		return nil
+	case 24:
+		if h.characterRepo == nil {
+			return pkgerrors.ErrSystemError
+		}
+		char, err := h.characterRepo.FindByID(ctx.Context, characterID)
+		if err != nil {
+			return err
+		}
+		lvl := pmLevel
+		if lvl < 1 {
+			lvl = 1
+		}
+		coupon := int64(lvl) * 100
+		expGained := int64(char.Level) * 500 * int64(lvl)
+		if expGained <= 0 {
+			expGained = 500
+		}
+		char.GoldBind += coupon
+		leveledUp := char.GainExperience(expGained)
+		if err := h.characterRepo.Update(ctx.Context, char); err != nil {
+			return err
+		}
+		_ = ctx.Connection.SendCallback("onAddMoney", float64(characterID), pmOperationCouponKey, float64(coupon), float64(char.GoldBind))
+		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{pmOperationCouponKey: char.GoldBind})
+		h.sendPMExperienceCallbacks(ctx, characterID, char, expGained, leveledUp)
 		return nil
 	}
 
@@ -315,12 +342,8 @@ func (h *Handler) sendPMExperienceCallbacks(ctx *rtmp.RPCContext, characterID in
 }
 
 func pmTransformExpiryAt(now time.Time) time.Time {
-	base := now
-	if base.IsZero() {
-		base = time.Now()
-	}
-	next := time.Date(base.Year(), base.Month(), base.Day()+1, 0, 0, 0, 0, base.Location())
-	return next
+	base := gametime.InICT(now)
+	return gametime.StartOfDay(base).AddDate(0, 0, 1)
 }
 
 func pmTransformResCodeFromCreatures(manager interface {
@@ -358,7 +381,8 @@ func pmTransformResCodeFromCreatures(manager interface {
 		return resCodes[i] < resCodes[j]
 	})
 
-	daySeed := now.Year()*1000 + now.YearDay() + int(characterID)
+	ict := gametime.InICT(now)
+	daySeed := ict.Year()*1000 + ict.YearDay() + int(characterID)
 	return resCodes[daySeed%len(resCodes)], true
 }
 

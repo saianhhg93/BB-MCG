@@ -10,6 +10,7 @@ import (
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -62,7 +63,7 @@ func NewService(featureRepo domainfeature.Repository, charRepo CharacterStore, i
 		itemGranter: itemGranter,
 		logger:      logger,
 		hmtSeats:    make(map[int]hmtAdvSeat),
-		nowFn:       time.Now,
+		nowFn:       gametime.Now,
 	}
 }
 

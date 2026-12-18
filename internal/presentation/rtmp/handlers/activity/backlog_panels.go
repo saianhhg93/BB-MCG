@@ -9,7 +9,7 @@ import (
 	"go.uber.org/zap"
 )
 
-const legacyStartedActivityCount = 84
+const legacyStartedActivityCount = 86
 
 func (h *Handler) registerLegacyActivityBacklogHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("getStartingActList", h.GetStartingActList)

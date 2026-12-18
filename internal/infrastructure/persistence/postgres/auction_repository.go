@@ -42,6 +42,27 @@ func (r *AuctionRepository) ListActive(ctx context.Context, limit int) ([]*domai
 	return out, rows.Err()
 }
 
+func (r *AuctionRepository) ListExpiredActiveIDs(ctx context.Context, limit int) ([]int64, error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	rows, err := r.pool.Query(ctx, `select id from player.auctions where status = 0 and expires_at <= now() order by expires_at asc limit $1`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if scanErr := rows.Scan(&id); scanErr != nil {
+			return nil, scanErr
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
+
 func (r *AuctionRepository) GetCharacterNames(ctx context.Context, ids []int64) (map[int64]string, error) {
 	res := make(map[int64]string, len(ids))
 	if len(ids) == 0 {

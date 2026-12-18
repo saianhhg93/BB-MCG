@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"mcgame-server/internal/domain/group"
+	"mcgame-server/pkg/gametime"
 )
 
 const MaxGroupMembers = 5
@@ -40,7 +41,7 @@ func NewService(repo group.Repository) *Service {
 	return &Service{
 		repo:               repo,
 		lastRoomCreateByID: make(map[int64]time.Time),
-		nowFn:              time.Now,
+		nowFn:              gametime.Now,
 	}
 }
 

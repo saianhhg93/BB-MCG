@@ -8,6 +8,7 @@ import (
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+	"mcgame-server/pkg/gametime"
 )
 
 const (
@@ -252,7 +253,7 @@ func (s *Service) RegisterDXD(ctx context.Context, charID int64, accept bool) (*
 		return nil, false, "Không tìm thấy nhân vật."
 	}
 	st := s.loadFeatureMap(ctx, charID, domainfeature.FeatureDXD)
-	today := s.nowFn().Format("2006-01-02")
+	today := gametime.DayKey(s.nowFn())
 	if day, _ := st["registeredDay"].(string); day == today {
 		return char, false, "Bạn đã đăng ký Đông Huyền Đạo hôm nay rồi."
 	}

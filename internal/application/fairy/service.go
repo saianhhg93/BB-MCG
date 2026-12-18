@@ -28,6 +28,7 @@ import (
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -183,7 +184,7 @@ func (s *Service) Roster(ctx context.Context, charID int64) (map[string]interfac
 }
 
 func (s *Service) today() string {
-	return s.clock.Now().UTC().Format("2006-01-02")
+	return gametime.DayKey(s.clock.Now())
 }
 
 func (s *Service) refreshDaily(f *Fairy) bool {

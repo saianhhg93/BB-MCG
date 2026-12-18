@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -951,10 +952,13 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	worldBossService := appworldboss.NewService(phase5PVERepo, characterRepo, buffService, log)
 	worldBossService.SetRateProvider(rateAdapter)
+	worldBossService.SetBroadcaster(rtmpServer)
 	worldBossHandler := worldbosshandler.NewHandler(worldBossService, rtmpServer.GetSceneManager(), buffService)
 	worldBossHandler.RegisterHandlers(dispatcher)
 
 	bloodyBattleService := appbloodybattle.NewService(phase5PVERepo, characterRepo, log)
+	bloodyBattleService.SetBroadcaster(rtmpServer)
+	combatService.SetBloodyBattleRecorder(bloodyBattleService)
 	bloodyBattleHandler := bloodybattlehandler.NewHandler(bloodyBattleService, rtmpServer.GetSceneManager())
 	bloodyBattleHandler.RegisterHandlers(dispatcher)
 
@@ -1011,6 +1015,48 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	auctionService := appauction.NewService(auctionRepo, characterRepo, itemService, mailService, gameDataManager, log)
 	auctionHandler := auctionhandler.NewHandler(auctionService, log)
 	auctionHandler.RegisterHandlers(dispatcher)
+
+	auctionSweepStop := make(chan struct{})
+	defer close(auctionSweepStop)
+	go func() {
+		ticker := time.NewTicker(5 * time.Minute)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-auctionSweepStop:
+				return
+			case <-ticker.C:
+				sCtx, sCancel := context.WithTimeout(context.Background(), 30*time.Second)
+				if swept, err := auctionService.SweepExpired(sCtx, 50); err != nil {
+					log.Warn("Auction expired sweep failed", zap.Error(err))
+				} else if swept > 0 {
+					log.Info("Swept expired auction listings", zap.Int("count", swept))
+				}
+				sCancel()
+			}
+		}
+	}()
+
+	eventLifecycleScheduler := appevents.NewLifecycleScheduler(worldBossService, bloodyBattleService, magicKingService, sunkenService, log)
+	eventLifecycleScheduler.SetOnSunkenExit(func(cid int64) {
+		conn := rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(cid, 10))
+		if conn == nil {
+			return
+		}
+		oldMap, _ := conn.GetSceneInfo()
+		if oldMap != appsunken.SunkenPortMapID {
+			rtmpServer.GetSceneManager().MoveToScene(conn.GetChannelID(), oldMap, appsunken.SunkenPortMapID, conn)
+		}
+		conn.SetSceneInfo(appsunken.SunkenPortMapID, cid)
+		_ = conn.SendCallback("onChangeScene", map[string]interface{}{
+			"mapId": appsunken.SunkenPortMapID,
+			"posX":  800,
+			"posY":  600,
+		})
+	})
+	lifecycleCtx, lifecycleCancel := context.WithCancel(context.Background())
+	defer lifecycleCancel()
+	eventLifecycleScheduler.Start(lifecycleCtx)
 
 	rankingHandler := rankinghandler.NewHandler(log)
 	rankingHandler.RegisterHandlers(dispatcher)
@@ -1070,6 +1116,8 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		log.Error("Error stopping RTMP server", zap.Error(err))
 	}
 
+	lifecycleCancel()
+	eventLifecycleScheduler.Stop()
 	battleService.Stop()
 	adminServer.Stop()
 	playerCache.FlushAndStopAllHotStates(ctx)

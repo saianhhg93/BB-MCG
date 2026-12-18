@@ -4,10 +4,10 @@ package quest
 
 import (
 	"strconv"
-	"time"
 
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -63,8 +63,7 @@ func (h *Handler) GetLoopQuestStartTime(ctx *rtmp.RPCContext, args []interface{}
 	startTime := h.questService.GetLoopQuestStartTime(questType)
 
 	if ctx.Connection != nil {
-		now := time.Now()
-		midnight := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+		midnight := gametime.StartOfDay(gametime.Now())
 		payload := map[string]interface{}{"51": midnight.UnixMilli()}
 		if err := ctx.Connection.SendCallback("onGetLoopQuestStartTime", payload); err != nil {
 			h.logger.Error("Failed to send onGetLoopQuestStartTime callback", zap.Error(err))

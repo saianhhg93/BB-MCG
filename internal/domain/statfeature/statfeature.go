@@ -62,6 +62,9 @@ const (
 	FeatureMinigame        = "minigame"
 	FeatureFlopPass        = "flop_pass"
 	FeatureEventsPhase6C   = "events_phase6c"
+	FeatureSendCombine     = "send_combine"
+	FeatureOnlineRewards   = "online_rewards"
+	FeatureFindBack        = "findback"
 )
 
 type CharacterProgression struct {

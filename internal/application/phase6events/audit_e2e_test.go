@@ -11,6 +11,7 @@ import (
 	appmini "mcgame-server/internal/application/minigame"
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+	"mcgame-server/pkg/gametime"
 
 	"github.com/google/uuid"
 )
@@ -83,7 +84,7 @@ func TestReloginPersistenceMockClockResetsAndE2EChain(t *testing.T) {
 	_ = c.AddCurrency(domainchar.CurrencyRebatePoint, 500)
 	cRepo := &fakeCharRepo{char: c}
 
-	now := time.Date(2026, 12, 31, 23, 59, 0, 0, time.UTC)
+	now := time.Date(2026, 12, 31, 23, 59, 0, 0, gametime.ICT)
 	nowFn := func() time.Time { return now }
 
 	ev1 := NewService(fRepo, cRepo, nil, &fakeGD{}, nil, nil)
@@ -124,7 +125,7 @@ func TestReloginPersistenceMockClockResetsAndE2EChain(t *testing.T) {
 		t.Fatalf("relogin same day must preserve duiduipeng times=9, got %v", info["times"])
 	}
 
-	now = time.Date(2027, 1, 1, 0, 1, 0, 0, time.UTC)
+	now = time.Date(2027, 1, 1, 0, 1, 0, 0, gametime.ICT)
 	if _, ok := ev2.GetLoginAward(ctx, 777); !ok {
 		t.Fatalf("expected GetLoginAward reset after midnight 00:00")
 	}

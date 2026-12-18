@@ -2,11 +2,10 @@
 package activity
 
 import (
-	"time"
-
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/infrastructure/rtmp"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -130,7 +129,7 @@ func (h *Handler) loadEmployeDailyCount(ctx *rtmp.RPCContext, charID int64) int 
 	if err != nil {
 		return 0
 	}
-	today := time.Now().Format("20060102")
+	today := gametime.CompactDayKey(gametime.Now())
 	for _, st := range states {
 		if st == nil || st.FeatureKey != featureKeyEmploye {
 			continue
@@ -149,7 +148,7 @@ func (h *Handler) saveEmployeDailyCount(ctx *rtmp.RPCContext, charID int64, coun
 	if h.statFeatureRepo == nil || ctx == nil {
 		return
 	}
-	today := time.Now().Format("20060102")
+	today := gametime.CompactDayKey(gametime.Now())
 	_ = h.statFeatureRepo.UpsertCharacterFeatureState(ctx.Context, &domainfeature.CharacterFeatureState{
 		CharacterID: charID,
 		FeatureKey:  featureKeyEmploye,

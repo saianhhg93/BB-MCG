@@ -3,13 +3,13 @@ package pk
 
 import (
 	"context"
-	"fmt"
 	"strconv"
 	"sync"
 	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainpk "mcgame-server/internal/domain/pk"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -76,13 +76,12 @@ func NewRoomService(repo RoomRankingRepo, charRepo RoomCharStore, logger *zap.Lo
 		nextID:   1,
 		rooms:    make(map[int]*PVPRoom),
 		charRoom: make(map[int64]int),
-		nowFn:    time.Now,
+		nowFn:    gametime.Now,
 	}
 }
 
 func (s *RoomService) SeasonKey() string {
-	y, w := s.nowFn().ISOWeek()
-	return fmt.Sprintf("%d-W%02d", y, w)
+	return gametime.ISOWeekKey(s.nowFn())
 }
 
 func (s *RoomService) ListRoomsDTO() map[string]interface{} {

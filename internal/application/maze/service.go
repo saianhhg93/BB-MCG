@@ -10,6 +10,7 @@ import (
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata/models"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -64,7 +65,7 @@ func NewService(featureRepo domainfeature.Repository, charRepo CharacterStore, g
 		gameData:    gameData,
 		items:       items,
 		logger:      logger,
-		nowFn:       time.Now,
+		nowFn:       gametime.Now,
 		rngFn:       rand.Intn,
 	}
 }
@@ -274,7 +275,7 @@ func (s *Service) buildMazeWire(st map[string]interface{}) map[string]interface{
 }
 
 func (s *Service) loadDayState(ctx context.Context, charID int64) map[string]interface{} {
-	today := s.nowFn().Format("2006-01-02")
+	today := gametime.DayKey(s.nowFn())
 	out := map[string]interface{}{
 		"day":            today,
 		"level":          1,

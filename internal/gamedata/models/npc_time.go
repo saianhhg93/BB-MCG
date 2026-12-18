@@ -7,11 +7,13 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"mcgame-server/pkg/gametime"
 )
 
 // GameTimezone is the timezone used for NPC time range calculations.
 // Vietnamese game servers use ICT (Indochina Time, UTC+7).
-var GameTimezone = time.FixedZone("ICT", 7*60*60)
+var GameTimezone = gametime.ICT
 
 // IsActiveAt checks if the NPC should be visible at the given time based on the `at` field.
 // Returns true if the NPC should be displayed at the specified time.
@@ -30,49 +32,77 @@ var GameTimezone = time.FixedZone("ICT", 7*60*60)
 //	NPC is visible when current time falls within all specified ranges.
 //	Hours: 0-23, DayOfWeek: 0(Sun)-6(Sat), Day: 1-31, Month: 0(Jan)-11(Dec)
 func (t *NpcTemplate) IsActiveAt(now time.Time) bool {
-	if t.At == "" {
+	if t == nil {
+		return false
+	}
+	return MatchScheduleAt(t.At, now)
+}
+
+func IsFeastActiveAt(f *FeastTemplate, now time.Time) bool {
+	if f == nil {
+		return false
+	}
+	return MatchScheduleAt(f.At, now)
+}
+
+func MatchScheduleAt(at string, now time.Time) bool {
+	if at == "" {
 		return true
 	}
 
-	// Format 1: new|YYYY/M/D/H/m/s-YYYY/M/D/H/m/s
-	if strings.HasPrefix(t.At, "new|") {
-		return checkEventDateRange(t.At, now)
+	if strings.HasPrefix(at, "new|") {
+		return checkEventDateRange(at, now)
 	}
 
-	// Format 2: hourStart-hourEnd|dowStart-dowEnd|dayStart-dayEnd|monthStart-monthEnd|eventName
-	parts := strings.Split(t.At, "|")
+	parts := strings.Split(at, "|")
 	if len(parts) >= 4 {
 		return checkScheduleRange(parts, now)
 	}
 
-	// Unknown format, default to visible
 	return true
 }
 
-// checkEventDateRange handles "new|YYYY/M/D/H/m/s-YYYY/M/D/H/m/s" format.
-// NPC is only visible between startTime and endTime (inclusive).
 func checkEventDateRange(at string, now time.Time) bool {
-	dateRange := strings.TrimPrefix(at, "new|")
+	fields := strings.Split(at, "|")
+	if len(fields) < 2 {
+		return false
+	}
 
-	// The "-" separates start and end datetimes.
-	// Date parts use "/" so there's exactly one "-" in the string.
-	parts := strings.SplitN(dateRange, "-", 2)
+	parts := strings.SplitN(fields[1], "-", 2)
 	if len(parts) != 2 {
-		return true // Can't parse, default to visible
+		return false
 	}
 
 	startTime, err := parseGameDateTime(parts[0])
 	if err != nil {
-		return true
+		return false
 	}
 
 	endTime, err := parseGameDateTime(parts[1])
 	if err != nil {
-		return true
+		return false
 	}
 
 	nowInZone := now.In(GameTimezone)
-	return !nowInZone.Before(startTime) && !nowInZone.After(endTime)
+	if nowInZone.Before(startTime) || nowInZone.After(endTime) {
+		return false
+	}
+
+	if len(fields) >= 3 {
+		hourParts := strings.SplitN(strings.TrimSpace(fields[2]), "-", 2)
+		if len(hourParts) == 2 {
+			hStart, err1 := strconv.Atoi(strings.TrimSpace(hourParts[0]))
+			hEnd, err2 := strconv.Atoi(strings.TrimSpace(hourParts[1]))
+			if err1 == nil && err2 == nil && hStart >= 0 && hEnd <= 24 {
+				hr := nowInZone.Hour()
+				if hr < hStart || hr >= hEnd {
+					return false
+				}
+			}
+		}
+	}
+
+	return true
 }
 
 // checkScheduleRange handles "hourStart-hourEnd|dowStart-dowEnd|dayStart-dayEnd|monthStart-monthEnd|eventName" format.

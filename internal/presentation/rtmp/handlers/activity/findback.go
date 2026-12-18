@@ -1,12 +1,15 @@
+// FindBack daily activity recovery handlers with statfeature persistence and atomic currency/claim checks.
 package activity
 
 import (
+	"context"
 	"strconv"
 	"sync"
-	"time"
 
+	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/gametime"
 )
 
 type findBackState struct {
@@ -22,12 +25,69 @@ type findBackState struct {
 	xuanshangColor   int
 }
 
-func (h *Handler) getOrResetFindBackState(charID int64) *findBackState {
-	today := time.Now().UTC().Format("2006-01-02")
-	val, _ := h.findBackStates.LoadOrStore(charID, &findBackState{date: today})
+func (h *Handler) persistFindBackState(ctx context.Context, charID int64, snapshot map[string]interface{}) {
+	if h.statFeatureRepo == nil || charID <= 0 {
+		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	_ = h.statFeatureRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
+		CharacterID: charID,
+		FeatureKey:  domainfeature.FeatureFindBack,
+		State:       snapshot,
+	})
+}
+
+func findBackSnapshotLocked(st *findBackState) map[string]interface{} {
+	return map[string]interface{}{
+		"date":             st.date,
+		"xiuxing":          st.xiuxing,
+		"xueyuan":          st.xueyuan,
+		"chongwu":          st.chongwu,
+		"panjun":           st.panjun,
+		"feimo":            st.feimo,
+		"xuanshangNum":     st.xuanshangNum,
+		"xuanshangRefresh": st.xuanshangRefresh,
+		"xuanshangColor":   st.xuanshangColor,
+	}
+}
+
+func (h *Handler) getOrResetFindBackState(ctx context.Context, charID int64) *findBackState {
+	today := gametime.DayKey(gametime.Now())
+	val, loaded := h.findBackStates.Load(charID)
+	if !loaded {
+		initial := &findBackState{date: today}
+		if h.statFeatureRepo != nil && charID > 0 {
+			loadCtx := ctx
+			if loadCtx == nil {
+				loadCtx = context.Background()
+			}
+			if states, err := h.statFeatureRepo.ListCharacterFeatureStates(loadCtx, charID); err == nil {
+				for _, fs := range states {
+					if fs == nil || fs.FeatureKey != domainfeature.FeatureFindBack || fs.State == nil {
+						continue
+					}
+					if d, _ := fs.State["date"].(string); d == today {
+						initial.xiuxing, _ = parseIntArg(fs.State["xiuxing"])
+						initial.xueyuan, _ = parseIntArg(fs.State["xueyuan"])
+						initial.chongwu, _ = parseIntArg(fs.State["chongwu"])
+						initial.panjun, _ = parseIntArg(fs.State["panjun"])
+						initial.feimo, _ = parseIntArg(fs.State["feimo"])
+						initial.xuanshangNum, _ = parseIntArg(fs.State["xuanshangNum"])
+						initial.xuanshangRefresh, _ = parseIntArg(fs.State["xuanshangRefresh"])
+						initial.xuanshangColor, _ = parseIntArg(fs.State["xuanshangColor"])
+					}
+					break
+				}
+			}
+		}
+		val, _ = h.findBackStates.LoadOrStore(charID, initial)
+	}
+
 	st := val.(*findBackState)
 	st.mu.Lock()
-	defer st.mu.Unlock()
+	reset := false
 	if st.date != today {
 		st.date = today
 		st.xiuxing = 0
@@ -38,8 +98,55 @@ func (h *Handler) getOrResetFindBackState(charID int64) *findBackState {
 		st.xuanshangNum = 0
 		st.xuanshangRefresh = 0
 		st.xuanshangColor = 0
+		reset = true
+	}
+	var snap map[string]interface{}
+	if reset {
+		snap = findBackSnapshotLocked(st)
+	}
+	st.mu.Unlock()
+
+	if reset {
+		h.persistFindBackState(ctx, charID, snap)
 	}
 	return st
+}
+
+func findBackCurrentClaimed(st *findBackState, findType int) int {
+	switch findType {
+	case 1:
+		return st.xiuxing
+	case 2:
+		return st.xueyuan
+	case 3:
+		return st.chongwu
+	case 4:
+		return st.panjun
+	case 5:
+		return st.feimo
+	case 6:
+		return st.xuanshangNum
+	default:
+		return 0
+	}
+}
+
+func applyFindBackClaimed(st *findBackState, findType, maxCount int) {
+	switch findType {
+	case 1:
+		st.xiuxing = maxCount
+	case 2:
+		st.xueyuan = maxCount
+	case 3:
+		st.chongwu = maxCount
+	case 4:
+		st.panjun = maxCount
+	case 5:
+		st.feimo = maxCount
+	case 6:
+		st.xuanshangNum = maxCount
+		st.xuanshangRefresh = 4
+	}
 }
 
 func findBackBaseExp(level int) int64 {
@@ -63,7 +170,7 @@ func (h *Handler) GetFindBackData(ctx *rtmp.RPCContext, args []interface{}) (int
 			level = char.Level
 		}
 	}
-	st := h.getOrResetFindBackState(charID)
+	st := h.getOrResetFindBackState(ctx.Context, charID)
 	st.mu.Lock()
 	defer st.mu.Unlock()
 
@@ -138,61 +245,78 @@ func (h *Handler) handleFindBackClaim(ctx *rtmp.RPCContext, args []interface{}, 
 		}
 	}
 
-	st := h.getOrResetFindBackState(charID)
+	st := h.getOrResetFindBackState(ctx.Context, charID)
 	st.mu.Lock()
-	switch findType {
-	case 1:
-		st.xiuxing = maxCount
-	case 2:
-		st.xueyuan = maxCount
-	case 3:
-		st.chongwu = maxCount
-	case 4:
-		st.panjun = maxCount
-	case 5:
-		st.feimo = maxCount
-	case 6:
-		st.xuanshangNum = maxCount
-		st.xuanshangRefresh = 4
+	defer st.mu.Unlock()
+
+	if findBackCurrentClaimed(st, findType) >= maxCount {
+		return map[string]interface{}{
+			"type":    findType,
+			"num":     0,
+			"exp":     int64(0),
+			"refresh": st.xuanshangRefresh,
+			"color":   st.xuanshangColor,
+			"flag":    false,
+		}, nil
 	}
-	refresh := st.xuanshangRefresh
-	color := st.xuanshangColor
-	st.mu.Unlock()
 
 	level := 1
 	var grantedExp int64
 	if h.characterRepo != nil {
 		char, err := h.characterRepo.FindByID(ctx.Context, charID)
-		if err == nil && char != nil {
-			level = char.Level
-			grantedExp = findBackBaseExp(level) * int64(maxCount)
-			if payType != 2 {
-				grantedExp = (grantedExp * 60) / 100
+		if err != nil || char == nil {
+			return nil, pkgerrors.ErrNotFound
+		}
+		level = char.Level
+		grantedExp = findBackBaseExp(level) * int64(maxCount)
+		if payType != 2 {
+			grantedExp = (grantedExp * 60) / 100
+		}
+		const silverCost = int64(10000)
+		const goldCost = int64(20)
+		if payType == 2 {
+			if char.Gold < goldCost {
+				return map[string]interface{}{
+					"type":    findType,
+					"num":     0,
+					"exp":     int64(0),
+					"refresh": st.xuanshangRefresh,
+					"color":   st.xuanshangColor,
+					"flag":    false,
+				}, nil
 			}
-			const silverCost = int64(10000)
-			const goldCost = int64(20)
+			char.Gold -= goldCost
+		} else {
+			if char.Money < silverCost {
+				return map[string]interface{}{
+					"type":    findType,
+					"num":     0,
+					"exp":     int64(0),
+					"refresh": st.xuanshangRefresh,
+					"color":   st.xuanshangColor,
+					"flag":    false,
+				}, nil
+			}
+			char.Money -= silverCost
+		}
+		char.Experience += grantedExp
+		if err := h.characterRepo.Update(ctx.Context, char); err != nil {
+			return nil, err
+		}
+		if ctx.Connection != nil {
 			if payType == 2 {
-				if char.Gold >= goldCost {
-					char.Gold -= goldCost
-					if ctx.Connection != nil {
-						_ = ctx.Connection.SendCallback("onMinusMoney", float64(char.ID), "gold", float64(goldCost), float64(char.Gold))
-					}
-				}
-			} else if char.Money >= silverCost {
-				char.Money -= silverCost
-				if ctx.Connection != nil {
-					_ = ctx.Connection.SendCallback("onMinusMoney", float64(char.ID), "money", float64(silverCost), float64(char.Money))
-				}
+				_ = ctx.Connection.SendCallback("onMinusMoney", float64(char.ID), "gold", float64(goldCost), float64(char.Gold))
+			} else {
+				_ = ctx.Connection.SendCallback("onMinusMoney", float64(char.ID), "money", float64(silverCost), float64(char.Money))
 			}
-			char.Experience += grantedExp
-			_ = h.characterRepo.Update(ctx.Context, char)
-			if ctx.Connection != nil {
-				_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
-					"exp": char.Experience,
-				})
-			}
+			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
+				"exp": char.Experience,
+			})
 		}
 	}
+
+	applyFindBackClaimed(st, findType, maxCount)
+	h.persistFindBackState(ctx.Context, charID, findBackSnapshotLocked(st))
 	if grantedExp == 0 {
 		grantedExp = findBackBaseExp(level)
 	}
@@ -201,7 +325,8 @@ func (h *Handler) handleFindBackClaim(ctx *rtmp.RPCContext, args []interface{}, 
 		"type":    findType,
 		"num":     maxCount,
 		"exp":     grantedExp,
-		"refresh": refresh,
-		"color":   color,
+		"refresh": st.xuanshangRefresh,
+		"color":   st.xuanshangColor,
+		"flag":    true,
 	}, nil
 }

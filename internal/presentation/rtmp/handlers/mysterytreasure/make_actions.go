@@ -18,16 +18,16 @@ package mysterytreasure
 
 import (
 	"strconv"
-	"time"
 
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
 
 func todayKey() string {
-	now := time.Now().UTC()
+	now := gametime.Now()
 	return strconv.Itoa(int(now.Month())-1) + "|" + strconv.Itoa(now.Day())
 }
 

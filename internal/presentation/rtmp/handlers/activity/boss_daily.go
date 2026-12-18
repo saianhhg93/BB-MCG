@@ -6,12 +6,12 @@ package activity
 import (
 	"context"
 	"fmt"
-	"time"
 
 	appcombat "mcgame-server/internal/application/combat"
 	combatdomain "mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -262,13 +262,13 @@ func (h *Handler) BossDailyFinishByCard(ctx *rtmp.RPCContext, args []interface{}
 }
 
 func defaultBossDailyPayload() map[string]interface{} {
-	now := time.Now()
+	now := gametime.Now()
 	currentTime := now.UnixMilli()
 	return map[string]interface{}{
 		"total": bossDailyDefaultTotal,
 		"t":     currentTime,
 		"data": map[string]interface{}{
-			"d":    fmt.Sprintf("%d|%d|%d", int(now.Month())-1, now.Day(), int(now.Weekday())),
+			"d":    gametime.CycleDayMDW(now),
 			"n":    0,
 			"now":  currentTime,
 			"dfd":  map[string]interface{}{},

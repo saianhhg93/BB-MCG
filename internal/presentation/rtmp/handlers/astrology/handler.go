@@ -202,6 +202,9 @@ func buildFormulaWire() []interface{} {
 		nil,
 		[]interface{}{float64(3), float64(4)},
 		[]interface{}{float64(10), float64(5), float64(2)},
+		[]interface{}{float64(1), float64(6), float64(9)},
+		[]interface{}{float64(2), float64(7), float64(11), float64(12)},
+		[]interface{}{float64(3), float64(5), float64(8), float64(10)},
 	}
 }
 

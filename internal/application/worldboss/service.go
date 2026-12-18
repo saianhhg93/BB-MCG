@@ -12,6 +12,7 @@ import (
 	domainbuff "mcgame-server/internal/domain/buff"
 	domainchar "mcgame-server/internal/domain/character"
 	domaincombat "mcgame-server/internal/domain/combat"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -55,17 +56,26 @@ type RateProvider interface {
 	WorldBossSilverRates() [5]int
 }
 
+type Broadcaster interface {
+	BroadcastToAll(method string, data interface{})
+}
+
 type Service struct {
-	repo         Repository
-	charRepo     CharacterStore
-	buffSvc      BuffApplier
-	rateProvider RateProvider
-	logger       *zap.Logger
-	mu           sync.RWMutex
-	bossHP       int64
-	progress     map[int64]*domaincombat.WorldBossProgress
-	nowFn        func() time.Time
-	rngFn        func(n int) int
+	repo          Repository
+	charRepo      CharacterStore
+	buffSvc       BuffApplier
+	rateProvider  RateProvider
+	broadcaster   Broadcaster
+	logger        *zap.Logger
+	mu            sync.RWMutex
+	bossHP        int64
+	progressDate  string
+	active        bool
+	lastStartDate string
+	lastEndDate   string
+	progress      map[int64]*domaincombat.WorldBossProgress
+	nowFn         func() time.Time
+	rngFn         func(n int) int
 }
 
 func NewService(repo Repository, charRepo CharacterStore, buffSvc BuffApplier, logger *zap.Logger) *Service {
@@ -79,13 +89,19 @@ func NewService(repo Repository, charRepo CharacterStore, buffSvc BuffApplier, l
 		logger:   logger,
 		bossHP:   WorldBossMaxHP,
 		progress: make(map[int64]*domaincombat.WorldBossProgress),
-		nowFn:    time.Now,
+		nowFn:    gametime.Now,
 		rngFn:    rand.Intn,
 	}
 }
 
 func (s *Service) SetRateProvider(p RateProvider) {
 	s.rateProvider = p
+}
+
+func (s *Service) SetBroadcaster(b Broadcaster) {
+	s.mu.Lock()
+	s.broadcaster = b
+	s.mu.Unlock()
 }
 
 func (s *Service) SetAutoBattle(ctx context.Context, charID int64, enabled bool) (*domaincombat.WorldBossProgress, error) {
@@ -98,7 +114,7 @@ func (s *Service) BattleCheck(ctx context.Context, charID int64) (int64, *domain
 		return 0, nil, nil, err
 	}
 	baseDmg := int64(5000 + char.Level*250)
-	cur := s.getLocalEntry(charID)
+	cur := s.getEntry(ctx, charID)
 	mult := 100 + cur.StrongLevel*20
 	dmg := baseDmg * int64(mult) / 100
 
@@ -145,7 +161,7 @@ func (s *Service) StrongBattle(ctx context.Context, charID int64, inspireType in
 	if err != nil || char == nil {
 		return nil, 0, false, nil, nil, err
 	}
-	cur := s.getLocalEntry(charID)
+	cur := s.getEntry(ctx, charID)
 	if cur.StrongLevel >= WorldBossMaxStrongLv {
 		return char, cur.StrongLevel, false, nil, nil, nil
 	}
@@ -195,7 +211,7 @@ func (s *Service) TakeAward(ctx context.Context, charID int64) (*domainchar.Char
 	if err != nil {
 		return nil, nil, err
 	}
-	cur := s.getLocalEntry(charID)
+	cur := s.getEntry(ctx, charID)
 	ranks := s.ListRanks(ctx, 50)
 	globalRank, classRank := -1, -1
 	classIdx := 0
@@ -338,9 +354,57 @@ func (s *Service) loadChar(ctx context.Context, charID int64) (*domainchar.Chara
 	return char, nil
 }
 
+func (s *Service) ensureCurrentDateLocked() string {
+	todayStr := gametime.DayKey(s.nowFn())
+	if s.progressDate != todayStr {
+		s.progress = make(map[int64]*domaincombat.WorldBossProgress)
+		s.bossHP = WorldBossMaxHP
+		s.progressDate = todayStr
+	}
+	return todayStr
+}
+
+func (s *Service) getEntry(ctx context.Context, charID int64) domaincombat.WorldBossProgress {
+	today := s.todayDate()
+	todayStr := gametime.DayKey(today)
+
+	s.mu.Lock()
+	s.ensureCurrentDateLocked()
+	cur, ok := s.progress[charID]
+	if ok && cur != nil {
+		cp := *cur
+		s.mu.Unlock()
+		return cp
+	}
+	s.mu.Unlock()
+
+	if s.repo != nil && charID > 0 {
+		if rows, err := s.repo.ListWorldBossRanks(ctx, today, 500); err == nil {
+			s.mu.Lock()
+			if s.progressDate == todayStr {
+				for _, r := range rows {
+					if _, exists := s.progress[r.CharacterID]; !exists {
+						cp := r
+						s.progress[r.CharacterID] = &cp
+					}
+				}
+				if found, exists := s.progress[charID]; exists && found != nil {
+					cp := *found
+					s.mu.Unlock()
+					return cp
+				}
+			}
+			s.mu.Unlock()
+		}
+	}
+
+	return domaincombat.WorldBossProgress{CharacterID: charID, EventDate: today}
+}
+
 func (s *Service) getLocalEntry(charID int64) domaincombat.WorldBossProgress {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.ensureCurrentDateLocked()
 	if cur, ok := s.progress[charID]; ok && cur != nil {
 		return *cur
 	}
@@ -353,13 +417,13 @@ func (s *Service) setLocalEntry(p *domaincombat.WorldBossProgress) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.ensureCurrentDateLocked()
 	cp := *p
 	s.progress[p.CharacterID] = &cp
 }
 
 func (s *Service) todayDate() time.Time {
-	now := s.nowFn()
-	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	return gametime.StartOfDay(s.nowFn())
 }
 
 func deductSilverAuto(c *domainchar.Character, cost int64) bool {

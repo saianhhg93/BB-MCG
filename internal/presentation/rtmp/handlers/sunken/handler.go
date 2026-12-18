@@ -59,8 +59,8 @@ func (h *Handler) DXDGetIn(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, 
 		return false, nil
 	}
 	charID := ctx.Connection.GetCharacterID()
-	_, resp := h.service.Enter(ctx.Context, charID, h.partyMemberIDs(ctx.Context, charID))
-	ok, _ := resp["f"].(bool)
+	res, _ := h.service.Enter(ctx.Context, charID, h.partyMemberIDs(ctx.Context, charID))
+	ok, _ := res["f"].(bool)
 	return ok, nil
 }
 

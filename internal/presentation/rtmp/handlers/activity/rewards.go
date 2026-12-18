@@ -4,49 +4,132 @@
 package activity
 
 import (
+	"context"
 	"time"
 
 	domainitem "mcgame-server/internal/domain/item"
+	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
 
-func (h *Handler) getRewardState(charID int64) *PlayerRewardState {
-	today := time.Now().Format("2006-01-02")
+func rewardUnixFromAny(v interface{}) (int64, bool) {
+	switch x := v.(type) {
+	case int64:
+		return x, true
+	case int:
+		return int64(x), true
+	case float64:
+		return int64(x), true
+	default:
+		return 0, false
+	}
+}
+
+func (h *Handler) persistRewardState(ctx context.Context, charID int64, step int, startTime time.Time, claimedDate string) {
+	if h.statFeatureRepo == nil || charID <= 0 {
+		return
+	}
+	if ctx == nil {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+	}
+	_ = h.statFeatureRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
+		CharacterID: charID,
+		FeatureKey:  domainfeature.FeatureOnlineRewards,
+		State: map[string]interface{}{
+			"date":      claimedDate,
+			"stepIndex": step,
+			"startUnix": startTime.Unix(),
+		},
+	})
+}
+
+func (h *Handler) getRewardState(ctx context.Context, charID int64) *PlayerRewardState {
+	now := gametime.Now()
+	today := gametime.DayKey(now)
 
 	value, ok := h.rewardStates.Load(charID)
 	if !ok {
-		state := &PlayerRewardState{
+		initial := &PlayerRewardState{
 			StepIndex:     0,
-			StartTime:     time.Now(),
+			StartTime:     now,
 			IsClaimedDate: today,
 		}
-		h.rewardStates.Store(charID, state)
-		return state
+		if h.statFeatureRepo != nil && charID > 0 {
+			loadCtx := ctx
+			if loadCtx == nil {
+				var cancel context.CancelFunc
+				loadCtx, cancel = context.WithTimeout(context.Background(), 2*time.Second)
+				defer cancel()
+			}
+			if states, err := h.statFeatureRepo.ListCharacterFeatureStates(loadCtx, charID); err == nil {
+				for _, st := range states {
+					if st == nil || st.FeatureKey != domainfeature.FeatureOnlineRewards || st.State == nil {
+						continue
+					}
+					dateStr, _ := st.State["date"].(string)
+					if dateStr == today {
+						if idx, ok := parseIntArg(st.State["stepIndex"]); ok && idx >= 0 {
+							initial.StepIndex = idx
+						}
+						if su, ok := rewardUnixFromAny(st.State["startUnix"]); ok && su > 0 {
+							initial.StartTime = time.Unix(su, 0).In(gametime.ICT)
+						}
+					}
+					break
+				}
+			}
+		}
+		actual, loaded := h.rewardStates.LoadOrStore(charID, initial)
+		if !loaded {
+			return initial
+		}
+		value = actual
 	}
 
 	state := value.(*PlayerRewardState)
+	state.mu.Lock()
+	reset := false
 	if state.IsClaimedDate != today {
 		state.StepIndex = 0
-		state.StartTime = time.Now()
+		state.StartTime = now
 		state.IsClaimedDate = today
-		h.rewardStates.Store(charID, state)
+		reset = true
+	}
+	step := state.StepIndex
+	start := state.StartTime
+	date := state.IsClaimedDate
+	state.mu.Unlock()
+
+	if reset {
+		h.persistRewardState(ctx, charID, step, start, date)
 	}
 
 	return state
 }
 
 func (h *Handler) SendNextOnlineReward(conn *rtmp.Connection, charID int64) {
-	state := h.getRewardState(charID)
-	if state.StepIndex >= len(onlineRewardSteps) {
+	if conn == nil {
+		return
+	}
+	state := h.getRewardState(nil, charID)
+	state.mu.Lock()
+	stepIdx := state.StepIndex
+	startTime := state.StartTime
+	state.mu.Unlock()
+
+	if stepIdx >= len(onlineRewardSteps) {
 		return
 	}
 
-	config := onlineRewardSteps[state.StepIndex]
-	elapsed := time.Since(state.StartTime).Seconds()
+	config := onlineRewardSteps[stepIdx]
+	elapsed := gametime.Now().Sub(startTime).Seconds()
 	waitDurationSeconds := config.Duration - int(elapsed)
 	if waitDurationSeconds < 0 {
 		waitDurationSeconds = 0
@@ -149,20 +232,25 @@ func (h *Handler) TakeNewGift(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return nil, err
 	}
 
-	state := h.getRewardState(characterID)
+	state := h.getRewardState(ctx.Context, characterID)
+	state.mu.Lock()
 	if state.StepIndex >= len(onlineRewardSteps) {
+		state.mu.Unlock()
 		h.logger.Warn("TakeNewGift: no more rewards available")
 		return nil, nil
 	}
 
 	config := onlineRewardSteps[state.StepIndex]
-	elapsed := time.Since(state.StartTime).Seconds()
+	elapsed := gametime.Now().Sub(state.StartTime).Seconds()
 	if int(elapsed) < config.Duration {
+		state.mu.Unlock()
 		h.logger.Warn("TakeNewGift: time not reached",
 			zap.Int("needed", config.Duration),
 			zap.Int("elapsed", int(elapsed)))
 		return nil, nil
 	}
+	expectedStep := state.StepIndex
+	state.mu.Unlock()
 
 	addedItem, addErr := h.itemService.AddItemWithBind(ctx.Context, characterID, config.ItemID, domainitem.ItemTypeConsumable, config.Quantity, true)
 	if addErr != nil {
@@ -170,12 +258,22 @@ func (h *Handler) TakeNewGift(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return nil, nil
 	}
 
-	_ = ctx.Connection.SendCallback("onAddItem", addedItem)
-	_ = ctx.Connection.SendCallback("onAddCharactorSlot", addedItem)
+	state.mu.Lock()
+	if state.StepIndex == expectedStep {
+		state.StepIndex++
+	}
+	step := state.StepIndex
+	start := state.StartTime
+	date := state.IsClaimedDate
+	state.mu.Unlock()
+	h.persistRewardState(ctx.Context, characterID, step, start, date)
+
+	itemDTO := h.buildActivityItemDTO(addedItem)
+	_ = ctx.Connection.SendCallback("onAddItem", itemDTO)
+	_ = ctx.Connection.SendCallback("onAddCharactorSlot", itemDTO)
 	_ = ctx.Connection.SendCallback("onBlueMsg", "Nhận thưởng online thành công!")
 	rtmputils.CheckBagCapacityWarning(ctx.Context, ctx.Connection, h.itemService, characterID)
 
-	state.StepIndex++
 	h.SendNextOnlineReward(ctx.Connection, characterID)
 
 	return nil, nil
@@ -196,8 +294,9 @@ func (h *Handler) TakeSPGift(ctx *rtmp.RPCContext, args []interface{}) (interfac
 		return nil, nil
 	}
 
-	_ = ctx.Connection.SendCallback("onAddItem", addedItem)
-	_ = ctx.Connection.SendCallback("onAddCharactorSlot", addedItem)
+	itemDTO := h.buildActivityItemDTO(addedItem)
+	_ = ctx.Connection.SendCallback("onAddItem", itemDTO)
+	_ = ctx.Connection.SendCallback("onAddCharactorSlot", itemDTO)
 	_ = ctx.Connection.SendCallback("onBlueMsg", "Nhận Quà Đặc Biệt thành công!")
 	rtmputils.CheckBagCapacityWarning(ctx.Context, ctx.Connection, h.itemService, characterID)
 

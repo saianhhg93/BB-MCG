@@ -44,6 +44,9 @@ func decodeState(raw map[string]interface{}) *AstrologicState {
 	if v, ok := raw["formulasClaimed"]; ok {
 		state.FormulasClaimed = toIntSlice(v)
 	}
+	if d, ok := raw["resetDate"].(string); ok {
+		state.ResetDate = d
+	}
 	return state
 }
 
@@ -67,6 +70,7 @@ func encodeState(state *AstrologicState) map[string]interface{} {
 		"starsCollected":  collected,
 		"starsToPick":     toPick,
 		"formulasClaimed": claimed,
+		"resetDate":       state.ResetDate,
 	}
 }
 

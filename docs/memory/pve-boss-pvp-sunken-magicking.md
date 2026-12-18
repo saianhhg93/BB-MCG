@@ -19,3 +19,8 @@
 - **Sunken (`sunkenEnter`)**: Trả `{f: true}` hoặc `{f: false, e: "SUNKEN_ERR_*"}` (khác giả định cũ `{in, key}`), chuyển map `621` và đẩy `onSunkenState`.
 - **F02 Currencies**: 3v3 PVP Room cấp `CurrencyThreePvpPoint` (`threePvpPnt`); CrossBattle/TeamCrossPK cấp `CurrencyAchillesMedal` (`cbM`); Cross Contention/TeamCrossPK cấp `CurrencyGroupPvpMedal` (`act`); Sunken cấp `CurrencyMCBeans` (`mcbeans`).
 - **`FIX_18` (2026-12-18)**: `pk.RoomService.ToggleReadyOrStart` không còn gọi `GrantThreePVPCompletion` khi bật hàng chờ; chỉ `GrantThreePVPCompletion` khi kết thúc trận mới cộng `threePvpPnt`. `BBGoldRelive` (`handlers/combat/recovery.go`) trừ đúng `char.Gold` (100 Vàng) thay vì `char.MoneyBind`.
+- **`FIX_21` Schedulers & Lifecycle (`internal/application/events/lifecycle_scheduler.go`, `2026-12-18`)**:
+  - **WorldBoss**: `progressDate` rollover lúc 00:00 ICT + hydrate từ `ListWorldBossRanks`; scheduler `Tick` tự mở `20:00–20:30 ICT` và đóng khi hết giờ hoặc `bossHP <= 0`.
+  - **BloodyBattle**: `Tick` tự mở `19:30–20:00 ICT`, `GetInfo` tính `state` `1..5` theo giờ ICT, và `combat.Service.EndBattle` gọi `OnMap110BattleEnd` khi `MapID == 110`.
+  - **MagicKing**: `GetData` cố định mốc tuần ICT (`T6 20:00/20:30`, `T7 19:30/20:30`, `CN 19:30/20:30`), `Enroll` chặn sau `state > 1`, `Tick` tổng kết hạng `AwardTier` `1..5` sau chung kết Chủ Nhật 20:30 ICT.
+  - **Sunken**: `Enter` siết tổ đội `3..5` người, `DXDGetIn` đọc đúng `res["f"]`, `TakeTopAward` yêu cầu `r.Cleared` (từ `CompleteRun`), và `ExpireTimedOutRuns` thu hồi phòng quá 120 phút về map `67`.

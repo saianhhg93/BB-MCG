@@ -10,6 +10,7 @@ import (
 
 	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/infrastructure/rtmp"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -98,7 +99,7 @@ func (h *Handler) GetMCZDData(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return nil, err
 	}
 
-	now := time.Now()
+	now := gametime.Now()
 	response := map[string]interface{}{
 		"start":         now.Format("2006-01-02 15:04:05"),
 		"end":           now.Add(7 * 24 * time.Hour).Format("2006-01-02 15:04:05"),
@@ -138,7 +139,7 @@ func (h *Handler) GetMYTCDataView(ctx *rtmp.RPCContext, args []interface{}) (int
 		"lt2": 3,
 		"lt3": 1,
 		"lt4": 3,
-		"ymd": time.Now().Format("20060102"),
+		"ymd": gametime.CompactDayKey(gametime.Now()),
 	}
 
 	h.sendActivityCallback(ctx, "onMYTCData", response)
@@ -224,10 +225,10 @@ func (h *Handler) GetTXKCData(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return nil, err
 	}
 
-	now := time.Now()
+	now := gametime.Now()
 	response := map[string]interface{}{
-		"start": now.Format("2006-01-02"),
-		"end":   now.Add(7 * 24 * time.Hour).Format("2006-01-02"),
+		"start": gametime.DayKey(now),
+		"end":   gametime.DayKey(now.AddDate(0, 0, 7)),
 		"days":  7,
 		"flag": map[string]interface{}{
 			"lev":  1,

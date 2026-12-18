@@ -30,7 +30,7 @@ const (
 	autoTaskActivitySortType    = 48
 	bossDailyActivityID         = 49
 	bossDailyActivitySortType   = 49
-	defaultStartedActivityCount = 84
+	defaultStartedActivityCount = 86
 
 	defaultServerTimeZone           = -25200000
 	defaultServerSpeedHackThreshold = 400

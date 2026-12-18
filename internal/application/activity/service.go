@@ -13,6 +13,7 @@ import (
 	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/gamedata"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/gametime"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -54,7 +55,7 @@ func NewPremiumService(charRepo domainchar.Repository, accountRepo domainauth.Ac
 		charRepo:    charRepo,
 		accountRepo: accountRepo,
 		logger:      logger,
-		nowFn:       time.Now,
+		nowFn:       gametime.Now,
 	}
 }
 

@@ -5,6 +5,7 @@ import (
 	"context"
 
 	domainchar "mcgame-server/internal/domain/character"
+	"mcgame-server/pkg/gametime"
 )
 
 func (s *Service) ensureMYTC(st map[string]interface{}) map[string]interface{} {
@@ -113,10 +114,10 @@ func (s *Service) ensureTXKC(st map[string]interface{}) map[string]interface{} {
 }
 
 func (s *Service) txkcPayload(tx map[string]interface{}) map[string]interface{} {
-	now := s.nowFn()
+	now := gametime.InICT(s.nowFn())
 	return map[string]interface{}{
-		"start": now.Add(-24 * 3600 * 1e9).Format("2006-01-02"),
-		"end":   now.Add(30 * 24 * 3600 * 1e9).Format("2006-01-02"),
+		"start": gametime.DayKey(now.AddDate(0, 0, -1)),
+		"end":   gametime.DayKey(now.AddDate(0, 0, 30)),
 		"days":  30,
 		"flag": map[string]interface{}{
 			"v":       intFromMap(tx, "v", 1),

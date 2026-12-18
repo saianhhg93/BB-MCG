@@ -9,10 +9,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -128,7 +128,7 @@ func (s *PPVEService) ChallengeNextFloor(ctx context.Context, charID int64) (*PP
 		return nil, fmt.Errorf("ppve: repository not configured")
 	}
 
-	today := time.Now().Format("2006-01-02")
+	today := gametime.DayKey(gametime.Now())
 
 	dbResult, err := s.repo.PPVEChallengeNextFloor(ctx, charID, PPVEMaxFloor, PPVEFreeChallenges, today)
 	if err != nil {
@@ -148,7 +148,7 @@ func (s *PPVEService) ChallengeNextFloor(ctx context.Context, charID int64) (*PP
 		}
 	}
 
-	now := time.Now()
+	now := gametime.Now()
 	replayID := fmt.Sprintf("%d_%d", now.UnixMilli(), charID)
 
 	rankList, myRank, rankErr := s.GetRank(ctx, charID, PPVERankLimit)

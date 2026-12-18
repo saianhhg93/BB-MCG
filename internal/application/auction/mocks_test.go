@@ -46,6 +46,22 @@ func (r *memAuctionRepo) ListActive(_ context.Context, _ int) ([]*domainauction.
 	return out, nil
 }
 
+func (r *memAuctionRepo) ListExpiredActiveIDs(_ context.Context, limit int) ([]int64, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	now := time.Now()
+	var ids []int64
+	for _, a := range r.auctions {
+		if a.Status == domainauction.StatusActive && !a.ExpiresAt.After(now) {
+			ids = append(ids, a.ID)
+			if limit > 0 && len(ids) >= limit {
+				break
+			}
+		}
+	}
+	return ids, nil
+}
+
 func (r *memAuctionRepo) GetCharacterNames(_ context.Context, ids []int64) (map[int64]string, error) {
 	out := make(map[int64]string, len(ids))
 	for _, id := range ids {

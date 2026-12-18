@@ -11,6 +11,7 @@ import (
 	domainitem "mcgame-server/internal/domain/item"
 	domainmarriage "mcgame-server/internal/domain/marriage"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/gametime"
 )
 
 const proposalCardTID = 4189
@@ -132,8 +133,8 @@ func (s *Service) BookWeddingHall(ctx context.Context, charID int64, lineID, hou
 		return nil, nil, nil, err
 	}
 
-	now := time.Now()
-	scheduled := time.Date(now.Year(), now.Month(), now.Day(), hour, minute, 0, 0, now.Location())
+	now := gametime.Now()
+	scheduled := time.Date(now.Year(), now.Month(), now.Day(), hour, minute, 0, 0, gametime.ICT)
 	if scheduled.Before(now) {
 		scheduled = scheduled.Add(24 * time.Hour)
 	}

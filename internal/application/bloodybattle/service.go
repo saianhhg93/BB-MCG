@@ -9,6 +9,7 @@ import (
 
 	domainchar "mcgame-server/internal/domain/character"
 	domaincombat "mcgame-server/internal/domain/combat"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -34,13 +35,22 @@ type CharacterStore interface {
 	UpdatePosition(ctx context.Context, id int64, pos domainchar.Position) error
 }
 
+type Broadcaster interface {
+	BroadcastToAll(method string, data interface{})
+}
+
 type Service struct {
-	repo     Repository
-	charRepo CharacterStore
-	logger   *zap.Logger
-	mu       sync.RWMutex
-	scores   map[int64]*domaincombat.BloodyBattleEntry
-	nowFn    func() time.Time
+	repo          Repository
+	charRepo      CharacterStore
+	broadcaster   Broadcaster
+	logger        *zap.Logger
+	mu            sync.RWMutex
+	scores        map[int64]*domaincombat.BloodyBattleEntry
+	active        bool
+	progressDate  string
+	lastStartDate string
+	lastEndDate   string
+	nowFn         func() time.Time
 }
 
 func NewService(repo Repository, charRepo CharacterStore, logger *zap.Logger) *Service {
@@ -52,7 +62,113 @@ func NewService(repo Repository, charRepo CharacterStore, logger *zap.Logger) *S
 		charRepo: charRepo,
 		logger:   logger,
 		scores:   make(map[int64]*domaincombat.BloodyBattleEntry),
-		nowFn:    time.Now,
+		nowFn:    gametime.Now,
+	}
+}
+
+func (s *Service) SetBroadcaster(b Broadcaster) {
+	s.mu.Lock()
+	s.broadcaster = b
+	s.mu.Unlock()
+}
+
+func (s *Service) IsActive() bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.active
+}
+
+func (s *Service) StartEvent(_ context.Context) {
+	today := gametime.DayKey(s.nowFn())
+	s.mu.Lock()
+	s.scores = make(map[int64]*domaincombat.BloodyBattleEntry)
+	s.progressDate = today
+	s.active = true
+	s.lastStartDate = today
+	b := s.broadcaster
+	s.mu.Unlock()
+	if b != nil {
+		b.BroadcastToAll("onSystemMidMsg", "Bloody Battle has started! Enter map 110 via Activity 60.")
+	}
+}
+
+func (s *Service) EndEvent(_ context.Context) {
+	today := gametime.DayKey(s.nowFn())
+	s.mu.Lock()
+	wasActive := s.active
+	s.active = false
+	s.lastEndDate = today
+	b := s.broadcaster
+	s.mu.Unlock()
+	if wasActive && b != nil {
+		b.BroadcastToAll("onSystemMidMsg", "Bloody Battle has ended.")
+	}
+}
+
+func (s *Service) Tick(ctx context.Context, now time.Time) {
+	ict := gametime.InICT(now)
+	today := ict.Format("2006-01-02")
+	minuteOfDay := ict.Hour()*60 + ict.Minute()
+	inWindow := minuteOfDay >= 19*60+30 && minuteOfDay < 20*60
+
+	s.mu.RLock()
+	active := s.active
+	lastStart := s.lastStartDate
+	lastEnd := s.lastEndDate
+	s.mu.RUnlock()
+
+	if inWindow && !active && lastStart != today && lastEnd != today {
+		s.StartEvent(ctx)
+		return
+	}
+	if active && minuteOfDay >= 20*60 {
+		s.EndEvent(ctx)
+	}
+}
+
+func (s *Service) currentPhaseState(now time.Time) int {
+	ict := gametime.InICT(now)
+	m := ict.Hour()*60 + ict.Minute()
+	switch {
+	case m >= 19*60+20 && m < 19*60+30:
+		return 2
+	case m >= 19*60+30 && m < 19*60+55:
+		return 3
+	case m >= 19*60+55 && m < 20*60:
+		return 4
+	case m >= 20*60 && m < 20*60+10:
+		return 5
+	default:
+		return 1
+	}
+}
+
+func (s *Service) OnMap110BattleEnd(ctx context.Context, winnerCharIDs []int64, isPVP bool) {
+	s.mu.RLock()
+	active := s.active
+	s.mu.RUnlock()
+	if !active || len(winnerCharIDs) == 0 {
+		return
+	}
+	scoreDelta := int64(10)
+	expDelta := int64(200)
+	kills := 0
+	if isPVP {
+		scoreDelta = 30
+		expDelta = 500
+		kills = 1
+	}
+	for _, cid := range winnerCharIDs {
+		if cid <= 0 {
+			continue
+		}
+		name := ""
+		if s.charRepo != nil {
+			if ch, err := s.charRepo.FindByID(ctx, cid); err == nil && ch != nil {
+				name = ch.Name
+			}
+		}
+		s.AddScore(ctx, cid, name, scoreDelta, kills, 0, expDelta)
 	}
 }
 
@@ -97,8 +213,9 @@ func (s *Service) GetInfo(ctx context.Context) map[string]interface{} {
 			"exp":   r.ExpEarned,
 		})
 	}
+	now := s.nowFn()
 	return map[string]interface{}{
-		"state":      2,
+		"state":      s.currentPhaseState(now),
 		"rank":       wireRanks,
 		"lastTime":   600,
 		"curHp":      1000000,
@@ -163,6 +280,5 @@ func (s *Service) listRanks(ctx context.Context, limit int) []domaincombat.Blood
 }
 
 func (s *Service) todayDate() time.Time {
-	now := s.nowFn()
-	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	return gametime.StartOfDay(s.nowFn())
 }

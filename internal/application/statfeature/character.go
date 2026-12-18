@@ -5,7 +5,6 @@ package statfeature
 
 import (
 	"context"
-	"fmt"
 	"math"
 	"time"
 
@@ -13,6 +12,7 @@ import (
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	domainwsp "mcgame-server/internal/domain/warsprite"
 	"mcgame-server/internal/gamedata/models"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -392,7 +392,7 @@ func applyCharacterBuffPropBonus(bonuses *domainchar.EquipmentStatBonuses, propI
 }
 
 func pmDailyBuffCycleDay(now time.Time) string {
-	return fmt.Sprintf("%d|%d|%d", int(now.Month())-1, now.Day(), int(now.Weekday()))
+	return gametime.CycleDayMDW(now)
 }
 
 // ApplyBuffTemplateBonus is the public entry point used by the buff service to

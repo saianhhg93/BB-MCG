@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	domainchar "mcgame-server/internal/domain/character"
+	"mcgame-server/pkg/gametime"
 	"strconv"
 	"strings"
 	"time"
@@ -41,6 +42,7 @@ type pmOperationCountConfig struct {
 
 type pmOperationProgress struct {
 	Day  interface{}
+	Year int
 	Type int
 	Time int
 }
@@ -92,6 +94,7 @@ func (s *PremiumService) DoPMOperation(ctx context.Context, characterID int64, i
 	}
 	char.PMProcessData[strconv.Itoa(input.Index)] = map[string]interface{}{
 		"day":  progress.Day,
+		"year": progress.Year,
 		"type": progress.Type,
 		"time": progress.Time,
 	}
@@ -122,6 +125,7 @@ func resolvePMOperationProgress(char *domainchar.Character, now time.Time, input
 		}
 		return &pmOperationProgress{
 			Day:  now.UnixMilli(),
+			Year: gametime.InICT(now).Year(),
 			Type: 4,
 			Time: 1,
 		}, nil
@@ -139,6 +143,7 @@ func resolvePMOperationProgress(char *domainchar.Character, now time.Time, input
 
 	return &pmOperationProgress{
 		Day:  currentDay,
+		Year: gametime.InICT(now).Year(),
 		Type: countConfig.CycleType,
 		Time: currentCount + 1,
 	}, nil
@@ -174,24 +179,28 @@ func parsePMOperationCountConfig(raw string) pmOperationCountConfig {
 }
 
 func pmCurrentCycleDay(now time.Time, cfg pmOperationCountConfig) interface{} {
+	ict := gametime.InICT(now)
 	if cfg.CycleType == 1 {
-		return fmt.Sprintf("%d|%d|%d", int(now.Month())-1, now.Day(), int(now.Weekday()))
+		return gametime.CycleDayMDW(ict)
 	}
 	if cfg.Window == 7 {
-		start := pmStartOfWeekMonday(now)
-		return start.Format("2006-01-02")
+		return gametime.DayKey(gametime.StartOfWeekMonday(ict))
 	}
 	if cfg.Window == 30 {
-		return strconv.Itoa(int(now.Month()) - 1)
+		return fmt.Sprintf("%04d-%02d", ict.Year(), int(ict.Month()))
 	}
-	return now.UnixMilli()
+	return ict.UnixMilli()
 }
 
 func pmIsSameCycle(previous pmOperationProgress, now time.Time, cfg pmOperationCountConfig, currentDay interface{}) bool {
 	if previous.Type != cfg.CycleType {
 		return false
 	}
+	ict := gametime.InICT(now)
 	if cfg.CycleType == 1 {
+		if previous.Year > 0 && previous.Year != ict.Year() {
+			return false
+		}
 		return pmToString(previous.Day) == pmToString(currentDay)
 	}
 	if cfg.Window == 7 || cfg.Window == 30 {
@@ -201,17 +210,12 @@ func pmIsSameCycle(previous pmOperationProgress, now time.Time, cfg pmOperationC
 	if !ok {
 		return false
 	}
-	elapsedDays := float64(now.UnixMilli()-lastMillis) / float64(24*60*60*1000)
+	elapsedDays := float64(ict.UnixMilli()-lastMillis) / float64(24*60*60*1000)
 	return elapsedDays < float64(cfg.Window)
 }
 
 func pmStartOfWeekMonday(now time.Time) time.Time {
-	weekday := int(now.Weekday())
-	if weekday == 0 {
-		weekday = 7
-	}
-	dayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
-	return dayStart.AddDate(0, 0, -(weekday - 1))
+	return gametime.StartOfWeekMonday(now)
 }
 
 func pmReadProgress(pmProcessData map[string]interface{}, index int) (pmOperationProgress, bool) {
@@ -227,6 +231,9 @@ func pmReadProgress(pmProcessData map[string]interface{}, index int) (pmOperatio
 
 	progress := pmOperationProgress{}
 	progress.Day = payload["day"]
+	if y, yOk := pmToInt(payload["year"]); yOk {
+		progress.Year = y
+	}
 
 	progressType, ok := pmToInt(payload["type"])
 	if !ok {

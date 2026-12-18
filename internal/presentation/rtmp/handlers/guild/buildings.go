@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"mcgame-server/internal/infrastructure/rtmp"
+	"mcgame-server/pkg/gametime"
 )
 
 const (
@@ -59,7 +60,7 @@ func (h *Handler) CreateGuildBuildings(ctx *rtmp.RPCContext, args []interface{})
 				"posDir":     strconv.Itoa(int(pos.PosDir)),
 				"permission": "",
 				"cid":        nil,
-				"time":       guildItem.CreatedAt.Format("2006-01-02 15:04:05"),
+				"time":       gametime.InICT(guildItem.CreatedAt).Format("2006-01-02 15:04:05"),
 				"extendId":   strconv.Itoa(int(pos.ID)),
 				"id":         strconv.Itoa(160 + int(pos.ID)),
 				"mid":        strconv.Itoa(guildMapID),

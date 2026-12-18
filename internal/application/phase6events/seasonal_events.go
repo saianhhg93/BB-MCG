@@ -3,8 +3,10 @@ package phase6events
 
 import (
 	"context"
+	"sort"
 
 	domainchar "mcgame-server/internal/domain/character"
+	"mcgame-server/internal/gamedata/models"
 )
 
 func (s *Service) TakeConsumeAward(ctx context.Context, charID int64) (*domainchar.Character, int) {
@@ -36,21 +38,34 @@ func (s *Service) TakeStageConsumeAward(ctx context.Context, charID int64, stage
 }
 
 func (s *Service) TakeFeastGift(ctx context.Context, charID int64) (*domainchar.Character, bool) {
+	awardItemID := 0
+	if s.gameData != nil {
+		feasts := append([]*models.FeastTemplate(nil), s.gameData.ListFeasts()...)
+		sort.SliceStable(feasts, func(i, j int) bool {
+			if feasts[i] == nil || feasts[j] == nil {
+				return feasts[i] != nil
+			}
+			return feasts[i].ID < feasts[j].ID
+		})
+		now := s.nowFn()
+		for _, f := range feasts {
+			if f != nil && f.Aw > 0 && models.IsFeastActiveAt(f, now) {
+				awardItemID = int(f.Aw)
+				break
+			}
+		}
+	}
+	if awardItemID <= 0 {
+		c, _ := s.charRepo.FindByID(ctx, charID)
+		return c, false
+	}
+
 	st := s.loadState(ctx, charID)
 	if stringFromMap(st, "feastGiftDay") == s.todayKey() {
 		return nil, false
 	}
 	st["feastGiftDay"] = s.todayKey()
 	s.saveState(ctx, charID, st)
-	awardItemID := 4724
-	if s.gameData != nil {
-		for _, f := range s.gameData.ListFeasts() {
-			if f != nil && f.Aw > 0 {
-				awardItemID = int(f.Aw)
-				break
-			}
-		}
-	}
 	s.grantItem(ctx, charID, awardItemID, 1)
 	c := s.grantRewards(ctx, charID, 15000, 15000, 0, 0)
 	return c, true

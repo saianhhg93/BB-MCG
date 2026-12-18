@@ -56,10 +56,13 @@ func (s *shopService) buyVIPSlotItem(
 	colorCode := int(math.Ceil(slot.Quality / 5))
 	addedItem, err := s.itemService.AddItemWithBindAndColor(ctx, char.ID, templateID, itType, amount, false, colorCode)
 	if err != nil {
+		char.Gold += cost
 		return nil, err
 	}
 	addedItemDTOs, err := s.changedPurchaseBagDTOs(ctx, char.ID, templateID, itType, false, beforeStacks)
 	if err != nil {
+		_, _, _ = s.itemService.ConsumeItemStackByID(ctx, char.ID, addedItem.ID, amount)
+		char.Gold += cost
 		return nil, err
 	}
 	if itType == pkgitem.ItemTypeEquipment {
@@ -67,6 +70,8 @@ func (s *shopService) buyVIPSlotItem(
 	}
 
 	if err := s.charRepo.Update(ctx, char); err != nil {
+		_, _, _ = s.itemService.ConsumeItemStackByID(ctx, char.ID, addedItem.ID, amount)
+		char.Gold += cost
 		return nil, err
 	}
 

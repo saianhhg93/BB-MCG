@@ -11,11 +11,29 @@ const (
 )
 
 func encodeCrystals(crystals []Crystal) map[string]interface{} {
+	return encodeCrystalsWithWeek(crystals, "")
+}
+
+func encodeCrystalsWithWeek(crystals []Crystal, weekKey string) map[string]interface{} {
 	list := make([]interface{}, 0, len(crystals))
 	for _, c := range crystals {
 		list = append(list, CrystalToMap(c))
 	}
-	return map[string]interface{}{"crystals": list}
+	res := map[string]interface{}{"crystals": list}
+	if weekKey != "" {
+		res["weekKey"] = weekKey
+	}
+	return res
+}
+
+func decodeWeekKey(state map[string]interface{}) string {
+	if state == nil {
+		return ""
+	}
+	if wk, ok := state["weekKey"].(string); ok {
+		return wk
+	}
+	return ""
 }
 
 func decodeCrystals(state map[string]interface{}) []Crystal {

@@ -15,6 +15,7 @@ import (
 	domainsocial "mcgame-server/internal/domain/social"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -327,7 +328,7 @@ func (s *MagicEstateService) SaveReplay(ctx context.Context, characterID int64, 
 		CharacterID: characterID,
 		BattleID:    battleID,
 		Name:        name,
-		Timestamp:   time.Now().Format("2006-01-02 15:04:05"),
+		Timestamp:   gametime.Now().Format("2006-01-02 15:04:05"),
 	}
 	if err := s.estateRepo.SaveReplay(ctx, replay); err != nil {
 		return nil, err

@@ -3,13 +3,14 @@ package magicking
 
 import (
 	"context"
-	"fmt"
 	"strconv"
+	"sync"
 	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainpet "mcgame-server/internal/domain/pet"
 	domainpk "mcgame-server/internal/domain/pk"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -51,12 +52,14 @@ type ItemGranter interface {
 }
 
 type Service struct {
-	repo     Repository
-	charRepo CharacterStore
-	petRepo  PetStore
-	items    ItemGranter
-	logger   *zap.Logger
-	nowFn    func() time.Time
+	repo          Repository
+	charRepo      CharacterStore
+	petRepo       PetStore
+	items         ItemGranter
+	logger        *zap.Logger
+	nowFn         func() time.Time
+	settledMu     sync.Mutex
+	settledSeason string
 }
 
 func NewService(repo Repository, charRepo CharacterStore, petRepo PetStore, items ItemGranter, logger *zap.Logger) *Service {
@@ -69,13 +72,12 @@ func NewService(repo Repository, charRepo CharacterStore, petRepo PetStore, item
 		petRepo:  petRepo,
 		items:    items,
 		logger:   logger,
-		nowFn:    time.Now,
+		nowFn:    gametime.Now,
 	}
 }
 
 func (s *Service) SeasonKey() string {
-	y, w := s.nowFn().ISOWeek()
-	return fmt.Sprintf("%d-W%02d", y, w)
+	return gametime.ISOWeekKey(s.nowFn())
 }
 
 func (s *Service) GetData(ctx context.Context, charID int64) map[string]interface{} {
@@ -120,18 +122,11 @@ func (s *Service) GetData(ctx context.Context, charID int64) map[string]interfac
 		"5": map[string]interface{}{"3980": 1},
 	}
 	now := s.nowFn()
-	times := map[string]interface{}{
-		"enrollEnd":  float64(now.Add(2 * time.Hour).UnixMilli()),
-		"draw":       float64(now.Add(3 * time.Hour).UnixMilli()),
-		"enter":      float64(now.Add(4 * time.Hour).UnixMilli()),
-		"fight":      float64(now.Add(5 * time.Hour).UnixMilli()),
-		"finalEnter": float64(now.Add(6 * time.Hour).UnixMilli()),
-		"final":      float64(now.Add(7 * time.Hour).UnixMilli()),
-	}
+	state, times := s.buildWeeklySchedule(now)
 	seatsOut := buildWireSeats(me.Seats, me.FightPID, me.Swapped)
 	return map[string]interface{}{
 		"group":      me.GroupCode,
-		"state":      1,
+		"state":      state,
 		"minPlayers": 8,
 		"me": map[string]interface{}{
 			"enrolled":      me.Enrolled,
@@ -154,7 +149,7 @@ func (s *Service) GetData(ctx context.Context, charID int64) map[string]interfac
 				"min":       50,
 				"max":       150,
 				"map":       MKArenaMapID,
-				"state":     1,
+				"state":     state,
 				"cancelled": false,
 				"num":       len(entries),
 				"pk": map[string]interface{}{
@@ -248,6 +243,9 @@ func (s *Service) SaveFormation(ctx context.Context, charID int64, freeSeats []d
 func (s *Service) Enroll(ctx context.Context, charID int64) map[string]interface{} {
 	if s.charRepo == nil || charID <= 0 {
 		return map[string]interface{}{"flag": false, "data": -1}
+	}
+	if state, _ := s.buildWeeklySchedule(s.nowFn()); state > 1 {
+		return map[string]interface{}{"flag": false, "data": 12}
 	}
 	char, err := s.charRepo.FindByID(ctx, charID)
 	if err != nil || char == nil {

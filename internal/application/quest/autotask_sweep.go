@@ -8,6 +8,7 @@ import (
 
 	"mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+	"mcgame-server/pkg/gametime"
 )
 
 const (
@@ -45,7 +46,7 @@ func NewAutoTaskSweepService(featureRepo domainfeature.Repository, charRepo char
 		featureRepo:  featureRepo,
 		charRepo:     charRepo,
 		itemConsumer: itemConsumer,
-		nowFn:        time.Now,
+		nowFn:        gametime.Now,
 	}
 }
 
@@ -192,7 +193,7 @@ func (s *AutoTaskSweepService) promoteQueue(st map[string]interface{}) {
 }
 
 func (s *AutoTaskSweepService) loadDayState(ctx context.Context, charID int64, level int) map[string]interface{} {
-	today := s.nowFn().Format("2006-01-02")
+	today := gametime.DayKey(s.nowFn())
 	quota := 1
 	if level >= 120 {
 		quota = 2

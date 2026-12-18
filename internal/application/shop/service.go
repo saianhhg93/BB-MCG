@@ -56,6 +56,7 @@ type shopService struct {
 	vipShopRepo VIPShopRepository
 	logger      *zap.Logger
 	vipMu       sync.Mutex
+	vipBuyLocks sync.Map
 	vipDynamic  []vipShopDynamicEntry
 }
 

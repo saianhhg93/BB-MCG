@@ -23,6 +23,7 @@ import (
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
+	"mcgame-server/pkg/gametime"
 )
 
 const (
@@ -131,7 +132,7 @@ func NewService(charRepo domainchar.Repository, gameData *gamedata.Manager, logg
 func (s *Service) SetClock(c Clock) { s.clock = c }
 
 func (s *Service) today() string {
-	return s.clock.Now().UTC().Format("2006-01-02")
+	return gametime.DayKey(s.clock.Now())
 }
 
 func (s *Service) loadChar(ctx context.Context, charID int64) (*domainchar.Character, *domaindress.Info, bool, error) {

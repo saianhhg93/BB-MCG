@@ -34,6 +34,7 @@ type OnlineRewardConfig struct {
 }
 
 type PlayerRewardState struct {
+	mu            sync.Mutex
 	StepIndex     int
 	StartTime     time.Time
 	IsClaimedDate string

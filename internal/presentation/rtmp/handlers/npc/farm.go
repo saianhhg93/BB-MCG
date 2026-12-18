@@ -19,6 +19,7 @@ import (
 	farmhandler "mcgame-server/internal/presentation/rtmp/handlers/farm"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -155,7 +156,7 @@ func (h *Handler) handleFarmScriptAction(ctx *rtmp.RPCContext, characterID int64
 
 		msg := "Đã trồng nông sản thành công."
 		if result != nil && result.CropName != "" && result.Plot != nil {
-			msg = fmt.Sprintf("Đã trồng %s. Thời gian chín: %s.", result.CropName, result.Plot.ReadyAt.Format("15:04:05"))
+			msg = fmt.Sprintf("Đã trồng %s. Thời gian chín: %s.", result.CropName, gametime.InICT(result.Plot.ReadyAt).Format("15:04:05"))
 		}
 		h.applyFarmPlantVigorCost(ctx, char)
 		_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, msg)

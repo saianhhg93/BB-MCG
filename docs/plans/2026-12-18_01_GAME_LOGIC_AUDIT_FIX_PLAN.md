@@ -15,8 +15,8 @@
 |---|---|---|---|---|---|
 | **Đợt 1 (`FIX_18`)** | P0 Bảo mật, Chống Dupe & Chống Mất Dữ Liệu | `[x]` Đã hoàn thành & Verify | `a33e5df` | `docs/FIX_18_SECURITY_ANTI_DUPE_AND_SHUTDOWN.md`, `logs/build_test_fix18_20261218.log` | Dừng chờ duyệt trước Đợt 2 |
 | **Đợt 2 (`FIX_19`)** | P0 Combat, World Boss & Pet/Skill Cốt Lõi | `[x]` Đã hoàn thành & Verify | `83498a7` | `docs/FIX_19_COMBAT_WORLDBOSS_AND_PET_SKILLS.md`, `logs/build_test_fix19_20261218.log` | Seed `zzz_flash_asset_compat`, `turn_executor`, `detectBossKills`, `finalizeTimedOutBattle` |
-| **Đợt 3 (`FIX_20`)** | P1 Protocol Parity Flash/H5, Dispatcher, Cache Pet & Stats | `[x]` Đã hoàn thành & Verify | *(commit cục bộ kế tiếp)* | `docs/FIX_20_PROTOCOL_PARITY_PET_CACHE_AND_STATS.md`, `logs/build_test_fix20_20261218.log` | 7 duplicate RPC + 43 stub `backlog_panels`, `ws_notify_rpcs`, `send_item`, `CachedPetRepository`, Skill Gem `"on"`, H5 XML (`4934` skills), `23` `xmlPet` |
-| **Đợt 4 (`FIX_21`)** | P1/P2 Múi giờ ICT, Persistence RAM-only & Schedulers | `[ ]` Chờ triển khai | — | `docs/FIX_21_*.md`, `logs/build_test_fix21_20261218.log` | `pkg/gametime` ICT, persist `sendCombineBuy`/`rewardStates`/`findBackStates`, schedulers |
+| **Đợt 3 (`FIX_20`)** | P1 Protocol Parity Flash/H5, Dispatcher, Cache Pet & Stats | `[x]` Đã hoàn thành & Verify | `ea27e84` | `docs/FIX_20_PROTOCOL_PARITY_PET_CACHE_AND_STATS.md`, `logs/build_test_fix20_20261218.log` | 7 duplicate RPC + 43 stub `backlog_panels`, `ws_notify_rpcs`, `send_item`, `CachedPetRepository`, Skill Gem `"on"`, H5 XML (`4934` skills), `23` `xmlPet` |
+| **Đợt 4 (`FIX_21`)** | P1/P2 Múi giờ ICT, Persistence RAM-only & Schedulers | `[x]` Đã hoàn thành & Verify | *(commit cục bộ kế tiếp)* | `docs/FIX_21_ICT_TIMEZONE_PERSISTENCE_AND_SCHEDULERS.md`, `logs/build_test_fix21_20261218.log` | `pkg/gametime` ICT, persist `sendCombineBuy`/`rewardStates`/`findBackStates`, schedulers, seed `84/85` (`supabase db diff` chạy khi có CLI) |
 | **Đợt 5 (`FIX_22`)** | P2 Hoàn thiện Tính năng Mở rộng & Lỗi nhẹ | `[ ]` Chờ triển khai | — | `docs/FIX_22_*.md`, `logs/build_test_fix22_20261218.log` | Achievement, DailyAct, Title, Guild, Marriage, Pet Guard/PVE, `phase4Stubs`, GiftCode, Ranking, Tutor |
 
 ---
@@ -41,10 +41,10 @@
 - `[x]` Sửa `UpMedal`/`BreakMedal`, gỡ 10 RPC khỏi `ws_notify_rpcs.go`, đồng bộ `adminhttp/send_item.go` với `display_contract.go`.
 - `[x]` Chuẩn hóa Stats + `EnrichPet` + `CachedPetRepository` + Skill Gem `"on"` & xóa sách + helper `SendOnAddPet` preload + `SWFSafeSkillID` + `parseExactPetQuality` (`cấm` vs `cam`) + `isPetItem` (`506`) + `zz_test_gold_shop.sql` (23 slot) + `frontend/h5/data/{skill,creature_handbook,creature_skill}.xml(.gz)` & dọn seed mồ côi (`zzz_fix20_pet_skill_data_cleanup.sql`).
 
-### Đợt 4 — `FIX_21`: P1/P2 Múi giờ ICT, Persistence RAM-only & Schedulers `[ ]`
-- Tạo `pkg/gametime` (ICT) cho 20 service; persist `sendCombineBuy`, `rewardStates` (fix race + DTO), `findBackStates`, `worldboss` theo `EventDate`.
-- Reset `Astrology`, `MagicCrystal`, key có năm VIP + `case 24`, `BossDaily`, sweeper `Auction`.
-- Schedulers `WorldBoss`, `BloodyBattle`, `MagicKing`, `Sunken`; `data_tbl_activity` ID `84/85`, `Feast.At`, lịch NPC.
+### Đợt 4 — `FIX_21`: P1/P2 Múi giờ ICT, Persistence RAM-only & Schedulers `[x]`
+- `[x]` Tạo `pkg/gametime` (`UTC+7` ICT) & `GameTimezone = gametime.ICT` cho 35+ service/handler; persist `sendCombineBuy`, `rewardStates` (fix mutex + `BuildClientItemDTO`), `findBackStates`, `worldboss` theo ngày ICT (`EventDate`) & hydrate DB.
+- `[x]` Reset ngày ICT + đủ `5` công thức `Astrology`, reset Chủ Nhật `24:00 ICT` + `persistWithRollback` ở `MagicCrystal`, khóa có năm VIP + `case 24`, cap `16` lượt & reset ở `BossDailyFinishByCard`, lock & deduct-before-record ở VIP Shop, sweeper `Auction` hết hạn (`5` phút).
+- `[x]` Lifecycle Schedulers (`WorldBoss`, `BloodyBattle` + hook Map `110`, `MagicKing` + tổng kết hạng, `Sunken` team `3..5` + `Cleared` + timeout `120` phút, `events/lifecycle_scheduler.go`); `data_tbl_activity` ID `84/85` (`supabase/seeds/zzz_fix21_activity_84_85.sql`, chờ chạy `supabase db diff` khi máy cài CLI), `Feast.At` & `npc_time.go` `|12-20`.
 
 ### Đợt 5 — `FIX_22`: P2 Hoàn thiện Tính năng Mở rộng & Lỗi nhẹ `[ ]`
 - `Achievement`, `DailyAct`, `Title`, `Guild`, `Marriage`, `Pet Guard/PVE`, `Quest Loop`, `phase4Stubs`, `GiftCode`, `Ranking`, `Tutor`, `Trade Pet`, và 8 mục P2 nhỏ.

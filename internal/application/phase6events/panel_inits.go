@@ -4,10 +4,12 @@ package phase6events
 import (
 	"context"
 	"fmt"
+
+	"mcgame-server/pkg/gametime"
 )
 
 func (s *Service) dayStamp() string {
-	now := s.nowFn()
+	now := gametime.InICT(s.nowFn())
 	return fmt.Sprintf("%d|%d|%d", int(now.Month()), now.Day(), now.Year()%10)
 }
 
