@@ -54,14 +54,17 @@ func (h *Handler) SunkenGetData(ctx *rtmp.RPCContext, _ []interface{}) (interfac
 	return h.service.GetData(ctx.Context, charID, h.partyMemberIDs(ctx.Context, charID)), nil
 }
 
-func (h *Handler) DXDGetIn(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.service == nil {
+func (h *Handler) DXDGetIn(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	res, err := h.SunkenEnter(ctx, args)
+	if err != nil {
 		return false, nil
 	}
-	charID := ctx.Connection.GetCharacterID()
-	res, _ := h.service.Enter(ctx.Context, charID, h.partyMemberIDs(ctx.Context, charID))
-	ok, _ := res["f"].(bool)
-	return ok, nil
+	if m, ok := res.(map[string]interface{}); ok {
+		if flag, _ := m["f"].(bool); flag {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func (h *Handler) SunkenEnter(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {

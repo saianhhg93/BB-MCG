@@ -4,12 +4,15 @@ package shop
 import (
 	"context"
 	"errors"
+	"sort"
 	"strconv"
 	"time"
 
 	domainauth "mcgame-server/internal/domain/auth"
 	"mcgame-server/internal/domain/character"
 	pkgitem "mcgame-server/internal/domain/item"
+	"mcgame-server/internal/gamedata/models"
+	"mcgame-server/pkg/gametime"
 
 	"github.com/google/uuid"
 )
@@ -47,29 +50,48 @@ func (s *shopService) GetLimitTimeShop(_ context.Context, _ int64) (map[string]i
 	if s.gameDataRec == nil {
 		return out, nil
 	}
-	nowMs := float64(time.Now().UnixMilli())
-	endMs := float64(time.Now().Add(24 * time.Hour).UnixMilli())
-	idx := 1
+	now := gametime.Now()
+	nowSec := float64(now.Unix())
+	endSec := float64(now.Add(24 * time.Hour).Unix())
+	var matching []*models.ShopSlotTemplate
 	for _, sid := range []int{35, 36, 65, 66, 67, 81, 88, 89} {
 		for _, slot := range s.gameDataRec.GetShopSlotsBySid(sid) {
-			if int(slot.St) != 3 {
-				continue
+			if slot != nil && int(slot.St) == 3 {
+				matching = append(matching, slot)
 			}
-			out[strconv.Itoa(idx)] = map[string]interface{}{
-				"id":        slot.ID,
-				"sid":       int(slot.Sid),
-				"tid":       int(slot.ItemID),
-				"itemId":    int(slot.ItemID),
-				"type":      int(slot.Type),
-				"gold":      int64(slot.Gold),
-				"money":     int64(slot.Money),
-				"amount":    int(slot.Amount),
-				"maxNum":    int(slot.Amount),
-				"buyNum":    0,
-				"startTime": nowMs,
-				"endTime":   endMs,
-			}
-			idx++
+		}
+	}
+	sort.Slice(matching, func(i, j int) bool {
+		if int(matching[i].Position) == int(matching[j].Position) {
+			return matching[i].ID < matching[j].ID
+		}
+		return int(matching[i].Position) < int(matching[j].Position)
+	})
+	for idx, slot := range matching {
+		maxNum := int(slot.Amount)
+		if maxNum <= 0 {
+			maxNum = 99
+		}
+		out[strconv.Itoa(idx+1)] = map[string]interface{}{
+			"id":        slot.ID,
+			"sid":       int(slot.Sid),
+			"tid":       int(slot.Type),
+			"type":      int(slot.Type),
+			"itemId":    int(slot.ItemID),
+			"num":       maxNum,
+			"remain":    maxNum,
+			"amount":    maxNum,
+			"maxNum":    maxNum,
+			"buyNum":    0,
+			"limitNu":   maxNum,
+			"gold":      int64(slot.Gold),
+			"money":     int64(slot.Money),
+			"point":     int64(slot.Point),
+			"q":         int(slot.Quality),
+			"bind":      0,
+			"flag":      0,
+			"startTime": nowSec,
+			"endTime":   endSec,
 		}
 	}
 	return out, nil
@@ -89,8 +111,8 @@ func (s *shopService) BuySpecialGoldItem(ctx context.Context, characterID int64,
 	if amount <= 0 {
 		amount = 1
 	}
-	if templateID <= 0 {
-		return nil, errors.New("invalid template id")
+	if amount > maxShopPurchaseAmount || templateID <= 0 {
+		return nil, errors.New("invalid purchase request")
 	}
 
 	char, err := s.charRepo.FindByID(ctx, characterID)
@@ -115,7 +137,10 @@ func (s *shopService) BuySpecialGoldItem(ctx context.Context, characterID int64,
 	if price <= 0 {
 		price = 10
 	}
-	totalCost := price * int64(amount)
+	totalCost, ok := mulInt64Checked(price, int64(amount))
+	if !ok || totalCost <= 0 {
+		return nil, errors.New("purchase cost overflow")
+	}
 	if _, err := char.DeductBasicCurrency(character.BasicCurrencyGold, totalCost); err != nil {
 		return nil, err
 	}
@@ -125,6 +150,8 @@ func (s *shopService) BuySpecialGoldItem(ctx context.Context, characterID int64,
 
 	created, err := s.itemService.AddItem(ctx, characterID, templateID, itType, amount)
 	if err != nil {
+		_, _ = char.AddBasicCurrency(character.BasicCurrencyGold, totalCost)
+		_ = s.charRepo.Update(ctx, char)
 		return nil, err
 	}
 
@@ -154,17 +181,20 @@ func (s *shopService) ExchangeAwardToGoldBind(
 	characterID int64,
 	goldBindAmount int64,
 ) (*ExchangeAwardGoldBindResult, error) {
-	if goldBindAmount <= 0 {
+	if goldBindAmount <= 0 || goldBindAmount > maxShopPurchaseAmount {
 		return nil, errors.New("invalid exchange amount")
 	}
 	if accountRepo == nil || s.charRepo == nil {
 		return nil, errors.New("repositories not initialized")
 	}
+	cost, ok := mulInt64Checked(goldBindAmount, awardPointPerGoldBind)
+	if !ok || cost <= 0 || cost > 1000000000 {
+		return nil, errors.New("exchange cost overflow")
+	}
 	account, err := accountRepo.FindByID(ctx, accountID)
 	if err != nil || account == nil {
 		return nil, errors.New("account not found")
 	}
-	cost := goldBindAmount * awardPointPerGoldBind
 	if int64(account.Gold) < cost {
 		return nil, errors.New("not enough award points")
 	}
@@ -173,12 +203,20 @@ func (s *shopService) ExchangeAwardToGoldBind(
 		return nil, errors.New("character not found")
 	}
 
+	prevAccountGold := account.Gold
 	account.Gold -= int(cost)
 	if err := accountRepo.Update(ctx, account); err != nil {
 		return nil, err
 	}
-	newGoldBind, _ := char.AddBasicCurrency(character.BasicCurrencyGoldBind, goldBindAmount)
+	newGoldBind, added := char.AddBasicCurrency(character.BasicCurrencyGoldBind, goldBindAmount)
+	if !added {
+		account.Gold = prevAccountGold
+		_ = accountRepo.Update(ctx, account)
+		return nil, errors.New("gold bind limit exceeded")
+	}
 	if err := s.charRepo.Update(ctx, char); err != nil {
+		account.Gold = prevAccountGold
+		_ = accountRepo.Update(ctx, account)
 		return nil, err
 	}
 	return &ExchangeAwardGoldBindResult{
@@ -195,16 +233,22 @@ func (s *shopService) PMCertExchange(ctx context.Context, characterID int64, cer
 	if count <= 0 {
 		count = 1
 	}
+	if count > 120 {
+		return nil, errors.New("invalid exchange count")
+	}
 	char, err := s.charRepo.FindByID(ctx, characterID)
 	if err != nil || char == nil {
 		return nil, errors.New("character not found")
 	}
-	goldCost := int64(count) * 10
+	goldCost, ok := mulInt64Checked(int64(count), 10)
+	if !ok || goldCost <= 0 {
+		return nil, errors.New("exchange cost overflow")
+	}
 	if _, err := char.DeductBasicCurrency(character.BasicCurrencyGold, goldCost); err != nil {
 		return nil, err
 	}
 
-	now := time.Now()
+	now := gametime.Now()
 	if char.VIPType <= certType {
 		char.VIPType = certType
 		if char.VIPType <= 0 {
@@ -273,6 +317,7 @@ func (s *shopService) PMJewelExchange(ctx context.Context, characterID int64, si
 	}
 	added, err := s.itemService.AddItemWithBind(ctx, characterID, targetTemplateID, pkgitem.ItemType(dstTpl.Type), count, bound)
 	if err != nil {
+		_, _ = s.itemService.AddItemWithBind(ctx, characterID, srcItem.TemplateID, srcItem.ItemType, count, bound)
 		return nil, err
 	}
 

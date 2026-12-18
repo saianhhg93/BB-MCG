@@ -28,6 +28,7 @@ import (
 	domainauth "mcgame-server/internal/domain/auth"
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/infrastructure/cache"
 	"mcgame-server/internal/infrastructure/config/store"
 	redisstore "mcgame-server/internal/infrastructure/persistence/redis"
@@ -105,6 +106,7 @@ type Handler struct {
 	premiumService      *appactivity.PremiumService
 	buffService         *appbuff.Service
 	configStore         *store.Store
+	gameData            *gamedata.Manager
 	accountRepo         domainauth.AccountRepository
 	socialService       BlacklistProvider
 	logger              *zap.Logger
@@ -190,6 +192,10 @@ func (h *Handler) SetBuffService(service *appbuff.Service) {
 
 func (h *Handler) SetStatFeatureRepository(repo domainfeature.Repository) {
 	h.statFeatureRepo = repo
+}
+
+func (h *Handler) SetGameDataManager(gd *gamedata.Manager) {
+	h.gameData = gd
 }
 
 func (h *Handler) SetStarService(service *appstar.Service) {

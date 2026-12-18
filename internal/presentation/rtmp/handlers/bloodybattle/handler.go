@@ -125,10 +125,16 @@ func (h *Handler) EnterBloodyBattle(ctx *rtmp.RPCContext, _ []interface{}) (inte
 }
 
 func (h *Handler) DotaGetPanelData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	var data map[string]interface{}
 	if h.service == nil {
-		return map[string]interface{}{"state": 0, "rank": []interface{}{}}, nil
+		data = map[string]interface{}{"state": 0, "rank": []interface{}{}}
+	} else {
+		data = h.service.GetInfo(ctx.Context)
 	}
-	return h.service.GetInfo(ctx.Context), nil
+	if ctx != nil && ctx.Connection != nil {
+		_ = ctx.Connection.SendCallback("onDataGetPanelData", data)
+	}
+	return data, nil
 }
 
 func (h *Handler) DotaGetRankAward(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {

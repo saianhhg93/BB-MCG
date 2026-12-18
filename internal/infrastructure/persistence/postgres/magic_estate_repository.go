@@ -8,10 +8,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"time"
 
 	domainfarm "mcgame-server/internal/domain/farm"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/gametime"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -208,7 +208,7 @@ func (r *MagicEstateRepository) SaveReplay(ctx context.Context, replay *domainfa
 		return pkgerrors.ErrInvalidInput
 	}
 	if replay.Timestamp == "" {
-		replay.Timestamp = time.Now().Format("2006-01-02 15:04:05")
+		replay.Timestamp = gametime.Now().Format("2006-01-02 15:04:05")
 	}
 	if replay.Name == "" {
 		replay.Name = fmt.Sprintf("Replay %d", replay.BattleID)

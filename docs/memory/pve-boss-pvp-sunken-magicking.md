@@ -24,3 +24,7 @@
   - **BloodyBattle**: `Tick` tự mở `19:30–20:00 ICT`, `GetInfo` tính `state` `1..5` theo giờ ICT, và `combat.Service.EndBattle` gọi `OnMap110BattleEnd` khi `MapID == 110`.
   - **MagicKing**: `GetData` cố định mốc tuần ICT (`T6 20:00/20:30`, `T7 19:30/20:30`, `CN 19:30/20:30`), `Enroll` chặn sau `state > 1`, `Tick` tổng kết hạng `AwardTier` `1..5` sau chung kết Chủ Nhật 20:30 ICT.
   - **Sunken**: `Enter` siết tổ đội `3..5` người, `DXDGetIn` đọc đúng `res["f"]`, `TakeTopAward` yêu cầu `r.Cleared` (từ `CompleteRun`), và `ExpireTimedOutRuns` thu hồi phòng quá 120 phút về map `67`.
+- **`FIX_23` Security, Concurrency & H5 Panel Parity (2026-12-18):**
+  - `scene/world.go` (`CanEnterWbMap`): Luôn đọc `ctx.CharacterID` để kiểm tra điều kiện cấp `>= 30`, bỏ qua tham số `args[0]` do client truyền (vá IDOR).
+  - `worldboss/service.go`: `StrongBattle` & `TakeAward` dùng khóa per-character `charLocks` (`sync.Map`), kiểm bounds `worldBossStrongBuffIDs[newLv-1]` và persist `AwardClaimed=true` trước khi cộng currency/EXP.
+  - `sunken/handler.go` (`DXDGetIn`): Ủy quyền `SunkenEnter` thay vì chỉ cập nhật state. `bloodybattle/handler.go` (`DotaGetPanelData`): Đẩy callback `onDataGetPanelData` (khớp tên trong H5). `activity/boss_daily.go` (`BossDailyFinishByCard`): Đẩy `onOpenBossDailyPanel` sau khi hoàn tất bằng thẻ.

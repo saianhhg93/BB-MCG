@@ -250,6 +250,15 @@ func (c *Connection) GetDisconnectNotifier() DisconnectNotifier {
 	return c.disconnectNotifier
 }
 
+func (c *Connection) SetProtocol(protocol string) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	if c.session == nil {
+		c.session = &SessionContext{}
+	}
+	c.session.Protocol = protocol
+}
+
 func (c *Connection) SetSceneInfo(mapID int, characterID int64) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()

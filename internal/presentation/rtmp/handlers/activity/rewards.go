@@ -30,7 +30,7 @@ func rewardUnixFromAny(v interface{}) (int64, bool) {
 	}
 }
 
-func (h *Handler) persistRewardState(ctx context.Context, charID int64, step int, startTime time.Time, claimedDate string) {
+func (h *Handler) persistRewardState(ctx context.Context, charID int64, step int, startTime time.Time, claimedDate, spGiftDate string) {
 	if h.statFeatureRepo == nil || charID <= 0 {
 		return
 	}
@@ -43,9 +43,10 @@ func (h *Handler) persistRewardState(ctx context.Context, charID int64, step int
 		CharacterID: charID,
 		FeatureKey:  domainfeature.FeatureOnlineRewards,
 		State: map[string]interface{}{
-			"date":      claimedDate,
-			"stepIndex": step,
-			"startUnix": startTime.Unix(),
+			"date":       claimedDate,
+			"stepIndex":  step,
+			"startUnix":  startTime.Unix(),
+			"spGiftDate": spGiftDate,
 		},
 	})
 }
@@ -82,6 +83,10 @@ func (h *Handler) getRewardState(ctx context.Context, charID int64) *PlayerRewar
 							initial.StartTime = time.Unix(su, 0).In(gametime.ICT)
 						}
 					}
+					spDate, _ := st.State["spGiftDate"].(string)
+					if spDate == today {
+						initial.SPGiftClaimedDate = spDate
+					}
 					break
 				}
 			}
@@ -105,10 +110,11 @@ func (h *Handler) getRewardState(ctx context.Context, charID int64) *PlayerRewar
 	step := state.StepIndex
 	start := state.StartTime
 	date := state.IsClaimedDate
+	spDate := state.SPGiftClaimedDate
 	state.mu.Unlock()
 
 	if reset {
-		h.persistRewardState(ctx, charID, step, start, date)
+		h.persistRewardState(ctx, charID, step, start, date, spDate)
 	}
 
 	return state
@@ -234,6 +240,10 @@ func (h *Handler) TakeNewGift(ctx *rtmp.RPCContext, args []interface{}) (interfa
 
 	state := h.getRewardState(ctx.Context, characterID)
 	state.mu.Lock()
+	if state.claiming {
+		state.mu.Unlock()
+		return nil, nil
+	}
 	if state.StepIndex >= len(onlineRewardSteps) {
 		state.mu.Unlock()
 		h.logger.Warn("TakeNewGift: no more rewards available")
@@ -249,11 +259,15 @@ func (h *Handler) TakeNewGift(ctx *rtmp.RPCContext, args []interface{}) (interfa
 			zap.Int("elapsed", int(elapsed)))
 		return nil, nil
 	}
+	state.claiming = true
 	expectedStep := state.StepIndex
 	state.mu.Unlock()
 
 	addedItem, addErr := h.itemService.AddItemWithBind(ctx.Context, characterID, config.ItemID, domainitem.ItemTypeConsumable, config.Quantity, true)
 	if addErr != nil {
+		state.mu.Lock()
+		state.claiming = false
+		state.mu.Unlock()
 		h.logger.Error("TakeNewGift: AddItem failed", zap.Error(addErr))
 		return nil, nil
 	}
@@ -262,11 +276,13 @@ func (h *Handler) TakeNewGift(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	if state.StepIndex == expectedStep {
 		state.StepIndex++
 	}
+	state.claiming = false
 	step := state.StepIndex
 	start := state.StartTime
 	date := state.IsClaimedDate
+	spDate := state.SPGiftClaimedDate
 	state.mu.Unlock()
-	h.persistRewardState(ctx.Context, characterID, step, start, date)
+	h.persistRewardState(ctx.Context, characterID, step, start, date, spDate)
 
 	itemDTO := h.buildActivityItemDTO(addedItem)
 	_ = ctx.Connection.SendCallback("onAddItem", itemDTO)
@@ -287,12 +303,31 @@ func (h *Handler) TakeSPGift(ctx *rtmp.RPCContext, args []interface{}) (interfac
 		return nil, err
 	}
 
+	today := gametime.DayKey(gametime.Now())
+	state := h.getRewardState(ctx.Context, characterID)
+	state.mu.Lock()
+	if state.SPGiftClaimedDate == today {
+		state.mu.Unlock()
+		_ = ctx.Connection.SendCallback("onRedMsg", "Bạn đã nhận Quà Đặc Biệt hôm nay rồi!")
+		return nil, nil
+	}
+	prevSPDate := state.SPGiftClaimedDate
+	state.SPGiftClaimedDate = today
+	step := state.StepIndex
+	start := state.StartTime
+	date := state.IsClaimedDate
+	state.mu.Unlock()
+
 	addedItem, addErr := h.itemService.AddItemWithBind(ctx.Context, characterID, 2005, domainitem.ItemTypeConsumable, 1, true)
 	if addErr != nil {
+		state.mu.Lock()
+		state.SPGiftClaimedDate = prevSPDate
+		state.mu.Unlock()
 		h.logger.Error("TakeSPGift: AddItem failed", zap.Error(addErr))
 		_ = ctx.Connection.SendCallback("onRedMsg", "Túi đã đầy hoặc lỗi hệ thống!")
 		return nil, nil
 	}
+	h.persistRewardState(ctx.Context, characterID, step, start, date, today)
 
 	itemDTO := h.buildActivityItemDTO(addedItem)
 	_ = ctx.Connection.SendCallback("onAddItem", itemDTO)

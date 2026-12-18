@@ -105,3 +105,4 @@ The VIP shop launcher icon on the main HUD is gated by `startedActList`, not by 
 
 - Plan: `docs/plans/2026-05-11_01_VIP_SHOP_REFACTOR.md`
 - Research: `docs/research/2026-05-11_01_VIP_SHOP_FLASH_CLIENT_RESEARCH.md`
+- **H5 Dependency & Purchase Rollback (`FIX_23`):** H5 `VipShopPanel.parseVipConfig` phụ thuộc `shops.slot(Number(H.id))` (Tab 0) và `shops.slotsOf(99)` (Tab 1) từ server push `onShopTables` (`auth/login_callbacks.go` + `shop/config.go` chỉ gửi cho WS). Ngoài ra `BuyVIPShopItem` bổ sung `rollbackVIPPurchase` (hoàn Vàng và thu hồi item đã tạo) nếu `vipShopRepo.RecordPurchase` thất bại hoặc trả `!inserted`.

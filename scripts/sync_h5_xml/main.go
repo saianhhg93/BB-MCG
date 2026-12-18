@@ -365,39 +365,58 @@ func syncCreatureSkillXML(dataDir string) (int, int, error) {
 func main() {
 	dataDir := flag.String("data-dir", "frontend/h5/data", "H5 XML directory")
 	skillsJSONPath := flag.String("skills-json", "", "path to DB JSON array from data.data_tbl_skill")
+	shopsJSONPath := flag.String("shops-json", "", "path to DB JSON array from data.data_tbl_shop")
+	shopSlotsJSONPath := flag.String("shop-slots-json", "", "path to DB JSON array from data.data_tbl_shop_slot")
 	flag.Parse()
 
-	if strings.TrimSpace(*skillsJSONPath) == "" {
-		fmt.Fprintln(os.Stderr, "-skills-json is required")
+	if strings.TrimSpace(*skillsJSONPath) == "" && strings.TrimSpace(*shopsJSONPath) == "" && strings.TrimSpace(*shopSlotsJSONPath) == "" {
+		fmt.Fprintln(os.Stderr, "at least one of -skills-json, -shops-json, or -shop-slots-json is required")
 		os.Exit(1)
 	}
-	rawJSON, err := os.ReadFile(*skillsJSONPath)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "read skills json: %v\n", err)
-		os.Exit(1)
-	}
-	var skills []dbSkillRow
-	if err := json.Unmarshal(rawJSON, &skills); err != nil {
-		fmt.Fprintf(os.Stderr, "parse skills json: %v\n", err)
-		os.Exit(1)
-	}
+	if strings.TrimSpace(*skillsJSONPath) != "" {
+		rawJSON, err := os.ReadFile(*skillsJSONPath)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "read skills json: %v\n", err)
+			os.Exit(1)
+		}
+		var skills []dbSkillRow
+		if err := json.Unmarshal(rawJSON, &skills); err != nil {
+			fmt.Fprintf(os.Stderr, "parse skills json: %v\n", err)
+			os.Exit(1)
+		}
 
-	skillRows, err := syncSkillXML(*dataDir, skills)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "sync skill.xml: %v\n", err)
-		os.Exit(1)
+		skillRows, err := syncSkillXML(*dataDir, skills)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "sync skill.xml: %v\n", err)
+			os.Exit(1)
+		}
+		hbRows, err := syncCreatureHandbookXML(*dataDir)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "sync creature_handbook.xml: %v\n", err)
+			os.Exit(1)
+		}
+		csRows, csRemoved, err := syncCreatureSkillXML(*dataDir)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "sync creature_skill.xml: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Printf("SYNC_H5_XML_OK skill_rows=%d handbook_rows=%d creature_skill_rows=%d creature_skill_removed=%d\n",
+			skillRows, hbRows, csRows, csRemoved)
 	}
-	hbRows, err := syncCreatureHandbookXML(*dataDir)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "sync creature_handbook.xml: %v\n", err)
-		os.Exit(1)
+	if strings.TrimSpace(*shopsJSONPath) != "" {
+		shopRows, err := syncShopXML(*dataDir, *shopsJSONPath)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "sync shop.xml: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Printf("SYNC_H5_SHOP_OK shop_rows=%d\n", shopRows)
 	}
-	csRows, csRemoved, err := syncCreatureSkillXML(*dataDir)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "sync creature_skill.xml: %v\n", err)
-		os.Exit(1)
+	if strings.TrimSpace(*shopSlotsJSONPath) != "" {
+		slotRows, err := syncShopSlotXML(*dataDir, *shopSlotsJSONPath)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "sync shop_slot.xml: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Printf("SYNC_H5_SHOP_SLOT_OK shop_slot_rows=%d\n", slotRows)
 	}
-
-	fmt.Printf("SYNC_H5_XML_OK skill_rows=%d handbook_rows=%d creature_skill_rows=%d creature_skill_removed=%d\n",
-		skillRows, hbRows, csRows, csRemoved)
 }

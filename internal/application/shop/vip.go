@@ -143,6 +143,34 @@ func (s *shopService) RefreshVIPShopConfig(ctx context.Context, characterID int6
 	}, nil
 }
 
+func (s *shopService) rollbackVIPPurchase(ctx context.Context, char *character.Character, purchase *BuyResult, amount int) {
+	if purchase == nil {
+		return
+	}
+	if s.itemService != nil && char != nil && purchase.AddedItemDTO != nil {
+		if rawID, ok := purchase.AddedItemDTO["id"]; ok {
+			var addedID int64
+			switch v := rawID.(type) {
+			case int64:
+				addedID = v
+			case int:
+				addedID = int64(v)
+			case float64:
+				addedID = int64(v)
+			}
+			if addedID > 0 {
+				_, _, _ = s.itemService.ConsumeItemStackByID(ctx, char.ID, addedID, amount)
+			}
+		}
+	}
+	if char != nil && purchase.Cost > 0 {
+		char.Gold += purchase.Cost
+		if s.charRepo != nil {
+			_ = s.charRepo.Update(ctx, char)
+		}
+	}
+}
+
 func (s *shopService) vipCharLock(characterID int64) *sync.Mutex {
 	v, _ := s.vipBuyLocks.LoadOrStore(characterID, &sync.Mutex{})
 	return v.(*sync.Mutex)
@@ -198,6 +226,7 @@ func (s *shopService) BuyVIPShopItem(ctx context.Context, characterID int64, sho
 
 	inserted, err := s.vipShopRepo.RecordPurchase(ctx, characterID, rotation.RotationEpoch, int32(shopSlotID), int32(amount))
 	if err != nil || !inserted {
+		s.rollbackVIPPurchase(ctx, char, purchase, amount)
 		if err == nil {
 			err = ErrVIPShopSlotAlreadyPurchased
 		}

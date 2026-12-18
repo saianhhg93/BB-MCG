@@ -809,12 +809,16 @@ func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64,
 			if shopSlot.Gold <= 0 {
 				return nil, errors.New("item has no price defined")
 			}
+			itemGoldType := goldType
+			if int(shopSlot.Gt) == 1 {
+				itemGoldType = 4
+			}
 			var ok bool
 			cost, ok = mulInt64Checked(int64(shopSlot.Gold), int64(req.Amount))
 			if !ok || cost <= 0 {
 				return nil, errors.New("purchase cost overflow")
 			}
-			if goldType == 3 {
+			if itemGoldType == 3 {
 				totalGoldBind, ok = addInt64Checked(totalGoldBind, cost)
 			} else {
 				totalGold, ok = addInt64Checked(totalGold, cost)
@@ -822,7 +826,7 @@ func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64,
 			if !ok {
 				return nil, errors.New("purchase cost overflow")
 			}
-			pType = goldType
+			pType = itemGoldType
 		}
 
 		itemsToAdd = append(itemsToAdd, struct {
@@ -860,7 +864,7 @@ func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64,
 
 	for _, item := range itemsToAdd {
 		itType := pkgitem.ItemTypeConsumable
-		if item.ItemKind == 1 {
+		if int(item.Slot.Type) == 19 || item.ItemKind == 1 {
 			itType = pkgitem.ItemTypeEquipment
 		}
 

@@ -6,12 +6,47 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"sync"
 	"testing"
 
 	"mcgame-server/internal/gamedata"
+	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
 )
+
+type captureShopTransport struct {
+	mu       sync.Mutex
+	kind     string
+	callbacks []string
+}
+
+func (t *captureShopTransport) WriteCommand(_ context.Context, method string, _ []interface{}) error {
+	t.mu.Lock()
+	t.callbacks = append(t.callbacks, method)
+	t.mu.Unlock()
+	return nil
+}
+
+func (t *captureShopTransport) WriteCommandSync(ctx context.Context, method string, args []interface{}) error {
+	return t.WriteCommand(ctx, method, args)
+}
+
+func (t *captureShopTransport) WriteResult(_ context.Context, _ int64, _ interface{}) error {
+	return nil
+}
+
+func (t *captureShopTransport) WriteError(_ context.Context, _ int64, _ error) error {
+	return nil
+}
+
+func (t *captureShopTransport) Kind() string {
+	return t.kind
+}
+
+func (t *captureShopTransport) Close() error {
+	return nil
+}
 
 type stubShopGameDataRepo struct {
 	tables map[string][]json.RawMessage
@@ -112,6 +147,38 @@ func TestBuildSystemShopConfigEntries_FormatsHiddenActiveAndTestSlots(t *testing
 	for _, want := range []string{"obj.id=101;", "obj.sid=67;", "obj.gold=1;", "obj.gt=1;", "obj.st=0;"} {
 		if !strings.Contains(entries[2], want) {
 			t.Fatalf("entries[2] = %q missing %q", entries[2], want)
+		}
+	}
+}
+
+func TestGetShopConfig_PushesOnShopTablesForWebSocketOnly(t *testing.T) {
+	mgr := mustLoadShopSlotManager(t, []string{
+		`{"id":2000001,"sid":36,"item_id":50301,"type":29,"gold":1,"money":0,"point":0,"gt":1,"sale":0,"amount":-1,"quality":15,"r":1,"position":101,"st":1}`,
+	})
+	h := NewHandler(zap.NewNop(), nil)
+	h.SetGameDataManager(mgr)
+
+	wsTr := &captureShopTransport{kind: "ws"}
+	wsConn := rtmp.NewConnection(1, nil, nil, zap.NewNop())
+	wsConn.SetTransport(wsTr)
+	wsConn.SetProtocol("ws")
+	if _, err := h.GetShopConfig(&rtmp.RPCContext{Connection: wsConn, Context: context.Background()}, nil); err != nil {
+		t.Fatalf("GetShopConfig WS failed: %v", err)
+	}
+	if len(wsTr.callbacks) < 2 || wsTr.callbacks[0] != "onShopTables" || wsTr.callbacks[1] != "onGetShopConfig" {
+		t.Fatalf("WS callbacks = %v, want [onShopTables onGetShopConfig...]", wsTr.callbacks)
+	}
+
+	rtmpTr := &captureShopTransport{kind: "rtmp"}
+	rtmpConn := rtmp.NewConnection(2, nil, nil, zap.NewNop())
+	rtmpConn.SetTransport(rtmpTr)
+	rtmpConn.SetProtocol("rtmp")
+	if _, err := h.GetShopConfig(&rtmp.RPCContext{Connection: rtmpConn, Context: context.Background()}, nil); err != nil {
+		t.Fatalf("GetShopConfig RTMP failed: %v", err)
+	}
+	for _, m := range rtmpTr.callbacks {
+		if m == "onShopTables" {
+			t.Fatalf("Flash RTMP connection must not receive onShopTables, got %v", rtmpTr.callbacks)
 		}
 	}
 }

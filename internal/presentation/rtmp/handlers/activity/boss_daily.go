@@ -279,9 +279,15 @@ func (h *Handler) BossDailyFinishByCard(ctx *rtmp.RPCContext, args []interface{}
 	if !ok {
 		return nil, pkgerrors.ErrInvalidInput
 	}
-	err = h.bossDailyService.BossDailyFinishByCard(safeRequestContext(ctx), characterID, bossID)
+	reqCtx := safeRequestContext(ctx)
+	err = h.bossDailyService.BossDailyFinishByCard(reqCtx, characterID, bossID)
 	if err != nil {
 		return nil, err
+	}
+	if ctx.Connection != nil {
+		if payload, dataErr := h.bossDailyService.GetBossDailyData(reqCtx, characterID); dataErr == nil && payload != nil {
+			_ = ctx.Connection.SendCallback("onOpenBossDailyPanel", payload)
+		}
 	}
 	return map[string]interface{}{"result": 0}, nil
 }

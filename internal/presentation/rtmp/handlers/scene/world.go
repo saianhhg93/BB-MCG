@@ -316,26 +316,13 @@ func (h *Handler) ClickBoss(ctx *rtmp.RPCContext, args []interface{}) (interface
 	}, nil
 }
 
-func (h *Handler) CanEnterWbMap(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	var characterID int64
-	var err error
-
-	if len(args) > 0 {
-		switch v := args[0].(type) {
-		case float64:
-			characterID = int64(v)
-		case int:
-			characterID = int64(v)
-		case int64:
-			characterID = v
-		default:
-			return nil, pkgerrors.ErrInvalidArgs
-		}
-	} else {
-		characterID, err = strconv.ParseInt(ctx.CharacterID, 10, 64)
-		if err != nil {
-			return nil, pkgerrors.ErrUnauthorized
-		}
+func (h *Handler) CanEnterWbMap(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	if ctx == nil || ctx.CharacterID == "" {
+		return nil, pkgerrors.ErrUnauthorized
+	}
+	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
+	if err != nil {
+		return nil, pkgerrors.ErrUnauthorized
 	}
 
 	char, err := h.charService.GetByID(ctx.Context, characterID)

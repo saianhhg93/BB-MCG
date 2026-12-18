@@ -407,7 +407,7 @@ func (s *Service) DeleteMail(ctx context.Context, charID, mailID int64) (int64, 
 	if existing.SenderID > 0 && !existing.AttachmentsClaimed && (existing.Money > 0 || existing.Gold > 0 || len(existing.Attachments) > 0) {
 		claimed, claimErr := s.mailRepo.ClaimWithLock(ctx, mailID, charID, nil)
 		if claimErr == nil && claimed != nil {
-			_, _ = s.SendSystemMail(
+			if _, sendErr := s.SendSystemMail(
 				ctx,
 				claimed.SenderID,
 				"Thư bị trả lại: "+claimed.Title,
@@ -415,7 +415,9 @@ func (s *Service) DeleteMail(ctx context.Context, charID, mailID int64) (int64, 
 				claimed.Money,
 				claimed.Gold,
 				claimed.Attachments,
-			)
+			); sendErr != nil {
+				return 0, sendErr
+			}
 		}
 	}
 	deleted, err := s.mailRepo.Delete(ctx, mailID, charID)

@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"time"
 
+	appshop "mcgame-server/internal/application/shop"
 	"mcgame-server/internal/domain/character"
 	"mcgame-server/internal/infrastructure/rtmp"
 
@@ -42,6 +43,12 @@ func (h *Handler) sendSceneConnectCallbacks(ctx *rtmp.RPCContext, username, pass
 func (h *Handler) sendOnChooseCharactorCallback(ctx *rtmp.RPCContext, char *character.Character) {
 	if err := ctx.Connection.SendCallback("onReadCharData", false); err != nil {
 		h.logger.Warn("Failed to send onReadCharData", zap.Uint32("conn_id", ctx.ConnID), zap.Error(err))
+	}
+
+	if ctx.Connection.IsWebSocket() && h.gameData != nil {
+		if err := ctx.Connection.SendCallback("onShopTables", appshop.BuildShopTablesPayload(h.gameData)); err != nil {
+			h.logger.Warn("Failed to send onShopTables", zap.Uint32("conn_id", ctx.ConnID), zap.Error(err))
+		}
 	}
 
 	data := h.buildOnChooseCharactorPayload(ctx.Context, char)

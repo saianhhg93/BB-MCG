@@ -1291,10 +1291,42 @@ func (c *Cache) GetShop(id int) *models.ShopTemplate {
 	return c.shops[id]
 }
 
+func (c *Cache) GetAllShops() []*models.ShopTemplate {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+
+	result := make([]*models.ShopTemplate, 0, len(c.shops))
+	for _, s := range c.shops {
+		if s != nil {
+			result = append(result, s)
+		}
+	}
+	sort.Slice(result, func(i, j int) bool {
+		return result[i].ID < result[j].ID
+	})
+	return result
+}
+
 func (c *Cache) GetShopSlot(id int) *models.ShopSlotTemplate {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 	return c.shopSlots[id]
+}
+
+func (c *Cache) GetAllShopSlots() []*models.ShopSlotTemplate {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+
+	result := make([]*models.ShopSlotTemplate, 0, len(c.shopSlots))
+	for _, slot := range c.shopSlots {
+		if slot != nil {
+			result = append(result, slot)
+		}
+	}
+	sort.Slice(result, func(i, j int) bool {
+		return result[i].ID < result[j].ID
+	})
+	return result
 }
 
 func (c *Cache) GetCredit(id int) *models.CreditTemplate {

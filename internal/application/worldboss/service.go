@@ -68,6 +68,7 @@ type Service struct {
 	broadcaster   Broadcaster
 	logger        *zap.Logger
 	mu            sync.RWMutex
+	charLocks     sync.Map
 	bossHP        int64
 	progressDate  string
 	active        bool
@@ -153,10 +154,19 @@ func (s *Service) ReliveNow(ctx context.Context, charID int64) (*domainchar.Char
 	return char, hpNow, updated, ranks, err
 }
 
+func (s *Service) lockChar(charID int64) func() {
+	muAny, _ := s.charLocks.LoadOrStore(charID, &sync.Mutex{})
+	mu := muAny.(*sync.Mutex)
+	mu.Lock()
+	return mu.Unlock
+}
+
 func (s *Service) StrongBattle(ctx context.Context, charID int64, inspireType int) (*domainchar.Character, int, bool, []int64, *domainbuff.Buff, error) {
 	if s.charRepo == nil || (inspireType != 1 && inspireType != 2) {
 		return nil, 0, false, nil, nil, ErrInvalidInput
 	}
+	unlock := s.lockChar(charID)
+	defer unlock()
 	char, err := s.charRepo.FindByID(ctx, charID)
 	if err != nil || char == nil {
 		return nil, 0, false, nil, nil, err
@@ -190,10 +200,10 @@ func (s *Service) StrongBattle(ctx context.Context, charID int64, inspireType in
 	newLv := cur.StrongLevel
 	var removedIDs []int64
 	var appliedBuff *domainbuff.Buff
-	if success {
+	if success && newLv < WorldBossMaxStrongLv {
 		newLv++
 		_, _ = s.upsertDelta(ctx, charID, 0, newLv, cur.AutoBattle, false)
-		if s.buffSvc != nil {
+		if s.buffSvc != nil && newLv >= 1 && newLv <= len(worldBossStrongBuffIDs) {
 			bid := worldBossStrongBuffIDs[newLv-1]
 			removedIDs, appliedBuff, _ = s.buffSvc.CoverLongBuff(ctx, charID, bid, appbuff.AddRequest{
 				BuffID:   bid,
@@ -207,6 +217,8 @@ func (s *Service) StrongBattle(ctx context.Context, charID int64, inspireType in
 }
 
 func (s *Service) TakeAward(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}, error) {
+	unlock := s.lockChar(charID)
+	defer unlock()
 	char, err := s.loadChar(ctx, charID)
 	if err != nil {
 		return nil, nil, err
@@ -241,6 +253,10 @@ func (s *Service) TakeAward(ctx context.Context, charID int64) (*domainchar.Char
 		return char, res, nil
 	}
 
+	if _, err := s.upsertDelta(ctx, charID, 0, cur.StrongLevel, cur.AutoBattle, true); err != nil {
+		return nil, nil, err
+	}
+
 	silver := int(10000 + cur.Damage/10)
 	if silver > 500000 {
 		silver = 500000
@@ -251,8 +267,9 @@ func (s *Service) TakeAward(ctx context.Context, charID int64) (*domainchar.Char
 	}
 	_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, int64(silver))
 	char.Experience += expGain
-	_ = s.charRepo.Update(ctx, char)
-	_, _ = s.upsertDelta(ctx, charID, 0, cur.StrongLevel, cur.AutoBattle, true)
+	if err := s.charRepo.Update(ctx, char); err != nil {
+		return nil, nil, err
+	}
 
 	res := map[string]interface{}{
 		"rank1":    globalRank + 1,

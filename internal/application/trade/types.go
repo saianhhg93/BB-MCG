@@ -103,6 +103,7 @@ type Service struct {
 
 	mu          sync.Mutex
 	charLocks   sync.Map
+	petEnricher func(context.Context, *domainpet.Pet)
 	nextTradeID int64
 	sessions    map[int64]*tradeSession
 	byCharacter map[int64]int64

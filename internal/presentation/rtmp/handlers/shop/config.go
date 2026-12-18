@@ -5,6 +5,8 @@ package shop
 
 import (
 	"fmt"
+
+	appshop "mcgame-server/internal/application/shop"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/infrastructure/rtmp"
 
@@ -176,6 +178,12 @@ func buildSystemShopConfigEntries(gd *gamedata.Manager) []string {
 }
 
 func (h *Handler) GetShopConfig(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	if ctx != nil && ctx.Connection != nil && ctx.Connection.IsWebSocket() && !ctx.Connection.IsGlobalConnection() && h.gameData != nil {
+		if err := ctx.Connection.SendCallback("onShopTables", appshop.BuildShopTablesPayload(h.gameData)); err != nil {
+			h.logger.Error("Failed to send onShopTables callback", zap.Uint32("conn_id", ctx.ConnID), zap.Error(err))
+		}
+	}
+
 	entries := buildSystemShopConfigEntries(h.gameData)
 	if len(entries) == 0 {
 		result := []interface{}{0, "", []interface{}{}}

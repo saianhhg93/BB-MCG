@@ -7,11 +7,13 @@ import (
 	"context"
 	"errors"
 	"math"
+	"sync"
 	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainpet "mcgame-server/internal/domain/pet"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -27,7 +29,10 @@ var (
 )
 
 type OfflineDelegationService struct {
-	charRepo domainchar.Repository
+	mu          sync.Mutex
+	charLocks   sync.Map
+	petEnricher func(context.Context, *domainpet.Pet)
+	charRepo    domainchar.Repository
 	petRepo  domainpet.Repository
 	logger   *zap.Logger
 	nowFn    func() time.Time
@@ -60,8 +65,21 @@ func NewOfflineDelegationService(charRepo domainchar.Repository, petRepo domainp
 		charRepo: charRepo,
 		petRepo:  petRepo,
 		logger:   logger,
-		nowFn:    time.Now,
+		nowFn:    gametime.Now,
 	}
+}
+
+func (s *OfflineDelegationService) SetPetEnricher(fn func(context.Context, *domainpet.Pet)) {
+	s.mu.Lock()
+	s.petEnricher = fn
+	s.mu.Unlock()
+}
+
+func (s *OfflineDelegationService) lockChar(charID int64) func() {
+	muAny, _ := s.charLocks.LoadOrStore(charID, &sync.Mutex{})
+	mu := muAny.(*sync.Mutex)
+	mu.Lock()
+	return mu.Unlock
 }
 
 func (s *OfflineDelegationService) SetNowFunc(nowFn func() time.Time) {
@@ -136,6 +154,8 @@ func (s *OfflineDelegationService) ClaimCharacterExp(ctx context.Context, charac
 }
 
 func (s *OfflineDelegationService) ClaimPetExp(ctx context.Context, characterID int64, availableSeconds int64, mode int, hours float64) (*OfflinePetClaimResult, error) {
+	unlock := s.lockChar(characterID)
+	defer unlock()
 	char, err := s.charRepo.FindByID(ctx, characterID)
 	if err != nil {
 		return nil, err
@@ -173,15 +193,32 @@ func (s *OfflineDelegationService) ClaimPetExp(ctx context.Context, characterID 
 		return nil, err
 	}
 
+	prevExp := pet.Experience
+	prevLevel := pet.Level
+	prevLastActive := char.LastActive
 	expGained := int64(math.Round(expPerHour * hoursToConsume))
 	leveledUp := pet.GainExperience(expGained)
 	char.LastActive = s.nowFn().Add(-time.Duration(remainingSeconds) * time.Second)
 
-	if err := s.petRepo.Save(ctx, pet); err != nil {
+	if err := s.charRepo.Update(ctx, char); err != nil {
+		char.LastActive = prevLastActive
+		pet.Experience = prevExp
+		pet.Level = prevLevel
 		return nil, err
 	}
-	if err := s.charRepo.Update(ctx, char); err != nil {
+	if err := s.petRepo.Save(ctx, pet); err != nil {
+		pet.Experience = prevExp
+		pet.Level = prevLevel
+		char.LastActive = prevLastActive
+		_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, currencyDelta)
+		_ = s.charRepo.Update(ctx, char)
 		return nil, err
+	}
+	s.mu.Lock()
+	enricher := s.petEnricher
+	s.mu.Unlock()
+	if enricher != nil {
+		enricher(ctx, pet)
 	}
 
 	if s.logger != nil {

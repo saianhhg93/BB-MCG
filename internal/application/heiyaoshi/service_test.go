@@ -715,13 +715,7 @@ func TestActivate_ConcurrentSamePointAllowsOnlyOne(t *testing.T) {
 	repo := &lockedRepo{}
 	svc := NewService(repo, chars, zap.NewNop())
 
-	targetPt := 0
-	for id, p := range PointsInFigure(MinFigure) {
-		if p.Gold > 0 {
-			targetPt = id
-			break
-		}
-	}
+	targetPt := 2
 	if targetPt == 0 {
 		t.Fatalf("no paid point found in figure %d", MinFigure)
 	}

@@ -31,6 +31,12 @@ func NewService(charRepo CharacterRepository, itemRepo ItemRepository, petRepo P
 	}
 }
 
+func (s *Service) SetPetEnricher(fn func(context.Context, *domainpet.Pet)) {
+	s.mu.Lock()
+	s.petEnricher = fn
+	s.mu.Unlock()
+}
+
 func (s *Service) StartTrade(ctx context.Context, initiatorID int64, targetID int64) (*StartResult, error) {
 	if initiatorID <= 0 || targetID <= 0 {
 		return nil, pkgerrors.ErrInvalidInput
@@ -832,7 +838,19 @@ func (s *Service) executePetTransfers(
 			}
 			applied = append(applied, movedRecord{petID: p.ID, from: fromID, to: toID})
 			summary.removed[fromID] = append(summary.removed[fromID], p.ID)
-			summary.added[toID] = append(summary.added[toID], p.ToDTO())
+			s.mu.Lock()
+			enricher := s.petEnricher
+			s.mu.Unlock()
+			if enricher != nil {
+				pCopy := p.Clone()
+				pCopy.CharacterID = toID
+				pCopy.IsFollowing = false
+				pCopy.IsMounting = false
+				enricher(ctx, pCopy)
+				summary.added[toID] = append(summary.added[toID], pCopy.ToDTO())
+			} else {
+				summary.added[toID] = append(summary.added[toID], p.ToDTO())
+			}
 		}
 		return nil
 	}

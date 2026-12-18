@@ -99,3 +99,43 @@ func TestTakeMail_UpdateFailureRollsBackGrantedItems(t *testing.T) {
 		t.Fatalf("granted attachment was not rolled back, bag len = %d", len(bagItems))
 	}
 }
+
+type failReturnCreateMailRepo struct {
+	*memMailRepo
+	failCreate bool
+}
+
+func (r *failReturnCreateMailRepo) Create(ctx context.Context, mail *domainmail.Mail) (int64, error) {
+	if r.failCreate {
+		return 0, errors.New("simulated return mail create error")
+	}
+	return r.memMailRepo.Create(ctx, mail)
+}
+
+func TestDeleteMail_AbortsWhenReturnMailFails(t *testing.T) {
+	ctx := context.Background()
+	baseRepo := newMemMailRepo()
+	repo := &failReturnCreateMailRepo{memMailRepo: baseRepo}
+	svc := NewService(repo, nil, nil, nil, zap.NewNop())
+
+	mailID, err := repo.Create(ctx, &domainmail.Mail{
+		SenderID:    1,
+		SenderName:  "Sender",
+		RecipientID: 2,
+		Title:       "Unread",
+		Content:     "Money",
+		Money:       500,
+	})
+	if err != nil {
+		t.Fatalf("Create mail: %v", err)
+	}
+
+	repo.failCreate = true
+	if _, err := svc.DeleteMail(ctx, 2, mailID); err == nil {
+		t.Fatalf("expected DeleteMail to abort when return mail fails")
+	}
+	stillThere, _ := baseRepo.GetByID(ctx, mailID, 2)
+	if stillThere == nil {
+		t.Fatalf("expected mail to remain instead of losing returned funds")
+	}
+}

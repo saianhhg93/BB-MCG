@@ -66,7 +66,7 @@ var wsNotifyOnlyRPCList = []string{
 	"groupJoin", "groupKick", "groupLeave", "groupListOfMap",
 	"groupReqDeny", "groupReqSuccNotice", "groupRequest", "gtg",
 	"guildLevelUp", "guwushiqiByDenfencer", "harvestMine", "hitNpc",
-	"hp", "hulaEntraHole", "icl", "increaseChallengeTimeByGold",
+	"hulaEntraHole", "icl", "increaseChallengeTimeByGold",
 	"initAnniTablePanelData", "initDailySignInActConsumeLimit", "initGuildList", "initMagicCrystalData",
 	"initMarriage", "initMoJinActData", "initPPCHESData", "initPPVEPanel",
 	"initStoneToGoldActData", "initTS", "initTaskSweepPanelByClient", "initViewGuildP",

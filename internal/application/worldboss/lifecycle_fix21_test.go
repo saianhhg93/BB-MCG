@@ -3,6 +3,7 @@ package worldboss
 
 import (
 	"context"
+	"sync"
 	"testing"
 	"time"
 
@@ -108,5 +109,29 @@ func TestWorldBoss_LifecycleTickWindowsAndHPDefeat(t *testing.T) {
 	svc.Tick(ctx, day2Start.Add(1*time.Minute))
 	if svc.IsActive() {
 		t.Fatalf("expected early end when bossHP <= 0")
+	}
+}
+
+func TestStrongBattle_ConcurrentCapNeverPanics(t *testing.T) {
+	ctx := context.Background()
+	c := domainchar.NewCharacter(uuid.New(), "Hero", 1, 0)
+	c.ID, c.Level, c.Gold = 1, 50, 10000
+	charRepo := &wbCharStore{c: c}
+	repo := &wbTestRepo{rows: map[int64]domaincombat.WorldBossProgress{}}
+	svc := NewService(repo, charRepo, nil, zap.NewNop())
+
+	var wg sync.WaitGroup
+	for i := 0; i < 10; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, _, _, _, _, _ = svc.StrongBattle(ctx, 1, 1)
+		}()
+	}
+	wg.Wait()
+
+	entry := svc.getEntry(ctx, 1)
+	if entry.StrongLevel > WorldBossMaxStrongLv {
+		t.Fatalf("StrongLevel exceeded cap: %d > %d", entry.StrongLevel, WorldBossMaxStrongLv)
 	}
 }

@@ -34,10 +34,12 @@ type OnlineRewardConfig struct {
 }
 
 type PlayerRewardState struct {
-	mu            sync.Mutex
-	StepIndex     int
-	StartTime     time.Time
-	IsClaimedDate string
+	mu                sync.Mutex
+	StepIndex         int
+	StartTime         time.Time
+	IsClaimedDate     string
+	SPGiftClaimedDate string
+	claiming          bool
 }
 
 var onlineRewardSteps = []OnlineRewardConfig{
