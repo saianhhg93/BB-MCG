@@ -975,6 +975,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	worldBossService.SetRateProvider(rateAdapter)
 	worldBossService.SetBroadcaster(rtmpServer)
 	worldBossHandler := worldbosshandler.NewHandler(worldBossService, rtmpServer.GetSceneManager(), buffService)
+	worldBossHandler.SetSceneTransporter(sceneHandler)
 	worldBossHandler.RegisterHandlers(dispatcher)
 
 	bloodyBattleService := appbloodybattle.NewService(phase5PVERepo, characterRepo, log)

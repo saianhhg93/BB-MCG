@@ -154,3 +154,26 @@ func TestOnUnknownCommandMessage_WSResultSuppressionBehavior(t *testing.T) {
 		t.Fatalf("expected 1 _result write (txID=122) for rtmp battleRoundReady, got %+v", rtmpTr.results)
 	}
 }
+
+func TestShouldSuppressWSResult_FIX24FlashAndH5Parity(t *testing.T) {
+	wsSession := &SessionContext{Protocol: "ws"}
+	awaitedFIX24 := []string{
+		"initCardPlayPanel", "startGame", "changeCard", "getCardAward", "addPlayTime",
+		"initPmData", "buyPm", "getVipShopConfig", "getVipShopCharConfig", "buyVipShopItem",
+	}
+	for _, method := range awaitedFIX24 {
+		if shouldSuppressWSResult(wsSession, method) {
+			t.Fatalf("expected shouldSuppressWSResult(ws, %q) = false for Responder RPC", method)
+		}
+	}
+
+	notifyFIX24 := []string{
+		"canEnterWbMap", "wbLeaveMap", "getAstrologicData",
+		"takeActRankAward", "takeSectionAward", "doPmOperation",
+	}
+	for _, method := range notifyFIX24 {
+		if !shouldSuppressWSResult(wsSession, method) {
+			t.Fatalf("expected shouldSuppressWSResult(ws, %q) = true for Notify RPC", method)
+		}
+	}
+}

@@ -28,3 +28,6 @@
   - `scene/world.go` (`CanEnterWbMap`): Luôn đọc `ctx.CharacterID` để kiểm tra điều kiện cấp `>= 30`, bỏ qua tham số `args[0]` do client truyền (vá IDOR).
   - `worldboss/service.go`: `StrongBattle` & `TakeAward` dùng khóa per-character `charLocks` (`sync.Map`), kiểm bounds `worldBossStrongBuffIDs[newLv-1]` và persist `AwardClaimed=true` trước khi cộng currency/EXP.
   - `sunken/handler.go` (`DXDGetIn`): Ủy quyền `SunkenEnter` thay vì chỉ cập nhật state. `bloodybattle/handler.go` (`DotaGetPanelData`): Đẩy callback `onDataGetPanelData` (khớp tên trong H5). `activity/boss_daily.go` (`BossDailyFinishByCard`): Đẩy `onOpenBossDailyPanel` sau khi hoàn tất bằng thẻ.
+- **`FIX_24` WorldBoss Map Entry & `TakeWbAward` EXP (2026-12-18):**
+  - `canEnterWbMap` chuyển từ `handlers/scene` sang `handlers/worldboss/handler.go`, dùng `worldboss.Service.EnterMap` (min Lv50, IDOR-safe luôn đọc `ctx.CharacterID`), dịch chuyển người chơi tới map `2015` `(1460, 220)` qua `SceneTransporter` / `onSceneEnter` **trước khi** đẩy `initWbView` 10 tham số với `leftSec > 0` (`1800` mặc định ngoài khung `20:00-20:30` để Flash `WbAutoBattleCanva` và H5 `wbAuto`/`wbRank` hiển thị bình thường).
+  - `wbLeaveMap` dùng `SceneTransporter` / `onSceneEnter(9, 1200, 900, -1)` thay cho `onChangeScene`; `takeWbAward` gửi `"exp": char.CumulativeExpCapped()`.

@@ -48,7 +48,7 @@ func (h *Handler) AutoPlaySecretTreasureHuntLiJi(ctx *rtmp.RPCContext, _ []inter
 		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
 			"gold":      char.Gold,
 			"moneyBind": char.MoneyBind,
-			"exp":       char.Experience,
+			"exp":       char.CumulativeExpCapped(),
 		})
 	}
 	_ = ctx.Connection.SendCallback("onSetSecTreaHuntAutoPlay", false)

@@ -179,11 +179,3 @@ func (h *Handler) CompleteMQDT(ctx *rtmp.RPCContext, args []interface{}) (interf
 	sendCharUPP(ctx, char)
 	return ok, nil
 }
-
-func (h *Handler) StartGame(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
-	charID, ok := charIDFromCtx(ctx)
-	if !ok || h.service == nil {
-		return nil, nil
-	}
-	return h.service.StartGame(ctx.Context, charID), nil
-}

@@ -27,4 +27,27 @@ func TestSWFSafeSkillIDAndToDTOMapping(t *testing.T) {
 	if got := dataMap["skill2"]; got != 7054 {
 		t.Fatalf("ToDTO().data[skill2] = %v, want 7054", got)
 	}
+	if _, ok := dto["pi"].(map[string]interface{}); !ok {
+		t.Fatalf("expected top-level ToDTO().pi map for Flash/H5 unpacking, got %T", dto["pi"])
+	}
+	topSoul, ok := dto["soulInfo"].(map[string]interface{})
+	if !ok {
+		t.Fatalf("expected top-level ToDTO().soulInfo map for Flash/H5 unpacking, got %T", dto["soulInfo"])
+	}
+	if _, hasData := topSoul["data"].(map[string]interface{}); !hasData {
+		t.Fatalf("expected top-level soulInfo.data map, got %T", topSoul["data"])
+	}
+	if _, hasOpen1 := topSoul["openNum"]; !hasOpen1 {
+		t.Fatalf("expected top-level soulInfo.openNum key")
+	}
+	if _, hasOpen2 := topSoul["openNum2"]; !hasOpen2 {
+		t.Fatalf("expected top-level soulInfo.openNum2 key")
+	}
+
+	p.SoulInfo = map[string]interface{}{"openNum": 2}
+	dtoPop := p.ToDTO()
+	popSoul := dtoPop["soulInfo"].(map[string]interface{})
+	if popSoul["data"] == nil || popSoul["openNum"] != 2 || popSoul["openNum2"] == nil {
+		t.Fatalf("expected normalized populated top-level soulInfo, got %+v", popSoul)
+	}
 }

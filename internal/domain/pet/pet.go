@@ -549,8 +549,7 @@ func (p *Pet) ToDTO() map[string]interface{} {
 
 	dto["property"] = prop
 
-	// Potential Info (PI) Block
-	dto["pi"] = map[string]interface{}{
+	pi := map[string]interface{}{
 		"p6":   piValue(p.Property, "p6", 10),
 		"p7":   piValue(p.Property, "p7", 10),
 		"p8":   piValue(p.Property, "p8", 10),
@@ -564,21 +563,36 @@ func (p *Pet) ToDTO() map[string]interface{} {
 		"bt4":  piValue(p.Property, "bt4", 0),
 		"bt6":  piValue(p.Property, "bt6", 0),
 	}
+	dto["pi"] = pi
 
-	// Soul Info — populated by the soul service via the pet service provider;
-	// falls back to an empty bag when unset.
+	var soulInfo map[string]interface{}
 	if p.SoulInfo != nil {
-		dto["soulInfo"] = p.SoulInfo
+		soulInfo = make(map[string]interface{}, len(p.SoulInfo)+3)
+		for k, v := range p.SoulInfo {
+			soulInfo[k] = v
+		}
+		if soulInfo["data"] == nil {
+			soulInfo["data"] = make(map[string]interface{})
+		}
+		if _, ok := soulInfo["openNum"]; !ok {
+			soulInfo["openNum"] = 0
+		}
+		if _, ok := soulInfo["openNum2"]; !ok {
+			soulInfo["openNum2"] = 0
+		}
 	} else {
-		dto["soulInfo"] = map[string]interface{}{
+		soulInfo = map[string]interface{}{
 			"data":     make(map[string]interface{}),
 			"openNum":  0,
 			"openNum2": 0,
 		}
 	}
+	dto["soulInfo"] = soulInfo
 
 	return map[string]interface{}{
-		"data": dto,
+		"data":     dto,
+		"pi":       pi,
+		"soulInfo": soulInfo,
 	}
 }
 

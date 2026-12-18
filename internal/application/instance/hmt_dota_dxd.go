@@ -181,7 +181,7 @@ func (s *Service) ClaimHMTAward(ctx context.Context, charID int64) (*domainchar.
 	}
 	expGain := int64(readIntFromMap(st, "pendingExp", 10000))
 	silverGain := readIntFromMap(st, "pendingSilver", 5000)
-	char.Experience += expGain
+	char.GainExperience(expGain)
 	_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, int64(silverGain))
 	_ = s.charRepo.Update(ctx, char)
 

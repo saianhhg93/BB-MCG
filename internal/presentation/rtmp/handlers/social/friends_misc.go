@@ -49,25 +49,6 @@ func (h *Handler) GetFriendOnlList(ctx *rtmp.RPCContext, _ []interface{}) (inter
 	return nil, nil
 }
 
-func (h *Handler) ChangeCard(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	charID, err := parseSessionCharacterID(ctx)
-	if err != nil {
-		return map[string]interface{}{"changeTime": 0}, nil
-	}
-	var flags [5]bool
-	for i := 0; i < 5 && i < len(args); i++ {
-		flags[i] = socialBoolArg(args[i])
-	}
-	res, char, opErr := h.socialService.ChangeCard(ctx.Context, charID, flags)
-	if opErr != nil {
-		return map[string]interface{}{"changeTime": 0}, nil
-	}
-	if char != nil && ctx.Connection != nil {
-		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"gold": char.Gold})
-	}
-	return res, nil
-}
-
 func (h *Handler) QuickInvite(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
 	charID, err := parseSessionCharacterID(ctx)
 	if err != nil {

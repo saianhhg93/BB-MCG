@@ -544,6 +544,12 @@ func (c *Character) CanEquipItem(requiredLevel, requiredClass int) bool {
 }
 
 func (c *Character) GainExperience(amount int64) (leveledUp bool) {
+	if amount < 0 {
+		return false
+	}
+	if c.Experience < 0 {
+		c.Experience = 0
+	}
 	c.Experience += amount
 
 	for c.Level < AutoLevelCap {
@@ -609,7 +615,11 @@ func (c *Character) RaiseLevelTo(target int) bool {
 }
 
 func (c *Character) CumulativeExp() int64 {
-	return playerLevelCumulativeExp(c.Level) + c.Experience
+	exp := c.Experience
+	if exp < 0 {
+		exp = 0
+	}
+	return playerLevelCumulativeExp(c.Level) + exp
 }
 
 func (c *Character) CumulativeExpCapped() int64 {

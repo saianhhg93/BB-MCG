@@ -51,6 +51,7 @@ type Service struct {
 	rng         *rand.Rand
 	memMu       sync.Mutex
 	memStates   map[int64]map[string]interface{}
+	cardLocks   sync.Map
 }
 
 func NewService(
@@ -142,21 +143,32 @@ func (s *Service) loadDayState(ctx context.Context, charID int64) map[string]int
 	return state
 }
 
-func (s *Service) saveState(ctx context.Context, charID int64, state map[string]interface{}) {
+func (s *Service) lockCard(charID int64) func() {
+	val, _ := s.cardLocks.LoadOrStore(charID, &sync.Mutex{})
+	mu := val.(*sync.Mutex)
+	mu.Lock()
+	return mu.Unlock
+}
+
+func (s *Service) saveStateErr(ctx context.Context, charID int64, state map[string]interface{}) error {
 	if state == nil || charID <= 0 {
-		return
+		return nil
 	}
 	if s.featureRepo != nil {
-		_ = s.featureRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
+		return s.featureRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
 			CharacterID: charID,
 			FeatureKey:  domainfeature.FeatureMinigame,
 			State:       state,
 		})
-		return
 	}
 	s.memMu.Lock()
 	s.memStates[charID] = state
 	s.memMu.Unlock()
+	return nil
+}
+
+func (s *Service) saveState(ctx context.Context, charID int64, state map[string]interface{}) {
+	_ = s.saveStateErr(ctx, charID, state)
 }
 
 func (s *Service) loadChar(ctx context.Context, charID int64) *domainchar.Character {
@@ -196,7 +208,7 @@ func (s *Service) grantRewards(ctx context.Context, charID int64, moneyBind, exp
 		_, _ = c.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, moneyBind)
 	}
 	if exp > 0 {
-		c.Experience += exp
+		c.GainExperience(exp)
 	}
 	if curType > 0 && curAmt > 0 {
 		_ = c.AddCurrency(curType, curAmt)

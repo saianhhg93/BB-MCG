@@ -117,7 +117,11 @@ func (s *Service) GetActAwardInfo(ctx context.Context, charID int64, actType int
 func (s *Service) TakeActRankAward(ctx context.Context, charID int64, actType int) (*domainchar.Character, map[string]interface{}) {
 	st := s.loadState(ctx, charID)
 	act := mapFromState(st, "actAward")
-	act["rankTaken_"+itoa(actType)] = true
+	rankKey := "rankTaken_" + itoa(actType)
+	if boolFromMap(act, rankKey, false) {
+		return nil, s.GetActAwardInfo(ctx, charID, actType)
+	}
+	act[rankKey] = true
 	s.saveState(ctx, charID, st)
 	s.grantItem(ctx, charID, 4753, 2)
 	c := s.grantRewards(ctx, charID, 50000, 30000, 0, 0)
@@ -128,7 +132,11 @@ func (s *Service) TakeSectionAward(ctx context.Context, charID int64, actType, s
 	st := s.loadState(ctx, charID)
 	act := mapFromState(st, "actAward")
 	taken := mapFromState(act, "taken_"+itoa(actType))
-	taken[itoa(sectionIdx)] = true
+	idxKey := itoa(sectionIdx)
+	if boolFromMap(taken, idxKey, false) {
+		return nil, s.GetActAwardInfo(ctx, charID, actType)
+	}
+	taken[idxKey] = true
 	s.saveState(ctx, charID, st)
 	s.grantItem(ctx, charID, 4724+sectionIdx, sectionIdx+1)
 	c := s.grantRewards(ctx, charID, 15000, 15000, 0, 0)
@@ -314,16 +322,4 @@ func (s *Service) OnAddNeedDragonBall(ctx context.Context, charID int64, _ int64
 		s.grantItem(ctx, charID, 4724, 1)
 	}
 	return char, paid
-}
-
-func (s *Service) AddPlayTime(ctx context.Context, charID int64) (*domainchar.Character, int) {
-	char, paid := s.deductGold(ctx, charID, 10)
-	if !paid {
-		return char, 0
-	}
-	st := s.loadState(ctx, charID)
-	maxPlay := intFromMap(st, "cardMaxPlay", 10) + 1
-	st["cardMaxPlay"] = maxPlay
-	s.saveState(ctx, charID, st)
-	return char, maxPlay
 }

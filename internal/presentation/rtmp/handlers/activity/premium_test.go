@@ -243,6 +243,71 @@ func TestBuyPm_InsufficientGoldReturnsNoRPCError(t *testing.T) {
 	}
 }
 
+func TestInitPmDataAndBuyPm_NoInvalidFlashCallbacks(t *testing.T) {
+	logger := zaptest.NewLogger(t)
+	accountID := uuid.New()
+	charRepo := &premiumHandlerCharacterRepo{
+		char: &domainchar.Character{
+			ID:        102,
+			AccountID: accountID,
+			Name:      "viptester",
+			Gold:      100000,
+		},
+	}
+	accountRepo := &premiumHandlerAccountRepo{
+		account: &domainauth.Account{ID: accountID},
+	}
+
+	service := appactivity.NewPremiumService(charRepo, accountRepo, logger)
+	handler := NewHandler(nil, logger)
+	handler.SetPremiumService(service)
+
+	tr := &actFix21Transport{}
+	conn := infrartmp.NewConnection(2, nil, nil, logger)
+	conn.SetTransport(tr)
+	conn.SetProtocol("ws")
+	ctx := &infrartmp.RPCContext{
+		Context:     context.Background(),
+		ConnID:      2,
+		CharacterID: "102",
+		Connection:  conn,
+	}
+
+	initRes, err := handler.InitPmData(ctx, nil)
+	if err != nil {
+		t.Fatalf("InitPmData() error = %v", err)
+	}
+	if initMap, ok := initRes.(map[string]interface{}); !ok || initMap["data"] == nil {
+		t.Fatalf("expected InitPmData map response, got %#v", initRes)
+	}
+
+	buyRes, err := handler.BuyPm(ctx, []interface{}{float64(1)})
+	if err != nil {
+		t.Fatalf("BuyPm() error = %v", err)
+	}
+	buyMap, ok := buyRes.(map[string]interface{})
+	if !ok || buyMap["level"] == nil || buyMap["data"] == nil {
+		t.Fatalf("expected BuyPm {level, data}, got %#v", buyRes)
+	}
+
+	var sawAddPm, sawUPP, sawUpdateScene bool
+	for _, cmd := range tr.cmds {
+		switch cmd.method {
+		case "onInitPmData", "onBuyPm":
+			t.Fatalf("must not emit non-existent Flash CallBack method %q", cmd.method)
+		case "onAddPm":
+			sawAddPm = true
+		case "onUPP":
+			sawUPP = true
+		case "updateScenePmLevel":
+			sawUpdateScene = true
+		}
+	}
+	if !sawAddPm || !sawUPP || !sawUpdateScene {
+		t.Fatalf("expected valid callbacks onAddPm=%v onUPP=%v updateScenePmLevel=%v", sawAddPm, sawUPP, sawUpdateScene)
+	}
+}
+
 func TestDoPmOperation_CouponRewardAddsGoldBindAndProgress(t *testing.T) {
 	logger := zaptest.NewLogger(t)
 	now := time.Date(2026, 4, 19, 9, 0, 0, 0, time.UTC)

@@ -141,7 +141,7 @@ func (s *AutoTaskSweepService) FinishSweep(ctx context.Context, charID int64, ta
 					return map[string]interface{}{"flag": false}, c, false
 				}
 			}
-			c.Experience += spec.ExpReward
+			c.GainExperience(spec.ExpReward)
 			_, _ = c.AddBasicCurrency(character.BasicCurrencyMoneyBind, spec.MoneyReward)
 			_ = s.charRepo.Update(ctx, c)
 			char = c

@@ -150,6 +150,10 @@ func TestSummerGamesXCDSQuizAndCardGame(t *testing.T) {
 	if card == nil || card["useTime"] != 1 {
 		t.Fatalf("expected card game deal, got %v", card)
 	}
+	_, awarded, okAward := svc.GetCardAward(ctx, 1)
+	if !okAward || awarded <= 0 {
+		t.Fatalf("expected card game award ok, got ok=%v award=%d", okAward, awarded)
+	}
 	if store.char.MoneyBind <= 1000 {
 		t.Fatalf("expected rewards credited to MoneyBind, got %d", store.char.MoneyBind)
 	}

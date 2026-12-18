@@ -225,7 +225,7 @@ func (h *Handler) GetHMTAward(ctx *rtmp.RPCContext, _ []interface{}) (interface{
 	char, payload, ok := h.service.ClaimHMTAward(ctx.Context, ctx.Connection.GetCharacterID())
 	_ = ctx.Connection.SendCallback("onHMTXLSData", payload)
 	if ok && char != nil {
-		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"exp": char.Experience, "moneyBind": char.MoneyBind})
+		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"exp": char.CumulativeExpCapped(), "moneyBind": char.MoneyBind})
 		_ = ctx.Connection.SendCallback("onHMTXLSMSG", "Đã nhận phần thưởng tu luyện Ảo Ma Tháp.")
 	}
 	return nil, nil

@@ -255,15 +255,6 @@ func TestPhase4SocialSystems(t *testing.T) {
 		t.Fatalf("ConfirmTutor err=%v", err)
 	}
 
-	card1, _, err := svc.ChangeCard(ctx, 1, [5]bool{true, false, true})
-	if err != nil || card1["changeTime"] != 1 || c1.Gold != 700 {
-		t.Fatalf("ChangeCard first free got %+v gold=%d err=%v", card1, c1.Gold, err)
-	}
-	card2, _, err := svc.ChangeCard(ctx, 1, [5]bool{false, true})
-	if err != nil || card2["changeTime"] != 2 || c1.Gold != 695 {
-		t.Fatalf("ChangeCard second paid got %+v gold=%d err=%v", card2, c1.Gold, err)
-	}
-
 	if code, _ := svc.SubmitInviter(ctx, 2, 1, ""); code != 5 {
 		t.Fatalf("empty inviter expected code 5, got %d", code)
 	}
@@ -287,7 +278,7 @@ func TestPhase4SocialSystems(t *testing.T) {
 	if entries, ok, err := svc.VoteForShowTime(ctx, 1, 2, 3, showTimeItem1); err != nil || !ok || len(entries) != 1 {
 		t.Fatalf("VoteForShowTime got %+v ok=%v err=%v", entries, ok, err)
 	}
-	if _, err := svc.GuwushiqiByDefencer(ctx, 1, 1); err != nil || c1.Gold != 685 {
+	if _, err := svc.GuwushiqiByDefencer(ctx, 1, 1); err != nil || c1.Gold != 690 {
 		t.Fatalf("GuwushiqiByDefencer gold=%d err=%v", c1.Gold, err)
 	}
 	if err := svc.UpdateDefencerMobai(ctx, 1, 2, 99); err != nil {

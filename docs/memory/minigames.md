@@ -17,3 +17,10 @@
 - `Monopoly`: `MonopolyBoxAward` requires & clears `pendingRoll`; `MonopolyStartAward` requires & clears `pendingStartAward` (set only when `MonopolyGo` wraps `>= 18`).
 - `Duiduipeng` & `Sudoku`: track `claimedScore` and grant only positive score deltas (`claimed = false` reset on move removed).
 - `TripleTownChangeTurn` rejects when `turnChance <= 0`; `XCDSEndThisRound` rejects duplicate `state == 2` calls; `XCDSStartNewRound` enforces `rounds < 20`.
+
+## `FIX_24` Unified `CardGamePoker` ("Thẻ bài pha lê", 2026-12-18)
+- Consolidated all 5 RPCs (`initCardPlayPanel`, `startGame`, `changeCard`, `getCardAward`, `addPlayTime`) from 3 packages (`phase6events`, `minigame`, `social`) into `internal/application/minigame/card_game.go` + `internal/presentation/rtmp/handlers/minigame/card_game.go` under a single per-day `FeatureMinigame["cardGame"]` state and `cardLocks` per-character lock (all Responder RPCs on Flash & H5).
+- Fixed deal & swap face range to strictly **`1..6`** (`cardFaceCount = 6`; Flash `_cardImage[0..6]` and H5 `CARD_RES` only have 6 faces, fixing missing 4th card slot).
+- Fixed `initCardPlayPanel` (`{"flag", "now", "max": 5, ...}`), `changeCard` swap cost (`changeTime * 5` gold, returns `nil` on error and `onUPP({"gold"})`), `addPlayTime` VIP-scaled cap (`10 + pmLevel*5`, gold `20..40`), and `getCardAward`:
+  - Uses per-round `active` anti-dupe guard (allowing up to `max` plays/day rather than blocking after 1 claim/day).
+  - Evaluates hand ranks `1..9`, credits `char.SoulPoints` (`ceil(base * (1 + (level-60)*0.0125) / 2)`), and emits `onAddMoney(charID, "soulPnt", award, char.SoulPoints)`.

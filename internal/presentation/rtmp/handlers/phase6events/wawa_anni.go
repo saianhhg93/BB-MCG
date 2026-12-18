@@ -115,16 +115,6 @@ func (h *Handler) GetAnniTurnTableAward(ctx *rtmp.RPCContext, args []interface{}
 	return nil, nil
 }
 
-func (h *Handler) GetCardAward(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
-	charID, ok := charIDFromCtx(ctx)
-	if !ok || h.service == nil {
-		return false, nil
-	}
-	char, granted := h.service.GetCardAward(ctx.Context, charID)
-	sendCharUPP(ctx, char)
-	return granted, nil
-}
-
 func (h *Handler) GetLoginAward(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
 	charID, ok := charIDFromCtx(ctx)
 	if !ok || h.service == nil {

@@ -119,16 +119,6 @@ func (s *Service) InitNineFloorPanel(ctx context.Context, charID int64) map[stri
 	}
 }
 
-func (s *Service) InitCardPlayPanel(ctx context.Context, charID int64) map[string]interface{} {
-	st := s.loadState(ctx, charID)
-	cp := mapFromState(st, "cardPlay")
-	return map[string]interface{}{
-		"day":  s.dayStamp(),
-		"time": intFromMap(cp, "time", 0),
-		"max":  intFromMap(cp, "max", 3),
-	}
-}
-
 func (s *Service) ExtractCardActivityGetData(ctx context.Context, charID int64) map[string]interface{} {
 	st := s.loadState(ctx, charID)
 	ec := mapFromState(st, "extractCard")

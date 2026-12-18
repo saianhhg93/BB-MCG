@@ -122,7 +122,7 @@ func (h *Handler) MazeConfirm(ctx *rtmp.RPCContext, _ []interface{}) (interface{
 	}
 	data, _, char := h.service.ConfirmStep(ctx.Context, ctx.Connection.GetCharacterID())
 	if char != nil {
-		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"moneyBind": char.MoneyBind, "exp": char.Experience})
+		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"moneyBind": char.MoneyBind, "exp": char.CumulativeExpCapped()})
 	}
 	_ = ctx.Connection.SendCallback("updateMazeInfoData", data)
 	return data, nil
@@ -147,7 +147,7 @@ func (h *Handler) AnswerMazeQuestion(ctx *rtmp.RPCContext, args []interface{}) (
 	ansNum, _ := parseMazeInt(req["answerNum"])
 	rightNum, _ := parseMazeInt(req["rightNum"])
 	if char := h.service.AnswerQuestion(ctx.Context, ctx.Connection.GetCharacterID(), ansNum, rightNum); char != nil {
-		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"moneyBind": char.MoneyBind, "exp": char.Experience})
+		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"moneyBind": char.MoneyBind, "exp": char.CumulativeExpCapped()})
 	}
 	return nil, nil
 }

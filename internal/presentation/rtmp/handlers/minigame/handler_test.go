@@ -26,7 +26,8 @@ func TestMinigameHandlersRegistrationAndDispatch(t *testing.T) {
 		"wastelandChangeBox", "wastelandGetAward", "wastelandGetRankAward", "wastelandSetBox", "summerGameWasteland",
 		"xcdsDiabetesBuy", "xcdsEndThisRound", "XCDSGetAward", "XCDSMoveBox", "XCDSOpenShop", "XCDSRefresh", "XCDSStartNewRound",
 		"tripleTownEnter", "tripleTownChangeTurn", "tripleTownSyncTrunInfo", "tripleTownTakeAward", "hulaEntraHole",
-		"getQuestionList", "selAnswer", "subAnswer", "submitQuestion", "subQuestionApply", "dropQuestion", "answerMQDT", "completeMQDT", "startGame",
+		"getQuestionList", "selAnswer", "subAnswer", "submitQuestion", "subQuestionApply", "dropQuestion", "answerMQDT", "completeMQDT",
+		"initCardPlayPanel", "startGame", "changeCard", "getCardAward", "addPlayTime",
 	}
 
 	conn := rtmp.NewConnection(9, nil, dispatcher, zap.NewNop())

@@ -213,7 +213,7 @@ func (s *Service) ConfirmStep(ctx context.Context, charID int64) (map[string]int
 	if s.charRepo != nil && charID > 0 {
 		if c, err := s.charRepo.FindByID(ctx, charID); err == nil && c != nil {
 			_, _ = c.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, 5000)
-			c.Experience += 10000
+			c.GainExperience(10000)
 			_ = s.charRepo.Update(ctx, c)
 			char = c
 		}
@@ -253,7 +253,7 @@ func (s *Service) AnswerQuestion(ctx context.Context, charID int64, answerNum, r
 	}
 	if rightNum > 0 {
 		_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, 3000)
-		char.Experience += 5000
+		char.GainExperience(5000)
 		_ = s.charRepo.Update(ctx, char)
 	}
 	return char

@@ -150,7 +150,7 @@ func (s *AutoTaskSweepService) GetAutoTaskAward(ctx context.Context, charID int6
 	if s.charRepo != nil && charID > 0 {
 		if c, err := s.charRepo.FindByID(ctx, charID); err == nil && c != nil {
 			spec := LookupTaskSpec(tid)
-			c.Experience += spec.ExpReward
+			c.GainExperience(spec.ExpReward)
 			_, _ = c.AddBasicCurrency(character.BasicCurrencyMoneyBind, spec.MoneyReward)
 			_ = s.charRepo.Update(ctx, c)
 			char = c

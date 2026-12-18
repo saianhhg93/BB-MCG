@@ -28,7 +28,6 @@ func (h *Handler) RegisterHandlers(d *rtmp.RPCDispatcher) {
 	d.Register("initAnniTablePanelData", h.InitAnniTablePanelData)
 	d.Register("playAnniTurnTable", h.PlayAnniTurnTable)
 	d.Register("getAnniTurnTableAward", h.GetAnniTurnTableAward)
-	d.Register("getCardAward", h.GetCardAward)
 	d.Register("getLoginAward", h.GetLoginAward)
 	d.Register("checkLuckyTime", h.CheckLuckyTime)
 
@@ -101,7 +100,6 @@ func (h *Handler) RegisterHandlers(d *rtmp.RPCDispatcher) {
 	d.Register("getPPCHESItem", h.GetPPCHESItem)
 	d.Register("addDragonBallNum", h.AddDragonBallNum)
 	d.Register("onAddNeedDragonBall", h.OnAddNeedDragonBall)
-	d.Register("addPlayTime", h.AddPlayTime)
 
 	d.Register("getDailyOnlineAct", h.GetDailyOnlineAct)
 	d.Register("getActivityInfo", h.GetActivityInfo)
@@ -130,7 +128,7 @@ func sendCharUPP(ctx *rtmp.RPCContext, c *domainchar.Character) {
 		"gold":      c.Gold,
 		"goldBind":  c.GoldBind,
 		"moneyBind": c.MoneyBind,
-		"exp":       c.Experience,
+		"exp":       c.CumulativeExpCapped(),
 	})
 }
 

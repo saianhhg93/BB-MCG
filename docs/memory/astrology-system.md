@@ -82,3 +82,7 @@ Formula evaluation checks if all formula SIDs appear in `starsCollected`, and sk
 - OQ: full formula table (only 2 formulas observed in capture; there may be more)
 - OQ: daily reset cycle for `pickCount`/`refreshCount` (the `date` field in `defaultAstrologicData` suggests a date-keyed daily reset, not yet implemented)
 - OQ: astrology-award-record — `award_record` in `onGetAstrologicData` requires a global formula-claim log; no backing table; returns `[]` until implemented
+
+## `FIX_24` Activity 28 Lv70 Gate & Remaining Free Counts (2026-12-18)
+- Both Flash (`AstrologicPanel.as:1849`) and H5 (`AstrologicPanel`) enforce `player.level >= 70` silently on open; `supabase/seeds/zzz_fix24_activity_astrology_level.sql` updates `data.data_tbl_activity` ID `28` (`BtnZiRanZhiLi`) `flag = 70` to match.
+- `buildGetAstrologicDataPayload` (`handlers/astrology/handler.go`) now emits **remaining** free counts (`MaxPickTimes - state.PickCount` and `MaxRefreshTimes - state.RefreshCount`, clamped `>= 0`) in `pickCount`/`refreshCount`, and `parseCharID` falls back to `ctx.Connection.GetCharacterID()`.

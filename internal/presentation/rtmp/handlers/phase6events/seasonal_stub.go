@@ -231,16 +231,6 @@ func (h *Handler) OnAddNeedDragonBall(ctx *rtmp.RPCContext, args []interface{}) 
 	return nil, nil
 }
 
-func (h *Handler) AddPlayTime(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
-	charID, ok := charIDFromCtx(ctx)
-	if !ok || h.service == nil {
-		return 0, nil
-	}
-	char, newMax := h.service.AddPlayTime(ctx.Context, charID)
-	sendCharUPP(ctx, char)
-	return newMax, nil
-}
-
 func (h *Handler) GetDailyOnlineAct(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
 	charID, ok := charIDFromCtx(ctx)
 	if !ok || h.service == nil {

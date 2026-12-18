@@ -94,7 +94,7 @@ func (h *Handler) AutoTaskGetAward(ctx *rtmp.RPCContext, args []interface{}) (in
 	}
 	wire, char, granted := h.autoTaskSweep.GetAutoTaskAward(ctx.Context, ctx.Connection.GetCharacterID(), tid)
 	if granted && char != nil {
-		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"moneyBind": char.MoneyBind, "exp": char.Experience})
+		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"moneyBind": char.MoneyBind, "exp": char.CumulativeExpCapped()})
 	}
 	_ = ctx.Connection.SendCallback("onAutoTaskStart", wire)
 	return nil, nil
@@ -167,7 +167,7 @@ func (h *Handler) TaskSweepEnd(ctx *rtmp.RPCContext, args []interface{}) (interf
 	taskID, _ := parseAutoInt(args[0])
 	res, char, ok := h.autoTaskSweep.FinishSweep(ctx.Context, ctx.Connection.GetCharacterID(), taskID, false)
 	if ok && char != nil {
-		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"moneyBind": char.MoneyBind, "exp": char.Experience})
+		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"moneyBind": char.MoneyBind, "exp": char.CumulativeExpCapped()})
 	}
 	_ = ctx.Connection.SendCallback("onEndBattle", res)
 	return nil, nil
@@ -191,7 +191,7 @@ func (h *Handler) TaskFinishByGold(ctx *rtmp.RPCContext, args []interface{}) (in
 		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
 			"gold":      char.Gold,
 			"moneyBind": char.MoneyBind,
-			"exp":       char.Experience,
+			"exp":       char.CumulativeExpCapped(),
 		})
 	}
 	_ = ctx.Connection.SendCallback("onEndBattle", res)

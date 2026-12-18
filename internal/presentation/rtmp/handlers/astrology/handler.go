@@ -185,13 +185,22 @@ func buildGetAstrologicDataPayload(state *appastrology.AstrologicState) map[stri
 		float64(90), float64(90), float64(140), float64(140), float64(195), float64(195),
 	}
 
+	pickLeft := appastrology.MaxPickTimes - state.PickCount
+	if pickLeft < 0 {
+		pickLeft = 0
+	}
+	refreshLeft := appastrology.MaxRefreshTimes - state.RefreshCount
+	if refreshLeft < 0 {
+		refreshLeft = 0
+	}
+
 	return map[string]interface{}{
 		"award":        award,
 		"award_record": awardRecord,
 		"buyPickCount": float64(state.BuyPickCount),
 		"formula":      formulaWire,
-		"pickCount":    float64(state.PickCount),
-		"refreshCount": float64(state.RefreshCount),
+		"pickCount":    float64(pickLeft),
+		"refreshCount": float64(refreshLeft),
 		"starsNow":     starsNow,
 		"starsToPick":  starsToPick,
 	}
@@ -245,14 +254,19 @@ func intsToInterface(vals []int) []interface{} {
 }
 
 func parseCharID(ctx *rtmp.RPCContext) (int64, bool) {
-	if ctx == nil || ctx.CharacterID == "" {
+	if ctx == nil {
 		return 0, false
 	}
-	id, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
-	if err != nil {
-		return 0, false
+	if ctx.CharacterID != "" {
+		if id, err := strconv.ParseInt(ctx.CharacterID, 10, 64); err == nil && id > 0 {
+			return id, true
+		}
 	}
-	return id, true
+	if ctx.Connection != nil {
+		id := ctx.Connection.GetCharacterID()
+		return id, id > 0
+	}
+	return 0, false
 }
 
 func parseIntArg(v interface{}) (int, bool) {

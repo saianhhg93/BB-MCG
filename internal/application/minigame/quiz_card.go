@@ -310,32 +310,3 @@ func (s *Service) CompleteMQDT(ctx context.Context, leaderID, charID int64) (*do
 	c := s.grantRewards(ctx, charID, 50000, 80000, 0, 0)
 	return c, true
 }
-
-func (s *Service) StartGame(ctx context.Context, charID int64) map[string]interface{} {
-	st := s.loadDayState(ctx, charID)
-	cg := mapFromState(st, "cardGame")
-	useTime := intFromMap(cg, "useTime", 0)
-	maxTime := intFromMap(cg, "maxTime", 10)
-	if useTime >= maxTime {
-		return nil
-	}
-	useTime++
-	s1 := s.randInt(10) + 1
-	s2 := s.randInt(10) + 1
-	s3 := s.randInt(10) + 1
-	s4 := s.randInt(10) + 1
-	s5 := s.randInt(10) + 1
-	cg["useTime"] = useTime
-	cg["changeTime"] = 0
-	cg["cards"] = []int{s1, s2, s3, s4, s5}
-	s.saveState(ctx, charID, st)
-	return map[string]interface{}{
-		"useTime":    useTime,
-		"changeTime": 0,
-		"s1":         s1,
-		"s2":         s2,
-		"s3":         s3,
-		"s4":         s4,
-		"s5":         s5,
-	}
-}

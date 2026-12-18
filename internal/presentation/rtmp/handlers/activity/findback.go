@@ -299,7 +299,7 @@ func (h *Handler) handleFindBackClaim(ctx *rtmp.RPCContext, args []interface{}, 
 			}
 			char.Money -= silverCost
 		}
-		char.Experience += grantedExp
+		char.GainExperience(grantedExp)
 		if err := h.characterRepo.Update(ctx.Context, char); err != nil {
 			return nil, err
 		}
@@ -310,7 +310,7 @@ func (h *Handler) handleFindBackClaim(ctx *rtmp.RPCContext, args []interface{}, 
 				_ = ctx.Connection.SendCallback("onMinusMoney", float64(char.ID), "money", float64(silverCost), float64(char.Money))
 			}
 			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
-				"exp": char.Experience,
+				"exp": char.CumulativeExpCapped(),
 			})
 		}
 	}

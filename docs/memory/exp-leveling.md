@@ -43,3 +43,8 @@ Flash client GM badge visibility is driven by `data.gmLevel > 0` in `CharactorIn
 Database columns `gold` and `gold_bind` in `player.characters` were `integer` (int4, max 2,147,483,647). Large gold values from `/stat gold` commands caused persistent save failures blocking all character data for that player.
 
 Fix: migrated both columns to `bigint` (migration `20260403034544_character_gold_bigint.sql`). Updated Go domain model `Gold`/`GoldBind` from `int` to `int64`. Removed unnecessary `int()` casts across shop, quest, trade, pet, and chat handlers.
+
+## `FIX_24` Systemic `onUPP` `"exp"` & Non-Decreasing Level Guard (2026-12-18)
+- Both Flash (`Charactor.as` → `expToLevel`) and H5 (`Player.level` getter) recompute `player.level` directly from `data.exp` (`CumulativeExpCapped()`), NOT a separate `level` key. Sending raw delta `char.Experience` (e.g. `30,000` on a Lv150 `Exp=0` test char) immediately drops client `player.level` from `150` to `11`/`13`.
+- Fixed `GainExperience` (`amount < 0` no-op; preserves pending-EXP loop on `amount == 0`; never lowers `Level`) and `CumulativeExp()` (clamps negative `Experience` to `0`) in `internal/domain/character/character.go`.
+- Audited and updated all 10 handler sites sending raw `char.Experience` in `"exp"` (`phase6events`, `findback`, `instance`, `maze`, `minigame`, `quest/autotask_sweep`, `sth/actions`, `sth/handler`, `worldboss`, `group/requests`) to send `char.CumulativeExpCapped()`, switched raw `Experience +=` to `GainExperience` across those services, and added duplicate-claim guards on `TakeActRankAward` / `TakeSectionAward`.

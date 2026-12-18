@@ -56,7 +56,7 @@ func (s *Service) ResolveStop(ctx context.Context, charID int64) StopResolution 
 		res.Param = 15000
 	case 12:
 		if char != nil {
-			char.Experience += 20000
+			char.GainExperience(20000)
 			_ = s.charRepo.Update(ctx, char)
 		}
 		res.Param = 20000
@@ -163,7 +163,7 @@ func (s *Service) AutoLiJiFinish(ctx context.Context, charID int64) (*domainchar
 	st["canPlay"] = true
 	st["trapType"] = 0
 	_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, int64(stepsRun*5000))
-	char.Experience += int64(stepsRun * 8000)
+	char.GainExperience(int64(stepsRun * 8000))
 	_ = s.charRepo.Update(ctx, char)
 	s.saveState(ctx, charID, st)
 	if s.repo != nil {

@@ -22,7 +22,6 @@ func (h *Handler) registerPanelInitHandlers(d *rtmp.RPCDispatcher) {
 	d.Register("getGrouponInfo", h.GetGrouponInfo)
 	d.Register("getReturnRewardInfo", h.GetReturnRewardInfo)
 	d.Register("getWelfareData", h.GetWelfareData)
-	d.Register("initCardPlayPanel", h.InitCardPlayPanel)
 	d.Register("trialsPanelInit", h.TrialsPanelInit)
 	d.Register("getWorldCupShopLimitDataTcn", h.GetWorldCupShopLimitDataTcn)
 	d.Register("getWeightMasterData", h.GetWeightMasterData)
@@ -168,14 +167,6 @@ func (h *Handler) GetWelfareData(ctx *rtmp.RPCContext, _ []interface{}) (interfa
 		return map[string]interface{}{}, nil
 	}
 	return h.service.GetWelfareData(ctx.Context, charID), nil
-}
-
-func (h *Handler) InitCardPlayPanel(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
-	charID, ok := charIDFromCtx(ctx)
-	if !ok || h.service == nil {
-		return map[string]interface{}{}, nil
-	}
-	return h.service.InitCardPlayPanel(ctx.Context, charID), nil
 }
 
 func (h *Handler) TrialsPanelInit(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {

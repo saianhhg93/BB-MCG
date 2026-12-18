@@ -21,7 +21,7 @@ PM state is now persisted on `player.characters` and mirrored into `public.accou
 - package `3` costs `2888` gold and adds `180` days
 - PM purchase now floors `pmExp` to the purchased package's base PM threshold, so a first `buyPm(2)` starts at `15000` and a first `buyPm(3)` starts at `45000`
 - downgrade RPC abuse is rejected server-side while PM is still active
-- successful purchase also sends `onBuyPm`, compatibility alias `onAddPm`, `onAddMoney("gold", -cost, newGold)`, `onUPP({"gold": ...})`, and `updateScenePmLevel`
+- successful purchase also sends compatibility alias `onAddPm`, `onAddMoney("gold", -cost, newGold)`, `onUPP({"gold": ...})`, and `updateScenePmLevel` (do NOT send `onBuyPm` or `onInitPmData` — neither exists on Flash `CallBack` or H5 `onPush`; both `initPmData` and `buyPm` return via Responder `_result`)
 
 Daily PM exp:
 
@@ -90,3 +90,6 @@ Safety guard:
 Character percent bonus application now handles percentage boosts to physical and magic defense as well as HP and attack so percent-based buff-template rows can flow through the shared item and stat-feature bonus pipeline.
 
 RPC rate limiting now includes `doPmOperation` at `1000ms`.
+
+## `FIX_24` PM Responder Protocol Fix (2026-12-18)
+- Removed nonexistent `onInitPmData` and `onBuyPm` callbacks from `handlers/activity/panel.go` (`InitPmData` & `BuyPm`), eliminating `#1069` crashes on Flash while keeping `_result` + `onAddPm`/`onAddMoney`/`onUPP`/`updateScenePmLevel` parity on both Flash and H5.

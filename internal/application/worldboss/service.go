@@ -23,9 +23,14 @@ const (
 	WorldBossInspireGold   = 2
 	WorldBossInspireSilver = 250000
 	WorldBossMaxStrongLv   = 5
-	WorldBossSafeMapID     = 9
-	WorldBossSafeX         = 1200
-	WorldBossSafeY         = 900
+	WorldBossSafeMapID      = 9
+	WorldBossSafeX          = 1200
+	WorldBossSafeY          = 900
+	WorldBossMapID          = 2015
+	WorldBossMapX           = 1460
+	WorldBossMapY           = 220
+	WorldBossMinLevel       = 50
+	WorldBossDefaultLeftSec = 1800
 )
 
 var (
@@ -35,6 +40,7 @@ var (
 	ErrInvalidInput        = errors.New("worldboss: invalid input")
 	ErrInsufficientGold    = errors.New("worldboss: insufficient gold")
 	ErrInsufficientMoney   = errors.New("worldboss: insufficient money")
+	ErrLevelTooLow         = errors.New("worldboss: level below 50")
 )
 
 type Repository interface {
@@ -103,6 +109,48 @@ func (s *Service) SetBroadcaster(b Broadcaster) {
 	s.mu.Lock()
 	s.broadcaster = b
 	s.mu.Unlock()
+}
+
+func (s *Service) EnterMap(ctx context.Context, charID int64) (int, *domaincombat.WorldBossProgress, int64, []domaincombat.WorldBossProgress, int, error) {
+	char, err := s.loadChar(ctx, charID)
+	if err != nil {
+		return 0, nil, 0, nil, 0, err
+	}
+	if char.Level < WorldBossMinLevel {
+		return 0, nil, 0, nil, 0, ErrLevelTooLow
+	}
+
+	cur := s.getEntry(ctx, charID)
+	if cur.CharName == "" {
+		cur.CharName = char.Name
+	}
+	if cur.ClassID <= 0 {
+		cur.ClassID = char.ClassID
+	}
+
+	s.mu.Lock()
+	s.ensureCurrentDateLocked()
+	if _, exists := s.progress[charID]; !exists {
+		cp := cur
+		s.progress[charID] = &cp
+	}
+	hpNow := s.bossHP
+	active := s.active
+	s.mu.Unlock()
+
+	leftSec := WorldBossDefaultLeftSec
+	if active {
+		ict := gametime.InICT(s.nowFn())
+		endAt := time.Date(ict.Year(), ict.Month(), ict.Day(), 20, 30, 0, 0, gametime.ICT)
+		rem := int(endAt.Sub(ict).Seconds())
+		if rem < 60 {
+			rem = 60
+		}
+		leftSec = rem
+	}
+
+	ranks := s.ListRanks(ctx, 20)
+	return leftSec, &cur, hpNow, ranks, char.ClassID, nil
 }
 
 func (s *Service) SetAutoBattle(ctx context.Context, charID int64, enabled bool) (*domaincombat.WorldBossProgress, error) {
@@ -266,7 +314,7 @@ func (s *Service) TakeAward(ctx context.Context, charID int64) (*domainchar.Char
 		expGain = 250000
 	}
 	_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, int64(silver))
-	char.Experience += expGain
+	char.GainExperience(expGain)
 	if err := s.charRepo.Update(ctx, char); err != nil {
 		return nil, nil, err
 	}

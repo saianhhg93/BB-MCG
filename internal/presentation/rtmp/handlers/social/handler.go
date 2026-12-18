@@ -52,7 +52,6 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("confirmTutor", h.ConfirmTutor)
 	dispatcher.Register("refuseToAddFriend", h.RefuseToAddFriend)
 	dispatcher.Register("getFriendOnlList", h.GetFriendOnlList)
-	dispatcher.Register("changeCard", h.ChangeCard)
 	dispatcher.Register("quickInvite", h.QuickInvite)
 	dispatcher.Register("sureInvite", h.SureInvite)
 	dispatcher.Register("submitInviter", h.SubmitInviter)

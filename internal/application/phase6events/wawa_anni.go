@@ -9,11 +9,6 @@ import (
 
 var anniAwardList = []int{5262, 5949, 5357, 3837, 5948, 5905, 4786, 5906, 6252, 3755}
 
-var cardAwardTable = map[int]int{
-	1: 144000, 2: 90000, 3: 54000, 4: 30000, 5: 18000,
-	6: 12000, 7: 7200, 8: 3600, 9: 600,
-}
-
 func (s *Service) ensureWaWa(st map[string]interface{}) map[string]interface{} {
 	ww := mapFromState(st, "wawa")
 	if ww["init"] == nil {
@@ -281,24 +276,6 @@ func (s *Service) GetAnniTurnTableAward(ctx context.Context, charID int64, _ int
 		_, _ = s.eventRepo.AddEventBroadcast(ctx, "anni", charID, charName, 29, awardID, 1, 1, 0, 0)
 	}
 	return s.InitAnniTablePanelData(ctx, charID)
-}
-
-func (s *Service) GetCardAward(ctx context.Context, charID int64) (*domainchar.Character, bool) {
-	st := s.loadState(ctx, charID)
-	if stringFromMap(st, "cardAwardDay") == s.todayKey() {
-		return nil, false
-	}
-	st["cardAwardDay"] = s.todayKey()
-	s.saveState(ctx, charID, st)
-	c := s.loadChar(ctx, charID)
-	level := 60
-	if c != nil && c.Level > 60 {
-		level = c.Level
-	}
-	base := cardAwardTable[4]
-	money := int64(float64(base) * (1.0 + 0.0125*float64(level-60)) / 2.0)
-	updated := s.grantRewards(ctx, charID, money, money/2, 0, 0)
-	return updated, true
 }
 
 func (s *Service) GetLoginAward(ctx context.Context, charID int64) (*domainchar.Character, bool) {

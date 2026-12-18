@@ -38,6 +38,7 @@ func TestMinigame_ExploitGuards(t *testing.T) {
 
 	svc.GetDuiduipengGameInfo(ctx, 1)
 	svc.CheckMatchDuiduipengGame(ctx, 1, 0, 1)
+	_, _ = svc.GetDuiduipengGameAward(ctx, 1)
 	beforeDup := store.char.MoneyBind
 	cDup, _ := svc.GetDuiduipengGameAward(ctx, 1)
 	if cDup != nil || store.char.MoneyBind != beforeDup {

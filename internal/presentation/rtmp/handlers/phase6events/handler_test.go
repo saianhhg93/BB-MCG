@@ -18,7 +18,7 @@ func TestPhase6EventsHandlersRegistrationAndDispatch(t *testing.T) {
 
 	methods := []string{
 		"buyWaWaGameCoin", "playWaWaGame", "exchangeWaWaItem", "getWaWaAward", "resetWaWaGameItem", "getLimitData",
-		"initAnniTablePanelData", "playAnniTurnTable", "getAnniTurnTableAward", "getCardAward", "getLoginAward", "checkLuckyTime",
+		"initAnniTablePanelData", "playAnniTurnTable", "getAnniTurnTableAward", "getLoginAward", "checkLuckyTime",
 		"buyJuHuaSuanAll", "buyJuHuaSuanOne", "getJuHuaSuanOne", "buyManagePlan", "takeManagePlanAward",
 		"buyManJiuJianItem", "buyManJiuJianSpecialItem", "playManJiuJianTurnTableAll", "playManJiuJianTurnTableOne",
 		"buyMonthWelfareItem", "gainMonthlyWelfare", "getAllMonthWelfareItem", "getMonthWelfareBag", "getMonthWelfareZK",
@@ -32,7 +32,7 @@ func TestPhase6EventsHandlersRegistrationAndDispatch(t *testing.T) {
 		"getGameGift", "getRedEnvelope", "getReturnGift", "getReturnReward", "getStoneToGoldAward",
 		"freshCharTreasureBowl", "initTreasureBowlMsgArr", "initTreasureBowlWithList",
 		"extractCardActivityExtract", "extractCardActivityGetAward", "playHappyFrontLine", "initPPCHESData", "getPPCHESItem",
-		"addDragonBallNum", "onAddNeedDragonBall", "addPlayTime",
+		"addDragonBallNum", "onAddNeedDragonBall",
 		"getDailyOnlineAct", "getActivityInfo", "product",
 		"getASIInfo", "ASISignIn", "ASIReSignIn", "getASIBigAward",
 	}

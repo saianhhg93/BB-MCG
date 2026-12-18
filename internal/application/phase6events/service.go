@@ -209,7 +209,7 @@ func (s *Service) grantRewards(ctx context.Context, charID int64, moneyBind, exp
 		_, _ = c.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, moneyBind)
 	}
 	if exp > 0 {
-		c.Experience += exp
+		c.GainExperience(exp)
 	}
 	if curType > 0 && curAmt > 0 {
 		_ = c.AddCurrency(curType, curAmt)

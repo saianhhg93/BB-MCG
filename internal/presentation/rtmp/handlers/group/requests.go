@@ -260,7 +260,7 @@ func (h *Handler) GroupRequest(ctx *rtmp.RPCContext, args []interface{}) (interf
 		requestData := map[string]interface{}{
 			"id":      joinerID,
 			"name":    joinerChar.Name,
-			"exp":     joinerChar.Experience,
+			"exp":     joinerChar.CumulativeExpCapped(),
 			"classId": joinerChar.ClassID,
 		}
 

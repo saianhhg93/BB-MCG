@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"math/rand"
 	"strconv"
 	"strings"
 
@@ -39,47 +38,6 @@ func (s *Service) GetOnlineFriendList(ctx context.Context, charID int64) ([]map[
 		}
 	}
 	return out, nil
-}
-
-func (s *Service) ChangeCard(ctx context.Context, charID int64, flags [5]bool) (map[string]interface{}, *domainchar.Character, error) {
-	if s.charRepo == nil {
-		return nil, nil, pkgerrors.ErrSystemError
-	}
-	char, err := s.charRepo.FindByID(ctx, charID)
-	if err != nil || char == nil {
-		return nil, nil, pkgerrors.ErrCharacterNotFound
-	}
-	state, err := s.loadSocialFeatureMap(ctx, charID, domainfeature.FeatureCardGame)
-	if err != nil {
-		return nil, nil, err
-	}
-	changeTime := int(anyInt64(state["changeTime"]))
-	cost := int64(changeTime) * 5
-	if cost > 0 {
-		if _, err := char.DeductBasicCurrency(domainchar.BasicCurrencyGold, cost); err != nil {
-			return nil, nil, err
-		}
-		if err := s.charRepo.Update(ctx, char); err != nil {
-			return nil, nil, err
-		}
-	}
-	nextTime := changeTime + 1
-	state["changeTime"] = nextTime
-	resp := map[string]interface{}{
-		"changeTime": nextTime,
-	}
-	for i := 0; i < 5; i++ {
-		if flags[i] {
-			val := 1 + rand.Intn(6)
-			key := fmt.Sprintf("s%d", i+1)
-			state[key] = val
-			resp[key] = val
-		}
-	}
-	if err := s.saveSocialFeatureMap(ctx, charID, domainfeature.FeatureCardGame, state); err != nil {
-		return nil, nil, err
-	}
-	return resp, char, nil
 }
 
 func (s *Service) SubmitInviter(ctx context.Context, charID int64, serverID int, inviterName string) (int, error) {

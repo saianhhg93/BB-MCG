@@ -77,7 +77,11 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("dropQuestion", h.DropQuestion)
 	dispatcher.Register("answerMQDT", h.AnswerMQDT)
 	dispatcher.Register("completeMQDT", h.CompleteMQDT)
+	dispatcher.Register("initCardPlayPanel", h.InitCardPlayPanel)
 	dispatcher.Register("startGame", h.StartGame)
+	dispatcher.Register("changeCard", h.ChangeCard)
+	dispatcher.Register("getCardAward", h.GetCardAward)
+	dispatcher.Register("addPlayTime", h.AddPlayTime)
 	h.registerPanelHandlers(dispatcher)
 }
 
@@ -96,7 +100,7 @@ func sendCharUPP(ctx *rtmp.RPCContext, c *domainchar.Character) {
 	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
 		"gold":      c.Gold,
 		"moneyBind": c.MoneyBind,
-		"exp":       c.Experience,
+		"exp":       c.CumulativeExpCapped(),
 	})
 }
 

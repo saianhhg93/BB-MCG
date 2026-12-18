@@ -127,7 +127,7 @@ func (h *Handler) AfterSTHPlayerStop(ctx *rtmp.RPCContext, _ []interface{}) (int
 	if res.Char != nil {
 		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
 			"moneyBind": res.Char.MoneyBind,
-			"exp":       res.Char.Experience,
+			"exp":       res.Char.CumulativeExpCapped(),
 		})
 	}
 	if res.TrapType > 0 {
