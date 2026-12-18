@@ -29,6 +29,39 @@ func (m *Manager) MysListMystreByKindLevel(kind, level int) []*models.MystreTemp
 	return m.cache.Load().MysListMystreByKindLevel(kind, level)
 }
 
+func (m *Manager) FindRecyclingByItemColor(itemID, color int) *models.RecyclingTemplate {
+	return m.cache.Load().FindRecyclingByItemColor(itemID, color)
+}
+
+func (m *Manager) FindRecyclingByType(recType int) *models.RecyclingTemplate {
+	return m.cache.Load().FindRecyclingByType(recType)
+}
+
+func (c *Cache) FindRecyclingByItemColor(itemID, color int) *models.RecyclingTemplate {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	for _, r := range c.recyclings {
+		if r == nil || int(r.Type) != 1 || int(r.ItemID) != itemID {
+			continue
+		}
+		if int(r.Color) == color {
+			return r
+		}
+	}
+	return nil
+}
+
+func (c *Cache) FindRecyclingByType(recType int) *models.RecyclingTemplate {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	for _, r := range c.recyclings {
+		if r != nil && int(r.Type) == recType {
+			return r
+		}
+	}
+	return nil
+}
+
 func (c *Cache) MysGetRecipe(id int) *models.MystreRecipeTemplate {
 	c.mu.RLock()
 	defer c.mu.RUnlock()

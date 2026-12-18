@@ -131,3 +131,7 @@ Both call sites (dev `runMonolithServer` and prod `runLineServer`) updated.
 - Auth handler: `internal/presentation/rtmp/handlers/auth/{handler.go, login.go}` (SetStarService, starsData/starPnt)
 - Wire-up: `cmd/gameserver/main.go` (two call sites)
 - Research: `docs/research/2026-05-05_02_STAR_SUBSYSTEM_RESEARCH.md`
+
+
+## FIX_22 Update (2026-12-18)
+- `application/star/service.go`: added `50%` `starPnt` refund on `Cancel` and state rollback on `Begin` error; `handlers/star/handler.go` triggers `pushStatRefresh` on upgrade completion.

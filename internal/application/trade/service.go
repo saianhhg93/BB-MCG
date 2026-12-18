@@ -13,6 +13,7 @@ import (
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
+	domainpet "mcgame-server/internal/domain/pet"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
@@ -261,7 +262,9 @@ func (s *Service) ConfirmTrade(ctx context.Context, charID int64) (*ConfirmResul
 			snapshot.InitiatorID: toItemDTOMapList(execution.ReceivedByCharacter[snapshot.InitiatorID]),
 			snapshot.TargetID:    toItemDTOMapList(execution.ReceivedByCharacter[snapshot.TargetID]),
 		},
-		CurrencyByCharacter: execution.CurrencyByCharacter,
+		RemovedPetsByCharacter: execution.RemovedPetsByCharacter,
+		AddedPetsByCharacter:   execution.AddedPetsByCharacter,
+		CurrencyByCharacter:    execution.CurrencyByCharacter,
 	}, nil
 }
 
@@ -282,9 +285,9 @@ func (s *Service) buildOffer(ctx context.Context, charID int64, input *LockInput
 	}
 
 	petIDs := normalizePetIDs(input.PetIDs)
-	for _, petID := range petIDs {
-		if petID > 0 {
-			return nil, fmt.Errorf("pet trade is not supported yet")
+	if len(petIDs) > 0 {
+		if _, err := s.validateTradePets(ctx, charID, petIDs); err != nil {
+			return nil, err
 		}
 	}
 
@@ -422,6 +425,21 @@ func (s *Service) executeTrade(ctx context.Context, session *tradeSession) (*tra
 		return nil, err
 	}
 
+	initPets, err := s.validateTradePets(ctx, session.InitiatorID, initOffer.PetIDs)
+	if err != nil {
+		return nil, err
+	}
+	targetPets, err := s.validateTradePets(ctx, session.TargetID, targetOffer.PetIDs)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.ensurePetCapacity(ctx, initChar, len(targetPets), len(initPets)); err != nil {
+		return nil, err
+	}
+	if err := s.ensurePetCapacity(ctx, targetChar, len(initPets), len(targetPets)); err != nil {
+		return nil, err
+	}
+
 	initItems, err := s.resolveTradeItems(ctx, session.InitiatorID, initOffer.Items)
 	if err != nil {
 		return nil, err
@@ -479,11 +497,24 @@ func (s *Service) executeTrade(ctx context.Context, session *tradeSession) (*tra
 		return nil, err
 	}
 
+	movedPets, petErr := s.executePetTransfers(ctx, session.InitiatorID, session.TargetID, initPets, targetPets)
+	if petErr != nil {
+		_ = s.charRepo.Update(ctx, origInitChar)
+		_ = s.charRepo.Update(ctx, origTargetChar)
+		s.restoreOriginalItems(ctx, initItems, deletedInit)
+		s.restoreOriginalItems(ctx, targetItems, deletedTarget)
+		s.rollbackCreatedItems(ctx, createdToInitiator)
+		s.rollbackCreatedItems(ctx, createdToTarget)
+		return nil, petErr
+	}
+
 	return &tradeExecution{
 		ReceivedByCharacter: map[int64][]*domainitem.Item{
 			session.InitiatorID: createdToInitiator,
 			session.TargetID:    createdToTarget,
 		},
+		RemovedPetsByCharacter: movedPets.removed,
+		AddedPetsByCharacter:   movedPets.added,
 		CurrencyByCharacter: map[int64]TradeCurrency{
 			session.InitiatorID: {
 				Money: initChar.Money,
@@ -698,8 +729,126 @@ func buildOfferCallback(offer *tradeOffer) map[string]interface{} {
 }
 
 type tradeExecution struct {
-	ReceivedByCharacter map[int64][]*domainitem.Item
-	CurrencyByCharacter map[int64]TradeCurrency
+	ReceivedByCharacter    map[int64][]*domainitem.Item
+	RemovedPetsByCharacter map[int64][]int64
+	AddedPetsByCharacter   map[int64][]map[string]interface{}
+	CurrencyByCharacter    map[int64]TradeCurrency
+}
+
+type movedPetSummary struct {
+	removed map[int64][]int64
+	added   map[int64][]map[string]interface{}
+}
+
+func (s *Service) validateTradePets(ctx context.Context, ownerID int64, petIDs []int64) ([]*domainpet.Pet, error) {
+	hasPet := false
+	for _, pid := range petIDs {
+		if pid > 0 {
+			hasPet = true
+			break
+		}
+	}
+	if !hasPet {
+		return nil, nil
+	}
+	if s.petRepo == nil {
+		return nil, fmt.Errorf("pet repository not configured")
+	}
+	out := make([]*domainpet.Pet, 0, len(petIDs))
+	seen := make(map[int64]bool, len(petIDs))
+	for _, pid := range petIDs {
+		if pid <= 0 {
+			continue
+		}
+		if seen[pid] {
+			return nil, fmt.Errorf("duplicate pet %d in trade", pid)
+		}
+		seen[pid] = true
+		p, err := s.petRepo.FindByID(ctx, pid)
+		if err != nil || p == nil {
+			return nil, fmt.Errorf("pet %d not found", pid)
+		}
+		if p.CharacterID != ownerID {
+			return nil, fmt.Errorf("pet %d is not owned by trader", pid)
+		}
+		if p.IsFollowing || p.IsMounting {
+			return nil, fmt.Errorf("following or mounted pet %d cannot be traded", pid)
+		}
+		out = append(out, p)
+	}
+	return out, nil
+}
+
+func (s *Service) ensurePetCapacity(ctx context.Context, recipient *domainchar.Character, incoming, outgoing int) error {
+	if incoming == 0 {
+		return nil
+	}
+	if s.petRepo == nil || recipient == nil {
+		return fmt.Errorf("pet repository not configured")
+	}
+	current, err := s.petRepo.Count(ctx, recipient.ID)
+	if err != nil {
+		return err
+	}
+	maxPets := recipient.PetMaxNum
+	if maxPets <= 0 {
+		maxPets = recipient.PetSlots
+	}
+	if maxPets <= 0 {
+		maxPets = 6
+	}
+	if current+incoming-outgoing > maxPets {
+		return fmt.Errorf("recipient pet bag is full")
+	}
+	return nil
+}
+
+func (s *Service) executePetTransfers(
+	ctx context.Context,
+	initID, targetID int64,
+	initPets, targetPets []*domainpet.Pet,
+) (*movedPetSummary, error) {
+	summary := &movedPetSummary{
+		removed: make(map[int64][]int64),
+		added:   make(map[int64][]map[string]interface{}),
+	}
+	if len(initPets) == 0 && len(targetPets) == 0 {
+		return summary, nil
+	}
+	type movedRecord struct {
+		petID int64
+		from  int64
+		to    int64
+	}
+	var applied []movedRecord
+	transferSlice := func(pets []*domainpet.Pet, fromID, toID int64) error {
+		for _, p := range pets {
+			ok, err := s.petRepo.TransferOwner(ctx, p.ID, fromID, toID)
+			if err != nil || !ok {
+				if err == nil {
+					err = fmt.Errorf("failed to transfer pet %d", p.ID)
+				}
+				return err
+			}
+			applied = append(applied, movedRecord{petID: p.ID, from: fromID, to: toID})
+			summary.removed[fromID] = append(summary.removed[fromID], p.ID)
+			summary.added[toID] = append(summary.added[toID], p.ToDTO())
+		}
+		return nil
+	}
+	if err := transferSlice(initPets, initID, targetID); err != nil {
+		for i := len(applied) - 1; i >= 0; i-- {
+			_, _ = s.petRepo.TransferOwner(ctx, applied[i].petID, applied[i].to, applied[i].from)
+		}
+		return nil, err
+	}
+	if err := transferSlice(targetPets, targetID, initID); err != nil {
+		for i := len(applied) - 1; i >= 0; i-- {
+			_, _ = s.petRepo.TransferOwner(ctx, applied[i].petID, applied[i].to, applied[i].from)
+		}
+		return nil, err
+	}
+	return summary, nil
 }
 
 func buildOfferRestores(session *tradeSession) map[int64][]TradeItemSlot {

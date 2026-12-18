@@ -58,6 +58,7 @@ type Guild struct {
 	BankPageCount int
 	SkillDevData  map[string]interface{}
 	SkillLevels   map[int]int
+	Buildings     map[int]int
 	Warehouse     map[string]interface{}
 }
 

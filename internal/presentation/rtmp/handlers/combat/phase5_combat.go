@@ -18,6 +18,7 @@ import (
 
 type GiftCodeRedeemer interface {
 	RedeemGiftCode(ctx context.Context, code string, charID int64) (bool, error)
+	RedeemGiftCodeV2(ctx context.Context, code string, charID int64) (bool, int64, int64, int, int, error)
 }
 
 const (

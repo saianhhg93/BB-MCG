@@ -18,6 +18,7 @@ import (
 	appstar "mcgame-server/internal/application/star"
 	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
+	domainfeature "mcgame-server/internal/domain/statfeature"
 
 	"go.uber.org/zap"
 )
@@ -372,6 +373,19 @@ func (h *Handler) buildOnChooseCharactorPayload(ctx context.Context, char *chara
 				guildMemberPayload = selfMember.ToDTO()
 			}
 			guildWarehousePayload = guildItem.Warehouse
+			cData["guid"] = strconv.FormatInt(guildItem.ID, 10)
+		}
+	}
+	if h.statFeatureRepo != nil {
+		if mhStates, mhErr := h.statFeatureRepo.ListCharacterFeatureStates(ctx, charID); mhErr == nil {
+			for _, st := range mhStates {
+				if st != nil && st.FeatureKey == domainfeature.FeatureMonsterHeart && st.State != nil {
+					if bag, ok := st.State["bag"]; ok && bag != nil {
+						cData["monsterHeartBag"] = bag
+					}
+					break
+				}
+			}
 		}
 	}
 

@@ -94,6 +94,10 @@ func (s *Service) enrichGuild(ctx context.Context, guildItem *domainguild.Guild)
 	}
 	guildItem.SkillLevels = skillLevels
 
+	if buildings, bErr := s.repo.GetGuildBuildings(ctx, guildItem.ID); bErr == nil {
+		guildItem.Buildings = buildings
+	}
+
 	warehouse, err := s.LoadGuildWarehouse(ctx, guildItem.ID)
 	if err != nil {
 		return nil, err

@@ -113,12 +113,19 @@ func (h *Handler) ObjResolve(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	}
 
 	var totalUnits int
+	decoSilverDelta := 0
 	for _, e := range entries {
 		totalUnits += e.num
+		unitSilver := resolveDecoSilverPerItem
+		if h.gameData != nil {
+			if tpl := h.gameData.MysGetMystre(e.mid); tpl != nil && int(tpl.MysSil) > 0 {
+				unitSilver = int(tpl.MysSil)
+			}
+		}
+		decoSilverDelta += e.num * unitSilver
 	}
 
 	runeExpDelta := totalUnits * resolveRuneExpPerItem
-	decoSilverDelta := totalUnits * resolveDecoSilverPerItem
 
 	if h.chars == nil {
 		h.logger.Error("mysTreObjResolve: character accessor not configured",

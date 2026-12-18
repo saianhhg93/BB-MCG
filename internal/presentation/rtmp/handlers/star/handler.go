@@ -146,6 +146,7 @@ func (h *Handler) CancelStarLvUp(ctx *rtmp.RPCContext, args []interface{}) (inte
 		h.logServiceError("cancelStarLvUp", ctx, err)
 		return false, nil
 	}
+	h.pushStatRefresh(ctx, charID)
 	return appstar.StateToWire(state), nil
 }
 

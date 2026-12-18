@@ -59,6 +59,27 @@ func (r *wedTestMarriageRepo) Create(context.Context, *domainmarriage.MarriageRe
 func (r *wedTestMarriageRepo) ListRanks(context.Context, int, int) ([]*domainmarriage.CoupleRank, error) {
 	return nil, nil
 }
+func (r *wedTestMarriageRepo) AddIntimacy(_ context.Context, _ int64, delta int) (int, error) {
+	if r.rec == nil {
+		return -1, nil
+	}
+	r.rec.Intimacy += delta
+	return r.rec.Intimacy, nil
+}
+func (r *wedTestMarriageRepo) Divorce(context.Context, int64) (bool, error) {
+	if r.rec == nil {
+		return false, nil
+	}
+	r.rec = nil
+	return true, nil
+}
+func (r *wedTestMarriageRepo) UpgradeRing(_ context.Context, _ int64, ringType int) (bool, error) {
+	if r.rec == nil || ringType <= r.rec.RingType {
+		return false, nil
+	}
+	r.rec.RingType = ringType
+	return true, nil
+}
 
 type wedTestRepo struct {
 	bookings  []*domainmarriage.WeddingBooking

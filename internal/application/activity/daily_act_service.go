@@ -30,12 +30,15 @@ type DailyActBroadcaster interface {
 }
 
 type DailyActService struct {
-	repo        domaindailyact.Repository
-	awardRepo   domaindailyact.AwardRepository
-	itemGranter DailyActItemGranter
-	broadcaster DailyActBroadcaster
-	gameData    *gamedata.Manager
-	logger      *zap.Logger
+	repo          domaindailyact.Repository
+	awardRepo     domaindailyact.AwardRepository
+	itemGranter   DailyActItemGranter
+	broadcaster   DailyActBroadcaster
+	gameData      *gamedata.Manager
+	logger        *zap.Logger
+	sessionMu     sync.Mutex
+	sessionStarts map[int64]time.Time
+	nowFn         func() time.Time
 
 	awardsMu sync.RWMutex
 	awards   []*domaindailyact.AwardTier
@@ -52,11 +55,13 @@ func NewDailyActService(
 		logger = zap.NewNop()
 	}
 	return &DailyActService{
-		repo:        repo,
-		awardRepo:   awardRepo,
-		itemGranter: itemGranter,
-		gameData:    gameData,
-		logger:      logger,
+		repo:          repo,
+		awardRepo:     awardRepo,
+		itemGranter:   itemGranter,
+		gameData:      gameData,
+		logger:        logger,
+		sessionStarts: make(map[int64]time.Time),
+		nowFn:         gametime.Now,
 	}
 }
 
@@ -64,12 +69,19 @@ func (s *DailyActService) SetBroadcaster(b DailyActBroadcaster) {
 	s.broadcaster = b
 }
 
-func today() time.Time {
-	return gametime.StartOfDay(gametime.Now())
+func (s *DailyActService) currentNow() time.Time {
+	if s != nil && s.nowFn != nil {
+		return s.nowFn()
+	}
+	return gametime.Now()
+}
+
+func (s *DailyActService) today() time.Time {
+	return gametime.StartOfDay(s.currentNow())
 }
 
 func (s *DailyActService) GetState(ctx context.Context, characterID int64) (map[string]interface{}, error) {
-	rec, err := s.repo.Get(ctx, characterID, today())
+	rec, err := s.repo.Get(ctx, characterID, s.today())
 	if err != nil {
 		return nil, err
 	}
@@ -84,23 +96,40 @@ func (s *DailyActService) GetState(ctx context.Context, characterID int64) (map[
 }
 
 func (s *DailyActService) GetTodayOnlineSeconds(ctx context.Context, characterID int64) (int64, error) {
-	rec, err := s.repo.Get(ctx, characterID, today())
+	now := s.currentNow()
+	dayStart := gametime.StartOfDay(now)
+	rec, err := s.repo.Get(ctx, characterID, dayStart)
 	if err != nil {
 		return 0, err
 	}
-	if rec.FirstLoginAt == nil {
-		return 0, nil
+
+	var liveSeconds int64
+	s.sessionMu.Lock()
+	if started, ok := s.sessionStarts[characterID]; ok {
+		effectiveStart := started
+		if effectiveStart.Before(dayStart) {
+			effectiveStart = dayStart
+		}
+		if secs := int64(now.Sub(effectiveStart).Seconds()); secs > 0 {
+			liveSeconds = secs
+		}
 	}
-	elapsed := time.Since(*rec.FirstLoginAt).Seconds()
-	if elapsed < 0 {
-		elapsed = 0
+	s.sessionMu.Unlock()
+
+	total := int64(rec.OnlineSecondsOffline) + liveSeconds
+	if total >= 1800 {
+		_ = s.RecordTask(ctx, characterID, "33", 1)
 	}
-	return int64(rec.OnlineSecondsOffline) + int64(elapsed), nil
+	return total, nil
 }
 
 func (s *DailyActService) OnLogin(ctx context.Context, charID int64) error {
-	day := today()
-	firstToday, _, err := s.repo.TouchLogin(ctx, charID, day, time.Now())
+	now := s.currentNow()
+	day := gametime.StartOfDay(now)
+
+	_ = s.flushSession(ctx, charID, now, true)
+
+	firstToday, _, err := s.repo.TouchLogin(ctx, charID, day, now)
 	if err != nil {
 		return fmt.Errorf("daily_act touch_login: %w", err)
 	}
@@ -109,19 +138,7 @@ func (s *DailyActService) OnLogin(ctx context.Context, charID int64) error {
 	}
 
 	const dailyLoginTaskID = "29"
-	template := s.lookupDiaryTemplate(dailyLoginTaskID)
-	actDelta := 1
-	if template != nil {
-		actDelta = int(template.Act)
-	}
-
-	newCount, vitality, _, err := s.repo.IncrementTask(ctx, charID, day, dailyLoginTaskID, 1, actDelta)
-	if err != nil {
-		return fmt.Errorf("daily_act increment_task: %w", err)
-	}
-
-	s.broadcastUpdate(charID, dailyLoginTaskID, newCount, vitality, actDelta)
-	return nil
+	return s.RecordTask(ctx, charID, dailyLoginTaskID, 1)
 }
 
 func (s *DailyActService) lookupDiaryTemplate(taskID string) *models.DiaryTemplate {
@@ -174,7 +191,7 @@ func (s *DailyActService) ClaimAward(ctx context.Context, characterID int64, tie
 		return false, fmt.Errorf("tier %d not configured", tier)
 	}
 
-	day := today()
+	day := s.today()
 	success, vitality, err := s.repo.ClaimAward(ctx, characterID, day, tier)
 	if err != nil {
 		return false, err

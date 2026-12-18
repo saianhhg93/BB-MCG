@@ -76,10 +76,6 @@ func toPSVWireMap(psv map[string]int) map[string]interface{} {
 }
 
 func (s *Service) ActivatePSV(ctx context.Context, charID, petID int64, petTid int) (*PSVResult, error) {
-	resCode, ok := psvResCodeByTid[petTid]
-	if !ok {
-		return nil, pkgerrors.ErrInvalidInput
-	}
 	if s.petRepo == nil || s.itemService == nil {
 		return nil, pkgerrors.ErrSystemError
 	}
@@ -88,13 +84,20 @@ func (s *Service) ActivatePSV(ctx context.Context, charID, petID int64, petTid i
 	if err != nil {
 		return nil, err
 	}
+	if petTid > 0 && petTid != p.TemplateID {
+		return nil, pkgerrors.ErrInvalidInput
+	}
+	resCode, ok := psvResCodeByTid[p.TemplateID]
+	if !ok {
+		return nil, pkgerrors.ErrInvalidInput
+	}
 
 	char, state, err := s.loadPetGuardCharacterState(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
 	petKey := strconv.FormatInt(petID, 10)
-	if state.PSVData[petKey] > 0 {
+	if state.PSVData[petKey] > 0 || len(state.PSVData) >= psvMaxUnlock {
 		return nil, pkgerrors.ErrInvalidInput
 	}
 
@@ -117,6 +120,12 @@ func (s *Service) ActivatePSV(ctx context.Context, charID, petID int64, petTid i
 
 	var deltas []appitem.MaterialDelta
 	left := psvCardReqNum
+	consumedTotal := 0
+	refundCards := func() {
+		if consumedTotal > 0 {
+			_, _ = s.itemService.AddItem(ctx, charID, psvCardItemTID, domainitem.ItemTypeMaterial, consumedTotal)
+		}
+	}
 	for _, it := range matching {
 		if left <= 0 {
 			break
@@ -127,8 +136,10 @@ func (s *Service) ActivatePSV(ctx context.Context, charID, petID int64, petTid i
 		}
 		updated, deleted, consErr := s.itemService.ConsumeItemStackByID(ctx, charID, it.ID, take)
 		if consErr != nil {
+			refundCards()
 			return nil, consErr
 		}
+		consumedTotal += take
 		rem := 0
 		if !deleted && updated != nil {
 			rem = updated.StackCount
@@ -138,6 +149,7 @@ func (s *Service) ActivatePSV(ctx context.Context, charID, petID int64, petTid i
 	}
 
 	state.PSVData[petKey] = psvStateShown
+	prevUnlock := state.UnlockNum
 	if state.UnlockNum < len(state.PSVData) {
 		state.UnlockNum = len(state.PSVData)
 	}
@@ -146,6 +158,7 @@ func (s *Service) ActivatePSV(ctx context.Context, charID, petID int64, petTid i
 	}
 	char.PetGuardData = state.toStoredData()
 	if err := s.charRepo.Update(ctx, char); err != nil {
+		refundCards()
 		return nil, err
 	}
 
@@ -154,6 +167,11 @@ func (s *Service) ActivatePSV(ctx context.Context, charID, petID int64, petTid i
 	}
 	p.Property["isShowPSV"] = resCode
 	if err := s.petRepo.Save(ctx, p); err != nil {
+		delete(state.PSVData, petKey)
+		state.UnlockNum = prevUnlock
+		char.PetGuardData = state.toStoredData()
+		_ = s.charRepo.Update(ctx, char)
+		refundCards()
 		return nil, err
 	}
 	s.enrichPet(ctx, p)
@@ -174,10 +192,13 @@ func (s *Service) ChangePSVVisible(ctx context.Context, charID, petID int64, pet
 	if err != nil {
 		return nil, err
 	}
-	if petTid <= 0 {
-		petTid = p.TemplateID
+	if petTid > 0 && petTid != p.TemplateID {
+		return nil, pkgerrors.ErrInvalidInput
 	}
-	resCode := psvResCodeByTid[petTid]
+	resCode, ok := psvResCodeByTid[p.TemplateID]
+	if !ok || resCode == 0 {
+		return nil, pkgerrors.ErrInvalidInput
+	}
 
 	char, state, err := s.loadPetGuardCharacterState(ctx, charID)
 	if err != nil {

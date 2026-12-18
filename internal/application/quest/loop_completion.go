@@ -10,6 +10,7 @@ import (
 	"errors"
 
 	"mcgame-server/internal/domain/quest"
+	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata/models"
 	pkgerrors "mcgame-server/pkg/errors"
 
@@ -88,6 +89,9 @@ func (s *Service) pickNextChild(ctx context.Context, charID int64, lid int, excl
 func (s *Service) loopChildIsFightable(tpl *models.QuestTemplate) bool {
 	if tpl == nil || s.gameDataManager == nil {
 		return false
+	}
+	if _, isLoopBoss := loopBossByQuest[int(tpl.ID)]; isLoopBoss {
+		return true
 	}
 	for _, req := range s.gameDataManager.GetQuestRequire(int(tpl.ID)) {
 		if req == nil {
@@ -195,6 +199,7 @@ func (s *Service) completeLoopChildQuest(ctx context.Context, charID int64, ques
 	}
 
 	newFt := state.Ft + 1
+	s.applyLoopMilestoneBonus(ctx, charID, state.LoopID, newFt, rewards)
 	var nextQP *quest.QuestProgress
 	if newFt < int(loopTpl.Num) {
 		child := s.pickNextChild(ctx, charID, state.LoopID, questID)
@@ -246,4 +251,74 @@ func dedupeInts(ids []int) []int {
 		result = append(result, id)
 	}
 	return result
+}
+
+func (s *Service) applyLoopMilestoneBonus(ctx context.Context, charID int64, loopID, round int, rewards map[string]interface{}) {
+	if rewards == nil || round <= 0 {
+		return
+	}
+	if expVal, ok := rewards["exp"].(int64); ok && expVal > 0 {
+		bonusExp := (expVal * int64((round-1)%10)) / 10
+		if bonusExp > 0 {
+			rewards["exp"] = expVal + bonusExp
+			if s.charRepo != nil {
+				if ch, err := s.charRepo.FindByID(ctx, charID); err == nil && ch != nil {
+					ch.Experience += bonusExp
+					_ = s.charRepo.Update(ctx, ch)
+				}
+			}
+		}
+	}
+
+	milestoneItemID, milestoneQty := lookupLoopMilestoneItem(loopID, round)
+	if milestoneItemID <= 0 || milestoneQty <= 0 || s.itemService == nil {
+		return
+	}
+	added, err := s.itemService.AddItemWithBind(ctx, charID, milestoneItemID, domainitem.ItemTypeMaterial, milestoneQty, true)
+	if err != nil || added == nil {
+		return
+	}
+	itemsSlice, _ := rewards["items"].([]map[string]interface{})
+	itemsSlice = append(itemsSlice, map[string]interface{}{
+		"templateId": milestoneItemID,
+		"quantity":   milestoneQty,
+	})
+	rewards["items"] = itemsSlice
+	notified, _ := rewards["notifiedItems"].([]interface{})
+	notified = append(notified, added)
+	rewards["notifiedItems"] = notified
+}
+
+func lookupLoopMilestoneItem(loopID, round int) (int, int) {
+	switch loopID {
+	case 2:
+		if round == 5 || round == 10 || round == 15 {
+			return 1624, 1
+		}
+	case 4:
+		if round == 5 || round == 10 {
+			return 1624, 1
+		}
+	case 5:
+		if round == 10 || round == 20 {
+			return 1624, 1
+		}
+	case 6:
+		if round == 10 || round == 20 {
+			return 1624, 1
+		}
+	case 7:
+		if round == 10 {
+			return 1624, 2
+		}
+	case 9:
+		if round == 50 || round == 100 || round == 150 || round == 200 {
+			return 1624, round / 50
+		}
+	case 16:
+		if round == 5 || round == 10 {
+			return 1624, 1
+		}
+	}
+	return 0, 0
 }

@@ -11,6 +11,7 @@ import (
 	"fmt"
 
 	domainchar "mcgame-server/internal/domain/character"
+	domainpet "mcgame-server/internal/domain/pet"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/pkg/gametime"
 
@@ -63,9 +64,14 @@ type PPVERankProvider interface {
 	PPVEGetRank(ctx context.Context, charID int64, limit int) (*domainfeature.PPVERankResult, error)
 }
 
+type PPVEPetReader interface {
+	FindByCharacterID(ctx context.Context, characterID int64) ([]*domainpet.Pet, error)
+}
+
 type PPVEService struct {
 	repo     domainfeature.Repository
 	chars    domainchar.Repository
+	petRepo  PPVEPetReader
 	gameData PPVEGameData
 	rank     PPVERankProvider
 	logger   *zap.Logger
@@ -73,6 +79,10 @@ type PPVEService struct {
 
 func NewPPVEService(repo domainfeature.Repository, chars domainchar.Repository, logger *zap.Logger) *PPVEService {
 	return &PPVEService{repo: repo, chars: chars, logger: logger}
+}
+
+func (s *PPVEService) SetPetRepository(p PPVEPetReader) {
+	s.petRepo = p
 }
 
 func (s *PPVEService) SetRankProvider(p PPVERankProvider) {
@@ -128,6 +138,23 @@ func (s *PPVEService) ChallengeNextFloor(ctx context.Context, charID int64) (*PP
 		return nil, fmt.Errorf("ppve: repository not configured")
 	}
 
+	preState, _ := s.LoadState(ctx, charID)
+	if s.petRepo != nil {
+		pets, pErr := s.petRepo.FindByCharacterID(ctx, charID)
+		if pErr != nil || len(pets) == 0 {
+			return nil, fmt.Errorf("ppve: no pets available")
+		}
+		targetFloor := 1
+		if preState != nil {
+			targetFloor = preState.PPVEFloor + 1
+		}
+		totalPower := computePPVEPetPower(preState, pets)
+		requiredPower := targetFloor * 20
+		if totalPower < requiredPower {
+			return nil, fmt.Errorf("ppve: pet power %d below floor requirement %d", totalPower, requiredPower)
+		}
+	}
+
 	today := gametime.DayKey(gametime.Now())
 
 	dbResult, err := s.repo.PPVEChallengeNextFloor(ctx, charID, PPVEMaxFloor, PPVEFreeChallenges, today)
@@ -146,6 +173,10 @@ func (s *PPVEService) ChallengeNextFloor(ctx context.Context, charID int64) (*PP
 			FreeTime:     dbResult.FreeTime,
 			LastResetDay: dbResult.LastResetDay,
 		}
+	}
+	if dbResult.NewFloor > 0 {
+		state.KP += 5 + dbResult.NewFloor
+		_ = s.saveState(ctx, charID, state)
 	}
 
 	now := gametime.Now()
@@ -292,4 +323,33 @@ func toInt(v interface{}) (int, bool) {
 		return int(n), true
 	}
 	return 0, false
+}
+
+func computePPVEPetPower(state *PPVEState, pets []*domainpet.Pet) int {
+	selected := make(map[int64]bool)
+	if state != nil {
+		for _, v := range state.PPVEConfig {
+			if pid, ok := toInt(v); ok && pid > 0 {
+				selected[int64(pid)] = true
+			}
+		}
+	}
+	total := 0
+	for _, p := range pets {
+		if p == nil {
+			continue
+		}
+		if len(selected) > 0 && !selected[p.ID] {
+			continue
+		}
+		total += p.Level*10 + (p.AptStrength+p.AptIntelligence)/100 + p.EvolutionLv*20
+	}
+	if total == 0 {
+		for _, p := range pets {
+			if p != nil {
+				total += p.Level*10 + (p.AptStrength+p.AptIntelligence)/100 + p.EvolutionLv*20
+			}
+		}
+	}
+	return total
 }

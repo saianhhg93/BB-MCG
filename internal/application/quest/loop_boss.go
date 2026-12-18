@@ -28,11 +28,23 @@ type LoopBossSpec struct {
 }
 
 var loopBossByQuest = map[int]LoopBossSpec{
-	4671: {NpcID: 1143, ItemID: 2263},
-	7667: {NpcID: 2167, ItemID: 4843},
-	7668: {NpcID: 1173, Maps: []int{10, 38, 31}},
-	7669: {NpcID: 2169, Maps: []int{27}},
-	7670: {NpcID: 2168, Maps: []int{27}},
+	4671:  {NpcID: 1143, ItemID: 2263},
+	7667:  {NpcID: 2167, ItemID: 4843},
+	7668:  {NpcID: 1173, Maps: []int{10, 38, 31}},
+	7669:  {NpcID: 2169, Maps: []int{27}},
+	7670:  {NpcID: 2168, Maps: []int{27}},
+	14001: {NpcID: 556, Maps: []int{1}},
+	14002: {NpcID: 566, Maps: []int{1}},
+	14003: {NpcID: 567, Maps: []int{1}},
+	14004: {NpcID: 568, Maps: []int{1}},
+	14005: {NpcID: 569, Maps: []int{1}},
+	14006: {NpcID: 570, Maps: []int{1}},
+	14007: {NpcID: 571, Maps: []int{1}},
+	14008: {NpcID: 572, Maps: []int{1}},
+	14009: {NpcID: 573, Maps: []int{1}},
+	14010: {NpcID: 574, Maps: []int{1}},
+	14011: {NpcID: 575, Maps: []int{1}},
+	14012: {NpcID: 576, Maps: []int{1}},
 }
 
 var loopBossByNPC = buildLoopBossByNPC()
@@ -84,14 +96,13 @@ type LoopBossSummon struct {
 	Y       int
 }
 
-// LoopBossSceneEntry is a boss ready to be pushed to the client, either from
-// a live summon or from a map-presence (Trừ Ma) round.
 type LoopBossSceneEntry struct {
 	NpcID   int
 	Name    string
 	ResCode int64
 	PosX    int
 	PosY    int
+	V       int
 }
 
 func loopRoundHasUnfinishedKill(objectives []quest.Objective) bool {
@@ -144,7 +155,15 @@ func (s *Service) SummonLoopBoss(ctx context.Context, charID int64, itemTemplate
 		return nil, pkgerrors.ErrInvalidInput
 	}
 
-	summon := &LoopBossSummon{QuestID: qid, NpcID: spec.NpcID, MapID: mapID, X: x + 80, Y: y}
+	posX := x + 80
+	if posX < 0 {
+		posX = 0
+	}
+	posY := y
+	if posY < 0 {
+		posY = 0
+	}
+	summon := &LoopBossSummon{QuestID: qid, NpcID: spec.NpcID, MapID: mapID, X: posX, Y: posY}
 	s.loopBossSummonsMu.Lock()
 	if s.loopBossSummons == nil {
 		s.loopBossSummons = make(map[int64]*LoopBossSummon)
@@ -154,13 +173,9 @@ func (s *Service) SummonLoopBoss(ctx context.Context, charID int64, itemTemplate
 	return summon, nil
 }
 
-// ActiveLoopBossForScene returns every loop boss that should be present on
-// mapID for charID right now: the character's registered Trị An summon (if
-// it is on this map) plus any Trừ Ma boss whose allowed maps include mapID.
-// Both kinds are excluded once their round's kill objective is complete.
 func (s *Service) ActiveLoopBossForScene(ctx context.Context, charID int64, mapID int) []LoopBossSceneEntry {
 	var entries []LoopBossSceneEntry
-	if s.gameDataManager == nil {
+	if s.gameDataManager == nil || s.questRepo == nil {
 		return entries
 	}
 
@@ -168,10 +183,13 @@ func (s *Service) ActiveLoopBossForScene(ctx context.Context, charID int64, mapI
 	summon := s.loopBossSummons[charID]
 	s.loopBossSummonsMu.Unlock()
 	if summon != nil && summon.MapID == mapID {
-		if qp, err := s.questRepo.FindByCharacterAndQuest(ctx, charID, summon.QuestID); err == nil && qp != nil && loopRoundHasUnfinishedKill(qp.Objectives) {
+		qp, err := s.questRepo.FindByCharacterAndQuest(ctx, charID, summon.QuestID)
+		if err == nil && (qp == nil || !loopRoundHasUnfinishedKill(qp.Objectives)) {
+			s.ClearLoopBossSummon(charID)
+		} else if err == nil && qp != nil {
 			if tpl := s.gameDataManager.GetNPC(summon.NpcID); tpl != nil {
 				entries = append(entries, LoopBossSceneEntry{
-					NpcID: summon.NpcID, Name: tpl.Name, ResCode: int64(tpl.ResCode), PosX: summon.X, PosY: summon.Y,
+					NpcID: summon.NpcID, Name: tpl.Name, ResCode: int64(tpl.ResCode), PosX: summon.X, PosY: summon.Y, V: int(tpl.V),
 				})
 			}
 		}
@@ -204,7 +222,7 @@ func (s *Service) ActiveLoopBossForScene(ctx context.Context, charID int64, mapI
 		if posX == 0 && posY == 0 {
 			posX, posY = 1000, 1000
 		}
-		entries = append(entries, LoopBossSceneEntry{NpcID: spec.NpcID, Name: tpl.Name, ResCode: int64(tpl.ResCode), PosX: posX, PosY: posY})
+		entries = append(entries, LoopBossSceneEntry{NpcID: spec.NpcID, Name: tpl.Name, ResCode: int64(tpl.ResCode), PosX: posX, PosY: posY, V: int(tpl.V)})
 	}
 	return entries
 }

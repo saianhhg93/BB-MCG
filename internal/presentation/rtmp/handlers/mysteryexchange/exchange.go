@@ -36,6 +36,7 @@ import (
 	"strconv"
 
 	domainchar "mcgame-server/internal/domain/character"
+	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
 
@@ -152,8 +153,31 @@ func (h *Handler) ExchangeItem(ctx *rtmp.RPCContext, args []interface{}) (interf
 		return nil, pkgerrors.ErrInvalidInput
 	}
 
+	invByID := make(map[int64]*domainitem.Item, len(inventory))
+	for _, it := range inventory {
+		if it != nil {
+			invByID[it.ID] = it
+		}
+	}
+
 	deletedCount := 0
+	crystalGain := 0
 	for _, id := range itemIDs {
+		it := invByID[id]
+		unitGain := exchangeItemCrystalPerUnit
+		qty := 1
+		var oldSID int
+		if it != nil {
+			if it.StackCount > 1 {
+				qty = it.StackCount
+			}
+			oldSID = it.CalculateSID()
+			if h.gameData != nil {
+				if tpl := h.gameData.FindRecyclingByItemColor(it.TemplateID, it.ColorCode); tpl != nil && int(tpl.Value) > 0 {
+					unitGain = int(tpl.Value)
+				}
+			}
+		}
 		if delErr := h.inventory.ConsumeItemByID(ctx.Context, charID, id); delErr != nil {
 			h.logger.Error("MysteryExchangeItem: item delete failed",
 				zap.Int64("char_id", charID),
@@ -161,6 +185,10 @@ func (h *Handler) ExchangeItem(ctx *rtmp.RPCContext, args []interface{}) (interf
 				zap.Error(delErr))
 			return nil, pkgerrors.ErrSystemError
 		}
+		if ctx.Connection != nil && it != nil {
+			_ = ctx.Connection.SendCallback("onDelCharactorSlot", float64(it.ID), float64(oldSID))
+		}
+		crystalGain += unitGain * qty
 		deletedCount++
 	}
 
@@ -171,7 +199,6 @@ func (h *Handler) ExchangeItem(ctx *rtmp.RPCContext, args []interface{}) (interf
 		return nil, pkgerrors.ErrSystemError
 	}
 
-	crystalGain := deletedCount * exchangeItemCrystalPerUnit
 	if addErr := char.AddCurrency(domainchar.CurrencyMysteryCrystal, crystalGain); addErr != nil {
 		h.logger.Error("MysteryExchangeItem: AddCurrency failed",
 			zap.Int64("char_id", charID),
@@ -246,7 +273,19 @@ func (h *Handler) ExchangeScore(ctx *rtmp.RPCContext, args []interface{}) (inter
 	}
 
 	if totalUnits > 0 {
-		crystalGain := totalUnits * exchangeScoreCrystalPerUnit
+		crystalGain := 0
+		for _, e := range scoreEntries {
+			if e.count <= 0 {
+				continue
+			}
+			unitGain := exchangeScoreCrystalPerUnit
+			if h.gameData != nil {
+				if tpl := h.gameData.FindRecyclingByType(int(e.scoreType)); tpl != nil && int(tpl.Value) > 0 {
+					unitGain = int(tpl.Value)
+				}
+			}
+			crystalGain += int(e.count) * unitGain
+		}
 
 		deductScores(st, scoreEntries)
 		if saveErr := h.mysService.Save(ctx.Context, charID, st); saveErr != nil {

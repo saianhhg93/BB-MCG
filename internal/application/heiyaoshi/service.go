@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"sync"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
@@ -33,9 +34,17 @@ type CharacterAccessor interface {
 }
 
 type Service struct {
-	repo   domainfeature.Repository
-	chars  CharacterAccessor
-	logger *zap.Logger
+	repo      domainfeature.Repository
+	chars     CharacterAccessor
+	logger    *zap.Logger
+	charLocks sync.Map
+}
+
+func (s *Service) lockCharacter(charID int64) func() {
+	muAny, _ := s.charLocks.LoadOrStore(charID, &sync.Mutex{})
+	mu := muAny.(*sync.Mutex)
+	mu.Lock()
+	return mu.Unlock
 }
 
 func NewService(repo domainfeature.Repository, chars CharacterAccessor, logger *zap.Logger) *Service {
@@ -121,6 +130,8 @@ func (s *Service) activate(ctx context.Context, charID int64, figureIdx, pointID
 	if pointID < 1 {
 		return nil, ErrInvalidPoint
 	}
+	unlock := s.lockCharacter(charID)
+	defer unlock()
 
 	char, err := s.loadCharacter(ctx, charID)
 	if err != nil {
@@ -160,7 +171,11 @@ func (s *Service) activate(ctx context.Context, charID int64, figureIdx, pointID
 	goldDescriptor, _ := domainchar.BasicCurrencyDescriptor(domainchar.BasicCurrencyGold)
 	var walletField string
 	var newTotal int
+	var prevGold int64
+	var prevStone int
+	var stoneCostApplied bool
 	if useGold {
+		prevGold = char.Gold
 		if point.Gold > 0 {
 			if int64(point.Gold) > char.Gold {
 				return nil, ErrInsufficientGold
@@ -170,13 +185,23 @@ func (s *Service) activate(ctx context.Context, charID int64, figureIdx, pointID
 		walletField = goldDescriptor.ClientKey
 		newTotal = int(char.Gold)
 	} else {
+		prevStone = int(stoneAccessor.Get(char))
 		if point.Price > 0 {
 			if err := char.DeductCurrency(stoneAccessor.Descriptor.TypeID, point.Price); err != nil {
 				return nil, ErrInsufficientStone
 			}
+			stoneCostApplied = true
 		}
 		walletField = stoneAccessor.Descriptor.ClientKey
 		newTotal = int(stoneAccessor.Get(char))
+	}
+
+	rollbackCost := func() {
+		if useGold {
+			char.Gold = prevGold
+		} else if stoneCostApplied {
+			stoneAccessor.Set(char, int64(prevStone))
+		}
 	}
 
 	state.AddPoint(pointID)
@@ -207,7 +232,7 @@ func (s *Service) activate(ctx context.Context, charID int64, figureIdx, pointID
 
 	recomputeBuffs(state, state.LastActFigure)
 
-	if err := s.persist(ctx, char, state); err != nil {
+	if err := s.persist(ctx, char, state, rollbackCost); err != nil {
 		return nil, err
 	}
 
@@ -240,6 +265,9 @@ func (s *Service) Reset(ctx context.Context, requesterID, targetID int64) (*Pane
 	if requester == nil || requester.GMLevel < GMResetMinLevel {
 		return nil, ErrPermissionDenied
 	}
+
+	unlock := s.lockCharacter(targetID)
+	defer unlock()
 
 	target, err := s.chars.GetByID(ctx, targetID)
 	if err != nil {
@@ -306,12 +334,16 @@ func (s *Service) saveState(ctx context.Context, charID int64, state *State) err
 	})
 }
 
-func (s *Service) persist(ctx context.Context, char *domainchar.Character, state *State) error {
-	if err := s.saveState(ctx, char.ID, state); err != nil {
-		return fmt.Errorf("heiyaoshi: save state: %w", err)
-	}
+func (s *Service) persist(ctx context.Context, char *domainchar.Character, state *State, rollback func()) error {
 	if err := s.chars.Save(ctx, char); err != nil {
 		return fmt.Errorf("heiyaoshi: save character: %w", err)
+	}
+	if err := s.saveState(ctx, char.ID, state); err != nil {
+		if rollback != nil {
+			rollback()
+			_ = s.chars.Save(ctx, char)
+		}
+		return fmt.Errorf("heiyaoshi: save state: %w", err)
 	}
 	return nil
 }

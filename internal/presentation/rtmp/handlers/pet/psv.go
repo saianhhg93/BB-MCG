@@ -30,9 +30,9 @@ func (h *Handler) ActivatePSV(ctx *rtmp.RPCContext, args []interface{}) (interfa
 				continue
 			}
 			if delta.Deleted {
-				_ = ctx.Connection.SendCallback("onDelCharactorSlot", float64(delta.Item.ID))
+				_ = ctx.Connection.SendCallback("onDelCharactorSlot", float64(delta.Item.ID), float64(delta.Item.CalculateSID()))
 			} else {
-				_ = ctx.Connection.SendCallback("onUpChaSlotStackNum", float64(delta.Item.ID), delta.Remaining)
+				_ = ctx.Connection.SendCallback("onUpChaSlotStackNum", float64(delta.Item.ID), float64(delta.Remaining), float64(delta.Item.CalculateSID()))
 			}
 		}
 		_ = ctx.Connection.SendCallback("onUpdatePetGuardData", res.GuardPayload)

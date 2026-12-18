@@ -26,6 +26,7 @@ import (
 	domainauth "mcgame-server/internal/domain/auth"
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
+	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"github.com/google/uuid"
@@ -47,6 +48,7 @@ type Handler struct {
 	mysService  *appmystre.Service
 	chars       characterAccessor
 	inventory   inventoryAccessor
+	gameData    *gamedata.Manager
 	logger      *zap.Logger
 }
 
@@ -68,6 +70,10 @@ func (h *Handler) SetCharacterService(svc characterAccessor) {
 
 func (h *Handler) SetInventoryService(svc inventoryAccessor) {
 	h.inventory = svc
+}
+
+func (h *Handler) SetGameDataManager(mgr *gamedata.Manager) {
+	h.gameData = mgr
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {

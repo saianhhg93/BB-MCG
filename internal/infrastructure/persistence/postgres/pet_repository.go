@@ -209,6 +209,14 @@ func (r *PetRepository) ClearFollowing(ctx context.Context, characterID int64) e
 	return nil
 }
 
+func (r *PetRepository) TransferOwner(ctx context.Context, petID, fromCharID, toCharID int64) (bool, error) {
+	var ok bool
+	if err := r.db.pool.QueryRow(ctx, "select player.transfer_character_pet($1, $2, $3)", petID, fromCharID, toCharID).Scan(&ok); err != nil {
+		return false, pkgerrors.Wrap(err, "failed to transfer pet owner")
+	}
+	return ok, nil
+}
+
 func (r *PetRepository) scanPets(rows pgx.Rows) ([]*pet.Pet, error) {
 	var pets []*pet.Pet
 	for rows.Next() {

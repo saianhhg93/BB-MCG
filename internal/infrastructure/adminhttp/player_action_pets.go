@@ -184,6 +184,18 @@ func (s *Server) executeUpdatePet(w http.ResponseWriter, ctx context.Context, ch
 	}
 
 	target.RecalculateStats()
+	if target.MaxHP > 0 && target.CurrentHP > target.MaxHP {
+		target.CurrentHP = target.MaxHP
+	}
+	if target.CurrentHP < 0 {
+		target.CurrentHP = 0
+	}
+	if target.MaxMP > 0 && target.CurrentMP > target.MaxMP {
+		target.CurrentMP = target.MaxMP
+	}
+	if target.CurrentMP < 0 {
+		target.CurrentMP = 0
+	}
 
 	if err := s.petProvider.Save(ctx, target); err != nil {
 		s.logger.Error("admin update_pet: failed to save pet",
@@ -199,10 +211,83 @@ func (s *Server) executeUpdatePet(w http.ResponseWriter, ctx context.Context, ch
 	deliveryMode := "database_only"
 	statusMessage := "Pet updated in database. Player may need to relog to see changes."
 	if conn != nil {
-		if err := conn.SendCallback("onUpdatePet", target.ToDetailDTO()); err != nil {
+		petDTO := target.ToDTO()
+		dataMap, _ := petDTO["data"].(map[string]interface{})
+		var sendErr error
+		pushProp := func(key string, val interface{}) {
+			if sendErr != nil {
+				return
+			}
+			sendErr = conn.SendCallback("onUpdatePet", float64(target.ID), key, val)
+		}
+		if payload.Name != nil {
+			pushProp("petName", target.Name)
+		}
+		if payload.Level != nil {
+			pushProp("level", target.Level)
+		}
+		if payload.Experience != nil {
+			pushProp("exp", target.ClientExperience())
+		}
+		if payload.UpgradeNum != nil {
+			pushProp("upgradeNum", target.UpgradeNum)
+		}
+		if payload.EvolutionLv != nil {
+			pushProp("evolutionLv", target.EvolutionLv)
+		}
+		if payload.AptStrength != nil {
+			pushProp("aptStrength", target.AptStrength)
+		}
+		if payload.AptAgility != nil {
+			pushProp("aptAgility", target.AptAgility)
+		}
+		if payload.AptStamina != nil {
+			pushProp("aptStamina", target.AptStamina)
+		}
+		if payload.AptIntelligence != nil {
+			pushProp("aptIntelligence", target.AptIntelligence)
+		}
+		if payload.AptEnergy != nil {
+			pushProp("aptEnergy", target.AptEnergy)
+		}
+		if payload.AptStrengthEx != nil {
+			pushProp("aptStrengthEx", target.AptStrengthEx)
+		}
+		if payload.AptAgilityEx != nil {
+			pushProp("aptAgilityEx", target.AptAgilityEx)
+		}
+		if payload.AptStaminaEx != nil {
+			pushProp("aptStaminaEx", target.AptStaminaEx)
+		}
+		if payload.AptIntelligenceEx != nil {
+			pushProp("aptIntelligenceEx", target.AptIntelligenceEx)
+		}
+		if payload.AptEnergyEx != nil {
+			pushProp("aptEnergyEx", target.AptEnergyEx)
+		}
+		if payload.Element != nil {
+			pushProp("element", dataMap["element"])
+		}
+		if payload.IsBound != nil {
+			pushProp("binded", dataMap["binded"])
+		}
+		if payload.IsFollowing != nil || payload.IsMounting != nil {
+			pushProp("state", target.ClientState())
+		}
+		pushProp("currentHp", target.CurrentHP)
+		pushProp("currentMp", target.CurrentMP)
+		if sendErr == nil && dataMap != nil {
+			if prop, ok := dataMap["property"]; ok {
+				sendErr = conn.SendCallback("onRefreshPetProp", map[string]interface{}{
+					"id": target.ID,
+					"s":  prop,
+				})
+			}
+		}
+		if sendErr != nil {
 			s.logger.Warn("admin update_pet: failed to push onUpdatePet",
 				zap.Int64("character_id", char.ID),
-				zap.Error(err))
+				zap.Error(sendErr))
 		} else {
 			deliveryMode = "live_session"
 			statusMessage = "Pet updated and client notified."

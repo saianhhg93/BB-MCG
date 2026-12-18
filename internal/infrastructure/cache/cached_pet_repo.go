@@ -230,3 +230,40 @@ func (r *CachedPetRepository) deleteColdPet(ctx context.Context, characterID int
 	delete(petMap, petID)
 	_ = r.cache.coldLoader.SavePets(ctx, characterID, petMap)
 }
+
+type petOwnerTransferer interface {
+	TransferOwner(ctx context.Context, petID, fromCharID, toCharID int64) (bool, error)
+}
+
+func (r *CachedPetRepository) TransferOwner(ctx context.Context, petID, fromCharID, toCharID int64) (bool, error) {
+	transferer, ok := r.delegate.(petOwnerTransferer)
+	if !ok {
+		return false, nil
+	}
+	var snapshot *pet.Pet
+	if fromData := r.cache.GetPlayer(fromCharID); fromData != nil {
+		snapshot = fromData.GetPet(petID)
+	}
+	if snapshot == nil {
+		snapshot, _ = r.FindByID(ctx, petID)
+	}
+	moved, err := transferer.TransferOwner(ctx, petID, fromCharID, toCharID)
+	if err != nil || !moved {
+		return moved, err
+	}
+	if fromData := r.cache.GetPlayer(fromCharID); fromData != nil {
+		fromData.RemovePetWithoutDelete(petID)
+	}
+	r.deleteColdPet(ctx, fromCharID, petID)
+	if snapshot != nil {
+		transferred := snapshot.Clone()
+		transferred.CharacterID = toCharID
+		transferred.IsFollowing = false
+		transferred.IsMounting = false
+		if toData := r.cache.GetPlayer(toCharID); toData != nil {
+			toData.AddPetWithoutDirty(transferred)
+		}
+		r.upsertColdPet(ctx, transferred)
+	}
+	return true, nil
+}

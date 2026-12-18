@@ -9,6 +9,7 @@ import (
 	appbattle "mcgame-server/internal/application/battle"
 	appchar "mcgame-server/internal/application/character"
 	appcombat "mcgame-server/internal/application/combat"
+	appevents "mcgame-server/internal/application/events"
 	appgroup "mcgame-server/internal/application/group"
 	appitem "mcgame-server/internal/application/item"
 	apppet "mcgame-server/internal/application/pet"
@@ -55,6 +56,7 @@ type Handler struct {
 	featureRepo         domainfeature.Repository
 	giftCodeRepo        GiftCodeRedeemer
 	battleInfoLookup    func(string) (*combatdomain.Battle, error)
+	eventBus            *appevents.Bus
 	logger              *zap.Logger
 }
 
@@ -113,6 +115,10 @@ func (h *Handler) SetStarInstanceService(svc *appstarinstance.Service) {
 
 func (h *Handler) SetConfigStore(cs *configstore.Store) {
 	h.configStore = cs
+}
+
+func (h *Handler) SetEventBus(bus *appevents.Bus) {
+	h.eventBus = bus
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {

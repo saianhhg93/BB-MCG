@@ -388,8 +388,18 @@ func currencyDisplayName(key string) string {
 }
 
 func (h *Handler) handleNpcTutor(ctx *rtmp.RPCContext, npcID, funcID int) (interface{}, error) {
-	h.logger.Debug("NpcFuncOther tutor stub",
-		zap.Int("npc_id", npcID),
-		zap.Int("func_id", funcID))
-	return nil, nil
+	if ctx != nil && ctx.Connection != nil {
+		msg := "Hệ thống Sư Đồ: nhân vật cấp >= 40 có thể nhận đệ tử, < 40 có thể bái sư."
+		if h.charService != nil {
+			if ch, err := h.charService.GetByID(ctx.Context, ctx.Connection.GetCharacterID()); err == nil && ch != nil {
+				if ch.Level >= 40 {
+					msg = fmt.Sprintf("Ngài đã đạt cấp %d (>= 40), đủ điều kiện thu nhận đệ tử tại sư phụ NPC #%d.", ch.Level, npcID)
+				} else {
+					msg = fmt.Sprintf("Ngài hiện cấp %d (< 40), đủ điều kiện bái sư học nghệ tại NPC #%d.", ch.Level, npcID)
+				}
+			}
+		}
+		_ = ctx.Connection.SendCallback("onSystemSay", msg)
+	}
+	return map[string]interface{}{"ok": true, "npcId": npcID, "funcId": funcID}, nil
 }

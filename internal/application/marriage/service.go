@@ -13,6 +13,7 @@ import (
 	domainchar "mcgame-server/internal/domain/character"
 	domainmarriage "mcgame-server/internal/domain/marriage"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -207,19 +208,19 @@ func (s *Service) CancelSeeking(ctx context.Context, characterID int64) error {
 	return s.store.DeleteSeeking(ctx, characterID)
 }
 
-func (s *Service) GetCoupleRank(ctx context.Context, page int) ([]map[string]interface{}, error) {
+func (s *Service) GetCoupleRank(ctx context.Context, page int) (map[string]interface{}, error) {
 	if page < 0 {
 		page = 0
 	}
-
-	ranks, err := s.repo.ListRanks(ctx, page*coupleRankPageSize, coupleRankPageSize)
+	offset := page * coupleRankPageSize
+	ranks, err := s.repo.ListRanks(ctx, offset, coupleRankPageSize)
 	if err != nil {
 		return nil, err
 	}
 
-	result := make([]map[string]interface{}, 0, len(ranks))
+	rows := make([]map[string]interface{}, 0, len(ranks))
 	for _, rank := range ranks {
-		result = append(result, map[string]interface{}{
+		rows = append(rows, map[string]interface{}{
 			"id":         rank.ID,
 			"partner1":   rank.Partner1Name,
 			"partner1Id": rank.Partner1ID,
@@ -227,11 +228,38 @@ func (s *Service) GetCoupleRank(ctx context.Context, page int) ([]map[string]int
 			"partner2Id": rank.Partner2ID,
 			"intimacy":   rank.Intimacy,
 			"ringType":   rank.RingType,
+			"type":       rank.RingType,
+			"time":       gametime.InICT(rank.MarriedAt).Format("2006-01-02"),
 			"marriedAt":  rank.MarriedAt.UnixMilli(),
 		})
 	}
 
-	return result, nil
+	return map[string]interface{}{
+		"data":  rows,
+		"num":   len(rows),
+		"start": offset,
+	}, nil
+}
+
+func (s *Service) AddIntimacy(ctx context.Context, charID int64, delta int) (int, error) {
+	if s.repo == nil || charID <= 0 || delta <= 0 {
+		return -1, pkgerrors.ErrInvalidInput
+	}
+	return s.repo.AddIntimacy(ctx, charID, delta)
+}
+
+func (s *Service) Divorce(ctx context.Context, charID int64) (bool, error) {
+	if s.repo == nil || charID <= 0 {
+		return false, pkgerrors.ErrInvalidInput
+	}
+	return s.repo.Divorce(ctx, charID)
+}
+
+func (s *Service) UpgradeRing(ctx context.Context, charID int64, ringType int) (bool, error) {
+	if s.repo == nil || charID <= 0 || ringType < 1 || ringType > 3 {
+		return false, pkgerrors.ErrInvalidInput
+	}
+	return s.repo.UpgradeRing(ctx, charID, ringType)
 }
 
 func (s *Service) buildSeekingList(ctx context.Context) ([]map[string]interface{}, error) {

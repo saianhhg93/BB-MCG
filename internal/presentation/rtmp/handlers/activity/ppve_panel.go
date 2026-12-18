@@ -140,6 +140,11 @@ func (h *Handler) IncreaseChallengeTimeByGold(ctx *rtmp.RPCContext, args []inter
 	}
 
 	h.pushPPVEUpdate(ctx, state)
+	if h.characterRepo != nil {
+		if ch, cErr := h.characterRepo.FindByID(h.ppveContext(ctx), characterID); cErr == nil && ch != nil {
+			h.sendActivityCallback(ctx, "onUPP", map[string]interface{}{"gold": ch.Gold})
+		}
+	}
 	return nil, nil
 }
 
@@ -186,6 +191,10 @@ func (h *Handler) ExchangeKPByGold(ctx *rtmp.RPCContext, args []interface{}) (in
 			h.sendActivityCallback(ctx, "onMidNote", "Không đủ vàng")
 			return nil, nil
 		}
+		if errors.Is(err, apppet.ErrPPVEChallengeCapReached) {
+			h.sendActivityCallback(ctx, "onMidNote", "Đã đạt giới hạn đổi hôm nay")
+			return nil, nil
+		}
 		h.logger.Error("ExchangeKPByGold: failed",
 			zap.Uint32("conn_id", ctx.ConnID),
 			zap.Int64("character_id", characterID),
@@ -194,6 +203,11 @@ func (h *Handler) ExchangeKPByGold(ctx *rtmp.RPCContext, args []interface{}) (in
 	}
 
 	h.pushPPVEUpdate(ctx, state)
+	if h.characterRepo != nil {
+		if ch, cErr := h.characterRepo.FindByID(h.ppveContext(ctx), characterID); cErr == nil && ch != nil {
+			h.sendActivityCallback(ctx, "onUPP", map[string]interface{}{"gold": ch.Gold})
+		}
+	}
 	return nil, nil
 }
 

@@ -55,3 +55,8 @@ Server-local `time.Now()` truncated to date. Same convention as Boss Daily and D
 ## Quiet methods
 - `getCharDiaryData`, `getDailyPanelAwardState`, `getTodayOnlineTime`: already `true` (silenced) in `dispatcher.go`.
 - `getDailyActAward`: set to `false` during dev (dispatcher.go line 98); flip to `true` only after the first end-to-end claim is confirmed by the user.
+
+
+## FIX_22 Update (2026-12-18)
+- `internal/application/activity/daily_act_events.go` tracks per-session online duration in `sessionStarts` (excluding offline time), auto-completes task `"33"` at `1800s`, and handles `EventBus` task recording (`OnMonsterKilled`, `OnBattleEnded`, `OnQuestFinished`, `OnGearStrengthened`, `OnItemUsed`).
+- Online seconds flush atomically via `player.add_character_daily_act_online_seconds` in `postgres/daily_act_repository.go` and `dailyActService.OnDisconnect` wired in `cmd/gameserver/main.go`.

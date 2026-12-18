@@ -11,13 +11,24 @@ import (
 
 	appevents "mcgame-server/internal/application/events"
 	domainachievement "mcgame-server/internal/domain/achievement"
+	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/gamedata"
 
 	"go.uber.org/zap"
 )
 
+type CharacterStore interface {
+	FindByID(ctx context.Context, id int64) (*domainchar.Character, error)
+}
+
+type CallbackPusher interface {
+	SendToCharacter(charID int64, method string, args ...interface{})
+}
+
 type Service struct {
 	repo            domainachievement.Repository
+	charRepo        CharacterStore
+	pusher          CallbackPusher
 	gameDataManager *gamedata.Manager
 	logger          *zap.Logger
 }
@@ -40,6 +51,14 @@ func NewService(repo domainachievement.Repository, logger *zap.Logger) *Service 
 
 func (s *Service) SetGameDataManager(manager *gamedata.Manager) {
 	s.gameDataManager = manager
+}
+
+func (s *Service) SetCharacterStore(store CharacterStore) {
+	s.charRepo = store
+}
+
+func (s *Service) SetCallbackPusher(pusher CallbackPusher) {
+	s.pusher = pusher
 }
 
 func (s *Service) SetEventBus(bus *appevents.Bus) {
@@ -136,10 +155,6 @@ func (s *Service) ClaimReward(ctx context.Context, charID, achievementID int64) 
 	}
 
 	return result, nil
-}
-
-func (s *Service) OnLogin(ctx context.Context, charID int64) error {
-	return nil
 }
 
 func (s *Service) resolveTarget(progress *domainachievement.Progress) int {

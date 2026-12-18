@@ -18,6 +18,13 @@ import (
 
 const bossDailyDefaultTotal = 16
 
+func safeRequestContext(ctx *rtmp.RPCContext) context.Context {
+	if ctx != nil && ctx.Context != nil {
+		return ctx.Context
+	}
+	return context.Background()
+}
+
 func (h *Handler) BossDailyGetData(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	_, characterID, err := h.characterID(ctx, "BossDailyGetData")
 	if err != nil {
@@ -26,7 +33,7 @@ func (h *Handler) BossDailyGetData(ctx *rtmp.RPCContext, args []interface{}) (in
 
 	var payload map[string]interface{}
 	if h.bossDailyService != nil {
-		payload, err = h.bossDailyService.GetBossDailyData(context.Background(), characterID)
+		payload, err = h.bossDailyService.GetBossDailyData(safeRequestContext(ctx), characterID)
 		if err != nil {
 			return nil, err
 		}
@@ -64,7 +71,8 @@ func (h *Handler) BossDailyBattle(ctx *rtmp.RPCContext, args []interface{}) (int
 		return nil, pkgerrors.ErrInvalidInput
 	}
 
-	validation, err := h.bossDailyService.ValidateBossDailyBattle(context.Background(), characterID, bossID)
+	reqCtx := safeRequestContext(ctx)
+	validation, err := h.bossDailyService.ValidateBossDailyBattle(reqCtx, characterID, bossID)
 	if err != nil {
 		h.logger.Warn("BossDailyBattle: validation failed",
 			zap.Uint32("conn_id", ctx.ConnID),
@@ -85,7 +93,7 @@ func (h *Handler) BossDailyBattle(ctx *rtmp.RPCContext, args []interface{}) (int
 	if ctx.Connection != nil {
 		channelID = ctx.Connection.GetChannelID()
 	}
-	battle, err := h.combatService.StartPVEBattleWithMultipleEnemies(context.Background(), characterID, 0, channelID, enemyTemplates, playerInFront)
+	battle, err := h.combatService.StartPVEBattleWithMultipleEnemies(reqCtx, characterID, 0, channelID, enemyTemplates, playerInFront)
 	if err != nil {
 		h.logger.Warn("BossDailyBattle: failed to start PVE battle",
 			zap.Uint32("conn_id", ctx.ConnID),
@@ -95,7 +103,7 @@ func (h *Handler) BossDailyBattle(ctx *rtmp.RPCContext, args []interface{}) (int
 		return nil, err
 	}
 
-	if scheduleNID, tier, ok := h.bossDailyService.ResolveBossNIDByDailyID(context.Background(), bossID); ok {
+	if scheduleNID, tier, ok := h.bossDailyService.ResolveBossNIDByDailyID(reqCtx, bossID); ok {
 		battle.BossCtx = &combatdomain.BossContext{
 			BossNID: scheduleNID,
 			Source:  "daily",
@@ -103,7 +111,7 @@ func (h *Handler) BossDailyBattle(ctx *rtmp.RPCContext, args []interface{}) (int
 		}
 	}
 
-	if err := h.bossDailyService.CommitBossDailyState(context.Background(), characterID, validation.State); err != nil {
+	if err := h.bossDailyService.CommitBossDailyState(reqCtx, characterID, validation.State); err != nil {
 		h.logger.Error("BossDailyBattle: failed to commit boss daily state",
 			zap.Int64("character_id", characterID),
 			zap.Int("boss_id", bossID),
@@ -118,6 +126,14 @@ func (h *Handler) BossDailyBattle(ctx *rtmp.RPCContext, args []interface{}) (int
 		h.battleService.SetTurnDeadline(battle.ID, fmt.Sprintf("%d", characterID), ctx.Connection)
 	}
 
+	isBoss := false
+	for _, tpl := range enemyTemplates {
+		if tpl.BossFlag > 0 {
+			isBoss = true
+			break
+		}
+	}
+
 	battleDTO := battle.ToDTO()
 	cList := battleDTO["cList"]
 	onBattleStartData := map[string]interface{}{
@@ -125,7 +141,7 @@ func (h *Handler) BossDailyBattle(ctx *rtmp.RPCContext, args []interface{}) (int
 		"cList":         cList,
 		"guest":         false,
 		"sneakFlag":     0,
-		"bossFlag":      false,
+		"bossFlag":      isBoss,
 		"airBattle":     false,
 	}
 
@@ -222,10 +238,19 @@ func sendBossDailyBattleStartCallbacks(ctx *rtmp.RPCContext, characterID int64, 
 		if p == nil || p.EntityType != combatdomain.ParticipantTypePet || p.Side != combatdomain.SidePlayer {
 			continue
 		}
+		if p.OwnerID > 0 && p.OwnerID != characterID {
+			continue
+		}
 		currentHP := fmt.Sprintf("%d", p.CurrentHP)
 		if err := ctx.Connection.SendCallback("onUpdatePet", float64(p.EntityID), "currentHp", currentHP); err != nil {
 			if logger != nil {
 				logger.Warn("BossDailyBattle: failed to send pet HP callback", zap.Error(err))
+			}
+		}
+		currentMP := fmt.Sprintf("%d", p.CurrentMP)
+		if err := ctx.Connection.SendCallback("onUpdatePet", float64(p.EntityID), "currentMp", currentMP); err != nil {
+			if logger != nil {
+				logger.Warn("BossDailyBattle: failed to send pet MP callback", zap.Error(err))
 			}
 		}
 		break
@@ -254,7 +279,7 @@ func (h *Handler) BossDailyFinishByCard(ctx *rtmp.RPCContext, args []interface{}
 	if !ok {
 		return nil, pkgerrors.ErrInvalidInput
 	}
-	err = h.bossDailyService.BossDailyFinishByCard(context.Background(), characterID, bossID)
+	err = h.bossDailyService.BossDailyFinishByCard(safeRequestContext(ctx), characterID, bossID)
 	if err != nil {
 		return nil, err
 	}

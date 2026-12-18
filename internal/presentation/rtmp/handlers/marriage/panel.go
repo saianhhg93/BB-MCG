@@ -71,7 +71,7 @@ func (h *Handler) GetCoupleRank(ctx *rtmp.RPCContext, args []interface{}) (inter
 		zap.String("character_id", ctx.CharacterID),
 		zap.Int("page", page))
 
-	couples, err := h.service.GetCoupleRank(ctx.Context, page)
+	payload, err := h.service.GetCoupleRank(ctx.Context, page)
 	if err != nil {
 		h.logger.Error("GetCoupleRank: failed to fetch ranking",
 			zap.Int("page", page),
@@ -81,16 +81,15 @@ func (h *Handler) GetCoupleRank(ctx *rtmp.RPCContext, args []interface{}) (inter
 
 	h.logger.Info("GetCoupleRank: returning couple ranking",
 		zap.Uint32("conn_id", ctx.ConnID),
-		zap.Int("page", page),
-		zap.Int("count", len(couples)))
+		zap.Int("page", page))
 
-	if err := ctx.Connection.SendCallback("onAddCoupleData", couples); err != nil {
+	if err := ctx.Connection.SendCallback("onAddCoupleData", payload); err != nil {
 		h.logger.Error("GetCoupleRank: failed to send callback",
 			zap.Uint32("conn_id", ctx.ConnID),
 			zap.Error(err))
 	}
 
-	return couples, nil
+	return payload, nil
 }
 
 func (h *Handler) refreshPanel(ctx *rtmp.RPCContext, characterID int64) error {

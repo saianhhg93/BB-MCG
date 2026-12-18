@@ -8,21 +8,27 @@ import (
 	"errors"
 	"strconv"
 
+	appbattle "mcgame-server/internal/application/battle"
+	appcombat "mcgame-server/internal/application/combat"
 	appgroup "mcgame-server/internal/application/group"
 	appstar "mcgame-server/internal/application/star"
 	appstarinstance "mcgame-server/internal/application/starinstance"
 	domainchar "mcgame-server/internal/domain/character"
+	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
 )
 
 type Handler struct {
-	service      *appstarinstance.Service
-	starService  *appstar.Service
-	groupService *appgroup.Service
-	charRepo     domainchar.Repository
-	logger       *zap.Logger
+	service       *appstarinstance.Service
+	starService   *appstar.Service
+	groupService  *appgroup.Service
+	combatService *appcombat.Service
+	battleService *appbattle.Service
+	gameData      *gamedata.Manager
+	charRepo      domainchar.Repository
+	logger        *zap.Logger
 }
 
 func NewHandler(service *appstarinstance.Service, starService *appstar.Service, charRepo domainchar.Repository, logger *zap.Logger) *Handler {
@@ -39,6 +45,12 @@ func NewHandler(service *appstarinstance.Service, starService *appstar.Service, 
 
 func (h *Handler) SetGroupService(svc *appgroup.Service) {
 	h.groupService = svc
+}
+
+func (h *Handler) SetCombatDependencies(combatSvc *appcombat.Service, battleSvc *appbattle.Service, gd *gamedata.Manager) {
+	h.combatService = combatSvc
+	h.battleService = battleSvc
+	h.gameData = gd
 }
 
 func (h *Handler) RegisterHandlers(d *rtmp.RPCDispatcher) {

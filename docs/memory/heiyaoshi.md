@@ -329,3 +329,7 @@ Canonical prop-ID → stat mapping (verified across server tables):
 - 61 → `FinalAdds[61]` → `c.FinalResiDefy` (Kháng XPN) — `CommonFeaturePropID: 61`
 - `finalCriticalDamage` is `CommonFeaturePropID: 71` (not 13)
 - `finalResiCritical` is `CommonFeaturePropID: 31` (not 13)
+
+
+## FIX_22 Update (2026-12-18)
+- **FIX_22 Concurrency & Atomic Persist (`application/heiyaoshi/service.go`):** Added per-`charID` `sync.Map` mutex around `activate` and `Reset`, reversed `persist` order to `chars.Save` before `saveState`, and rolled back deducted gold/stone balance if `saveState` fails.

@@ -86,3 +86,27 @@ func (r *MarriageRepository) ListRanks(ctx context.Context, offset, limit int) (
 
 	return result, nil
 }
+
+func (r *MarriageRepository) AddIntimacy(ctx context.Context, characterID int64, delta int) (int, error) {
+	var updated int
+	if err := r.db.pool.QueryRow(ctx, "select player.add_marriage_intimacy($1, $2)", characterID, delta).Scan(&updated); err != nil {
+		return 0, pkgerrors.Wrap(err, "failed to add marriage intimacy")
+	}
+	return updated, nil
+}
+
+func (r *MarriageRepository) Divorce(ctx context.Context, characterID int64) (bool, error) {
+	var divorced bool
+	if err := r.db.pool.QueryRow(ctx, "select player.divorce_marriage($1)", characterID).Scan(&divorced); err != nil {
+		return false, pkgerrors.Wrap(err, "failed to divorce marriage")
+	}
+	return divorced, nil
+}
+
+func (r *MarriageRepository) UpgradeRing(ctx context.Context, characterID int64, ringType int) (bool, error) {
+	var upgraded bool
+	if err := r.db.pool.QueryRow(ctx, "select player.upgrade_marriage_ring($1, $2)", characterID, ringType).Scan(&upgraded); err != nil {
+		return false, pkgerrors.Wrap(err, "failed to upgrade marriage ring")
+	}
+	return upgraded, nil
+}

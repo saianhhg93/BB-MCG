@@ -27,6 +27,7 @@ import (
 	domainachievement "mcgame-server/internal/domain/achievement"
 	domainauth "mcgame-server/internal/domain/auth"
 	domainchar "mcgame-server/internal/domain/character"
+	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/infrastructure/cache"
 	"mcgame-server/internal/infrastructure/config/store"
 	redisstore "mcgame-server/internal/infrastructure/persistence/redis"
@@ -89,6 +90,7 @@ type Handler struct {
 	decoHoleService     *appdress.DecoHoleService
 	magicCrystalService *appmagiccrystal.Service
 	statFeatureService  *appstatfeature.Service
+	statFeatureRepo     domainfeature.Repository
 	titleService        TitleDataProvider
 	settingsRepo        domainchar.InterfaceSettingsRepository
 	sceneManager        *rtmp.SceneManager
@@ -184,6 +186,10 @@ func (h *Handler) SetPremiumService(service *appactivity.PremiumService) {
 
 func (h *Handler) SetBuffService(service *appbuff.Service) {
 	h.buffService = service
+}
+
+func (h *Handler) SetStatFeatureRepository(repo domainfeature.Repository) {
+	h.statFeatureRepo = repo
 }
 
 func (h *Handler) SetStarService(service *appstar.Service) {

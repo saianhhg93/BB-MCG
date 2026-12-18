@@ -43,6 +43,11 @@ func (h *Handler) CreateGuildBuildings(ctx *rtmp.RPCContext, args []interface{})
 	})
 
 	occupied := h.guildBuildingAssignments(guildItem.Level)
+	for extID, tid := range guildItem.Buildings {
+		if tid > 0 {
+			occupied[extID] = tid
+		}
+	}
 	result := make([]interface{}, 0, len(positions))
 	for _, pos := range positions {
 		if pos == nil {

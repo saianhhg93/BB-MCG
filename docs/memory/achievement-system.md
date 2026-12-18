@@ -28,3 +28,9 @@ The handler is wired in `cmd/gameserver/main.go` via `achievementHandler.SetItem
 - **No backfill from `desc`.** Free-text reward descriptions are not parsed — that's a separate ticket and could invite injection if done carelessly.
 - **No EXP reward type.** EXP grants need level-up handling and aren't covered here.
 - **No double-grant guard beyond `is_claimed`.** Once `repo.MarkClaimed` flips, the structured reward fires once. If the structured reward step itself partially fails (e.g. inventory full), the claim is still recorded as claimed — players have to contact a GM. A future hardening pass should make the reward-grant + mark-claimed pair transactional.
+
+
+## FIX_22 Update (2026-12-18)
+- `internal/application/achievement/progression.go` implements `EventBus` listeners (`OnLogin`, `OnLevelUp`, `OnMonsterKilled`, `OnBattleEnded`, `OnQuestFinished`, `OnGearStrengthened`) pushing `updateAchieveLog` via `CallbackPusher` (`rtmpCallbackPusher`).
+- Wired `achievementService.SetCharacterStore` + `SetCallbackPusher` and handler emitters in `combat/battle.go`, `quest/lifecycle.go`, `item/use.go`, `item/star.go`.
+- `supabase/seeds/zzz_fix22_schema_and_data.sql` backfilled `47` `data.data_tbl_achievement` rows (`9` title `is_award=2`, `38` reward `is_award=1`; total `51` active award achievements).

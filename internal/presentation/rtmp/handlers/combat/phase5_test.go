@@ -99,6 +99,14 @@ func (r *p5GiftCodeRepo) RedeemGiftCode(_ context.Context, code string, _ int64)
 	return true, nil
 }
 
+func (r *p5GiftCodeRepo) RedeemGiftCodeV2(_ context.Context, code string, _ int64) (bool, int64, int64, int, int, error) {
+	if r.used[code] {
+		return false, 0, 0, 0, 0, nil
+	}
+	r.used[code] = true
+	return true, 0, ucRewardGoldBind, 0, 0, nil
+}
+
 func TestPhase5CombatBloodBagAndStubs(t *testing.T) {
 	accID := uuid.New()
 	char := domainchar.NewCharacter(accID, "HeroP5", 1, 0)

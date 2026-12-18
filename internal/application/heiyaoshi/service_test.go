@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"sync"
 	"testing"
 
 	domainchar "mcgame-server/internal/domain/character"
@@ -599,5 +600,156 @@ func TestLoadPanel_AlreadyConsistentNoWrite(t *testing.T) {
 	}
 	if _, ok := repo.state["__sentinel"]; !ok {
 		t.Fatalf("expected no rewrite on already-consistent state")
+	}
+}
+
+type failingUpsertRepo struct {
+	fakeRepo
+	err error
+}
+
+func (f *failingUpsertRepo) UpsertCharacterFeatureState(_ context.Context, _ *domainfeature.CharacterFeatureState) error {
+	return f.err
+}
+
+func TestActivate_RollsBackGoldWhenStateSaveFails(t *testing.T) {
+	char := &domainchar.Character{ID: 1, Gold: 500}
+	repo := &failingUpsertRepo{err: errors.New("db write error")}
+	svc := NewService(repo, newFakeChar(char), zap.NewNop())
+
+	pt, ok := LookupPoint(MinFigure, 1)
+	if !ok {
+		t.Fatalf("missing point 1 in figure %d", MinFigure)
+	}
+	targetPt := 2
+	if pt.Price == 0 && pt.Gold == 0 {
+		for id, p := range PointsInFigure(MinFigure) {
+			if p.Gold > 0 {
+				targetPt = id
+				break
+			}
+		}
+	}
+
+	_, err := svc.ActivatePoint(context.Background(), 1, MinFigure, targetPt, true)
+	if err == nil {
+		t.Fatalf("expected ActivatePoint to fail when state upsert fails")
+	}
+	if char.Gold != 500 {
+		t.Fatalf("expected Gold to be rolled back to 500, got %d", char.Gold)
+	}
+}
+
+type lockedCharAccessor struct {
+	mu    sync.Mutex
+	chars map[int64]*domainchar.Character
+}
+
+func (l *lockedCharAccessor) GetByID(_ context.Context, id int64) (*domainchar.Character, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	c, ok := l.chars[id]
+	if !ok {
+		return nil, errors.New("not found")
+	}
+	cp := *c
+	return &cp, nil
+}
+
+func (l *lockedCharAccessor) Save(_ context.Context, c *domainchar.Character) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	cp := *c
+	l.chars[c.ID] = &cp
+	return nil
+}
+
+type lockedRepo struct {
+	mu    sync.Mutex
+	state map[string]any
+}
+
+func (r *lockedRepo) GetCharacterProgression(_ context.Context, _ int64) (*domainfeature.CharacterProgression, error) {
+	return nil, nil
+}
+
+func (r *lockedRepo) ListCharacterFeatureStates(_ context.Context, _ int64) ([]*domainfeature.CharacterFeatureState, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.state == nil {
+		return nil, nil
+	}
+	return []*domainfeature.CharacterFeatureState{{FeatureKey: domainfeature.FeatureHeiyaoshi, State: r.state}}, nil
+}
+
+func (r *lockedRepo) UpsertCharacterSoulProgression(_ context.Context, _ int64, _ int, _ int64) error {
+	return nil
+}
+
+func (r *lockedRepo) UpsertCharacterFeatureState(_ context.Context, st *domainfeature.CharacterFeatureState) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.state = st.State
+	return nil
+}
+
+func (r *lockedRepo) ListPetFeatureStates(_ context.Context, _ int64) ([]*domainfeature.PetFeatureState, error) {
+	return nil, nil
+}
+
+func (r *lockedRepo) UpsertPetFeatureState(_ context.Context, _ *domainfeature.PetFeatureState) error {
+	return nil
+}
+
+func (r *lockedRepo) GetActiveMount(_ context.Context, _ int64) (*domainfeature.ActiveMount, error) {
+	return nil, nil
+}
+
+func (r *lockedRepo) PPVEChallengeNextFloor(_ context.Context, _ int64, _ int, _ int, _ string) (*domainfeature.PPVEChallengeResult, error) {
+	return nil, nil
+}
+
+func TestActivate_ConcurrentSamePointAllowsOnlyOne(t *testing.T) {
+	char := &domainchar.Character{ID: 1, Gold: 10000}
+	chars := &lockedCharAccessor{chars: map[int64]*domainchar.Character{1: char}}
+	repo := &lockedRepo{}
+	svc := NewService(repo, chars, zap.NewNop())
+
+	targetPt := 0
+	for id, p := range PointsInFigure(MinFigure) {
+		if p.Gold > 0 {
+			targetPt = id
+			break
+		}
+	}
+	if targetPt == 0 {
+		t.Fatalf("no paid point found in figure %d", MinFigure)
+	}
+
+	const workers = 6
+	var wg sync.WaitGroup
+	errs := make([]error, workers)
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			_, errs[idx] = svc.ActivatePoint(context.Background(), 1, MinFigure, targetPt, true)
+		}(i)
+	}
+	wg.Wait()
+
+	okCount := 0
+	alreadyCount := 0
+	for _, err := range errs {
+		if err == nil {
+			okCount++
+		} else if errors.Is(err, ErrPointAlreadyActive) {
+			alreadyCount++
+		} else {
+			t.Fatalf("unexpected error: %v", err)
+		}
+	}
+	if okCount != 1 || alreadyCount != workers-1 {
+		t.Fatalf("expected 1 success and %d ErrPointAlreadyActive, got ok=%d already=%d", workers-1, okCount, alreadyCount)
 	}
 }

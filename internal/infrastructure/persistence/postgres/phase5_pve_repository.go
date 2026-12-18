@@ -120,10 +120,26 @@ func (r *Phase5PVERepository) GetBloodyBattleScore(ctx context.Context, sessionD
 }
 
 func (r *Phase5PVERepository) RedeemGiftCode(ctx context.Context, code string, charID int64) (bool, error) {
-	var ok bool
-	err := r.db.pool.QueryRow(ctx, "select player.redeem_gift_code($1, $2)", code, charID).Scan(&ok)
+	ok, _, _, _, _, err := r.RedeemGiftCodeV2(ctx, code, charID)
+	return ok, err
+}
+
+func (r *Phase5PVERepository) RedeemGiftCodeV2(ctx context.Context, code string, charID int64) (bool, int64, int64, int, int, error) {
+	var (
+		ok        bool
+		moneyBind int64
+		goldBind  int64
+		itemID    int
+		itemQty   int
+	)
+	err := r.db.pool.QueryRow(
+		ctx,
+		"select ok, reward_money_bind, reward_gold_bind, reward_item_id, reward_item_qty from player.redeem_gift_code_v2($1, $2)",
+		code,
+		charID,
+	).Scan(&ok, &moneyBind, &goldBind, &itemID, &itemQty)
 	if err != nil {
-		return false, pkgerrors.Wrap(err, "failed to redeem gift code")
+		return false, 0, 0, 0, 0, pkgerrors.Wrap(err, "failed to redeem gift code")
 	}
-	return ok, nil
+	return ok, moneyBind, goldBind, itemID, itemQty, nil
 }

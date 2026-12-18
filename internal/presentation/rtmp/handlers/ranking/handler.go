@@ -6,17 +6,29 @@
 package ranking
 
 import (
+	"context"
+
+	"mcgame-server/internal/infrastructure/persistence/postgres"
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
 )
 
+type RankingStore interface {
+	ListCharacterRankings(ctx context.Context, category string, limit int) ([]postgres.CharacterRankRow, error)
+}
+
 type Handler struct {
+	store  RankingStore
 	logger *zap.Logger
 }
 
 func NewHandler(logger *zap.Logger) *Handler {
 	return &Handler{logger: logger}
+}
+
+func (h *Handler) SetRankingStore(store RankingStore) {
+	h.store = store
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {

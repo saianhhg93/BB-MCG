@@ -65,6 +65,7 @@ func (s *Service) SetNowFunc(fn func() time.Time) {
 
 type ClickResult struct {
 	Code         int
+	DailyUsed    int
 	OffenderID   int64
 	OffenderName string
 }
@@ -223,8 +224,12 @@ func (s *Service) ClickWarMap(ctx context.Context, leaderID int64, partyIDs []in
 		loaded = append(loaded, memberState{charID: charID, name: char.Name, state: wmState, char: char})
 	}
 
+	leaderUsed := 0
 	for _, ms := range loaded {
 		ms.state.DailyUsed++
+		if ms.charID == leaderID {
+			leaderUsed = ms.state.DailyUsed
+		}
 		if err := s.saveState(ctx, ms.charID, ms.state); err != nil {
 			s.logger.Error("star_instance: failed to save snum increment",
 				zap.Int64("char_id", ms.charID),
@@ -233,7 +238,7 @@ func (s *Service) ClickWarMap(ctx context.Context, leaderID int64, partyIDs []in
 		}
 	}
 
-	return &ClickResult{Code: 1}, nil
+	return &ClickResult{Code: 1, DailyUsed: leaderUsed}, nil
 }
 
 func (s *Service) OnBattleEnd(ctx context.Context, charID int64, sid, level, deaths int, elapsedSec int64, win bool) (*BattleEndResult, error) {

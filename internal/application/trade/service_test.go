@@ -136,6 +136,10 @@ func (r *tradePetRepo) Count(ctx context.Context, characterID int64) (int, error
 	return 0, nil
 }
 
+func (r *tradePetRepo) TransferOwner(ctx context.Context, petID, fromCharID, toCharID int64) (bool, error) {
+	return false, nil
+}
+
 func TestStartTradeReservesParticipants(t *testing.T) {
 	charRepo := newTradeCharacterRepo(
 		&domainchar.Character{ID: 1, Name: "Alpha", BagSlotNum: 1},

@@ -113,3 +113,7 @@ None of the 6 panel RPCs are quieted yet — await in-client confirmation before
 to `quietMethods` (ask first).
 
 Related: [[stat-feature-foundation]].
+
+
+## FIX_22 Update (2026-12-18)
+- `application/pet/ppve_service.go` now evaluates character pet power in `ChallengeNextFloor` (with `ppveService.SetPetRepository(petRepo)` wired in `cmd/gameserver/main.go`), caps `ExchangeKPByGold` at `20/day` pushing `onUPP` gold updates, and syncs `goldClgTime` via updated `player.ppve_challenge_next_floor`.

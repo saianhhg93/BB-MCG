@@ -8,6 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
 
@@ -238,19 +239,23 @@ func (h *Handler) UseIntimacyItem(ctx *rtmp.RPCContext, args []interface{}) (int
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 
-	_, ok := args[0].(string)
+	targetNameRaw, ok := args[0].(string)
 	if !ok {
+		return nil, pkgerrors.ErrInvalidArgs
+	}
+	targetName := strings.TrimSpace(targetNameRaw)
+	if targetName == "" {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 
 	quantityRaw, ok := parseFlexibleInt64(args[1])
-	if !ok {
+	if !ok || quantityRaw <= 0 || quantityRaw > 9999 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 	quantity := int(quantityRaw)
 
 	itemIDRaw, ok := parseFlexibleInt64(args[2])
-	if !ok {
+	if !ok || itemIDRaw <= 0 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 	itemID := int(itemIDRaw)
@@ -260,22 +265,82 @@ func (h *Handler) UseIntimacyItem(ctx *rtmp.RPCContext, args []interface{}) (int
 		return nil, pkgerrors.ErrUnauthorized
 	}
 
-	consumed, err := h.itemService.ConsumeItemsByTemplateID(ctx.Context, characterID, itemID, quantity)
+	var targetID int64
+	if h.relationshipRepo != nil {
+		if id, _, findErr := h.relationshipRepo.GetCharacterIDByName(ctx.Context, targetName); findErr == nil {
+			targetID = id
+		}
+	}
+	if targetID <= 0 {
+		ctx.Connection.SendCallback("onSystemSay", "Không tìm thấy người chơi mục tiêu.")
+		return map[string]interface{}{"success": false}, nil
+	}
+
+	bagItems, err := h.itemService.GetAllItems(ctx.Context, characterID)
 	if err != nil {
-		h.logger.Error("UseIntimacyItem: failed to consume items", zap.Error(err))
 		return rtmp.ErrorToResponse(err), nil
 	}
-	if !consumed {
+	var matching []*domainitem.Item
+	totalHave := 0
+	for _, it := range bagItems {
+		if it != nil && it.SlotType == domainitem.SlotTypeBag && it.TemplateID == itemID && it.StackCount > 0 {
+			matching = append(matching, it)
+			totalHave += it.StackCount
+		}
+	}
+	if totalHave < quantity {
 		ctx.Connection.SendCallback("onSystemSay", "Không đủ vật phẩm.")
-		return nil, nil
+		return map[string]interface{}{"success": false}, nil
 	}
 
-	ctx.Connection.SendCallback("onSystemSay", "Đã sử dụng vật phẩm thân mật.")
+	remaining := quantity
+	for _, it := range matching {
+		if remaining <= 0 {
+			break
+		}
+		take := remaining
+		if it.StackCount < take {
+			take = it.StackCount
+		}
+		oldSID := it.CalculateSID()
+		updated, deleted, cErr := h.itemService.ConsumeItemStackByID(ctx.Context, characterID, it.ID, take)
+		if cErr != nil {
+			h.logger.Error("UseIntimacyItem: failed to consume stack", zap.Error(cErr))
+			return rtmp.ErrorToResponse(cErr), nil
+		}
+		remaining -= take
+		if deleted {
+			ctx.Connection.SendCallback("onDelCharactorSlot", float64(it.ID), float64(oldSID))
+		} else if updated != nil {
+			ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(updated))
+		}
+	}
 
-	h.logger.Info("UseIntimacyItem: items consumed",
-		zap.Int64("character_id", characterID),
-		zap.Int("template_id", itemID),
-		zap.Int("quantity", quantity))
+	intimacyGain := quantity * 10
+	if h.relationshipRepo != nil {
+		if rels, rErr := h.relationshipRepo.ListByCharacterAll(ctx.Context, characterID); rErr == nil {
+			for _, rel := range rels {
+				if rel != nil && rel.OtherID == targetID {
+					_ = h.relationshipRepo.UpdateIntimacy(ctx.Context, rel.ID, rel.Intimacy+intimacyGain)
+				}
+			}
+		}
+		if rels, rErr := h.relationshipRepo.ListByCharacterAll(ctx.Context, targetID); rErr == nil {
+			for _, rel := range rels {
+				if rel != nil && rel.OtherID == characterID {
+					_ = h.relationshipRepo.UpdateIntimacy(ctx.Context, rel.ID, rel.Intimacy+intimacyGain)
+				}
+			}
+		}
+	}
+	if h.marriageRepo != nil {
+		if mRec, mErr := h.marriageRepo.FindByPartner(ctx.Context, characterID); mErr == nil && mRec != nil {
+			if mRec.Partner1ID == targetID || mRec.Partner2ID == targetID {
+				_, _ = h.marriageRepo.AddIntimacy(ctx.Context, characterID, intimacyGain)
+			}
+		}
+	}
 
+	ctx.Connection.SendCallback("onSystemSay", "Đã tặng vật phẩm thân mật thành công.")
 	return map[string]interface{}{"success": true}, nil
 }

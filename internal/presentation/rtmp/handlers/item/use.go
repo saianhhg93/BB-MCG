@@ -209,6 +209,9 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 				h.logger.Warn("Failed to teleport via item", zap.Int("map_id", teleportMapID), zap.Error(terr))
 			}
 		}
+		if h.eventBus != nil {
+			h.eventBus.EmitItemUsed(ctx.Context, characterID, int64(usedItem.TemplateID), 1)
+		}
 	}
 
 	h.logger.Info("Item used successfully",
@@ -269,6 +272,14 @@ func (h *Handler) UseMultiItem(ctx *rtmp.RPCContext, args []interface{}) (interf
 		if itemID, ok := result["item_id"].(int64); ok {
 			ctx.Connection.SendCallback("onDelCharactorSlot", float64(itemID), slotID)
 		}
+	}
+
+	if h.eventBus != nil {
+		usedTemplateID := slotID
+		if tplID, ok := result["template_id"].(int); ok && tplID > 0 {
+			usedTemplateID = int64(tplID)
+		}
+		h.eventBus.EmitItemUsed(ctx.Context, charID, usedTemplateID, num)
 	}
 
 	h.logger.Info("Multi item used",
@@ -443,29 +454,69 @@ func (h *Handler) SelMultiItemByIdx(ctx *rtmp.RPCContext, args []interface{}) (i
 		return -1, pkgerrors.ErrUnauthorized
 	}
 
+	idx := int(selectedIdx)
+	var choice *appitem.GiftBoxChoice
 	h.pendingGiftBoxesMu.Lock()
 	pending, hasPending := h.pendingGiftBoxes[characterID]
-	h.pendingGiftBoxesMu.Unlock()
-	if !hasPending || pending == nil {
-		return -1, nil
-	}
-	if packItemID > 0 && pending.ItemID > 0 && packItemID != pending.ItemID {
+	if !hasPending || pending == nil || (packItemID > 0 && pending.ItemID > 0 && packItemID != pending.ItemID) {
+		h.pendingGiftBoxesMu.Unlock()
 		return -1, nil
 	}
 
-	idx := int(selectedIdx)
-	var choice *appitem.GiftBoxChoice
-	if pending.ChoicesByIdx != nil {
+	hadMap := pending.ChoicesByIdx != nil
+	if hadMap {
 		choice = pending.ChoicesByIdx[idx]
 	} else if idx >= 0 && idx < len(pending.Choices) {
 		choice = pending.Choices[idx]
 	}
 	if choice == nil {
+		h.pendingGiftBoxesMu.Unlock()
 		return -1, nil
+	}
+
+	prevGetNum := pending.GetNum
+	pending.GetNum--
+	var remainingChoices int
+	if hadMap {
+		delete(pending.ChoicesByIdx, idx)
+		remainingChoices = len(pending.ChoicesByIdx)
+	} else {
+		pending.Choices = append(pending.Choices[:idx], pending.Choices[idx+1:]...)
+		remainingChoices = len(pending.Choices)
+	}
+	remainingGetNum := pending.GetNum
+	finished := remainingGetNum <= 0 || remainingChoices == 0
+	pendingItemID := pending.ItemID
+	pendingSlotSID := pending.SlotSID
+	if finished {
+		delete(h.pendingGiftBoxes, characterID)
+	}
+	h.pendingGiftBoxesMu.Unlock()
+
+	restoreChoice := func() {
+		h.pendingGiftBoxesMu.Lock()
+		pending.GetNum = prevGetNum
+		if hadMap {
+			pending.ChoicesByIdx[idx] = choice
+		} else {
+			if idx <= len(pending.Choices) {
+				pending.Choices = append(pending.Choices[:idx], append([]*appitem.GiftBoxChoice{choice}, pending.Choices[idx:]...)...)
+			} else {
+				pending.Choices = append(pending.Choices, choice)
+			}
+		}
+		if finished && h.pendingGiftBoxes[characterID] == nil {
+			h.pendingGiftBoxes[characterID] = pending
+		}
+		h.pendingGiftBoxesMu.Unlock()
 	}
 
 	if choice.TableType == 12 {
 		petSvc := h.itemService.GetPetService()
+		if petSvc == nil {
+			restoreChoice()
+			return -1, nil
+		}
 		var pets []*domainpet.Pet
 		var contractErr error
 		if choice.Quality > 0 {
@@ -474,6 +525,7 @@ func (h *Handler) SelMultiItemByIdx(ctx *rtmp.RPCContext, args []interface{}) (i
 			pets, contractErr = petSvc.ContractPets(ctx.Context, characterID, []int{choice.ID})
 		}
 		if contractErr != nil || len(pets) == 0 {
+			restoreChoice()
 			return -1, nil
 		}
 		sendOnAddPetSafe(ctx.Connection, pets[0].ToDTO())
@@ -493,33 +545,20 @@ func (h *Handler) SelMultiItemByIdx(ctx *rtmp.RPCContext, args []interface{}) (i
 			newItem, addErr = h.itemService.AddItem(ctx.Context, characterID, choice.ID, itemType, choice.StackNum)
 		}
 		if addErr != nil {
+			restoreChoice()
 			return -1, nil
 		}
 		ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(newItem))
 	}
 
-	pending.GetNum--
-	if pending.ChoicesByIdx != nil {
-		delete(pending.ChoicesByIdx, idx)
-	} else if idx >= 0 && idx < len(pending.Choices) {
-		pending.Choices = append(pending.Choices[:idx], pending.Choices[idx+1:]...)
-	}
-
-	remainingChoices := len(pending.ChoicesByIdx)
-	if pending.ChoicesByIdx == nil {
-		remainingChoices = len(pending.Choices)
-	}
-	if pending.GetNum <= 0 || remainingChoices == 0 {
-		h.itemService.ConsumeItemByID(ctx.Context, characterID, pending.ItemID)
-		if remaining, getErr := h.itemService.GetItemByID(ctx.Context, characterID, pending.ItemID); getErr == nil && remaining != nil && remaining.StackCount > 0 {
+	if finished {
+		h.itemService.ConsumeItemByID(ctx.Context, characterID, pendingItemID)
+		if remaining, getErr := h.itemService.GetItemByID(ctx.Context, characterID, pendingItemID); getErr == nil && remaining != nil && remaining.StackCount > 0 {
 			ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(remaining))
 		} else {
-			ctx.Connection.SendCallback("onDelCharactorSlot", pending.ItemID, pending.SlotSID)
+			ctx.Connection.SendCallback("onDelCharactorSlot", float64(pendingItemID), float64(pendingSlotSID))
 		}
-		h.pendingGiftBoxesMu.Lock()
-		delete(h.pendingGiftBoxes, characterID)
-		h.pendingGiftBoxesMu.Unlock()
 		return 0, nil
 	}
-	return pending.GetNum, nil
+	return remainingGetNum, nil
 }

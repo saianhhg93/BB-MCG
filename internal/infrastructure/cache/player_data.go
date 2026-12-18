@@ -261,6 +261,13 @@ func (p *PlayerData) DeletePet(id int64) {
 	p.deletedPets = append(p.deletedPets, id)
 }
 
+func (p *PlayerData) RemovePetWithoutDelete(id int64) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	delete(p.Pets, id)
+	delete(p.dirtyPets, id)
+}
+
 func (p *PlayerData) AddPetWithoutDirty(pt *pet.Pet) {
 	if pt == nil {
 		return

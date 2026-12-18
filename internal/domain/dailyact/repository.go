@@ -13,6 +13,7 @@ type Repository interface {
 	IncrementTask(ctx context.Context, characterID int64, day time.Time, taskID string, countDelta int, actDelta int) (newCount int, totalAct int, awardClaimed bool, err error)
 	ClaimAward(ctx context.Context, characterID int64, day time.Time, tier int16) (success bool, vitalityPoints int, err error)
 	RevertAward(ctx context.Context, characterID int64, day time.Time, tier int16) (bool, error)
+	AddOnlineSeconds(ctx context.Context, characterID int64, day time.Time, delta int) (int, error)
 }
 
 type AwardRepository interface {

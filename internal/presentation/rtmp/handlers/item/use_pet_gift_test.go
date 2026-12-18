@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"sync"
 	"testing"
 	"time"
 
@@ -20,12 +21,15 @@ import (
 )
 
 type itemGiftTestPetService struct {
+	mu          sync.Mutex
 	templateIDs []int
 	pets        []*domainpet.Pet
 }
 
 func (s *itemGiftTestPetService) ContractPets(ctx context.Context, charID int64, templateIDs []int) ([]*domainpet.Pet, error) {
+	s.mu.Lock()
 	s.templateIDs = append([]int(nil), templateIDs...)
+	s.mu.Unlock()
 	return s.pets, nil
 }
 
@@ -301,5 +305,92 @@ func TestPetDTO_AndCreatureCacheTrackerFor2331(t *testing.T) {
 	}
 	if !conn.HasLoadedCreatureTemplate(2331) {
 		t.Fatalf("expected creature 2331 to be cached after MarkCreatureTemplateLoaded")
+	}
+}
+
+func TestSelMultiItemByIdx_ConcurrentSinglePickIsAtomic(t *testing.T) {
+	char := &domainchar.Character{ID: 77, Name: "racer", Level: 20}
+	giftItem := &domainitem.Item{
+		ID:          401,
+		CharacterID: char.ID,
+		TemplateID:  6050,
+		ItemType:    domainitem.ItemTypeConsumable,
+		SlotType:    domainitem.SlotTypeBag,
+		SlotIndex:   0,
+		StackCount:  1,
+	}
+	handler, ctx := buildItemTestHandler(t, char, giftItem)
+	loadItemHandlerGiftTemplate(t, handler, models.ItemTemplateTemplate{
+		ID:          6050,
+		Name:        "Túi Quà Pet Siêu Cấp",
+		Type:        550,
+		UseType:     1,
+		Description: "Chứa 12 pet lam (tự chọn 1 loại) và 1 Nội Đơn Tinh Linh",
+	})
+	for _, cid := range []int{735, 776} {
+		loadItemHandlerCreatureTemplate(t, handler, models.CreatureTemplate{
+			ID:       int64(cid),
+			Name:     fmt.Sprintf("Pet_%d", cid),
+			ShowAble: 1,
+			UseLv:    50,
+			QLevel:   3,
+			IconCode: 3060100100020,
+			ResCode:  2060100100020,
+			GrowBase: 1.5,
+		})
+	}
+	petSvc := &itemGiftTestPetService{
+		pets: []*domainpet.Pet{{
+			ID:          9901,
+			CharacterID: char.ID,
+			TemplateID:  735,
+			Name:        "Pet_735",
+			Property:    map[string]interface{}{"state": 3},
+		}},
+	}
+	handler.itemService.SetPetService(petSvc)
+
+	if _, err := handler.UseItem(ctx, []interface{}{float64(1), float64(-1), float64(giftItem.ID)}); err != nil {
+		t.Fatalf("UseItem() error = %v", err)
+	}
+	handler.pendingGiftBoxesMu.Lock()
+	hasPending := handler.pendingGiftBoxes[char.ID] != nil
+	handler.pendingGiftBoxesMu.Unlock()
+	if !hasPending {
+		t.Fatalf("expected pending gift box to be queued before concurrent SelMultiItemByIdx")
+	}
+
+	const workers = 8
+	var wg sync.WaitGroup
+	results := make([]int, workers)
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func(slot int) {
+			defer wg.Done()
+			res, err := handler.SelMultiItemByIdx(ctx, []interface{}{float64(giftItem.ID), float64(0)})
+			if err != nil {
+				results[slot] = -99
+				return
+			}
+			switch v := res.(type) {
+			case int:
+				results[slot] = v
+			default:
+				results[slot] = -99
+			}
+		}(i)
+	}
+	wg.Wait()
+
+	successes := 0
+	for _, v := range results {
+		if v == 0 {
+			successes++
+		} else if v != -1 {
+			t.Fatalf("unexpected SelMultiItemByIdx result %d", v)
+		}
+	}
+	if successes != 1 {
+		t.Fatalf("expected exactly 1 winning pick, got %d (results=%v)", successes, results)
 	}
 }

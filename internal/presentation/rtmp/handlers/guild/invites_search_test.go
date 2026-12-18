@@ -129,7 +129,9 @@ func (r *gTestRepo) UpdateWarehouseSlot(context.Context, int64, int64, int, int)
 func (r *gTestRepo) DeleteWarehouseSlot(context.Context, int64, int64) error                { return nil }
 func (r *gTestRepo) GetGuildSkillIDs(context.Context, int64) ([]int, error)                 { return nil, nil }
 func (r *gTestRepo) GetGuildSkillLevels(context.Context, int64) (map[int]int, error)       { return nil, nil }
-func (r *gTestRepo) UpsertGuildSkill(context.Context, int64, int) error                     { return nil }
+func (r *gTestRepo) UpsertGuildSkill(context.Context, int64, int, int) error             { return nil }
+func (r *gTestRepo) GetGuildBuildings(context.Context, int64) (map[int]int, error)         { return map[int]int{}, nil }
+func (r *gTestRepo) SetGuildBuildings(context.Context, int64, map[int]int) error           { return nil }
 func (r *gTestRepo) Update(context.Context, *domainguild.Guild) error                       { return nil }
 func (r *gTestRepo) Delete(context.Context, int64) error                                    { return nil }
 

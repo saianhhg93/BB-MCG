@@ -38,6 +38,7 @@ type ItemRepository interface {
 type PetRepository interface {
 	FindByID(ctx context.Context, id int64) (*domainpet.Pet, error)
 	Count(ctx context.Context, characterID int64) (int, error)
+	TransferOwner(ctx context.Context, petID, fromCharID, toCharID int64) (bool, error)
 }
 
 type LockInput struct {
@@ -87,9 +88,11 @@ type ConfirmResult struct {
 	Failed              bool
 	Info                string
 	Received            []interface{}
-	AddedByCharacter    map[int64][]map[string]interface{}
-	RestoredByCharacter map[int64][]TradeItemSlot
-	CurrencyByCharacter map[int64]TradeCurrency
+	AddedByCharacter       map[int64][]map[string]interface{}
+	RemovedPetsByCharacter map[int64][]int64
+	AddedPetsByCharacter   map[int64][]map[string]interface{}
+	RestoredByCharacter    map[int64][]TradeItemSlot
+	CurrencyByCharacter    map[int64]TradeCurrency
 }
 
 type Service struct {

@@ -175,6 +175,7 @@ func (h *Handler) TradeConfirm(ctx *rtmp.RPCContext, args []interface{}) (interf
 	h.sendCallbackToCharacter(result.TargetID, "onTargetConfirm")
 	participants := []int64{result.SelfID, result.TargetID}
 	h.sendReceivedTradeItems(result.AddedByCharacter)
+	h.sendTradePetUpdates(result.RemovedPetsByCharacter, result.AddedPetsByCharacter)
 	h.sendTradeCurrencyUpdates(result.CurrencyByCharacter)
 	h.broadcastActionState(participants, apptrade.ActionStateNormal)
 	h.broadcastTradeCallback(participants, "onTradeSuccess")

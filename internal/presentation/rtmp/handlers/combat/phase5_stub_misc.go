@@ -138,24 +138,35 @@ func (h *Handler) RedeemGiftCodeRPC(ctx *rtmp.RPCContext, args []interface{}) (i
 	if charID <= 0 {
 		return nil, nil
 	}
-	if h.giftCodeRepo != nil {
-		okRedeem, err := h.giftCodeRepo.RedeemGiftCode(ctx.Context, code, charID)
-		if err != nil || !okRedeem {
-			_ = ctx.Connection.SendCallback("onSystemMidMsg", "Mã kích hoạt đã được sử dụng hoặc không hợp lệ.")
-			return nil, nil
-		}
+	if h.giftCodeRepo == nil {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Hệ thống mã quà tặng tạm bảo trì.")
+		return nil, nil
+	}
+	okRedeem, moneyBind, goldBind, itemID, itemQty, err := h.giftCodeRepo.RedeemGiftCodeV2(ctx.Context, code, charID)
+	if err != nil || !okRedeem {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Mã kích hoạt đã được sử dụng hoặc không hợp lệ.")
+		return nil, nil
 	}
 	char, err := h.charService.GetByID(ctx.Context, charID)
 	if err != nil || char == nil {
 		return nil, nil
 	}
-	_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, int64(ucRewardMoneyBind))
-	_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyGoldBind, int64(ucRewardGoldBind))
+	if moneyBind > 0 {
+		_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, moneyBind)
+	}
+	if goldBind > 0 {
+		_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyGoldBind, goldBind)
+	}
 	_ = h.charService.Save(ctx.Context, char)
+	if itemID > 0 && itemQty > 0 && h.itemService != nil {
+		if added, addErr := h.itemService.AddItemWithBind(ctx.Context, charID, itemID, 2, itemQty, true); addErr == nil && added != nil {
+			_ = ctx.Connection.SendCallback("onAddCharactorSlot", added.ToDTO())
+		}
+	}
 	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
 		"moneyBind": char.MoneyBind,
 		"goldBind":  char.GoldBind,
 	})
-	_ = ctx.Connection.SendCallback("onSystemMidMsg", fmt.Sprintf("Đổi mã %s thành công: +%d Bạc Khóa, +%d Vàng Khóa.", code, ucRewardMoneyBind, ucRewardGoldBind))
+	_ = ctx.Connection.SendCallback("onSystemMidMsg", fmt.Sprintf("Đổi mã %s thành công: +%d Bạc Khóa, +%d Vàng Khóa.", code, moneyBind, goldBind))
 	return nil, nil
 }

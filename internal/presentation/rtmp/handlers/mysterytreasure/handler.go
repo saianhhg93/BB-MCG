@@ -32,6 +32,7 @@ import (
 	appmystre "mcgame-server/internal/application/mysterytreasure"
 	apprune "mcgame-server/internal/application/rune"
 	domainchar "mcgame-server/internal/domain/character"
+	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
@@ -47,6 +48,7 @@ type Handler struct {
 	mysService  *appmystre.Service
 	runeService *apprune.Service
 	chars       characterAccessor
+	gameData    *gamedata.Manager
 }
 
 func NewHandler(mysService *appmystre.Service, runeService *apprune.Service, logger *zap.Logger) *Handler {
@@ -59,6 +61,10 @@ func NewHandler(mysService *appmystre.Service, runeService *apprune.Service, log
 
 func (h *Handler) SetCharacterService(svc characterAccessor) {
 	h.chars = svc
+}
+
+func (h *Handler) SetGameDataManager(mgr *gamedata.Manager) {
+	h.gameData = mgr
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {

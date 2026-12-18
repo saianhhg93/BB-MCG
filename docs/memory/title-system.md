@@ -24,3 +24,8 @@ Two RPC handlers (`SetTitle`, `SetActTitle`) live in `internal/presentation/rtmp
 - `cmd/gameserver/main.go` — `titleService.SetGameDataProvider(gameDataManager)` (two call sites: dev path ~L201, prod path ~L741).
 - `supabase/migrations/20260505071402_add_title_buff_id.sql`.
 - `supabase/seeds/data_tbl_title.sql`.
+
+
+## FIX_22 Update (2026-12-18)
+- `internal/application/title/service.go`: `resolveTitleBuffID` now falls back to `tpl.B`, and `AggregateCharacterStatBonuses` implements `CharacterBonusProvider` (wired via `itemService.AddCharacterBonusProvider(titleService)` in `cmd/gameserver/main.go`).
+- `handlers/title/activation.go` propagates `ctx.Context` and only broadcasts scene title changes when activation succeeds (`f == true`).

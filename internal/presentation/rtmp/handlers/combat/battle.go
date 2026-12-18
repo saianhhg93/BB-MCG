@@ -357,6 +357,17 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 					zap.Error(err))
 			}
 		}
+		if h.eventBus != nil {
+			won := battle.Result != nil && battle.Result.WinnerSide == combatdomain.SidePlayer
+			h.eventBus.EmitBattleEnded(ctx.Context, characterID, int(battle.BattleType), won)
+			if won {
+				for _, enemy := range battle.GetParticipantsBySide(combatdomain.SideEnemy) {
+					if enemy != nil && enemy.EntityType == combatdomain.ParticipantTypeCreature {
+						h.eventBus.EmitMonsterKilled(ctx.Context, characterID, enemy.EntityID, 1)
+					}
+				}
+			}
+		}
 	}
 
 	var starInstanceResponse interface{}

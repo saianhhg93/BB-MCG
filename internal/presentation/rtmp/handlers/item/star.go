@@ -149,6 +149,9 @@ func (h *Handler) StarOne(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 			return nil, nil
 		}
 		ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(updatedEquip))
+		if success && h.eventBus != nil {
+			h.eventBus.EmitGearStrengthened(ctx.Context, characterID, equipment.SlotIndex, newStarLevel)
+		}
 	}
 
 	h.logger.Info("StarOne: attempt",
@@ -206,7 +209,8 @@ func (h *Handler) StarAll(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		return nil, nil
 	}
 
-	currentStar := equipment.StarLevel
+	startStar := equipment.StarLevel
+	currentStar := startStar
 	remainingStones := stoneItem.StackCount
 	lastSuccess := false
 
@@ -254,6 +258,9 @@ func (h *Handler) StarAll(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(updatedStone))
 	} else if remainingStones <= 0 {
 		ctx.Connection.SendCallback("onDelCharactorSlot", float64(stoneItemID), float64(stoneItem.CalculateSID()))
+	}
+	if currentStar > startStar && h.eventBus != nil {
+		h.eventBus.EmitGearStrengthened(ctx.Context, characterID, equipment.SlotIndex, currentStar)
 	}
 
 	h.logger.Info("StarAll: completed",

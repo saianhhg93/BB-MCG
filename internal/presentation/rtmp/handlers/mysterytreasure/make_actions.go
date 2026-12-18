@@ -104,6 +104,10 @@ func (h *Handler) AddLimitMakeTimes(ctx *rtmp.RPCContext, _ []interface{}) (inte
 		return nil, pkgerrors.ErrSystemError
 	}
 
+	if ctx.Connection != nil {
+		_ = ctx.Connection.SendCallback("onAddMoney", float64(charID), "gold", float64(-cost), float64(char.Gold))
+	}
+
 	h.logger.Info("addLimitMakeTimes: purchased",
 		zap.Int64("char_id", charID), zap.Int("cost", cost),
 		zap.Int("addTimes", st.AddTimes.N), zap.Int("makeLimit", st.MakeLimit.N))

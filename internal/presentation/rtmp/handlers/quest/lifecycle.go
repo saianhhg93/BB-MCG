@@ -292,6 +292,9 @@ func (h *Handler) FinishQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 				h.eventBus.EmitLevelUp(ctx.Context, char.ID, preLevel, char.Level)
 			}
 		}
+		if h.eventBus != nil {
+			h.eventBus.EmitQuestFinished(ctx.Context, characterID, int64(questID))
+		}
 		if _, ok := rewards["activePet"].(map[string]interface{}); ok && h.petService != nil {
 			pet, err := h.petService.GetActivePet(ctx.Context, characterID)
 			if err != nil {

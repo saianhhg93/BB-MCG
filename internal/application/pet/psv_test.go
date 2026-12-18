@@ -118,4 +118,50 @@ func TestActivateAndTogglePSV(t *testing.T) {
 	if showRes.Pet.Property["isShowPSV"] != psvResCodeByTid[2277] {
 		t.Fatalf("expected shown isShowPSV=%d, got %v", psvResCodeByTid[2277], showRes.Pet.Property["isShowPSV"])
 	}
+
+	if _, err := svc.ActivatePSV(ctx, 10, 501, 2290); err == nil {
+		t.Fatalf("expected petTid mismatch to be rejected")
+	}
+
+	for i, tid := range []int{2279, 2281, 2290} {
+		pid := int64(502 + i)
+		petRepo.pets[pid] = &domainpet.Pet{
+			ID:          pid,
+			CharacterID: 10,
+			TemplateID:  tid,
+			Name:        "ExtraPSV",
+			Property:    map[string]interface{}{"state": int(domainpet.PetStateFollowing)},
+		}
+		itemRepo.items[int64(810+i)] = &domainitem.Item{
+			ID:          int64(810 + i),
+			CharacterID: 10,
+			TemplateID:  psvCardItemTID,
+			ItemType:    domainitem.ItemTypeMaterial,
+			SlotType:    domainitem.SlotTypeBag,
+			SlotIndex:   i + 1,
+			StackCount:  psvCardReqNum,
+		}
+		if _, err := svc.ActivatePSV(ctx, 10, pid, tid); err != nil {
+			t.Fatalf("ActivatePSV slot %d failed: %v", i+2, err)
+		}
+	}
+	petRepo.pets[505] = &domainpet.Pet{
+		ID:          505,
+		CharacterID: 10,
+		TemplateID:  2292,
+		Name:        "OverCapPSV",
+		Property:    map[string]interface{}{"state": int(domainpet.PetStateFollowing)},
+	}
+	itemRepo.items[820] = &domainitem.Item{
+		ID:          820,
+		CharacterID: 10,
+		TemplateID:  psvCardItemTID,
+		ItemType:    domainitem.ItemTypeMaterial,
+		SlotType:    domainitem.SlotTypeBag,
+		SlotIndex:   5,
+		StackCount:  psvCardReqNum,
+	}
+	if _, err := svc.ActivatePSV(ctx, 10, 505, 2292); err == nil {
+		t.Fatalf("expected ActivatePSV beyond psvMaxUnlock (%d) to fail", psvMaxUnlock)
+	}
 }

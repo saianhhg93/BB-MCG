@@ -62,19 +62,67 @@ func (h *Handler) RankGet(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 
-	h.logger.Info("RankGet: returning empty rank list (backing data not yet modeled)",
-		zap.Uint32("conn_id", ctx.ConnID),
-		zap.String("character_id", ctx.CharacterID),
-		zap.String("category", category))
+	if h.store == nil {
+		return map[string]interface{}{
+			"data": emptyRankData(),
+			"name": category,
+		}, nil
+	}
 
+	rows, err := h.store.ListCharacterRankings(ctx.Context, category, 50)
+	if err != nil {
+		h.logger.Warn("RankGet: query failed",
+			zap.String("category", category),
+			zap.Error(err))
+		return map[string]interface{}{
+			"data": emptyRankData(),
+			"name": category,
+		}, nil
+	}
+
+	list := make([]map[string]interface{}, 0, len(rows))
+	for _, r := range rows {
+		guildName := r.GuildName
+		if guildName == "" {
+			guildName = "Không có bang"
+		}
+		list = append(list, map[string]interface{}{
+			"rank":  r.Rank,
+			"id":    r.CharacterID,
+			"name":  r.Name,
+			"guild": guildName,
+			"value": r.Score,
+		})
+	}
 	return map[string]interface{}{
-		"data": emptyRankData(),
+		"data": list,
 		"name": category,
 	}, nil
 }
 
-func (h *Handler) GetRankList(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
-	h.logger.Debug("GetRankList: stub — no backing data",
-		zap.Uint32("conn_id", ctx.ConnID))
-	return nil, nil
+func (h *Handler) GetRankList(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	if h.store == nil {
+		return []map[string]interface{}{}, nil
+	}
+	category := "exp"
+	if len(args) > 0 {
+		if c, ok := args[0].(string); ok && allowedCategories[c] {
+			category = c
+		}
+	}
+	rows, err := h.store.ListCharacterRankings(ctx.Context, category, 50)
+	if err != nil {
+		return []map[string]interface{}{}, nil
+	}
+	list := make([]map[string]interface{}, 0, len(rows))
+	for _, r := range rows {
+		list = append(list, map[string]interface{}{
+			"rank":  r.Rank,
+			"id":    r.CharacterID,
+			"name":  r.Name,
+			"guild": r.GuildName,
+			"value": r.Score,
+		})
+	}
+	return list, nil
 }

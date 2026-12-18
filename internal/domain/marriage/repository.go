@@ -49,6 +49,9 @@ type Repository interface {
 	FindByPartner(ctx context.Context, characterID int64) (*MarriageRecord, error)
 	Create(ctx context.Context, record *MarriageRecord) error
 	ListRanks(ctx context.Context, offset, limit int) ([]*CoupleRank, error)
+	AddIntimacy(ctx context.Context, characterID int64, delta int) (int, error)
+	Divorce(ctx context.Context, characterID int64) (bool, error)
+	UpgradeRing(ctx context.Context, characterID int64, ringType int) (bool, error)
 }
 
 type Store interface {

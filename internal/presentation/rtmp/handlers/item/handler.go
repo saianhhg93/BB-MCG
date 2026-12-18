@@ -12,6 +12,7 @@ import (
 
 	appbuff "mcgame-server/internal/application/buff"
 	appchar "mcgame-server/internal/application/character"
+	appevents "mcgame-server/internal/application/events"
 	appgroup "mcgame-server/internal/application/group"
 	appitem "mcgame-server/internal/application/item"
 	apppet "mcgame-server/internal/application/pet"
@@ -22,6 +23,8 @@ import (
 	"mcgame-server/internal/domain/character"
 	"mcgame-server/internal/domain/creature"
 	domainitem "mcgame-server/internal/domain/item"
+	domainmarriage "mcgame-server/internal/domain/marriage"
+	domainsocial "mcgame-server/internal/domain/social"
 	"mcgame-server/internal/gamedata"
 	configstore "mcgame-server/internal/infrastructure/config/store"
 	redisstore "mcgame-server/internal/infrastructure/persistence/redis"
@@ -43,6 +46,12 @@ type MWSkillGranter interface {
 	RevokeOnUnequip(ctx context.Context, charID int64, equip *domainitem.Item) error
 }
 
+type IntimacyRelationshipPort interface {
+	ListByCharacterAll(ctx context.Context, characterID int64) ([]*domainsocial.Relationship, error)
+	UpdateIntimacy(ctx context.Context, id int64, intimacy int) error
+	GetCharacterIDByName(ctx context.Context, name string) (int64, string, error)
+}
+
 type Handler struct {
 	itemService             *appitem.Service
 	sceneService            *appscene.Service
@@ -54,6 +63,8 @@ type Handler struct {
 	buffService             *appbuff.Service
 	accountRepo             domainauth.AccountRepository
 	settingsRepo            character.InterfaceSettingsRepository
+	marriageRepo            domainmarriage.Repository
+	relationshipRepo        IntimacyRelationshipPort
 	sceneManager            *rtmp.SceneManager
 	rtmpServer              *rtmp.Server
 	presenceStore           *redisstore.SocialPresenceStore
@@ -77,6 +88,7 @@ type Handler struct {
 	groupPersonalLeave      func(ctx context.Context, charID int64)
 	mwSkillGranter          MWSkillGranter
 	mwSkillUpdatePusher     func(ctx context.Context, conn *rtmp.Connection, charID int64)
+	eventBus                *appevents.Bus
 }
 
 const flyerEquipmentPosition = 14
@@ -148,6 +160,14 @@ func (h *Handler) SetPetService(petService *apppet.Service) {
 	h.petService = petService
 }
 
+func (h *Handler) SetMarriageRepository(repo domainmarriage.Repository) {
+	h.marriageRepo = repo
+}
+
+func (h *Handler) SetRelationshipRepository(repo IntimacyRelationshipPort) {
+	h.relationshipRepo = repo
+}
+
 func (h *Handler) SetRTMPServer(server *rtmp.Server) {
 	h.rtmpServer = server
 	if server == nil {
@@ -163,6 +183,10 @@ func (h *Handler) SetRTMPServer(server *rtmp.Server) {
 
 func (h *Handler) SetPresenceStore(store *redisstore.SocialPresenceStore) {
 	h.presenceStore = store
+}
+
+func (h *Handler) SetEventBus(bus *appevents.Bus) {
+	h.eventBus = bus
 }
 
 func (h *Handler) sendSceneResetCallbacks(conn *rtmp.Connection) error {

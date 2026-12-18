@@ -4,7 +4,6 @@
 package title
 
 import (
-	"context"
 	"fmt"
 	"strconv"
 
@@ -32,7 +31,7 @@ func (h *Handler) SetTitle(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		zap.Int64("character_id", charID),
 		zap.Int("title_id", titleID))
 
-	result, err := h.titleService.SetActiveTitle(context.Background(), charID, titleID)
+	result, err := h.titleService.SetActiveTitle(ctx.Context, charID, titleID)
 	if err != nil {
 		h.logger.Error("Failed to set active title",
 			zap.Int64("character_id", charID),
@@ -41,7 +40,9 @@ func (h *Handler) SetTitle(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		return map[string]interface{}{"f": false}, nil
 	}
 
-	h.broadcastTitleUpdate(ctx, charID, titleID, "onTitleUpdate", "Title update broadcasted to scene")
+	if okFlag, _ := result["f"].(bool); okFlag {
+		h.broadcastTitleUpdate(ctx, charID, titleID, "onTitleUpdate", "Title update broadcasted to scene")
+	}
 
 	return result, nil
 }
@@ -65,7 +66,7 @@ func (h *Handler) SetActTitle(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		zap.Int64("character_id", charID),
 		zap.Int("title_id", titleID))
 
-	result, err := h.titleService.SetActiveSpecialTitle(context.Background(), charID, titleID)
+	result, err := h.titleService.SetActiveSpecialTitle(ctx.Context, charID, titleID)
 	if err != nil {
 		h.logger.Error("Failed to set active special title",
 			zap.Int64("character_id", charID),
@@ -74,7 +75,9 @@ func (h *Handler) SetActTitle(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return map[string]interface{}{"f": false}, nil
 	}
 
-	h.broadcastTitleUpdate(ctx, charID, titleID, "onActTitleUpdate", "Special title update broadcasted to scene")
+	if okFlag, _ := result["f"].(bool); okFlag {
+		h.broadcastTitleUpdate(ctx, charID, titleID, "onActTitleUpdate", "Special title update broadcasted to scene")
+	}
 
 	return result, nil
 }

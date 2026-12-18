@@ -31,3 +31,8 @@
 - `iconCode` has no backing DB column. Live shows `null`. When guild emblem feature lands, add `icon_code` column via Supabase CLI + `db diff` and wire it.
 - `daliyCost` / `dailyProduce` / `moneyLimit` / `timeStamp` / `totalExp` as separate columns — not yet in schema. Emit defaults for now.
 - `upsert_guild_skill` always inserts level=1 on new; no level-upgrade path exists yet. When guild-skill leveling is implemented, add a `level_up_guild_skill` PG function.
+
+
+## FIX_22 Update (2026-12-18)
+- `player.upsert_guild_skill(bigint, int, int)` supports real guild skill levels; `player.guilds.buildings` JSONB + `get_guild_buildings` / `set_guild_buildings` persist building upgrades in `zzz_fix22_schema_and_data.sql`.
+- `application/guild` & `handlers/guild/{buildings,construction_rpc,updates}.go` validate `Rank <= 2`, guild funds/exp, and restrict `UpgradeGuildLevel` to Hall.

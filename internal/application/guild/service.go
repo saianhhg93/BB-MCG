@@ -19,7 +19,8 @@ var (
 	ErrGuildNameTaken    = errors.New("guild name already taken")
 	ErrAlreadyInGuild    = errors.New("character already in a guild")
 	ErrNotInGuild        = errors.New("character not in a guild")
-	ErrNotGuildLeader    = errors.New("not the guild leader")
+	ErrNotGuildLeader         = errors.New("not the guild leader")
+	ErrInsufficientPermission = errors.New("insufficient guild permission")
 	ErrCannotKickLeader  = errors.New("cannot kick the guild leader")
 	ErrGuildFull         = errors.New("guild is full")
 	ErrInsufficientFunds = errors.New("insufficient guild funds")
@@ -54,7 +55,9 @@ type Repository interface {
 	DeleteWarehouseSlot(ctx context.Context, guildID int64, slotID int64) error
 	GetGuildSkillIDs(ctx context.Context, guildID int64) ([]int, error)
 	GetGuildSkillLevels(ctx context.Context, guildID int64) (map[int]int, error)
-	UpsertGuildSkill(ctx context.Context, guildID int64, skillID int) error
+	UpsertGuildSkill(ctx context.Context, guildID int64, skillID, level int) error
+	GetGuildBuildings(ctx context.Context, guildID int64) (map[int]int, error)
+	SetGuildBuildings(ctx context.Context, guildID int64, buildings map[int]int) error
 	Update(ctx context.Context, g *guild.Guild) error
 	Delete(ctx context.Context, guildID int64) error
 }

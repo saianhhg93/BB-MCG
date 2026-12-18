@@ -48,3 +48,9 @@ The original plan called for "transactional wedding flow" with divorce + wedding
 - Add `Divorce(ctx, marriageID, actorID)` to the domain repo, postgres impl with `event='divorced'` audit row, and wire a GM admin-only endpoint that calls it.
 - Implement `bookWeddingHall` + `cancelWeddingHall` once the wedding venue catalog is decided. Persist scheduled events in `marriages.wedding_date` / `wedding_venue` (columns already exist).
 - Optional: add a `partner_id` column on `player.characters` if a future feature needs an O(1) marriage indicator on the character row.
+
+
+## FIX_22 Update (2026-12-18)
+- Added `player.add_marriage_intimacy`, `player.divorce_marriage`, and `player.upgrade_marriage_ring` in `zzz_fix22_schema_and_data.sql` + `postgres/marriage_repository.go`.
+- `handlers/marriage/panel.go` returns `{data, num, start}` with `type`/`time` for `getCoupleRank`.
+- `handlers/item/special.go` (`UseIntimacyItem`) resolves target via `relationshipRepo.GetCharacterIDByName` (`(int64, string, error)`) and syncs stack callbacks + marriage intimacy.

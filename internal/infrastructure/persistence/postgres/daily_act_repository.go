@@ -99,6 +99,15 @@ func (r *DailyActRepository) IncrementTask(ctx context.Context, characterID int6
 	return newCount, vitalityPts, awardClaimed, nil
 }
 
+func (r *DailyActRepository) AddOnlineSeconds(ctx context.Context, characterID int64, day time.Time, delta int) (int, error) {
+	const sql = `select player.add_character_daily_act_online_seconds($1, $2, $3)`
+	var total int
+	if err := r.db.pool.QueryRow(ctx, sql, characterID, day, delta).Scan(&total); err != nil {
+		return 0, pkgerrors.Wrap(err, "add_character_daily_act_online_seconds failed")
+	}
+	return total, nil
+}
+
 func (r *DailyActRepository) ClaimAward(ctx context.Context, characterID int64, day time.Time, tier int16) (bool, int, error) {
 	const sql = `select success, vitality_points from player.claim_character_daily_act_award($1, $2, $3)`
 

@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"strings"
 
+	appstatfeature "mcgame-server/internal/application/statfeature"
+	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/gamedata/models"
 
 	"go.uber.org/zap"
@@ -203,15 +205,55 @@ func (s *Service) SetActiveSpecialTitle(ctx context.Context, characterID int64, 
 	}, nil
 }
 
+func resolveTitleBuffID(tpl *models.TitleTemplate) int {
+	if tpl == nil {
+		return 0
+	}
+	if tpl.BuffID != nil && *tpl.BuffID > 0 {
+		return int(*tpl.BuffID)
+	}
+	if tpl.B > 0 {
+		return int(tpl.B)
+	}
+	return 0
+}
+
+func (s *Service) AggregateCharacterStatBonuses(ctx context.Context, charID int64) domainchar.EquipmentStatBonuses {
+	bonuses := domainchar.NewEquipmentStatBonuses()
+	if s == nil || s.repo == nil || s.gameData == nil || charID <= 0 {
+		return bonuses
+	}
+	seenBuffs := make(map[int]bool, 2)
+	titleIDs := make([]int, 0, 2)
+	if activeID, err := s.repo.GetActiveTitle(ctx, charID); err == nil && activeID > 0 {
+		titleIDs = append(titleIDs, activeID)
+	}
+	if specialID, err := s.repo.GetActiveSpecialTitle(ctx, charID); err == nil && specialID > 0 {
+		titleIDs = append(titleIDs, specialID)
+	}
+	for _, tid := range titleIDs {
+		tpl := s.gameData.GetTitle(tid)
+		buffID := resolveTitleBuffID(tpl)
+		if buffID <= 0 || seenBuffs[buffID] {
+			continue
+		}
+		seenBuffs[buffID] = true
+		if buff := s.gameData.GetBuff(buffID); buff != nil {
+			appstatfeature.ApplyBuffTemplateBonus(&bonuses, buff)
+		}
+	}
+	return bonuses
+}
+
 func (s *Service) buildTitleBuffPayload(titleID int) map[string]any {
 	if s == nil || s.gameData == nil || titleID <= 0 {
 		return nil
 	}
 	tpl := s.gameData.GetTitle(titleID)
-	if tpl == nil || tpl.BuffID == nil || *tpl.BuffID <= 0 {
+	buffID := resolveTitleBuffID(tpl)
+	if buffID <= 0 {
 		return nil
 	}
-	buffID := int(*tpl.BuffID)
 	buff := s.gameData.GetBuff(buffID)
 	if buff == nil {
 		s.logger.Warn("Title references unknown buff",

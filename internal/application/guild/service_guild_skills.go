@@ -10,14 +10,17 @@ import (
 )
 
 func (s *Service) GetGuildSkillData(ctx context.Context, guildID int64) (map[string]interface{}, error) {
-	skillIDs, err := s.repo.GetGuildSkillIDs(ctx, guildID)
+	skillLevels, err := s.repo.GetGuildSkillLevels(ctx, guildID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list guild skills: %w", err)
 	}
 
 	result := map[string]interface{}{}
-	for _, skillID := range skillIDs {
-		result[fmt.Sprintf("%d", skillID)] = 1
+	for skillID, lvl := range skillLevels {
+		if lvl <= 0 {
+			lvl = 1
+		}
+		result[fmt.Sprintf("%d", skillID)] = lvl
 	}
 
 	return result, nil
@@ -84,7 +87,10 @@ func (s *Service) AddContribution(ctx context.Context, guildID, characterID int6
 	return s.GetGuildForClient(ctx, guildID)
 }
 
-func (s *Service) DevelopSkill(ctx context.Context, guildID, actorID int64, skillID int) error {
+func (s *Service) DevelopSkill(ctx context.Context, guildID, actorID int64, skillID, skillLevel int, moneyCost, expCost int64) error {
+	if moneyCost < 0 || expCost < 0 {
+		return ErrInsufficientFunds
+	}
 	g, err := s.repo.GetByID(ctx, guildID)
 	if err != nil {
 		return fmt.Errorf("failed to get guild: %w", err)
@@ -100,8 +106,23 @@ func (s *Service) DevelopSkill(ctx context.Context, guildID, actorID int64, skil
 	if memberGuild == nil || member == nil || memberGuild.ID != guildID {
 		return ErrNotInGuild
 	}
-
-	if err := s.repo.UpsertGuildSkill(ctx, guildID, skillID); err != nil {
+	if member.Rank > 2 {
+		return ErrInsufficientPermission
+	}
+	if g.Funds < moneyCost || g.Experience < expCost {
+		return ErrInsufficientFunds
+	}
+	if moneyCost > 0 || expCost > 0 {
+		g.Funds -= moneyCost
+		g.Experience -= expCost
+		if err := s.repo.Update(ctx, g); err != nil {
+			return fmt.Errorf("failed to deduct guild resources: %w", err)
+		}
+	}
+	if skillLevel <= 0 {
+		skillLevel = 1
+	}
+	if err := s.repo.UpsertGuildSkill(ctx, guildID, skillID, skillLevel); err != nil {
 		return fmt.Errorf("failed to save guild skill: %w", err)
 	}
 

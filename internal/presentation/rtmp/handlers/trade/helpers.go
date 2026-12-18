@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"sort"
 	"strconv"
+	"time"
 
 	amf0 "github.com/yutopp/go-amf0"
 	apptrade "mcgame-server/internal/application/trade"
@@ -274,6 +275,26 @@ func (h *Handler) sendReceivedTradeItems(addedByCharacter map[int64][]map[string
 	for charID, items := range addedByCharacter {
 		for _, item := range items {
 			h.sendCallbackToCharacter(charID, "onAddCharactorSlot", item)
+		}
+	}
+}
+
+func (h *Handler) sendTradePetUpdates(removed map[int64][]int64, added map[int64][]map[string]interface{}) {
+	for charID, petIDs := range removed {
+		for _, pid := range petIDs {
+			h.sendCallbackToCharacter(charID, "onDelPet", float64(pid))
+		}
+	}
+	if h.rtmpServer == nil {
+		return
+	}
+	for charID, pets := range added {
+		conn := h.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(charID, 10))
+		if conn == nil {
+			continue
+		}
+		for _, pDTO := range pets {
+			_ = rtmp.SendOnAddPet(conn, pDTO, 0, "", 2*time.Second)
 		}
 	}
 }

@@ -230,6 +230,7 @@ func (h *Handler) CreateBoss(ctx *rtmp.RPCContext, args []interface{}) (interfac
 				"posY":    entry.PosY,
 				"x":       entry.PosX,
 				"y":       entry.PosY,
+				"v":       entry.V,
 			}
 		}
 	}

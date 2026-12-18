@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"sort"
 	"strconv"
 	"syscall"
 	"time"
@@ -310,6 +311,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	itemService.SetCharacterRepository(characterRepo)
 	itemService.SetGameDataManager(gameDataManager)
 	itemService.SetTitleService(titleService)
+	itemService.AddCharacterBonusProvider(titleService)
 	statFeatureRepo := postgres.NewStatFeatureRepository(gameDb)
 	statFeatureService := appstatfeature.NewService(statFeatureRepo, log)
 	statFeatureService.SetGameDataManager(gameDataManager)
@@ -436,15 +438,14 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	var groupHandler *grouphandler.Handler
 	var mwService *appmagicweapon.Service
+	var dailyActService *appactivity.DailyActService
 	rtmpServer.SetCharacterDisconnectHandler(func(ctx context.Context, conn *rtmp.Connection, charID int64) {
 		battleID, battleEnded, err := combatService.HandleCharacterDisconnect(ctx, charID)
 		if err != nil {
 			log.Warn("Failed to clean up combat state on disconnect",
 				zap.Int64("character_id", charID),
 				zap.Error(err))
-			return
-		}
-		if battleID != "" {
+		} else if battleID != "" {
 			if battleEnded {
 				battleService.ClearBattleDeadlines(battleID)
 			} else {
@@ -472,6 +473,12 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		}
 		if mwService != nil {
 			mwService.ClearPending(charID)
+		}
+		if dailyActService != nil {
+			dailyActService.OnDisconnect(ctx, charID)
+		}
+		if questService != nil {
+			questService.ClearLoopBossSummon(charID)
 		}
 	})
 
@@ -544,6 +551,9 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	itemHandler.SetBuffService(buffService)
 	itemHandler.SetQuestService(questService)
 	itemHandler.SetConfigStore(configStore)
+	itemHandler.SetMarriageRepository(marriageRepo)
+	itemHandler.SetRelationshipRepository(relationshipRepo)
+	itemHandler.SetEventBus(eventBus)
 	itemHandler.RegisterHandlers(dispatcher)
 
 	mwService = appmagicweapon.NewService(itemService, itemRepo, characterRepo, gameDataManager, log)
@@ -588,6 +598,8 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	titleHandler.SetStatFeatureRepository(statFeatureRepo)
 	titleHandler.RegisterHandlers(dispatcher)
 
+	achievementService.SetCharacterStore(characterRepo)
+	achievementService.SetCallbackPusher(rtmpCallbackPusher{server: rtmpServer})
 	achievementHandler := achievementhandler.NewHandler(achievementService, titleService, gameDataManager, log)
 	achievementHandler.SetItemService(itemService)
 	achievementHandler.SetCharacterService(charService)
@@ -626,6 +638,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	combatHandler.SetPetService(petService)
 	combatHandler.SetBuffService(buffService)
 	combatHandler.SetConfigStore(configStore)
+	combatHandler.SetEventBus(eventBus)
 	combatHandler.RegisterHandlers(dispatcher)
 
 	npcHandler := npchandler.NewHandler(sceneService, charService, questService, rtmpServer.GetSceneManager(), accountRepo, log)
@@ -749,11 +762,13 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	authHandler.SetMysteryTreasureService(mysteryTreasureService)
 	mysteryTreasureHandler := mysterytreasurehandler.NewHandler(mysteryTreasureService, runeService, log)
 	mysteryTreasureHandler.SetCharacterService(charService)
+	mysteryTreasureHandler.SetGameDataManager(gameDataManager)
 	mysteryTreasureHandler.RegisterHandlers(dispatcher)
 
 	mysteryExchangeHandler := mysteryexchangehandler.NewHandler(accountRepo, mysteryTreasureService, log)
 	mysteryExchangeHandler.SetCharacterService(charService)
 	mysteryExchangeHandler.SetInventoryService(itemService)
+	mysteryExchangeHandler.SetGameDataManager(gameDataManager)
 	mysteryExchangeHandler.RegisterHandlers(dispatcher)
 
 	magicCrystalService := appmagiccrystal.NewService(statFeatureRepo, charService, log)
@@ -800,6 +815,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	authHandler.SetStarService(starService)
 	authHandler.SetMagicCrystalService(magicCrystalService)
 	authHandler.SetStatFeatureService(statFeatureService)
+	authHandler.SetStatFeatureRepository(statFeatureRepo)
 	authHandler.SetTitleService(titleService)
 
 	astrologyService := appastrology.NewService(statFeatureRepo, characterRepo, log)
@@ -810,6 +826,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	authHandler.SetStarInstanceService(starInstanceService)
 	starInstanceHandler := starinstancehandler.NewHandler(starInstanceService, starService, characterRepo, log)
 	starInstanceHandler.SetGroupService(groupService)
+	starInstanceHandler.SetCombatDependencies(combatService, battleService, gameDataManager)
 	starInstanceHandler.RegisterHandlers(dispatcher)
 	combatHandler.SetStarInstanceService(starInstanceService)
 
@@ -869,6 +886,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	ppveService := apppet.NewPPVEService(statFeatureRepo, characterRepo, log)
 	ppveService.SetGameData(gameDataManager)
 	ppveService.SetRankProvider(statFeatureRepo)
+	ppveService.SetPetRepository(petRepo)
 
 	activityHandler := NewActivityHandler(itemService, log)
 	activityHandler.SetPremiumService(premiumService)
@@ -898,7 +916,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	dailyActRepo := postgres.NewDailyActRepository(gameDb)
 	dailyActAwardRepo := postgres.NewDailyActAwardRepository(gameDb)
-	dailyActService := appactivity.NewDailyActService(
+	dailyActService = appactivity.NewDailyActService(
 		dailyActRepo,
 		dailyActAwardRepo,
 		itemService,
@@ -940,7 +958,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	phase5PVERepo := postgres.NewPhase5PVERepository(gameDb)
 	phase5PVPRepo := postgres.NewPhase5PVPRepository(gameDb)
 	phase5SunkenMKRepo := postgres.NewPhase5SunkenMagicKingRepository(gameDb)
-	p5ItemAdapter := phase5ItemAdapter{itemSvc: itemService}
+	p5ItemAdapter := phase5ItemAdapter{itemSvc: itemService, gameData: gameDataManager, rtmpServer: rtmpServer}
 
 	combatHandler.SetStatFeatureRepo(statFeatureRepo)
 	combatHandler.SetGiftCodeRepo(phase5PVERepo)
@@ -1059,6 +1077,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	eventLifecycleScheduler.Start(lifecycleCtx)
 
 	rankingHandler := rankinghandler.NewHandler(log)
+	rankingHandler.SetRankingStore(postgres.NewRankingRepository(gameDb))
 	rankingHandler.RegisterHandlers(dispatcher)
 
 	socialService.SetOnlineChecker(rtmpServer)
@@ -1271,16 +1290,67 @@ func (a socialTitleGranterAdapter) GrantTitle(ctx context.Context, characterID i
 	return err
 }
 
+type rtmpCallbackPusher struct {
+	server *rtmp.Server
+}
+
+func (p rtmpCallbackPusher) SendToCharacter(charID int64, method string, args ...interface{}) {
+	if p.server == nil || charID <= 0 {
+		return
+	}
+	if conn := p.server.GetConnectionByCharacterID(strconv.FormatInt(charID, 10)); conn != nil {
+		_ = conn.SendCallback(method, args...)
+	}
+}
+
 type phase5ItemAdapter struct {
-	itemSvc *appitem.Service
+	itemSvc    *appitem.Service
+	gameData   *gamedata.Manager
+	rtmpServer *rtmp.Server
+}
+
+func (a phase5ItemAdapter) resolveItemType(templateID int) domainitem.ItemType {
+	if a.gameData != nil {
+		if a.gameData.GetEquipment(templateID) != nil {
+			return domainitem.ItemTypeEquipment
+		}
+		if tpl := a.gameData.GetItem(templateID); tpl != nil && tpl.UseType > 0 {
+			return domainitem.ItemTypeConsumable
+		}
+	}
+	return domainitem.ItemTypeMaterial
+}
+
+func (a phase5ItemAdapter) characterConn(charID int64) *rtmp.Connection {
+	if a.rtmpServer == nil || charID <= 0 {
+		return nil
+	}
+	return a.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(charID, 10))
 }
 
 func (a phase5ItemAdapter) GrantItem(ctx context.Context, charID int64, templateID, qty int) error {
 	if a.itemSvc == nil || templateID <= 0 || qty <= 0 {
 		return nil
 	}
-	_, err := a.itemSvc.AddItem(ctx, charID, templateID, domainitem.ItemTypeMaterial, qty)
-	return err
+	newItem, err := a.itemSvc.AddItem(ctx, charID, templateID, a.resolveItemType(templateID), qty)
+	if err != nil {
+		return err
+	}
+	if newItem != nil {
+		if conn := a.characterConn(charID); conn != nil {
+			_ = conn.SendCallback("onAddCharactorSlot", a.itemSvc.BuildClientItemDTO(newItem))
+		}
+	}
+	return nil
+}
+
+type p5ConsumedStack struct {
+	itemID    int64
+	oldSID    int64
+	taken     int
+	deleted   bool
+	remaining int
+	updated   *domainitem.Item
 }
 
 func (a phase5ItemAdapter) ConsumeBagTemplate(ctx context.Context, charID int64, templateID, qty int) bool {
@@ -1291,30 +1361,67 @@ func (a phase5ItemAdapter) ConsumeBagTemplate(ctx context.Context, charID int64,
 	if err != nil {
 		return false
 	}
+	var matching []*domainitem.Item
 	total := 0
 	for _, it := range items {
 		if it != nil && it.SlotType == domainitem.SlotTypeBag && it.TemplateID == templateID && it.StackCount > 0 {
+			matching = append(matching, it)
 			total += it.StackCount
 		}
 	}
 	if total < qty {
 		return false
 	}
+	sort.SliceStable(matching, func(i, j int) bool { return matching[i].SlotIndex < matching[j].SlotIndex })
+
 	left := qty
-	for _, it := range items {
+	consumedTotal := 0
+	var deltas []p5ConsumedStack
+	for _, it := range matching {
 		if left <= 0 {
 			break
 		}
-		if it != nil && it.SlotType == domainitem.SlotTypeBag && it.TemplateID == templateID && it.StackCount > 0 {
-			take := left
-			if it.StackCount < take {
-				take = it.StackCount
+		take := left
+		if it.StackCount < take {
+			take = it.StackCount
+		}
+		oldSID := int64(it.CalculateSID())
+		updated, deleted, cErr := a.itemSvc.ConsumeItemStackByID(ctx, charID, it.ID, take)
+		if cErr != nil {
+			if consumedTotal > 0 {
+				_, _ = a.itemSvc.AddItem(ctx, charID, templateID, a.resolveItemType(templateID), consumedTotal)
 			}
-			if _, _, cErr := a.itemSvc.ConsumeItemStackByID(ctx, charID, it.ID, take); cErr != nil {
-				return false
+			return false
+		}
+		rem := 0
+		if !deleted && updated != nil {
+			rem = updated.StackCount
+		}
+		deltas = append(deltas, p5ConsumedStack{
+			itemID:    it.ID,
+			oldSID:    oldSID,
+			taken:     take,
+			deleted:   deleted,
+			remaining: rem,
+			updated:   updated,
+		})
+		consumedTotal += take
+		left -= take
+	}
+	if left != 0 {
+		if consumedTotal > 0 {
+			_, _ = a.itemSvc.AddItem(ctx, charID, templateID, a.resolveItemType(templateID), consumedTotal)
+		}
+		return false
+	}
+	if conn := a.characterConn(charID); conn != nil {
+		for _, d := range deltas {
+			if d.deleted {
+				_ = conn.SendCallback("onDelCharactorSlot", float64(d.itemID), float64(d.oldSID))
+			} else if d.updated != nil {
+				_ = conn.SendCallback("onAddCharactorSlot", a.itemSvc.BuildClientItemDTO(d.updated))
 			}
-			left -= take
 		}
 	}
-	return left == 0
+	return true
 }

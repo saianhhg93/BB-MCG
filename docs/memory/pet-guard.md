@@ -52,3 +52,7 @@ The catalog accessor `Cache.FindPetGuardByLevSid` was added in this slice — it
 - `internal/gamedata/manager.go` — proxy.
 - Catalog: `data.data_tbl_pet_guard` (gold + num cost rows by sid + lev).
 - Flash side: `compDragable/PetGuardPanel.as:2816` (`upGuardSid(sid, costType)` call).
+
+
+## FIX_22 Update (2026-12-18)
+- Fixed `PetGuardCostTypeGold = 1` vs `PetGuardCostTypeToken = 2` in `application/pet/pet_guard.go`, raised inner guard cap to level `30` (outer remains `5`), removed the erroneous `sid+1` shift, and pushed `onAddMoney` / `onUPP` callbacks in `handlers/pet/pet_guard.go`.

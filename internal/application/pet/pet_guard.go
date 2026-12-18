@@ -135,26 +135,39 @@ func (s *Service) loadPetGuardCharacterState(ctx context.Context, charID int64) 
 }
 
 const (
-	PetGuardCostTypeToken = 1
-	PetGuardCostTypeGold  = 2
-	PetGuardMaxLevel      = 5
+	PetGuardCostTypeGold  = 1
+	PetGuardCostTypeToken = 2
+	PetGuardOuterMaxLevel = 5
+	PetGuardInnerMaxLevel = 30
 )
 
+var outerPetGuardCosts = map[int]struct {
+	tokenCost int64
+	goldCost  int64
+}{
+	0: {tokenCost: 30, goldCost: 3000},
+	1: {tokenCost: 75, goldCost: 7500},
+	2: {tokenCost: 150, goldCost: 15000},
+	3: {tokenCost: 250, goldCost: 25000},
+	4: {tokenCost: 380, goldCost: 38000},
+}
+
 type PetGuardUpgradeResult struct {
-	Payload map[string]interface{}
-	NewGold int64
-	GoldSpent int64
+	Payload      map[string]interface{}
+	CostType     int
+	CurrencyKey  string
+	NewBalance   int64
+	Spent        int64
+	NewGold      int64
+	GoldSpent    int64
 }
 
 func (s *Service) UpgradePetGuardSid(ctx context.Context, charID int64, sid int, costType int) (*PetGuardUpgradeResult, error) {
 	if sid < 0 || sid > 4 {
 		return nil, pkgerrors.ErrInvalidInput
 	}
-	if costType != PetGuardCostTypeGold {
+	if costType != PetGuardCostTypeGold && costType != PetGuardCostTypeToken {
 		return nil, pkgerrors.ErrInvalidInput
-	}
-	if s.gameDataManager == nil {
-		return nil, pkgerrors.ErrSystemError
 	}
 
 	char, state, err := s.loadPetGuardCharacterState(ctx, charID)
@@ -164,24 +177,73 @@ func (s *Service) UpgradePetGuardSid(ctx context.Context, charID int64, sid int,
 
 	sidKey := strconv.Itoa(sid)
 	currentLevel := state.LvData[sidKey]
-	if currentLevel >= PetGuardMaxLevel {
-		return nil, pkgerrors.ErrInvalidInput
+
+	var tokenCost, goldCost int64
+	if sid == 0 {
+		if currentLevel >= PetGuardOuterMaxLevel {
+			return nil, pkgerrors.ErrInvalidInput
+		}
+		tier, ok := outerPetGuardCosts[currentLevel]
+		if !ok {
+			return nil, pkgerrors.ErrInvalidInput
+		}
+		tokenCost = tier.tokenCost
+		goldCost = tier.goldCost
+	} else {
+		if currentLevel >= PetGuardInnerMaxLevel {
+			return nil, pkgerrors.ErrInvalidInput
+		}
+		if s.gameDataManager == nil {
+			return nil, pkgerrors.ErrSystemError
+		}
+		lookupLev := currentLevel
+		if lookupLev <= 0 {
+			lookupLev = 1
+		}
+		tpl := s.gameDataManager.FindPetGuardByLevSid(lookupLev, sid)
+		if tpl == nil {
+			return nil, pkgerrors.ErrNotFound
+		}
+		tokenCost = int64(tpl.Num)
+		goldCost = int64(tpl.Gold)
 	}
+
 	targetLevel := currentLevel + 1
+	var currencyKey string
+	var spent, newBalance int64
 
-	tpl := s.gameDataManager.FindPetGuardByLevSid(targetLevel, sid+1)
-	if tpl == nil {
-		return nil, pkgerrors.ErrNotFound
-	}
-	cost := int64(tpl.Gold)
-	if cost <= 0 {
-		return nil, pkgerrors.ErrInvalidInput
-	}
-	if char.Gold < cost {
-		return nil, pkgerrors.ErrInsufficientFunds
+	if costType == PetGuardCostTypeGold {
+		if goldCost <= 0 {
+			return nil, pkgerrors.ErrInvalidInput
+		}
+		if char.Gold < goldCost {
+			return nil, pkgerrors.ErrInsufficientFunds
+		}
+		char.Gold -= goldCost
+		currencyKey = "gold"
+		spent = goldCost
+		newBalance = char.Gold
+	} else {
+		if tokenCost <= 0 {
+			return nil, pkgerrors.ErrInvalidInput
+		}
+		currencyType := character.CurrencyPetGuardIn
+		currencyKey = "petguardin"
+		if sid == 0 {
+			currencyType = character.CurrencyPetGuardOut
+			currencyKey = "petguardout"
+		}
+		if dedErr := char.DeductCurrency(currencyType, int(tokenCost)); dedErr != nil {
+			return nil, pkgerrors.ErrInsufficientFunds
+		}
+		spent = tokenCost
+		if sid == 0 {
+			newBalance = int64(char.PetGuardOut)
+		} else {
+			newBalance = int64(char.PetGuardIn)
+		}
 	}
 
-	char.Gold -= cost
 	state.LvData[sidKey] = targetLevel
 	char.PetGuardData = state.toStoredData()
 
@@ -189,16 +251,19 @@ func (s *Service) UpgradePetGuardSid(ctx context.Context, charID int64, sid int,
 		return nil, err
 	}
 
-	s.logger.Info("Pet guard slot upgraded via gold",
-		zap.Int64("character_id", charID),
-		zap.Int("sid", sid),
-		zap.Int("new_level", targetLevel),
-		zap.Int64("gold_spent", cost))
+	goldSpent := int64(0)
+	if costType == PetGuardCostTypeGold {
+		goldSpent = spent
+	}
 
 	return &PetGuardUpgradeResult{
-		Payload:   state.toPayload(),
-		NewGold:   char.Gold,
-		GoldSpent: cost,
+		Payload:     state.toPayload(),
+		CostType:    costType,
+		CurrencyKey: currencyKey,
+		NewBalance:  newBalance,
+		Spent:       spent,
+		NewGold:     char.Gold,
+		GoldSpent:   goldSpent,
 	}, nil
 }
 

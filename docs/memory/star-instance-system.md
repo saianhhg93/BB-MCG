@@ -123,3 +123,7 @@ d.rateLimits["addWarMapTime"] = 500 * time.Millisecond
 - `openStarInsMap` server-push
 - `data_tbl_war_map.reward_star_pnt` column (formula lives in code)
 - VIP overrides for daily attempt cap
+
+
+## FIX_22 Update (2026-12-18)
+- `handlers/starinstance/click.go` populates `updateWarMapStatus` with real `DailyUsed` and launches PVE battle (`BattleTypeStarInstance`, using `NPCTemplateData.ID`/`Life`) via `SetCombatDependencies` wired in `cmd/gameserver/main.go`.

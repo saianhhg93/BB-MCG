@@ -4,6 +4,10 @@
 package starinstance
 
 import (
+	"fmt"
+
+	appcombat "mcgame-server/internal/application/combat"
+	combatdomain "mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
@@ -59,15 +63,62 @@ func (h *Handler) ClickWarMap(ctx *rtmp.RPCContext, args []any) (any, error) {
 	}
 
 	if ctx.Connection != nil {
+		snum := result.DailyUsed
+		if snum <= 0 {
+			snum = 1
+		}
 		_ = ctx.Connection.SendCallback("updateWarMapStatus", map[string]any{
-			"snum": 1,
+			"snum": snum,
 		})
 	}
 
-	h.logger.Info("ClickWarMap: success — battle pending",
-		zap.Int64("char_id", charID),
-		zap.Int("sid", sid),
-		zap.Int("level", level))
+	if h.combatService != nil {
+		playerInFront := ctx.Connection != nil && ctx.Connection.IsPlayerInFront()
+		channelID := 0
+		if ctx.Connection != nil {
+			channelID = ctx.Connection.GetChannelID()
+		}
+		enemies := []appcombat.NPCTemplateData{{
+			ID:          3000 + sid*10 + level,
+			Name:        fmt.Sprintf("Thủ Vệ Cung %d (Cấp %d)", sid, level),
+			Level:       30 + level*5,
+			Life:        5000 + level*2000,
+			Attack:      300 + level*80,
+			MagicAttack: 300 + level*80,
+			Defense:     150 + level*40,
+			Speed:       120 + level*10,
+			ResCode:     2001,
+			BossFlag:    1,
+		}}
+		battle, bErr := h.combatService.StartPVEBattleWithMultipleEnemies(ctx.Context, charID, 0, channelID, enemies, playerInFront)
+		if bErr == nil && battle != nil {
+			battle.BattleType = combatdomain.BattleTypeStarInstance
+			battle.WarMapSid = sid
+			battle.WarMapLevel = level
+			if ctx.Connection != nil {
+				battle.AddWatcher(ctx.Connection)
+				ctx.Connection.SetBattleID(battle.ID)
+			}
+			if h.battleService != nil {
+				h.battleService.SetTurnDeadline(battle.ID, fmt.Sprintf("%d", charID), ctx.Connection)
+			}
+			battleDTO := battle.ToDTO()
+			if ctx.Connection != nil {
+				_ = ctx.Connection.SendCallback("onBattleStart", map[string]any{
+					"battleFieldId": battle.BattleFieldID,
+					"cList":         battleDTO["cList"],
+					"guest":         false,
+					"sneakFlag":     0,
+					"bossFlag":      true,
+					"airBattle":     false,
+				})
+			}
+		} else if bErr != nil {
+			h.logger.Warn("ClickWarMap: failed to start StarInstance battle",
+				zap.Int64("char_id", charID),
+				zap.Error(bErr))
+		}
+	}
 
 	return map[string]any{"c": 1}, nil
 }

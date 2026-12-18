@@ -460,7 +460,15 @@ func (h *Handler) DevelopSkill(ctx *rtmp.RPCContext, args []interface{}) (interf
 		return nil, pkgerrors.ErrInvalidInput
 	}
 
-	if err := h.guildService.DevelopSkill(ctx.Context, guildID, characterID, skillID); err != nil {
+	if err := h.guildService.DevelopSkill(
+		ctx.Context,
+		guildID,
+		characterID,
+		skillID,
+		int(skill.Level),
+		int64(skill.GuildDevMoney),
+		int64(skill.GuildDevExp),
+	); err != nil {
 		return nil, guildError(err)
 	}
 

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strconv"
 
+	appguild "mcgame-server/internal/application/guild"
 	domainguild "mcgame-server/internal/domain/guild"
 	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -76,13 +77,32 @@ func (h *Handler) ConstructBuild(ctx *rtmp.RPCContext, args []interface{}) (inte
 		return nil, err
 	}
 
-	guildItem, position, err := h.guildConstructionContext(ctx.Context, characterID, extendID, mapID)
+	guildItem, member, err := h.guildService.GetGuildByMemberForClient(ctx.Context, characterID)
 	if err != nil {
-		return nil, err
+		return nil, guildError(err)
+	}
+	if guildItem == nil || member == nil {
+		return nil, pkgerrors.ErrNotFound
+	}
+	if member.Rank > 2 {
+		return nil, appguild.ErrInsufficientPermission
+	}
+	var position *models.ExtendPositionTemplate
+	for _, pos := range h.gameData.GetExtendPositionsByMapID(mapID) {
+		if pos != nil && int(pos.ID) == extendID {
+			position = pos
+			break
+		}
+	}
+	if position == nil {
+		return nil, pkgerrors.ErrNotFound
 	}
 	buildTpl := h.gameData.GetBuilding(targetTID)
 	if buildTpl == nil {
 		return nil, pkgerrors.ErrNotFound
+	}
+	if guildItem.Funds < int64(buildTpl.MoneyCost) || guildItem.Experience < int64(buildTpl.ExpCost) {
+		return nil, appguild.ErrInsufficientFunds
 	}
 
 	buildID := constructionBuildIDBase + extendID
@@ -191,9 +211,22 @@ func (h *Handler) finishConstruction(ctx *rtmp.RPCContext, args []interface{}, u
 		return nil, pkgerrors.ErrNotFound
 	}
 
-	updatedGuild, err := h.guildConstructionUpdatedGuild(ctx.Context, characterID, upgrade)
+	updatedGuild, err := h.guildService.SaveGuildBuilding(
+		ctx.Context,
+		state.GuildID,
+		characterID,
+		state.ExtendID,
+		state.TargetTID,
+		int64(buildTpl.MoneyCost),
+		int64(buildTpl.ExpCost),
+	)
 	if err != nil {
-		return nil, err
+		return nil, guildError(err)
+	}
+	if upgrade && buildTpl.CodeName == "BUILD100001" {
+		if upgraded, upErr := h.guildService.UpgradeGuildLevel(ctx.Context, updatedGuild.ID, characterID); upErr == nil && upgraded != nil {
+			updatedGuild = upgraded
+		}
 	}
 
 	propertyPayload := h.guildConstructionGuildPayload(updatedGuild)

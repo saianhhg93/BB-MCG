@@ -239,6 +239,9 @@ func (s *PPVEService) ExchangeKPByGold(ctx context.Context, charID int64) (*PPVE
 		return nil, err
 	}
 	applyPPVEDailyReset(state, ppveToday())
+	if state.Gold4AwardTimeDaily >= 20 {
+		return nil, ErrPPVEChallengeCapReached
+	}
 
 	char, err := s.chars.FindByID(ctx, charID)
 	if err != nil {

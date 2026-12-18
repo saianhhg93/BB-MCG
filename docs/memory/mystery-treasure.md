@@ -131,3 +131,8 @@ mysteryTreasureHandler.RegisterHandlers(dispatcher)
 - No raw SQL; state read/write goes through parameterized `UpsertCharacterFeatureState` / `ListCharacterFeatureStates`.
 - No `fmt.Sprintf` user input into SQL (all parameterized).
 - `validateMD5Pass` rejects empty, >64-char, and any byte < 0x20 (covers \x00, \t, \n, \r, all control bytes).
+
+
+## FIX_22 Update (2026-12-18)
+- `handlers/mysterytreasure/{actions,resolve,make_actions}.go` now serve real data for `getMysTreBuffByKind`, `getMysTreBuffSimpleData` (with `resiDizzy2`), `MysSil`, and push `onAddMoney`.
+- `internal/gamedata/deferred_mys.go` + `handlers/mysteryexchange/exchange.go` compute yields from `TBL_RECYCLING` (`FindRecyclingByItemColor`/`FindRecyclingByType`) and push `onDelCharactorSlot`; `SetGameDataManager` wired for both handlers in `cmd/gameserver/main.go`.
