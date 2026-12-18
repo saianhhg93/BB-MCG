@@ -1,4 +1,7 @@
 // Secret Treasure Hunt RTMP handlers covering all 18 STH RPCs (core roll, board stop, ranks, shop).
+// sthPlayIsInGroup is a Responder RPC: Flash SecretTreasureHuntPanel.ifShowPanel and the
+// H5 port read obj.openflag (event open) and obj.group (true = allowed, i.e. the player is
+// not inside a multi-member team) before initView, so it must return an object (FIX_26).
 package sth
 
 import (
@@ -59,11 +62,15 @@ func (h *Handler) CanEnterTreasureHunt(ctx *rtmp.RPCContext, _ []interface{}) (i
 }
 
 func (h *Handler) STHPlayIsInGroup(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.groupService == nil {
-		return false, nil
+	if ctx == nil || ctx.Connection == nil || ctx.Connection.GetCharacterID() <= 0 {
+		return map[string]interface{}{"openflag": false, "group": false}, nil
 	}
-	grp, err := h.groupService.GetGroupByMember(ctx.Context, ctx.Connection.GetCharacterID())
-	return err == nil && grp != nil && len(grp.Members) > 1, nil
+	inTeam := false
+	if h.groupService != nil {
+		grp, err := h.groupService.GetGroupByMember(ctx.Context, ctx.Connection.GetCharacterID())
+		inTeam = err == nil && grp != nil && len(grp.Members) > 1
+	}
+	return map[string]interface{}{"openflag": true, "group": !inTeam}, nil
 }
 
 func (h *Handler) GetSecretTreasureHuntData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {

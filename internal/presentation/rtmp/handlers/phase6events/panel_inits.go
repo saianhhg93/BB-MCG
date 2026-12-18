@@ -1,4 +1,5 @@
 // RTMP panel initialization handlers for Phase 6C events, reading real persisted event state.
+// trialsPanelInit moved to the instance handler (FIX_26) so it reads the real FeatureTrials store.
 package phase6events
 
 import (
@@ -22,7 +23,6 @@ func (h *Handler) registerPanelInitHandlers(d *rtmp.RPCDispatcher) {
 	d.Register("getGrouponInfo", h.GetGrouponInfo)
 	d.Register("getReturnRewardInfo", h.GetReturnRewardInfo)
 	d.Register("getWelfareData", h.GetWelfareData)
-	d.Register("trialsPanelInit", h.TrialsPanelInit)
 	d.Register("getWorldCupShopLimitDataTcn", h.GetWorldCupShopLimitDataTcn)
 	d.Register("getWeightMasterData", h.GetWeightMasterData)
 }
@@ -167,16 +167,6 @@ func (h *Handler) GetWelfareData(ctx *rtmp.RPCContext, _ []interface{}) (interfa
 		return map[string]interface{}{}, nil
 	}
 	return h.service.GetWelfareData(ctx.Context, charID), nil
-}
-
-func (h *Handler) TrialsPanelInit(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
-	charID, ok := charIDFromCtx(ctx)
-	if !ok || h.service == nil {
-		return map[string]interface{}{}, nil
-	}
-	payload := h.service.TrialsPanelInit(ctx.Context, charID)
-	_ = ctx.Connection.SendCallback("onUpdateTrialsCharData", payload)
-	return payload, nil
 }
 
 func (h *Handler) GetWorldCupShopLimitDataTcn(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {

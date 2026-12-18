@@ -1,4 +1,5 @@
 // Trials (floors 1..5, maps 558..561) and Nine Floor Boss (floors 1..9) progression and awards.
+// Trials attempts (n) reset weekly via applyTrialsWeeklyReset (trials_panel.go, FIX_26).
 package instance
 
 import (
@@ -50,6 +51,7 @@ func (s *Service) TrialsStart(ctx context.Context, charID int64, floor int) (int
 		return 0, nil, nil, false
 	}
 	st := s.loadFeatureMap(ctx, charID, domainfeature.FeatureTrials)
+	s.applyTrialsWeeklyReset(st)
 	kt := readStrMap(st, "kt")
 	if floor > 1 && kt[strconv.Itoa(floor-1)] == nil && kt[strconv.Itoa(floor)] == nil {
 		return 0, nil, nil, false
@@ -80,7 +82,8 @@ func (s *Service) TrialsStart(ctx context.Context, charID int64, floor int) (int
 	patch := map[string]interface{}{
 		"m":  TrialsMaxAttempts,
 		"n":  used,
-		"nf": floor,
+		"nf": ClampTrialsFloor(floor),
+		"ut": st[trialsWeekKeyUT],
 		"kt": kt,
 		"sc": sc,
 	}

@@ -18,6 +18,11 @@
 // lookup; freeKPAward falls back to ppveFreeKPAward when gameData is unwired or the
 // row is missing. The gold exchange (25 vàng -> 50 KP) and the extra-challenge cost
 // tiers [10,20,50] are confirmed from the client.
+//
+// FIX_26: PPVEData always ships p.s0..p.s7, each holding icon keys "0".."5" (carve
+// id, 0 = not carved). PetPVESystem.updatePPVEPanel / pppeClick alert
+// PET_PVE_PANEL[13] ("Lỗi dữ liệu, vui lòng đóng bảng mở lại") whenever
+// ppveData.p["s"+index] is missing, which happened for every fresh state (p = {}).
 package pet
 
 import (
@@ -132,10 +137,7 @@ func (s *PPVEService) KPData(state *PPVEState) map[string]interface{} {
 }
 
 func (s *PPVEService) PPVEData(state *PPVEState) map[string]interface{} {
-	p := state.P
-	if p == nil {
-		p = map[string]interface{}{}
-	}
+	p := normalizePPVEParts(state.P)
 	config := state.PPVEConfig
 	if config == nil {
 		config = map[string]interface{}{}

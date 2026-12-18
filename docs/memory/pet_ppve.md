@@ -117,3 +117,6 @@ Related: [[stat-feature-foundation]].
 
 ## FIX_22 Update (2026-12-18)
 - `application/pet/ppve_service.go` now evaluates character pet power in `ChallengeNextFloor` (with `ppveService.SetPetRepository(petRepo)` wired in `cmd/gameserver/main.go`), caps `ExchangeKPByGold` at `20/day` pushing `onUPP` gold updates, and syncs `goldClgTime` via updated `player.ppve_challenge_next_floor`.
+
+## FIX_26 Update (2026-12-18)
+- `application/pet/ppve_parts.go` (`normalizePPVEParts`) & `ppve_panel.go` (`PPVEData`): always emit `p.s0`..`p.s7` containing icon slots `"0".."5"` (default `0`, preserving persisted map or legacy array carve IDs) so `PetPVESystem.updatePPVEPanel` / `pppeClick` on Flash and H5 never trigger `PET_PVE_PANEL[13]` (`"Lỗi dữ liệu, vui lòng đóng bảng mở lại"`).

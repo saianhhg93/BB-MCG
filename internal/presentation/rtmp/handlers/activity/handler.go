@@ -199,8 +199,6 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("startEmployeProcess", h.StartEmployeProcess)
 	dispatcher.Register("getMCZDData", h.GetMCZDData)
 	dispatcher.Register("getMYTCDataView", h.GetMYTCDataView)
-	dispatcher.Register("getHMTXLSData", h.GetHMTXLSData)
-	dispatcher.Register("enterPubRoom", h.EnterPubRoom)
 	dispatcher.Register("getTXKCData", h.GetTXKCData)
 	h.registerLegacyActivityBacklogHandlers(dispatcher)
 }

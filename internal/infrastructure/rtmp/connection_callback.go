@@ -3,6 +3,8 @@
 // Callback sending methods for RTMP connections.
 // Handles onLineList, onIcl, and connection status messages.
 // Supports line list provider for dynamic multi-gateway mode.
+// Outgoing callback args pass through normalizeTextCallbackArgs and the Flash
+// activity-list adapter (callback_activity_flash.go) before transport write.
 package rtmp
 
 import (
@@ -22,6 +24,7 @@ func (c *Connection) SendCallback(method string, args ...interface{}) error {
 		return fmt.Errorf("connection is nil")
 	}
 	args = normalizeTextCallbackArgs(method, args, c.chatLinkResolver)
+	args = adaptActivityCallbackArgs(method, args, c.IsWebSocket())
 	t := c.GetTransport()
 	if t == nil {
 		return fmt.Errorf("transport not initialized")
@@ -36,6 +39,7 @@ func (c *Connection) SendCallbackSync(method string, args ...interface{}) error 
 		return fmt.Errorf("connection is nil")
 	}
 	args = normalizeTextCallbackArgs(method, args, c.chatLinkResolver)
+	args = adaptActivityCallbackArgs(method, args, c.IsWebSocket())
 	t := c.GetTransport()
 	if t == nil {
 		return fmt.Errorf("transport not initialized")

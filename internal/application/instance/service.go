@@ -43,13 +43,15 @@ type Service struct {
 	logger      *zap.Logger
 	mu          sync.RWMutex
 	hmtSeats    map[int]hmtAdvSeat
+	hmtPub      map[int64]hmtAdvSeat
+	portraitFn  PortraitResolver
 	nowFn       func() time.Time
 }
 
 type hmtAdvSeat struct {
 	CID      int64
 	Name     string
-	IconCode int
+	IconCode int64
 	StartMs  int64
 }
 
@@ -63,6 +65,7 @@ func NewService(featureRepo domainfeature.Repository, charRepo CharacterStore, i
 		itemGranter: itemGranter,
 		logger:      logger,
 		hmtSeats:    make(map[int]hmtAdvSeat),
+		hmtPub:      make(map[int64]hmtAdvSeat),
 		nowFn:       gametime.Now,
 	}
 }

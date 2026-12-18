@@ -175,22 +175,6 @@ func (s *Service) GetWelfareData(ctx context.Context, charID int64) map[string]i
 	}
 }
 
-func (s *Service) TrialsPanelInit(ctx context.Context, charID int64) map[string]interface{} {
-	st := s.loadState(ctx, charID)
-	tr := mapFromState(st, "trials")
-	return map[string]interface{}{
-		"n":  intFromMap(tr, "n", 0),
-		"t":  s.nowFn().UnixMilli(),
-		"m":  intFromMap(tr, "m", 0),
-		"ut": s.dayStamp(),
-		"a":  mapFromState(tr, "a"),
-		"kt": mapFromState(tr, "kt"),
-		"at": s.dayStamp(),
-		"sc": mapFromState(tr, "sc"),
-		"nf": intFromMap(tr, "nf", 0),
-	}
-}
-
 func (s *Service) GetWorldCupShopLimitDataTcn(ctx context.Context, charID int64) int {
 	st := s.loadState(ctx, charID)
 	wc := mapFromState(st, "worldCup")

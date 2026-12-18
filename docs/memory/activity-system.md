@@ -175,3 +175,8 @@ Admin-dashboard CRUD on `data.data_tbl_activity` triggers a realtime push to eve
 - **Trust boundary:** Admin HTTP currently has no in-Go auth; the dashboard's Next.js `requireAdminSession` is the only gate. The Go endpoint is bound to the admin-only HTTP port. Do not expose it externally.
 - **Fragile invariant:** This works because `ActivityConfigRepository.List` reads fresh from Postgres on every call (`activity_config_service.go::BuildStartedActList`). If anyone introduces an in-memory cache for activity configs, the broadcast endpoint must invalidate it before broadcasting, or the push will deliver stale data.
 - **Tests:** `internal/infrastructure/adminhttp/activity_broadcast_test.go` covers update/create/delete success paths, 404 on missing id, 400 on unknown action, 405 on non-POST.
+
+## Flash ActivityCanvas Filtering (`FIX_26`, `2026-12-18`)
+- `ActivityCanvas.as::ACTIVITY_STYLE_ARR` on the Flash client only defines style entries for IDs `0..83`. Any higher ID (specifically `84` *Ma Pháp Chi Vương* and `85` *Thành Phố Chìm Đắm*, which exist only in H5) renders as a blank `48x48` tile in Flash.
+- `internal/infrastructure/rtmp/callback_activity_flash.go` (`adaptActivityCallbackArgs`, wired in `Connection.SendCallback` inside `connection_callback.go`) rewrites IDs `> FlashMaxActivityStyleID (83)` to disabled (`flag: false` in `onChooseCharactor.startedActList` / `updateActivityList`, `flag: 0` in `updateActivityState`) for non-WebSocket (Flash) connections, while passing WebSocket (H5) payloads untouched.
+- `getHMTXLSData` and `enterPubRoom` were removed from `handlers/activity/icon_panels.go` (`activity/handler.go`) and moved to `handlers/instance/hmt.go`.

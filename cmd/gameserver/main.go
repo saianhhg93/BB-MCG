@@ -985,7 +985,18 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	bloodyBattleHandler.RegisterHandlers(dispatcher)
 
 	instanceService := appinstance.NewService(statFeatureRepo, characterRepo, p5ItemAdapter, log)
+	instanceService.SetPortraitResolver(func(classID, gender int) int64 {
+		classData := gameDataManager.GetClass(classID)
+		if classData == nil {
+			return 0
+		}
+		if gender == 1 {
+			return int64(classData.IconCodeFemale)
+		}
+		return int64(classData.IconCodeMale)
+	})
 	instanceHandler := instancehandler.NewHandler(instanceService, characterRepo, rtmpServer.GetSceneManager(), combatHandler.WatchBattle)
+	instanceHandler.SetSceneTransporter(sceneHandler)
 	instanceHandler.RegisterHandlers(dispatcher)
 
 	crossPKService := appcrosspk.NewService(phase5PVPRepo, characterRepo, statFeatureRepo, p5ItemAdapter, log)

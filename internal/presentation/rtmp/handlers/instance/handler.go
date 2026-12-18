@@ -1,4 +1,6 @@
-// Instance RTMP handlers covering Dota, Trials, Nine Floor, HMT/Adv, Watch, and DXD (15 RPCs).
+// Instance RTMP handlers covering Dota, Trials, Nine Floor, HMT/Adv, Watch, and DXD (18 RPCs).
+// Trials handlers live in trials.go, HMT rooms in hmt.go, scene transport in scene_transport.go.
+// Clients have no onChangeScene callback, so map changes use onSceneEnter (FIX_26).
 package instance
 
 import (
@@ -14,6 +16,7 @@ type Handler struct {
 	charRepo     domainchar.Repository
 	sceneManager *rtmp.SceneManager
 	watchStarter WatchStarter
+	transporter  SceneTransporter
 }
 
 func NewHandler(service *appinstance.Service, charRepo domainchar.Repository, sceneManager *rtmp.SceneManager, watchStarter WatchStarter) *Handler {
@@ -29,6 +32,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("dotaGotoMap", h.DotaGotoMap)
 	dispatcher.Register("dotaPlayerVSNPC", h.DotaPlayerVSNPC)
 	dispatcher.Register("trialsStart", h.TrialsStart)
+	dispatcher.Register("trialsPanelInit", h.TrialsPanelInit)
 	dispatcher.Register("trialsOut", h.TrialsOut)
 	dispatcher.Register("trialsAwardTake", h.TrialsAwardTake)
 	dispatcher.Register("trialsFirstKillAwardTake", h.TrialsFirstKillAwardTake)
@@ -36,6 +40,8 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("attachThisFloorBoss", h.AttachThisFloorBoss)
 	dispatcher.Register("getNineBossAward", h.GetNineBossAward)
 	dispatcher.Register("endHMTXLRoom", h.EndHMTXLRoom)
+	dispatcher.Register("getHMTXLSData", h.GetHMTXLSData)
+	dispatcher.Register("enterPubRoom", h.EnterPubRoom)
 	dispatcher.Register("getHMTAward", h.GetHMTAward)
 	dispatcher.Register("enterAdvRoom", h.EnterAdvRoom)
 	dispatcher.Register("onResetHMTProgress", h.OnResetHMTProgress)
@@ -54,11 +60,7 @@ func (h *Handler) DotaGotoMap(ctx *rtmp.RPCContext, _ []interface{}) (interface{
 		return nil, nil
 	}
 	oldMap, _ := ctx.Connection.GetSceneInfo()
-	if h.sceneManager != nil && oldMap != appinstance.DotaMapID {
-		h.sceneManager.MoveToScene(ctx.Connection.GetChannelID(), oldMap, appinstance.DotaMapID, ctx.Connection)
-	}
-	ctx.Connection.SetSceneInfo(appinstance.DotaMapID, charID)
-	_ = ctx.Connection.SendCallback("onChangeScene", map[string]interface{}{"mapId": appinstance.DotaMapID, "posX": 1200, "posY": 900})
+	h.transportTo(ctx, charID, oldMap, appinstance.DotaMapID, 1200, 900)
 	_ = ctx.Connection.SendCallback("onGetDotaData", dotaData)
 	_ = ctx.Connection.SendCallback("onDataGetPanelData", panelData)
 	return nil, nil
@@ -78,85 +80,6 @@ func (h *Handler) DotaPlayerVSNPC(ctx *rtmp.RPCContext, args []interface{}) (int
 		_ = ctx.Connection.SendCallback("onDotaSynchroData", syncData)
 	}
 	return nil, nil
-}
-
-func (h *Handler) TrialsStart(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.service == nil || len(args) < 1 {
-		return false, nil
-	}
-	floor, ok := parseInstInt(args[0])
-	if !ok {
-		return false, nil
-	}
-	charID := ctx.Connection.GetCharacterID()
-	targetMap, patch, hud, started := h.service.TrialsStart(ctx.Context, charID, floor)
-	if !started {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Không đủ điều kiện mở tầng Thí Luyện này.")
-		return false, nil
-	}
-	oldMap, _ := ctx.Connection.GetSceneInfo()
-	if h.sceneManager != nil && oldMap != targetMap {
-		h.sceneManager.MoveToScene(ctx.Connection.GetChannelID(), oldMap, targetMap, ctx.Connection)
-	}
-	ctx.Connection.SetSceneInfo(targetMap, charID)
-	_ = ctx.Connection.SendCallback("onChangeScene", map[string]interface{}{"mapId": targetMap, "posX": 500, "posY": 500})
-	_ = ctx.Connection.SendCallback("onUpdateTrialsCharData", patch)
-	_ = ctx.Connection.SendCallback("onUpdateTrialsLifeAndTime", hud)
-	return true, nil
-}
-
-func (h *Handler) TrialsOut(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.service == nil {
-		return false, nil
-	}
-	charID := ctx.Connection.GetCharacterID()
-	h.service.TrialsOut(ctx.Context, charID)
-	oldMap, _ := ctx.Connection.GetSceneInfo()
-	if h.sceneManager != nil && oldMap != appinstance.SafeReturnMapID {
-		h.sceneManager.MoveToScene(ctx.Connection.GetChannelID(), oldMap, appinstance.SafeReturnMapID, ctx.Connection)
-	}
-	ctx.Connection.SetSceneInfo(appinstance.SafeReturnMapID, charID)
-	_ = ctx.Connection.SendCallback("onChangeScene", map[string]interface{}{"mapId": appinstance.SafeReturnMapID, "posX": appinstance.SafeReturnX, "posY": appinstance.SafeReturnY})
-	return true, nil
-}
-
-func (h *Handler) TrialsAwardTake(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.service == nil {
-		return false, nil
-	}
-	weekKey, ok := h.service.TrialsAwardTake(ctx.Context, ctx.Connection.GetCharacterID())
-	if !ok {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Bạn đã nhận thưởng tuần Thí Luyện này rồi.")
-		return false, nil
-	}
-	_ = ctx.Connection.SendCallback("onUpdateTrialsCharData", map[string]interface{}{"at": weekKey})
-	_ = ctx.Connection.SendCallback("onSystemMidMsg", "Đã nhận phần thưởng tuần Thí Luyện.")
-	return true, nil
-}
-
-func (h *Handler) TrialsFirstKillAwardTake(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.service == nil || len(args) < 1 {
-		return false, nil
-	}
-	floor, ok := parseInstInt(args[0])
-	if !ok {
-		return false, nil
-	}
-	patch, granted := h.service.TrialsFirstKillAwardTake(ctx.Context, ctx.Connection.GetCharacterID(), floor)
-	if !granted {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Chưa đủ điều kiện nhận thưởng vượt tầng lần đầu.")
-		return false, nil
-	}
-	_ = ctx.Connection.SendCallback("onUpdateTrialsCharData", patch)
-	_ = ctx.Connection.SendCallback("onSystemMidMsg", "Đã nhận thưởng qua ải lần đầu.")
-	return true, nil
-}
-
-func (h *Handler) TrialsTimerAward(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.service == nil {
-		return nil, nil
-	}
-	return h.service.TrialsTimerAward(ctx.Context, ctx.Connection.GetCharacterID()), nil
 }
 
 func (h *Handler) AttachThisFloorBoss(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -199,66 +122,6 @@ func (h *Handler) GetNineBossAward(ctx *rtmp.RPCContext, args []interface{}) (in
 		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"gold": char.Gold, "moneyBind": char.MoneyBind})
 	}
 	return payload, nil
-}
-
-func (h *Handler) EndHMTXLRoom(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.service == nil || h.charRepo == nil {
-		return nil, nil
-	}
-	roomType := 1
-	if len(args) >= 1 {
-		if v, ok := parseInstInt(args[0]); ok {
-			roomType = v
-		}
-	}
-	char, _ := h.charRepo.FindByID(ctx.Context, ctx.Connection.GetCharacterID())
-	payload := h.service.EndHMTRoom(ctx.Context, char, roomType)
-	_ = ctx.Connection.SendCallback("onHMTXLSData", payload)
-	_ = ctx.Connection.SendCallback("onHMTXLSMSG", "Đã kết thúc phiên tu luyện Ảo Ma Tháp.")
-	return nil, nil
-}
-
-func (h *Handler) GetHMTAward(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.service == nil {
-		return nil, nil
-	}
-	char, payload, ok := h.service.ClaimHMTAward(ctx.Context, ctx.Connection.GetCharacterID())
-	_ = ctx.Connection.SendCallback("onHMTXLSData", payload)
-	if ok && char != nil {
-		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"exp": char.CumulativeExpCapped(), "moneyBind": char.MoneyBind})
-		_ = ctx.Connection.SendCallback("onHMTXLSMSG", "Đã nhận phần thưởng tu luyện Ảo Ma Tháp.")
-	}
-	return nil, nil
-}
-
-func (h *Handler) EnterAdvRoom(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.service == nil || len(args) < 1 {
-		return nil, nil
-	}
-	seatNum, ok := parseInstInt(args[0])
-	if !ok {
-		return nil, nil
-	}
-	char, payload, msg := h.service.EnterHMTAdvRoom(ctx.Context, ctx.Connection.GetCharacterID(), seatNum)
-	_ = ctx.Connection.SendCallback("onHMTXLSData", payload)
-	if char != nil {
-		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"chival": char.Chivalry})
-	}
-	if msg != "" {
-		_ = ctx.Connection.SendCallback("onHMTXLSMSG", msg)
-	}
-	return nil, nil
-}
-
-func (h *Handler) OnResetHMTProgress(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.service == nil {
-		return nil, nil
-	}
-	_, ok := h.service.ResetHMTProgress(ctx.Context, ctx.Connection.GetCharacterID())
-	if ok {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Đã đặt lại tiến độ Ảo Ma Tháp.")
-	}
-	return nil, nil
 }
 
 func (h *Handler) StartWatch(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {

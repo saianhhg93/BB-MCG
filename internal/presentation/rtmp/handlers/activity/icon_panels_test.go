@@ -148,25 +148,6 @@ func TestGetMCZDData_ReturnsRankAndFlagShape(t *testing.T) {
 	}
 }
 
-func TestGetHMTXLSData_UsesCharacterLevel(t *testing.T) {
-	char := domainchar.NewCharacter(uuid.New(), "tester", 1, 0)
-	char.ID = 11
-	char.Level = 60
-
-	handler := NewHandler(nil, zap.NewNop())
-	handler.SetCharacterRepository(&activityTestCharacterRepo{char: char})
-
-	result, err := handler.GetHMTXLSData(&rtmp.RPCContext{ConnID: 18, CharacterID: "11"}, nil)
-	if err != nil {
-		t.Fatalf("GetHMTXLSData() error = %v", err)
-	}
-
-	payload := result.(map[string]interface{})
-	if got := payload["lev"]; got != 60 {
-		t.Fatalf("lev = %v, want 60", got)
-	}
-}
-
 func TestGetTXKCData_ReturnsStarterFlagShape(t *testing.T) {
 	handler := NewHandler(nil, zap.NewNop())
 	handler.SetCharacterRepository(&activityTestCharacterRepo{})

@@ -4,6 +4,7 @@ package instance
 import (
 	"context"
 	"testing"
+	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
@@ -101,9 +102,18 @@ func TestInstanceModesContracts(t *testing.T) {
 		t.Fatalf("GetNineBossAward direct gold failed: gold=%d res=%#v", c.Gold, nineRes)
 	}
 
-	_, hmtBefore, _ := svc.EnterHMTAdvRoom(ctx, 15, 2)
-	if _, hasAwd := hmtBefore["awd"]; !hasAwd {
-		t.Fatalf("expected awd present before claim")
+	baseNow := time.Date(2026, 12, 18, 10, 0, 0, 0, time.FixedZone("ICT", 7*3600))
+	curNow := baseNow
+	svc.nowFn = func() time.Time { return curNow }
+
+	_, hmtEntered, _ := svc.EnterHMTAdvRoom(ctx, 15, 2)
+	if _, hasAwd := hmtEntered["awd"]; hasAwd {
+		t.Fatalf("awd must NOT be present immediately after EnterHMTAdvRoom")
+	}
+	curNow = baseNow.Add(15 * time.Minute)
+	hmtEnded := svc.EndHMTRoom(ctx, c, 2)
+	if _, hasAwd := hmtEnded["awd"]; !hasAwd {
+		t.Fatalf("expected awd present after ending cultivation >= 10 min")
 	}
 	_, hmtAfter, claimed := svc.ClaimHMTAward(ctx, 15)
 	if !claimed {
