@@ -364,7 +364,34 @@ func (c *Connection) parseCredentials(extraArgs []interface{}) (connectType, use
 		}
 	}
 
+	username = strings.TrimSpace(username)
 	return
+}
+
+func parseSceneIntArg(v interface{}) (int, bool) {
+	switch val := v.(type) {
+	case float64:
+		return int(val), true
+	case int:
+		return val, true
+	case int64:
+		return int(val), true
+	default:
+		return 0, false
+	}
+}
+
+func parseSceneInt64Arg(v interface{}) (int64, bool) {
+	switch val := v.(type) {
+	case float64:
+		return int64(val), true
+	case int:
+		return int64(val), true
+	case int64:
+		return val, true
+	default:
+		return 0, false
+	}
 }
 
 func (c *Connection) parseSceneCredentials(extraArgs []interface{}) (connectType, username, password, timeStr, bySession string, lineID int, characterID int64) {
@@ -383,20 +410,12 @@ func (c *Connection) parseSceneCredentials(extraArgs []interface{}) (connectType
 			bySession, _ = credArray[4].(string)
 		}
 		if len(credArray) > 5 {
-			switch v := credArray[5].(type) {
-			case float64:
-				lineID = int(v)
-			case int:
+			if v, ok := parseSceneIntArg(credArray[5]); ok {
 				lineID = v
 			}
 		}
 		if len(credArray) > 6 {
-			switch v := credArray[6].(type) {
-			case float64:
-				characterID = int64(v)
-			case int:
-				characterID = int64(v)
-			case int64:
+			if v, ok := parseSceneInt64Arg(credArray[6]); ok {
 				characterID = v
 			}
 		}
@@ -406,14 +425,47 @@ func (c *Connection) parseSceneCredentials(extraArgs []interface{}) (connectType
 		password, _ = ecmaArray["2"].(string)
 		timeStr, _ = ecmaArray["3"].(string)
 		bySession, _ = ecmaArray["4"].(string)
-		if v, ok := ecmaArray["5"].(float64); ok {
-			lineID = int(v)
+		if v, ok := parseSceneIntArg(ecmaArray["5"]); ok {
+			lineID = v
 		}
-		if v, ok := ecmaArray["6"].(float64); ok {
-			characterID = int64(v)
+		if v, ok := parseSceneInt64Arg(ecmaArray["6"]); ok {
+			characterID = v
+		}
+	} else if credMap, ok := extraArgs[0].(map[string]interface{}); ok {
+		connectType, _ = credMap["0"].(string)
+		username, _ = credMap["1"].(string)
+		password, _ = credMap["2"].(string)
+		timeStr, _ = credMap["3"].(string)
+		bySession, _ = credMap["4"].(string)
+		if v, ok := parseSceneIntArg(credMap["5"]); ok {
+			lineID = v
+		}
+		if v, ok := parseSceneInt64Arg(credMap["6"]); ok {
+			characterID = v
+		}
+	} else if len(extraArgs) >= 3 {
+		connectType, _ = extraArgs[0].(string)
+		username, _ = extraArgs[1].(string)
+		password, _ = extraArgs[2].(string)
+		if len(extraArgs) > 3 {
+			timeStr, _ = extraArgs[3].(string)
+		}
+		if len(extraArgs) > 4 {
+			bySession, _ = extraArgs[4].(string)
+		}
+		if len(extraArgs) > 5 {
+			if v, ok := parseSceneIntArg(extraArgs[5]); ok {
+				lineID = v
+			}
+		}
+		if len(extraArgs) > 6 {
+			if v, ok := parseSceneInt64Arg(extraArgs[6]); ok {
+				characterID = v
+			}
 		}
 	}
 
+	username = strings.TrimSpace(username)
 	return
 }
 

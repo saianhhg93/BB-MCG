@@ -30,7 +30,7 @@ import "strconv"
 
 const (
 	excBagSlots = 3
-	defaultTid  = "0"
+	defaultTid  = "1"
 )
 
 type ChipSlot struct {
@@ -66,9 +66,9 @@ func stateFromMap(raw map[string]interface{}) *State {
 	if len(raw) == 0 {
 		return state
 	}
-	if v, ok := raw["tid"].(string); ok && v != "" {
+	if v, ok := raw["tid"].(string); ok && v != "" && v != "0" {
 		state.Tid = v
-	} else if n, ok := intFrom(raw["tid"]); ok {
+	} else if n, ok := intFrom(raw["tid"]); ok && n > 0 {
 		state.Tid = strconv.Itoa(n)
 	}
 	if m, ok := raw["actArr"].(map[string]interface{}); ok {
@@ -173,6 +173,14 @@ func (s *State) Wire() map[string]interface{} { return s.toWire() }
 func (s *State) ChipBagWire() map[string]interface{} { return chipBagToWire(s.ChipBag) }
 
 func (s *State) ExcBagWire() map[string]interface{} { return chipBagToWire(s.ExcBag) }
+
+func cloneChipBag(bag map[int]ChipSlot) map[int]ChipSlot {
+	out := make(map[int]ChipSlot, len(bag))
+	for pos, slot := range bag {
+		out[pos] = slot
+	}
+	return out
+}
 
 func intMapToWire(m map[int]int) map[string]interface{} {
 	out := make(map[string]interface{}, len(m))

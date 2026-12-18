@@ -11,6 +11,7 @@ package auth
 
 import (
 	"context"
+	"strings"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -51,11 +52,16 @@ type LoginResponse struct {
 }
 
 func (s *Service) Login(ctx context.Context, req *LoginRequest) (*LoginResponse, error) {
-	account, err := s.accountRepo.FindByUsername(ctx, req.Username)
+	identifier := strings.TrimSpace(req.Username)
+	if identifier == "" {
+		return nil, pkgerrors.ErrInvalidCredentials
+	}
+
+	account, err := s.accountRepo.FindByUsername(ctx, identifier)
 	if err != nil {
 		if pkgerrors.Is(err, pkgerrors.ErrAccountNotFound) {
 			s.logger.Debug("Login failed: account not found",
-				zap.String("username", req.Username))
+				zap.String("username", identifier))
 			return nil, pkgerrors.ErrInvalidCredentials
 		}
 		return nil, err
@@ -63,7 +69,7 @@ func (s *Service) Login(ctx context.Context, req *LoginRequest) (*LoginResponse,
 
 	if !account.CheckPassword(req.Password) {
 		s.logger.Debug("Login failed: invalid password",
-			zap.String("username", req.Username))
+			zap.String("username", identifier))
 		return nil, pkgerrors.ErrInvalidCredentials
 	}
 
@@ -73,7 +79,7 @@ func (s *Service) Login(ctx context.Context, req *LoginRequest) (*LoginResponse,
 
 	if account.IsBannedNow() {
 		s.logger.Debug("Login failed: account banned",
-			zap.String("username", req.Username))
+			zap.String("username", identifier))
 		return nil, pkgerrors.ErrAccountBanned
 	}
 
@@ -108,7 +114,9 @@ type RegisterRequest struct {
 }
 
 func (s *Service) Register(ctx context.Context, req *RegisterRequest) error {
-	exists, err := s.accountRepo.ExistsByUsername(ctx, req.Username)
+	username := strings.TrimSpace(req.Username)
+	email := strings.TrimSpace(req.Email)
+	exists, err := s.accountRepo.ExistsByUsername(ctx, username)
 	if err != nil {
 		return err
 	}
@@ -116,7 +124,7 @@ func (s *Service) Register(ctx context.Context, req *RegisterRequest) error {
 		return pkgerrors.ErrAlreadyExists
 	}
 
-	account, err := auth.NewAccount(req.Username, req.Password, req.Email)
+	account, err := auth.NewAccount(username, req.Password, email)
 	if err != nil {
 		return err
 	}

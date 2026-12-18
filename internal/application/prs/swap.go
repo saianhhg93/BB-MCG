@@ -1,25 +1,10 @@
 // Open-sourced by BaoLT
 
-// PRS chip swap (reroll/convert) — swapPRSChip rerolls the chips staged in the excBag
-// (the 1-3 exchange slots) into freshly-drawn chip ids, and swapPRSChipTimes does the
-// same across every occupied exc slot at once. Both push updatePRSExcBag (the drained
-// staging slots) + updatePRSChipBag (the rerolled chips) and one onGetPRSChip per
-// yielded chip.
-//
-// CALIBRATION / SAFETY — data_tbl_prs_chip carries no swap-rule, conversion-rate, or
-// loss/yield column, so the exact swap mechanic is unknown. The conservative
-// interpretation baked in here is NET-ZERO: each consumed staged chip yields exactly
-// one rerolled chip (count preserved), drawn from the SAME tunable chipDrawWeights pool
-// as the collect draws. This requires the player to already own the staged chips, so it
-// cannot mint chips from nothing (no exploit). The yielded distribution recalibrates
-// with chipDrawWeights; if a live-log reveals a different conversion (e.g. N→1 upgrade
-// or a fixed loss rate) only this file's reroll loop needs revisiting.
+// PRS chip swap requires 3 distinct chips across excBag slots 1..3.
+// swapPRSChip consumes 1 from each slot and draws 1 chip; swapPRSChipTimes consumes min(s1,s2,s3) sets.
 package prs
 
-import (
-	"context"
-	"sort"
-)
+import "context"
 
 func (s *Service) SwapChip(ctx context.Context, charID int64) (*State, []ChipReward, error) {
 	return s.swap(ctx, charID, false)
@@ -41,43 +26,55 @@ func (s *Service) swap(ctx context.Context, charID int64, all bool) (*State, []C
 		return nil, nil, err
 	}
 
-	positions := occupiedExcPositions(state.ExcBag)
-	if len(positions) == 0 {
+	times, ok := maxDistinctExcSets(state.ExcBag)
+	if !ok {
 		return nil, nil, ErrInsufficientChips
 	}
 	if !all {
-		positions = positions[:1]
+		times = 1
 	}
 
-	rewards := make([]ChipReward, 0, len(positions))
-	for _, pos := range positions {
+	clonedBag := cloneChipBag(state.ChipBag)
+	rewards, err := s.applyDrawsToBag(clonedBag, times)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	for pos := 1; pos <= excBagSlots; pos++ {
 		slot := state.ExcBag[pos]
-		delete(state.ExcBag, pos)
-		for i := 0; i < slot.ChipNum; i++ {
-			chipID, ok := s.drawChip()
-			if !ok {
-				return nil, nil, ErrNoChipPool
-			}
-			if !addChipToBag(state.ChipBag, chipID, 1) {
-				return nil, nil, ErrChipBagFull
-			}
-			rewards = append(rewards, ChipReward{TableID: s.chipTableID(chipID), ID: chipID, Num: 1})
+		slot.ChipNum -= times
+		if slot.ChipNum <= 0 {
+			delete(state.ExcBag, pos)
+		} else {
+			state.ExcBag[pos] = slot
 		}
 	}
+	state.ChipBag = clonedBag
 
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return nil, nil, err
 	}
-	return state, mergeRewards(rewards), nil
+	return state, rewards, nil
 }
 
-func occupiedExcPositions(bag map[int]ChipSlot) []int {
-	positions := make([]int, 0, len(bag))
-	for pos, slot := range bag {
-		if slot.ChipNum > 0 {
-			positions = append(positions, pos)
+func maxDistinctExcSets(bag map[int]ChipSlot) (int, bool) {
+	if len(bag) < excBagSlots {
+		return 0, false
+	}
+	seenIDs := make(map[int]struct{}, excBagSlots)
+	minCount := 0
+	for pos := 1; pos <= excBagSlots; pos++ {
+		slot, ok := bag[pos]
+		if !ok || slot.ChipID <= 0 || slot.ChipNum <= 0 {
+			return 0, false
+		}
+		if _, dup := seenIDs[slot.ChipID]; dup {
+			return 0, false
+		}
+		seenIDs[slot.ChipID] = struct{}{}
+		if minCount == 0 || slot.ChipNum < minCount {
+			minCount = slot.ChipNum
 		}
 	}
-	sort.Ints(positions)
-	return positions
+	return minCount, minCount > 0
 }

@@ -244,3 +244,8 @@ New cData keys added in `login_payload.go` + `login_cdata_blobs.go` (auth handle
 - `pop`/`popDay`/`popWeek`/`popMonth` — `pop` from char.Pop; windowed counters stub "0"
 - `reputation`, `honor` from char.Honor (field exists, defaults 0)
 - `vigor` hardcoded "100" (no MaxVigor field on character domain)
+
+## `FIX_25` Flash & H5 ID/Email Login Parity (2026-12-18)
+- `public.get_account_by_username`, `public.verify_account_password`, and `public.account_exists_by_username` (`supabase/seeds/zzz_fix25_auth_id_or_email_and_indexes.sql`) trim whitespace via `btrim` and match either case-insensitive `username` or case-insensitive `email`, backed by `lower(btrim(username))` and `lower(btrim(email))` functional indexes (`accounts.sql` also deduplicates `admin1@example.com` / `admin2@example.com`).
+- `rtmp.Connection` (`connection_handler.go`), `handlers/auth/login.go`, and `application/auth/service.go` trim `username`, parse `parseSceneCredentials` `map[string]interface{}` / direct `ExtraArgs` fallbacks, and propagate canonical `resp.Username` to `SetSession` and `sendSceneConnectCallbacks` (`updateAccount{email}`).
+- `statfeature.buildPRSInfoJSON`, `handlers/auth/login_cdata_blobs.go`, and `prs.State` initialize/normalize `prsInfo.tid` to `"1"` (never `"0"`).

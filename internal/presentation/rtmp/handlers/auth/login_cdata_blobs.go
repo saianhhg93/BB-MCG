@@ -58,7 +58,7 @@ func defaultLoginCDataBlobs() appstatfeature.LoginBlobs {
 		SoulExp:       0,
 		SoulChip:      0,
 		CrystalSid:    0,
-		PrsInfo:       `{"tid":"0","actArr":{},"actLimitObj":{},"useSid":0,"chipBag":{},"excBag":{},"isShow":0}`,
+		PrsInfo:       `{"tid":"1","actArr":{},"actLimitObj":{},"useSid":0,"chipBag":{},"excBag":{},"isShow":0}`,
 		PrsUseId:      0,
 		StoneSealInfo: `{"stone":{}}`,
 		RuneInfo:      `{"chaBag":{},"petBag":{},"upLvlHole":0}`,

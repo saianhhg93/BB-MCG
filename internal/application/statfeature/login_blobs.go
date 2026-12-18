@@ -87,12 +87,12 @@ func buildSoulBagJSON(progression *domainfeature.CharacterProgression) (string, 
 
 func buildPRSInfoJSON(state map[string]interface{}) string {
 	if len(state) == 0 {
-		return `{"tid":"0","actArr":{},"actLimitObj":{},"useSid":0,"chipBag":{},"excBag":{},"isShow":0}`
+		return `{"tid":"1","actArr":{},"actLimitObj":{},"useSid":0,"chipBag":{},"excBag":{},"isShow":0}`
 	}
-	tid := "0"
-	if v, ok := stringValue(state["tid"]); ok {
+	tid := "1"
+	if v, ok := stringValue(state["tid"]); ok && v != "" && v != "0" {
 		tid = v
-	} else if v, ok := intValue(state["tid"]); ok {
+	} else if v, ok := intValue(state["tid"]); ok && v > 0 {
 		tid = strconv.Itoa(v)
 	}
 

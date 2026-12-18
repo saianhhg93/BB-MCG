@@ -1610,6 +1610,16 @@ func (c *Cache) GetPrsTree(id int) *models.PrsTreeTemplate {
 	return c.prsTrees[id]
 }
 
+func (c *Cache) GetAllPrsTrees() []*models.PrsTreeTemplate {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	out := make([]*models.PrsTreeTemplate, 0, len(c.prsTrees))
+	for _, tpl := range c.prsTrees {
+		out = append(out, tpl)
+	}
+	return out
+}
+
 func (c *Cache) GetPrsShow(id int) *models.PrsShowTemplate {
 	c.mu.RLock()
 	defer c.mu.RUnlock()

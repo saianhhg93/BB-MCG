@@ -11,6 +11,7 @@ package auth
 
 import (
 	"fmt"
+	"strings"
 
 	appauth "mcgame-server/internal/application/auth"
 	appchar "mcgame-server/internal/application/character"
@@ -50,7 +51,8 @@ func (h *Handler) OnConnectAuth(ctx *rtmp.RPCContext, args []interface{}) (inter
 		}
 	}
 
-	username, _ := args[1].(string)
+	rawUser, _ := args[1].(string)
+	username := strings.TrimSpace(rawUser)
 	password, _ := args[2].(string)
 
 	if username == "" {
@@ -75,7 +77,7 @@ func (h *Handler) OnConnectAuth(ctx *rtmp.RPCContext, args []interface{}) (inter
 	}
 
 	if ctx.Connection != nil {
-		h.sendSceneConnectCallbacks(ctx, username, password)
+		h.sendSceneConnectCallbacks(ctx, resp.Username, password)
 	}
 
 	return nil, nil

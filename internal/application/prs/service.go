@@ -1,20 +1,10 @@
 // Open-sourced by BaoLT
 
-// PRS — "Chân Hồn Thần Thú" (Pet Real Soul) application service. Persists the panel
-// state (feature_key='prs') and serves the buildable RPCs: initPRSPanel,
-// addSoulTreeLvl, movePRSChip, exchangePRSChip (this file) plus the divine-form
-// operations replacePRSShow / cancelPRSShow / activePRSShow / activePRSShowSpe /
-// updateActivePRSShow (forms.go).
-//
-// The chip collect/swap draws (freePRSCollect, goldPRSCollect, goldPRSCollectThree,
-// swapPRSChip, swapPRSChipTimes) live in collect.go / swap.go and reuse this file's
-// chipBag plumbing. activePRSShowSpe (tab=1 special forms) consumes a regular inventory
-// item via the ItemConsumer interface (nil-guarded, wired at startup via SetItemConsumer).
-//
-// Currency deductions use char.DeductCurrency + charRepo.Update (no separate currency
-// push, matching soul/mount/stoneseal). The soul-tree cost model assumes sequential
-// node ids (tid = level); if TBL_PRS_TREE uses a NextID chain switch to
-// GetPrsTree(currentTid).NextID. Calibrate against the live-log.
+// PRS — "Chân Hồn Thần Thú" (Pet Real Soul) — panel application service.
+// Persists character_feature_states (feature_key='prs'), upgrades soul-tree nodes via
+// TBL_PRS_TREE NextID and CostStone, moves chips between chipBag and excBag, and
+// exchanges realSoulCrystal for chips. Collect draws live in collect.go, 3-distinct-chip
+// swaps live in swap.go, and divine-form activation/equip live in forms.go.
 package prs
 
 import (
@@ -46,6 +36,7 @@ var (
 	ErrMaxTree             = errors.New("prs: cây chân hồn đã đạt tối đa")
 	ErrInsufficientStone   = errors.New("prs: không đủ chân hồn thạch")
 	ErrInsufficientCrystal = errors.New("prs: không đủ kết tinh thần dụ")
+	ErrInsufficientWater   = errors.New("prs: không đủ lộ thu thập")
 	ErrUnknownChip         = errors.New("prs: mảnh vỡ không hợp lệ")
 	ErrUnknownShow         = errors.New("prs: hình dạng không hợp lệ")
 	ErrInsufficientChips   = errors.New("prs: không đủ mảnh vỡ")
@@ -56,6 +47,25 @@ var (
 
 type ItemConsumer interface {
 	ConsumeItemsByTemplateID(ctx context.Context, charID int64, templateID int, count int) (bool, error)
+}
+
+type TreeUpgradeResult struct {
+	State      *State
+	StoneSpent int
+	StoneAfter int
+}
+
+type ExchangeChipResult struct {
+	State        *State
+	Reward       *ChipReward
+	CrystalSpent int
+	CrystalAfter int
+}
+
+type ChipReward struct {
+	TableID int
+	ID      int
+	Num     int
 }
 
 type Service struct {
@@ -136,6 +146,9 @@ func (s *Service) loadChar(ctx context.Context, charID int64) (*domainchar.Chara
 }
 
 func (s *Service) GetPanel(ctx context.Context, charID int64) (map[string]interface{}, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return nil, err
@@ -144,6 +157,9 @@ func (s *Service) GetPanel(ctx context.Context, charID int64) (map[string]interf
 }
 
 func (s *Service) ChipBagWire(ctx context.Context, charID int64) (map[string]interface{}, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return nil, err
@@ -151,15 +167,27 @@ func (s *Service) ChipBagWire(ctx context.Context, charID int64) (map[string]int
 	return chipBagToWire(state.ChipBag), nil
 }
 
-func (s *Service) AddSoulTreeLvl(ctx context.Context, charID int64) (map[string]interface{}, error) {
+func (s *Service) AddSoulTreeLvl(ctx context.Context, charID int64) (*TreeUpgradeResult, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if s.gameData == nil {
+		return nil, ErrMaxTree
+	}
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
 	currentTid, _ := strconv.Atoi(state.Tid)
-	nextTid := currentTid + 1
-	tpl := s.gameData.GetPrsTree(nextTid)
-	if tpl == nil {
+	if currentTid <= 0 {
+		currentTid = 1
+	}
+	curTpl := s.gameData.GetPrsTree(currentTid)
+	if curTpl == nil {
+		return nil, ErrMaxTree
+	}
+	nextTid := int(curTpl.NextID)
+	if nextTid <= 0 || s.gameData.GetPrsTree(nextTid) == nil {
 		return nil, ErrMaxTree
 	}
 
@@ -167,21 +195,35 @@ func (s *Service) AddSoulTreeLvl(ctx context.Context, charID int64) (map[string]
 	if err != nil {
 		return nil, err
 	}
-	if err := char.DeductCurrency(domainchar.CurrencyRealSoulStone, int(tpl.CostStone)); err != nil {
-		return nil, ErrInsufficientStone
-	}
-	if err := s.charRepo.Update(ctx, char); err != nil {
-		return nil, fmt.Errorf("prs: deduct soul stone: %w", err)
+	cost := int(curTpl.CostStone)
+	if cost > 0 {
+		if err := char.DeductCurrency(domainchar.CurrencyRealSoulStone, cost); err != nil {
+			return nil, ErrInsufficientStone
+		}
+		if err := s.charRepo.Update(ctx, char); err != nil {
+			return nil, fmt.Errorf("prs: deduct soul stone: %w", err)
+		}
 	}
 
 	state.Tid = strconv.Itoa(nextTid)
 	if err := s.saveState(ctx, charID, state); err != nil {
+		if cost > 0 {
+			_ = char.AddCurrency(domainchar.CurrencyRealSoulStone, cost)
+			_ = s.charRepo.Update(ctx, char)
+		}
 		return nil, err
 	}
-	return state.toWire(), nil
+	return &TreeUpgradeResult{
+		State:      state,
+		StoneSpent: cost,
+		StoneAfter: char.RealSoulStone,
+	}, nil
 }
 
 func (s *Service) MoveChip(ctx context.Context, charID int64, fromPos, toPos, direction int) (*State, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	if fromPos <= 0 || toPos <= 0 {
 		return nil, ErrInvalidArgs
 	}
@@ -191,8 +233,14 @@ func (s *Service) MoveChip(ctx context.Context, charID int64, fromPos, toPos, di
 	}
 	switch direction {
 	case directionToExc:
+		if fromPos > maxChipBagSlots || toPos > excBagSlots {
+			return nil, ErrInvalidArgs
+		}
 		swapChipSlots(state.ChipBag, fromPos, state.ExcBag, toPos)
 	case directionToChip:
+		if fromPos > excBagSlots || toPos > maxChipBagSlots {
+			return nil, ErrInvalidArgs
+		}
 		swapChipSlots(state.ExcBag, fromPos, state.ChipBag, toPos)
 	default:
 		return nil, ErrInvalidArgs
@@ -203,39 +251,52 @@ func (s *Service) MoveChip(ctx context.Context, charID int64, fromPos, toPos, di
 	return state, nil
 }
 
-func (s *Service) ExchangeChip(ctx context.Context, charID int64, chipID int) (*State, *ChipReward, error) {
+func (s *Service) ExchangeChip(ctx context.Context, charID int64, chipID int) (*ExchangeChipResult, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if s.gameData == nil {
+		return nil, ErrUnknownChip
+	}
 	tpl := s.gameData.GetPrsChip(chipID)
 	if tpl == nil {
-		return nil, nil, ErrUnknownChip
+		return nil, ErrUnknownChip
 	}
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
+	clonedBag := cloneChipBag(state.ChipBag)
+	if !addChipToBag(clonedBag, chipID, 1) {
+		return nil, ErrChipBagFull
+	}
+
 	char, err := s.loadChar(ctx, charID)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	if err := char.DeductCurrency(domainchar.CurrencyRealSoulCrystal, int(tpl.CostCrystal)); err != nil {
-		return nil, nil, ErrInsufficientCrystal
-	}
-	if !addChipToBag(state.ChipBag, chipID, 1) {
-		return nil, nil, ErrChipBagFull
+	cost := int(tpl.CostCrystal)
+	if err := char.DeductCurrency(domainchar.CurrencyRealSoulCrystal, cost); err != nil {
+		return nil, ErrInsufficientCrystal
 	}
 	if err := s.charRepo.Update(ctx, char); err != nil {
-		return nil, nil, fmt.Errorf("prs: deduct crystal: %w", err)
+		return nil, fmt.Errorf("prs: deduct crystal: %w", err)
 	}
+	state.ChipBag = clonedBag
 	if err := s.saveState(ctx, charID, state); err != nil {
-		return nil, nil, err
+		if cost > 0 {
+			_ = char.AddCurrency(domainchar.CurrencyRealSoulCrystal, cost)
+			_ = s.charRepo.Update(ctx, char)
+		}
+		return nil, err
 	}
 	reward := &ChipReward{TableID: tpl.TableID(), ID: chipID, Num: 1}
-	return state, reward, nil
-}
-
-type ChipReward struct {
-	TableID int
-	ID      int
-	Num     int
+	return &ExchangeChipResult{
+		State:        state,
+		Reward:       reward,
+		CrystalSpent: cost,
+		CrystalAfter: char.RealSoulCrystal,
+	}, nil
 }
 
 func swapChipSlots(fromBag map[int]ChipSlot, fromPos int, toBag map[int]ChipSlot, toPos int) {

@@ -26,8 +26,8 @@ SET row_security = off;
 --
 
 INSERT INTO "public"."accounts" ("id", "username", "password_hash", "secondary_password", "email", "vip_level", "gold", "is_banned", "ban_reason", "ban_expiry", "created_at", "last_login") VALUES
-	('00000000-0000-0000-0000-000000000002', 'admin2', 'e10adc3949ba59abbe56e057f20f883e', 'e10adc3949ba59abbe56e057f20f883e', 'admin@example.com', 10, 10000, false, NULL, NULL, '2026-03-28 18:36:47.61598+00', '2026-03-28 18:36:47.61598+00'),
-	('00000000-0000-0000-0000-000000000001', 'admin1', 'e10adc3949ba59abbe56e057f20f883e', 'e10adc3949ba59abbe56e057f20f883e', 'admin@example.com', 0, 10000, false, '', NULL, '2026-03-28 18:36:47.614699+00', '2026-04-14 05:28:18.492836+00');
+	('00000000-0000-0000-0000-000000000002', 'admin2', 'e10adc3949ba59abbe56e057f20f883e', 'e10adc3949ba59abbe56e057f20f883e', 'admin2@example.com', 10, 10000, false, NULL, NULL, '2026-03-28 18:36:47.61598+00', '2026-03-28 18:36:47.61598+00'),
+	('00000000-0000-0000-0000-000000000001', 'admin1', 'e10adc3949ba59abbe56e057f20f883e', 'e10adc3949ba59abbe56e057f20f883e', 'admin1@example.com', 0, 10000, false, '', NULL, '2026-03-28 18:36:47.614699+00', '2026-04-14 05:28:18.492836+00');
 
 
 --

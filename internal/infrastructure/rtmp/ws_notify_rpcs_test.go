@@ -176,4 +176,18 @@ func TestShouldSuppressWSResult_FIX24FlashAndH5Parity(t *testing.T) {
 			t.Fatalf("expected shouldSuppressWSResult(ws, %q) = true for Notify RPC", method)
 		}
 	}
+
+	if shouldSuppressWSResult(wsSession, "initPRSPanel") {
+		t.Fatalf("expected shouldSuppressWSResult(ws, initPRSPanel) = false for Responder RPC")
+	}
+	notifyFIX25PRS := []string{
+		"addSoulTreeLvl", "activePRSShow", "activePRSShowSpe", "cancelPRSShow",
+		"exchangePRSChip", "freePRSCollect", "goldPRSCollect", "goldPRSCollectThree",
+		"movePRSChip", "replacePRSShow", "swapPRSChip", "swapPRSChipTimes", "updateActivePRSShow",
+	}
+	for _, method := range notifyFIX25PRS {
+		if !shouldSuppressWSResult(wsSession, method) {
+			t.Fatalf("expected shouldSuppressWSResult(ws, %q) = true for PRS Notify RPC", method)
+		}
+	}
 }

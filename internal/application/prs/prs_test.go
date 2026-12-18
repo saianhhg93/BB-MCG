@@ -103,7 +103,8 @@ func newTestService(t *testing.T, char *domainchar.Character) (*Service, *fakeCh
 	}
 	load(models.TablePrsTree,
 		`{"id":1,"cost_stone":100,"next_id":2,"level":1}`,
-		`{"id":2,"cost_stone":200,"next_id":3,"level":2}`)
+		`{"id":2,"cost_stone":200,"next_id":3,"level":2}`,
+		`{"id":3,"cost_stone":0,"next_id":0,"level":3}`)
 	load(models.TablePrsChip,
 		`{"id":5001,"cost_crystal":50,"show_id":8001}`,
 		`{"id":5002,"cost_crystal":80,"show_id":8002}`)
@@ -170,19 +171,23 @@ func TestAddSoulTreeLvl_ProgressesAndCaps(t *testing.T) {
 	svc, charRepo := newTestService(t, char)
 	ctx := context.Background()
 
-	data, err := svc.AddSoulTreeLvl(ctx, 1)
+	res1, err := svc.AddSoulTreeLvl(ctx, 1)
 	if err != nil {
 		t.Fatalf("AddSoulTreeLvl 1: %v", err)
 	}
-	if data["tid"] != "1" {
-		t.Fatalf("tid = %v, want \"1\"", data["tid"])
+	if res1.State.Tid != "2" || res1.StoneSpent != 100 {
+		t.Fatalf("res1 tid=%s spent=%d, want tid=2 spent=100", res1.State.Tid, res1.StoneSpent)
 	}
 	if charRepo.chars[1].RealSoulStone != 900 {
 		t.Fatalf("stone after lvl1 = %d, want 900 (1000-100)", charRepo.chars[1].RealSoulStone)
 	}
 
-	if _, err := svc.AddSoulTreeLvl(ctx, 1); err != nil {
+	res2, err := svc.AddSoulTreeLvl(ctx, 1)
+	if err != nil {
 		t.Fatalf("AddSoulTreeLvl 2: %v", err)
+	}
+	if res2.State.Tid != "3" || res2.StoneSpent != 200 {
+		t.Fatalf("res2 tid=%s spent=%d, want tid=3 spent=200", res2.State.Tid, res2.StoneSpent)
 	}
 	if charRepo.chars[1].RealSoulStone != 700 {
 		t.Fatalf("stone after lvl2 = %d, want 700 (900-200)", charRepo.chars[1].RealSoulStone)
@@ -205,36 +210,36 @@ func TestExchangeChip_DeductsAndStacks(t *testing.T) {
 	svc, charRepo := newTestService(t, char)
 	ctx := context.Background()
 
-	state, reward, err := svc.ExchangeChip(ctx, 1, 5001)
+	res, err := svc.ExchangeChip(ctx, 1, 5001)
 	if err != nil {
 		t.Fatalf("ExchangeChip: %v", err)
 	}
 	if charRepo.chars[1].RealSoulCrystal != 450 {
 		t.Fatalf("crystal after = %d, want 450 (500-50)", charRepo.chars[1].RealSoulCrystal)
 	}
-	if reward.TableID != 127 || reward.ID != 5001 || reward.Num != 1 {
-		t.Fatalf("reward = %+v, want {127,5001,1}", reward)
+	if res.Reward.TableID != 127 || res.Reward.ID != 5001 || res.Reward.Num != 1 {
+		t.Fatalf("reward = %+v, want {127,5001,1}", res.Reward)
 	}
-	if total := chipTotal(state.ChipBag, 5001); total != 1 {
+	if total := chipTotal(res.State.ChipBag, 5001); total != 1 {
 		t.Fatalf("chip 5001 total = %d, want 1", total)
 	}
 
-	if _, _, err := svc.ExchangeChip(ctx, 1, 5001); err != nil {
+	if _, err := svc.ExchangeChip(ctx, 1, 5001); err != nil {
 		t.Fatalf("ExchangeChip 2: %v", err)
 	}
-	state, _ = svc.loadState(ctx, 1)
+	state, _ := svc.loadState(ctx, 1)
 	if total := chipTotal(state.ChipBag, 5001); total != 2 {
 		t.Fatalf("chip 5001 total after 2nd = %d, want 2 (stacked)", total)
 	}
 
-	if _, _, err := svc.ExchangeChip(ctx, 1, 9999); !errors.Is(err, ErrUnknownChip) {
+	if _, err := svc.ExchangeChip(ctx, 1, 9999); !errors.Is(err, ErrUnknownChip) {
 		t.Fatalf("unknown chip: want ErrUnknownChip, got %v", err)
 	}
 }
 
 func TestExchangeChip_InsufficientCrystal(t *testing.T) {
 	svc, _ := newTestService(t, &domainchar.Character{ID: 1, RealSoulCrystal: 10})
-	if _, _, err := svc.ExchangeChip(context.Background(), 1, 5001); !errors.Is(err, ErrInsufficientCrystal) {
+	if _, err := svc.ExchangeChip(context.Background(), 1, 5001); !errors.Is(err, ErrInsufficientCrystal) {
 		t.Fatalf("want ErrInsufficientCrystal, got %v", err)
 	}
 }
@@ -337,7 +342,7 @@ func TestReplaceAndCancelShow(t *testing.T) {
 	seed.ActArr[0] = 8001
 	_ = svc.saveState(ctx, 1, seed)
 
-	useID, err := svc.ReplaceShow(ctx, 1, 8001)
+	_, useID, err := svc.ReplaceShow(ctx, 1, 8001)
 	if err != nil || useID != 8001 {
 		t.Fatalf("ReplaceShow: useID=%d err=%v", useID, err)
 	}
@@ -346,11 +351,11 @@ func TestReplaceAndCancelShow(t *testing.T) {
 		t.Fatalf("useSid/useId = %d/%d, want 8001/8001", state.UseSid, state.UseID)
 	}
 
-	if _, err := svc.ReplaceShow(ctx, 1, 9999); !errors.Is(err, ErrNotActivated) {
+	if _, _, err := svc.ReplaceShow(ctx, 1, 9999); !errors.Is(err, ErrNotActivated) {
 		t.Fatalf("replace non-activated: want ErrNotActivated, got %v", err)
 	}
 
-	if _, err := svc.CancelShow(ctx, 1); err != nil {
+	if _, _, err := svc.CancelShow(ctx, 1); err != nil {
 		t.Fatalf("CancelShow: %v", err)
 	}
 	state, _ = svc.loadState(ctx, 1)
@@ -368,8 +373,8 @@ func TestUpdateActiveShow_DropsExpiredAndClearsEquipped(t *testing.T) {
 	seed.UseID = 8002
 	_ = svc.saveState(ctx, 1, seed)
 
-	if err := svc.UpdateActiveShow(ctx, 1, []int{8002}); err != nil {
-		t.Fatalf("UpdateActiveShow: %v", err)
+	if _, changed, err := svc.UpdateActiveShow(ctx, 1, []int{8002}); err != nil || !changed {
+		t.Fatalf("UpdateActiveShow: changed=%v err=%v", changed, err)
 	}
 	state, _ := svc.loadState(ctx, 1)
 	if _, ok := state.ActLimitObj[8002]; ok {
