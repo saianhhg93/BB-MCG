@@ -16,8 +16,8 @@
 
 | Đợt | Mã `FIX` | Số mục | Trọng tâm | Trạng thái | Commit cục bộ |
 |---|---|---|---|---|---|
-| Đợt 1 — **P0** | `FIX_27` | 19 | `onChangeScene` → `onSceneEnter`, tách `dxdGetIn`, gỡ stub `icon_panels.go`, sửa split-store & `getFLottData`, vá kinh tế (Lotto/Rebate/StoneToGold/PetArena/MYTC), Double Exp, Sunken `CompleteRun` | `DONE` (`FIX_27`) | [`FIX_27_P0_ACTIVITIES_CRITICAL_FIXES.md`](../FIX_27_P0_ACTIVITIES_CRITICAL_FIXES.md) |
-| Đợt 2 — **P1** | `FIX_28` | 21 | Hợp nhất key mismatch (ID 42/50/53/62/69), nâng cấp hoạt động đang bật & hệ thống độc lập (`#4,#5,#8,#9,#11,#12`) | `PENDING` | — |
+| Đợt 1 — **P0** | `FIX_27` | 19 | `onChangeScene` → `onSceneEnter`, tách `dxdGetIn`, gỡ stub `icon_panels.go`, sửa split-store & `getFLottData`, vá kinh tế (Lotto/Rebate/StoneToGold/PetArena/MYTC), Double Exp, Sunken `CompleteRun` | `DONE` (`FIX_27`) | `ae4aba06` ([`FIX_27`](../FIX_27_P0_ACTIVITIES_CRITICAL_FIXES.md)) |
+| Đợt 2 — **P1** | `FIX_28` | 21 | Hợp nhất key mismatch (ID 42/50/53/62/69), nâng cấp hoạt động đang bật & hệ thống độc lập (`#4,#5,#8,#9,#11,#12`) | `DONE` (`FIX_28`) | [`FIX_28_P1_ACTIVITIES_UPGRADES.md`](../FIX_28_P1_ACTIVITIES_UPGRADES.md) |
 | Đợt 3 — **P2** | `FIX_29` | 22 | Hoàn thiện backend nhóm sự kiện mùa đang `enable=false` (giữ `enable=false` cho GM chủ động bật) | `PENDING` | — |
 | Đợt 4 — **P3** | `FIX_30` | 1 | Kiểm tra Áp Tiêu / Hộ Tống (`Độc lập #10`) trên Flash & H5 | `PENDING` | — |
 
@@ -63,36 +63,36 @@
 ## ĐỢT 2 — P1: NÊN SỬA (`FIX_28` — 21 Mục)
 
 ### Nhóm P1.1 — Sửa Key/Field Mismatch ở Các Panel Sự Kiện
-- [ ] **ID 42** (`Return Reward`): Thống nhất key `st["return"]` / `st["return_"+role]` & kiểm tra điều kiện offline >= N ngày.
-- [ ] **ID 50** (`WaWa`): Đồng bộ `InitPlayerWaWaData` đọc đúng field `ensureWaWa` (`v, coin, fr, exp, l, d1..d4`).
-- [ ] **ID 53** (`ManJiuJian`): Hợp nhất key `st["manjiujian"]` ở `InitManJiuJianPanelData` & áp coupon `cpStr` trong `BuyManJiuJianItem`.
-- [ ] **ID 62** (`HappyFrontLine`): Hợp nhất key `st["happyFrontLine"]` & thêm logic tính dòng/cột Bingo thưởng mốc.
-- [ ] **ID 69** (`MoJin`): Hợp nhất `InitMoJinActData` dùng `ensureMoJin(st)` + `mojinStatePayload(mj)` & nối nguồn tích điểm `interNum`.
+- [x] **ID 42** (`Return Reward`): Thống nhất key `st["return"]` (`returner`/`inviter`), ghi `prevLastActive` lúc login (`>= 7d` offline), đẩy `initReturnRewardConf` + `onGetReturnRewardInfo` & kiểm tra điều kiện.
+- [x] **ID 50** (`WaWa`): Sửa `d1..d4["tid"]` (`4921..4924`), `UnixMilli()`, `tt: 2`, `fr` trước vàng, bỏ push thừa `onUpdateWaWaData` trong `InitPlayerWaWaData`.
+- [x] **ID 53** (`ManJiuJian`): Hợp nhất key `st["manjiujian"]` & áp/trừ coupon `cpStr` (`min(p_k, sum(cp*qty))*10`) trong `BuyManJiuJianItem`.
+- [x] **ID 62** (`HappyFrontLine`): Tách `happy_frontline.go`, hợp nhất `st["happyFrontLine"]`, `6` mode chơi + 5 hàng/5 cột Bingo + giải 25 ô `lltItem`.
+- [x] **ID 69** (`MoJin`): Hợp nhất `st["mojin"]`, `conf.luckybox` `[100, 200, 300]`, trừ `interNum` ở `GetMoJinLuckyBox`, đổi chip lấy Gold & `RecordGoldSpend`.
 
 ### Nhóm P1.2 — Nâng Cấp Hiển Thị & Logic Hoạt Động Đang Bật
-- [ ] **ID 0** (`DailyAct`): Nối thêm `RecordTask` hook EventBus cho các task còn thiếu trong `data_tbl_diary` & badge thật ở `GetDailyPanelAwardState`.
-- [ ] **ID 9** (`NewServerAct`): Nối `GetActAwardInfo`/`TakeActRankAward`/`TakeSectionAward` với rank/cấp/lực chiến thật & ngày mở server.
-- [ ] **ID 15** (`WorldBoss`): Bổ sung rương item thưởng top 1/2/3/class trong `worldboss/service.go` & tùy chọn gate `IsActive()` qua config.
-- [ ] **ID 16** (`Answer`): Chỉnh DB `id=16` (`type=0, flag=1`) hoặc scheduler đẩy `updateActivityState` theo giờ đố vui.
-- [ ] **ID 17** (`Đông Huyền`): Bổ sung scheduler/vòng đấu Võ Đài Đông Huyền & cập nhật DB visibility.
-- [ ] **ID 22** (`3v3 Matchmaker`): Viết matchmaker ghép 2 đội `Queued` vào trận PvP 3v3 thật trong `pk/room_service.go`.
-- [ ] **ID 25** (`SmallGame`): Đổi DB `id=25` `type=0, flag=1` (hoặc cấu hình hiển thị sạch).
-- [ ] **ID 32** (`TeamCrossPK`): Chặn `ClaimTeamAward` khi chưa đăng ký/thi đấu & cập nhật scheduler/state.
-- [ ] **ID 34** (`CrossContention`): Nối `FightContentionPoint` vào `combat.Service` (hoặc mô phỏng trận thật) & cập nhật DB visibility.
-- [ ] **ID 38** (`Kho Báu Huyễn Cảnh`): Đối chiếu `CallBack.as` cho `canEnterTreasureHunt`, gửi callback/chuyển panel hoặc map thật.
-- [ ] **ID 41** (`Hula`): Chỉnh DB `id=41` & hoàn thiện tương tác map `76`.
-- [ ] **ID 44** (`Dota`): Gom `dotaGetPanelData`/`dotaGetRankAward` từ `bloodybattle` về `instance/handler.go` & phát quà thật có chống trùng.
-- [ ] **ID 55** (`TripleTown`): Chỉnh DB `id=55` & mở rộng luật ghép 3 trên map `87`.
-- [ ] **ID 63** (`ASI`): Kiểm tra `dayIdx` khớp ngày hiện tại trong `ASISignIn` (`anniversary_signin.go`).
-- [ ] **ID 75** (`Pet PVE`): Nâng cấp mô phỏng từng hiệp Pet PVE có lưu `battleLog` thật cho `replayPetPVEFight`.
+- [x] **ID 0** (`DailyAct`): Sửa `daily_act_events.go`, delta tick `"33"`, gắn `DailyTaskRecorder` cho `boss_daily`, `ppve_panel`, `instance`, `petarena`, `maze`, `minigame`, `astrology` & badge thật `GetDailyPanelAwardState`.
+- [x] **ID 9** (`NewServerAct`): `GetStartingActList` trả Map `{"0": true..}`; `GetActAwardInfo`/`TakeActRankAward`/`TakeSectionAward` nối `RankingProvider`, `DailyActivityProvider`, `ServerOpenDate()`.
+- [x] **ID 15** (`WorldBoss`): Bổ sung rương thưởng top 1/2/3/class, `SetStrictWindowProvider` (`game_tuning.worldboss_strict_window`), `BattleCheck` -> `EndEvent` + `onUpdateWbResult`.
+- [x] **ID 16** (`Answer`): Chỉnh DB `id=16` (`type=0, flag=1`) + sửa `canQuest` (`handlers/quest/manager.go`) khi `len(args)==1 && questID==characterID`.
+- [x] **ID 17** (`Đông Huyền`): Thêm `DXDLifecycle` (`19:30–20:30` ICT) vào `LifecycleScheduler` & `id=17` (`type=3, flag=1`) trong DB.
+- [x] **ID 22** (`3v3 Matchmaker`): `room_matchmaker.go` ghép 2 phòng `Queued` vào trận `Combat` thật (`StartTeamPVPBattle`) + `OnTeamPVPBattleEnd` & DB `id=22` (`type=0, flag=1`).
+- [x] **ID 25** (`SmallGame`): Đổi DB `id=25` (`type=0, flag=1`) trong `zzz_fix28_p1_activities.sql`.
+- [x] **ID 32** (`TeamCrossPK`): `crosspk/team_bet.go`, chặn `ClaimTeamAward` khi chưa thi đấu, mời đội `onTeamCrossPKAskMember` & DB `id=32` (`type=0, flag=1`).
+- [x] **ID 34** (`CrossContention`): Nối `FightContentionPoint` đánh thật + `battleLogs`, thêm `getCrossContentionServerState`/`getCrossContentionMyState` & DB `id=34` (`type=0, flag=1`).
+- [x] **ID 38** (`Kho Báu Huyễn Cảnh`): `CanEnterTreasureHunt` đẩy `onSTHShowPanel` & DB `id=38` (`type=0, flag=1`).
+- [x] **ID 41** (`Hula`): Hoàn thiện `hulaAskBattle`/`hulaChangeColor`/`hulaNpcAward` & DB `id=41` (`type=0, flag=1`).
+- [x] **ID 44** (`Dota`): Chuyển `dotaGetPanelData`/`dotaGetRankAward` về `handlers/instance/dota.go`, thêm `dotaGetWinAward`/`dotaGetLossAward` & thực thể `npcsA/B`/`towersA/B`/`centersA/B` + DB `id=44`.
+- [x] **ID 55** (`TripleTown`): Hoàn thiện `tripleTownNpcBattle`/`tripleTownNpcSwap` & DB `id=55` (`type=0, flag=1`).
+- [x] **ID 63** (`ASI`): Kiểm tra `asiDateList` ICT & yearly reset trong `ASISignIn`/`ASIReSignIn`.
+- [x] **ID 75** (`Pet PVE`): `ppve_replay.go` mô phỏng từng hiệp + cache 500 replay cho `replayPetPVEFight`, bù chỉ số khi thiếu `CreatureData`, chỉ lên tầng khi thắng.
 
 ### Nhóm P1.3 — Các Hệ Thống Độc Lập P1
-- [ ] **Độc lập #4** (`JXHD`): Lọc `GetJXHDList` theo `enable=true` trong DB & trả preview quà thật trong `GetJXHDAward`.
-- [ ] **Độc lập #5** (`Feast`): Hỗ trợ lịch âm / cập nhật lịch lễ hội năm 2026+ cho `data_tbl_feast`.
-- [ ] **Độc lập #8** (`Guild War`): Lưu `player.guild_war_ranks` / nối rank thật thay mock ở `GetGuildWarRank` (`progress.go:100`).
-- [ ] **Độc lập #9** (`Marriage`): Đăng ký RPC ly hôn/nâng nhẫn vào `handlers/marriage/handler.go` & controller sảnh tiệc cưới theo giờ ICT.
-- [ ] **Độc lập #11** (`Achievement`): Backfill phần thưởng từ cột `desc` cho các thành tựu còn thiếu + hỗ trợ thưởng EXP + mở rộng EventBus listener.
-- [ ] **Độc lập #12** (`Quest Loop`): Persist `LoopBossSummon` vào Redis/DB chống mất khi restart.
+- [x] **Độc lập #4** (`JXHD`): `GetJXHDList` lọc theo `enable=true`; `GetJXHDAward` trả cặp `"i"`/`"ii"` (`"t": 29`).
+- [x] **Độc lập #5** (`Feast`): `models/feast_lunar.go` (`SolarToLunarICT`) hỗ trợ lịch âm Việt Nam UTC+7 & weekday động năm 2026+, ưu tiên override `new|...`.
+- [x] [~] **Độc lập #8** (`Guild War`): Bảng `player.guild_war_ranks` + functions SQL, `postgres.GuildWarRepository`, `GetGuildWarRank` trả Array `[]map[string]interface{}` (H5 `B.map` an toàn). *(`[~]` áp dụng DB qua seed idempotent `supabase/seeds/zzz_fix28_p1_activities.sql`, chờ capture migration `supabase db diff` khi có CLI).*
+- [x] **Độc lập #9** (`Marriage`): `maleName`/`femaleName` ở `GetCoupleRank`, `changeRing` đồng thuận 2 bên (`onBeginWeddingFly`), `handlers/npc/marriage.go` cho NPC `852`/`1281`/`1282`.
+- [x] **Độc lập #11** (`Achievement`): Sửa `progression.go` (`type=8` login ngày ICT, `1001..1004` level guard, `1/16` quest, `20/25/26/42` trận, `OnItemUsed` `type=9`), `rewards.go` `case 5` EXP, backfill `51/51` dòng thưởng.
+- [x] **Độc lập #12** (`Quest Loop`): Persist `LoopBossSummon` vào `FeatureLoopBossSummon` (`statfeature`), bỏ `ClearLoopBossSummon` khi disconnect ở `cmd/gameserver/main.go`.
 
 ---
 

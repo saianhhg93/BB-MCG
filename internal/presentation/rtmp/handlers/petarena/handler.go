@@ -3,19 +3,39 @@
 package petarena
 
 import (
+	"context"
+
 	apppetarena "mcgame-server/internal/application/petarena"
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
 )
 
+type DailyTaskRecorder interface {
+	RecordTask(ctx context.Context, charID int64, taskID string, countDelta int) error
+}
+
+type PPVEReplayProvider interface {
+	GetReplay(replayID string) (map[string]interface{}, []interface{}, bool)
+}
+
 type Handler struct {
-	arenaService *apppetarena.Service
-	logger       *zap.Logger
+	arenaService     *apppetarena.Service
+	ppveReplay       PPVEReplayProvider
+	dailyActRecorder DailyTaskRecorder
+	logger           *zap.Logger
 }
 
 func NewHandler(arenaService *apppetarena.Service, logger *zap.Logger) *Handler {
 	return &Handler{arenaService: arenaService, logger: logger}
+}
+
+func (h *Handler) SetPPVEReplayProvider(provider PPVEReplayProvider) {
+	h.ppveReplay = provider
+}
+
+func (h *Handler) SetDailyActRecorder(r DailyTaskRecorder) {
+	h.dailyActRecorder = r
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {

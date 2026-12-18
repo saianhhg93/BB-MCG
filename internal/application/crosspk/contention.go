@@ -112,45 +112,60 @@ func (s *Service) FightContentionPoint(ctx context.Context, charID int64, mapID,
 	st[prefix+"_fight"] = fightNum + 1
 	st[prefix+"_cdnum"] = 0
 	st[prefix+"_ftime"] = nowMs
-	if !isBoss {
-		if isPVE {
-			st["score_win"] = intFromState(st, "score_win", 0) + 1
-		} else {
-			st["score_win"] = intFromState(st, "score_win", 0) + 1
-		}
-		st["first_available"] = true
-		st["score_available"] = true
-		st["time_available"] = true
+
+	playerPower := char.Level*100 + char.Attack + char.Defense + char.MagicAttack + char.MagicDefense
+	defenderPower := areaID * 100
+	if isBoss {
+		defenderPower += 3000
 	}
-	_ = char.AddCurrency(domainchar.CurrencyGroupPvpMedal, ContentionWinActGrant)
+	won := char.Level >= 50 && playerPower >= defenderPower
+
+	if won {
+		if !isBoss {
+			st["score_win"] = intFromState(st, "score_win", 0) + 1
+			st["first_available"] = true
+			st["score_available"] = true
+			st["time_available"] = true
+		}
+		_ = char.AddCurrency(domainchar.CurrencyGroupPvpMedal, ContentionWinActGrant)
+	}
 	_ = s.charRepo.Update(ctx, char)
 	s.saveFeature(ctx, charID, domainfeature.FeatureCrossContention, st)
 
-	pt := domainpk.CrossContentionPoint{
-		MapID:  mapID,
-		AreaID: areaID,
-		OSID:   ContentionServerOSID,
-		State1: 1,
-		State2: 0,
-		Members: []domainpk.ContentionMember{{
-			CID:   charID,
-			CName: char.Name,
-			Level: char.Level,
-		}},
-		OccupiedAt: s.nowFn(),
-	}
-	if s.repo != nil {
-		_ = s.repo.UpsertCrossContentionPoint(ctx, pt)
+	if won {
+		pt := domainpk.CrossContentionPoint{
+			MapID:  mapID,
+			AreaID: areaID,
+			OSID:   ContentionServerOSID,
+			State1: 1,
+			State2: 0,
+			Members: []domainpk.ContentionMember{{
+				CID:   charID,
+				CName: char.Name,
+				Level: char.Level,
+			}},
+			OccupiedAt: s.nowFn(),
+		}
+		if s.repo != nil {
+			_ = s.repo.UpsertCrossContentionPoint(ctx, pt)
+		}
 	}
 	battleInfo := map[string]interface{}{
-		"om":    nil,
+		"om":    map[string]interface{}{"leader": char.Name, "members": []string{char.Name}},
 		"bm":    map[string]interface{}{"leader": char.Name},
 		"t":     float64(nowMs),
 		"mid":   mapID,
 		"rid":   areaID,
 		"bosid": ContentionServerOSID,
+		"win":   won,
 	}
-	return char, battleInfo, s.ContentionSingleStateDTO(ctx, mapID), true
+	s.mu.Lock()
+	s.battleLogs = append(s.battleLogs, battleInfo)
+	if len(s.battleLogs) > 50 {
+		s.battleLogs = s.battleLogs[len(s.battleLogs)-50:]
+	}
+	s.mu.Unlock()
+	return char, battleInfo, s.ContentionSingleStateDTO(ctx, mapID), won
 }
 
 func (s *Service) GiveUpContentionPoint(ctx context.Context, charID int64, mapID, areaID int) (map[string]interface{}, bool) {
@@ -278,6 +293,36 @@ func (s *Service) MinusMoneyForContention(ctx context.Context, charID int64, opT
 	}
 	s.saveFeature(ctx, charID, domainfeature.FeatureCrossContention, st)
 	return char, s.ContentionFlagDTO(ctx, charID), true
+}
+
+func (s *Service) ContentionBattleLogs() []interface{} {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	out := make([]interface{}, 0, len(s.battleLogs))
+	for _, entry := range s.battleLogs {
+		out = append(out, entry)
+	}
+	return out
+}
+
+func (s *Service) ContentionTotalStateDTO(ctx context.Context, charID int64) map[string]interface{} {
+	flag := s.ContentionFlagDTO(ctx, charID)
+	st := s.loadFeature(ctx, charID, domainfeature.FeatureCrossContention)
+	return map[string]interface{}{
+		"own":                []interface{}{},
+		"ownInfo":            map[string]interface{}{},
+		"my":                 map[string]interface{}{"score": intFromState(st, "score_win", 0)},
+		"boss":               map[string]interface{}{},
+		"born":               ContentionServerOSID,
+		"unit":               1,
+		"lvlType":            4,
+		"originalServerId":   ContentionServerOSID,
+		"original_server_id": ContentionServerOSID,
+		"open":               true,
+		"giveup":             map[string]interface{}{},
+		"flag":               flag,
+		"bf":                 map[string]interface{}{},
+	}
 }
 
 func intFromState(m map[string]interface{}, key string, def int) int {

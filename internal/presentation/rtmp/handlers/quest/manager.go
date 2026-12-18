@@ -87,6 +87,10 @@ func (h *Handler) CanQuest(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		return nil, err
 	}
 
+	if len(args) == 1 && int64(questID) == characterID && h.questService.GetQuestTemplate(questID) == nil {
+		return true, nil
+	}
+
 	canAccept, reason, err := h.questService.CanAcceptQuest(ctx.Context, characterID, questID)
 	if err != nil {
 		return rtmp.ErrorToResponse(err), nil

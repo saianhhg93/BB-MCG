@@ -18,6 +18,7 @@ import (
 
 const (
 	ppveBattleWin    = 1
+	ppveBattleLose   = 2
 	ppveBattleNotEnd = -1
 )
 
@@ -67,8 +68,13 @@ func (h *Handler) ChallengeNextFloor(ctx *rtmp.RPCContext, args []interface{}) (
 		zap.Int("floor", result.FloorNum),
 		zap.String("replay_id", result.ReplayID))
 
+	battleResult := ppveBattleWin
+	if !result.Won {
+		battleResult = ppveBattleLose
+	}
+
 	h.sendActivityCallback(ctx, "onSendReplayPPVEPanel",
-		ppveBattleWin,
+		battleResult,
 		result.FloorNum,
 		result.ReplayID,
 		rankList,

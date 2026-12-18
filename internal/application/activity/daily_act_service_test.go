@@ -90,9 +90,10 @@ func TestDailyAct_OnlineSecondsExcludesOfflineHoursAndTracksEvents(t *testing.T)
 		t.Fatalf("expected offline 8h excluded (secs=600), got %d", secs)
 	}
 
-	_ = svc.OnBattleEnded(ctx, 101, 1, true)
-	_ = svc.OnQuestFinished(ctx, 101, 500)
-	if repo.rec.TaskCounts["3"] != 1 || repo.rec.TaskCounts["4"] != 1 {
-		t.Fatalf("expected battle(3)=1 & quest(4)=1, got %+v", repo.rec.TaskCounts)
+	_ = svc.OnMonsterKilled(ctx, 101, 1, 1)
+	_ = svc.RecordTask(ctx, 101, "3", 1)
+	_ = svc.RecordTask(ctx, 101, "4", 1)
+	if repo.rec.TaskCounts["30"] != 1 || repo.rec.TaskCounts["31"] != 1 || repo.rec.TaskCounts["3"] != 1 || repo.rec.TaskCounts["4"] != 1 {
+		t.Fatalf("expected monster(30/31)=1 & tasks 3/4=1, got %+v", repo.rec.TaskCounts)
 	}
 }

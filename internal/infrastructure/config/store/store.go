@@ -121,6 +121,18 @@ func (s *Store) MaintenanceMode() bool       { return s.read().MaintenanceMode }
 func (s *Store) LoginEnabled() bool          { return s.read().LoginEnabled }
 func (s *Store) AnnouncementBanner() string  { return s.read().AnnouncementBanner }
 func (s *Store) GlobalMaxPlayers() int       { return s.read().GlobalMaxPlayers }
+func (s *Store) ServerOpenDate() string {
+	if s == nil {
+		return ""
+	}
+	return s.read().ServerOpenDate
+}
+func (s *Store) WorldBossStrictWindow() bool {
+	if s == nil {
+		return false
+	}
+	return s.read().WorldBossStrictWindow
+}
 func (s *Store) ExpMultiplier() float64 {
 	if s == nil {
 		return 1.0
@@ -331,12 +343,14 @@ func (s *Store) refreshKV(ctx context.Context, table string) error {
 			snap.LoginEnabled = decodeBool(values["login_enabled"], defaults.LoginEnabled)
 			snap.AnnouncementBanner = decodeString(values["announcement_banner"], defaults.AnnouncementBanner)
 			snap.GlobalMaxPlayers = decodeInt(values["global_max_players"], defaults.GlobalMaxPlayers)
+			snap.ServerOpenDate = decodeString(values["server_open_date"], defaults.ServerOpenDate)
 		case TableGameTuning:
 			snap.ExpMultiplier = decodeFloat(values["exp_multiplier"], defaults.ExpMultiplier)
 			snap.DropMultiplier = decodeFloat(values["drop_multiplier"], defaults.DropMultiplier)
 			snap.GoldMultiplier = decodeFloat(values["gold_multiplier"], defaults.GoldMultiplier)
 			snap.Rates = decodeRateTuning(values)
 			snap.ScheduleBossEnabled = decodeBool(values["schedule_boss_enabled"], defaults.ScheduleBossEnabled)
+			snap.WorldBossStrictWindow = decodeBool(values["worldboss_strict_window"], defaults.WorldBossStrictWindow)
 			tickSeconds := decodeInt(values["schedule_boss_tick_seconds"], int(defaults.ScheduleBossTick/time.Second))
 			if tickSeconds <= 0 {
 				tickSeconds = int(defaults.ScheduleBossTick / time.Second)

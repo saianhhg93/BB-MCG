@@ -144,6 +144,36 @@ func (h *Handler) PVPKickByLeader(ctx *rtmp.RPCContext, args []interface{}) (int
 	return nil, nil
 }
 
+func (h *Handler) broadcastPVPQueuePeers(peers []int64, isLeader bool, seatIdx int, charID int64, readyState bool, qState int) {
+	if h.rtmpServer == nil {
+		return
+	}
+	for _, pid := range peers {
+		if pid <= 0 {
+			continue
+		}
+		conn := h.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(pid, 10))
+		if conn == nil {
+			continue
+		}
+		if !conn.IsWebSocket() {
+			flashState := qState
+			if !isLeader {
+				flashState = 1
+			}
+			_ = conn.SendCallback("onPushPVPQueue", flashState)
+			continue
+		}
+		var payload map[string]interface{}
+		if isLeader {
+			payload = map[string]interface{}{"type": 2, "state": qState}
+		} else {
+			payload = map[string]interface{}{"type": 1, "index": seatIdx, "cid": charID, "state": readyState}
+		}
+		_ = conn.SendCallback("onPushPVPQueue", payload)
+	}
+}
+
 func (h *Handler) ReadyOrStartPVP(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
 	if ctx == nil || ctx.Connection == nil || h.roomService == nil {
 		return nil, nil
@@ -153,23 +183,31 @@ func (h *Handler) ReadyOrStartPVP(ctx *rtmp.RPCContext, _ []interface{}) (interf
 	if !ok {
 		return nil, nil
 	}
-	if isLeader {
-		payload := map[string]interface{}{"type": 2, "state": qState}
-		h.broadcastRoomPeers(peers, 0, "onPushPVPQueue", payload)
-		if qState == 2 {
-			_ = ctx.Connection.SendCallback("onRefreshPVPPoint", map[string]interface{}{
-				"type":     "PVPResult",
-				"score":    apppk.ThreePVPWinPoints,
-				"oldScore": 0,
-				"isWinner": true,
-			})
-			_ = ctx.Connection.SendCallback("onAddMoney", map[string]interface{}{
-				"threePvpPnt": apppk.ThreePVPAwardTokens,
-			})
+	h.broadcastPVPQueuePeers(peers, isLeader, seatIdx, charID, readyState, qState)
+	if !isLeader || qState != 2 {
+		return nil, nil
+	}
+	teamA, teamB, matched := h.roomService.MatchQueuedRooms()
+	if !matched || h.combatService == nil || h.rtmpServer == nil {
+		return nil, nil
+	}
+	channelID := ctx.Connection.GetChannelID()
+	battle, err := h.combatService.StartTeamPVPBattle(ctx.Context, teamA, teamB, apppk.PVPArenaMapID, channelID)
+	if err != nil || battle == nil {
+		h.roomService.RollbackMatchRooms(append(append([]int64(nil), teamA...), teamB...))
+		return nil, nil
+	}
+	h.roomService.RegisterTeamMatch(battle.ID)
+	cList := battle.ToDTO()["cList"]
+	for _, cid := range teamA {
+		if conn := h.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(cid, 10)); conn != nil {
+			h.dispatchPVPBattleStart(conn, battle, cList, cid, false)
 		}
-	} else {
-		payload := map[string]interface{}{"type": 1, "index": seatIdx, "cid": charID, "state": readyState}
-		h.broadcastRoomPeers(peers, 0, "onPushPVPQueue", payload)
+	}
+	for _, cid := range teamB {
+		if conn := h.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(cid, 10)); conn != nil {
+			h.dispatchPVPBattleStart(conn, battle, cList, cid, true)
+		}
 	}
 	return nil, nil
 }

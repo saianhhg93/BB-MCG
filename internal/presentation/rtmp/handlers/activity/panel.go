@@ -14,6 +14,69 @@ import (
 	"go.uber.org/zap"
 )
 
+var jxhdActivityIDByKey = map[string]int{
+	"ComboShop":    12,
+	"VipShop":      19,
+	"Treasurebowl": 36,
+	"ConsumeAward": 4,
+	"Wawagame":     50,
+	"Juhuasuan":    52,
+	"MonthWelfare": 56,
+	"Happyline":    62,
+	"asi":          63,
+	"Dailysignin":  65,
+	"xcds":         79,
+	"mczd":         83,
+}
+
+var jxhdAlwaysVisibleKeys = []string{
+	"LimitTimeShop",
+	"SystemShopDiscount",
+	"Gailv",
+	"Goldman",
+	"PointAward",
+	"JewelRemove",
+	"PointNotice",
+}
+
+type jxhdAwardItemSpec struct {
+	ItemID int
+	Qty    int
+}
+
+type jxhdAwardTierSpec struct {
+	Title string
+	Items []jxhdAwardItemSpec
+}
+
+var jxhdAwardCatalog = map[string][]jxhdAwardTierSpec{
+	"ConsumeAward": {
+		{Title: "Mốc Tiêu Phí I", Items: []jxhdAwardItemSpec{{ItemID: 4724, Qty: 1}, {ItemID: 4725, Qty: 1}}},
+		{Title: "Mốc Tiêu Phí II", Items: []jxhdAwardItemSpec{{ItemID: 4753, Qty: 2}}},
+	},
+	"Wawagame": {
+		{Title: "Phần Thưởng Máy Gắp Thú", Items: []jxhdAwardItemSpec{{ItemID: 4921, Qty: 1}, {ItemID: 4724, Qty: 1}, {ItemID: 4753, Qty: 1}}},
+	},
+	"PointAward": {
+		{Title: "Đổi Điểm Tích Lũy", Items: []jxhdAwardItemSpec{{ItemID: 4724, Qty: 1}, {ItemID: 4725, Qty: 1}}},
+	},
+	"ComboShop": {
+		{Title: "Quà Hợp Thành Đặc Biệt", Items: []jxhdAwardItemSpec{{ItemID: 4724, Qty: 2}, {ItemID: 4753, Qty: 1}}},
+	},
+	"Juhuasuan": {
+		{Title: "Đặt Mua Đặc Quyền", Items: []jxhdAwardItemSpec{{ItemID: 4724, Qty: 1}, {ItemID: 4725, Qty: 1}, {ItemID: 4726, Qty: 1}, {ItemID: 4753, Qty: 1}}},
+	},
+	"Treasurebowl": {
+		{Title: "Tụ Bảo Bồn", Items: []jxhdAwardItemSpec{{ItemID: 4724, Qty: 1}, {ItemID: 4725, Qty: 2}}},
+	},
+	"Happyline": {
+		{Title: "Tiền Tuyến Vui Vẻ", Items: []jxhdAwardItemSpec{{ItemID: 4724, Qty: 1}, {ItemID: 4726, Qty: 1}, {ItemID: 4753, Qty: 1}}},
+	},
+	"PointNotice": {
+		{Title: "Thông Báo Tích Điểm", Items: []jxhdAwardItemSpec{{ItemID: 4724, Qty: 1}, {ItemID: 4725, Qty: 1}}},
+	},
+}
+
 func (h *Handler) GetJXHDList(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	charIDStr := ctx.CharacterID
 	if charIDStr == "" {
@@ -21,41 +84,46 @@ func (h *Handler) GetJXHDList(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return nil, errors.ErrUnauthorized
 	}
 
-	h.logger.Debug("GetJXHDList: fetching activity list",
-		zap.Uint32("conn_id", ctx.ConnID),
-		zap.String("character_id", charIDStr))
-
-	now := time.Now().UnixMilli()
-	activities := map[string]interface{}{
-		"LimitTimeShop":      map[string]interface{}{"startTime": now - 86400000, "endTime": now + 86400000},
-		"SystemShopDiscount": map[string]interface{}{"startTime": now - 86400000, "endTime": now + 86400000},
-		"Gailv":              map[string]interface{}{"startTime": now - 86400000, "endTime": now + 86400000, "notice": "Tỷ lệ tăng giới hạn thời gian"},
-		"Goldman":            map[string]interface{}{"startTime": now - 86400000, "endTime": now + 86400000},
-		"MonthWelfare":       map[string]interface{}{"startTime": now - 86400000, "endTime": now + 86400000},
-		"ConsumeAward":       map[string]interface{}{"startTime": now - 86400000, "endTime": now + 86400000},
-		"Wawagame":           map[string]interface{}{"startTime": now - 86400000, "endTime": now + 86400000},
-		"PointAward":         map[string]interface{}{"startTime": now - 86400000, "endTime": now + 86400000},
-		"ComboShop":          map[string]interface{}{"startTime": now - 86400000, "endTime": now + 86400000},
-		"JewelRemove":        map[string]interface{}{"startTime": now - 86400000, "endTime": now + 86400000},
-		"Juhuasuan":          map[string]interface{}{"startTime": now - 86400000, "endTime": now + 86400000},
-		"Treasurebowl":       map[string]interface{}{"startTime": now - 86400000, "endTime": now + 86400000},
-		"VipShop":            map[string]interface{}{"startTime": now - 86400000, "endTime": now + 86400000},
-		"Dailysignin":        map[string]interface{}{"startTime": now - 86400000, "endTime": now + 86400000},
-		"Happyline":          map[string]interface{}{"startTime": now - 86400000, "endTime": now + 86400000},
-		"PointNotice":        map[string]interface{}{"startTime": now - 86400000, "endTime": now + 86400000, "text": "Nạp tích lũy nhận quà giá trị", "text2": "Chi tiết phần thưởng nạp tích lũy..."},
-		"xcds":               map[string]interface{}{"startTime": now - 86400000, "endTime": now + 86400000},
-		"mczd":               map[string]interface{}{"startTime": now - 86400000, "endTime": now + 86400000},
+	enabledByID := map[int]bool{}
+	if h != nil && h.startedActSvc != nil {
+		if rows, err := h.startedActSvc.BuildStartedActList(ctx.Context); err == nil {
+			for _, raw := range rows {
+				m, ok := raw.(map[string]interface{})
+				if !ok {
+					continue
+				}
+				id, hasID := parseIntArg(m["id"])
+				if !hasID {
+					continue
+				}
+				flag := false
+				if b, ok := m["flag"].(bool); ok {
+					flag = b
+				} else if n, ok := parseIntArg(m["flag"]); ok && n > 0 {
+					flag = true
+				}
+				enabledByID[id] = flag
+			}
+		}
 	}
 
-	h.logger.Info("GetJXHDList: returning activity list",
-		zap.Uint32("conn_id", ctx.ConnID),
-		zap.String("character_id", charIDStr),
-		zap.Int("count", len(activities)))
-
-	if err := ctx.Connection.SendCallback("onJXHDList", activities); err != nil {
-		h.logger.Error("GetJXHDList: failed to send callback",
-			zap.Uint32("conn_id", ctx.ConnID),
-			zap.Error(err))
+	now := time.Now().UnixMilli()
+	activities := map[string]interface{}{}
+	for _, key := range jxhdAlwaysVisibleKeys {
+		entry := map[string]interface{}{"startTime": now - 86400000, "endTime": now + 86400000}
+		if key == "Gailv" {
+			entry["notice"] = "Tỷ lệ tăng giới hạn thời gian"
+		}
+		if key == "PointNotice" {
+			entry["text"] = "Nạp tích lũy nhận quà giá trị"
+			entry["text2"] = "Chi tiết phần thưởng nạp tích lũy..."
+		}
+		activities[key] = entry
+	}
+	for key, actID := range jxhdActivityIDByKey {
+		if len(enabledByID) == 0 || enabledByID[actID] {
+			activities[key] = map[string]interface{}{"startTime": now - 86400000, "endTime": now + 86400000}
+		}
 	}
 
 	return activities, nil
@@ -69,7 +137,24 @@ func (h *Handler) GetJXHDAward(ctx *rtmp.RPCContext, args []interface{}) (interf
 		}
 	}
 
-	return []interface{}{activityKey, []interface{}{}}, nil
+	specs := jxhdAwardCatalog[activityKey]
+	tiers := make([]interface{}, 0, len(specs))
+	for _, spec := range specs {
+		items := make([]interface{}, 0, len(spec.Items))
+		for _, it := range spec.Items {
+			items = append(items, map[string]interface{}{
+				"t":  29,
+				"i":  it.ItemID,
+				"ii": it.ItemID,
+				"n":  it.Qty,
+			})
+		}
+		tiers = append(tiers, map[string]interface{}{
+			"title": spec.Title,
+			"list":  items,
+		})
+	}
+	return []interface{}{activityKey, tiers}, nil
 }
 
 func (h *Handler) InitPmData(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {

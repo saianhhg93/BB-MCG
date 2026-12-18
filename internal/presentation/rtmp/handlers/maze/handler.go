@@ -2,15 +2,22 @@
 package maze
 
 import (
+	"context"
+
 	appmaze "mcgame-server/internal/application/maze"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 )
 
+type DailyTaskRecorder interface {
+	RecordTask(ctx context.Context, charID int64, taskID string, countDelta int) error
+}
+
 type Handler struct {
-	service      *appmaze.Service
-	sceneManager *rtmp.SceneManager
-	transporter  rtmputils.SceneTransporter
+	service          *appmaze.Service
+	sceneManager     *rtmp.SceneManager
+	transporter      rtmputils.SceneTransporter
+	dailyActRecorder DailyTaskRecorder
 }
 
 func NewHandler(service *appmaze.Service, sceneManager *rtmp.SceneManager) *Handler {
@@ -19,6 +26,10 @@ func NewHandler(service *appmaze.Service, sceneManager *rtmp.SceneManager) *Hand
 
 func (h *Handler) SetSceneTransporter(t rtmputils.SceneTransporter) {
 	h.transporter = t
+}
+
+func (h *Handler) SetDailyActRecorder(r DailyTaskRecorder) {
+	h.dailyActRecorder = r
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
@@ -66,6 +77,9 @@ func (h *Handler) EnterMaze(ctx *rtmp.RPCContext, _ []interface{}) (interface{},
 		return false, nil
 	}
 	rtmputils.TransportToScene(ctx, h.transporter, h.sceneManager, charID, appmaze.MazeMapTemplateID, 600, 600)
+	if h.dailyActRecorder != nil {
+		_ = h.dailyActRecorder.RecordTask(ctx.Context, charID, "36", 1)
+	}
 	return true, nil
 }
 

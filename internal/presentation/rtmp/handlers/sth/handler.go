@@ -58,6 +58,7 @@ func (h *Handler) CanEnterTreasureHunt(ctx *rtmp.RPCContext, _ []interface{}) (i
 		return map[string]interface{}{"flag": false, "type": 0}, nil
 	}
 	_, _, _ = h.service.GetData(ctx.Context, charID)
+	_ = ctx.Connection.SendCallback("onSTHShowPanel")
 	return map[string]interface{}{"flag": true, "type": 1}, nil
 }
 

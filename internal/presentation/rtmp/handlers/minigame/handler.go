@@ -2,16 +2,23 @@
 package minigame
 
 import (
+	"context"
+
 	appminigame "mcgame-server/internal/application/minigame"
 	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 )
 
+type DailyTaskRecorder interface {
+	RecordTask(ctx context.Context, charID int64, taskID string, countDelta int) error
+}
+
 type Handler struct {
-	service      *appminigame.Service
-	sceneManager *rtmp.SceneManager
-	transporter  rtmputils.SceneTransporter
+	service          *appminigame.Service
+	sceneManager     *rtmp.SceneManager
+	transporter      rtmputils.SceneTransporter
+	dailyActRecorder DailyTaskRecorder
 }
 
 func NewHandler(service *appminigame.Service, sceneManager *rtmp.SceneManager) *Handler {
@@ -20,6 +27,10 @@ func NewHandler(service *appminigame.Service, sceneManager *rtmp.SceneManager) *
 
 func (h *Handler) SetSceneTransporter(t rtmputils.SceneTransporter) {
 	h.transporter = t
+}
+
+func (h *Handler) SetDailyActRecorder(r DailyTaskRecorder) {
+	h.dailyActRecorder = r
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
@@ -75,7 +86,12 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("tripleTownChangeTurn", h.TripleTownChangeTurn)
 	dispatcher.Register("tripleTownSyncTrunInfo", h.TripleTownSyncTrunInfo)
 	dispatcher.Register("tripleTownTakeAward", h.TripleTownTakeAward)
+	dispatcher.Register("tripleTownNpcBattle", h.TripleTownNpcBattle)
+	dispatcher.Register("tripleTownNpcSwap", h.TripleTownNpcSwap)
 	dispatcher.Register("hulaEntraHole", h.HulaEntraHole)
+	dispatcher.Register("hulaAskBattle", h.HulaAskBattle)
+	dispatcher.Register("hulaChangeColor", h.HulaChangeColor)
+	dispatcher.Register("hulaNpcAward", h.HulaNpcAward)
 
 	dispatcher.Register("getQuestionList", h.GetQuestionList)
 	dispatcher.Register("selAnswer", h.SelAnswer)

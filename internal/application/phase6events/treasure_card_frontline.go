@@ -1,4 +1,4 @@
-// TreasureBowl (3 RPCs), ExtractCard (2 RPCs), HappyFrontLine (1 RPC), plus 3 infra stub replacements.
+// TreasureBowl (3 RPCs), ExtractCard (2 RPCs), plus 3 infra stub replacements.
 package phase6events
 
 import (
@@ -115,32 +115,6 @@ func (s *Service) ExtractCardActivityGetAward(ctx context.Context, charID int64,
 		"data":  ec,
 		"award": map[string]interface{}{"itemId": 4753, "num": 1},
 	}
-}
-
-func (s *Service) PlayHappyFrontLine(ctx context.Context, charID int64, typeNum int) (*domainchar.Character, string, []interface{}) {
-	st := s.loadState(ctx, charID)
-	hfl := mapFromState(st, "happyFrontLine")
-	grid := mapFromState(hfl, "allGrid")
-	if len(grid) == 0 || typeNum == 5 || typeNum == 6 {
-		for i := 1; i <= 25; i++ {
-			grid[itoa(i)] = i
-		}
-		hfl["lit"] = 0
-		s.saveState(ctx, charID, st)
-		return nil, "CZHappyFrontLineNum", []interface{}{map[string]interface{}{"allGrid": grid}}
-	}
-	char, paid := s.deductGold(ctx, charID, 15)
-	if !paid {
-		return char, "onHappyFrontLineNoThisNum", []interface{}{1}
-	}
-	lit := intFromMap(hfl, "lit", 0) + 1
-	if lit > 25 {
-		lit = 25
-	}
-	hfl["lit"] = lit
-	s.saveState(ctx, charID, st)
-	s.grantItem(ctx, charID, 4724, 1)
-	return char, "freshHappyFrontLineNum", []interface{}{lit, grid[itoa(lit)], lit}
 }
 
 func (s *Service) GetDailyOnlineAct(ctx context.Context, charID int64) int {

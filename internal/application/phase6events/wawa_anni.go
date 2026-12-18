@@ -21,9 +21,16 @@ func (s *Service) ensureWaWa(st map[string]interface{}) map[string]interface{} {
 		for i := 1; i <= 4; i++ {
 			ww["d"+itoa(i)] = map[string]interface{}{
 				"n":   0,
-				"tid": 29,
+				"tid": 4920 + i,
 				"g":   4920 + i,
 				"l":   1,
+			}
+		}
+	} else {
+		for i := 1; i <= 4; i++ {
+			slot := mapFromState(ww, "d"+itoa(i))
+			if tid := intFromMap(slot, "tid", 0); tid <= 29 {
+				slot["tid"] = intFromMap(slot, "g", 4920+i)
 			}
 		}
 	}
@@ -135,7 +142,7 @@ func (s *Service) ExchangeWaWaItem(ctx context.Context, charID int64, itemID, _ 
 	}
 	lMap := mapFromState(ww, "l")
 	recIdx := len(lMap)
-	recObj := map[string]interface{}{"t": 29, "i": itemID, "tt": 1}
+	recObj := map[string]interface{}{"t": s.nowFn().UnixMilli(), "i": itemID, "tt": 2}
 	lMap[itoa(recIdx)] = recObj
 	s.saveState(ctx, charID, st)
 	s.grantItem(ctx, charID, itemID, 1)
@@ -159,7 +166,7 @@ func (s *Service) GetWaWaAward(ctx context.Context, charID int64, itemIdx int, t
 	exp := intFromMap(ww, "exp", 0)
 	gid := intFromMap(slot, "g", 4921)
 	if takeItem {
-		rec := map[string]interface{}{"t": 29, "i": gid, "tt": 1}
+		rec := map[string]interface{}{"t": s.nowFn().UnixMilli(), "i": gid, "tt": 1}
 		lMap[itoa(recIdx)] = rec
 		s.saveState(ctx, charID, st)
 		s.grantItem(ctx, charID, gid, 1)
@@ -185,12 +192,20 @@ func (s *Service) GetWaWaAward(ctx context.Context, charID int64, itemIdx int, t
 }
 
 func (s *Service) ResetWaWaGameItem(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}) {
-	char, paid := s.deductGold(ctx, charID, 10)
 	st := s.loadState(ctx, charID)
 	ww := s.ensureWaWa(st)
+	var char *domainchar.Character
+	paid := false
+	if fr := intFromMap(ww, "fr", 0); fr > 0 {
+		ww["fr"] = fr - 1
+		paid = true
+		char = s.loadChar(ctx, charID)
+	} else {
+		char, paid = s.deductGold(ctx, charID, 10)
+	}
 	if paid {
 		for i := 1; i <= 4; i++ {
-			ww["d"+itoa(i)] = map[string]interface{}{"n": 0, "tid": 29, "g": 4920 + i, "l": 1}
+			ww["d"+itoa(i)] = map[string]interface{}{"n": 0, "tid": 4920 + i, "g": 4920 + i, "l": 1}
 		}
 		s.saveState(ctx, charID, st)
 	}

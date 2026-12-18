@@ -41,6 +41,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("bookWeddingHall", h.BookWeddingHall)
 	dispatcher.Register("cancelWeddingHall", h.CancelWeddingHall)
 	dispatcher.Register("enterWeddingHall", h.EnterWeddingHall)
+	dispatcher.Register("changeRing", h.ChangeRing)
 	dispatcher.Register("proposalToSomeOne", h.ProposalToSomeOne)
 	dispatcher.Register("getMyProposals", h.GetMyProposals)
 	dispatcher.Register("getProposalsRank", h.GetProposalsRank)

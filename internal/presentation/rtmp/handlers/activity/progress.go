@@ -97,25 +97,34 @@ func (h *Handler) GetNineBossRankByClient(ctx *rtmp.RPCContext, args []interface
 	return response, nil
 }
 
-func (h *Handler) GetGuildWarRank(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	_, characterID, err := h.characterID(ctx, "GetGuildWarRank")
+func (h *Handler) GetGuildWarRank(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	_, _, err := h.characterID(ctx, "GetGuildWarRank")
 	if err != nil {
 		return nil, err
 	}
-
-	h.logger.Debug("GetGuildWarRank: fetching guild war rankings",
-		zap.Uint32("conn_id", ctx.ConnID),
-		zap.Int64("character_id", characterID))
-
-	response := map[string]interface{}{
-		"1": map[string]interface{}{"gid": 1, "guildName": "WarGuild1", "level": 10, "ln": "Leader1", "totalTime": 7200, "winNum": 15},
-		"2": map[string]interface{}{"gid": 2, "guildName": "WarGuild2", "level": 9, "ln": "Leader2", "totalTime": 5400, "winNum": 12},
-		"3": map[string]interface{}{"gid": 3, "guildName": "WarGuild3", "level": 8, "ln": "Leader3", "totalTime": 3600, "winNum": 10},
+	if h.guildWarRankRepo == nil {
+		return []map[string]interface{}{}, nil
 	}
-
-	h.logger.Info("GetGuildWarRank: returning guild war rankings",
-		zap.Uint32("conn_id", ctx.ConnID),
-		zap.Int64("character_id", characterID))
-
+	entries, rankErr := h.guildWarRankRepo.ListRanks(ctx.Context, 50)
+	if rankErr != nil || len(entries) == 0 {
+		if rankErr != nil {
+			h.logger.Warn("GetGuildWarRank: query failed", zap.Error(rankErr))
+		}
+		return []map[string]interface{}{}, nil
+	}
+	response := make([]map[string]interface{}, 0, len(entries))
+	for _, entry := range entries {
+		if entry == nil {
+			continue
+		}
+		response = append(response, map[string]interface{}{
+			"gid":       entry.GuildID,
+			"guildName": entry.GuildName,
+			"level":     entry.Level,
+			"ln":        entry.LeaderName,
+			"totalTime": entry.TotalTime,
+			"winNum":    entry.WinNum,
+		})
+	}
 	return response, nil
 }

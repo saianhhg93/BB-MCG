@@ -189,6 +189,7 @@ func (s *Service) completeLoopChildQuest(ctx context.Context, charID int64, ques
 	if err := s.questRepo.Delete(ctx, qp.ID); err != nil {
 		s.logger.Warn("Failed to delete finished loop child progress", zap.Error(err))
 	}
+	s.ClearLoopBossSummonWithContext(ctx, charID)
 
 	npcIDs := make([]int, 0, 3)
 	if int(loopTpl.Nid) > 0 {

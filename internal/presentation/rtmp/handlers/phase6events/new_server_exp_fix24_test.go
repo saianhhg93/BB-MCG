@@ -63,6 +63,7 @@ func TestNewServerAwards_PreservesLv150CumulativeExpAndBlocksDuplicate(t *testin
 	char := domainchar.NewCharacter(uuid.New(), "NewServerHero", 1, 0)
 	char.ID = 150
 	char.Level = 150
+	char.Pop = 500
 	char.Experience = 0
 	floorExp := char.CumulativeExpCapped()
 

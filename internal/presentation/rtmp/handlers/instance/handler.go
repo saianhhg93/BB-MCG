@@ -4,19 +4,30 @@
 package instance
 
 import (
+	"context"
+
 	appinstance "mcgame-server/internal/application/instance"
 	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/infrastructure/rtmp"
 )
 
+type DailyTaskRecorder interface {
+	RecordTask(ctx context.Context, charID int64, taskID string, countDelta int) error
+}
+
 type WatchStarter func(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error)
 
 type Handler struct {
-	service      *appinstance.Service
-	charRepo     domainchar.Repository
-	sceneManager *rtmp.SceneManager
-	watchStarter WatchStarter
-	transporter  SceneTransporter
+	service          *appinstance.Service
+	charRepo         domainchar.Repository
+	sceneManager     *rtmp.SceneManager
+	watchStarter     WatchStarter
+	transporter      SceneTransporter
+	dailyActRecorder DailyTaskRecorder
+}
+
+func (h *Handler) SetDailyActRecorder(r DailyTaskRecorder) {
+	h.dailyActRecorder = r
 }
 
 func NewHandler(service *appinstance.Service, charRepo domainchar.Repository, sceneManager *rtmp.SceneManager, watchStarter WatchStarter) *Handler {
@@ -31,6 +42,10 @@ func NewHandler(service *appinstance.Service, charRepo domainchar.Repository, sc
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("dotaGotoMap", h.DotaGotoMap)
 	dispatcher.Register("dotaPlayerVSNPC", h.DotaPlayerVSNPC)
+	dispatcher.Register("dotaGetPanelData", h.DotaGetPanelData)
+	dispatcher.Register("dotaGetRankAward", h.DotaGetRankAward)
+	dispatcher.Register("dotaGetWinAward", h.DotaGetWinAward)
+	dispatcher.Register("dotaGetLossAward", h.DotaGetLossAward)
 	dispatcher.Register("trialsStart", h.TrialsStart)
 	dispatcher.Register("trialsPanelInit", h.TrialsPanelInit)
 	dispatcher.Register("trialsOut", h.TrialsOut)
@@ -63,6 +78,9 @@ func (h *Handler) DotaGotoMap(ctx *rtmp.RPCContext, _ []interface{}) (interface{
 	}
 	oldMap, _ := ctx.Connection.GetSceneInfo()
 	h.transportTo(ctx, charID, oldMap, appinstance.DotaMapID, 1200, 900)
+	if h.dailyActRecorder != nil {
+		_ = h.dailyActRecorder.RecordTask(ctx.Context, charID, "43", 1)
+	}
 	_ = ctx.Connection.SendCallback("onGetDotaData", dotaData)
 	_ = ctx.Connection.SendCallback("onDataGetPanelData", panelData)
 	return nil, nil
@@ -105,6 +123,9 @@ func (h *Handler) AttachThisFloorBoss(ctx *rtmp.RPCContext, args []interface{}) 
 		return nil, nil
 	}
 	_ = ctx.Connection.SendCallback("onSystemMidMsg", "Khiêu chiến Boss Cửu Tầng thành công.")
+	if h.dailyActRecorder != nil {
+		_ = h.dailyActRecorder.RecordTask(ctx.Context, ctx.Connection.GetCharacterID(), "38", 1)
+	}
 	_ = topFloor
 	return nil, nil
 }
@@ -178,6 +199,9 @@ func (h *Handler) DXDGetIn(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, 
 	}
 	oldMap, _ := ctx.Connection.GetSceneInfo()
 	h.transportTo(ctx, charID, oldMap, appinstance.DXDMapID, appinstance.DXDEnterX, appinstance.DXDEnterY)
+	if h.dailyActRecorder != nil {
+		_ = h.dailyActRecorder.RecordTask(ctx.Context, charID, "43", 1)
+	}
 	return true, nil
 }
 

@@ -78,9 +78,9 @@ func (s *Service) ensureMoJin(st map[string]interface{}) map[string]interface{} 
 	mj := mapFromState(st, "mojin")
 	if mj["init"] == nil {
 		mj["init"] = true
-		mj["itemA"] = []interface{}{2, 2}
-		mj["itemB"] = []interface{}{2, 2, 2}
-		mj["itemC"] = []interface{}{2, 2, 2, 2}
+		mj["itemA"] = []interface{}{0, 0}
+		mj["itemB"] = []interface{}{0, 0, 0}
+		mj["itemC"] = []interface{}{0, 0, 0, 0}
 		mj["interNum"] = 300
 	}
 	return mj
@@ -90,7 +90,7 @@ func (s *Service) mojinStatePayload(mj map[string]interface{}) map[string]interf
 	now := s.nowFn().UnixMilli()
 	return map[string]interface{}{
 		"conf": map[string]interface{}{
-			"luckybox":  []int{4724, 4725, 4753},
+			"luckybox":  []int{100, 200, 300},
 			"numA":      []int{50, 50},
 			"numB":      []int{80, 80, 80},
 			"numC":      []int{100, 100, 100, 100},
@@ -105,9 +105,18 @@ func (s *Service) mojinStatePayload(mj map[string]interface{}) map[string]interf
 			"itemA":    mj["itemA"],
 			"itemB":    mj["itemB"],
 			"itemC":    mj["itemC"],
-			"interNum": intFromMap(mj, "interNum", 300),
+			"interNum": intFromMap(mj, "interNum", 0),
 		},
 	}
+}
+
+func decArraySlot(raw interface{}, idx int) ([]interface{}, bool) {
+	arr, _ := raw.([]interface{})
+	if idx < 0 || idx >= len(arr) || intFromAny(arr[idx], 0) < 1 {
+		return arr, false
+	}
+	arr[idx] = intFromAny(arr[idx], 0) - 1
+	return arr, true
 }
 
 func incArraySlot(raw interface{}, idx, delta int) []interface{} {
@@ -135,46 +144,64 @@ func decAllArraySlots(raw interface{}) ([]interface{}, bool) {
 	return arr, true
 }
 
-func (s *Service) ExchangeMoJinChip(ctx context.Context, charID int64, reqType int) map[string]interface{} {
+var (
+	mojinChipGoldA = []int{50, 50}
+	mojinChipGoldB = []int{80, 80, 80}
+	mojinChipGoldC = []int{100, 100, 100, 100}
+)
+
+func (s *Service) ExchangeMoJinChip(ctx context.Context, charID int64, reqType int) (*domainchar.Character, map[string]interface{}) {
 	st := s.loadState(ctx, charID)
 	mj := s.ensureMoJin(st)
 	set := reqType / 10
 	idx := reqType % 10
-	interNum := intFromMap(mj, "interNum", 0)
-	if interNum >= 50 {
-		switch set {
-		case 0:
-			mj["itemA"] = incArraySlot(mj["itemA"], idx, 1)
-			mj["interNum"] = interNum - 50
-		case 1:
-			mj["itemB"] = incArraySlot(mj["itemB"], idx, 1)
-			mj["interNum"] = interNum - 50
-		case 2:
-			mj["itemC"] = incArraySlot(mj["itemC"], idx, 1)
-			mj["interNum"] = interNum - 50
+	var ok bool
+	goldGain := 0
+	switch set {
+	case 0:
+		if idx >= 0 && idx < len(mojinChipGoldA) {
+			mj["itemA"], ok = decArraySlot(mj["itemA"], idx)
+			goldGain = mojinChipGoldA[idx]
 		}
-		s.saveState(ctx, charID, st)
+	case 1:
+		if idx >= 0 && idx < len(mojinChipGoldB) {
+			mj["itemB"], ok = decArraySlot(mj["itemB"], idx)
+			goldGain = mojinChipGoldB[idx]
+		}
+	case 2:
+		if idx >= 0 && idx < len(mojinChipGoldC) {
+			mj["itemC"], ok = decArraySlot(mj["itemC"], idx)
+			goldGain = mojinChipGoldC[idx]
+		}
 	}
-	return s.mojinStatePayload(mj)
+	var char *domainchar.Character
+	if ok && goldGain > 0 {
+		s.saveState(ctx, charID, st)
+		char = s.grantGold(ctx, charID, int64(goldGain))
+	}
+	return char, s.mojinStatePayload(mj)
 }
 
 func (s *Service) ExchangeMoJinChipGroup(ctx context.Context, charID int64, groupType int) (*domainchar.Character, map[string]interface{}) {
 	st := s.loadState(ctx, charID)
 	mj := s.ensureMoJin(st)
 	var ok bool
+	goldGain := 0
 	switch groupType {
 	case 0:
 		mj["itemA"], ok = decAllArraySlots(mj["itemA"])
+		goldGain = 150
 	case 1:
 		mj["itemB"], ok = decAllArraySlots(mj["itemB"])
+		goldGain = 200
 	case 2:
 		mj["itemC"], ok = decAllArraySlots(mj["itemC"])
+		goldGain = 300
 	}
 	var char *domainchar.Character
 	if ok {
 		s.saveState(ctx, charID, st)
-		s.grantItem(ctx, charID, 4724+groupType, 2)
-		char = s.grantRewards(ctx, charID, 30000, 30000, 0, 0)
+		char = s.grantGold(ctx, charID, int64(goldGain))
 	}
 	return char, s.mojinStatePayload(mj)
 }
@@ -183,18 +210,24 @@ func (s *Service) GetMoJinLuckyBox(ctx context.Context, charID int64, boxType in
 	if boxType < 0 || boxType > 2 {
 		boxType = 0
 	}
-	cost := (boxType + 1) * 100
+	costs := [3]int{100, 200, 300}
+	cost := costs[boxType]
 	st := s.loadState(ctx, charID)
 	mj := s.ensureMoJin(st)
 	interNum := intFromMap(mj, "interNum", 0)
-	var char *domainchar.Character
 	if interNum >= cost {
 		mj["interNum"] = interNum - cost
+		switch boxType {
+		case 0:
+			mj["itemA"] = incArraySlot(mj["itemA"], s.randInt(2), 1)
+		case 1:
+			mj["itemB"] = incArraySlot(mj["itemB"], s.randInt(3), 1)
+		case 2:
+			mj["itemC"] = incArraySlot(mj["itemC"], s.randInt(4), 1)
+		}
 		s.saveState(ctx, charID, st)
-		s.grantItem(ctx, charID, 4724+boxType, boxType+1)
-		char = s.grantRewards(ctx, charID, int64(boxType+1)*20000, 0, 0, 0)
 	}
-	return char, s.mojinStatePayload(mj)
+	return s.loadChar(ctx, charID), s.mojinStatePayload(mj)
 }
 
 func (s *Service) GetAllGrouponGift(ctx context.Context, charID int64) (*domainchar.Character, string) {

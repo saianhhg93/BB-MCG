@@ -74,6 +74,9 @@ func (h *Handler) handlePetArenaFight(ctx *rtmp.RPCContext, args []interface{}, 
 	if err := ctx.Connection.SendCallback("onPetArenaFight", payload); err != nil {
 		h.logger.Warn("Failed to send onPetArenaFight callback", zap.Error(err))
 	}
+	if h.dailyActRecorder != nil {
+		_ = h.dailyActRecorder.RecordTask(ctx.Context, characterID, "46", 1)
+	}
 
 	return payload, nil
 }
@@ -202,6 +205,18 @@ func (h *Handler) ReplayPetFight(ctx *rtmp.RPCContext, args []interface{}) (inte
 }
 
 func (h *Handler) ReplayPetPVEFight(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	if err := ensureArgs(args, 1); err != nil {
+		return nil, err
+	}
+	replayID := fmt.Sprintf("%v", args[0])
+	if h.ppveReplay != nil {
+		if battleStart, rounds, ok := h.ppveReplay.GetReplay(replayID); ok && ctx != nil && ctx.Connection != nil {
+			_ = ctx.Connection.SendCallback("onBattleReplay", battleStart)
+			_ = ctx.Connection.SendCallback("onBattlePlayList", rounds)
+			_ = ctx.Connection.SendCallback("onWatchEnd")
+			return true, nil
+		}
+	}
 	return h.ReplayPetFight(ctx, args)
 }
 

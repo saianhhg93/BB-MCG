@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"sync"
 	"time"
 
 	appevents "mcgame-server/internal/application/events"
@@ -31,6 +32,8 @@ type Service struct {
 	pusher          CallbackPusher
 	gameDataManager *gamedata.Manager
 	logger          *zap.Logger
+	loginDaysMu     sync.Mutex
+	lastLoginDay    map[int64]string
 }
 
 type ClaimResult struct {
@@ -44,8 +47,9 @@ func NewService(repo domainachievement.Repository, logger *zap.Logger) *Service 
 	}
 
 	return &Service{
-		repo:   repo,
-		logger: logger,
+		repo:         repo,
+		logger:       logger,
+		lastLoginDay: make(map[int64]string),
 	}
 }
 

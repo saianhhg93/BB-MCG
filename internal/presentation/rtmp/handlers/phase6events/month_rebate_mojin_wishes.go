@@ -130,7 +130,8 @@ func (h *Handler) ExchangeMoJinChip(ctx *rtmp.RPCContext, args []interface{}) (i
 	if !ok || h.service == nil || len(args) == 0 {
 		return nil, nil
 	}
-	state := h.service.ExchangeMoJinChip(ctx.Context, charID, parseIntArg(args[0]))
+	char, state := h.service.ExchangeMoJinChip(ctx.Context, charID, parseIntArg(args[0]))
+	sendCharUPP(ctx, char)
 	_ = ctx.Connection.SendCallback("refreshMoJinActData", state)
 	return nil, nil
 }

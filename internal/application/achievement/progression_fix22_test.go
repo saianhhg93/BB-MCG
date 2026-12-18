@@ -61,12 +61,12 @@ func (p *stubCallbackPusher) SendToCharacter(_ int64, method string, _ ...interf
 
 func TestAchievement_ProgressionOnLoginLevelUpAndBattle(t *testing.T) {
 	mgr := gamedata.NewManager(nil, zap.NewNop())
-	b1, _ := json.Marshal(models.AchievementTemplate{ID: 1005, Enable: 1, Award: 10})
-	b2, _ := json.Marshal(models.AchievementTemplate{ID: 6011, Enable: 1, Award: 15})
+	b1, _ := json.Marshal(models.AchievementTemplate{ID: 1001, Enable: 1, Award: 10})
+	b2, _ := json.Marshal(models.AchievementTemplate{ID: 4001, Enable: 1, Award: 15})
 	_ = mgr.GetCache().LoadTable(models.TableAchievement, []json.RawMessage{b1, b2})
 
-	r1, _ := json.Marshal(models.AchievementRequireTemplate{ID: 1, Aid: 1005, Type: 4, Num: 20})
-	r2, _ := json.Marshal(models.AchievementRequireTemplate{ID: 2, Aid: 6011, Type: 12, Num: 2})
+	r1, _ := json.Marshal(models.AchievementRequireTemplate{ID: 1, Aid: 1001, Type: 4, Num: 0})
+	r2, _ := json.Marshal(models.AchievementRequireTemplate{ID: 2, Aid: 4001, Type: 26, Num: 2})
 	_ = mgr.GetCache().LoadTable(models.TableAchievementRequire, []json.RawMessage{r1, r2})
 
 	repo := &progressionTestRepo{}
@@ -80,14 +80,14 @@ func TestAchievement_ProgressionOnLoginLevelUpAndBattle(t *testing.T) {
 	if err := svc.OnLogin(ctx, 9); err != nil {
 		t.Fatalf("OnLogin failed: %v", err)
 	}
-	if len(repo.completed) != 1 || repo.completed[0] != 1005 {
-		t.Fatalf("expected level achievement 1005 completed on login, got %v", repo.completed)
+	if len(repo.completed) != 1 || repo.completed[0] != 1001 {
+		t.Fatalf("expected level achievement 1001 completed on login, got %v", repo.completed)
 	}
 
 	_ = svc.OnBattleEnded(ctx, 9, 1, true)
 	_ = svc.OnBattleEnded(ctx, 9, 1, true)
-	if len(repo.completed) != 2 || repo.completed[1] != 6011 {
-		t.Fatalf("expected battle achievement 6011 completed on 2nd win, got %v", repo.completed)
+	if len(repo.completed) != 2 || repo.completed[1] != 4001 {
+		t.Fatalf("expected battle achievement 4001 completed on 2nd win, got %v", repo.completed)
 	}
 	if len(pusher.pushed) != 2 || pusher.pushed[0] != "updateAchieveLog" {
 		t.Fatalf("expected 2 updateAchieveLog pushes, got %v", pusher.pushed)

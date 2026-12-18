@@ -29,8 +29,6 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("bbLeaveScene", h.BBLeaveScene)
 	dispatcher.Register("bbTransToSafe", h.BBTransToSafe)
 	dispatcher.Register("enterBloodyBattle", h.EnterBloodyBattle)
-	dispatcher.Register("dotaGetPanelData", h.DotaGetPanelData)
-	dispatcher.Register("dotaGetRankAward", h.DotaGetRankAward)
 }
 
 func (h *Handler) GetBloodyBattleInfo(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
@@ -107,25 +105,4 @@ func (h *Handler) EnterBloodyBattle(ctx *rtmp.RPCContext, _ []interface{}) (inte
 	}
 	rtmputils.TransportToScene(ctx, h.transporter, h.sceneManager, charID, appbb.BloodyBattleMapID, appbb.BloodyBattleSafeX, appbb.BloodyBattleSafeY)
 	return true, nil
-}
-
-func (h *Handler) DotaGetPanelData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
-	var data map[string]interface{}
-	if h.service == nil {
-		data = map[string]interface{}{"state": 0, "rank": []interface{}{}}
-	} else {
-		data = h.service.GetInfo(ctx.Context)
-	}
-	if ctx != nil && ctx.Connection != nil {
-		_ = ctx.Connection.SendCallback("onDataGetPanelData", data)
-	}
-	return data, nil
-}
-
-func (h *Handler) DotaGetRankAward(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.service == nil {
-		return false, nil
-	}
-	score := h.service.GetPersonalScore(ctx.Context, ctx.Connection.GetCharacterID())
-	return score > 0, nil
 }

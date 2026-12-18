@@ -117,8 +117,12 @@ func (s *DailyActService) GetTodayOnlineSeconds(ctx context.Context, characterID
 	s.sessionMu.Unlock()
 
 	total := int64(rec.OnlineSecondsOffline) + liveSeconds
-	if total >= 1800 {
-		_ = s.RecordTask(ctx, characterID, "33", 1)
+	targetTicks := int(total / 1800)
+	if targetTicks > 12 {
+		targetTicks = 12
+	}
+	if delta := targetTicks - rec.TaskCounts["33"]; delta > 0 {
+		_ = s.RecordTask(ctx, characterID, "33", delta)
 	}
 	return total, nil
 }

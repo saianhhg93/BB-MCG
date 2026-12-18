@@ -143,6 +143,9 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 	if handled, err := h.tryHandleGuildBuildingNPCClick(ctx, npcID); handled || err != nil {
 		return nil, err
 	}
+	if handled, err := h.tryHandleMarriageNPCClick(ctx, characterID, npcID); handled || err != nil {
+		return nil, err
+	}
 
 	if npcID == 1287 {
 		oldRoomID, _ := ctx.Connection.GetSceneInfo()

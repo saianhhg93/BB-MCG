@@ -39,3 +39,10 @@
   - **`dxdGetIn` (ID 17):** Tách khỏi `handlers/sunken/handler.go` sang `handlers/instance/handler.go` + `application/instance/hmt_dota_dxd.go` (`DXDMapID = 59`, kiểm tra `registeredDay == todayICT`).
   - **`initNineFloorPanel` (ID 13):** Chuyển từ `phase6events` sang `handlers/instance/handler.go` + `application/instance/trials_nine.go` đọc `FeatureNineFloor`.
   - **`Sunken` (ID 85):** `combat.Service.EndBattle` tại map `621..645` gọi `sunken.Service.OnSunkenBattleEnd` cập nhật `Lives`/`Stage`/`Floor` và tự động gọi `CompleteRun` (đánh dấu `"cleared_"+weekKey` cho cả tổ đội) khi thắng map `645`.
+- **`FIX_28` P1 Upgrades (`2026-12-18`):**
+  - **WorldBoss (`ID 15`):** `SetStrictWindowProvider` (`game_tuning.worldboss_strict_window`), `SetItemGranter` (`BuildAwardItems` top 1/2/3/class/participation), `BattleCheck` kết liễu `bossHP=0` -> `EndEvent` + đẩy `onUpdateWbResult`.
+  - **DXD (`ID 17`):** `application/instance/dxd_lifecycle.go` chạy trên `LifecycleScheduler` (`19:30–20:00` mở đăng ký `flag=1` + `onStartDXDRegister(true)`, `20:00–20:30` thi đấu `flag=2`).
+  - **3v3 Matchmaker (`ID 22`):** `pk/room_matchmaker.go` ghép 2 phòng `Queued` qua `StartTeamPVPBattle` (`MaxParticipants=20`), `OnTeamPVPBattleEnd` kết toán ELO + `threePvpPoint`.
+  - **TeamCrossPK & CrossContention (`ID 32, 34`):** `crosspk/team_bet.go`, chặn `ClaimTeamAward` khi chưa thi đấu, mời đội `onTeamCrossPKAskMember`; `FightContentionPoint` so sánh lực chiến + `battleLogs` + `getCrossContention{Server,My}State`.
+  - **Dota (`ID 44`):** Gom `dotaGetPanelData`/`dotaGetRankAward` về `handlers/instance/dota.go`, thêm `dotaGetWinAward`/`dotaGetLossAward` & thực thể `npcsA/B`, `towersA/B`, `centersA/B`.
+  - **STH (`ID 38`):** `CanEnterTreasureHunt` đẩy `onSTHShowPanel`.

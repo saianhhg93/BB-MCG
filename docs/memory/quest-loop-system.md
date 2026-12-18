@@ -97,3 +97,7 @@ Per `docs/plans/2026-07-05_01_LOOP_BOSS_SUMMON.md`. Makes the 5 Trị An/Trừ M
 ## FIX_22 Update (2026-12-18)
 - Added 12 `lid=9` boss quests (`14001..14012`) to `application/quest/loop_boss.go`, round EXP scaling using integer division `(expVal * int64((round-1)%10)) / 10`, and milestone bonus item grants in `loop_completion.go`.
 - Added `V int` to `LoopBossSceneEntry` / `"v"` in `handlers/scene/world.go`, guarded `questRepo`/`gameDataManager` nil checks, clamped coordinates `>= 0`, evicted finished summons, and wired `questService.ClearLoopBossSummon(charID)` on disconnect.
+
+## FIX_28 Update (2026-12-18)
+- Added `FeatureLoopBossSummon = "loop_boss_summon"` in `domain/statfeature/statfeature.go` and persisted `LoopBossSummon` into `CharacterFeatureState.State` (`quest/loop_boss.go`), lazy-loading in `ActiveLoopBossForScene` across server restarts.
+- Removed disconnect wipe `questService.ClearLoopBossSummon(charID)` from `cmd/gameserver/main.go`; cleanup now runs explicitly on round completion (`completeLoopChildQuest`), `CancelLoop`, or finished objective in `ActiveLoopBossForScene`.

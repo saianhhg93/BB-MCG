@@ -100,7 +100,7 @@ func (h *Handler) PlayManJiuJianTurnTableAll(ctx *rtmp.RPCContext, _ []interface
 	if !ok || h.service == nil {
 		return nil, nil
 	}
-	char, cp, cpMap, ft, msgs := h.service.PlayManJiuJianTurnTable(ctx.Context, charID, 5)
+	char, cp, cpMap, ft, msgs := h.service.PlayManJiuJianTurnTable(ctx.Context, charID, 0)
 	sendCharUPP(ctx, char)
 	_ = ctx.Connection.SendCallback("onTurnTable", cp, cpMap, ft)
 	_ = ctx.Connection.SendCallback("onbroadCastManJiuJianMsg", msgs)

@@ -21,8 +21,9 @@ func TestAnniversarySignInFlows(t *testing.T) {
 	svc, repo := newTestPhase6EventsService()
 	items := &fakeASIItemGranter{}
 	svc.items = items
+	now := time.Date(2026, 9, 20, 12, 0, 0, 0, time.UTC)
 	svc.SetNowFunc(func() time.Time {
-		return time.Date(2026, 9, 20, 12, 0, 0, 0, time.UTC)
+		return now
 	})
 
 	info := svc.GetASIInfo(ctx, 11)
@@ -66,7 +67,13 @@ func TestAnniversarySignInFlows(t *testing.T) {
 		t.Fatalf("expected big award blocked before all 6 days signed")
 	}
 
+	sInvalid := svc.ASISignIn(ctx, 11, 2)
+	if sInvalid["date"].([]int)[2] != 0 {
+		t.Fatalf("expected future day 2 ASISignIn on 0920 to be rejected, got %#v", sInvalid["date"])
+	}
+
 	for idx := 2; idx < asiDayCount; idx++ {
+		now = time.Date(2026, 9, 19+idx, 12, 0, 0, 0, time.UTC)
 		_ = svc.ASISignIn(ctx, 11, idx)
 	}
 	bDone := svc.GetASIBigAward(ctx, 11)

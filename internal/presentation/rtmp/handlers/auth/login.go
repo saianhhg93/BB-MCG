@@ -109,6 +109,7 @@ func (h *Handler) ChooseCharacter(ctx *rtmp.RPCContext, args []interface{}) (int
 	if err != nil {
 		return rtmp.ErrorToResponse(err), nil
 	}
+	prevLastActive := char.LastActive
 	if err := h.syncCharacterPremiumState(ctx.Context, char); err != nil {
 		h.logger.Warn("ChooseCharacter: failed to sync premium state",
 			zap.Int64("character_id", char.ID),
@@ -141,6 +142,9 @@ func (h *Handler) ChooseCharacter(ctx *rtmp.RPCContext, args []interface{}) (int
 
 	ctx.Connection.SetCharacter(fmt.Sprintf("%d", char.ID))
 	ctx.Connection.SetExpSkill(char.Experience)
+	if h.returnLoginRecorder != nil {
+		h.returnLoginRecorder.RecordLoginActivity(ctx.Context, char.ID, prevLastActive)
+	}
 	if h.loginEvents != nil {
 		h.loginEvents.EmitLogin(ctx.Context, char.ID)
 	}

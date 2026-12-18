@@ -54,3 +54,8 @@ The original plan called for "transactional wedding flow" with divorce + wedding
 - Added `player.add_marriage_intimacy`, `player.divorce_marriage`, and `player.upgrade_marriage_ring` in `zzz_fix22_schema_and_data.sql` + `postgres/marriage_repository.go`.
 - `handlers/marriage/panel.go` returns `{data, num, start}` with `type`/`time` for `getCoupleRank`.
 - `handlers/item/special.go` (`UseIntimacyItem`) resolves target via `relationshipRepo.GetCharacterIDByName` (`(int64, string, error)`) and syncs stack callbacks + marriage intimacy.
+
+## FIX_28 Update (2026-12-18)
+- `application/marriage/service.go`: `GetCoupleRank` now also emits `"maleName"` and `"femaleName"` (resolved via `characterRepo` genders with safe fallback).
+- `application/marriage/wedding_hall.go` & `handlers/marriage/wedding.go`: Registered `changeRing` (two-spouse consent emitting `onBeginWeddingFly`), `StartRingCeremony`, and `UpgradeRingWithCost` (500k / 1M silver).
+- `handlers/npc/marriage.go` (wired in `npc_click.go`/`npc_script.go`): Handles NPCs `852` (Nguyệt Lão: upgrade ring, divorce), `1281` (Quản Lý Lễ Đường: `onInitBookList`, start ceremony), `1282` (ceremony / exit to map `9`).

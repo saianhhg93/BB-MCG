@@ -58,10 +58,7 @@ func (h *Handler) InitPlayerWaWaData(ctx *rtmp.RPCContext, _ []interface{}) (int
 	if !ok || h.service == nil {
 		return map[string]interface{}{}, nil
 	}
-	payload := h.service.InitPlayerWaWaData(ctx.Context, charID)
-	_ = ctx.Connection.SendCallback("onUpdateWaWaData",
-		payload["coin"], payload["freeNum"], payload["buyNum"], payload["score"], payload["times"], payload["items"], payload["machine"])
-	return payload, nil
+	return h.service.InitPlayerWaWaData(ctx.Context, charID), nil
 }
 
 func (h *Handler) InitMonthWelfarePanelData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
@@ -107,11 +104,9 @@ func (h *Handler) InitJuHuaSuanData(ctx *rtmp.RPCContext, _ []interface{}) (inte
 func (h *Handler) InitHappyFrontLineData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
 	charID, ok := charIDFromCtx(ctx)
 	if !ok || h.service == nil {
-		return 0, nil
+		return map[string]interface{}{}, nil
 	}
-	score := h.service.InitHappyFrontLineData(ctx.Context, charID)
-	_ = ctx.Connection.SendCallback("onHappyFrontLineFresh", score)
-	return score, nil
+	return h.service.InitHappyFrontLineData(ctx.Context, charID), nil
 }
 
 func (h *Handler) UpdateAnniversaryCrossRank(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
@@ -147,9 +142,13 @@ func (h *Handler) GetReturnRewardInfo(ctx *rtmp.RPCContext, _ []interface{}) (in
 	if !ok || h.service == nil {
 		return map[string]interface{}{}, nil
 	}
-	payload := h.service.GetReturnRewardInfo(ctx.Context, charID)
-	_ = ctx.Connection.SendCallback("onGetReturnRewardInfo", payload)
-	return payload, nil
+	conf, returner, inviter := h.service.GetReturnRewardPayloads(ctx.Context, charID)
+	if ctx.Connection != nil {
+		_ = ctx.Connection.SendCallback("initReturnRewardConf", conf)
+		_ = ctx.Connection.SendCallback("onGetReturnRewardInfo", returner)
+		_ = ctx.Connection.SendCallback("onGetReturnRewardInfo", inviter)
+	}
+	return returner, nil
 }
 
 func (h *Handler) GetWelfareData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {

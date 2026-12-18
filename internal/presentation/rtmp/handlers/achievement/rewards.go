@@ -16,6 +16,7 @@ const (
 	achievementRewardGold  = 2
 	achievementRewardItem  = 3
 	achievementRewardTitle = 4
+	achievementRewardExp   = 5
 
 	currencyKindMoney = "money"
 	currencyKindGold  = "gold"
@@ -43,6 +44,8 @@ func (h *Handler) grantStructuredReward(ctx *rtmp.RPCContext, characterID int64,
 		h.grantItem(ctx, characterID, rewardID, rewardQty)
 	case achievementRewardTitle:
 		h.grantTitleByID(ctx, characterID, rewardID)
+	case achievementRewardExp:
+		h.grantExp(ctx, characterID, int64(rewardQty))
 	default:
 		h.logger.Warn("Unknown achievement reward type",
 			zap.Int64("character_id", characterID),
@@ -133,4 +136,26 @@ func (h *Handler) grantTitleByID(ctx *rtmp.RPCContext, characterID int64, titleI
 		return
 	}
 	rtmputils.SendTitleGrantedCallback(ctx.Connection, titleID, grantResult.Titles, grantResult.SpecialTitles, grantResult.IsSpecial)
+}
+
+func (h *Handler) grantExp(ctx *rtmp.RPCContext, characterID int64, amount int64) {
+	if h.charService == nil || amount <= 0 {
+		return
+	}
+	char, err := h.charService.GetCharacter(ctx.Context, characterID)
+	if err != nil || char == nil {
+		return
+	}
+	char.GainExperience(amount)
+	if err := h.charService.Update(ctx.Context, char); err != nil {
+		h.logger.Warn("Achievement exp reward: update failed",
+			zap.Int64("character_id", characterID), zap.Error(err))
+		return
+	}
+	if ctx.Connection != nil {
+		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
+			"exp":   char.CumulativeExpCapped(),
+			"level": char.Level,
+		})
+	}
 }

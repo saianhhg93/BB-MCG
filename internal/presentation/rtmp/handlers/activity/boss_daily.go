@@ -154,6 +154,9 @@ func (h *Handler) BossDailyBattle(ctx *rtmp.RPCContext, args []interface{}) (int
 				zap.Error(callbackErr))
 		}
 	}
+	if h.dailyActService != nil {
+		_ = h.dailyActService.RecordTask(reqCtx, characterID, "37", 1)
+	}
 
 	h.logger.Info("BossDailyBattle: PVE battle started",
 		zap.Int64("character_id", characterID),
@@ -283,6 +286,9 @@ func (h *Handler) BossDailyFinishByCard(ctx *rtmp.RPCContext, args []interface{}
 	err = h.bossDailyService.BossDailyFinishByCard(reqCtx, characterID, bossID)
 	if err != nil {
 		return nil, err
+	}
+	if h.dailyActService != nil {
+		_ = h.dailyActService.RecordTask(reqCtx, characterID, "37", 1)
 	}
 	if ctx.Connection != nil {
 		if payload, dataErr := h.bossDailyService.GetBossDailyData(reqCtx, characterID); dataErr == nil && payload != nil {

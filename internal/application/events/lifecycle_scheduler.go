@@ -23,6 +23,7 @@ type LifecycleScheduler struct {
 	worldBoss    LifecycleTicker
 	bloodyBattle LifecycleTicker
 	magicKing    LifecycleTicker
+	dxd          LifecycleTicker
 	sunken       SunkenTimeoutTracker
 	onSunkenExit func(charID int64)
 	logger       *zap.Logger
@@ -59,6 +60,10 @@ func NewLifecycleScheduler(
 
 func (s *LifecycleScheduler) SetOnSunkenExit(fn func(charID int64)) {
 	s.onSunkenExit = fn
+}
+
+func (s *LifecycleScheduler) SetDXDLifecycle(d LifecycleTicker) {
+	s.dxd = d
 }
 
 func (s *LifecycleScheduler) WithInterval(d time.Duration) *LifecycleScheduler {
@@ -106,6 +111,9 @@ func (s *LifecycleScheduler) TickOnce(ctx context.Context) {
 	}
 	if s.magicKing != nil {
 		s.magicKing.Tick(ctx, now)
+	}
+	if s.dxd != nil {
+		s.dxd.Tick(ctx, now)
 	}
 	if s.sunken != nil {
 		expired := s.sunken.ExpireTimedOutRuns(ctx, now)

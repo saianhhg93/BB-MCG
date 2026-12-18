@@ -45,6 +45,9 @@ func (h *Handler) TrialsStart(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	}
 	oldMap, _ := ctx.Connection.GetSceneInfo()
 	h.transportTo(ctx, charID, oldMap, targetMap, 500, 500)
+	if h.dailyActRecorder != nil {
+		_ = h.dailyActRecorder.RecordTask(ctx.Context, charID, "38", 1)
+	}
 	_ = ctx.Connection.SendCallback("onUpdateTrialsCharData", patch)
 	_ = ctx.Connection.SendCallback("onUpdateTrialsLifeAndTime", hud)
 	return true, nil

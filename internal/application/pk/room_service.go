@@ -22,7 +22,9 @@ const (
 	PVPMinLevel           = 50
 	PVPMaxLevel           = 150
 	ThreePVPWinPoints     = 15
+	ThreePVPLossPoints    = 5
 	ThreePVPAwardTokens   = 10
+	ThreePVPLossTokens    = 3
 	CrossBattleMedalGrant = 5
 )
 
@@ -51,18 +53,30 @@ type PVPRoom struct {
 	MinLevel int
 	MaxLevel int
 	Queued   bool
+	InMatch  bool
 	Seats    [3]PVPRoomSeat
 }
 
+type TeamPVPSettlement struct {
+	CharID   int64
+	NewScore int
+	OldScore int
+	Tokens   int
+	IsWinner bool
+}
+
 type RoomService struct {
-	repo     RoomRankingRepo
-	charRepo RoomCharStore
-	logger   *zap.Logger
-	mu       sync.RWMutex
-	nextID   int
-	rooms    map[int]*PVPRoom
-	charRoom map[int64]int
-	nowFn    func() time.Time
+	repo               RoomRankingRepo
+	charRepo           RoomCharStore
+	logger             *zap.Logger
+	mu                 sync.RWMutex
+	nextID             int
+	rooms              map[int]*PVPRoom
+	charRoom           map[int64]int
+	teamScores         map[int64]int
+	activeTeamBattles  map[string]bool
+	settlementNotifier func([]TeamPVPSettlement)
+	nowFn              func() time.Time
 }
 
 func NewRoomService(repo RoomRankingRepo, charRepo RoomCharStore, logger *zap.Logger) *RoomService {
@@ -70,13 +84,15 @@ func NewRoomService(repo RoomRankingRepo, charRepo RoomCharStore, logger *zap.Lo
 		logger = zap.NewNop()
 	}
 	return &RoomService{
-		repo:     repo,
-		charRepo: charRepo,
-		logger:   logger,
-		nextID:   1,
-		rooms:    make(map[int]*PVPRoom),
-		charRoom: make(map[int64]int),
-		nowFn:    gametime.Now,
+		repo:              repo,
+		charRepo:          charRepo,
+		logger:            logger,
+		nextID:            1,
+		rooms:             make(map[int]*PVPRoom),
+		charRoom:          make(map[int64]int),
+		teamScores:        make(map[int64]int),
+		activeTeamBattles: make(map[string]bool),
+		nowFn:             gametime.Now,
 	}
 }
 

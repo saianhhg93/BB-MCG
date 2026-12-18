@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"sync"
 	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
@@ -29,9 +30,11 @@ type Service struct {
 	repo          domainmarriage.Repository
 	store         domainmarriage.Store
 	weddingRepo   domainmarriage.WeddingRepository
-	itemSvc       WeddingItemPort
-	onlineCheck   OnlineChecker
-	logger        *zap.Logger
+	itemSvc         WeddingItemPort
+	onlineCheck     OnlineChecker
+	logger          *zap.Logger
+	ceremonyMu      sync.Mutex
+	ceremonyConsent map[int64]map[int64]bool
 }
 
 func NewService(
@@ -41,10 +44,11 @@ func NewService(
 	logger *zap.Logger,
 ) *Service {
 	return &Service{
-		characterRepo: characterRepo,
-		repo:          repo,
-		store:         store,
-		logger:        logger,
+		characterRepo:   characterRepo,
+		repo:            repo,
+		store:           store,
+		logger:          logger,
+		ceremonyConsent: make(map[int64]map[int64]bool),
 	}
 }
 
@@ -220,12 +224,29 @@ func (s *Service) GetCoupleRank(ctx context.Context, page int) (map[string]inter
 
 	rows := make([]map[string]interface{}, 0, len(ranks))
 	for _, rank := range ranks {
+		maleName := rank.Partner1Name
+		femaleName := rank.Partner2Name
+		if s.characterRepo != nil {
+			if p1, err1 := s.characterRepo.FindByID(ctx, rank.Partner1ID); err1 == nil && p1 != nil {
+				if p2, err2 := s.characterRepo.FindByID(ctx, rank.Partner2ID); err2 == nil && p2 != nil {
+					if p1.Gender == 0 && p2.Gender == 1 {
+						maleName = p2.Name
+						femaleName = p1.Name
+					} else {
+						maleName = p1.Name
+						femaleName = p2.Name
+					}
+				}
+			}
+		}
 		rows = append(rows, map[string]interface{}{
 			"id":         rank.ID,
 			"partner1":   rank.Partner1Name,
 			"partner1Id": rank.Partner1ID,
 			"partner2":   rank.Partner2Name,
 			"partner2Id": rank.Partner2ID,
+			"maleName":   maleName,
+			"femaleName": femaleName,
 			"intimacy":   rank.Intimacy,
 			"ringType":   rank.RingType,
 			"type":       rank.RingType,

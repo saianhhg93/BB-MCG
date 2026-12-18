@@ -140,6 +140,9 @@ func (h *Handler) IncreaseChallengeTimeByGold(ctx *rtmp.RPCContext, args []inter
 	}
 
 	h.pushPPVEUpdate(ctx, state)
+	if h.dailyActService != nil {
+		_ = h.dailyActService.RecordTask(h.ppveContext(ctx), characterID, "48", 1)
+	}
 	if h.characterRepo != nil {
 		if ch, cErr := h.characterRepo.FindByID(h.ppveContext(ctx), characterID); cErr == nil && ch != nil {
 			h.sendActivityCallback(ctx, "onUPP", map[string]interface{}{"gold": ch.Gold})
@@ -172,6 +175,9 @@ func (h *Handler) ExchangeKP(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	}
 
 	h.pushPPVEUpdate(ctx, state)
+	if h.dailyActService != nil {
+		_ = h.dailyActService.RecordTask(h.ppveContext(ctx), characterID, "48", 1)
+	}
 	return nil, nil
 }
 
@@ -203,6 +209,9 @@ func (h *Handler) ExchangeKPByGold(ctx *rtmp.RPCContext, args []interface{}) (in
 	}
 
 	h.pushPPVEUpdate(ctx, state)
+	if h.dailyActService != nil {
+		_ = h.dailyActService.RecordTask(h.ppveContext(ctx), characterID, "48", 1)
+	}
 	if h.characterRepo != nil {
 		if ch, cErr := h.characterRepo.FindByID(h.ppveContext(ctx), characterID); cErr == nil && ch != nil {
 			h.sendActivityCallback(ctx, "onUPP", map[string]interface{}{"gold": ch.Gold})

@@ -22,6 +22,7 @@ import (
 	pkgitem "mcgame-server/internal/domain/item"
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/domain/quest"
+	domainfeature "mcgame-server/internal/domain/statfeature"
 	pkgerrors "mcgame-server/pkg/errors"
 	"mcgame-server/pkg/gametime"
 
@@ -48,6 +49,7 @@ type Service struct {
 	callBoardCache    sync.Map
 	refreshCounts     sync.Map
 	loopRepo          quest.LoopRepository
+	featureRepo       domainfeature.Repository
 	guildMembership   GuildMembership
 	loopBossSummonsMu sync.Mutex
 	loopBossSummons   map[int64]*LoopBossSummon
@@ -79,6 +81,10 @@ func (s *Service) SetItemService(svc *item.Service) {
 
 func (s *Service) SetPetService(svc *apppet.Service) {
 	s.petService = svc
+}
+
+func (s *Service) SetFeatureStateRepository(repo domainfeature.Repository) {
+	s.featureRepo = repo
 }
 
 func (s *Service) GetCharacter(ctx context.Context, charID int64) (*character.Character, error) {

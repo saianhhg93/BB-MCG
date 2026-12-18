@@ -20,9 +20,18 @@ func (h *Handler) GetStartingActList(ctx *rtmp.RPCContext, _ []interface{}) (int
 	if _, _, err := h.loadActivityCharacter(ctx, "getStartingActList"); err != nil {
 		return nil, err
 	}
-	payload := h.buildStartedActListPayload()
-	h.sendActivityCallback(ctx, "updateActivityList", payload)
-	return payload, nil
+	return map[string]interface{}{
+		"0":  true,
+		"1":  true,
+		"2":  true,
+		"4":  true,
+		"5":  true,
+		"6":  true,
+		"7":  true,
+		"8":  true,
+		"9":  true,
+		"13": true,
+	}, nil
 }
 
 func (h *Handler) GetWorldCupGoldPoint(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {

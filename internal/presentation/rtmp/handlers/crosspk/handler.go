@@ -47,6 +47,10 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("teamCrossPKGetData", h.TeamCrossPKGetData)
 	dispatcher.Register("teamCrossPKMemberAgree", h.TeamCrossPKMemberAgree)
 	dispatcher.Register("teamCrossPKMobai", h.TeamCrossPKMobai)
+	dispatcher.Register("teamCrossPKBetOne", h.TeamCrossPKBetOne)
+	dispatcher.Register("teamCrossPKGetTeamBetData", h.TeamCrossPKGetTeamBetData)
+	dispatcher.Register("teamCrossPKBetGetBasicAward", h.TeamCrossPKBetGetBasicAward)
+	dispatcher.Register("teamCrossPKBetGetFinalAward", h.TeamCrossPKBetGetFinalAward)
 	h.registerContentionHandlers(dispatcher)
 }
 
@@ -112,10 +116,30 @@ func (h *Handler) TeamCrossPKEnroll(ctx *rtmp.RPCContext, args []interface{}) (i
 		return map[string]interface{}{"flag": false, "data": 1}, nil
 	}
 	name, _ := args[0].(string)
-	res := h.service.EnrollTeam(ctx.Context, ctx.Connection.GetCharacterID(), name)
+	charID := ctx.Connection.GetCharacterID()
+	res := h.service.EnrollTeam(ctx.Context, charID, name)
 	_ = ctx.Connection.SendCallback("onTeamCrossPKEnroll", res)
 	if flag, _ := res["flag"].(bool); flag {
 		_ = ctx.Connection.SendCallback("onGetEnroll", map[string]interface{}{"type": 1, "tName": res["tname"]})
+		if h.groupService != nil && h.rtmpServer != nil {
+			if grp, err := h.groupService.GetGroupByMember(ctx.Context, charID); err == nil && grp != nil {
+				leaderName := ""
+				for _, m := range grp.Members {
+					if m.CharID == charID {
+						leaderName = m.Name
+						break
+					}
+				}
+				for _, m := range grp.Members {
+					if m.CharID == charID {
+						continue
+					}
+					if mConn := h.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(m.CharID, 10)); mConn != nil {
+						_ = mConn.SendCallback("onTeamCrossPKAskMember", leaderName)
+					}
+				}
+			}
+		}
 	}
 	return res, nil
 }

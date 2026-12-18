@@ -4,6 +4,7 @@ package auth
 
 import (
 	"context"
+	"time"
 
 	appactivity "mcgame-server/internal/application/activity"
 	appauth "mcgame-server/internal/application/auth"
@@ -59,6 +60,10 @@ type LoginEventEmitter interface {
 	EmitLogin(ctx context.Context, charID int64)
 }
 
+type ReturnLoginRecorder interface {
+	RecordLoginActivity(ctx context.Context, charID int64, prevLastActive time.Time)
+}
+
 type AchievementSnapshotProvider interface {
 	LoadSnapshot(ctx context.Context, charID int64) (domainachievement.Snapshot, error)
 }
@@ -109,6 +114,7 @@ type Handler struct {
 	gameData            *gamedata.Manager
 	accountRepo         domainauth.AccountRepository
 	socialService       BlacklistProvider
+	returnLoginRecorder ReturnLoginRecorder
 	logger              *zap.Logger
 }
 
@@ -196,6 +202,10 @@ func (h *Handler) SetStatFeatureRepository(repo domainfeature.Repository) {
 
 func (h *Handler) SetGameDataManager(gd *gamedata.Manager) {
 	h.gameData = gd
+}
+
+func (h *Handler) SetReturnLoginRecorder(recorder ReturnLoginRecorder) {
+	h.returnLoginRecorder = recorder
 }
 
 func (h *Handler) SetStarService(service *appstar.Service) {

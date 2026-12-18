@@ -105,6 +105,43 @@ func (h *Handler) EnterWeddingHall(ctx *rtmp.RPCContext, args []interface{}) (in
 	return nil, nil
 }
 
+func (h *Handler) ChangeRing(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	charID, err := parseMarriageCharID(ctx)
+	if err != nil {
+		return nil, nil
+	}
+	bothConfirmed, partnerID, ringType, opErr := h.service.ConfirmChangeRing(ctx.Context, charID)
+	if opErr != nil {
+		if ctx.Connection != nil {
+			_ = ctx.Connection.SendCallback("onSystemMidMsg", "Bạn chưa kết hôn hoặc không thể thực hiện nghi lễ trao nhẫn.")
+		}
+		return nil, nil
+	}
+	if !bothConfirmed {
+		if ctx.Connection != nil {
+			_ = ctx.Connection.SendCallback("onSystemSay", "Đã xác nhận trao nhẫn, đang chờ bạn đời đồng ý.")
+		}
+		if h.rtmpServer != nil && partnerID > 0 {
+			if pConn := h.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(partnerID, 10)); pConn != nil {
+				_ = pConn.SendCallback("onSystemSay", "Bạn đời đã xác nhận trao nhẫn cưới.")
+			}
+		}
+		return nil, nil
+	}
+	flyPayload := map[string]interface{}{"id": ringType}
+	if ctx.Connection != nil {
+		_ = ctx.Connection.SendCallback("onBeginWeddingFly", flyPayload)
+		_ = ctx.Connection.SendCallback("onSystemSay", "Nghi lễ trao nhẫn đã hoàn tất!")
+	}
+	if h.rtmpServer != nil && partnerID > 0 {
+		if pConn := h.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(partnerID, 10)); pConn != nil {
+			_ = pConn.SendCallback("onBeginWeddingFly", flyPayload)
+			_ = pConn.SendCallback("onSystemSay", "Nghi lễ trao nhẫn đã hoàn tất!")
+		}
+	}
+	return nil, nil
+}
+
 func (h *Handler) ProposalToSomeOne(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	charID, err := parseMarriageCharID(ctx)
 	if err != nil || len(args) < 1 {

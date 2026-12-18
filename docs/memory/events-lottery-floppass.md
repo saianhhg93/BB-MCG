@@ -26,3 +26,11 @@
 - **`StoneToGold` (`ID 67`):** Trừ `50` vàng (`stoneToGoldCost`), reset theo `dayKey` ICT (`left = 5`), đồng nhất payload `InitStoneToGoldActData` và `GetStoneToGoldAward`.
 - **`TXKC` / `MYTC` / `MCZD` (`ID 80, 82, 83`):** Gỡ stub ở `icon_panels.go`, triển khai `GetTXKCData` + `OpenTXKCShop(132)`, `GetMCZDData` (ICT `dayKey` reset), `GetMYTCDataView`, `ActiveMYTCItem` (`3` trang bị vĩnh viễn qua `ItemConsumer` + `599` vàng), `UpdateMYTCItem` (tiêu hao `6874` theo `data_tbl_mytc_detail.cost`), và `statfeature/mytc_bonus.go::applyMYTCBonus` đọc `data_tbl_mytc_suit`.
 - **`initNineFloorPanel` (`ID 13`):** Gỡ khỏi `phase6events`, chuyển về `handlers/instance/handler.go` + `application/instance/trials_nine.go` đọc `FeatureNineFloor`.
+
+## `FIX_28` P1 Key Unification & Panel Logic (`2026-12-18`)
+- **`ReturnReward` (`ID 42`):** Thống nhất `st["return"]` (`returner`/`inviter`), lưu `prevLastActive` lúc login (`>= 7d` đánh dấu `isReturner`), đẩy `initReturnRewardConf` + 2 `onGetReturnRewardInfo`.
+- **`WaWa` (`ID 50`):** `d1..d4["tid"]` dùng template `4921..4924`, `t = UnixMilli()`, `tt: 2`, tiêu `fr` trước vàng, bỏ `onUpdateWaWaData` 7 tham số khỏi `InitPlayerWaWaData`.
+- **`ManJiuJian` (`ID 53`):** Hợp nhất `st["manjiujian"]`, áp/trừ coupon `cpStr` (`min(p_k, sum(cp*qty))*10`) trong `BuyManJiuJianItem`.
+- **`HappyFrontLine` (`ID 62`, `happy_frontline.go`):** Hợp nhất `st["happyFrontLine"]`, `6` mode chơi, thưởng 5 hàng + 5 cột Bingo + giải 25 ô `lltItem`.
+- **`MoJin` (`ID 69`):** Hợp nhất `st["mojin"]`, `conf.luckybox` `[100, 200, 300]`, trừ `interNum` ở `GetMoJinLuckyBox`, cộng Gold khi đổi chip & `RecordGoldSpend`.
+- **`ASI` (`ID 63`):** Kiểm tra `asiDateList` (`0919..0924`) ICT & yearly reset ở `ASISignIn`/`ASIReSignIn`.

@@ -3,6 +3,7 @@ package activity
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"mcgame-server/pkg/gametime"
@@ -82,27 +83,68 @@ func (s *DailyActService) RecordTask(ctx context.Context, charID int64, taskID s
 }
 
 func (s *DailyActService) OnMonsterKilled(ctx context.Context, charID, _ int64, count int) error {
-	return s.RecordTask(ctx, charID, "1", count)
+	if err := s.RecordTask(ctx, charID, "30", count); err != nil {
+		return err
+	}
+	return s.RecordTask(ctx, charID, "31", count)
 }
 
-func (s *DailyActService) OnBattleEnded(ctx context.Context, charID int64, _ int, won bool) error {
-	if !won {
+func (s *DailyActService) OnBattleEnded(_ context.Context, _ int64, _ int, _ bool) error {
+	return nil
+}
+
+func (s *DailyActService) OnQuestFinished(ctx context.Context, charID, questID int64) error {
+	taskID := s.classifyQuestDiaryTask(int(questID))
+	if taskID == "" {
 		return nil
 	}
-	return s.RecordTask(ctx, charID, "3", 1)
+	return s.RecordTask(ctx, charID, taskID, 1)
 }
 
-func (s *DailyActService) OnQuestFinished(ctx context.Context, charID, _ int64) error {
-	return s.RecordTask(ctx, charID, "4", 1)
-}
-
-func (s *DailyActService) OnGearStrengthened(ctx context.Context, charID int64, _, _ int) error {
-	return s.RecordTask(ctx, charID, "5", 1)
-}
-
-func (s *DailyActService) OnItemUsed(ctx context.Context, charID, _ int64, qty int) error {
-	if qty <= 0 {
-		qty = 1
+func (s *DailyActService) classifyQuestDiaryTask(questID int) string {
+	if s.gameData == nil || questID <= 0 {
+		return ""
 	}
-	return s.RecordTask(ctx, charID, "6", qty)
+	q := s.gameData.GetQuest(questID)
+	if q == nil {
+		return ""
+	}
+	lowerName := strings.ToLower(q.Name)
+	switch {
+	case strings.Contains(lowerName, "gia tộc"):
+		return "1"
+	case strings.Contains(lowerName, "treo thưởng"):
+		return "2"
+	case strings.Contains(lowerName, "tu hành"):
+		return "3"
+	case strings.Contains(lowerName, "thần tu"):
+		return "4"
+	case strings.Contains(lowerName, "bang hội"):
+		return "5"
+	case strings.Contains(lowerName, "hồ đông huyền") || int(q.FinishNPC) == 280:
+		if strings.Contains(lowerName, "pet") {
+			return "20"
+		}
+		return "6"
+	case strings.Contains(lowerName, "tiệm thuốc") || int(q.FinishNPC) == 412:
+		return "7"
+	case strings.Contains(lowerName, "nông trường") || int(q.FinishNPC) == 1263:
+		return "8"
+	case strings.Contains(lowerName, "trừ ma") || int(q.FinishNPC) == 3:
+		return "17"
+	case strings.Contains(lowerName, "trị an") || int(q.FinishNPC) == 277:
+		return "19"
+	case strings.Contains(lowerName, "rèn luyện pet"):
+		return "20"
+	default:
+		return ""
+	}
+}
+
+func (s *DailyActService) OnGearStrengthened(_ context.Context, _ int64, _, _ int) error {
+	return nil
+}
+
+func (s *DailyActService) OnItemUsed(_ context.Context, _ int64, _ int64, _ int) error {
+	return nil
 }

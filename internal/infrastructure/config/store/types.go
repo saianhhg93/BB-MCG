@@ -27,10 +27,12 @@ func (g GatewayLine) IsOnline() bool { return g.Status == "online" }
 type snapshot struct {
 	Lines []GatewayLine
 
-	MaintenanceMode    bool
-	LoginEnabled       bool
-	AnnouncementBanner string
-	GlobalMaxPlayers   int
+	MaintenanceMode       bool
+	LoginEnabled          bool
+	AnnouncementBanner    string
+	GlobalMaxPlayers      int
+	ServerOpenDate        string
+	WorldBossStrictWindow bool
 
 	ExpMultiplier       float64
 	DropMultiplier      float64

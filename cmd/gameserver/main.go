@@ -357,6 +357,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	questService.SetItemService(itemService)
 	questService.SetPetService(petService)
 	questService.SetLoopRepository(questLoopRepo)
+	questService.SetFeatureStateRepository(statFeatureRepo)
 	itemService.SetQuestService(questService)
 	combatService.SetItemService(itemService)
 	combatService.SetPetService(petService)
@@ -478,9 +479,6 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		}
 		if dailyActService != nil {
 			dailyActService.OnDisconnect(ctx, charID)
-		}
-		if questService != nil {
-			questService.ClearLoopBossSummon(charID)
 		}
 	})
 
@@ -666,6 +664,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	questService.SetGuildMembership(guildMembershipAdapter{guildService: guildService})
 	authHandler.SetGuildService(guildService)
 	npcHandler.SetGuildService(guildService)
+	npcHandler.SetMarriageService(marriageService)
 	guildHandler := guildhandler.NewHandler(log)
 	guildHandler.SetCharacterService(charService)
 	guildHandler.SetGuildService(guildService)
@@ -906,6 +905,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	activityHandler.SetStartedActivityService(startedActivityService)
 	activityHandler.SetEventBus(eventBus)
 	activityHandler.SetPPVEService(ppveService)
+	activityHandler.SetGuildWarRankRepository(postgres.NewGuildWarRepository(gameDb))
 	activityHandler.RegisterHandlers(dispatcher)
 	sceneHandler.SetActivityHandler(activityHandler)
 
@@ -928,6 +928,9 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	)
 	dailyActService.SetBroadcaster(rtmpServer)
 	activityHandler.SetDailyActService(dailyActService)
+	petArenaHandler.SetPPVEReplayProvider(ppveService)
+	petArenaHandler.SetDailyActRecorder(dailyActService)
+	astrologyHandler.SetDailyActRecorder(dailyActService)
 	eventBus.Register(dailyActService)
 	eventBus.Register(appactivity.NewLevelUpActivityPusher(startedActivityService, rtmpServer, log))
 
@@ -967,6 +970,21 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	combatHandler.SetGiftCodeRepo(phase5PVERepo)
 
 	pkRoomService := apppk.NewRoomService(phase5PVPRepo, characterRepo, log)
+	combatService.SetTeamPVPEndRecorder(pkRoomService)
+	pkRoomService.SetTeamPVPSettlementNotifier(func(settlements []apppk.TeamPVPSettlement) {
+		for _, s := range settlements {
+			if conn := rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(s.CharID, 10)); conn != nil {
+				_ = conn.SendCallback("onUPP", map[string]interface{}{
+					"threePvpPoint": float64(s.Tokens),
+				})
+				if s.IsWinner {
+					_ = conn.SendCallback("onSystemSay", fmt.Sprintf("Thắng đấu đội 3v3! Điểm: %d (+%d Điểm 3v3)", s.NewScore, s.Tokens))
+				} else {
+					_ = conn.SendCallback("onSystemSay", fmt.Sprintf("Kết thúc đấu đội 3v3! Điểm: %d (+%d Điểm 3v3)", s.NewScore, s.Tokens))
+				}
+			}
+		}
+	})
 	pkHandler.SetRoomService(pkRoomService)
 	pkHandler.SetReplayProvider(combatService.GetBattleReplay)
 	pkHandler.SetSceneManager(rtmpServer.GetSceneManager())
@@ -974,6 +992,8 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	worldBossService := appworldboss.NewService(phase5PVERepo, characterRepo, buffService, log)
 	worldBossService.SetRateProvider(rateAdapter)
+	worldBossService.SetItemGranter(p5ItemAdapter)
+	worldBossService.SetStrictWindowProvider(configStore.WorldBossStrictWindow)
 	worldBossService.SetBroadcaster(rtmpServer)
 	worldBossHandler := worldbosshandler.NewHandler(worldBossService, rtmpServer.GetSceneManager(), buffService)
 	worldBossHandler.SetSceneTransporter(sceneHandler)
@@ -999,6 +1019,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	})
 	instanceHandler := instancehandler.NewHandler(instanceService, characterRepo, rtmpServer.GetSceneManager(), combatHandler.WatchBattle)
 	instanceHandler.SetSceneTransporter(sceneHandler)
+	instanceHandler.SetDailyActRecorder(dailyActService)
 	instanceHandler.RegisterHandlers(dispatcher)
 
 	crossPKService := appcrosspk.NewService(phase5PVPRepo, characterRepo, statFeatureRepo, p5ItemAdapter, log)
@@ -1021,6 +1042,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	mazeService := appmaze.NewService(statFeatureRepo, characterRepo, gameDataManager, p5ItemAdapter, log)
 	mazeHandler := mazehandler.NewHandler(mazeService, rtmpServer.GetSceneManager())
 	mazeHandler.SetSceneTransporter(sceneHandler)
+	mazeHandler.SetDailyActRecorder(dailyActService)
 	mazeHandler.RegisterHandlers(dispatcher)
 
 	sthService := appsth.NewService(phase6aSTHRepo, statFeatureRepo, characterRepo, gameDataManager, p5ItemAdapter, log)
@@ -1032,6 +1054,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	minigameService := appminigame.NewService(statFeatureRepo, characterRepo, phase6bMinigameRepo, gameDataManager, p5ItemAdapter, log)
 	minigameHandler := minigamehandler.NewHandler(minigameService, rtmpServer.GetSceneManager())
 	minigameHandler.SetSceneTransporter(sceneHandler)
+	minigameHandler.SetDailyActRecorder(dailyActService)
 	minigameHandler.RegisterHandlers(dispatcher)
 
 	phase6cEventsRepo := postgres.NewPhase6CEventsRepository(gameDb)
@@ -1039,9 +1062,14 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	flopPassHandler := floppasshandler.NewHandler(flopPassService)
 	flopPassHandler.RegisterHandlers(dispatcher)
 
+	rankingStore := postgres.NewRankingRepository(gameDb)
 	phase6EventsService := appphase6events.NewService(statFeatureRepo, characterRepo, phase6cEventsRepo, gameDataManager, p5ItemAdapter, log)
 	phase6EventsService.SetActivityLister(startedActivityService)
 	phase6EventsService.SetItemConsumer(p5ItemAdapter)
+	phase6EventsService.SetRankingProvider(phase6RankingAdapter{store: rankingStore})
+	phase6EventsService.SetDailyActivityProvider(dailyActService)
+	phase6EventsService.SetConfigProvider(configStore)
+	authHandler.SetReturnLoginRecorder(phase6EventsService)
 	phase6EventsHandler := phase6eventshandler.NewHandler(phase6EventsService)
 	phase6EventsHandler.RegisterHandlers(dispatcher)
 
@@ -1080,6 +1108,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	}()
 
 	eventLifecycleScheduler := appevents.NewLifecycleScheduler(worldBossService, bloodyBattleService, magicKingService, sunkenService, log)
+	eventLifecycleScheduler.SetDXDLifecycle(appinstance.NewDXDLifecycle(instanceService, rtmpServer))
 	eventLifecycleScheduler.SetOnSunkenExit(func(cid int64) {
 		conn := rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(cid, 10))
 		if conn != nil {
@@ -1103,7 +1132,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	eventLifecycleScheduler.Start(lifecycleCtx)
 
 	rankingHandler := rankinghandler.NewHandler(log)
-	rankingHandler.SetRankingStore(postgres.NewRankingRepository(gameDb))
+	rankingHandler.SetRankingStore(rankingStore)
 	rankingHandler.RegisterHandlers(dispatcher)
 
 	socialService.SetOnlineChecker(rtmpServer)
@@ -1491,4 +1520,29 @@ func (a phase5ItemAdapter) HasPermanentEquip(ctx context.Context, charID int64, 
 		return true
 	}
 	return false
+}
+
+type phase6RankingAdapter struct {
+	store *postgres.RankingRepository
+}
+
+func (a phase6RankingAdapter) ListCharacterRankings(ctx context.Context, category string, limit int) ([]appphase6events.RankEntry, error) {
+	if a.store == nil {
+		return nil, nil
+	}
+	rows, err := a.store.ListCharacterRankings(ctx, category, limit)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]appphase6events.RankEntry, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, appphase6events.RankEntry{
+			Rank:        r.Rank,
+			CharacterID: r.CharacterID,
+			Name:        r.Name,
+			GuildName:   r.GuildName,
+			Score:       r.Score,
+		})
+	}
+	return out, nil
 }

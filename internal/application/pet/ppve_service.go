@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainpet "mcgame-server/internal/domain/pet"
@@ -56,6 +57,7 @@ type PPVEChallengeResult struct {
 	State    *PPVEState
 	FloorNum int
 	ReplayID string
+	Won      bool
 	RankList []PPVERankEntry
 	MyRank   int
 }
@@ -69,12 +71,15 @@ type PPVEPetReader interface {
 }
 
 type PPVEService struct {
-	repo     domainfeature.Repository
-	chars    domainchar.Repository
-	petRepo  PPVEPetReader
-	gameData PPVEGameData
-	rank     PPVERankProvider
-	logger   *zap.Logger
+	repo        domainfeature.Repository
+	chars       domainchar.Repository
+	petRepo     PPVEPetReader
+	gameData    PPVEGameData
+	rank        PPVERankProvider
+	replayMu    sync.RWMutex
+	replays     map[string]*PPVEReplayData
+	replayOrder []string
+	logger      *zap.Logger
 }
 
 func NewPPVEService(repo domainfeature.Repository, chars domainchar.Repository, logger *zap.Logger) *PPVEService {
@@ -139,14 +144,16 @@ func (s *PPVEService) ChallengeNextFloor(ctx context.Context, charID int64) (*PP
 	}
 
 	preState, _ := s.LoadState(ctx, charID)
+	targetFloor := 1
+	if preState != nil {
+		targetFloor = preState.PPVEFloor + 1
+	}
+	var pets []*domainpet.Pet
 	if s.petRepo != nil {
-		pets, pErr := s.petRepo.FindByCharacterID(ctx, charID)
+		var pErr error
+		pets, pErr = s.petRepo.FindByCharacterID(ctx, charID)
 		if pErr != nil || len(pets) == 0 {
 			return nil, fmt.Errorf("ppve: no pets available")
-		}
-		targetFloor := 1
-		if preState != nil {
-			targetFloor = preState.PPVEFloor + 1
 		}
 		totalPower := computePPVEPetPower(preState, pets)
 		requiredPower := targetFloor * 20
@@ -155,7 +162,25 @@ func (s *PPVEService) ChallengeNextFloor(ctx context.Context, charID int64) (*PP
 		}
 	}
 
-	today := gametime.DayKey(gametime.Now())
+	now := gametime.Now()
+	today := gametime.DayKey(now)
+	replayID := fmt.Sprintf("%d_%d", now.UnixMilli(), charID)
+	simResult, replayData := simulatePPVEReplay(charID, targetFloor, pets, replayID)
+	s.storeReplay(replayID, replayData)
+	won := simResult == nil || simResult.AttackerWon
+	if !won {
+		if preState == nil {
+			preState = defaultPPVEState()
+		}
+		return &PPVEChallengeResult{
+			State:    preState,
+			FloorNum: targetFloor,
+			ReplayID: replayID,
+			Won:      false,
+			RankList: []PPVERankEntry{},
+			MyRank:   -1,
+		}, nil
+	}
 
 	dbResult, err := s.repo.PPVEChallengeNextFloor(ctx, charID, PPVEMaxFloor, PPVEFreeChallenges, today)
 	if err != nil {
@@ -174,13 +199,10 @@ func (s *PPVEService) ChallengeNextFloor(ctx context.Context, charID int64) (*PP
 			LastResetDay: dbResult.LastResetDay,
 		}
 	}
-	if dbResult.NewFloor > 0 {
+	if dbResult.NewFloor > 0 && won {
 		state.KP += 5 + dbResult.NewFloor
 		_ = s.saveState(ctx, charID, state)
 	}
-
-	now := gametime.Now()
-	replayID := fmt.Sprintf("%d_%d", now.UnixMilli(), charID)
 
 	rankList, myRank, rankErr := s.GetRank(ctx, charID, PPVERankLimit)
 	if rankErr != nil {
@@ -194,6 +216,7 @@ func (s *PPVEService) ChallengeNextFloor(ctx context.Context, charID int64) (*PP
 		State:    state,
 		FloorNum: dbResult.NewFloor,
 		ReplayID: replayID,
+		Won:      won,
 		RankList: rankList,
 		MyRank:   myRank,
 	}, nil

@@ -18,6 +18,7 @@ import (
 	appitem "mcgame-server/internal/application/item"
 	apppet "mcgame-server/internal/application/pet"
 	domainchar "mcgame-server/internal/domain/character"
+	domainguild "mcgame-server/internal/domain/guild"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -72,6 +73,7 @@ type Handler struct {
 	rtmpServer       *rtmp.Server
 	startedActSvc    *appactivity.StartedActivityService
 	eventBus         *appevents.Bus
+	guildWarRankRepo domainguild.WarRankRepository
 }
 
 func NewHandler(itemService *appitem.Service, logger *zap.Logger) *Handler {
@@ -141,6 +143,10 @@ func (h *Handler) SetEventBus(bus *appevents.Bus) {
 
 func (h *Handler) SetPPVEService(service *apppet.PPVEService) {
 	h.ppveService = service
+}
+
+func (h *Handler) SetGuildWarRankRepository(repo domainguild.WarRankRepository) {
+	h.guildWarRankRepo = repo
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {

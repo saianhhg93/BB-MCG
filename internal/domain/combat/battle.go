@@ -64,7 +64,7 @@ const (
 const (
 	MaxRounds       = 30
 	TurnTimeout     = 30
-	MaxParticipants = 10
+	MaxParticipants = 20
 )
 
 type ParticipantType int

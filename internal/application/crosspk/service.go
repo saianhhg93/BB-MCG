@@ -59,6 +59,7 @@ type Service struct {
 	mu          sync.RWMutex
 	localTeams  map[int64]*domainpk.CrossPKTeamRecord
 	pendingVote map[int64]bool
+	battleLogs  []map[string]interface{}
 	nowFn       func() time.Time
 }
 
@@ -201,6 +202,12 @@ func (s *Service) ClaimTeamAward(ctx context.Context, charID int64, awardIndex i
 	if awardIndex < 1 || awardIndex > 8 || s.charRepo == nil || charID <= 0 {
 		return nil, map[string]interface{}{"flag": false}
 	}
+	s.mu.RLock()
+	team := s.localTeams[charID]
+	s.mu.RUnlock()
+	if team == nil || team.AwardTier <= 0 || awardIndex < team.AwardTier {
+		return nil, map[string]interface{}{"flag": false}
+	}
 	st := s.loadFeature(ctx, charID, domainfeature.FeatureCrossPK)
 	claimKey := fmt.Sprintf("claimed_%s_%d", s.SeasonKey(), awardIndex)
 	if claimed, _ := st[claimKey].(bool); claimed {
@@ -210,11 +217,21 @@ func (s *Service) ClaimTeamAward(ctx context.Context, charID int64, awardIndex i
 	if err != nil || char == nil {
 		return nil, map[string]interface{}{"flag": false}
 	}
-	_ = char.AddCurrency(domainchar.CurrencyAchillesMedal, 10)
-	_ = char.AddCurrency(domainchar.CurrencyGroupPvpMedal, 10)
+	medalReward := 10
+	if awardIndex <= 3 {
+		medalReward = (4 - awardIndex) * 5 + 10
+	}
+	_ = char.AddCurrency(domainchar.CurrencyAchillesMedal, medalReward)
+	_ = char.AddCurrency(domainchar.CurrencyGroupPvpMedal, medalReward)
 	_ = s.charRepo.Update(ctx, char)
 	if s.items != nil {
-		_ = s.items.GrantItem(ctx, charID, WorshipAwardItems[2], 1)
+		itemIdx := 0
+		if awardIndex <= 2 {
+			itemIdx = 2
+		} else if awardIndex <= 5 {
+			itemIdx = 1
+		}
+		_ = s.items.GrantItem(ctx, charID, WorshipAwardItems[itemIdx], 1)
 	}
 	st[claimKey] = true
 	s.saveFeature(ctx, charID, domainfeature.FeatureCrossPK, st)

@@ -15,6 +15,7 @@ import (
 	"slices"
 
 	"mcgame-server/internal/domain/quest"
+	domainfeature "mcgame-server/internal/domain/statfeature"
 	pkgerrors "mcgame-server/pkg/errors"
 )
 
@@ -89,11 +90,11 @@ func (s *Service) LoopBossNpcQuest(npcID int) (int, bool) {
 
 // LoopBossSummon is one character's currently-registered Trị An summon.
 type LoopBossSummon struct {
-	QuestID int
-	NpcID   int
-	MapID   int
-	X       int
-	Y       int
+	QuestID int `json:"questId"`
+	NpcID   int `json:"npcId"`
+	MapID   int `json:"mapId"`
+	X       int `json:"x"`
+	Y       int `json:"y"`
 }
 
 type LoopBossSceneEntry struct {
@@ -170,7 +171,67 @@ func (s *Service) SummonLoopBoss(ctx context.Context, charID int64, itemTemplate
 	}
 	s.loopBossSummons[charID] = summon
 	s.loopBossSummonsMu.Unlock()
+	s.persistLoopBossSummon(ctx, charID, summon)
 	return summon, nil
+}
+
+func (s *Service) persistLoopBossSummon(ctx context.Context, charID int64, summon *LoopBossSummon) {
+	if s.featureRepo == nil || charID <= 0 {
+		return
+	}
+	state := map[string]interface{}{}
+	if summon != nil && summon.QuestID > 0 && summon.NpcID > 0 {
+		state["questId"] = summon.QuestID
+		state["npcId"] = summon.NpcID
+		state["mapId"] = summon.MapID
+		state["x"] = summon.X
+		state["y"] = summon.Y
+	}
+	_ = s.featureRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
+		CharacterID: charID,
+		FeatureKey:  domainfeature.FeatureLoopBossSummon,
+		State:       state,
+	})
+}
+
+func intFromFeatureState(m map[string]interface{}, key string) int {
+	switch v := m[key].(type) {
+	case int:
+		return v
+	case int64:
+		return int(v)
+	case float64:
+		return int(v)
+	default:
+		return 0
+	}
+}
+
+func (s *Service) loadPersistedLoopBossSummon(ctx context.Context, charID int64) *LoopBossSummon {
+	if s.featureRepo == nil || charID <= 0 {
+		return nil
+	}
+	rows, err := s.featureRepo.ListCharacterFeatureStates(ctx, charID)
+	if err != nil {
+		return nil
+	}
+	for _, st := range rows {
+		if st == nil || st.FeatureKey != domainfeature.FeatureLoopBossSummon || len(st.State) == 0 {
+			continue
+		}
+		qid := intFromFeatureState(st.State, "questId")
+		nid := intFromFeatureState(st.State, "npcId")
+		if qid > 0 && nid > 0 {
+			return &LoopBossSummon{
+				QuestID: qid,
+				NpcID:   nid,
+				MapID:   intFromFeatureState(st.State, "mapId"),
+				X:       intFromFeatureState(st.State, "x"),
+				Y:       intFromFeatureState(st.State, "y"),
+			}
+		}
+	}
+	return nil
 }
 
 func (s *Service) ActiveLoopBossForScene(ctx context.Context, charID int64, mapID int) []LoopBossSceneEntry {
@@ -182,10 +243,21 @@ func (s *Service) ActiveLoopBossForScene(ctx context.Context, charID int64, mapI
 	s.loopBossSummonsMu.Lock()
 	summon := s.loopBossSummons[charID]
 	s.loopBossSummonsMu.Unlock()
+	if summon == nil {
+		if loaded := s.loadPersistedLoopBossSummon(ctx, charID); loaded != nil {
+			s.loopBossSummonsMu.Lock()
+			if s.loopBossSummons == nil {
+				s.loopBossSummons = make(map[int64]*LoopBossSummon)
+			}
+			s.loopBossSummons[charID] = loaded
+			s.loopBossSummonsMu.Unlock()
+			summon = loaded
+		}
+	}
 	if summon != nil && summon.MapID == mapID {
 		qp, err := s.questRepo.FindByCharacterAndQuest(ctx, charID, summon.QuestID)
 		if err == nil && (qp == nil || !loopRoundHasUnfinishedKill(qp.Objectives)) {
-			s.ClearLoopBossSummon(charID)
+			s.ClearLoopBossSummonWithContext(ctx, charID)
 		} else if err == nil && qp != nil {
 			if tpl := s.gameDataManager.GetNPC(summon.NpcID); tpl != nil {
 				entries = append(entries, LoopBossSceneEntry{
@@ -230,7 +302,12 @@ func (s *Service) ActiveLoopBossForScene(ctx context.Context, charID int64, mapI
 // ClearLoopBossSummon drops charID's registered Trị An summon, called at
 // round turn-in or cancellation.
 func (s *Service) ClearLoopBossSummon(charID int64) {
+	s.ClearLoopBossSummonWithContext(context.Background(), charID)
+}
+
+func (s *Service) ClearLoopBossSummonWithContext(ctx context.Context, charID int64) {
 	s.loopBossSummonsMu.Lock()
 	delete(s.loopBossSummons, charID)
 	s.loopBossSummonsMu.Unlock()
+	s.persistLoopBossSummon(ctx, charID, nil)
 }

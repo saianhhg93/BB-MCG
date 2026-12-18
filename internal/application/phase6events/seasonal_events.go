@@ -71,78 +71,6 @@ func (s *Service) TakeFeastGift(ctx context.Context, charID int64) (*domainchar.
 	return c, true
 }
 
-func (s *Service) GetActAwardInfo(ctx context.Context, charID int64, actType int) map[string]interface{} {
-	st := s.loadState(ctx, charID)
-	act := mapFromState(st, "actAward")
-	taken := mapFromState(act, "taken_"+itoa(actType))
-	now := s.nowFn().Unix()
-	rows := map[string]interface{}{}
-	for i := 0; i < 4; i++ {
-		k := itoa(i)
-		isTaken := boolFromMap(taken, k, false)
-		rows[k] = map[string]interface{}{
-			"limit":    100 * (i + 1),
-			"value":    (i + 1) * 100,
-			"key":      k,
-			"remain":   1,
-			"total":    1,
-			"end":      now + 86400*7,
-			"goldbind": 0,
-			"isTaken":  isTaken,
-			"canTake":  !isTaken,
-			"award": []interface{}{
-				map[string]interface{}{"itemId": 4724 + i, "itemType": 29, "stackNum": i + 1, "iconCode": 0},
-			},
-		}
-	}
-	rankTaken := boolFromMap(act, "rankTaken_"+itoa(actType), false)
-	return map[string]interface{}{
-		"type": actType,
-		"myInfo": map[string]interface{}{
-			"rank":      1,
-			"showRank":  true,
-			"label":     "Điểm Hoạt Động",
-			"point":     1000,
-			"startTime": now - 86400,
-			"endTime":   now + 86400*7,
-			"awardTime": now,
-			"closeTime": now + 86400*8,
-			"isTaken":   rankTaken,
-			"canTake":   !rankTaken,
-		},
-		"actInfo": rows,
-	}
-}
-
-func (s *Service) TakeActRankAward(ctx context.Context, charID int64, actType int) (*domainchar.Character, map[string]interface{}) {
-	st := s.loadState(ctx, charID)
-	act := mapFromState(st, "actAward")
-	rankKey := "rankTaken_" + itoa(actType)
-	if boolFromMap(act, rankKey, false) {
-		return nil, s.GetActAwardInfo(ctx, charID, actType)
-	}
-	act[rankKey] = true
-	s.saveState(ctx, charID, st)
-	s.grantItem(ctx, charID, 4753, 2)
-	c := s.grantRewards(ctx, charID, 50000, 30000, 0, 0)
-	return c, s.GetActAwardInfo(ctx, charID, actType)
-}
-
-func (s *Service) TakeSectionAward(ctx context.Context, charID int64, actType, sectionIdx int) (*domainchar.Character, map[string]interface{}) {
-	st := s.loadState(ctx, charID)
-	act := mapFromState(st, "actAward")
-	taken := mapFromState(act, "taken_"+itoa(actType))
-	idxKey := itoa(sectionIdx)
-	if boolFromMap(taken, idxKey, false) {
-		return nil, s.GetActAwardInfo(ctx, charID, actType)
-	}
-	taken[idxKey] = true
-	s.saveState(ctx, charID, st)
-	s.grantItem(ctx, charID, 4724+sectionIdx, sectionIdx+1)
-	c := s.grantRewards(ctx, charID, 15000, 15000, 0, 0)
-	return c, s.GetActAwardInfo(ctx, charID, actType)
-}
-
 func (s *Service) GetGameGift(ctx context.Context, charID int64, giftMap map[string]interface{}) (*domainchar.Character, map[string]interface{}) {
 	claimed := map[string]interface{}{}
 	for k := range giftMap {
@@ -186,31 +114,6 @@ func (s *Service) GetRedEnvelope(ctx context.Context, charID int64, v interface{
 			},
 		},
 	}
-}
-
-func (s *Service) GetReturnGift(ctx context.Context, charID int64, role string) (*domainchar.Character, int) {
-	st := s.loadState(ctx, charID)
-	ret := mapFromState(st, "return_"+role)
-	if boolFromMap(ret, "giftClaimed", false) {
-		return nil, 0
-	}
-	ret["giftClaimed"] = true
-	s.saveState(ctx, charID, st)
-	s.grantItem(ctx, charID, 4753, 1)
-	c := s.grantRewards(ctx, charID, 30000, 30000, 0, 0)
-	return c, 1
-}
-
-func (s *Service) GetReturnReward(ctx context.Context, charID int64, role string) (*domainchar.Character, int) {
-	st := s.loadState(ctx, charID)
-	ret := mapFromState(st, "return_"+role)
-	if boolFromMap(ret, "rewardClaimed", false) {
-		return nil, 0
-	}
-	ret["rewardClaimed"] = true
-	s.saveState(ctx, charID, st)
-	c := s.grantRewards(ctx, charID, 50000, 50000, 0, 0)
-	return c, 100
 }
 
 const stoneToGoldCost = int64(50)

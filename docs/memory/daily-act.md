@@ -60,3 +60,8 @@ Server-local `time.Now()` truncated to date. Same convention as Boss Daily and D
 ## FIX_22 Update (2026-12-18)
 - `internal/application/activity/daily_act_events.go` tracks per-session online duration in `sessionStarts` (excluding offline time), auto-completes task `"33"` at `1800s`, and handles `EventBus` task recording (`OnMonsterKilled`, `OnBattleEnded`, `OnQuestFinished`, `OnGearStrengthened`, `OnItemUsed`).
 - Online seconds flush atomically via `player.add_character_daily_act_online_seconds` in `postgres/daily_act_repository.go` and `dailyActService.OnDisconnect` wired in `cmd/gameserver/main.go`.
+
+## FIX_28 Update (2026-12-18)
+- `daily_act_events.go` classifies quests via `Name`/`FinishNPC` into real `data_tbl_diary` IDs (`1..8, 17, 19, 20`), maps monster kills to `"30"/"31"`, removes erroneous `"3"/"5"/"6"` cross-mappings, and applies 30-min delta ticks for `"33"`.
+- Wired nil-safe `DailyTaskRecorder` hooks across `boss_daily.go` (`37`), `ppve_panel.go` (`48`), `handlers/instance` (`38/43`), `handlers/petarena` (`46`), `handlers/maze` (`36`), `handlers/minigame` (`26`), `handlers/astrology` (`9`).
+- `handlers/activity/onboarding.go::GetDailyPanelAwardState` computes real booleans for `txkcBtn`, `txkcBtn2`, `fback`, `autot`, `vip`, `gameintro`.

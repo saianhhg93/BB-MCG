@@ -51,20 +51,48 @@ type ActivityLister interface {
 	BuildStartedActList(ctx context.Context) ([]interface{}, error)
 }
 
+type RankEntry struct {
+	Rank        int
+	CharacterID int64
+	Name        string
+	GuildName   string
+	Score       int64
+}
+
+type RankingProvider interface {
+	ListCharacterRankings(ctx context.Context, category string, limit int) ([]RankEntry, error)
+}
+
+type DailyActivityProvider interface {
+	GetState(ctx context.Context, characterID int64) (map[string]interface{}, error)
+}
+
+type ConfigProvider interface {
+	ServerOpenDate() string
+}
+
+type ReturnInviterProvider interface {
+	GetSocialInviterCount(ctx context.Context, charID int64) (int, error)
+}
+
 type Service struct {
-	featureRepo  domainfeature.Repository
-	charRepo     CharacterStore
-	eventRepo    EventRepo
-	gameData     GameDataProvider
-	items        ItemGranter
-	itemConsumer ItemConsumer
-	activityList ActivityLister
-	logger       *zap.Logger
-	nowFn        func() time.Time
-	rngMu        sync.Mutex
-	rng          *rand.Rand
-	memMu        sync.Mutex
-	memStates    map[int64]map[string]interface{}
+	featureRepo   domainfeature.Repository
+	charRepo      CharacterStore
+	eventRepo     EventRepo
+	gameData      GameDataProvider
+	items         ItemGranter
+	itemConsumer  ItemConsumer
+	activityList  ActivityLister
+	rankingRepo   RankingProvider
+	dailyActRepo  DailyActivityProvider
+	configStore   ConfigProvider
+	inviterRepo   ReturnInviterProvider
+	logger        *zap.Logger
+	nowFn         func() time.Time
+	rngMu         sync.Mutex
+	rng           *rand.Rand
+	memMu         sync.Mutex
+	memStates     map[int64]map[string]interface{}
 }
 
 func NewService(
@@ -97,6 +125,22 @@ func (s *Service) SetActivityLister(l ActivityLister) {
 
 func (s *Service) SetItemConsumer(c ItemConsumer) {
 	s.itemConsumer = c
+}
+
+func (s *Service) SetRankingProvider(p RankingProvider) {
+	s.rankingRepo = p
+}
+
+func (s *Service) SetDailyActivityProvider(p DailyActivityProvider) {
+	s.dailyActRepo = p
+}
+
+func (s *Service) SetConfigProvider(p ConfigProvider) {
+	s.configStore = p
+}
+
+func (s *Service) SetInviterProvider(p ReturnInviterProvider) {
+	s.inviterRepo = p
 }
 
 func (s *Service) SetNowFunc(fn func() time.Time) {
@@ -226,6 +270,30 @@ func (s *Service) grantRewards(ctx context.Context, charID int64, moneyBind, exp
 	}
 	_ = s.charRepo.Update(ctx, c)
 	return c
+}
+
+func (s *Service) grantGold(ctx context.Context, charID int64, gold int64) *domainchar.Character {
+	c := s.loadChar(ctx, charID)
+	if c == nil || gold <= 0 {
+		return c
+	}
+	_, _ = c.AddBasicCurrency(domainchar.BasicCurrencyGold, gold)
+	_ = s.charRepo.Update(ctx, c)
+	return c
+}
+
+func (s *Service) RecordGoldSpend(ctx context.Context, charID int64, goldSpent int64) {
+	if s == nil || charID <= 0 || goldSpent < 10 {
+		return
+	}
+	pts := int(goldSpent / 10)
+	if pts <= 0 {
+		return
+	}
+	st := s.loadState(ctx, charID)
+	mj := s.ensureMoJin(st)
+	mj["interNum"] = intFromMap(mj, "interNum", 0) + pts
+	s.saveState(ctx, charID, st)
 }
 
 func (s *Service) grantItem(ctx context.Context, charID int64, tid, qty int) {

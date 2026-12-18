@@ -36,9 +36,20 @@ func (s *Service) EndEvent(_ context.Context) {
 	wasActive := s.active
 	s.active = false
 	s.lastEndDate = today
+	lastHit := s.lastHitName
 	b := s.broadcaster
 	s.mu.Unlock()
 	if wasActive && b != nil {
+		b.BroadcastToAll("onUpdateWbResult", map[string]interface{}{
+			"rank1":    1,
+			"rank2":    1,
+			"hurt":     0,
+			"money":    10000,
+			"exp":      5000,
+			"luckyNum": 77,
+			"name":     lastHit,
+			"award":    worldBossAwardDTOs(BuildAwardItems(-1, -1)),
+		})
 		b.BroadcastToAll("onSystemMidMsg", "World Boss event has ended.")
 	}
 }

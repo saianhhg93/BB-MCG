@@ -13,6 +13,9 @@ func (h *Handler) TripleTownEnter(ctx *rtmp.RPCContext, _ []interface{}) (interf
 		return false, nil
 	}
 	rtmputils.TransportToScene(ctx, h.transporter, h.sceneManager, charID, appminigame.TripleTownMapID, 600, 600)
+	if h.dailyActRecorder != nil {
+		_ = h.dailyActRecorder.RecordTask(ctx.Context, charID, "26", 1)
+	}
 	payload := h.service.TripleTownEnter(ctx.Context, charID)
 	_ = ctx.Connection.SendCallback("tripleTwonSync", payload)
 	return true, nil
@@ -58,9 +61,78 @@ func (h *Handler) HulaEntraHole(ctx *rtmp.RPCContext, _ []interface{}) (interfac
 		return false, nil
 	}
 	rtmputils.TransportToScene(ctx, h.transporter, h.sceneManager, charID, appminigame.HulaMapID, 600, 600)
+	if h.dailyActRecorder != nil {
+		_ = h.dailyActRecorder.RecordTask(ctx.Context, charID, "26", 1)
+	}
 	payload := h.service.HulaEntraHole(ctx.Context, charID)
 	_ = ctx.Connection.SendCallback("onGetHulaData", payload)
 	return true, nil
+}
+
+func (h *Handler) TripleTownNpcBattle(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	charID, ok := charIDFromCtx(ctx)
+	if !ok || h.service == nil || len(args) < 1 {
+		return nil, nil
+	}
+	instID := parseIntArg(args[0])
+	param := 0
+	if len(args) > 1 {
+		param = parseIntArg(args[1])
+	}
+	killPayload, turnPayload, endPayload := h.service.TripleTownNpcBattle(ctx.Context, charID, instID, param)
+	_ = ctx.Connection.SendCallback("onTripleKill", killPayload)
+	_ = ctx.Connection.SendCallback("tripleTwonTurnInfo", turnPayload)
+	_ = ctx.Connection.SendCallback("tripleTownBattleEnd", endPayload)
+	return nil, nil
+}
+
+func (h *Handler) TripleTownNpcSwap(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	charID, ok := charIDFromCtx(ctx)
+	if !ok || h.service == nil || len(args) < 2 {
+		return nil, nil
+	}
+	instID := parseIntArg(args[0])
+	targetInstID := parseIntArg(args[1])
+	payload := h.service.TripleTownNpcSwap(ctx.Context, charID, instID, targetInstID)
+	_ = ctx.Connection.SendCallback("onSwapTripleNpc", payload)
+	return nil, nil
+}
+
+func (h *Handler) HulaAskBattle(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	charID, ok := charIDFromCtx(ctx)
+	if !ok || h.service == nil || len(args) < 1 {
+		return nil, nil
+	}
+	index := parseIntArg(args[0])
+	popPayload, endPayload, hulaData := h.service.HulaAskBattle(ctx.Context, charID, index)
+	_ = ctx.Connection.SendCallback("onHulaPop", popPayload)
+	_ = ctx.Connection.SendCallback("onHulaBattleEnd", endPayload)
+	_ = ctx.Connection.SendCallback("onGetHulaData", hulaData)
+	return nil, nil
+}
+
+func (h *Handler) HulaChangeColor(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	charID, ok := charIDFromCtx(ctx)
+	if !ok || h.service == nil || len(args) < 2 {
+		return nil, nil
+	}
+	index := parseIntArg(args[0])
+	colorCode := parseIntArg(args[1])
+	payload := h.service.HulaChangeColor(ctx.Context, charID, index, colorCode)
+	_ = ctx.Connection.SendCallback("onHulaChange", payload)
+	return nil, nil
+}
+
+func (h *Handler) HulaNpcAward(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	charID, ok := charIDFromCtx(ctx)
+	if !ok || h.service == nil || len(args) < 1 {
+		return nil, nil
+	}
+	index := parseIntArg(args[0])
+	char, payload := h.service.HulaNpcAward(ctx.Context, charID, index)
+	sendCharUPP(ctx, char)
+	_ = ctx.Connection.SendCallback("onHulaNPCAward", payload)
+	return nil, nil
 }
 
 func (h *Handler) SelAnswer(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -103,6 +175,9 @@ func (h *Handler) SubAnswer(ctx *rtmp.RPCContext, args []interface{}) (interface
 	}
 	if finished {
 		_ = ctx.Connection.SendCallback("onQuestionFinish")
+		if h.dailyActRecorder != nil {
+			_ = h.dailyActRecorder.RecordTask(ctx.Context, charID, "26", 1)
+		}
 	}
 	return code, nil
 }

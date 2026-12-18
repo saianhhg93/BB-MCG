@@ -14,6 +14,7 @@ import (
 	appgroup "mcgame-server/internal/application/group"
 	appguild "mcgame-server/internal/application/guild"
 	appitem "mcgame-server/internal/application/item"
+	appmarriage "mcgame-server/internal/application/marriage"
 	apppet "mcgame-server/internal/application/pet"
 	appquest "mcgame-server/internal/application/quest"
 	appscene "mcgame-server/internal/application/scene"
@@ -42,6 +43,7 @@ type Handler struct {
 	petService          *apppet.Service
 	skillService        *appskill.Service
 	fairyService        *appfairy.Service
+	marriageService     *appmarriage.Service
 	accountRepo         auth.AccountRepository
 	farmHarvestMu       sync.Mutex
 	farmHarvests        map[uint32]*farmHarvestTask
@@ -108,6 +110,10 @@ func (h *Handler) SetFarmService(farmService *appfarm.Service) {
 
 func (h *Handler) SetFairyService(fairyService *appfairy.Service) {
 	h.fairyService = fairyService
+}
+
+func (h *Handler) SetMarriageService(marriageService *appmarriage.Service) {
+	h.marriageService = marriageService
 }
 
 func (h *Handler) SetRTMPServer(rtmpServer *rtmp.Server) {

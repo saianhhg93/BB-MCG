@@ -66,23 +66,35 @@ type Broadcaster interface {
 	BroadcastToAll(method string, data interface{})
 }
 
+type ItemGranter interface {
+	GrantItem(ctx context.Context, charID int64, templateID, qty int) error
+}
+
+type WorldBossAwardItem struct {
+	ItemID int
+	Qty    int
+}
+
 type Service struct {
-	repo          Repository
-	charRepo      CharacterStore
-	buffSvc       BuffApplier
-	rateProvider  RateProvider
-	broadcaster   Broadcaster
-	logger        *zap.Logger
-	mu            sync.RWMutex
-	charLocks     sync.Map
-	bossHP        int64
-	progressDate  string
-	active        bool
-	lastStartDate string
-	lastEndDate   string
-	progress      map[int64]*domaincombat.WorldBossProgress
-	nowFn         func() time.Time
-	rngFn         func(n int) int
+	repo           Repository
+	charRepo       CharacterStore
+	buffSvc        BuffApplier
+	rateProvider   RateProvider
+	itemGranter    ItemGranter
+	strictWindowFn func() bool
+	broadcaster    Broadcaster
+	logger         *zap.Logger
+	mu             sync.RWMutex
+	charLocks      sync.Map
+	bossHP         int64
+	progressDate   string
+	active         bool
+	lastHitName    string
+	lastStartDate  string
+	lastEndDate    string
+	progress       map[int64]*domaincombat.WorldBossProgress
+	nowFn          func() time.Time
+	rngFn          func(n int) int
 }
 
 func NewService(repo Repository, charRepo CharacterStore, buffSvc BuffApplier, logger *zap.Logger) *Service {
@@ -105,6 +117,23 @@ func (s *Service) SetRateProvider(p RateProvider) {
 	s.rateProvider = p
 }
 
+func (s *Service) SetItemGranter(g ItemGranter) {
+	s.itemGranter = g
+}
+
+func (s *Service) SetStrictWindowProvider(fn func() bool) {
+	s.strictWindowFn = fn
+}
+
+func (s *Service) isWindowOpen(now time.Time) bool {
+	if s.strictWindowFn == nil || !s.strictWindowFn() {
+		return true
+	}
+	ict := gametime.InICT(now)
+	minOfDay := ict.Hour()*60 + ict.Minute()
+	return (minOfDay >= 20*60 && minOfDay < 20*60+30) || s.IsActive()
+}
+
 func (s *Service) SetBroadcaster(b Broadcaster) {
 	s.mu.Lock()
 	s.broadcaster = b
@@ -112,6 +141,9 @@ func (s *Service) SetBroadcaster(b Broadcaster) {
 }
 
 func (s *Service) EnterMap(ctx context.Context, charID int64) (int, *domaincombat.WorldBossProgress, int64, []domaincombat.WorldBossProgress, int, error) {
+	if !s.isWindowOpen(s.nowFn()) {
+		return 0, nil, 0, nil, 0, ErrInvalidInput
+	}
 	char, err := s.loadChar(ctx, charID)
 	if err != nil {
 		return 0, nil, 0, nil, 0, err
@@ -158,6 +190,9 @@ func (s *Service) SetAutoBattle(ctx context.Context, charID int64, enabled bool)
 }
 
 func (s *Service) BattleCheck(ctx context.Context, charID int64) (int64, *domaincombat.WorldBossProgress, []domaincombat.WorldBossProgress, error) {
+	if !s.isWindowOpen(s.nowFn()) {
+		return 0, nil, nil, ErrInvalidInput
+	}
 	char, err := s.loadChar(ctx, charID)
 	if err != nil {
 		return 0, nil, nil, err
@@ -167,9 +202,15 @@ func (s *Service) BattleCheck(ctx context.Context, charID int64) (int64, *domain
 	mult := 100 + cur.StrongLevel*20
 	dmg := baseDmg * int64(mult) / 100
 
+	killed := false
 	s.mu.Lock()
-	if s.bossHP <= dmg {
+	if s.bossHP <= 0 {
 		s.bossHP = WorldBossMaxHP
+	}
+	if s.bossHP <= dmg {
+		s.bossHP = 0
+		s.lastHitName = char.Name
+		killed = true
 	} else {
 		s.bossHP -= dmg
 	}
@@ -181,6 +222,9 @@ func (s *Service) BattleCheck(ctx context.Context, charID int64) (int64, *domain
 		return hpNow, nil, nil, err
 	}
 	ranks := s.ListRanks(ctx, 20)
+	if killed {
+		s.EndEvent(ctx)
+	}
 	return hpNow, updated, ranks, nil
 }
 
@@ -264,6 +308,37 @@ func (s *Service) StrongBattle(ctx context.Context, charID int64, inspireType in
 	return char, newLv, success, removedIDs, appliedBuff, nil
 }
 
+func BuildAwardItems(globalRank, classRank int) []WorldBossAwardItem {
+	items := make([]WorldBossAwardItem, 0, 3)
+	switch globalRank {
+	case 0:
+		items = append(items, WorldBossAwardItem{ItemID: 4753, Qty: 3})
+	case 1:
+		items = append(items, WorldBossAwardItem{ItemID: 4753, Qty: 2})
+	case 2:
+		items = append(items, WorldBossAwardItem{ItemID: 4726, Qty: 2})
+	default:
+		items = append(items, WorldBossAwardItem{ItemID: 4724, Qty: 1})
+	}
+	if classRank == 0 {
+		items = append(items, WorldBossAwardItem{ItemID: 4725, Qty: 1})
+	}
+	return items
+}
+
+func worldBossAwardDTOs(items []WorldBossAwardItem) []interface{} {
+	out := make([]interface{}, 0, len(items))
+	for _, it := range items {
+		out = append(out, map[string]interface{}{
+			"itemId":   it.ItemID,
+			"itemType": 29,
+			"stackNum": it.Qty,
+			"quality":  4,
+		})
+	}
+	return out
+}
+
 func (s *Service) TakeAward(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}, error) {
 	unlock := s.lockChar(charID)
 	defer unlock()
@@ -287,6 +362,8 @@ func (s *Service) TakeAward(ctx context.Context, charID int64) (*domainchar.Char
 		}
 	}
 
+	awardItems := BuildAwardItems(globalRank, classRank)
+	awardDTO := worldBossAwardDTOs(awardItems)
 	if cur.AwardClaimed {
 		res := map[string]interface{}{
 			"rank1":    globalRank + 1,
@@ -318,6 +395,11 @@ func (s *Service) TakeAward(ctx context.Context, charID int64) (*domainchar.Char
 	if err := s.charRepo.Update(ctx, char); err != nil {
 		return nil, nil, err
 	}
+	if s.itemGranter != nil {
+		for _, it := range awardItems {
+			_ = s.itemGranter.GrantItem(ctx, charID, it.ItemID, it.Qty)
+		}
+	}
 
 	res := map[string]interface{}{
 		"rank1":    globalRank + 1,
@@ -327,7 +409,7 @@ func (s *Service) TakeAward(ctx context.Context, charID int64) (*domainchar.Char
 		"exp":      expGain,
 		"luckyNum": int((charID % 90) + 10),
 		"name":     char.Name,
-		"award":    []interface{}{},
+		"award":    awardDTO,
 	}
 	return char, res, nil
 }

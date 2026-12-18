@@ -42,6 +42,15 @@ func IsFeastActiveAt(f *FeastTemplate, now time.Time) bool {
 	if f == nil {
 		return false
 	}
+	if f.At == "" {
+		return true
+	}
+	if strings.HasPrefix(f.At, "new|") {
+		return MatchScheduleAt(f.At, now)
+	}
+	if handled, matched := isDynamicFeastMatch(int(f.ID), now); handled {
+		return matched
+	}
 	return MatchScheduleAt(f.At, now)
 }
 

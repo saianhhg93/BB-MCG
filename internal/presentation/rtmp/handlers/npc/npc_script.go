@@ -160,6 +160,9 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if handled, err := h.handleFarmScriptAction(ctx, characterID, funcID); handled || err != nil {
 		return nil, err
 	}
+	if handled, err := h.handleMarriageScriptAction(ctx, characterID, funcID); handled || err != nil {
+		return nil, err
+	}
 
 	if strings.HasPrefix(funcID, "plant_short_term_") || strings.HasPrefix(funcID, "plant_long_term_") {
 		idStr := funcID[strings.LastIndex(funcID, "_")+1:]

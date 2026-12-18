@@ -182,6 +182,7 @@ func (s *Service) CancelLoop(ctx context.Context, charID int64, lid int) (*quest
 	if _, err := s.loopRepo.Deactivate(ctx, charID, lid); err != nil {
 		return nil, nil, err
 	}
+	s.ClearLoopBossSummonWithContext(ctx, charID)
 
 	s.logger.Info("Loop cancelled", zap.Int64("character_id", charID), zap.Int("loop_id", lid))
 	return state, childQP, nil

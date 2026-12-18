@@ -183,3 +183,10 @@ Admin-dashboard CRUD on `data.data_tbl_activity` triggers a realtime push to eve
 
 ## Icon Panel Starter Stub Removal (`FIX_27`, `2026-12-18`)
 - Removed the remaining activity starter stubs from `handlers/activity/icon_panels.go` and `handlers/activity/handler.go`: `getXCDSData`, `XCDSGetRank` (moved to `handlers/minigame/summer_xcds.go`), `getMCZDData`, `getMYTCDataView`, and `getTXKCData` (moved to `handlers/phase6events/mytc_txkc_mczd.go`).
+
+## `FIX_28` P1 Activity Visibility, `JXHD`, `Feast` Lunar & `GuildWarRank` (`2026-12-18`)
+- **`JXHD` (`Độc lập #4`, `handlers/activity/onboarding.go`):** `GetJXHDList` filters by `startedActSvc` (`enable=true`), `GetJXHDAward` returns preview item tiers with both `"i"` and `"ii"` (plus `"t": 29, "n"`).
+- **`Feast` (`Độc lập #5`, `gamedata/models/feast_lunar.go`):** Added UTC+7 astronomical Vietnamese lunar calendar (`SolarToLunarICT`) and dynamic floating weekday matching (`IDs 2,3,4,6,11,14,15,21..24,26,27,30,32`), while explicit `new|...` still overrides via `MatchScheduleAt`.
+- **`Guild War` (`Độc lập #8`):** Added `domain/guild/war_rank.go`, `postgres/guild_war_repository.go` (`player.guild_war_ranks`, `player.list_guild_war_ranks`, `player.record_guild_war_result`). `GetGuildWarRank` returns JSON/AMF **Array** `[]map[string]interface{}` (H5 calls `B.map`).
+- **`NewServerAct` (`ID 9`, `handlers/activity/backlog_panels.go` + `phase6events/return_newserver.go`):** `GetStartingActList` returns Map `{"0": true..}`; `GetActAwardInfo`/`TakeActRankAward`/`TakeSectionAward` use `ServerOpenDate()`, `RankingProvider`, and `DailyActivityProvider`.
+- **`data_tbl_activity` Visibility (`supabase/seeds/zzz_fix28_p1_activities.sql`):** Set `type=0, flag=1` on `id IN (16,22,25,32,34,38,41,44,55,79)` and `type=3, flag=1` on `id=17` (`DXD`).

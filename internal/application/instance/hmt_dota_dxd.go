@@ -3,6 +3,7 @@ package instance
 
 import (
 	"context"
+	"strconv"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
@@ -18,6 +19,50 @@ const (
 	DXDEnterX         = 600
 	DXDEnterY         = 600
 )
+
+func buildDotaTowerState() map[string]interface{} {
+	return map[string]interface{}{
+		"A10": 1000000, "A11": 1000000, "A20": 1000000, "A21": 1000000, "A30": 1000000, "A31": 1000000,
+		"B10": 1000000, "B11": 1000000, "B20": 1000000, "B21": 1000000, "B30": 1000000, "B31": 1000000,
+	}
+}
+
+func buildDotaEntities(prefix string, count int, npcID int, hp int64) map[string]interface{} {
+	out := make(map[string]interface{}, count)
+	for i := 1; i <= count; i++ {
+		idx := i
+		if prefix == "B" {
+			idx = 100 + i
+		}
+		out[strconv.Itoa(idx)] = map[string]interface{}{
+			"index":    idx,
+			"npcId":    npcID,
+			"isDead":   false,
+			"inBattle": false,
+			"hp":       float64(hp),
+			"maxHp":    float64(hp),
+		}
+	}
+	return out
+}
+
+func (s *Service) DotaBuildPanelData(ctx context.Context, charID int64) map[string]interface{} {
+	st := s.loadFeatureMap(ctx, charID, domainfeature.FeatureDota)
+	score := readIntFromMap(st, "score", 0)
+	return map[string]interface{}{
+		"battle": map[string]interface{}{
+			"scoreA": score,
+			"scoreB": 0,
+			"HPA":    float64(DotaCenterHP),
+			"HPB":    float64(DotaCenterHP),
+		},
+		"rank":  []interface{}{},
+		"state": 1,
+		"score": score,
+		"tower": buildDotaTowerState(),
+		"npc":   map[string]interface{}{"lvlA": 1, "lvlB": 1},
+	}
+}
 
 func (s *Service) DotaGotoMap(ctx context.Context, charID int64) (bool, map[string]interface{}, map[string]interface{}) {
 	if s.charRepo == nil || charID <= 0 {
@@ -39,28 +84,53 @@ func (s *Service) DotaGotoMap(ctx context.Context, charID int64) (bool, map[stri
 			"HPB":         float64(DotaCenterHP),
 			"totalScoreA": score,
 			"totalScoreB": 0,
-			"npcsA":       map[string]interface{}{},
-			"npcsB":       map[string]interface{}{},
-			"towersA":     map[string]interface{}{},
-			"towersB":     map[string]interface{}{},
-			"centersA":    map[string]interface{}{},
-			"centersB":    map[string]interface{}{},
+			"npcsA":       buildDotaEntities("A", 3, 1859, 50000),
+			"npcsB":       buildDotaEntities("B", 3, 1860, 50000),
+			"towersA":     buildDotaEntities("A", 2, 1861, 1000000),
+			"towersB":     buildDotaEntities("B", 2, 1862, 1000000),
+			"centersA":    buildDotaEntities("A", 1, 1863, DotaCenterHP),
+			"centersB":    buildDotaEntities("B", 1, 1864, DotaCenterHP),
 		},
 		"nt": float64(nowMs),
 	}
-	panelData := map[string]interface{}{
-		"battle": map[string]interface{}{
-			"scoreA": score,
-			"scoreB": 0,
-			"HPA":    float64(DotaCenterHP),
-			"HPB":    float64(DotaCenterHP),
-		},
-		"rank":  nil,
-		"state": 1,
-		"score": score,
-		"npc":   map[string]interface{}{"lvlA": 0, "lvlB": 0},
+	return true, dotaData, s.DotaBuildPanelData(ctx, charID)
+}
+
+func (s *Service) ClaimDotaAward(ctx context.Context, charID int64, kind string) (*domainchar.Character, bool) {
+	if s.charRepo == nil || charID <= 0 {
+		return nil, false
 	}
-	return true, dotaData, panelData
+	st := s.loadFeatureMap(ctx, charID, domainfeature.FeatureDota)
+	today := gametime.DayKey(s.nowFn())
+	claimKey := "claimed_" + kind + "_" + today
+	if readBoolFromMap(st, claimKey) {
+		return nil, false
+	}
+	if kind == "rank" && readIntFromMap(st, "score", 0) <= 0 {
+		return nil, false
+	}
+	char, err := s.charRepo.FindByID(ctx, charID)
+	if err != nil || char == nil {
+		return nil, false
+	}
+	st[claimKey] = true
+	s.saveFeatureMap(ctx, charID, domainfeature.FeatureDota, st)
+
+	silver := int64(30000)
+	exp := int64(25000)
+	itemID := 4724
+	if kind == "win" {
+		silver = 50000
+		exp = 40000
+		itemID = 4753
+	}
+	_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, silver)
+	char.GainExperience(exp)
+	_ = s.charRepo.Update(ctx, char)
+	if s.itemGranter != nil {
+		_ = s.itemGranter.GrantItem(ctx, charID, itemID, 1)
+	}
+	return char, true
 }
 
 func (s *Service) DotaAttackNPC(ctx context.Context, charID int64, npcIndex int) (map[string]interface{}, map[string]interface{}, bool) {

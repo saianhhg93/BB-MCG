@@ -67,6 +67,7 @@ type Service struct {
 	bossLoot           *appbossloot.Service
 	bloodyBattle       BloodyBattleRecorder
 	sunkenBattle       SunkenBattleRecorder
+	teamPVPEnd         TeamPVPEndRecorder
 	nowFn              func() time.Time
 	logger             *zap.Logger
 	gamedataManager    *gamedata.Manager
@@ -155,6 +156,14 @@ type BloodyBattleRecorder interface {
 
 func (s *Service) SetBloodyBattleRecorder(r BloodyBattleRecorder) {
 	s.bloodyBattle = r
+}
+
+type TeamPVPEndRecorder interface {
+	OnTeamPVPBattleEnd(ctx context.Context, battleID string, teamAIDs, teamBIDs []int64, teamAWon bool)
+}
+
+func (s *Service) SetTeamPVPEndRecorder(r TeamPVPEndRecorder) {
+	s.teamPVPEnd = r
 }
 
 type SunkenBattleRecorder interface {
@@ -642,6 +651,22 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 			s.sunkenBattle.OnSunkenBattleEnd(ctx, battle.MapID, playerCharIDs, winner == combat.SidePlayer)
 		}
 	}
+	if battle.BattleType == combat.BattleTypePVP && s.teamPVPEnd != nil {
+		var teamAIDs, teamBIDs []int64
+		for _, p := range battle.GetParticipantsBySide(combat.SidePlayer) {
+			if p != nil && p.EntityType == combat.ParticipantTypeCharacter && p.EntityID > 0 {
+				teamAIDs = append(teamAIDs, p.EntityID)
+			}
+		}
+		for _, p := range battle.GetParticipantsBySide(combat.SideEnemy) {
+			if p != nil && p.EntityType == combat.ParticipantTypeCharacter && p.EntityID > 0 {
+				teamBIDs = append(teamBIDs, p.EntityID)
+			}
+		}
+		if len(teamAIDs) > 0 && len(teamBIDs) > 0 {
+			s.teamPVPEnd.OnTeamPVPBattleEnd(ctx, battle.ID, teamAIDs, teamBIDs, winner == combat.SidePlayer)
+		}
+	}
 
 	s.applyCharacterRewards(ctx, battle, result)
 	s.applyPetRewards(ctx, battle, result)
@@ -676,10 +701,10 @@ func (s *Service) cacheEndedBattle(battle *combat.Battle) {
 
 	pendingCleanups := make(map[string]struct{})
 	for _, participant := range battle.Participants {
-		if participant == nil {
+		if participant == nil || participant.EntityType != combat.ParticipantTypeCharacter {
 			continue
 		}
-		if participant.Side != combat.SidePlayer || participant.EntityType != combat.ParticipantTypeCharacter {
+		if participant.Side != combat.SidePlayer && battle.BattleType != combat.BattleTypePVP {
 			continue
 		}
 		pendingCleanups[participant.ID] = struct{}{}

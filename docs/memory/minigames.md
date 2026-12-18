@@ -29,3 +29,6 @@
 - Removed `getXCDSData` / `XCDSGetRank` stubs from `handlers/activity/icon_panels.go` and implemented `XCDSGetData`, `XCDSGetRank` (querying `s.seasonKey()`, emitting `r/rank/cid/sn/name/s/score`), and `XCDSOpenShop` (`onOpenShop(127)`) in `application/minigame/xcds.go` + `handlers/minigame/summer_xcds.go`.
 - `XCDSEndThisRound` uses explicit `roundSettled` flag instead of `state == 2` so ending after `leftNum == 0` still calculates and awards `score`.
 - `HulaEntraHole` and `TripleTownEnter` in `handlers/minigame/tripletown_quiz.go` use `rtmputils.TransportToScene` (`onSceneEnter`) instead of `onChangeScene`.
+
+## `FIX_28` TripleTown & Hula Gameplay Interactions (`2026-12-18`)
+- Added `internal/application/minigame/tripletown_hula_actions.go` and registered `tripleTownNpcBattle`, `tripleTownNpcSwap`, `hulaAskBattle`, `hulaChangeColor`, `hulaNpcAward` in `handlers/minigame/{handler,tripletown_quiz}.go` (and suppressed WS `_result` in `ws_notify_rpcs.go`).

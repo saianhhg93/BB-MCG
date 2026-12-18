@@ -15,6 +15,7 @@
 package astrology
 
 import (
+	"context"
 	"strconv"
 
 	appastrology "mcgame-server/internal/application/astrology"
@@ -23,9 +24,14 @@ import (
 	"go.uber.org/zap"
 )
 
+type DailyTaskRecorder interface {
+	RecordTask(ctx context.Context, charID int64, taskID string, countDelta int) error
+}
+
 type Handler struct {
-	service *appastrology.Service
-	logger  *zap.Logger
+	service          *appastrology.Service
+	dailyActRecorder DailyTaskRecorder
+	logger           *zap.Logger
 }
 
 func NewHandler(service *appastrology.Service, logger *zap.Logger) *Handler {
@@ -33,6 +39,10 @@ func NewHandler(service *appastrology.Service, logger *zap.Logger) *Handler {
 		logger = zap.NewNop()
 	}
 	return &Handler{service: service, logger: logger}
+}
+
+func (h *Handler) SetDailyActRecorder(r DailyTaskRecorder) {
+	h.dailyActRecorder = r
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
@@ -142,6 +152,9 @@ func (h *Handler) PickStar(ctx *rtmp.RPCContext, args []interface{}) (interface{
 
 	payload := buildPickStarPayload(pickResult)
 	_ = ctx.Connection.SendCallback("onPickStar", payload)
+	if h.dailyActRecorder != nil {
+		_ = h.dailyActRecorder.RecordTask(ctx.Context, charID, "9", 1)
+	}
 	return nil, nil
 }
 

@@ -34,3 +34,8 @@ The handler is wired in `cmd/gameserver/main.go` via `achievementHandler.SetItem
 - `internal/application/achievement/progression.go` implements `EventBus` listeners (`OnLogin`, `OnLevelUp`, `OnMonsterKilled`, `OnBattleEnded`, `OnQuestFinished`, `OnGearStrengthened`) pushing `updateAchieveLog` via `CallbackPusher` (`rtmpCallbackPusher`).
 - Wired `achievementService.SetCharacterStore` + `SetCallbackPusher` and handler emitters in `combat/battle.go`, `quest/lifecycle.go`, `item/use.go`, `item/star.go`.
 - `supabase/seeds/zzz_fix22_schema_and_data.sql` backfilled `47` `data.data_tbl_achievement` rows (`9` title `is_award=2`, `38` reward `is_award=1`; total `51` active award achievements).
+
+## FIX_28 Update (2026-12-18)
+- `progression.go`: Fixed `req.Type` mappings (`OnLogin` ICT daily counter `type=8` + level check, `OnLevelUp` restricted to `{1001:10, 1002:50, 1003:100, 1004:140}` so pet-slot/money `type=4` rows don't misfire, `OnQuestFinished` `type=1/16`, `OnBattleEnded` `type=20/25/26/42`, added `OnItemUsed` `type=9`, removed wrong monster/gear cross-mappings).
+- `handlers/achievement/rewards.go`: Added `achievementRewardExp = 5` (`GainExperience` + `onUPP` push).
+- `supabase/seeds/zzz_fix28_p1_activities.sql`: Backfilled remaining `data.data_tbl_achievement` award rows (`51/51` active `is_award IN (1, 2)` rows populated, including `reward_type = 5` EXP `50000`).

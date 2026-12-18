@@ -15,17 +15,31 @@ const (
 	asiReSignGoldCost = 100
 )
 
+var asiDateList = [asiDayCount]string{"0919", "0920", "0921", "0922", "0923", "0924"}
+
+func (s *Service) ensureASICycleLocked(asi map[string]interface{}) {
+	yearKey := gametime.InICT(s.nowFn()).Format("2006")
+	if stringFromMap(asi, "yearKey") != yearKey {
+		asi["yearKey"] = yearKey
+		setASIDatesSlice(asi, make([]int, asiDayCount))
+		asi["isGetBigAward"] = 0
+	}
+}
+
 func (s *Service) GetASIInfo(ctx context.Context, charID int64) map[string]interface{} {
 	state := s.loadState(ctx, charID)
 	asi := mapFromState(state, "asi")
+	s.ensureASICycleLocked(asi)
 	return s.buildASIResponse(asi)
 }
 
 func (s *Service) ASISignIn(ctx context.Context, charID int64, dayIdx int) map[string]interface{} {
 	state := s.loadState(ctx, charID)
 	asi := mapFromState(state, "asi")
+	s.ensureASICycleLocked(asi)
 	dates := asiDatesSlice(asi)
-	if dayIdx >= 0 && dayIdx < asiDayCount && dates[dayIdx] == 0 {
+	todayMMDD := gametime.InICT(s.nowFn()).Format("0102")
+	if dayIdx >= 0 && dayIdx < asiDayCount && asiDateList[dayIdx] == todayMMDD && dates[dayIdx] == 0 {
 		dates[dayIdx] = 1
 		setASIDatesSlice(asi, dates)
 		s.saveState(ctx, charID, state)
@@ -37,8 +51,10 @@ func (s *Service) ASISignIn(ctx context.Context, charID int64, dayIdx int) map[s
 func (s *Service) ASIReSignIn(ctx context.Context, charID int64, dayIdx int) (*domainchar.Character, map[string]interface{}) {
 	state := s.loadState(ctx, charID)
 	asi := mapFromState(state, "asi")
+	s.ensureASICycleLocked(asi)
 	dates := asiDatesSlice(asi)
-	if dayIdx < 0 || dayIdx >= asiDayCount || dates[dayIdx] != 0 {
+	todayMMDD := gametime.InICT(s.nowFn()).Format("0102")
+	if dayIdx < 0 || dayIdx >= asiDayCount || todayMMDD <= asiDateList[dayIdx] || dates[dayIdx] != 0 {
 		return nil, s.buildASIResponse(asi)
 	}
 	char, ok := s.deductGold(ctx, charID, asiReSignGoldCost)
@@ -55,6 +71,7 @@ func (s *Service) ASIReSignIn(ctx context.Context, charID int64, dayIdx int) (*d
 func (s *Service) GetASIBigAward(ctx context.Context, charID int64) map[string]interface{} {
 	state := s.loadState(ctx, charID)
 	asi := mapFromState(state, "asi")
+	s.ensureASICycleLocked(asi)
 	dates := asiDatesSlice(asi)
 	bigTaken := intFromMap(asi, "isGetBigAward", 0)
 	if bigTaken == 0 && allASIDaysSigned(dates) {
