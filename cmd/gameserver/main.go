@@ -970,6 +970,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	pkHandler.SetRoomService(pkRoomService)
 	pkHandler.SetReplayProvider(combatService.GetBattleReplay)
 	pkHandler.SetSceneManager(rtmpServer.GetSceneManager())
+	pkHandler.SetSceneTransporter(sceneHandler)
 
 	worldBossService := appworldboss.NewService(phase5PVERepo, characterRepo, buffService, log)
 	worldBossService.SetRateProvider(rateAdapter)
@@ -982,6 +983,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	bloodyBattleService.SetBroadcaster(rtmpServer)
 	combatService.SetBloodyBattleRecorder(bloodyBattleService)
 	bloodyBattleHandler := bloodybattlehandler.NewHandler(bloodyBattleService, rtmpServer.GetSceneManager())
+	bloodyBattleHandler.SetSceneTransporter(sceneHandler)
 	bloodyBattleHandler.RegisterHandlers(dispatcher)
 
 	instanceService := appinstance.NewService(statFeatureRepo, characterRepo, p5ItemAdapter, log)
@@ -1001,19 +1003,24 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	crossPKService := appcrosspk.NewService(phase5PVPRepo, characterRepo, statFeatureRepo, p5ItemAdapter, log)
 	crossPKHandler := crosspkhandler.NewHandler(crossPKService, groupService, rtmpServer, rtmpServer.GetSceneManager(), combatService.GetBattleReplay)
+	crossPKHandler.SetSceneTransporter(sceneHandler)
 	crossPKHandler.RegisterHandlers(dispatcher)
 
 	sunkenService := appsunken.NewService(phase5SunkenMKRepo, characterRepo, statFeatureRepo, p5ItemAdapter, log)
+	combatService.SetSunkenBattleRecorder(sunkenService)
 	sunkenHandler := sunkenhandler.NewHandler(sunkenService, groupService, rtmpServer.GetSceneManager())
+	sunkenHandler.SetSceneTransporter(sceneHandler)
 	sunkenHandler.RegisterHandlers(dispatcher)
 
 	magicKingService := appmagicking.NewService(phase5SunkenMKRepo, characterRepo, petRepo, p5ItemAdapter, log)
 	magicKingHandler := magickinghandler.NewHandler(magicKingService, rtmpServer.GetSceneManager())
+	magicKingHandler.SetSceneTransporter(sceneHandler)
 	magicKingHandler.RegisterHandlers(dispatcher)
 
 	phase6aSTHRepo := postgres.NewPhase6ASTHRepository(gameDb)
 	mazeService := appmaze.NewService(statFeatureRepo, characterRepo, gameDataManager, p5ItemAdapter, log)
 	mazeHandler := mazehandler.NewHandler(mazeService, rtmpServer.GetSceneManager())
+	mazeHandler.SetSceneTransporter(sceneHandler)
 	mazeHandler.RegisterHandlers(dispatcher)
 
 	sthService := appsth.NewService(phase6aSTHRepo, statFeatureRepo, characterRepo, gameDataManager, p5ItemAdapter, log)
@@ -1024,6 +1031,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	phase6bMinigameRepo := postgres.NewPhase6BMinigameRepository(gameDb)
 	minigameService := appminigame.NewService(statFeatureRepo, characterRepo, phase6bMinigameRepo, gameDataManager, p5ItemAdapter, log)
 	minigameHandler := minigamehandler.NewHandler(minigameService, rtmpServer.GetSceneManager())
+	minigameHandler.SetSceneTransporter(sceneHandler)
 	minigameHandler.RegisterHandlers(dispatcher)
 
 	phase6cEventsRepo := postgres.NewPhase6CEventsRepository(gameDb)
@@ -1033,6 +1041,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	phase6EventsService := appphase6events.NewService(statFeatureRepo, characterRepo, phase6cEventsRepo, gameDataManager, p5ItemAdapter, log)
 	phase6EventsService.SetActivityLister(startedActivityService)
+	phase6EventsService.SetItemConsumer(p5ItemAdapter)
 	phase6EventsHandler := phase6eventshandler.NewHandler(phase6EventsService)
 	phase6EventsHandler.RegisterHandlers(dispatcher)
 
@@ -1073,6 +1082,12 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	eventLifecycleScheduler := appevents.NewLifecycleScheduler(worldBossService, bloodyBattleService, magicKingService, sunkenService, log)
 	eventLifecycleScheduler.SetOnSunkenExit(func(cid int64) {
 		conn := rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(cid, 10))
+		if conn != nil {
+			_ = conn.SendCallback("onSunkenState", nil)
+		}
+		if sceneHandler.TransportPlayer(cid, appsunken.SunkenPortMapID, 800, 600) {
+			return
+		}
 		if conn == nil {
 			return
 		}
@@ -1081,11 +1096,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 			rtmpServer.GetSceneManager().MoveToScene(conn.GetChannelID(), oldMap, appsunken.SunkenPortMapID, conn)
 		}
 		conn.SetSceneInfo(appsunken.SunkenPortMapID, cid)
-		_ = conn.SendCallback("onChangeScene", map[string]interface{}{
-			"mapId": appsunken.SunkenPortMapID,
-			"posX":  800,
-			"posY":  600,
-		})
+		_ = conn.SendCallback("onSceneEnter", appsunken.SunkenPortMapID, 800, 600, -1)
 	})
 	lifecycleCtx, lifecycleCancel := context.WithCancel(context.Background())
 	defer lifecycleCancel()
@@ -1440,4 +1451,44 @@ func (a phase5ItemAdapter) ConsumeBagTemplate(ctx context.Context, charID int64,
 		}
 	}
 	return true
+}
+
+func (a phase5ItemAdapter) ConsumeItemByTemplate(ctx context.Context, charID int64, templateID, qty int) bool {
+	return a.ConsumeBagTemplate(ctx, charID, templateID, qty)
+}
+
+func (a phase5ItemAdapter) HasPermanentEquip(ctx context.Context, charID int64, templateID int) bool {
+	if a.itemSvc == nil || charID <= 0 || templateID <= 0 {
+		return false
+	}
+	items, err := a.itemSvc.GetAllItems(ctx, charID)
+	if err != nil {
+		return false
+	}
+	for _, it := range items {
+		if it == nil || it.TemplateID != templateID || it.StackCount <= 0 {
+			continue
+		}
+		if it.SlotType != domainitem.SlotTypeBag && it.SlotType != domainitem.SlotTypeEquipped {
+			continue
+		}
+		if it.Properties != nil {
+			switch tv := it.Properties["t"].(type) {
+			case int:
+				if tv > 0 {
+					continue
+				}
+			case int64:
+				if tv > 0 {
+					continue
+				}
+			case float64:
+				if tv > 0 {
+					continue
+				}
+			}
+		}
+		return true
+	}
+	return false
 }

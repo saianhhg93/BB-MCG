@@ -7,6 +7,7 @@ import (
 
 	apppk "mcgame-server/internal/application/pk"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 )
 
 type ReplayProvider func(ctx context.Context, battleID int64) (map[string]interface{}, error)
@@ -74,17 +75,8 @@ func (h *Handler) LeavePVPRoom(ctx *rtmp.RPCContext, _ []interface{}) (interface
 		})
 	}
 	h.roomService.MoveOutArena(ctx.Context, charID)
-	oldMap, _ := ctx.Connection.GetSceneInfo()
-	if h.sceneManager != nil && oldMap != apppk.PVPReturnMapID {
-		h.sceneManager.MoveToScene(ctx.Connection.GetChannelID(), oldMap, apppk.PVPReturnMapID, ctx.Connection)
-	}
-	ctx.Connection.SetSceneInfo(apppk.PVPReturnMapID, charID)
 	_ = ctx.Connection.SendCallback("closePVPShadePanel")
-	_ = ctx.Connection.SendCallback("onChangeScene", map[string]interface{}{
-		"mapId": apppk.PVPReturnMapID,
-		"posX":  apppk.PVPReturnX,
-		"posY":  apppk.PVPReturnY,
-	})
+	rtmputils.TransportToScene(ctx, h.transporter, h.sceneManager, charID, apppk.PVPReturnMapID, apppk.PVPReturnX, apppk.PVPReturnY)
 	return nil, nil
 }
 

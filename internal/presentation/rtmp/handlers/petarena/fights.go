@@ -103,58 +103,82 @@ func (h *Handler) PetFightResult(ctx *rtmp.RPCContext, args []interface{}) (inte
 	return payload, nil
 }
 
-func (h *Handler) AddPetFightNum(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+func (h *Handler) AddPetFightNum(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	return h.handleAddPetFightNum(ctx, false)
+}
+
+func (h *Handler) AddPetFightNumActivity(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	return h.handleAddPetFightNum(ctx, true)
+}
+
+func (h *Handler) handleAddPetFightNum(ctx *rtmp.RPCContext, isActivity bool) (interface{}, error) {
 	characterID, err := currentCharacterID(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	amount := 5
-	if len(args) >= 1 {
-		parsedAmount, err := parseIntArg(args[0])
-		if err == nil {
-			amount = parsedAmount
+	char, newMax, cost, err := h.arenaService.BuyExtraFight(ctx.Context, characterID)
+	if err != nil {
+		if ctx != nil && ctx.Connection != nil {
+			_ = ctx.Connection.SendCallback("onSystemMidMsg", "Không đủ Vàng hoặc đã đạt giới hạn lượt Đấu Trường Thú hôm nay.")
 		}
+		return map[string]interface{}{"f": false}, nil
 	}
 
-	if err := h.arenaService.AddTickets(ctx.Context, characterID, amount); err != nil {
-		return rtmp.ErrorToResponse(err), nil
+	if ctx != nil && ctx.Connection != nil {
+		if char != nil {
+			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"gold": char.Gold})
+		}
+		cbName := "addArenaNum"
+		if isActivity {
+			cbName = "addArenaNumActivity"
+		}
+		_ = ctx.Connection.SendCallback(cbName, map[string]interface{}{"f": true, "max": newMax})
 	}
 
-	tickets, maxTickets, _ := h.arenaService.GetTickets(ctx.Context, characterID)
-
-	h.logger.Info("Pet arena tickets added",
+	h.logger.Info("Pet arena fight slot purchased",
 		zap.Int64("character_id", characterID),
-		zap.Int("amount", amount))
+		zap.Int("new_max", newMax),
+		zap.Int("gold_cost", cost),
+		zap.Bool("activity", isActivity))
 
 	return map[string]interface{}{
-		"success":    true,
-		"tickets":    tickets,
-		"maxTickets": maxTickets,
+		"f":   true,
+		"max": newMax,
 	}, nil
 }
 
-func (h *Handler) ClearArenaCD(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+func (h *Handler) ClearArenaCD(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	return h.handleClearArenaCD(ctx, false)
+}
+
+func (h *Handler) ClearArenaCDActivity(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	return h.handleClearArenaCD(ctx, true)
+}
+
+func (h *Handler) handleClearArenaCD(ctx *rtmp.RPCContext, isActivity bool) (interface{}, error) {
 	characterID, err := currentCharacterID(ctx)
 	if err != nil {
-		return nil, err
+		return false, err
 	}
 
-	if err := h.arenaService.ClearCooldown(ctx.Context, characterID); err != nil {
-		return rtmp.ErrorToResponse(err), nil
+	char, err := h.arenaService.ClearCooldown(ctx.Context, characterID)
+	if err != nil {
+		if ctx != nil && ctx.Connection != nil {
+			_ = ctx.Connection.SendCallback("onSystemMidMsg", "Không đủ 100 Vàng để xóa thời gian chờ.")
+		}
+		return false, nil
 	}
 
-	tickets, maxTickets, _ := h.arenaService.GetTickets(ctx.Context, characterID)
+	if ctx != nil && ctx.Connection != nil && char != nil {
+		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"gold": char.Gold})
+	}
 
 	h.logger.Info("Pet arena cooldown cleared",
-		zap.Int64("character_id", characterID))
+		zap.Int64("character_id", characterID),
+		zap.Bool("activity", isActivity))
 
-	return map[string]interface{}{
-		"success":    true,
-		"cost":       100,
-		"tickets":    tickets,
-		"maxTickets": maxTickets,
-	}, nil
+	return true, nil
 }
 
 func (h *Handler) ReplayPetFight(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {

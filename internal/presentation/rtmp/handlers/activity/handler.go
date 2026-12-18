@@ -180,8 +180,6 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("findBackFeiMo", h.FindBackFeiMo)
 	dispatcher.Register("findBackXuanShangFree", h.FindBackXuanShangFree)
 	dispatcher.Register("findBackXuanShangByBanner", h.FindBackXuanShangByBanner)
-	dispatcher.Register("getXCDSData", h.GetXCDSData)
-	dispatcher.Register("XCDSGetRank", h.XCDSGetRank)
 	dispatcher.Register("getConsumeNoticeData", h.GetConsumeNoticeData)
 	dispatcher.Register("initPPVEPanel", h.InitPPVEPanel)
 	dispatcher.Register("getPPVERank", h.GetPPVERank)
@@ -197,9 +195,6 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("levelUpEMedalByGold", h.LevelUpEMedalByGold)
 	dispatcher.Register("openMWSJEmpolyePanel", h.OpenMWSJEmpolyePanel)
 	dispatcher.Register("startEmployeProcess", h.StartEmployeProcess)
-	dispatcher.Register("getMCZDData", h.GetMCZDData)
-	dispatcher.Register("getMYTCDataView", h.GetMYTCDataView)
-	dispatcher.Register("getTXKCData", h.GetTXKCData)
 	h.registerLegacyActivityBacklogHandlers(dispatcher)
 }
 

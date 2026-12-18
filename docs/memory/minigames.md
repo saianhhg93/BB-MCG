@@ -24,3 +24,8 @@
 - Fixed `initCardPlayPanel` (`{"flag", "now", "max": 5, ...}`), `changeCard` swap cost (`changeTime * 5` gold, returns `nil` on error and `onUPP({"gold"})`), `addPlayTime` VIP-scaled cap (`10 + pmLevel*5`, gold `20..40`), and `getCardAward`:
   - Uses per-round `active` anti-dupe guard (allowing up to `max` plays/day rather than blocking after 1 claim/day).
   - Evaluates hand ranks `1..9`, credits `char.SoulPoints` (`ceil(base * (1 + (level-60)*0.0125) / 2)`), and emits `onAddMoney(charID, "soulPnt", award, char.SoulPoints)`.
+
+## `FIX_27` `XCDS` Real Handlers & Scene Transport (2026-12-18)
+- Removed `getXCDSData` / `XCDSGetRank` stubs from `handlers/activity/icon_panels.go` and implemented `XCDSGetData`, `XCDSGetRank` (querying `s.seasonKey()`, emitting `r/rank/cid/sn/name/s/score`), and `XCDSOpenShop` (`onOpenShop(127)`) in `application/minigame/xcds.go` + `handlers/minigame/summer_xcds.go`.
+- `XCDSEndThisRound` uses explicit `roundSettled` flag instead of `state == 2` so ending after `leftNum == 0` still calculates and awards `score`.
+- `HulaEntraHole` and `TripleTownEnter` in `handlers/minigame/tripletown_quiz.go` use `rtmputils.TransportToScene` (`onSceneEnter`) instead of `onChangeScene`.

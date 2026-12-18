@@ -7,6 +7,19 @@ import (
 	domainchar "mcgame-server/internal/domain/character"
 )
 
+type rebateCatalogEntry struct {
+	ItemID int
+	Qty    int
+	Cost   int
+}
+
+var rebateEverydayCatalog = map[int]rebateCatalogEntry{
+	4724: {ItemID: 4724, Qty: 1, Cost: 100},
+	4725: {ItemID: 4725, Qty: 1, Cost: 200},
+	4753: {ItemID: 4753, Qty: 1, Cost: 300},
+	4674: {ItemID: 4674, Qty: 2, Cost: 150},
+}
+
 func (s *Service) GetRebateEveryday(ctx context.Context, charID int64) map[string]interface{} {
 	st := s.loadState(ctx, charID)
 	rb := mapFromState(st, "rebate")
@@ -30,24 +43,33 @@ func (s *Service) GetRebateEveryday(ctx context.Context, charID int64) map[strin
 }
 
 func (s *Service) BuyRebateEverydayItem(ctx context.Context, charID int64, iid int) (*domainchar.Character, int, bool) {
-	if iid <= 0 {
-		iid = 4724
+	entry, ok := rebateEverydayCatalog[iid]
+	if !ok {
+		c := s.loadChar(ctx, charID)
+		exp := 0
+		if c != nil {
+			exp, _ = c.GetGameCurrencyTotal(domainchar.CurrencyRebatePoint)
+		}
+		return c, exp, false
 	}
 	c := s.loadChar(ctx, charID)
 	if c == nil {
 		return nil, 0, false
 	}
-	if err := c.DeductCurrency(domainchar.CurrencyRebatePoint, 100); err != nil {
+	if err := c.DeductCurrency(domainchar.CurrencyRebatePoint, entry.Cost); err != nil {
 		exp, _ := c.GetGameCurrencyTotal(domainchar.CurrencyRebatePoint)
 		return c, exp, false
 	}
-	_ = s.charRepo.Update(ctx, c)
+	if err := s.charRepo.Update(ctx, c); err != nil {
+		exp, _ := c.GetGameCurrencyTotal(domainchar.CurrencyRebatePoint)
+		return c, exp, false
+	}
 	st := s.loadState(ctx, charID)
 	rb := mapFromState(st, "rebate")
 	rb["flag"] = 1
 	rb["dayKey"] = s.todayKey()
 	s.saveState(ctx, charID, st)
-	s.grantItem(ctx, charID, iid, 1)
+	s.grantItem(ctx, charID, entry.ItemID, entry.Qty)
 	exp, _ := c.GetGameCurrencyTotal(domainchar.CurrencyRebatePoint)
 	return c, exp, true
 }

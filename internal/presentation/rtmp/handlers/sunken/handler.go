@@ -7,12 +7,14 @@ import (
 	appgroup "mcgame-server/internal/application/group"
 	appsunken "mcgame-server/internal/application/sunken"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 )
 
 type Handler struct {
 	service      *appsunken.Service
 	groupService *appgroup.Service
 	sceneManager *rtmp.SceneManager
+	transporter  rtmputils.SceneTransporter
 }
 
 func NewHandler(service *appsunken.Service, groupService *appgroup.Service, sceneManager *rtmp.SceneManager) *Handler {
@@ -23,12 +25,15 @@ func NewHandler(service *appsunken.Service, groupService *appgroup.Service, scen
 	}
 }
 
+func (h *Handler) SetSceneTransporter(t rtmputils.SceneTransporter) {
+	h.transporter = t
+}
+
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("sunkenGetData", h.SunkenGetData)
 	dispatcher.Register("sunkenEnter", h.SunkenEnter)
 	dispatcher.Register("sunkenLeave", h.SunkenLeave)
 	dispatcher.Register("sunkenTopAwardTake", h.SunkenTopAwardTake)
-	dispatcher.Register("dxdGetIn", h.DXDGetIn)
 }
 
 func (h *Handler) partyMemberIDs(ctx context.Context, charID int64) []int64 {
@@ -54,19 +59,6 @@ func (h *Handler) SunkenGetData(ctx *rtmp.RPCContext, _ []interface{}) (interfac
 	return h.service.GetData(ctx.Context, charID, h.partyMemberIDs(ctx.Context, charID)), nil
 }
 
-func (h *Handler) DXDGetIn(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	res, err := h.SunkenEnter(ctx, args)
-	if err != nil {
-		return false, nil
-	}
-	if m, ok := res.(map[string]interface{}); ok {
-		if flag, _ := m["f"].(bool); flag {
-			return true, nil
-		}
-	}
-	return false, nil
-}
-
 func (h *Handler) SunkenEnter(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
 	if ctx == nil || ctx.Connection == nil || h.service == nil {
 		return map[string]interface{}{"f": false, "e": "SUNKEN_ERR_CLOSED"}, nil
@@ -74,16 +66,7 @@ func (h *Handler) SunkenEnter(ctx *rtmp.RPCContext, _ []interface{}) (interface{
 	charID := ctx.Connection.GetCharacterID()
 	res, stateDTO := h.service.Enter(ctx.Context, charID, h.partyMemberIDs(ctx.Context, charID))
 	if flag, _ := res["f"].(bool); flag && stateDTO != nil {
-		oldMap, _ := ctx.Connection.GetSceneInfo()
-		if h.sceneManager != nil && oldMap != appsunken.SunkenStartMapID {
-			h.sceneManager.MoveToScene(ctx.Connection.GetChannelID(), oldMap, appsunken.SunkenStartMapID, ctx.Connection)
-		}
-		ctx.Connection.SetSceneInfo(appsunken.SunkenStartMapID, charID)
-		_ = ctx.Connection.SendCallback("onChangeScene", map[string]interface{}{
-			"mapId": appsunken.SunkenStartMapID,
-			"posX":  600,
-			"posY":  600,
-		})
+		rtmputils.TransportToScene(ctx, h.transporter, h.sceneManager, charID, appsunken.SunkenStartMapID, 600, 600)
 		_ = ctx.Connection.SendCallback("onSunkenState", stateDTO)
 	}
 	return res, nil
@@ -95,17 +78,8 @@ func (h *Handler) SunkenLeave(ctx *rtmp.RPCContext, _ []interface{}) (interface{
 	}
 	charID := ctx.Connection.GetCharacterID()
 	h.service.Leave(ctx.Context, charID)
-	oldMap, _ := ctx.Connection.GetSceneInfo()
-	if h.sceneManager != nil && oldMap != appsunken.SunkenPortMapID {
-		h.sceneManager.MoveToScene(ctx.Connection.GetChannelID(), oldMap, appsunken.SunkenPortMapID, ctx.Connection)
-	}
-	ctx.Connection.SetSceneInfo(appsunken.SunkenPortMapID, charID)
 	_ = ctx.Connection.SendCallback("onSunkenState", nil)
-	_ = ctx.Connection.SendCallback("onChangeScene", map[string]interface{}{
-		"mapId": appsunken.SunkenPortMapID,
-		"posX":  800,
-		"posY":  600,
-	})
+	rtmputils.TransportToScene(ctx, h.transporter, h.sceneManager, charID, appsunken.SunkenPortMapID, 800, 600)
 	return true, nil
 }
 

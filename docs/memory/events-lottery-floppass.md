@@ -19,3 +19,10 @@
 - **Persist RAM states & khóa concurrency:** `FeatureSendCombine`, `FeatureOnlineRewards` (`PlayerRewardState.mu` + `BuildClientItemDTO`), `FeatureFindBack` (chặn double-claim & thiếu tiền trước khi mutate/cộng EXP), `FeatureBossDaily` (cap 16 lượt & ICT rollover ở `BossDailyFinishByCard`), VIP Shop `pmOperationProgress` thêm `"year"` + `case 24` Findback.
 - **Lọc `Feast.At` & `npc_time`:** `models.MatchScheduleAt` / `models.IsFeastActiveAt` lọc qua `new|start-end|H1-H2` (fail-closed khi sai định dạng hoặc ngoài khung giờ); `TakeFeastGift` & `GetCurrentFeast` trả kết quả từ các lễ hội thực sự đang hoạt động.
 - **`data_tbl_activity` `84/85`:** `supabase/seeds/zzz_fix21_activity_84_85.sql` mở CHECK `id <= 85`, thêm slot `84` (`magicking`) và `85` (`sunken`); `defaultStartedActivityCount` / `legacyStartedActivityCount` nâng lên `86`.
+
+## `FIX_27` P0 Economy, Init & Bonus Fixes (2026-12-18)
+- **`Lotto` (`ID 21, 23, 33`):** `application/lotto/phase6c_draws.go` thêm khóa `charLocks` per-character, kiểm tra `len(*bag)+spins > lottoBagCap` **trước khi** trừ vàng; chuyển `getFLottData` từ `handlers/maze/handler.go` về `handlers/lotto/phase6c_draws.go` (`GetFLottData`).
+- **`RebateEveryday` (`ID 54`):** Áp bảng giá whitelist `rebateEverydayCatalog` (`4724:100`, `4725:200`, `4753:300`, `4674:150`) và đồng bộ `conf.iInfo` trong `InitRebateEverydayPanelData`.
+- **`StoneToGold` (`ID 67`):** Trừ `50` vàng (`stoneToGoldCost`), reset theo `dayKey` ICT (`left = 5`), đồng nhất payload `InitStoneToGoldActData` và `GetStoneToGoldAward`.
+- **`TXKC` / `MYTC` / `MCZD` (`ID 80, 82, 83`):** Gỡ stub ở `icon_panels.go`, triển khai `GetTXKCData` + `OpenTXKCShop(132)`, `GetMCZDData` (ICT `dayKey` reset), `GetMYTCDataView`, `ActiveMYTCItem` (`3` trang bị vĩnh viễn qua `ItemConsumer` + `599` vàng), `UpdateMYTCItem` (tiêu hao `6874` theo `data_tbl_mytc_detail.cost`), và `statfeature/mytc_bonus.go::applyMYTCBonus` đọc `data_tbl_mytc_suit`.
+- **`initNineFloorPanel` (`ID 13`):** Gỡ khỏi `phase6events`, chuyển về `handlers/instance/handler.go` + `application/instance/trials_nine.go` đọc `FeatureNineFloor`.

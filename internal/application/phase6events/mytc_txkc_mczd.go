@@ -3,8 +3,10 @@ package phase6events
 
 import (
 	"context"
+	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
+	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/pkg/gametime"
 )
 
@@ -34,17 +36,77 @@ func (s *Service) mytcPayload(my map[string]interface{}) map[string]interface{} 
 	}
 }
 
-func (s *Service) ActiveMYTCItem(ctx context.Context, charID int64, tid int) map[string]interface{} {
+func (s *Service) GetMYTCDataView(ctx context.Context, charID int64) map[string]interface{} {
 	st := s.loadState(ctx, charID)
 	my := s.ensureMYTC(st)
-	if tid > 0 {
-		tc := mapFromState(my, "tc")
-		if intFromMap(tc, itoa(tid), 0) == 0 {
-			tc[itoa(tid)] = 1
-		}
-		s.saveState(ctx, charID, st)
-	}
 	return s.mytcPayload(my)
+}
+
+func (s *Service) findMytcSuit(tid int) *models.MytcSuitTemplate {
+	if s.gameData == nil || tid <= 0 {
+		return nil
+	}
+	for _, suit := range s.gameData.ListMytcSuits() {
+		if suit != nil && int(suit.ID) == tid {
+			return suit
+		}
+	}
+	return nil
+}
+
+func (s *Service) findMytcUpgradeCost(tid, targetLev int) (int, bool) {
+	if s.gameData == nil {
+		return 0, true
+	}
+	details := s.gameData.ListMytcDetails()
+	if len(details) == 0 {
+		return 0, true
+	}
+	for _, d := range details {
+		if d != nil && int(d.Tid) == tid && int(d.Lev) == targetLev {
+			if d.Cost < 0 {
+				return 0, true
+			}
+			return int(d.Cost), true
+		}
+	}
+	return 0, false
+}
+
+func (s *Service) ActiveMYTCItem(ctx context.Context, charID int64, tid int) (*domainchar.Character, map[string]interface{}, bool) {
+	st := s.loadState(ctx, charID)
+	my := s.ensureMYTC(st)
+	if tid <= 0 {
+		return nil, s.mytcPayload(my), false
+	}
+	tc := mapFromState(my, "tc")
+	if intFromMap(tc, itoa(tid), 0) > 0 {
+		return nil, s.mytcPayload(my), false
+	}
+	var suit *models.MytcSuitTemplate
+	if s.gameData != nil {
+		suits := s.gameData.ListMytcSuits()
+		if len(suits) > 0 {
+			suit = s.findMytcSuit(tid)
+			if suit == nil {
+				return nil, s.mytcPayload(my), false
+			}
+		}
+	}
+	if s.itemConsumer != nil && suit != nil {
+		for _, eqTID := range []int{int(suit.M1), int(suit.M2), int(suit.M3)} {
+			if eqTID > 0 && !s.itemConsumer.HasPermanentEquip(ctx, charID, eqTID) {
+				return nil, s.mytcPayload(my), false
+			}
+		}
+	}
+	char, paid := s.deductGold(ctx, charID, 599)
+	if !paid {
+		return char, s.mytcPayload(my), false
+	}
+	tc[itoa(tid)] = 1
+	s.saveState(ctx, charID, st)
+	return char, s.mytcPayload(my), true
 }
 
 func (s *Service) BuyMYYanLiao(ctx context.Context, charID int64, tab int) (*domainchar.Character, map[string]interface{}) {
@@ -82,18 +144,37 @@ func (s *Service) BuyMYYanLiao(ctx context.Context, charID int64, tab int) (*dom
 	return char, s.mytcPayload(my)
 }
 
-func (s *Service) UpdateMYTCItem(ctx context.Context, charID int64, tid int) map[string]interface{} {
+func (s *Service) UpdateMYTCItem(ctx context.Context, charID int64, tid int) (map[string]interface{}, bool) {
 	st := s.loadState(ctx, charID)
 	my := s.ensureMYTC(st)
-	if tid > 0 {
-		tc := mapFromState(my, "tc")
-		cur := intFromMap(tc, itoa(tid), 0)
-		if cur < 10 {
-			tc[itoa(tid)] = cur + 1
-			s.saveState(ctx, charID, st)
-		}
+	if tid <= 0 {
+		return s.mytcPayload(my), false
 	}
-	return s.mytcPayload(my)
+	tc := mapFromState(my, "tc")
+	cur := intFromMap(tc, itoa(tid), 0)
+	if cur < 1 || cur >= 10 {
+		return s.mytcPayload(my), false
+	}
+	cost, found := s.findMytcUpgradeCost(tid, cur+1)
+	if !found {
+		return s.mytcPayload(my), false
+	}
+	if cost > 0 && (s.itemConsumer == nil || !s.itemConsumer.ConsumeItemByTemplate(ctx, charID, 6874, cost)) {
+		return s.mytcPayload(my), false
+	}
+	tc[itoa(tid)] = cur + 1
+	s.saveState(ctx, charID, st)
+	return s.mytcPayload(my), true
+}
+
+func (s *Service) GetTXKCData(ctx context.Context, charID int64) map[string]interface{} {
+	st := s.loadState(ctx, charID)
+	hadTX := st["txkc"] != nil
+	tx := s.ensureTXKC(st)
+	if !hadTX {
+		s.saveState(ctx, charID, st)
+	}
+	return s.txkcPayload(tx)
 }
 
 func (s *Service) ensureTXKC(st map[string]interface{}) map[string]interface{} {
@@ -248,8 +329,48 @@ func (s *Service) ensureMCZD(st map[string]interface{}, charID int64) map[string
 		mz["cid"] = charID
 		mz["conf1"] = conf1
 		mz["purchases"] = 0
+		mz["myregion"] = 0
+		mz["type"] = 1
+		mz["allpnt"] = 0
+		mz["alltimes"] = 5
+		mz["totaltimes"] = 0
+	}
+	today := s.todayKey()
+	if stringFromMap(mz, "dayKey") != today {
+		mz["dayKey"] = today
+		mz["todaypnt"] = 0
+		mz["mytimes"] = 5
+		mz["purchases"] = 0
 	}
 	return mz
+}
+
+func (s *Service) GetMCZDData(ctx context.Context, charID int64) map[string]interface{} {
+	st := s.loadState(ctx, charID)
+	had := st["mczd"] != nil
+	mz := s.ensureMCZD(st, charID)
+	if !had {
+		s.saveState(ctx, charID, st)
+	}
+	now := gametime.InICT(s.nowFn())
+	return map[string]interface{}{
+		"start":         now.Format("2006-01-02 15:04:05"),
+		"end":           now.Add(7 * 24 * time.Hour).Format("2006-01-02 15:04:05"),
+		"mczdTodayRank": map[string]interface{}{},
+		"mczdAllRank":   map[string]interface{}{},
+		"todayMyRank":   -1,
+		"allMyRank":     -1,
+		"flag": map[string]interface{}{
+			"myregion":        intFromMap(mz, "myregion", 0),
+			"type":            intFromMap(mz, "type", 1),
+			"todaypnt":        intFromMap(mz, "todaypnt", 0),
+			"allpnt":          intFromMap(mz, "allpnt", 0),
+			"mytimes":         intFromMap(mz, "mytimes", 5),
+			"alltimes":        intFromMap(mz, "alltimes", 5),
+			"myPurchaseTimes": intFromMap(mz, "purchases", 0),
+			"totaltimes":      intFromMap(mz, "totaltimes", 0),
+		},
+	}
 }
 
 func (s *Service) GetMCZDConf(ctx context.Context, charID int64) map[string]interface{} {
@@ -277,6 +398,12 @@ func (s *Service) StartFightMCZD(ctx context.Context, charID int64) (*domainchar
 	mz := s.ensureMCZD(st, charID)
 	roundNo := intFromMap(mz, "roundNo", 0) + 1
 	mz["roundNo"] = roundNo
+	mz["todaypnt"] = intFromMap(mz, "todaypnt", 0) + 10
+	mz["allpnt"] = intFromMap(mz, "allpnt", 0) + 10
+	mz["totaltimes"] = intFromMap(mz, "totaltimes", 0) + 1
+	if curTimes := intFromMap(mz, "mytimes", 5); curTimes > 0 {
+		mz["mytimes"] = curTimes - 1
+	}
 	s.saveState(ctx, charID, st)
 	list := map[string]interface{}{}
 	for pos := 5; pos <= 9; pos++ {
@@ -311,6 +438,7 @@ func (s *Service) MCZDAddMoreTime(ctx context.Context, charID int64) (*domaincha
 	if paid {
 		purchases++
 		mz["purchases"] = purchases
+		mz["mytimes"] = intFromMap(mz, "mytimes", 0) + 5
 		s.saveState(ctx, charID, st)
 	}
 	return char, map[string]interface{}{

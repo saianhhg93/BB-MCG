@@ -43,6 +43,7 @@ type Service struct {
 	logger      *zap.Logger
 	rng         *rand.Rand
 	rngMu       sync.Mutex
+	charLocks   sync.Map
 }
 
 func NewService(featureRepo domainfeature.Repository, logger *zap.Logger) *Service {
@@ -62,6 +63,13 @@ func (s *Service) SetGameData(gd LottoGameData) {
 
 func (s *Service) SetCharRepository(repo LottoCharProvider) {
 	s.chars = repo
+}
+
+func (s *Service) lockChar(charID int64) func() {
+	val, _ := s.charLocks.LoadOrStore(charID, &sync.Mutex{})
+	mu := val.(*sync.Mutex)
+	mu.Lock()
+	return mu.Unlock
 }
 
 func (s *Service) loadState(ctx context.Context, charID int64) (*LottoState, error) {

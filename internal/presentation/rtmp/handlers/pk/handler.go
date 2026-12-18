@@ -9,6 +9,7 @@ import (
 	apppk "mcgame-server/internal/application/pk"
 	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
 	"go.uber.org/zap"
 )
@@ -23,6 +24,7 @@ type Handler struct {
 	charService   *appchar.Service
 	battleService *appbattle.Service
 	replayFn      ReplayProvider
+	transporter   rtmputils.SceneTransporter
 	logger        *zap.Logger
 }
 
@@ -48,6 +50,10 @@ func (h *Handler) SetCharacterService(service *appchar.Service) {
 
 func (h *Handler) SetBattleService(service *appbattle.Service) {
 	h.battleService = service
+}
+
+func (h *Handler) SetSceneTransporter(t rtmputils.SceneTransporter) {
+	h.transporter = t
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {

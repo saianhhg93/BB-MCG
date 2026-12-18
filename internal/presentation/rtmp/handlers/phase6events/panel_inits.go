@@ -11,7 +11,6 @@ func (h *Handler) registerPanelInitHandlers(d *rtmp.RPCDispatcher) {
 	d.Register("initStoneToGoldActData", h.InitStoneToGoldActData)
 	d.Register("initRebateEverydayPanelData", h.InitRebateEverydayPanelData)
 	d.Register("initPlayerWaWaData", h.InitPlayerWaWaData)
-	d.Register("initNineFloorPanel", h.InitNineFloorPanel)
 	d.Register("initMonthWelfarePanelData", h.InitMonthWelfarePanelData)
 	d.Register("getMonthlyWelfare", h.GetMonthlyWelfare)
 	d.Register("initMoJinActData", h.InitMoJinActData)
@@ -63,14 +62,6 @@ func (h *Handler) InitPlayerWaWaData(ctx *rtmp.RPCContext, _ []interface{}) (int
 	_ = ctx.Connection.SendCallback("onUpdateWaWaData",
 		payload["coin"], payload["freeNum"], payload["buyNum"], payload["score"], payload["times"], payload["items"], payload["machine"])
 	return payload, nil
-}
-
-func (h *Handler) InitNineFloorPanel(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
-	charID, ok := charIDFromCtx(ctx)
-	if !ok || h.service == nil {
-		return map[string]interface{}{}, nil
-	}
-	return h.service.InitNineFloorPanel(ctx.Context, charID), nil
 }
 
 func (h *Handler) InitMonthWelfarePanelData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {

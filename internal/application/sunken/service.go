@@ -16,6 +16,7 @@ import (
 
 const (
 	SunkenStartMapID  = 621
+	SunkenEndMapID    = 645
 	SunkenPortMapID   = 67
 	SunkenMinLevel    = 50
 	SunkenTeamMin     = 3
@@ -273,10 +274,101 @@ func (s *Service) CompleteRun(ctx context.Context, charID int64) error {
 	if copyRun.LeaderID > 0 && s.repo != nil {
 		_, _ = s.repo.UpsertSunkenRun(ctx, copyRun)
 	}
-	st := s.loadFeature(ctx, charID)
-	st["cleared_"+weekKey] = true
-	s.saveFeature(ctx, charID, st)
+	clearedIDs := map[int64]bool{charID: true}
+	for _, m := range copyRun.Members {
+		if m.CID > 0 {
+			clearedIDs[m.CID] = true
+		}
+	}
+	for cid := range clearedIDs {
+		if cid <= 0 {
+			continue
+		}
+		st := s.loadFeature(ctx, cid)
+		st["cleared_"+weekKey] = true
+		s.saveFeature(ctx, cid, st)
+	}
 	return nil
+}
+
+func (s *Service) OnSunkenBattleEnd(ctx context.Context, mapID int, playerCharIDs []int64, playerWon bool) {
+	if mapID < SunkenStartMapID || mapID > SunkenEndMapID || len(playerCharIDs) == 0 {
+		return
+	}
+	inPlayers := make(map[int64]bool, len(playerCharIDs))
+	for _, cid := range playerCharIDs {
+		if cid > 0 {
+			inPlayers[cid] = true
+		}
+	}
+	if len(inPlayers) == 0 {
+		return
+	}
+
+	s.mu.Lock()
+	var matchedLeader int64
+	var copyRun domainpk.SunkenRunRecord
+	for leaderID, run := range s.activeRuns {
+		if run == nil {
+			continue
+		}
+		if inPlayers[leaderID] {
+			matchedLeader = leaderID
+			copyRun = *run
+			break
+		}
+		for _, m := range run.Members {
+			if inPlayers[m.CID] {
+				matchedLeader = leaderID
+				copyRun = *run
+				break
+			}
+		}
+		if matchedLeader > 0 {
+			break
+		}
+	}
+	if matchedLeader <= 0 {
+		s.mu.Unlock()
+		return
+	}
+	run := s.activeRuns[matchedLeader]
+	if !playerWon {
+		if run.Lives > 0 {
+			run.Lives--
+		}
+		copyRun = *run
+		if run.Lives <= 0 {
+			delete(s.activeRuns, matchedLeader)
+			delete(s.startedAt, matchedLeader)
+		}
+		s.mu.Unlock()
+		if s.repo != nil {
+			_, _ = s.repo.UpsertSunkenRun(ctx, copyRun)
+		}
+		return
+	}
+	floor := mapID - SunkenStartMapID + 1
+	stage := 1 + (mapID-SunkenStartMapID)/5
+	if stage > 5 {
+		stage = 5
+	}
+	if floor > run.Floor {
+		run.Floor = floor
+	}
+	if stage > run.Stage {
+		run.Stage = stage
+	}
+	copyRun = *run
+	s.mu.Unlock()
+
+	if mapID == SunkenEndMapID {
+		_ = s.CompleteRun(ctx, matchedLeader)
+		return
+	}
+	if s.repo != nil {
+		_, _ = s.repo.UpsertSunkenRun(ctx, copyRun)
+	}
 }
 
 func (s *Service) ExpireTimedOutRuns(ctx context.Context, now time.Time) []int64 {

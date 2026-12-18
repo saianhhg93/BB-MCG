@@ -240,6 +240,18 @@ func (s *Service) GetPersonalScore(ctx context.Context, charID int64) int64 {
 	return 0
 }
 
+func (s *Service) EnterArena(ctx context.Context, charID int64) {
+	if s.charRepo == nil || charID <= 0 {
+		return
+	}
+	_ = s.charRepo.UpdatePosition(ctx, charID, domainchar.Position{
+		MapID:     BloodyBattleMapID,
+		X:         BloodyBattleSafeX,
+		Y:         BloodyBattleSafeY,
+		Direction: 0,
+	})
+}
+
 func (s *Service) MoveToSafeSpot(ctx context.Context, charID int64) {
 	if s.charRepo == nil || charID <= 0 {
 		return

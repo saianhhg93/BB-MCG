@@ -7,15 +7,21 @@ import (
 	appmk "mcgame-server/internal/application/magicking"
 	domainpk "mcgame-server/internal/domain/pk"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 )
 
 type Handler struct {
 	service      *appmk.Service
 	sceneManager *rtmp.SceneManager
+	transporter  rtmputils.SceneTransporter
 }
 
 func NewHandler(service *appmk.Service, sceneManager *rtmp.SceneManager) *Handler {
 	return &Handler{service: service, sceneManager: sceneManager}
+}
+
+func (h *Handler) SetSceneTransporter(t rtmputils.SceneTransporter) {
+	h.transporter = t
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
@@ -141,16 +147,7 @@ func (h *Handler) MagicKingTransport(ctx *rtmp.RPCContext, _ []interface{}) (int
 	if !h.service.Transport(ctx.Context, charID) {
 		return false, nil
 	}
-	oldMap, _ := ctx.Connection.GetSceneInfo()
-	if h.sceneManager != nil && oldMap != appmk.MKArenaMapID {
-		h.sceneManager.MoveToScene(ctx.Connection.GetChannelID(), oldMap, appmk.MKArenaMapID, ctx.Connection)
-	}
-	ctx.Connection.SetSceneInfo(appmk.MKArenaMapID, charID)
-	_ = ctx.Connection.SendCallback("onChangeScene", map[string]interface{}{
-		"mapId": appmk.MKArenaMapID,
-		"posX":  900,
-		"posY":  700,
-	})
+	rtmputils.TransportToScene(ctx, h.transporter, h.sceneManager, charID, appmk.MKArenaMapID, 900, 700)
 	return true, nil
 }
 

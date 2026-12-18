@@ -94,10 +94,10 @@ func TestMYTCTXKCMCZDAndSeasonalFlows(t *testing.T) {
 	ctx := context.Background()
 	svc, repo := newTestPhase6EventsService()
 
-	my := svc.ActiveMYTCItem(ctx, 11, 101)
+	_, my, activeOK := svc.ActiveMYTCItem(ctx, 11, 101)
 	tc := mapFromState(my, "tc")
-	if intFromMap(tc, "101", 0) != 1 {
-		t.Fatalf("expected MYTC 101 active, got %v", my)
+	if !activeOK || intFromMap(tc, "101", 0) != 1 {
+		t.Fatalf("expected MYTC 101 active, got ok=%v %v", activeOK, my)
 	}
 	_, tx := svc.BuyTXKCEXP(ctx, 11, 500)
 	flag := mapFromState(tx, "flag")

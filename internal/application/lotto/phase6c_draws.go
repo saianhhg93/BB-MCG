@@ -29,6 +29,18 @@ func (s *Service) rollAndDeposit(ctx context.Context, charID int64, bagKind stri
 		spins = 50
 	}
 
+	unlock := s.lockChar(charID)
+	defer unlock()
+
+	state, err := s.loadState(ctx, charID)
+	if err != nil {
+		return -1, 0, 0, nil, nil, nil
+	}
+	bag := state.bag(bagKind)
+	if len(*bag)+spins > lottoBagCap {
+		return -1, 0, 0, nil, nil, nil
+	}
+
 	var char *domainchar.Character
 	if goldCost > 0 && s.chars != nil {
 		c, err := s.chars.FindByID(ctx, charID)
@@ -44,15 +56,6 @@ func (s *Service) rollAndDeposit(ctx context.Context, charID int64, bagKind stri
 		char = c
 	} else if s.chars != nil {
 		char, _ = s.chars.FindByID(ctx, charID)
-	}
-
-	state, err := s.loadState(ctx, charID)
-	if err != nil {
-		return -1, 0, 0, nil, char, nil
-	}
-	bag := state.bag(bagKind)
-	if len(*bag)+spins > lottoBagCap {
-		return -1, 0, 0, nil, char, nil
 	}
 
 	var lastPlan *models.PlanTemplate
@@ -197,5 +200,39 @@ func (s *Service) GetDialKey(ctx context.Context, charID int64) map[string]any {
 		"lp":   chances,
 		"sp":   keys * 10,
 		"sk":   keys,
+	}
+}
+
+func (s *Service) GetFLottData(ctx context.Context, charID int64) map[string]any {
+	meta := s.loadDrawMeta(ctx, charID)
+	keys := asInt(meta["dialKeys"])
+	chances := asInt(meta["dialChances"])
+	if meta["dialInit"] == nil {
+		keys = 1
+		chances = defaultDialChances
+	}
+	if chances < 0 {
+		chances = 0
+	}
+	planIDs := make([]any, 0, 10)
+	topIDs := make([]any, 0, 5)
+	if s.gameData != nil {
+		pool := s.gameData.PlansByType(1)
+		if len(pool) > 0 {
+			for i := 0; i < 10; i++ {
+				planIDs = append(planIDs, pool[i%len(pool)].ID)
+			}
+			for i := 0; i < 5 && i < len(pool); i++ {
+				topIDs = append(topIDs, pool[i].ID)
+			}
+		}
+	}
+	return map[string]any{
+		"lp":           chances,
+		"sp":           keys * 10,
+		"sk":           keys,
+		"chanceCount":  10,
+		"lotteryAward": []any{planIDs},
+		"hAwardLott":   topIDs,
 	}
 }

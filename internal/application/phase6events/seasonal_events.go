@@ -213,26 +213,28 @@ func (s *Service) GetReturnReward(ctx context.Context, charID int64, role string
 	return c, 100
 }
 
-func (s *Service) GetStoneToGoldAward(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}) {
-	st := s.loadState(ctx, charID)
+const stoneToGoldCost = int64(50)
+
+func (s *Service) ensureStoneToGold(st map[string]interface{}) map[string]interface{} {
 	stg := mapFromState(st, "stoneToGold")
-	left := intFromMap(stg, "left", 5)
-	var char *domainchar.Character
-	if left > 0 {
-		left--
-		stg["left"] = left
-		s.saveState(ctx, charID, st)
-		s.grantItem(ctx, charID, 4724, 1)
-		char = s.grantRewards(ctx, charID, 25000, 0, 0, 0)
+	today := s.todayKey()
+	if stringFromMap(stg, "dayKey") != today {
+		stg["dayKey"] = today
+		stg["left"] = 5
 	}
+	return stg
+}
+
+func (s *Service) stoneToGoldPayload(stg map[string]interface{}) map[string]interface{} {
+	left := intFromMap(stg, "left", 5)
 	btnFlag := 0
 	if left > 0 {
 		btnFlag = 1
 	}
-	return char, map[string]interface{}{
+	return map[string]interface{}{
 		"btnFlag": btnFlag,
 		"conf": map[string]interface{}{
-			"needMoney":  10000,
+			"needMoney":  stoneToGoldCost,
 			"allNumbers": 5,
 			"leftNum":    map[string]interface{}{"num": left},
 			"iInfo": map[string]interface{}{
@@ -240,6 +242,24 @@ func (s *Service) GetStoneToGoldAward(ctx context.Context, charID int64) (*domai
 			},
 		},
 	}
+}
+
+func (s *Service) GetStoneToGoldAward(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}) {
+	st := s.loadState(ctx, charID)
+	stg := s.ensureStoneToGold(st)
+	left := intFromMap(stg, "left", 5)
+	if left <= 0 {
+		return nil, s.stoneToGoldPayload(stg)
+	}
+	char, paid := s.deductGold(ctx, charID, stoneToGoldCost)
+	if !paid {
+		return char, s.stoneToGoldPayload(stg)
+	}
+	stg["left"] = left - 1
+	s.saveState(ctx, charID, st)
+	s.grantItem(ctx, charID, 4724, 1)
+	char = s.grantRewards(ctx, charID, 25000, 0, 0, 0)
+	return char, s.stoneToGoldPayload(stg)
 }
 
 func (s *Service) InitPPCHESData(ctx context.Context, charID int64) map[string]interface{} {

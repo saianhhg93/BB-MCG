@@ -5,15 +5,21 @@ import (
 	appminigame "mcgame-server/internal/application/minigame"
 	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 )
 
 type Handler struct {
 	service      *appminigame.Service
 	sceneManager *rtmp.SceneManager
+	transporter  rtmputils.SceneTransporter
 }
 
 func NewHandler(service *appminigame.Service, sceneManager *rtmp.SceneManager) *Handler {
 	return &Handler{service: service, sceneManager: sceneManager}
+}
+
+func (h *Handler) SetSceneTransporter(t rtmputils.SceneTransporter) {
+	h.transporter = t
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
@@ -55,6 +61,8 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("wastelandSetBox", h.WastelandSetBox)
 	dispatcher.Register("summerGameWasteland", h.SummerGameWasteland)
 
+	dispatcher.Register("getXCDSData", h.GetXCDSData)
+	dispatcher.Register("XCDSGetRank", h.XCDSGetRank)
 	dispatcher.Register("xcdsDiabetesBuy", h.XCDSDiabetesBuy)
 	dispatcher.Register("xcdsEndThisRound", h.XCDSEndThisRound)
 	dispatcher.Register("XCDSGetAward", h.XCDSGetAward)

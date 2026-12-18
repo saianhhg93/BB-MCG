@@ -57,9 +57,16 @@ func (h *Handler) GetPetRankAward(ctx *rtmp.RPCContext, args []interface{}) (int
 		return nil, err
 	}
 
-	rewards, err := h.arenaService.ClaimSeasonReward(ctx.Context, characterID)
+	char, rewards, err := h.arenaService.ClaimSeasonReward(ctx.Context, characterID)
 	if err != nil {
 		return rtmp.ErrorToResponse(err), nil
+	}
+
+	if ctx != nil && ctx.Connection != nil && char != nil {
+		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
+			"gold": char.Gold,
+			"exp":  char.CumulativeExpCapped(),
+		})
 	}
 
 	h.logger.Info("Pet arena rank award claimed",

@@ -29,7 +29,14 @@ type Service struct {
 
 type CharacterRepository interface {
 	FindByID(ctx context.Context, id int64) (*domainchar.Character, error)
+	Update(ctx context.Context, char *domainchar.Character) error
 }
+
+const (
+	PetArenaBaseDailyFights    = 20
+	PetArenaMaxDailyFightsCap  = 30
+	PetArenaClearCDGoldCost    = int64(100)
+)
 
 func NewService(arenaRepo petarena.Repository, petRepo pet.Repository, logger *zap.Logger) *Service {
 	return &Service{
@@ -221,6 +228,55 @@ func (s *Service) AddTickets(ctx context.Context, charID int64, amount int) erro
 	return s.arenaRepo.SaveRanking(ctx, ranking)
 }
 
+func (s *Service) BuyExtraFight(ctx context.Context, charID int64) (*domainchar.Character, int, int, error) {
+	if s.charRepo == nil || charID <= 0 {
+		return nil, 0, 0, pkgerrors.ErrUnauthorized
+	}
+	entry, err := s.arenaRepo.GetEntry(ctx, charID, s.config.Season)
+	if err != nil && !errors.Is(err, pkgerrors.ErrNotFound) {
+		return nil, 0, 0, err
+	}
+	if entry == nil {
+		entry = &petarena.Entry{
+			CharacterID: charID,
+			Season:      s.config.Season,
+			MaxFights:   PetArenaBaseDailyFights,
+			LastRank:    -1,
+		}
+	}
+	curMax := entry.MaxFights
+	if curMax < PetArenaBaseDailyFights {
+		curMax = PetArenaBaseDailyFights
+	}
+	if curMax >= PetArenaMaxDailyFightsCap {
+		return nil, curMax, 0, pkgerrors.ErrInvalidInput
+	}
+	goldCost := (curMax - 19) * 5
+	char, err := s.charRepo.FindByID(ctx, charID)
+	if err != nil || char == nil {
+		return nil, curMax, 0, pkgerrors.ErrNotFound
+	}
+	if _, err := char.DeductBasicCurrency(domainchar.BasicCurrencyGold, int64(goldCost)); err != nil {
+		return nil, curMax, 0, pkgerrors.ErrInsufficientFunds
+	}
+	if err := s.charRepo.Update(ctx, char); err != nil {
+		return nil, curMax, 0, err
+	}
+	newMax := curMax + 1
+	entry.MaxFights = newMax
+	if err := s.arenaRepo.SaveEntry(ctx, entry); err != nil {
+		return char, curMax, 0, err
+	}
+	if ranking, rErr := s.arenaRepo.GetOrCreateRanking(ctx, charID, s.config.Season); rErr == nil && ranking != nil {
+		ranking.Tickets++
+		if ranking.Tickets > ranking.MaxTickets*2 {
+			ranking.Tickets = ranking.MaxTickets * 2
+		}
+		_ = s.arenaRepo.SaveRanking(ctx, ranking)
+	}
+	return char, newMax, goldCost, nil
+}
+
 func (s *Service) GetSeasonReward(ctx context.Context, charID int64) (*petarena.ArenaReward, error) {
 	lastSeason := s.config.Season - 1
 	if lastSeason < 1 {
@@ -230,14 +286,14 @@ func (s *Service) GetSeasonReward(ctx context.Context, charID int64) (*petarena.
 	return s.arenaRepo.GetReward(ctx, charID, lastSeason)
 }
 
-func (s *Service) ClaimSeasonReward(ctx context.Context, charID int64) (map[string]interface{}, error) {
+func (s *Service) ClaimSeasonReward(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}, error) {
 	reward, err := s.GetSeasonReward(ctx, charID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	if reward.ClaimedAt != nil {
-		return nil, pkgerrors.ErrInvalidInput
+		return nil, nil, pkgerrors.ErrInvalidInput
 	}
 
 	rewards := s.calculateRewards(reward.Rank, reward.Rating)
@@ -246,7 +302,22 @@ func (s *Service) ClaimSeasonReward(ctx context.Context, charID int64) (map[stri
 	reward.ClaimedAt = &now
 
 	if err := s.arenaRepo.SaveReward(ctx, reward); err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+
+	var char *domainchar.Character
+	if s.charRepo != nil {
+		if c, cErr := s.charRepo.FindByID(ctx, charID); cErr == nil && c != nil {
+			if g, ok := rewards["gold"].(int); ok && g > 0 {
+				_, _ = c.AddBasicCurrency(domainchar.BasicCurrencyGold, int64(g))
+			}
+			if e, ok := rewards["exp"].(int); ok && e > 0 {
+				c.GainExperience(int64(e))
+			}
+			if err := s.charRepo.Update(ctx, c); err == nil {
+				char = c
+			}
+		}
 	}
 
 	s.logger.Info("Season reward claimed",
@@ -254,7 +325,7 @@ func (s *Service) ClaimSeasonReward(ctx context.Context, charID int64) (map[stri
 		zap.Int("season", reward.Season),
 		zap.Int("rank", reward.Rank))
 
-	return rewards, nil
+	return char, rewards, nil
 }
 
 func (s *Service) calculateRewards(rank, rating int) map[string]interface{} {
@@ -292,16 +363,35 @@ func (s *Service) GetConfig() *petarena.ArenaConfig {
 	return s.config
 }
 
-func (s *Service) ClearCooldown(ctx context.Context, charID int64) error {
+func (s *Service) ClearCooldown(ctx context.Context, charID int64) (*domainchar.Character, error) {
+	if s.charRepo == nil || charID <= 0 {
+		return nil, pkgerrors.ErrUnauthorized
+	}
+	char, err := s.charRepo.FindByID(ctx, charID)
+	if err != nil || char == nil {
+		return nil, pkgerrors.ErrNotFound
+	}
+	if _, err := char.DeductBasicCurrency(domainchar.BasicCurrencyGold, PetArenaClearCDGoldCost); err != nil {
+		return nil, pkgerrors.ErrInsufficientFunds
+	}
+	if err := s.charRepo.Update(ctx, char); err != nil {
+		return nil, err
+	}
+
+	if entry, eErr := s.arenaRepo.GetEntry(ctx, charID, s.config.Season); eErr == nil && entry != nil {
+		entry.CooldownEndsAtMS = 0
+		_ = s.arenaRepo.SaveEntry(ctx, entry)
+	}
+
 	ranking, err := s.arenaRepo.GetOrCreateRanking(ctx, charID, s.config.Season)
 	if err != nil {
-		return err
+		return char, err
 	}
 
 	ranking.Tickets = ranking.MaxTickets
 	ranking.LastTicketRefresh = time.Now()
 
-	return s.arenaRepo.SaveRanking(ctx, ranking)
+	return char, s.arenaRepo.SaveRanking(ctx, ranking)
 }
 
 func (s *Service) GetActivityInfo(ctx context.Context) map[string]interface{} {

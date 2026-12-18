@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 
+	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/pkg/gametime"
 )
 
@@ -46,17 +47,12 @@ func (s *Service) InitMonthWelfarePanelData(ctx context.Context, charID int64) m
 
 func (s *Service) InitStoneToGoldActData(ctx context.Context, charID int64) map[string]interface{} {
 	st := s.loadState(ctx, charID)
-	stg := mapFromState(st, "stoneToGold")
-	left := intFromMap(stg, "left", 5)
-	flag := 0
-	if left > 0 {
-		flag = 1
+	had := st["stoneToGold"] != nil
+	stg := s.ensureStoneToGold(st)
+	if !had {
+		s.saveState(ctx, charID, st)
 	}
-	return map[string]interface{}{
-		"day":  s.dayStamp(),
-		"flag": flag,
-		"num":  left,
-	}
+	return s.stoneToGoldPayload(stg)
 }
 
 func (s *Service) InitMoJinActData(ctx context.Context, charID int64) map[string]interface{} {
@@ -92,10 +88,39 @@ func (s *Service) InitJuHuaSuanData(ctx context.Context, charID int64) map[strin
 func (s *Service) InitRebateEverydayPanelData(ctx context.Context, charID int64) map[string]interface{} {
 	st := s.loadState(ctx, charID)
 	reb := mapFromState(st, "rebate")
+	if stringFromMap(reb, "dayKey") != s.todayKey() {
+		reb["dayKey"] = s.todayKey()
+		reb["flag"] = 0
+	}
+	exp := 0
+	if c := s.loadChar(ctx, charID); c != nil {
+		exp, _ = c.GetGameCurrencyTotal(domainchar.CurrencyRebatePoint)
+	}
+	iInfo := map[string]interface{}{}
+	idx := 0
+	for _, iid := range []int{4724, 4725, 4753, 4674} {
+		entry := rebateEverydayCatalog[iid]
+		iInfo[itoa(idx)] = map[string]interface{}{
+			"inc":    1,
+			"iid":    entry.ItemID,
+			"number": entry.Qty,
+		}
+		idx++
+	}
+	nowMs := s.nowFn().UnixMilli()
 	return map[string]interface{}{
-		"v":    intFromMap(reb, "v", 0),
-		"day":  s.dayStamp(),
-		"flag": intFromMap(reb, "flag", 0),
+		"conf": map[string]interface{}{
+			"start":  nowMs - 86400000,
+			"end":    nowMs + 86400000*7,
+			"goldnum": 100,
+			"expnum":  100,
+			"iInfo":  iInfo,
+		},
+		"data": map[string]interface{}{
+			"flag": intFromMap(reb, "flag", 0),
+			"day":  s.todayKey(),
+		},
+		"exp": exp,
 	}
 }
 
@@ -103,20 +128,6 @@ func (s *Service) InitHappyFrontLineData(ctx context.Context, charID int64) int 
 	st := s.loadState(ctx, charID)
 	fl := mapFromState(st, "frontline")
 	return intFromMap(fl, "score", 0)
-}
-
-func (s *Service) InitNineFloorPanel(ctx context.Context, charID int64) map[string]interface{} {
-	st := s.loadState(ctx, charID)
-	nf := mapFromState(st, "nineFloor")
-	lastDay := stringFromMap(nf, "lastGetTime")
-	if lastDay == "" {
-		lastDay = s.dayStamp()
-	}
-	return map[string]interface{}{
-		"floor":       intFromMap(nf, "floor", 0),
-		"currentF":    intFromMap(nf, "currentF", 0),
-		"lastGetTime": lastDay,
-	}
 }
 
 func (s *Service) ExtractCardActivityGetData(ctx context.Context, charID int64) map[string]interface{} {

@@ -170,6 +170,26 @@ func (s *Service) TrialsTimerAward(ctx context.Context, charID int64) map[string
 	}
 }
 
+func (s *Service) InitNineFloorPanel(ctx context.Context, charID int64) map[string]interface{} {
+	if charID <= 0 {
+		return s.buildNineFloorPayload(0, 0, "")
+	}
+	st := s.loadFeatureMap(ctx, charID, domainfeature.FeatureNineFloor)
+	today := gametime.DayKey(s.nowFn())
+	if savedDay, _ := st["day"].(string); savedDay != today {
+		st["day"] = today
+		st["claimed"] = 0
+		st["digits"] = ""
+		s.saveFeatureMap(ctx, charID, domainfeature.FeatureNineFloor, st)
+	}
+	digits, _ := st["digits"].(string)
+	return s.buildNineFloorPayload(
+		readIntFromMap(st, "f", 0),
+		readIntFromMap(st, "claimed", 0),
+		digits,
+	)
+}
+
 func (s *Service) AttachNineFloorBoss(ctx context.Context, charID int64, floor int) (int, bool) {
 	if floor < 1 || floor > NineFloorMax || charID <= 0 || s.charRepo == nil {
 		return 0, false

@@ -177,3 +177,7 @@ Files changed: internal/domain/combat/battle.go, turn_builder.go, turn_executor.
 - **Timeout finalization & deduplication (`application/battle/service.go`):** `checkTurnTimeouts` and `ProcessPendingRound` call `finalizeTimedOutBattle` (`EndBattle` + `SetRoundComplete` + `ClearBattleDeadlines`) on battle end, re-arm alive player deadlines when continuing, emit `"type": 0, "result": 0|1|2`, and avoid duplicate `onBattlePlayList` sends when `WatcherCount() > 0`.
 - **Empty ping & shutdown:** `shouldAutoDefendEmptyPing` only triggers when `CurrentRound == 1 && !BootstrapAutoDefendFired`; `cmd/gameserver/main.go` stops `battleService` on shutdown.
 - **Party disconnect:** `HandleCharacterDisconnect` keeps battles alive iff `otherAlive > 0` (regardless of whether the disconnecting player was already dead) and `main.go` triggers `ProcessPendingRound` if `battle.HasAllPlayerCommands()` is satisfied after clearing the disconnected turn deadline.
+
+## `FIX_27` — Double Exp Window & Sunken Combat Hook (2026-12-18)
+- **Double Exp (`18:00–22:00` ICT):** `combat.Service.expMultiplier()` checks `IsDoubleExpWindow(s.nowFn().In(gametime.ICT))` (`18 <= hour < 22`) and applies `2.0x` EXP multiplier (`SetNowFunc` available for deterministic unit tests).
+- **Sunken (`ID 85`) EndBattle hook:** `combat.Service` holds `SunkenBattleRecorder` (`SetSunkenBattleRecorder`, wired in `cmd/gameserver/main.go`); `EndBattle` notifies `sunkenService.OnSunkenBattleEnd(ctx, mapID, playerIDs, won)` for Sunken dungeon maps `621..645`.

@@ -47,6 +47,8 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("onResetHMTProgress", h.OnResetHMTProgress)
 	dispatcher.Register("startWatch", h.StartWatch)
 	dispatcher.Register("dxdRegister", h.DXDRegister)
+	dispatcher.Register("dxdGetIn", h.DXDGetIn)
+	dispatcher.Register("initNineFloorPanel", h.InitNineFloorPanel)
 }
 
 func (h *Handler) DotaGotoMap(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
@@ -80,6 +82,13 @@ func (h *Handler) DotaPlayerVSNPC(ctx *rtmp.RPCContext, args []interface{}) (int
 		_ = ctx.Connection.SendCallback("onDotaSynchroData", syncData)
 	}
 	return nil, nil
+}
+
+func (h *Handler) InitNineFloorPanel(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	if ctx == nil || ctx.Connection == nil || h.service == nil {
+		return map[string]interface{}{"f": 0, "df": map[string]interface{}{"1": 0, "2": "", "3": appinstance.NineFloorDailyMax}}, nil
+	}
+	return h.service.InitNineFloorPanel(ctx.Context, ctx.Connection.GetCharacterID()), nil
 }
 
 func (h *Handler) AttachThisFloorBoss(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -153,6 +162,23 @@ func (h *Handler) DXDRegister(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		_ = ctx.Connection.SendCallback("onSystemMidMsg", msg)
 	}
 	return nil, nil
+}
+
+func (h *Handler) DXDGetIn(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	if ctx == nil || ctx.Connection == nil || h.service == nil {
+		return false, nil
+	}
+	charID := ctx.Connection.GetCharacterID()
+	ok, msg := h.service.EnterDXD(ctx.Context, charID)
+	if !ok {
+		if msg != "" {
+			_ = ctx.Connection.SendCallback("onSystemMidMsg", msg)
+		}
+		return false, nil
+	}
+	oldMap, _ := ctx.Connection.GetSceneInfo()
+	h.transportTo(ctx, charID, oldMap, appinstance.DXDMapID, appinstance.DXDEnterX, appinstance.DXDEnterY)
+	return true, nil
 }
 
 func parseInstInt(raw interface{}) (int, bool) {

@@ -6,15 +6,21 @@ import (
 
 	appbb "mcgame-server/internal/application/bloodybattle"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 )
 
 type Handler struct {
 	service      *appbb.Service
 	sceneManager *rtmp.SceneManager
+	transporter  rtmputils.SceneTransporter
 }
 
 func NewHandler(service *appbb.Service, sceneManager *rtmp.SceneManager) *Handler {
 	return &Handler{service: service, sceneManager: sceneManager}
+}
+
+func (h *Handler) SetSceneTransporter(t rtmputils.SceneTransporter) {
+	h.transporter = t
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
@@ -69,17 +75,7 @@ func (h *Handler) BBLeaveScene(ctx *rtmp.RPCContext, _ []interface{}) (interface
 		h.service.LeaveToCity(ctx.Context, charID)
 	}
 	_ = ctx.Connection.SendCallback("showPanelOutBloodyBattle")
-	oldMap, _ := ctx.Connection.GetSceneInfo()
-	chID := ctx.Connection.GetChannelID()
-	if h.sceneManager != nil && oldMap != appbb.BloodyBattleReturnMap {
-		h.sceneManager.MoveToScene(chID, oldMap, appbb.BloodyBattleReturnMap, ctx.Connection)
-	}
-	ctx.Connection.SetSceneInfo(appbb.BloodyBattleReturnMap, charID)
-	_ = ctx.Connection.SendCallback("onChangeScene", map[string]interface{}{
-		"mapId": appbb.BloodyBattleReturnMap,
-		"posX":  appbb.BloodyBattleReturnX,
-		"posY":  appbb.BloodyBattleReturnY,
-	})
+	rtmputils.TransportToScene(ctx, h.transporter, h.sceneManager, charID, appbb.BloodyBattleReturnMap, appbb.BloodyBattleReturnX, appbb.BloodyBattleReturnY)
 	return nil, nil
 }
 
@@ -94,11 +90,7 @@ func (h *Handler) BBTransToSafe(ctx *rtmp.RPCContext, _ []interface{}) (interfac
 	if h.service != nil {
 		h.service.MoveToSafeSpot(ctx.Context, charID)
 	}
-	_ = ctx.Connection.SendCallback("onChangeScene", map[string]interface{}{
-		"mapId": appbb.BloodyBattleMapID,
-		"posX":  appbb.BloodyBattleSafeX,
-		"posY":  appbb.BloodyBattleSafeY,
-	})
+	rtmputils.TransportToScene(ctx, h.transporter, h.sceneManager, charID, appbb.BloodyBattleMapID, appbb.BloodyBattleSafeX, appbb.BloodyBattleSafeY)
 	return nil, nil
 }
 
@@ -110,17 +102,10 @@ func (h *Handler) EnterBloodyBattle(ctx *rtmp.RPCContext, _ []interface{}) (inte
 	if charID <= 0 {
 		return false, nil
 	}
-	oldMap, _ := ctx.Connection.GetSceneInfo()
-	chID := ctx.Connection.GetChannelID()
-	if h.sceneManager != nil && oldMap != appbb.BloodyBattleMapID {
-		h.sceneManager.MoveToScene(chID, oldMap, appbb.BloodyBattleMapID, ctx.Connection)
+	if h.service != nil {
+		h.service.EnterArena(ctx.Context, charID)
 	}
-	ctx.Connection.SetSceneInfo(appbb.BloodyBattleMapID, charID)
-	_ = ctx.Connection.SendCallback("onChangeScene", map[string]interface{}{
-		"mapId": appbb.BloodyBattleMapID,
-		"posX":  appbb.BloodyBattleSafeX,
-		"posY":  appbb.BloodyBattleSafeY,
-	})
+	rtmputils.TransportToScene(ctx, h.transporter, h.sceneManager, charID, appbb.BloodyBattleMapID, appbb.BloodyBattleSafeX, appbb.BloodyBattleSafeY)
 	return true, nil
 }
 

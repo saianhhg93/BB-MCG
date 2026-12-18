@@ -5,12 +5,27 @@ import (
 	"mcgame-server/internal/infrastructure/rtmp"
 )
 
+func (h *Handler) GetMYTCDataView(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	charID, ok := charIDFromCtx(ctx)
+	if !ok || h.service == nil {
+		return map[string]interface{}{}, nil
+	}
+	data := h.service.GetMYTCDataView(ctx.Context, charID)
+	_ = ctx.Connection.SendCallback("onMYTCData", data)
+	return data, nil
+}
+
 func (h *Handler) ActiveMYTCItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	charID, ok := charIDFromCtx(ctx)
 	if !ok || h.service == nil || len(args) == 0 {
 		return nil, nil
 	}
-	data := h.service.ActiveMYTCItem(ctx.Context, charID, parseIntArg(args[0]))
+	char, data, activated := h.service.ActiveMYTCItem(ctx.Context, charID, parseIntArg(args[0]))
+	if activated {
+		sendCharUPP(ctx, char)
+	} else {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Không đủ điều kiện thời trang vĩnh viễn hoặc Vàng để kích hoạt.")
+	}
 	_ = ctx.Connection.SendCallback("onMYTCData", data)
 	return nil, nil
 }
@@ -35,9 +50,22 @@ func (h *Handler) UpdateMYTCItem(ctx *rtmp.RPCContext, args []interface{}) (inte
 	if !ok || h.service == nil || len(args) == 0 {
 		return nil, nil
 	}
-	data := h.service.UpdateMYTCItem(ctx.Context, charID, parseIntArg(args[0]))
+	data, upgraded := h.service.UpdateMYTCItem(ctx.Context, charID, parseIntArg(args[0]))
+	if !upgraded {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Không đủ Ma Ấn Phẩm hoặc đã đạt cấp tối đa.")
+	}
 	_ = ctx.Connection.SendCallback("onMYTCData", data)
 	return nil, nil
+}
+
+func (h *Handler) GetTXKCData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	charID, ok := charIDFromCtx(ctx)
+	if !ok || h.service == nil {
+		return map[string]interface{}{}, nil
+	}
+	data := h.service.GetTXKCData(ctx.Context, charID)
+	_ = ctx.Connection.SendCallback("onTXKCGetData", data)
+	return data, nil
 }
 
 func (h *Handler) BuyTXKCEXP(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -71,7 +99,9 @@ func (h *Handler) OpenTXKCShop(ctx *rtmp.RPCContext, _ []interface{}) (interface
 	if !ok || h.service == nil {
 		return nil, nil
 	}
-	h.service.OpenTXKCShop(ctx.Context, charID)
+	if h.service.OpenTXKCShop(ctx.Context, charID) {
+		_ = ctx.Connection.SendCallback("onOpenShop", 132)
+	}
 	return nil, nil
 }
 
@@ -115,6 +145,16 @@ func (h *Handler) TXKCGetProgressEXP(ctx *rtmp.RPCContext, args []interface{}) (
 	data := h.service.TXKCGetProgressEXP(ctx.Context, charID, parseIntArg(args[0]), parseIntArg(args[1]))
 	_ = ctx.Connection.SendCallback("onTXKCGetData", data)
 	return nil, nil
+}
+
+func (h *Handler) GetMCZDData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	charID, ok := charIDFromCtx(ctx)
+	if !ok || h.service == nil {
+		return map[string]interface{}{}, nil
+	}
+	data := h.service.GetMCZDData(ctx.Context, charID)
+	_ = ctx.Connection.SendCallback("onMCZDGetData", data)
+	return data, nil
 }
 
 func (h *Handler) GetMCZDConf(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {

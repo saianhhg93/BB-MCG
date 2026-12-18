@@ -20,9 +20,62 @@ func (s *Service) ensureXCDS(st map[string]interface{}) (map[string]interface{},
 		xc["hs"] = 0
 		xc["bought"] = false
 		xc["claimed"] = false
+		xc["roundSettled"] = false
 		xc["point"] = 0
 	}
 	return xc, board
+}
+
+func (s *Service) XCDSGetData(ctx context.Context, charID int64) map[string]interface{} {
+	st := s.loadDayState(ctx, charID)
+	hadXCDS := st["xcds"] != nil
+	xc, board := s.ensureXCDS(st)
+	if !hadXCDS {
+		s.saveState(ctx, charID, st)
+	}
+	stateVal := intFromMap(xc, "state", 1)
+	var dataField interface{}
+	if stateVal == 1 {
+		dataField = map[string]interface{}{
+			"state":   stateVal,
+			"score":   intFromMap(xc, "score", 0),
+			"leftNum": intFromMap(xc, "leftNum", 15),
+			"data":    encodeGemBoard(board),
+		}
+	}
+	return map[string]interface{}{
+		"flag": map[string]interface{}{
+			"r":  intFromMap(xc, "rounds", 1),
+			"hs": intFromMap(xc, "hs", 0),
+		},
+		"data":       dataField,
+		"point":      intFromMap(xc, "point", 0),
+		"activeTime": s.todayKey(),
+		"awardTime":  s.todayKey(),
+	}
+}
+
+func (s *Service) XCDSGetRank(ctx context.Context) []interface{} {
+	if s.rankRepo == nil {
+		return []interface{}{}
+	}
+	rows, err := s.rankRepo.ListRanks(ctx, "xcds", s.seasonKey(), 50)
+	if err != nil {
+		return []interface{}{}
+	}
+	out := make([]interface{}, 0, len(rows))
+	for i, r := range rows {
+		out = append(out, map[string]interface{}{
+			"r":     i + 1,
+			"rank":  i + 1,
+			"cid":   r.CharacterID,
+			"sn":    r.CharName,
+			"name":  r.CharName,
+			"s":     r.Score,
+			"score": r.Score,
+		})
+	}
+	return out
 }
 
 func (s *Service) XCDSMoveBox(ctx context.Context, charID int64, idx1, idx2 int) (map[string]interface{}, bool) {
@@ -107,7 +160,7 @@ func (s *Service) XCDSEndThisRound(ctx context.Context, charID int64) (*domainch
 	xc, _ := s.ensureXCDS(st)
 	hs := intFromMap(xc, "hs", 0)
 	totalPoint := intFromMap(xc, "point", 0)
-	if intFromMap(xc, "state", 1) == 2 {
+	if boolFromMap(xc, "roundSettled", false) {
 		return nil, map[string]interface{}{
 			"point": totalPoint,
 			"flag":  map[string]interface{}{"hs": hs},
@@ -123,6 +176,7 @@ func (s *Service) XCDSEndThisRound(ctx context.Context, charID int64) (*domainch
 	}
 	totalPoint += pointEarned
 	xc["state"] = 2
+	xc["roundSettled"] = true
 	xc["hs"] = hs
 	xc["point"] = totalPoint
 	s.saveState(ctx, charID, st)
@@ -162,6 +216,7 @@ func (s *Service) XCDSStartNewRound(ctx context.Context, charID int64) map[strin
 	xc["leftNum"] = 15
 	xc["bought"] = false
 	xc["claimed"] = false
+	xc["roundSettled"] = false
 	xc["data"] = encodeGemBoard(board)
 	s.saveState(ctx, charID, st)
 	return map[string]interface{}{

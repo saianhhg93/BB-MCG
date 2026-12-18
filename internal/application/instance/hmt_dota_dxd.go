@@ -14,6 +14,9 @@ const (
 	DotaMinLevel      = 80
 	DotaCenterHP      = int64(5000000000)
 	DXDRegisterSilver = 300000
+	DXDMapID          = 59
+	DXDEnterX         = 600
+	DXDEnterY         = 600
 )
 
 func (s *Service) DotaGotoMap(ctx context.Context, charID int64) (bool, map[string]interface{}, map[string]interface{}) {
@@ -112,4 +115,17 @@ func (s *Service) RegisterDXD(ctx context.Context, charID int64, accept bool) (*
 	st["registeredDay"] = today
 	s.saveFeatureMap(ctx, charID, domainfeature.FeatureDXD, st)
 	return char, true, "Đăng ký Đông Huyền Đạo thành công."
+}
+
+func (s *Service) EnterDXD(ctx context.Context, charID int64) (bool, string) {
+	if charID <= 0 {
+		return false, "Không tìm thấy nhân vật."
+	}
+	st := s.loadFeatureMap(ctx, charID, domainfeature.FeatureDXD)
+	today := gametime.DayKey(s.nowFn())
+	if day, _ := st["registeredDay"].(string); day != today {
+		return false, "Bạn chưa đăng ký Võ Đài Đông Huyền hôm nay."
+	}
+	s.MoveCharacterMap(ctx, charID, DXDMapID, DXDEnterX, DXDEnterY)
+	return true, ""
 }

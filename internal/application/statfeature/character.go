@@ -50,6 +50,7 @@ func (s *Service) AggregateCharacterStatBonuses(ctx context.Context, charID int6
 	applyMagicCrystalBonus(&bonuses, featureStates[domainfeature.FeatureMagicCrystal])
 	s.applyMonsterHeartBonus(&bonuses, featureStates[domainfeature.FeatureMonsterHeart])
 	s.applyStoneSealBonus(ctx, charID, &bonuses, featureStates[domainfeature.FeatureStoneSeal])
+	s.applyMYTCBonus(ctx, charID, &bonuses, featureStates[domainfeature.FeatureEventsPhase6C])
 	s.applyPetRelatedFeatureBonuses(ctx, charID, &bonuses, featureStates)
 
 	return bonuses

@@ -4,6 +4,7 @@ package minigame
 import (
 	appminigame "mcgame-server/internal/application/minigame"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 )
 
 func (h *Handler) TripleTownEnter(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
@@ -11,12 +12,7 @@ func (h *Handler) TripleTownEnter(ctx *rtmp.RPCContext, _ []interface{}) (interf
 	if !ok || h.service == nil {
 		return false, nil
 	}
-	oldMap, _ := ctx.Connection.GetSceneInfo()
-	if h.sceneManager != nil && oldMap != appminigame.TripleTownMapID {
-		h.sceneManager.MoveToScene(ctx.Connection.GetChannelID(), oldMap, appminigame.TripleTownMapID, ctx.Connection)
-	}
-	ctx.Connection.SetSceneInfo(appminigame.TripleTownMapID, charID)
-	_ = ctx.Connection.SendCallback("onChangeScene", map[string]interface{}{"mapId": appminigame.TripleTownMapID, "posX": 600, "posY": 600})
+	rtmputils.TransportToScene(ctx, h.transporter, h.sceneManager, charID, appminigame.TripleTownMapID, 600, 600)
 	payload := h.service.TripleTownEnter(ctx.Context, charID)
 	_ = ctx.Connection.SendCallback("tripleTwonSync", payload)
 	return true, nil
@@ -61,12 +57,7 @@ func (h *Handler) HulaEntraHole(ctx *rtmp.RPCContext, _ []interface{}) (interfac
 	if !ok || h.service == nil {
 		return false, nil
 	}
-	oldMap, _ := ctx.Connection.GetSceneInfo()
-	if h.sceneManager != nil && oldMap != appminigame.HulaMapID {
-		h.sceneManager.MoveToScene(ctx.Connection.GetChannelID(), oldMap, appminigame.HulaMapID, ctx.Connection)
-	}
-	ctx.Connection.SetSceneInfo(appminigame.HulaMapID, charID)
-	_ = ctx.Connection.SendCallback("onChangeScene", map[string]interface{}{"mapId": appminigame.HulaMapID, "posX": 600, "posY": 600})
+	rtmputils.TransportToScene(ctx, h.transporter, h.sceneManager, charID, appminigame.HulaMapID, 600, 600)
 	payload := h.service.HulaEntraHole(ctx.Context, charID)
 	_ = ctx.Connection.SendCallback("onGetHulaData", payload)
 	return true, nil

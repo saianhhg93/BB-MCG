@@ -8,6 +8,7 @@ import (
 	appcross "mcgame-server/internal/application/crosspk"
 	appgroup "mcgame-server/internal/application/group"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 )
 
 type ReplayProvider func(ctx context.Context, battleID int64) (map[string]interface{}, error)
@@ -17,6 +18,7 @@ type Handler struct {
 	groupService *appgroup.Service
 	rtmpServer   *rtmp.Server
 	sceneManager *rtmp.SceneManager
+	transporter  rtmputils.SceneTransporter
 	replayFn     ReplayProvider
 }
 
@@ -28,6 +30,10 @@ func NewHandler(service *appcross.Service, groupService *appgroup.Service, rtmpS
 		sceneManager: sceneManager,
 		replayFn:     replayFn,
 	}
+}
+
+func (h *Handler) SetSceneTransporter(t rtmputils.SceneTransporter) {
+	h.transporter = t
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
@@ -97,12 +103,7 @@ func (h *Handler) CrossPKTransport(ctx *rtmp.RPCContext, _ []interface{}) (inter
 	}
 	charID := ctx.Connection.GetCharacterID()
 	h.service.TransportToArena(ctx.Context, charID)
-	oldMap, _ := ctx.Connection.GetSceneInfo()
-	if h.sceneManager != nil && oldMap != appcross.CrossPKArenaMapID {
-		h.sceneManager.MoveToScene(ctx.Connection.GetChannelID(), oldMap, appcross.CrossPKArenaMapID, ctx.Connection)
-	}
-	ctx.Connection.SetSceneInfo(appcross.CrossPKArenaMapID, charID)
-	_ = ctx.Connection.SendCallback("onChangeScene", map[string]interface{}{"mapId": appcross.CrossPKArenaMapID, "posX": 900, "posY": 700})
+	rtmputils.TransportToScene(ctx, h.transporter, h.sceneManager, charID, appcross.CrossPKArenaMapID, 900, 700)
 	return true, nil
 }
 

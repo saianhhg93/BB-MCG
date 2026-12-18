@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"time"
 
 	appbossloot "mcgame-server/internal/application/bossloot"
 	appitem "mcgame-server/internal/application/item"
@@ -24,6 +25,7 @@ import (
 	"mcgame-server/internal/domain/skill"
 	"mcgame-server/internal/gamedata"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -64,6 +66,8 @@ type Service struct {
 	scheduleBoss       *appsb.Service
 	bossLoot           *appbossloot.Service
 	bloodyBattle       BloodyBattleRecorder
+	sunkenBattle       SunkenBattleRecorder
+	nowFn              func() time.Time
 	logger             *zap.Logger
 	gamedataManager    *gamedata.Manager
 	gamedataManagerMu  sync.RWMutex
@@ -99,6 +103,7 @@ func NewService(
 		npcRepo:       npcRepo,
 		petRepo:       petRepo,
 		logger:        logger,
+		nowFn:         gametime.Now,
 		endedBattles:  make(map[string]*endedBattleCacheEntry),
 	}
 }
@@ -152,19 +157,47 @@ func (s *Service) SetBloodyBattleRecorder(r BloodyBattleRecorder) {
 	s.bloodyBattle = r
 }
 
+type SunkenBattleRecorder interface {
+	OnSunkenBattleEnd(ctx context.Context, mapID int, playerCharIDs []int64, playerWon bool)
+}
+
+func (s *Service) SetSunkenBattleRecorder(r SunkenBattleRecorder) {
+	s.sunkenBattle = r
+}
+
+func (s *Service) SetNowFunc(fn func() time.Time) {
+	if fn != nil {
+		s.nowFn = fn
+	}
+}
+
+func (s *Service) now() time.Time {
+	if s != nil && s.nowFn != nil {
+		return s.nowFn()
+	}
+	return gametime.Now()
+}
+
+func IsDoubleExpWindow(now time.Time) bool {
+	h := gametime.InICT(now).Hour()
+	return h >= 18 && h < 22
+}
+
 func (s *Service) SetRateProvider(p RateProvider) {
 	s.rateProvider = p
 }
 
 func (s *Service) expMultiplier() float64 {
-	if s == nil || s.rateProvider == nil {
-		return 1.0
+	base := 1.0
+	if s != nil && s.rateProvider != nil {
+		if v := s.rateProvider.ExpMultiplier(); v > 0 {
+			base = v
+		}
 	}
-	v := s.rateProvider.ExpMultiplier()
-	if v <= 0 {
-		return 1.0
+	if IsDoubleExpWindow(s.now()) {
+		base *= 2.0
 	}
-	return v
+	return base
 }
 
 func (s *Service) dropMultiplier() float64 {
@@ -596,6 +629,17 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 		}
 		if len(winnerCharIDs) > 0 {
 			s.bloodyBattle.OnMap110BattleEnd(ctx, winnerCharIDs, battle.BattleType == combat.BattleTypePVP)
+		}
+	}
+	if battle.MapID >= 621 && battle.MapID <= 645 && s.sunkenBattle != nil {
+		var playerCharIDs []int64
+		for _, p := range battle.GetParticipantsBySide(combat.SidePlayer) {
+			if p != nil && p.EntityType == combat.ParticipantTypeCharacter && p.EntityID > 0 {
+				playerCharIDs = append(playerCharIDs, p.EntityID)
+			}
+		}
+		if len(playerCharIDs) > 0 {
+			s.sunkenBattle.OnSunkenBattleEnd(ctx, battle.MapID, playerCharIDs, winner == combat.SidePlayer)
 		}
 	}
 

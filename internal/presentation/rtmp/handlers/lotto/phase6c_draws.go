@@ -15,6 +15,7 @@ func (h *Handler) registerPhase6CDraws(d *rtmp.RPCDispatcher) {
 	d.Register("getDialkey", h.getDialkey)
 	d.Register("getLotteryData", h.getLotteryData)
 	d.Register("getLuckDrawData", h.getLuckDrawData)
+	d.Register("getFLottData", h.getFLottData)
 }
 
 func (h *Handler) fLotteryByClient(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
@@ -146,4 +147,12 @@ func (h *Handler) getLuckDrawData(ctx *rtmp.RPCContext, _ []interface{}) (interf
 	}
 	_ = ctx.Connection.SendCallback("updateLuckDrawBag", bag)
 	return bag, nil
+}
+
+func (h *Handler) getFLottData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	charID, ok := charIDFromCtx(ctx)
+	if !ok || h.service == nil {
+		return map[string]interface{}{}, nil
+	}
+	return h.service.GetFLottData(ctx.Context, charID), nil
 }

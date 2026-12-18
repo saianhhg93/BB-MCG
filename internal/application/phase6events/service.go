@@ -42,6 +42,11 @@ type ItemGranter interface {
 	GrantItem(ctx context.Context, charID int64, templateID, qty int) error
 }
 
+type ItemConsumer interface {
+	HasPermanentEquip(ctx context.Context, charID int64, templateID int) bool
+	ConsumeItemByTemplate(ctx context.Context, charID int64, templateID, qty int) bool
+}
+
 type ActivityLister interface {
 	BuildStartedActList(ctx context.Context) ([]interface{}, error)
 }
@@ -52,6 +57,7 @@ type Service struct {
 	eventRepo    EventRepo
 	gameData     GameDataProvider
 	items        ItemGranter
+	itemConsumer ItemConsumer
 	activityList ActivityLister
 	logger       *zap.Logger
 	nowFn        func() time.Time
@@ -87,6 +93,10 @@ func NewService(
 
 func (s *Service) SetActivityLister(l ActivityLister) {
 	s.activityList = l
+}
+
+func (s *Service) SetItemConsumer(c ItemConsumer) {
+	s.itemConsumer = c
 }
 
 func (s *Service) SetNowFunc(fn func() time.Time) {

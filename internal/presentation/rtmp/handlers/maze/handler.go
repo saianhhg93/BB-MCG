@@ -4,15 +4,21 @@ package maze
 import (
 	appmaze "mcgame-server/internal/application/maze"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 )
 
 type Handler struct {
 	service      *appmaze.Service
 	sceneManager *rtmp.SceneManager
+	transporter  rtmputils.SceneTransporter
 }
 
 func NewHandler(service *appmaze.Service, sceneManager *rtmp.SceneManager) *Handler {
 	return &Handler{service: service, sceneManager: sceneManager}
+}
+
+func (h *Handler) SetSceneTransporter(t rtmputils.SceneTransporter) {
+	h.transporter = t
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
@@ -29,7 +35,6 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("getMazeShopItem", h.GetMazeShopItem)
 	dispatcher.Register("buyMazeShopItem", h.BuyMazeShopItem)
 	dispatcher.Register("getMazeLottery", h.GetMazeLottery)
-	dispatcher.Register("getFLottData", h.GetFLottData)
 	dispatcher.Register("mazeDrop", h.MazeDrop)
 }
 
@@ -60,12 +65,7 @@ func (h *Handler) EnterMaze(ctx *rtmp.RPCContext, _ []interface{}) (interface{},
 		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Cần cấp độ 120 trở lên và còn lượt Mê Cung hôm nay.")
 		return false, nil
 	}
-	oldMap, _ := ctx.Connection.GetSceneInfo()
-	if h.sceneManager != nil && oldMap != appmaze.MazeMapTemplateID {
-		h.sceneManager.MoveToScene(ctx.Connection.GetChannelID(), oldMap, appmaze.MazeMapTemplateID, ctx.Connection)
-	}
-	ctx.Connection.SetSceneInfo(appmaze.MazeMapTemplateID, charID)
-	_ = ctx.Connection.SendCallback("onChangeScene", map[string]interface{}{"mapId": appmaze.MazeMapTemplateID, "posX": 600, "posY": 600})
+	rtmputils.TransportToScene(ctx, h.transporter, h.sceneManager, charID, appmaze.MazeMapTemplateID, 600, 600)
 	return true, nil
 }
 
@@ -84,13 +84,8 @@ func (h *Handler) MazeLeave(ctx *rtmp.RPCContext, _ []interface{}) (interface{},
 	}
 	charID := ctx.Connection.GetCharacterID()
 	h.service.Leave(ctx.Context, charID)
-	oldMap, _ := ctx.Connection.GetSceneInfo()
-	if h.sceneManager != nil && oldMap != appmaze.MazeReturnMapID {
-		h.sceneManager.MoveToScene(ctx.Connection.GetChannelID(), oldMap, appmaze.MazeReturnMapID, ctx.Connection)
-	}
-	ctx.Connection.SetSceneInfo(appmaze.MazeReturnMapID, charID)
 	_ = ctx.Connection.SendCallback("leaveMaze")
-	_ = ctx.Connection.SendCallback("onChangeScene", map[string]interface{}{"mapId": appmaze.MazeReturnMapID, "posX": appmaze.MazeReturnX, "posY": appmaze.MazeReturnY})
+	rtmputils.TransportToScene(ctx, h.transporter, h.sceneManager, charID, appmaze.MazeReturnMapID, appmaze.MazeReturnX, appmaze.MazeReturnY)
 	return true, nil
 }
 
@@ -201,15 +196,6 @@ func (h *Handler) MazeDrop(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"gold": char.Gold})
 	}
 	return map[string]interface{}{"index": idx, "dropNum": dropNum}, nil
-}
-
-func (h *Handler) GetFLottData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.service == nil {
-		return map[string]interface{}{}, nil
-	}
-	payload := h.service.GetShopItems(ctx.Context)
-	_ = ctx.Connection.SendCallback("showMazeLotteryPanel", payload)
-	return payload, nil
 }
 
 func parseMazeInt(raw interface{}) (int, bool) {

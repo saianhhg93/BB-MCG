@@ -283,3 +283,9 @@ Open questions (combat-resolution stub):
 - **Collect & 3-chip swap:** `FreeCollect` deducts `1` `CurrencyRealSoulWater` (`228`), adds `+25` stone (`226`), and rolls `10%` chip; `GoldCollect` deducts `148` gold, adds `+25` stone, rolls `20%` chip else `+148` `CurrencyRealSoulCrystal` (`227`); `GoldCollectThree` deducts `888` gold, adds `+150` stone, runs `6` rolls (`>= 1` guaranteed chip + `+148` crystal per miss). `SwapChip`/`SwapChipTimes` require 3 distinct `chipId`s across `excBag[1..3]` and pre-check `chipBag` capacity. `ActiveShow` multiplies `limit_time * 60000`.
 - **Flash/H5 handler & WS notify parity:** `handlers/prs` emits `onMinusMoney`, `onAddMoney`, `onUPP`, `updatePRSPanel` across mutators, and `onSystemMidMsg` on errors. `ws_notify_rpcs.go` suppresses `_result` for all 13 `PRS` mutators on H5 WS while preserving Responder `initPRSPanel`.
 - **Combat Pet Bonus Aggregation:** Character-side `applyPRSBonus` was removed; `statfeature.Service.AggregatePetPRSBonuses(ctx, charID)` sums `TBL_PRS_TREE` rows with `level <= curLevel` plus permanent (`actArr`) and non-expired (`actLimitObj`) `TBL_PRS_SHOW` forms, mapping PRS prop IDs (`1,4,5,6,7,11,13,14,31,34,59,60,61,62,63`) into `domainpet.EquipmentStatBonuses` and merging via `pet.Service.enrichPet` (`PetPRSBonusProvider`).
+
+## `FIX_27` Pet Arena Gold Sinks & Season Reward Payout (`ID 77`, 2026-12-18)
+- `petarena.CharacterRepository` now includes `Update(ctx, char)`.
+- `BuyExtraFight` (`addPetFightNum` / `addPetFightNumActivity`): ignores client `args[0]`, calculates server-side cost `(curMax - 19) * 5` Gold (cap `30`), deducts Gold and emits `addArenaNum` / `addArenaNumActivity` `{"f": true, "max": newMax}` + `onUPP`.
+- `ClearCooldown` (`clearArenaCD` / `clearArenaCDActivity`): deducts `100` Gold (`clearArenaCDGoldCost`) before clearing `CooldownUntil`.
+- `ClaimSeasonReward` (`getPetRankAward`): credits `gold` and `exp` directly to the character (`onUPP`).

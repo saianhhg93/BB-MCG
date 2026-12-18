@@ -116,6 +116,25 @@ func (h *Handler) WastelandGetRankAward(ctx *rtmp.RPCContext, _ []interface{}) (
 	return claimed, nil
 }
 
+func (h *Handler) GetXCDSData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	charID, ok := charIDFromCtx(ctx)
+	if !ok || h.service == nil {
+		return map[string]interface{}{}, nil
+	}
+	payload := h.service.XCDSGetData(ctx.Context, charID)
+	_ = ctx.Connection.SendCallback("onXCDSGetData", payload)
+	return payload, nil
+}
+
+func (h *Handler) XCDSGetRank(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	if ctx == nil || ctx.Connection == nil || h.service == nil {
+		return []interface{}{}, nil
+	}
+	rows := h.service.XCDSGetRank(ctx.Context)
+	_ = ctx.Connection.SendCallback("onXCDSRank", rows)
+	return rows, nil
+}
+
 func (h *Handler) XCDSMoveBox(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	charID, ok := charIDFromCtx(ctx)
 	if !ok || h.service == nil || len(args) < 2 {
@@ -183,5 +202,9 @@ func (h *Handler) XCDSOpenShop(ctx *rtmp.RPCContext, _ []interface{}) (interface
 	if !ok || h.service == nil {
 		return false, nil
 	}
-	return h.service.XCDSOpenShop(ctx.Context, charID), nil
+	opened := h.service.XCDSOpenShop(ctx.Context, charID)
+	if opened {
+		_ = ctx.Connection.SendCallback("onOpenShop", 127)
+	}
+	return opened, nil
 }
