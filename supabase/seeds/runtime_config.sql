@@ -6,9 +6,9 @@
 --
 
 INSERT INTO "public"."gateway_config" ("id","name","url","max_clients","auction","guild","status","sort_order") VALUES
-    (0::smallint, 'Channel 1', 'rtmp://127.0.0.1:1935/line/0', 1000, false, false, 'online', 0::smallint),
-    (1::smallint, 'Channel 2', 'rtmp://127.0.0.1:1935/line/1', 1000, false, true,  'online', 1::smallint),
-    (2::smallint, 'Channel 3', 'rtmp://127.0.0.1:1935/line/2', 1000, true,  false, 'online', 2::smallint)
+    (0::smallint, 'BB MCG 1', 'rtmp://127.0.0.1:1935/line/0', 1000, false, false, 'online', 0::smallint),
+    (1::smallint, 'BB MCG 2', 'rtmp://127.0.0.1:1935/line/1', 1000, false, true,  'online', 1::smallint),
+    (2::smallint, 'BB MCG 3', 'rtmp://127.0.0.1:1935/line/2', 1000, true,  false, 'online', 2::smallint)
 ON CONFLICT ("id") DO NOTHING;
 
 INSERT INTO "public"."server_settings" ("key","value","description") VALUES

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"hash/fnv"
 	"slices"
+	"time"
 
 	"mcgame-server/internal/gamedata/models"
 )
@@ -22,21 +23,26 @@ type vipShopDynamicEntry struct {
 	Time   int64
 }
 
-func (s *shopService) buildVIPShopSlotDTOs(slotIDs []int32, purchasedSlotIDs []int32, pmLevel int) []map[string]any {
+func (s *shopService) buildVIPShopSlotDTOs(slotIDs []int32, purchasedSlotIDs []int32, pmLevel int, now time.Time) []map[string]any {
 	dtos := make([]map[string]any, 0, len(slotIDs))
 	for _, id := range slotIDs {
 		slot := s.gameDataRec.GetShopSlot(int(id))
 		if slot == nil {
 			continue
 		}
-		dtos = append(dtos, vipShopSlotDTO(slot, slices.Contains(purchasedSlotIDs, id), pmLevel))
+		dtos = append(dtos, vipShopSlotDTO(slot, slices.Contains(purchasedSlotIDs, id), pmLevel, now))
 	}
 	return dtos
 }
 
-func vipShopSlotDTO(slot *models.ShopSlotTemplate, purchased bool, pmLevel int) map[string]any {
-	baseGold := int64(slot.Gold)
-	finalGold := applyDiscount(baseGold, pmLevel)
+func vipShopSlotDTO(slot *models.ShopSlotTemplate, purchased bool, pmLevel int, now time.Time) map[string]any {
+	effGold, effMoney, effPoint, effPNum1, onSale := EffectiveSlotComponents(slot, now)
+	finalGold := applyDiscount(effGold, pmLevel)
+	originalGold := int64(slot.Gold)
+	saleFlag := int(slot.Sale)
+	if onSale {
+		saleFlag = 1
+	}
 
 	return map[string]any{
 		"id":       slot.ID,
@@ -47,16 +53,16 @@ func vipShopSlotDTO(slot *models.ShopSlotTemplate, purchased bool, pmLevel int) 
 		"itemId":   int(slot.ItemID),
 		"quality":  int(slot.Quality),
 		"q":        int(slot.Quality),
-		"money":    int(slot.Money),
+		"money":    effMoney,
 		"gold":     finalGold,
-		"priceAll": baseGold,
-		"point":    int(slot.Point),
+		"priceAll": originalGold,
+		"point":    effPoint,
 		"amount":   int(slot.Amount),
 		"pType1":   int(slot.PType1),
-		"pNum1":    int(slot.PNum1),
+		"pNum1":    effPNum1,
 		"pType2":   int(slot.PType2),
 		"pNum2":    int(slot.PNum2),
-		"sale":     int(slot.Sale),
+		"sale":     saleFlag,
 		"gt":       int(slot.Gt),
 		"r":        slot.R,
 		"flag":     purchased,

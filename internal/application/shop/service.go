@@ -17,6 +17,7 @@ import (
 	pkgitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
+	"mcgame-server/pkg/gametime"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -130,6 +131,12 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 	if err != nil {
 		return nil, err
 	}
+	if int(shopSlot.Sid) > 0 && !ShopIsEnabled(s.gameDataRec, int(shopSlot.Sid)) {
+		return nil, ErrShopClosed
+	}
+	if !SlotIsEnabled(s.gameDataRec, shopSlot) {
+		return nil, ErrShopSlotDisabled
+	}
 
 	// 2. Identify Item Type & Template
 	var itemName string
@@ -173,34 +180,30 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 	var currencyType int // 1=Silver Bind, 2=Silver, 3=GoldBind, 4=Gold, or special currency type
 	var newMoney int64
 
-	// Determine price source: shop_slot or item_template (fallback)
-	shopGold := shopSlot.Gold
-	shopMoney := shopSlot.Money
+	effGold, effMoney, _, effPNum1, onSale := EffectiveSlotComponents(shopSlot, gametime.Now())
+	shopGold := float64(effGold)
+	shopMoney := float64(effMoney)
 
-	// Fallback to item_template if shop_slot has no price
-	if shopGold == 0 && shopMoney == 0 && itemTpl != nil {
+	if !onSale && shopGold == 0 && shopMoney == 0 && itemTpl != nil {
 		shopGold = itemTpl.Gold
 		shopMoney = itemTpl.Price
 	}
 
-	// Logic:
-	// Priority 1: If PType1 > 0, use special currency (PType1)
-	// Priority 2: If Gold > 0, use Gold currency (prefer SelectedMoneyType if it's 3 or 4, else default to 3)
-	// Priority 3: If Money > 0, use Silver currency (prefer SelectedMoneyType if it's 1 or 2, else default to 1)
-
 	if shopSlot.PType1 > 0 {
 		currencyType = int(shopSlot.PType1)
-		if shopSlot.PNum1 <= 0 {
+		if effPNum1 <= 0 && !onSale {
 			return nil, errors.New("invalid shop currency cost")
 		}
 		var ok bool
-		cost, ok = mulInt64Checked(int64(shopSlot.PNum1), int64(amount))
-		if !ok || cost <= 0 || cost > math.MaxInt32 {
+		cost, ok = mulInt64Checked(effPNum1, int64(amount))
+		if !ok || (!onSale && cost <= 0) || cost < 0 || cost > math.MaxInt32 {
 			return nil, errors.New("purchase cost overflow")
 		}
 
-		if err := char.DeductCurrency(currencyType, int(cost)); err != nil {
-			return nil, err
+		if cost > 0 {
+			if err := char.DeductCurrency(currencyType, int(cost)); err != nil {
+				return nil, err
+			}
 		}
 		newMoney = 0
 	} else if shopGold > 0 {
@@ -346,6 +349,12 @@ func (s *shopService) BuySystemItem(ctx context.Context, characterID int64, shop
 	if err != nil {
 		return nil, err
 	}
+	if int(shopSlot.Sid) > 0 && !ShopIsEnabled(s.gameDataRec, int(shopSlot.Sid)) {
+		return nil, ErrShopClosed
+	}
+	if !SlotIsEnabled(s.gameDataRec, shopSlot) {
+		return nil, ErrShopSlotDisabled
+	}
 
 	// 2. Identify Item Type & Template
 	var itemName string
@@ -378,18 +387,16 @@ func (s *shopService) BuySystemItem(ctx context.Context, characterID int64, shop
 		itType = pkgitem.ItemTypeEquipment
 	}
 
-	// 3. Calculate Cost and Currency Type
-	// System Shop ONLY supports: Gold (3,4) and Points special currencies
 	var cost int64
 	var currencyType int
 	var newMoney int64
 
-	// Check if using Points (special currency)
+	effGold, _, effPoint, _, onSale := EffectiveSlotComponents(shopSlot, gametime.Now())
 	if shopSlot.Point > 0 {
 		currencyType = 0
 		var ok bool
-		cost, ok = mulInt64Checked(int64(shopSlot.Point), int64(amount))
-		if !ok || cost <= 0 || cost > math.MaxInt32 {
+		cost, ok = mulInt64Checked(effPoint, int64(amount))
+		if !ok || (!onSale && cost <= 0) || cost < 0 || cost > math.MaxInt32 {
 			return nil, errors.New("purchase cost overflow")
 		}
 
@@ -409,13 +416,13 @@ func (s *shopService) BuySystemItem(ctx context.Context, characterID int64, shop
 			currencyType = 3
 		}
 
-		costPerItem := int64(shopSlot.Gold)
-		if costPerItem <= 0 {
+		costPerItem := effGold
+		if !onSale && costPerItem <= 0 {
 			return nil, errors.New("item has no price defined")
 		}
 		var ok bool
 		cost, ok = mulInt64Checked(costPerItem, int64(amount))
-		if !ok || cost <= 0 {
+		if !ok || (!onSale && cost <= 0) || cost < 0 {
 			return nil, errors.New("purchase cost overflow")
 		}
 
@@ -563,10 +570,11 @@ func (s *shopService) ExchangeItem(ctx context.Context, characterID int64, credi
 	}
 	creditTpl := s.gameDataRec.GetCredit(cid)
 	if creditTpl == nil || int(creditTpl.IsSell) == 0 || int(creditTpl.ItemID) <= 0 {
-		return nil, errors.New("exchange entry not found")
+		return nil, ErrShopSlotDisabled
 	}
-	need1, ok1 := mulInt64Checked(int64(creditTpl.CNum1), int64(amount))
-	need2, ok2 := mulInt64Checked(int64(creditTpl.CNum2), int64(amount))
+	baseCNum1, baseCNum2, _ := EffectiveCreditCost(creditTpl, gametime.Now())
+	need1, ok1 := mulInt64Checked(baseCNum1, int64(amount))
+	need2, ok2 := mulInt64Checked(baseCNum2, int64(amount))
 	if !ok1 || !ok2 {
 		return nil, errors.New("exchange cost overflow")
 	}
@@ -769,6 +777,12 @@ func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64,
 		if err != nil {
 			return nil, err
 		}
+		if int(shopSlot.Sid) > 0 && !ShopIsEnabled(s.gameDataRec, int(shopSlot.Sid)) {
+			return nil, ErrShopClosed
+		}
+		if !SlotIsEnabled(s.gameDataRec, shopSlot) {
+			return nil, ErrShopSlotDisabled
+		}
 
 		var itemTpl *models.ItemTemplateTemplate
 		var equipTpl *models.EquiptTemplateTemplate
@@ -794,10 +808,11 @@ func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64,
 		var cost int64
 		var pType int
 
+		effGold, _, effPoint, _, onSale := EffectiveSlotComponents(shopSlot, gametime.Now())
 		if shopSlot.Point > 0 {
 			var ok bool
-			cost, ok = mulInt64Checked(int64(shopSlot.Point), int64(req.Amount))
-			if !ok || cost <= 0 {
+			cost, ok = mulInt64Checked(effPoint, int64(req.Amount))
+			if !ok || (!onSale && cost <= 0) || cost < 0 {
 				return nil, errors.New("purchase cost overflow")
 			}
 			totalPoint, ok = addInt64Checked(totalPoint, cost)
@@ -806,7 +821,7 @@ func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64,
 			}
 			pType = 0
 		} else {
-			if shopSlot.Gold <= 0 {
+			if !onSale && effGold <= 0 {
 				return nil, errors.New("item has no price defined")
 			}
 			itemGoldType := goldType
@@ -814,8 +829,8 @@ func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64,
 				itemGoldType = 4
 			}
 			var ok bool
-			cost, ok = mulInt64Checked(int64(shopSlot.Gold), int64(req.Amount))
-			if !ok || cost <= 0 {
+			cost, ok = mulInt64Checked(effGold, int64(req.Amount))
+			if !ok || (!onSale && cost <= 0) || cost < 0 {
 				return nil, errors.New("purchase cost overflow")
 			}
 			if itemGoldType == 3 {

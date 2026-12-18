@@ -103,6 +103,12 @@ type GameDataReloader interface {
 	Stats() map[string]int
 }
 
+type StatRefresher interface {
+	ApplyCharacterElementState(ctx context.Context, char *character.Character)
+	ApplyCharacterMakerSetState(ctx context.Context, char *character.Character)
+	AggregateEquipmentStats(ctx context.Context, charID int64) character.EquipmentStatBonuses
+}
+
 type ConfigReloader interface {
 	Reload(ctx context.Context) error
 }
@@ -139,6 +145,7 @@ type Server struct {
 	activityService       *appactivity.StartedActivityService
 	gameDataReloader      GameDataReloader
 	configReloader        ConfigReloader
+	statRefresher         StatRefresher
 	petGranter            PetGranter
 	titleGranter          TitleGranter
 	voiceProvider         VoiceMessageProvider
@@ -215,6 +222,10 @@ func (s *Server) SetGameDataReloader(reloader GameDataReloader) {
 
 func (s *Server) SetConfigReloader(reloader ConfigReloader) {
 	s.configReloader = reloader
+}
+
+func (s *Server) SetStatRefresher(refresher StatRefresher) {
+	s.statRefresher = refresher
 }
 
 func (s *Server) SetPetGranter(granter PetGranter) {

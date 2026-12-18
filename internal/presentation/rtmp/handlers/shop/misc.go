@@ -4,6 +4,7 @@
 package shop
 
 import (
+	appshop "mcgame-server/internal/application/shop"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	"strconv"
@@ -83,6 +84,12 @@ func (h *Handler) OpenShopDirect(ctx *rtmp.RPCContext, args []interface{}) (inte
 	}
 	if shopID <= 0 {
 		return nil, nil
+	}
+	if !appshop.ShopIsEnabled(h.gameData, shopID) {
+		if ctx != nil && ctx.Connection != nil {
+			_ = ctx.Connection.SendCallback("onRedMsg", appshop.ErrShopClosed.Error())
+		}
+		return 0, nil
 	}
 
 	_ = ctx.Connection.SendCallback("onOpenShop", shopID)

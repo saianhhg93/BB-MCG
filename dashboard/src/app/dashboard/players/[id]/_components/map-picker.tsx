@@ -28,7 +28,7 @@ export function MapPicker({
     onChange,
     className,
     disabled,
-    placeholder = "Select map...",
+    placeholder = "Chọn bản đồ...",
 }: MapPickerProps) {
     const { data: maps, isLoading, error } = useMapList()
     const [open, setOpen] = useState(false)
@@ -57,9 +57,9 @@ export function MapPicker({
     }, [maps, query])
 
     const triggerLabel = selected
-        ? `${selected.id} — ${selected.name || "(unnamed)"}`
+        ? `${selected.id} — ${selected.name || "(chưa đặt tên)"}`
         : value > 0
-          ? `Map #${value}`
+          ? `Bản đồ #${value}`
           : placeholder
 
     return (
@@ -87,22 +87,22 @@ export function MapPicker({
                         autoFocus
                         value={query}
                         onChange={e => setQuery(e.target.value)}
-                        placeholder="Search by id or name..."
+                        placeholder="Tìm theo ID hoặc tên bản đồ..."
                         className="h-8 border-0 p-0 shadow-none focus-visible:ring-0"
                     />
                 </div>
                 <div className="max-h-72 overflow-y-auto py-1">
                     {isLoading ? (
                         <p className="px-3 py-4 text-center text-sm text-muted-foreground">
-                            Loading maps...
+                            Đang tải danh sách bản đồ...
                         </p>
                     ) : error ? (
                         <p className="px-3 py-4 text-center text-sm text-destructive">
-                            Failed to load maps
+                            Không thể tải bản đồ
                         </p>
                     ) : filtered.length === 0 ? (
                         <p className="px-3 py-4 text-center text-sm text-muted-foreground">
-                            No maps match
+                            Không tìm thấy bản đồ phù hợp
                         </p>
                     ) : (
                         filtered.map(m => (
@@ -131,15 +131,14 @@ export function MapPicker({
                                     {m.id}
                                 </span>
                                 <span className="flex-1 truncate">
-                                    {m.name || "(unnamed)"}
+                                    {m.name || "(chưa đặt tên)"}
                                 </span>
                             </button>
                         ))
                     )}
                     {maps && maps.length > filtered.length && !query && (
                         <p className="px-3 py-2 text-xs text-muted-foreground">
-                            Showing {filtered.length} of {maps.length} — type to
-                            filter
+                            Đang hiển thị {filtered.length} / {maps.length} — nhập từ khóa để lọc
                         </p>
                     )}
                 </div>

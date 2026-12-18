@@ -242,6 +242,14 @@ func (m *Manager) GetCredit(id int) *models.CreditTemplate {
 	return m.cache.Load().GetCredit(id)
 }
 
+func (m *Manager) GetAllCredits() []*models.CreditTemplate {
+	return m.cache.Load().GetAllCredits()
+}
+
+func (m *Manager) GetCreditsByShopID(shopID int) []*models.CreditTemplate {
+	return m.cache.Load().GetCreditsByShopID(shopID)
+}
+
 func (m *Manager) GetPmRight(id int) *models.PmRightTemplate {
 	return m.cache.Load().GetPmRight(id)
 }

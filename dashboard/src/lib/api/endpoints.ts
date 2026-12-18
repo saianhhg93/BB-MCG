@@ -83,6 +83,7 @@ export const DASHBOARD_API_ENDPOINTS = {
     playerCompensate: (playerId: string | number) =>
         joinPathSegments("players", playerId, "compensate"),
     playerSendItem: "/players/send-item",
+    playerFeatureCatalog: "/players/feature-catalog",
     playerAction: (playerId: string | number) =>
         joinPathSegments("players", playerId, "action"),
     economyTransactions: "/economy/transactions",
@@ -119,6 +120,8 @@ export const DASHBOARD_API_ENDPOINTS = {
     gameEditorBackups: "/game-editor/backups",
     gameEditorAssets: "/game-editor/assets",
     gameEditorReload: "/game-editor/reload",
+    gameEditorShops: "/game-editor/shops",
+    gameEditorShopSlots: "/game-editor/shops/slots",
 } as const
 
 export const ADMIN_SERVER_ENDPOINTS = {

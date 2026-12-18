@@ -107,12 +107,14 @@ func (s *Server) executeSetFeatureState(w http.ResponseWriter, ctx context.Conte
 		return
 	}
 
+	deliveryMode, statusMsg := s.syncFeatureStateToLiveSession(ctx, char, payload.FeatureKey, state)
+
 	s.writeJSON(w, http.StatusOK, adminActionResponse{
 		OK:            true,
 		Action:        "set_feature_state",
 		TargetID:      char.ID,
-		DeliveryMode:  "database_only",
-		StatusMessage: "Feature state written to database. Online players see changes on next panel open / relog.",
+		DeliveryMode:  deliveryMode,
+		StatusMessage: statusMsg,
 		Data: map[string]interface{}{
 			"featureKey": payload.FeatureKey,
 			"state":      state,

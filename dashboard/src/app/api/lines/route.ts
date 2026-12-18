@@ -81,7 +81,16 @@ function internalError(message: string): NextResponse {
 }
 
 function validateLinePayload(payload: LineCreatePayload, requireID: boolean) {
-    const name = String(payload.name || "").trim()
+    let id: number | null = null
+    if (requireID) {
+        id = asInt(payload.id, -1)
+        if (id < 0 || id > 32767) {
+            throw new Error("invalid id (smallint range)")
+        }
+    }
+
+    const rawName = String(payload.name || "").trim()
+    const name = rawName || (id !== null ? `BB MCG ${id + 1}` : "")
     if (!name) {
         throw new Error("name is required")
     }
@@ -108,14 +117,6 @@ function validateLinePayload(payload: LineCreatePayload, requireID: boolean) {
     const status = String(payload.status || "online").trim() as LineStatus
     if (!ALLOWED_STATUS.includes(status)) {
         throw new Error("invalid status")
-    }
-
-    let id: number | null = null
-    if (requireID) {
-        id = asInt(payload.id, -1)
-        if (id < 0 || id > 32767) {
-            throw new Error("invalid id (smallint range)")
-        }
     }
 
     const sortOrder = asInt(payload.sortOrder, 0)

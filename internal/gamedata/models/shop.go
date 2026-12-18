@@ -9,9 +9,20 @@ import (
 
 // ShopTemplate represents TBL_SHOP (table_id=53)
 type ShopTemplate struct {
-	ID int64 `json:"id" db:"id"`
-	Name string `json:"name" db:"name"`
-	Type float64 `json:"type" db:"type"`
+	ID        int64   `json:"id" db:"id"`
+	Name      string  `json:"name" db:"name"`
+	Type      float64 `json:"type" db:"type"`
+	IsEnabled *bool   `json:"is_enabled,omitempty" db:"is_enabled"`
+}
+
+func (t *ShopTemplate) Enabled() bool {
+	if t == nil {
+		return false
+	}
+	if t.IsEnabled == nil {
+		return true
+	}
+	return *t.IsEnabled
 }
 
 // TableName returns the table name for this template

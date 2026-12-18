@@ -55,14 +55,20 @@ func (h *Handler) GetVipShopCharConfig(ctx *rtmp.RPCContext, args []interface{})
 }
 
 func vipConfigErrorMessage(err error) string {
-	if errors.Is(err, appshop.ErrVIPShopMembershipRequired) {
+	switch {
+	case errors.Is(err, appshop.ErrShopClosed):
+		return "Shop VIP hiện đang tạm đóng."
+	case errors.Is(err, appshop.ErrVIPShopMembershipRequired):
 		return "Bạn cần là thành viên VIP để vào shop VIP."
+	default:
+		return "Shop VIP hiện không khả dụng."
 	}
-	return "Shop VIP hiện không khả dụng."
 }
 
 func vipRefreshErrorMessage(err error) string {
 	switch {
+	case errors.Is(err, appshop.ErrShopClosed):
+		return "Shop VIP hiện đang tạm đóng."
 	case errors.Is(err, appshop.ErrVIPShopMembershipRequired):
 		return "Bạn cần là thành viên VIP để làm mới shop VIP."
 	case errors.Is(err, appshop.ErrVIPShopRefreshCapReached):
@@ -76,6 +82,10 @@ func vipRefreshErrorMessage(err error) string {
 
 func vipBuyErrorMessage(err error) string {
 	switch {
+	case errors.Is(err, appshop.ErrShopClosed):
+		return "Shop VIP hiện đang tạm đóng."
+	case errors.Is(err, appshop.ErrShopSlotDisabled):
+		return appshop.ErrShopSlotDisabled.Error()
 	case errors.Is(err, appshop.ErrVIPShopMembershipRequired):
 		return "Bạn cần là thành viên VIP để mua vật phẩm shop VIP."
 	case errors.Is(err, appshop.ErrVIPShopSlotNotAvailable):

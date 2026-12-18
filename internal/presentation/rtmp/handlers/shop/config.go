@@ -9,6 +9,7 @@ import (
 	appshop "mcgame-server/internal/application/shop"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/infrastructure/rtmp"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -117,63 +118,125 @@ func buildSystemShopConfigEntries(gd *gamedata.Manager) []string {
 		return nil
 	}
 
-	hasTestSlots := false
+	now := gametime.Now()
+	hasOverrides := false
 	for _, sid := range systemGoldShopIDs {
+		if !appshop.ShopIsEnabled(gd, sid) {
+			hasOverrides = true
+			break
+		}
 		for _, slot := range gd.GetShopSlotsBySid(sid) {
-			if slot.ID >= testShopSlotIDThreshold {
-				hasTestSlots = true
+			if slot.ID >= testShopSlotIDThreshold || !slot.Enabled() {
+				hasOverrides = true
+				break
+			}
+			_, _, _, _, onSale := appshop.EffectiveSlotComponents(slot, now)
+			if onSale {
+				hasOverrides = true
 				break
 			}
 		}
-		if hasTestSlots {
+		if hasOverrides {
 			break
 		}
 	}
-	if !hasTestSlots {
+	if !hasOverrides {
+		for _, s := range gd.GetAllShops() {
+			if s == nil {
+				continue
+			}
+			sid := int(s.ID)
+			if !s.Enabled() {
+				hasOverrides = true
+				break
+			}
+			for _, slot := range gd.GetShopSlotsBySid(sid) {
+				if slot == nil {
+					continue
+				}
+				_, _, _, _, onSale := appshop.EffectiveSlotComponents(slot, now)
+				if !slot.Enabled() || onSale {
+					hasOverrides = true
+					break
+				}
+			}
+			if hasOverrides {
+				break
+			}
+		}
+	}
+	if !hasOverrides {
 		return nil
 	}
 
+	emitted := make(map[int64]struct{})
 	var entries []string
+	appendSlotEntry := func(slotID int64, sid int, itemID, itemType, gold, money, point int64, pType1, pNum1 int64, gt, saleFlag, amount, quality, r, pos, st int, enabled bool, includeFull bool) {
+		if _, seen := emitted[slotID]; seen {
+			return
+		}
+		emitted[slotID] = struct{}{}
+		if !enabled || st == 5 {
+			entries = append(entries, fmt.Sprintf("0;obj.id=%d;obj.sid=%d;obj.st=5;", slotID, sid))
+			return
+		}
+		if includeFull {
+			entries = append(entries, fmt.Sprintf(
+				"0;obj.id=%d;obj.sid=%d;obj.itemId=%d;obj.type=%d;obj.gold=%d;obj.money=%d;obj.point=%d;obj.pType1=%d;obj.pNum1=%d;obj.gt=%d;obj.sale=%d;obj.amount=%d;obj.quality=%d;obj.r=%d;obj.position=%d;obj.st=%d;obj.shopType=1;",
+				slotID, sid, itemID, itemType, gold, money, point, pType1, pNum1, gt, saleFlag, amount, quality, r, pos, st,
+			))
+			return
+		}
+		entries = append(entries, fmt.Sprintf(
+			"0;obj.id=%d;obj.sid=%d;obj.gold=%d;obj.money=%d;obj.point=%d;obj.pType1=%d;obj.pNum1=%d;obj.gt=%d;obj.sale=%d;obj.amount=%d;obj.st=%d;",
+			slotID, sid, gold, money, point, pType1, pNum1, gt, saleFlag, amount, st,
+		))
+	}
+
 	for _, sid := range systemGoldShopIDs {
 		for _, slot := range gd.GetShopSlotsBySid(sid) {
-			if slot.ID < testShopSlotIDThreshold {
-				if int(slot.St) == 5 {
-					entries = append(entries, fmt.Sprintf("0;obj.id=%d;obj.sid=%d;obj.st=5;", slot.ID, int(slot.Sid)))
-				} else {
-					entries = append(entries, fmt.Sprintf(
-						"0;obj.id=%d;obj.sid=%d;obj.gold=%d;obj.money=%d;obj.point=%d;obj.gt=%d;obj.sale=%d;obj.amount=%d;obj.st=%d;",
-						slot.ID,
-						int(slot.Sid),
-						int64(slot.Gold),
-						int64(slot.Money),
-						int64(slot.Point),
-						int(slot.Gt),
-						int(slot.Sale),
-						int(slot.Amount),
-						int(slot.St),
-					))
-				}
-				continue
+			gold, money, point, pNum1, onSale := appshop.EffectiveSlotComponents(slot, now)
+			saleFlag := int(slot.Sale)
+			if onSale {
+				saleFlag = 1
 			}
-			entries = append(entries, fmt.Sprintf(
-					"0;obj.id=%d;obj.sid=%d;obj.itemId=%d;obj.type=%d;obj.gold=%d;obj.money=%d;obj.point=%d;obj.gt=%d;obj.sale=%d;obj.amount=%d;obj.quality=%d;obj.r=%d;obj.position=%d;obj.st=%d;obj.shopType=1;",
-					slot.ID,
-					int(slot.Sid),
-					int(slot.ItemID),
-					int(slot.Type),
-					int64(slot.Gold),
-					int64(slot.Money),
-					int64(slot.Point),
-					int(slot.Gt),
-					int(slot.Sale),
-					int(slot.Amount),
-					int(slot.Quality),
-					int(slot.R),
-					int(slot.Position),
-					int(slot.St),
-				))
+			appendSlotEntry(
+				slot.ID, int(slot.Sid), int64(slot.ItemID), int64(slot.Type),
+				gold, money, point, int64(slot.PType1), pNum1,
+				int(slot.Gt), saleFlag, int(slot.Amount), int(slot.Quality),
+				int(slot.R), int(slot.Position), int(slot.St),
+				appshop.SlotIsEnabled(gd, slot), slot.ID >= testShopSlotIDThreshold,
+			)
 		}
 	}
+
+	for _, s := range gd.GetAllShops() {
+		if s == nil {
+			continue
+		}
+		sid := int(s.ID)
+		for _, slot := range gd.GetShopSlotsBySid(sid) {
+			if slot == nil {
+				continue
+			}
+			gold, money, point, pNum1, onSale := appshop.EffectiveSlotComponents(slot, now)
+			if appshop.SlotIsEnabled(gd, slot) && !onSale {
+				continue
+			}
+			saleFlag := int(slot.Sale)
+			if onSale {
+				saleFlag = 1
+			}
+			appendSlotEntry(
+				slot.ID, sid, int64(slot.ItemID), int64(slot.Type),
+				gold, money, point, int64(slot.PType1), pNum1,
+				int(slot.Gt), saleFlag, int(slot.Amount), int(slot.Quality),
+				int(slot.R), int(slot.Position), int(slot.St),
+				appshop.SlotIsEnabled(gd, slot), false,
+			)
+		}
+	}
+
 	return entries
 }
 

@@ -36,7 +36,8 @@ func (s *shopService) buyVIPSlotItem(
 	}
 
 	pmLevel := char.CurrentPMLevel(now)
-	pricePerItem := applyDiscount(int64(slot.Gold), pmLevel)
+	baseGold, _, _, _, _ := EffectiveSlotComponents(slot, now)
+	pricePerItem := applyDiscount(baseGold, pmLevel)
 	if pricePerItem <= 0 {
 		return nil, errors.New("vip shop item has no price defined")
 	}

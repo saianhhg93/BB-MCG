@@ -89,6 +89,12 @@ const PAGE_HEADER_META: Record<string, { title: string; description: string }> =
     }
 
 function resolvePageMeta(pathname: string) {
+    if (pathname.startsWith("/dashboard/players/")) {
+        return {
+            title: "Chi tiết người chơi",
+            description: "Quản lý chỉ số, túi đồ, thú cưng và các hệ thống game của nhân vật",
+        }
+    }
     if (pathname.startsWith("/dashboard/box-items/")) {
         return {
             title: "Phần thưởng Rương vật phẩm",

@@ -11,6 +11,7 @@ import {
     Percent,
     RefreshCw,
     Sparkles,
+    Store,
     Swords,
 } from "lucide-react"
 import { toast } from "sonner"
@@ -25,6 +26,7 @@ import { BoxesTab } from "./_tabs/boxes-tab"
 import { CreaturesTab } from "./_tabs/creatures-tab"
 import { ItemsTab } from "./_tabs/items-tab"
 import { RatesTab } from "./_tabs/rates-tab"
+import { ShopsTab } from "./_tabs/shops-tab"
 import { SkillsTab } from "./_tabs/skills-tab"
 import { TitlesTab } from "./_tabs/titles-tab"
 import type { OverrideSummary } from "./_lib/types"
@@ -36,6 +38,7 @@ const VALID_TABS = [
     "creatures",
     "titles",
     "rates",
+    "shops",
 ] as const
 
 type EditorTab = (typeof VALID_TABS)[number]
@@ -206,6 +209,10 @@ function GameEditorWorkspace() {
                         <Percent className="h-4 w-4" />
                         6. Tỉ lệ &amp; Xác suất
                     </TabsTrigger>
+                    <TabsTrigger value="shops" className="gap-1.5">
+                        <Store className="h-4 w-4" />
+                        7. Quản lý Shop
+                    </TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="items">
@@ -241,6 +248,13 @@ function GameEditorWorkspace() {
                 <TabsContent value="rates">
                     <RatesTab
                         key={`rates-${refreshKey}`}
+                        onOverrideUpdated={fetchSummary}
+                        onTriggerReload={handleReloadCache}
+                    />
+                </TabsContent>
+                <TabsContent value="shops">
+                    <ShopsTab
+                        key={`shops-${refreshKey}`}
                         onOverrideUpdated={fetchSummary}
                         onTriggerReload={handleReloadCache}
                     />

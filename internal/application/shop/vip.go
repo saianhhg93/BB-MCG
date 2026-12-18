@@ -44,6 +44,9 @@ func (s *shopService) GetVIPShopConfig(ctx context.Context, characterID int64) (
 	if err := s.requireVIPShopDeps(); err != nil {
 		return nil, err
 	}
+	if !ShopIsEnabled(s.gameDataRec, vipShopSID) {
+		return nil, ErrShopClosed
+	}
 
 	char, now, err := s.requireActiveVIPCharacter(ctx, characterID)
 	if err != nil {
@@ -67,7 +70,7 @@ func (s *shopService) GetVIPShopConfig(ctx context.Context, characterID int64) (
 
 	return &VIPShopConfigResult{
 		Flag:        true,
-		VIPShop:     s.buildVIPShopSlotDTOs(slotIDs, purchased, char.CurrentPMLevel(now)),
+		VIPShop:     s.buildVIPShopSlotDTOs(slotIDs, purchased, char.CurrentPMLevel(now), now),
 		ReflashTime: rotation.EndsAt.UnixMilli(),
 		ShopDynamic: s.vipShopDynamicSnapshot(),
 	}, nil
@@ -76,6 +79,9 @@ func (s *shopService) GetVIPShopConfig(ctx context.Context, characterID int64) (
 func (s *shopService) RefreshVIPShopConfig(ctx context.Context, characterID int64) (*VIPShopConfigResult, error) {
 	if err := s.requireVIPShopDeps(); err != nil {
 		return nil, err
+	}
+	if !ShopIsEnabled(s.gameDataRec, vipShopSID) {
+		return nil, ErrShopClosed
 	}
 
 	char, now, err := s.requireActiveVIPCharacter(ctx, characterID)
@@ -135,7 +141,7 @@ func (s *shopService) RefreshVIPShopConfig(ctx context.Context, characterID int6
 
 	return &VIPShopConfigResult{
 		Flag:        true,
-		VIPShop:     s.buildVIPShopSlotDTOs(overrideSlotIDs, nil, char.CurrentPMLevel(now)),
+		VIPShop:     s.buildVIPShopSlotDTOs(overrideSlotIDs, nil, char.CurrentPMLevel(now), now),
 		ReflashTime: rotation.EndsAt.UnixMilli(),
 		ShopDynamic: s.vipShopDynamicSnapshot(),
 		SyncGold:    decision.Cost > 0,
@@ -183,6 +189,9 @@ func (s *shopService) BuyVIPShopItem(ctx context.Context, characterID int64, sho
 	if err := s.requireVIPShopDeps(); err != nil {
 		return nil, err
 	}
+	if !ShopIsEnabled(s.gameDataRec, vipShopSID) {
+		return nil, ErrShopClosed
+	}
 
 	charMu := s.vipCharLock(characterID)
 	charMu.Lock()
@@ -217,6 +226,9 @@ func (s *shopService) BuyVIPShopItem(ctx context.Context, characterID int64, sho
 	slot := s.gameDataRec.GetShopSlot(shopSlotID)
 	if slot == nil {
 		return nil, fmt.Errorf("shop slot %d not found", shopSlotID)
+	}
+	if !SlotIsEnabled(s.gameDataRec, slot) {
+		return nil, ErrShopSlotDisabled
 	}
 
 	purchase, err := s.buyVIPSlotItem(ctx, char, slot, amount, now)
@@ -305,7 +317,7 @@ func (s *shopService) vipShopPool() ([]*models.ShopSlotTemplate, error) {
 		if slot == nil {
 			continue
 		}
-		if int(slot.St) == shopSellTypeHide {
+		if !SlotIsEnabled(s.gameDataRec, slot) {
 			continue
 		}
 		pool = append(pool, slot)

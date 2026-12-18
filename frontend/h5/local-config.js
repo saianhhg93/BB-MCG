@@ -8,6 +8,7 @@
   var wsProto = loc.protocol === 'https:' ? 'wss://' : 'ws://';
   var origin = loc.origin.replace(/\/+$/, '');
   window.__MC_LOCAL_CONFIG__ = {
+    serverName: 'BB MCG ',
     wsBase: wsProto + loc.host,
     siteBase: origin + '/',
     resBase: origin + '/assets/',

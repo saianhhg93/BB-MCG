@@ -55,7 +55,7 @@ func (h *Handler) NpcFuncClick(ctx *rtmp.RPCContext, args []interface{}) (interf
 				shopID := int(npc.ShopID)
 				h.logger.Info("NpcFuncClick opening shop", zap.Int("npc_id", npcID), zap.Int("shop_id", shopID))
 
-				if err := sendDirectNPCShop(ctx, shopID); err != nil {
+				if err := sendDirectNPCShop(ctx, h.gameData, shopID); err != nil {
 					h.logger.Warn("Failed to send direct npc shop callback", zap.Error(err))
 				}
 				return nil, nil
@@ -871,7 +871,7 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 			zap.Int("npc_id", npcID),
 			zap.Int("shop_id", interaction.directShopID))
 
-		if err := sendDirectNPCShop(ctx, interaction.directShopID); err != nil {
+		if err := sendDirectNPCShop(ctx, h.gameData, interaction.directShopID); err != nil {
 			h.logger.Error("Failed to send direct npc shop callback", zap.Error(err))
 		}
 		return nil, nil

@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useQueryClient } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { ChevronDown, ChevronUp, Code2, Info, Save } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -12,128 +13,125 @@ import {
     CardHeader,
     CardTitle,
 } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { usePlayerAction } from "@/hooks/use-player-detail"
 import { useFeatureStates } from "@/hooks/use-feature-states"
+import { usePlayerAction } from "@/hooks/use-player-detail"
+import { DASHBOARD_API_ENDPOINTS, buildDashboardAPIPath } from "@/lib/api/endpoints"
 import {
     FEATURE_SYSTEMS,
-    type FeatureScalarField,
     type FeatureState,
     type FeatureSystem,
 } from "@/types/player-management"
 
-function readScalar(
-    featureKey: string,
-    state: Record<string, unknown>,
-    field: FeatureScalarField
-): string {
-    if (featureKey === "explorer_medal") {
-        const info = state.info
-        if (typeof info === "string" && info.includes("|")) {
-            const [level, score] = info.split("|")
-            const value = field.path === "level" ? level : score
-            return value?.trim() ?? ""
-        }
-        return ""
-    }
-    const raw = state[field.path]
-    if (raw === null || raw === undefined) return ""
-    if (typeof raw === "number" || typeof raw === "string") return String(raw)
-    return ""
-}
+import { MonsterHeartEditor } from "../_components/feature-editors/monster-heart-editor"
+import {
+    RuneChipEditor,
+    RuneEditor,
+} from "../_components/feature-editors/rune-and-chip-editor"
+import {
+    DecoHoleEditor,
+    ExplorerMedalEditor,
+    type FeatureCatalogData,
+    MagicArrayEditor,
+    MysteryTreasureEditor,
+    PetPVEEditor,
+} from "../_components/feature-editors/system-forms-editor"
 
-function applyScalar(
-    featureKey: string,
-    state: Record<string, unknown>,
-    scalars: Record<string, string>,
-    fields: FeatureScalarField[]
-): Record<string, unknown> | null {
-    if (featureKey === "explorer_medal") {
-        const levelRaw = scalars.level ?? ""
-        const scoreRaw = scalars.score ?? ""
-        if (levelRaw.trim() === "" && scoreRaw.trim() === "") return state
-        const level = Math.trunc(Number(levelRaw))
-        const score = Math.trunc(Number(scoreRaw))
-        if (!Number.isFinite(level) || !Number.isFinite(score)) {
-            toast.error("Explorer medal level and score must be numbers")
-            return null
-        }
-        return { ...state, info: `${level}|${score}` }
+async function fetchFeatureCatalog(): Promise<FeatureCatalogData> {
+    const res = await fetch(
+        buildDashboardAPIPath(DASHBOARD_API_ENDPOINTS.playerFeatureCatalog),
+        { cache: "no-store" }
+    )
+    const data = await res.json()
+    if (!res.ok || !data.ok) {
+        throw new Error(data.message || "Không thể tải danh mục tra cứu")
     }
-    const next: Record<string, unknown> = { ...state }
-    for (const field of fields) {
-        const raw = scalars[field.path] ?? ""
-        if (raw.trim() === "") continue
-        const parsed = Math.trunc(Number(raw))
-        if (!Number.isFinite(parsed)) {
-            toast.error(`${field.label} must be a number`)
-            return null
-        }
-        next[field.path] = parsed
-    }
-    return next
+    return data as FeatureCatalogData
 }
 
 function FeatureCard({
     system,
     current,
     playerId,
+    catalog,
     onSaved,
 }: {
     system: FeatureSystem
     current: Record<string, unknown>
     playerId: number
+    catalog: FeatureCatalogData
     onSaved: () => void
 }) {
     const action = usePlayerAction(playerId)
-    const fields = system.scalarFields ?? []
-    const [scalars, setScalars] = useState<Record<string, string>>({})
-    const [json, setJson] = useState("")
+    const [draftState, setDraftState] = useState<Record<string, unknown>>(current)
+    const [jsonText, setJsonText] = useState("")
+    const [jsonError, setJsonError] = useState<string | null>(null)
+    const [showAdvancedJson, setShowAdvancedJson] = useState(false)
 
     useEffect(() => {
-        const next: Record<string, string> = {}
-        for (const field of fields) {
-            next[field.path] = readScalar(system.featureKey, current, field)
-        }
-        setScalars(next)
-        setJson(JSON.stringify(current, null, 2))
+        setDraftState(current)
+        setJsonText(JSON.stringify(current, null, 2))
+        setJsonError(null)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [system.featureKey, JSON.stringify(current)])
 
-    const handleSave = () => {
-        let parsed: Record<string, unknown>
+    const handleVisualChange = (nextState: Record<string, unknown>) => {
+        setDraftState(nextState)
+        setJsonText(JSON.stringify(nextState, null, 2))
+        setJsonError(null)
+    }
+
+    const handleJsonChange = (nextRaw: string) => {
+        setJsonText(nextRaw)
         try {
-            const value = json.trim() === "" ? {} : JSON.parse(json)
+            const parsed =
+                nextRaw.trim() === "" ? {} : (JSON.parse(nextRaw) as unknown)
             if (
-                typeof value !== "object" ||
-                value === null ||
-                Array.isArray(value)
+                typeof parsed !== "object" ||
+                parsed === null ||
+                Array.isArray(parsed)
             ) {
-                toast.error(`${system.label}: state must be a JSON object`)
+                setJsonError("Dữ liệu phải là một đối tượng JSON hợp lệ")
                 return
             }
-            parsed = value as Record<string, unknown>
+            setDraftState(parsed as Record<string, unknown>)
+            setJsonError(null)
         } catch (err) {
-            toast.error(
-                `${system.label}: invalid JSON — ${
-                    err instanceof Error ? err.message : String(err)
-                }`
+            setJsonError(
+                err instanceof Error ? err.message : "JSON không hợp lệ"
             )
-            return
         }
+    }
 
-        const merged =
-            fields.length > 0
-                ? applyScalar(system.featureKey, parsed, scalars, fields)
-                : parsed
-        if (merged === null) return
+    const handleSave = () => {
+        let payloadToSave = draftState
+        if (showAdvancedJson) {
+            try {
+                const parsed =
+                    jsonText.trim() === "" ? {} : (JSON.parse(jsonText) as unknown)
+                if (
+                    typeof parsed !== "object" ||
+                    parsed === null ||
+                    Array.isArray(parsed)
+                ) {
+                    toast.error(`${system.label}: Dữ liệu gốc phải là JSON object`)
+                    return
+                }
+                payloadToSave = parsed as Record<string, unknown>
+            } catch (err) {
+                toast.error(
+                    `${system.label}: JSON không hợp lệ — ${
+                        err instanceof Error ? err.message : String(err)
+                    }`
+                )
+                return
+            }
+        }
 
         action.mutate(
             {
                 action: "set_feature_state",
-                payload: { featureKey: system.featureKey, state: merged },
+                payload: { featureKey: system.featureKey, state: payloadToSave },
             },
             {
                 onSuccess: () => {
@@ -143,68 +141,131 @@ function FeatureCard({
         )
     }
 
+    const renderVisualEditor = () => {
+        switch (system.featureKey) {
+            case "monster_heart":
+                return (
+                    <MonsterHeartEditor
+                        state={draftState}
+                        onChange={handleVisualChange}
+                        hearts={catalog.hearts}
+                    />
+                )
+            case "rune":
+                return (
+                    <RuneEditor
+                        state={draftState}
+                        onChange={handleVisualChange}
+                        runes={catalog.runes}
+                    />
+                )
+            case "rune_chip":
+                return (
+                    <RuneChipEditor
+                        state={draftState}
+                        onChange={handleVisualChange}
+                        runeChips={catalog.runeChips}
+                    />
+                )
+            case "magic_array":
+                return (
+                    <MagicArrayEditor
+                        state={draftState}
+                        onChange={handleVisualChange}
+                    />
+                )
+            case "mystery_treasure":
+                return (
+                    <MysteryTreasureEditor
+                        state={draftState}
+                        onChange={handleVisualChange}
+                        mystres={catalog.mystres}
+                    />
+                )
+            case "deco_hole":
+                return (
+                    <DecoHoleEditor
+                        state={draftState}
+                        onChange={handleVisualChange}
+                        decoShows={catalog.decoShows}
+                    />
+                )
+            case "explorer_medal":
+                return (
+                    <ExplorerMedalEditor
+                        state={draftState}
+                        onChange={handleVisualChange}
+                    />
+                )
+            case "pet_pve":
+                return (
+                    <PetPVEEditor
+                        state={draftState}
+                        onChange={handleVisualChange}
+                    />
+                )
+            default:
+                return null
+        }
+    }
+
     return (
         <Card>
             <CardHeader className="pb-3">
-                <CardTitle className="text-base">{system.label}</CardTitle>
-                <CardDescription className="font-mono text-xs">
-                    {system.featureKey}
-                </CardDescription>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <CardTitle className="text-base">{system.label}</CardTitle>
+                        <CardDescription className="font-mono text-xs">
+                            Mã hệ thống: {system.featureKey}
+                        </CardDescription>
+                    </div>
+                    <Button
+                        size="sm"
+                        onClick={handleSave}
+                        disabled={action.isPending || Boolean(jsonError)}
+                        className="gap-1.5"
+                    >
+                        <Save className="h-3.5 w-3.5" />
+                        {action.isPending ? "Đang lưu..." : `Lưu ${system.label}`}
+                    </Button>
+                </div>
             </CardHeader>
             <CardContent className="space-y-4">
-                {fields.length > 0 && (
-                    <div className="grid gap-4 md:grid-cols-2">
-                        {fields.map(field => (
-                            <div key={field.path} className="space-y-1">
-                                <Label className="text-xs">{field.label}</Label>
-                                <Input
-                                    type="number"
-                                    min={field.min}
-                                    max={field.max}
-                                    placeholder={
-                                        field.min !== undefined ||
-                                        field.max !== undefined
-                                            ? `${field.min ?? ""}–${
-                                                  field.max ?? ""
-                                              }`
-                                            : "value"
-                                    }
-                                    value={scalars[field.path] ?? ""}
-                                    onChange={e =>
-                                        setScalars(prev => ({
-                                            ...prev,
-                                            [field.path]: e.target.value,
-                                        }))
-                                    }
-                                />
-                            </div>
-                        ))}
-                    </div>
-                )}
+                {renderVisualEditor()}
 
-                <div className="space-y-1">
-                    <Label className="text-xs">Raw State (JSON)</Label>
-                    <Textarea
-                        rows={6}
-                        value={json}
-                        onChange={e => setJson(e.target.value)}
-                        className="font-mono text-xs"
-                        placeholder="{}"
-                    />
-                    <p className="rounded-lg border border-amber-200/60 bg-amber-50/50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-200">
-                        {fields.length > 0
-                            ? "Guided fields are merged into this JSON on save, overriding matching keys. Edit the JSON directly for any other fields."
-                            : "Edit the full feature state as raw JSON. Writes persist to the database only."}
-                    </p>
+                <div className="rounded-lg border border-dashed">
+                    <button
+                        type="button"
+                        onClick={() => setShowAdvancedJson(v => !v)}
+                        className="flex w-full items-center justify-between px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground"
+                    >
+                        <span className="flex items-center gap-1.5">
+                            <Code2 className="h-3.5 w-3.5" />
+                            Dữ liệu gốc (JSON) — Nâng cao
+                        </span>
+                        {showAdvancedJson ? (
+                            <ChevronUp className="h-4 w-4" />
+                        ) : (
+                            <ChevronDown className="h-4 w-4" />
+                        )}
+                    </button>
+                    {showAdvancedJson ? (
+                        <div className="space-y-2 border-t p-3">
+                            <Textarea
+                                rows={7}
+                                value={jsonText}
+                                onChange={e => handleJsonChange(e.target.value)}
+                                className="font-mono text-xs"
+                                placeholder="{}"
+                            />
+                            {jsonError ? (
+                                <p className="text-xs text-destructive">
+                                    {jsonError}
+                                </p>
+                            ) : null}
+                        </div>
+                    ) : null}
                 </div>
-
-                <Button
-                    size="sm"
-                    onClick={handleSave}
-                    disabled={action.isPending}
-                >
-                    Save {system.label}
-                </Button>
             </CardContent>
         </Card>
     )
@@ -212,43 +273,74 @@ function FeatureCard({
 
 export function FeatureStateTab({ playerId }: { playerId: number }) {
     const { data, isLoading, error } = useFeatureStates(playerId)
+    const { data: catalogData } = useQuery({
+        queryKey: ["player-feature-catalog"],
+        queryFn: fetchFeatureCatalog,
+        staleTime: 60000,
+    })
     const queryClient = useQueryClient()
+
+    const catalog: FeatureCatalogData = catalogData ?? {
+        hearts: [],
+        runes: [],
+        runeChips: [],
+        decoShows: [],
+        decoHoles: [],
+        mystres: [],
+        mystreRecipes: [],
+        medals: [],
+    }
 
     const handleSaved = () => {
         void queryClient.invalidateQueries({
             queryKey: ["feature-states", String(playerId)],
         })
+        void queryClient.invalidateQueries({
+            queryKey: ["player-detail", String(playerId)],
+        })
     }
 
     if (isLoading) {
         return (
-            <div className="py-12 text-center text-muted-foreground">
-                Loading feature states...
-            </div>
+            <p className="text-sm text-muted-foreground">
+                Đang tải trạng thái các hệ thống game...
+            </p>
         )
     }
     if (error) {
         return (
-            <div className="py-12 text-center text-destructive">
-                {error.message}
-            </div>
+            <p className="text-sm text-destructive">
+                Không thể tải hệ thống game:{" "}
+                {error instanceof Error ? error.message : String(error)}
+            </p>
         )
     }
 
-    const states: FeatureState[] = data ?? []
     const byKey = new Map<string, Record<string, unknown>>()
-    for (const entry of states) {
+    for (const entry of (data ?? []) as FeatureState[]) {
         byKey.set(entry.featureKey, entry.state ?? {})
     }
 
     return (
         <div className="space-y-4">
+            <div className="flex items-start gap-2 rounded-lg border border-sky-200/70 bg-sky-50/60 px-3 py-2.5 text-xs text-sky-900 dark:border-sky-900/50 dark:bg-sky-950/30 dark:text-sky-200">
+                <Info className="mt-0.5 h-4 w-4 shrink-0" />
+                <div>
+                    Mọi thay đổi ở biểu mẫu trực quan được đồng bộ 2 chiều với{" "}
+                    <strong>Dữ liệu gốc (JSON)</strong>. Khi bấm Lưu, dữ liệu được
+                    ghi vào PostgreSQL và tự động đẩy trực tiếp tới phiên đang
+                    online trên <code>mcgame-server</code> (hoặc áp dụng khi người
+                    chơi đăng nhập lại nếu đang ngoại tuyến).
+                </div>
+            </div>
+
             {FEATURE_SYSTEMS.map(system => (
                 <FeatureCard
                     key={system.featureKey}
                     system={system}
                     current={byKey.get(system.featureKey) ?? {}}
                     playerId={playerId}
+                    catalog={catalog}
                     onSaved={handleSaved}
                 />
             ))}

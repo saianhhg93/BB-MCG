@@ -1,6 +1,6 @@
 <config>
     <server>
-        <name>Vibe</name>
+        <name>BB MCG&#160;</name>
         <resource>http://localhost:8888/s/</resource>
         <logic>127.0.0.1:1935/master/test/</logic>
         <reg>http://localhost:8888/register.html</reg>

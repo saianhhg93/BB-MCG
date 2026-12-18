@@ -6,6 +6,8 @@ package rtmp
 
 import (
 	"context"
+	"fmt"
+	"strings"
 
 	"mcgame-server/internal/infrastructure/config/store"
 )
@@ -46,10 +48,14 @@ func buildLineListDTOs(lines []store.GatewayLine, connTracker ConnectionTracker)
 		if hasZeroID {
 			wireID = line.ID
 		}
+		name := strings.TrimSpace(line.Name)
+		if name == "" {
+			name = fmt.Sprintf("BB MCG %d", wireID+1)
+		}
 
 		out = append(out, map[string]interface{}{
 			"id":      wireID,
-			"name":    line.Name,
+			"name":    name,
 			"url":     line.URL,
 			"clients": clients,
 			"max":     line.MaxClients,

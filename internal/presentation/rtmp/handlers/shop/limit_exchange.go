@@ -4,6 +4,7 @@ package shop
 import (
 	"strconv"
 
+	appshop "mcgame-server/internal/application/shop"
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"github.com/google/uuid"
@@ -19,6 +20,12 @@ func (h *Handler) ClickShop(ctx *rtmp.RPCContext, args []interface{}) (interface
 	shopID := 0
 	if len(args) > 0 {
 		shopID = parseIntVal(args[0])
+	}
+	if shopID > 0 && !appshop.ShopIsEnabled(h.gameData, shopID) {
+		if ctx != nil && ctx.Connection != nil {
+			_ = ctx.Connection.SendCallback("onRedMsg", appshop.ErrShopClosed.Error())
+		}
+		return 0, nil
 	}
 	if shopID > 0 && ctx != nil && ctx.Connection != nil {
 		_ = ctx.Connection.SendCallback("onOpenShop", shopID)

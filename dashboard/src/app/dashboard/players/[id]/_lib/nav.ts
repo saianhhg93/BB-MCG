@@ -15,13 +15,13 @@ import {
 } from "lucide-react"
 
 type PlayerNavCategory =
-    | "Core"
-    | "Combat"
-    | "Economy"
-    | "Inventory"
-    | "Customization"
-    | "Systems"
-    | "Social"
+    | "CỐT LÕI"
+    | "CHIẾN ĐẤU"
+    | "KINH TẾ"
+    | "TÚI ĐỒ"
+    | "TÙY BIẾN"
+    | "HỆ THỐNG"
+    | "XÃ HỘI"
 
 export type PlayerNavItem = {
     value: string
@@ -31,68 +31,68 @@ export type PlayerNavItem = {
 }
 
 export const PLAYER_NAV_ITEMS: PlayerNavItem[] = [
-    { value: "overview", label: "Overview", icon: User, category: "Core" },
+    { value: "overview", label: "Tổng quan", icon: User, category: "CỐT LÕI" },
     {
         value: "progression",
-        label: "Progression",
+        label: "Tiến trình",
         icon: Sparkles,
-        category: "Core",
+        category: "CỐT LÕI",
     },
     {
         value: "attributes",
-        label: "Attributes",
+        label: "Thuộc tính",
         icon: Target,
-        category: "Core",
+        category: "CỐT LÕI",
     },
     {
         value: "combat",
-        label: "Combat Stats",
+        label: "Chỉ số chiến đấu",
         icon: Swords,
-        category: "Combat",
+        category: "CHIẾN ĐẤU",
     },
-    { value: "wallet", label: "Wallet", icon: Coins, category: "Economy" },
+    { value: "wallet", label: "Ví tiền", icon: Coins, category: "KINH TẾ" },
     {
         value: "resources",
-        label: "Resources",
+        label: "Tài nguyên",
         icon: Backpack,
-        category: "Economy",
+        category: "KINH TẾ",
     },
     {
         value: "items",
-        label: "Items",
+        label: "Vật phẩm",
         icon: Package,
-        category: "Inventory",
+        category: "TÚI ĐỒ",
     },
     {
         value: "pets",
-        label: "Pets",
+        label: "Thú cưng",
         icon: PawPrint,
-        category: "Inventory",
+        category: "TÚI ĐỒ",
     },
     {
         value: "dress-panel",
-        label: "Dress Panel",
+        label: "Thời trang",
         icon: Sparkles,
-        category: "Customization",
+        category: "TÙY BIẾN",
     },
     {
         value: "life-skills",
-        label: "Life Skills",
+        label: "Kỹ năng sống",
         icon: Leaf,
-        category: "Customization",
+        category: "TÙY BIẾN",
     },
-    { value: "gm", label: "GM", icon: Shield, category: "Systems" },
+    { value: "gm", label: "Quản trị (GM)", icon: Shield, category: "HỆ THỐNG" },
     {
         value: "feature-state",
-        label: "Game Systems",
+        label: "Hệ thống game",
         icon: Boxes,
-        category: "Systems",
+        category: "HỆ THỐNG",
     },
     {
         value: "relationships",
-        label: "Quan Hệ (Relationships)",
+        label: "Quan hệ",
         icon: UsersRound,
-        category: "Social",
+        category: "XÃ HỘI",
     },
 ]
 

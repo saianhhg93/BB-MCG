@@ -31,6 +31,9 @@ const ENTITY_LABELS: Record<DeletedBackupItem["entityType"], string> = {
     skill: "Kỹ năng",
     creature: "Pet / Sinh vật",
     title: "Danh hiệu",
+    shop: "Cửa hàng",
+    shop_slot: "Món trong Shop",
+    credit: "Món Shop Điểm",
 }
 
 type BackupDrawerDialogProps = {

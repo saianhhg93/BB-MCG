@@ -14,6 +14,9 @@ export type DeletedEntityType =
     | "skill"
     | "creature"
     | "title"
+    | "shop"
+    | "shop_slot"
+    | "credit"
 
 export type DeletedBackupEntry = {
     backupId: string

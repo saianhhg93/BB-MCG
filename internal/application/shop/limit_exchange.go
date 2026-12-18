@@ -54,9 +54,12 @@ func (s *shopService) GetLimitTimeShop(_ context.Context, _ int64) (map[string]i
 	nowSec := float64(now.Unix())
 	endSec := float64(now.Add(24 * time.Hour).Unix())
 	var matching []*models.ShopSlotTemplate
-	for _, sid := range []int{35, 36, 65, 66, 67, 81, 88, 89} {
+	for _, sid := range []int{35, 36, 41, 65, 66, 67, 70, 81, 88, 89, 109} {
+		if !ShopIsEnabled(s.gameDataRec, sid) {
+			continue
+		}
 		for _, slot := range s.gameDataRec.GetShopSlotsBySid(sid) {
-			if slot != nil && int(slot.St) == 3 {
+			if slot != nil && int(slot.St) == 3 && SlotIsEnabled(s.gameDataRec, slot) {
 				matching = append(matching, slot)
 			}
 		}
@@ -72,6 +75,15 @@ func (s *shopService) GetLimitTimeShop(_ context.Context, _ int64) (map[string]i
 		if maxNum <= 0 {
 			maxNum = 99
 		}
+		gold, money, point, _, _ := EffectiveSlotComponents(slot, now)
+		slotStartSec := nowSec
+		if slot.SaleStartAt != nil {
+			slotStartSec = float64(slot.SaleStartAt.Unix())
+		}
+		slotEndSec := endSec
+		if slot.SaleEndAt != nil {
+			slotEndSec = float64(slot.SaleEndAt.Unix())
+		}
 		out[strconv.Itoa(idx+1)] = map[string]interface{}{
 			"id":        slot.ID,
 			"sid":       int(slot.Sid),
@@ -84,14 +96,14 @@ func (s *shopService) GetLimitTimeShop(_ context.Context, _ int64) (map[string]i
 			"maxNum":    maxNum,
 			"buyNum":    0,
 			"limitNu":   maxNum,
-			"gold":      int64(slot.Gold),
-			"money":     int64(slot.Money),
-			"point":     int64(slot.Point),
+			"gold":      gold,
+			"money":     money,
+			"point":     point,
 			"q":         int(slot.Quality),
 			"bind":      0,
 			"flag":      0,
-			"startTime": nowSec,
-			"endTime":   endSec,
+			"startTime": slotStartSec,
+			"endTime":   slotEndSec,
 		}
 	}
 	return out, nil

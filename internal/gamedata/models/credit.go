@@ -5,25 +5,29 @@ package models
 
 import (
 	"fmt"
+	"time"
 )
 
 // CreditTemplate represents TBL_CREDIT (table_id=107)
 type CreditTemplate struct {
-	ID int64 `json:"id" db:"id"`
-	Bind float64 `json:"bind" db:"bind"`
-	CNum1 float64 `json:"c_num1" db:"c_num1"`
-	CNum2 float64 `json:"c_num2" db:"c_num2"`
-	CType1 float64 `json:"c_type1" db:"c_type1"`
-	CType2 float64 `json:"c_type2" db:"c_type2"`
-	IsSell float64 `json:"is_sell" db:"is_sell"`
-	ItemID float64 `json:"item_id" db:"item_id"`
-	LimitNum float64 `json:"limit_num" db:"limit_num"`
-	LimitType float64 `json:"limit_type" db:"limit_type"`
-	Position float64 `json:"position" db:"position"`
-	Quality float64 `json:"quality" db:"quality"`
-	ShopID float64 `json:"shop_id" db:"shop_id"`
-	Tab float64 `json:"tab" db:"tab"`
-	Type float64 `json:"type" db:"type"`
+	ID          int64      `json:"id" db:"id"`
+	Bind        float64    `json:"bind" db:"bind"`
+	CNum1       float64    `json:"c_num1" db:"c_num1"`
+	CNum2       float64    `json:"c_num2" db:"c_num2"`
+	CType1      float64    `json:"c_type1" db:"c_type1"`
+	CType2      float64    `json:"c_type2" db:"c_type2"`
+	IsSell      float64    `json:"is_sell" db:"is_sell"`
+	ItemID      float64    `json:"item_id" db:"item_id"`
+	LimitNum    float64    `json:"limit_num" db:"limit_num"`
+	LimitType   float64    `json:"limit_type" db:"limit_type"`
+	Position    float64    `json:"position" db:"position"`
+	Quality     float64    `json:"quality" db:"quality"`
+	ShopID      float64    `json:"shop_id" db:"shop_id"`
+	Tab         float64    `json:"tab" db:"tab"`
+	Type        float64    `json:"type" db:"type"`
+	SalePrice   *float64   `json:"sale_price,omitempty" db:"sale_price"`
+	SaleStartAt *time.Time `json:"sale_start_at,omitempty" db:"sale_start_at"`
+	SaleEndAt   *time.Time `json:"sale_end_at,omitempty" db:"sale_end_at"`
 }
 
 // TableName returns the table name for this template

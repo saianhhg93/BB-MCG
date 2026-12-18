@@ -72,7 +72,14 @@ export function LineForm({
                 const lines = await gatewayConfigService.list()
                 if (cancelled) return
                 const nextId = pickNextLineID(lines)
-                setForm(f => ({ ...f, id: nextId, url: buildLineURL(rtmpBase, nextId) }))
+                const defaultName = `BB MCG ${nextId + 1}`
+                setForm(f => ({
+                    ...f,
+                    id: nextId,
+                    name: f.name.trim() ? f.name : defaultName,
+                    url: buildLineURL(rtmpBase, nextId),
+                    sortOrder: f.sortOrder || nextId,
+                }))
             } catch (error) {
                 if (cancelled) return
                 toast.error(error instanceof Error ? error.message : "Failed to load existing lines")
@@ -137,13 +144,14 @@ export function LineForm({
                     ) : null}
 
                     <div className="grid gap-2">
-                        <Label htmlFor="name">Name</Label>
+                        <Label htmlFor="name">Tên kênh</Label>
                         <Input
                             id="name"
                             value={form.name}
                             onChange={event => setForm(f => ({ ...f, name: event.target.value }))}
                             required
                             maxLength={80}
+                            placeholder="VD: BB MCG 1"
                         />
                     </div>
 

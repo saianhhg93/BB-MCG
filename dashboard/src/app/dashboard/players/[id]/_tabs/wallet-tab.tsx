@@ -74,7 +74,7 @@ function CurrencyTile({
     const handleApply = async () => {
         const parsed = Number(amount)
         if (!Number.isFinite(parsed)) {
-            toast.error("Enter a valid number")
+            toast.error("Vui lòng nhập số hợp lệ")
             return
         }
         try {
@@ -128,27 +128,27 @@ function CurrencyTile({
                         </p>
                     )}
                     <p className="text-xs text-muted-foreground">
-                        Current: {display}
+                        Hiện tại: {display}
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
                     <div className="space-y-1">
-                        <Label className="text-[10px]">Mode</Label>
+                        <Label className="text-[10px]">Chế độ</Label>
                         <Select
                             value={mode}
                             onValueChange={v => setMode(v as CurrencyMode)}
                         >
-                            <SelectTrigger className="h-8 w-24">
+                            <SelectTrigger className="h-8 w-28">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="add">Add</SelectItem>
-                                <SelectItem value="set">Set</SelectItem>
+                                <SelectItem value="add">Cộng thêm</SelectItem>
+                                <SelectItem value="set">Đặt trực tiếp</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
                     <div className="flex-1 space-y-1">
-                        <Label className="text-[10px]">Amount</Label>
+                        <Label className="text-[10px]">Số lượng</Label>
                         <Input
                             autoFocus
                             type="number"
@@ -169,19 +169,42 @@ function CurrencyTile({
                         variant="ghost"
                         onClick={() => setOpen(false)}
                     >
-                        Cancel
+                        Hủy
                     </Button>
                     <Button
                         size="sm"
                         onClick={() => void handleApply()}
                         disabled={!amount || isPending}
                     >
-                        Apply
+                        Áp dụng
                     </Button>
                 </div>
             </PopoverContent>
         </Popover>
     )
+}
+
+const GROUP_LABELS: Record<CurrencyGroup, string> = {
+    Primary: "Tiền tệ chính",
+    Battle: "Chiến đấu & Đấu trường",
+    Event: "Sự kiện",
+    Guild: "Bang hội",
+    Special: "Đặc biệt",
+    "Magic Crystal": "Pha Lê Ma Thuật",
+    "NPC Shop": "Shop NPC",
+    "Train Soul": "Luyện Hồn",
+    Decoration: "Trang trí",
+    "Cross-Realm": "Liên server / Dị giới",
+    "Daily / Misc": "Hằng ngày / Khác",
+    Progression: "Tiến trình",
+    "Pet Real Soul (PRS)": "Chân Hồn Pet (PRS)",
+    "War Sprite": "Chiến Linh",
+    "Monster Heart": "Ma Năng",
+    "Hắc Diệu Thạch": "Hắc Diệu Thạch",
+    "Pet Stone": "Tụ Linh Thạch (Pet)",
+    "Magic Array / Stars": "Trận Pháp / Tinh Cung",
+    "Pet Talent": "Pet PVE / Thiên phú",
+    "Stone Seal": "Ấn Thạch",
 }
 
 const GROUPED_CURRENCIES: Array<{ group: CurrencyGroup; items: CurrencyOption[] }> =
@@ -214,7 +237,7 @@ export function WalletTab({
             {GROUPED_CURRENCIES.map(({ group, items }) => (
                 <Card key={group}>
                     <CardHeader className="pb-3">
-                        <CardTitle className="text-base">{group}</CardTitle>
+                        <CardTitle className="text-base">{GROUP_LABELS[group] ?? group}</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-4">

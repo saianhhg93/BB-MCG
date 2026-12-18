@@ -6,13 +6,13 @@ import {
 } from "../_components/character-field-form"
 
 const FIELDS: CharacterField[] = [
-    { key: "bagSlotNum", label: "Bag Count", dtoKey: "bagSlotNum" },
-    { key: "bankSlotNum", label: "Bank Count", dtoKey: "bankSlotNum" },
-    { key: "petSlots", label: "Pet Slots", dtoKey: "petSlots" },
-    { key: "tempBagSlots", label: "Temp Bag Slots", dtoKey: "tempBagSlots" },
+    { key: "bagSlotNum", label: "Số trang Túi đồ", dtoKey: "bagSlotNum" },
+    { key: "bankSlotNum", label: "Số trang Kho đồ", dtoKey: "bankSlotNum" },
+    { key: "petSlots", label: "Ô Thú cưng", dtoKey: "petSlots" },
+    { key: "tempBagSlots", label: "Ô Túi tạm", dtoKey: "tempBagSlots" },
     {
         key: "mxTempBagSlots",
-        label: "Max Temp Bag Slots",
+        label: "Ô Túi tạm tối đa",
         dtoKey: "mxTempBagSlots",
     },
 ]
@@ -29,14 +29,14 @@ export function ResourcesTab({
 
     return (
         <CharacterFieldForm
-            title="Resources"
+            title="Tài nguyên & Ô chứa"
             action="set_resources"
             char={char}
             playerId={playerId}
             fields={FIELDS}
             columns={5}
-            description="Bag Count covers regular bag pages 1-7. Bank Count covers bank pages 1-5. Empty fields are ignored."
-            note={`Each bag or bank count equals 30 slots. Bag pages 8 and 9 stay as the default quest and pet pages. Current totals: bag ${bagSlots}, bank ${bankSlots}.`}
+            description="Số trang Túi đồ áp dụng cho trang 1–7. Số trang Kho đồ áp dụng cho trang 1–5. Ô bỏ trống sẽ được giữ nguyên."
+            note={`Mỗi trang túi đồ hoặc kho đồ tương ứng 30 ô. Trang 8 và 9 giữ nguyên cho nhiệm vụ và vật phẩm thú cưng. Tổng hiện tại: Túi ${bagSlots} ô, Kho ${bankSlots} ô.`}
         />
     )
 }

@@ -139,7 +139,10 @@ func (h *Handler) ExchangeItem(ctx *rtmp.RPCContext, args []interface{}) (interf
 
 	res, err := h.shopService.ExchangeItem(ctx.Context, charID, creditID, amount)
 	if err != nil {
-		return nil, err
+		if ctx != nil && ctx.Connection != nil {
+			_ = ctx.Connection.SendCallback("onRedMsg", "Đổi thất bại: "+err.Error())
+		}
+		return nil, nil
 	}
 
 	for _, slotDTO := range res.AddedItemDTOs {
@@ -243,6 +246,9 @@ func (h *Handler) BuySystemItemMulti(ctx *rtmp.RPCContext, args []interface{}) (
 	res, err := h.shopService.BuySystemItemMulti(ctx.Context, charID, purchases)
 	if err != nil {
 		h.logger.Error("BuySystemItemMulti failed", zap.Uint32("conn_id", ctx.ConnID), zap.Error(err))
+		if ctx != nil && ctx.Connection != nil {
+			_ = ctx.Connection.SendCallback("onRedMsg", "Mua thất bại: "+err.Error())
+		}
 		return map[string]interface{}{"success": false, "items": []interface{}{}}, nil
 	}
 

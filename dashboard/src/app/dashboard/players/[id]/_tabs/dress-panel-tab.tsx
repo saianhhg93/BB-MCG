@@ -99,25 +99,25 @@ function normalizeDraftEntries(
             continue
         }
         if (!rawID) {
-            return { error: `${name} row ${index + 1} is missing an ID` }
+            return { error: `${name} dòng ${index + 1} đang thiếu ID` }
         }
         if (!/^\d+$/.test(rawID)) {
-            return { error: `${name} row ${index + 1} must use a numeric ID` }
+            return { error: `${name} dòng ${index + 1} phải dùng ID dạng số` }
         }
         if (!rawValue) {
-            return { error: `${name} row ${index + 1} is missing a value` }
+            return { error: `${name} dòng ${index + 1} đang thiếu giá trị` }
         }
 
         const parsedValue = Number(rawValue)
         if (!Number.isFinite(parsedValue) || parsedValue < 0) {
             return {
-                error: `${name} row ${index + 1} must use a value greater than or equal to 0`,
+                error: `${name} dòng ${index + 1} phải có giá trị lớn hơn hoặc bằng 0`,
             }
         }
 
         const id = String(Math.trunc(Number(rawID)))
         if (Object.prototype.hasOwnProperty.call(out, id)) {
-            return { error: `${name} row ${index + 1} duplicates ID ${id}` }
+            return { error: `${name} dòng ${index + 1} bị trùng ID ${id}` }
         }
 
         const nextValue = Math.trunc(parsedValue)
@@ -132,9 +132,9 @@ function normalizeDraftEntries(
 function formatBookState(value: number): string {
     switch (value) {
         case 1:
-            return "1 · Activated"
+            return "1 · Đã kích hoạt"
         case 2:
-            return "2 · Claimed"
+            return "2 · Đã nhận thưởng"
         default:
             return String(value)
     }
@@ -145,7 +145,7 @@ function formatBookPrimary(
     lookup: Map<string, DressPanelBookOption>
 ): string {
     const option = lookup.get(id)
-    return option ? `${option.name} (#${id})` : `Dress #${id}`
+    return option ? `${option.name} (#${id})` : `Thời trang #${id}`
 }
 
 function formatBookSecondary(
@@ -154,19 +154,19 @@ function formatBookSecondary(
 ): string {
     const option = lookup.get(id)
     if (!option) {
-        return "Name lookup unavailable"
+        return "Không tra cứu được tên"
     }
 
-    const parts = [`${option.type === 2 ? "Flyer" : "Dress"}`]
+    const parts = [`${option.type === 2 ? "Phi hành" : "Thời trang"}`]
     if (option.itemName) {
-        parts.push(`item: ${option.itemName}`)
+        parts.push(`vật phẩm: ${option.itemName}`)
     } else if (option.itemId > 0) {
-        parts.push(`item #${option.itemId}`)
+        parts.push(`vật phẩm #${option.itemId}`)
     }
     if (option.recipeName) {
-        parts.push(`recipe: ${option.recipeName}`)
+        parts.push(`công thức: ${option.recipeName}`)
     } else if (option.recipeId > 0) {
-        parts.push(`recipe #${option.recipeId}`)
+        parts.push(`công thức #${option.recipeId}`)
     }
     return parts.join(" · ")
 }
@@ -176,7 +176,7 @@ function formatRecipePrimary(
     lookup: Map<string, DressPanelRecipeOption>
 ): string {
     const option = lookup.get(id)
-    return option ? `${option.name} (#${id})` : `Recipe #${id}`
+    return option ? `${option.name} (#${id})` : `Công thức #${id}`
 }
 
 function formatRecipeSecondary(
@@ -185,14 +185,14 @@ function formatRecipeSecondary(
 ): string {
     const option = lookup.get(id)
     if (!option) {
-        return "Name lookup unavailable"
+        return "Không tra cứu được tên"
     }
 
-    const parts = [option.type === 2 ? "Chip" : "Recipe"]
+    const parts = [option.type === 2 ? "Mảnh" : "Công thức"]
     if (option.productName) {
-        parts.push(`makes: ${option.productName}`)
+        parts.push(`tạo: ${option.productName}`)
     } else if (option.product > 0) {
-        parts.push(`makes recipe #${option.product}`)
+        parts.push(`tạo công thức #${option.product}`)
     }
     return parts.join(" · ")
 }
@@ -200,14 +200,14 @@ function formatRecipeSecondary(
 function formatBookOptionLabel(option: DressPanelBookOption): string {
     const parts = [`#${option.id} - ${option.name}`]
     if (option.itemName) {
-        parts.push(`item: ${option.itemName}`)
+        parts.push(`vật phẩm: ${option.itemName}`)
     } else if (option.itemId > 0) {
-        parts.push(`item #${option.itemId}`)
+        parts.push(`vật phẩm #${option.itemId}`)
     }
     if (option.recipeName) {
-        parts.push(`recipe: ${option.recipeName}`)
+        parts.push(`công thức: ${option.recipeName}`)
     } else if (option.recipeId > 0) {
-        parts.push(`recipe #${option.recipeId}`)
+        parts.push(`công thức #${option.recipeId}`)
     }
     return parts.join(" · ")
 }
@@ -215,12 +215,12 @@ function formatBookOptionLabel(option: DressPanelBookOption): string {
 function formatRecipeOptionLabel(option: DressPanelRecipeOption): string {
     const parts = [
         `#${option.id} - ${option.name}`,
-        option.type === 2 ? "chip" : "recipe",
+        option.type === 2 ? "mảnh" : "công thức",
     ]
     if (option.productName) {
-        parts.push(`makes: ${option.productName}`)
+        parts.push(`tạo: ${option.productName}`)
     } else if (option.product > 0) {
-        parts.push(`makes #${option.product}`)
+        parts.push(`tạo #${option.product}`)
     }
     return parts.join(" · ")
 }
@@ -399,19 +399,19 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
             if (raw === "") continue
             const value = Number(raw)
             if (!Number.isFinite(value)) {
-                toast.error(`Invalid value for ${key}`)
+                toast.error(`Giá trị không hợp lệ cho ${key}`)
                 return
             }
             payload[key] = Math.trunc(value)
         }
 
-        const normalizedBook = normalizeDraftEntries("Book", bookEntries)
+        const normalizedBook = normalizeDraftEntries("Sổ sưu tầm", bookEntries)
         if (normalizedBook.error) {
             toast.error(normalizedBook.error)
             return
         }
 
-        const normalizedRecipe = normalizeDraftEntries("Recipe", recipeEntries)
+        const normalizedRecipe = normalizeDraftEntries("Công thức / Mảnh", recipeEntries)
         if (normalizedRecipe.error) {
             toast.error(normalizedRecipe.error)
             return
@@ -426,7 +426,7 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
         }
 
         if (Object.keys(payload).length === 0) {
-            toast.error("No dress panel changes to apply")
+            toast.error("Chưa có thay đổi thời trang nào để áp dụng")
             return
         }
 
@@ -465,58 +465,57 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
             <Card>
                 <CardHeader className="pb-3">
                     <CardTitle className="text-base">
-                        Current Dress Panel Data
+                        Dữ liệu Thời trang hiện tại
                     </CardTitle>
                     <CardDescription>
-                        These values back the client DRESS_PANEL state and
-                        activeDress material checks.
+                        Các giá trị này lưu trữ trạng thái Bảng Thời Trang (DRESS_PANEL) và nguyên liệu kích hoạt/ghép đồ thời trang.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
                         <FieldCard
-                            label="Crystal"
+                            label="Pha lê (Crystal)"
                             value={currentNumber(char.dressBagCrystal)}
                         />
                         <FieldCard
-                            label="Jewel"
+                            label="Đá quý (Jewel)"
                             value={currentNumber(char.dressBagJewel)}
                         />
                         <FieldCard
-                            label="Extract"
+                            label="Tinh chất (Extract)"
                             value={currentNumber(char.dressExtract)}
                         />
                         <FieldCard
-                            label="Score"
+                            label="Điểm Thời Trang"
                             value={currentNumber(char.dressScore)}
                         />
                         <FieldCard
-                            label="Fake Dress ID"
+                            label="ID Thời Trang Ảo"
                             value={currentNumber(char.dressFakeDressId)}
                         />
                         <FieldCard
-                            label="Fake Flyer ID"
+                            label="ID Phi Hành Ảo"
                             value={currentNumber(char.dressFakeFlyDressId)}
                         />
                     </div>
                     <div className="grid gap-4 lg:grid-cols-2">
                         <CounterOverviewSection
-                            title="Current Book Entries"
-                            description="Book states use the saved dress/flyer ID as the key. Value 1 means activated, value 2 means claimed."
+                            title="Sổ sưu tầm Thời trang (Book)"
+                            description="Dùng ID thời trang/phi hành đã lưu làm khóa. Giá trị 1 = Đã kích hoạt, 2 = Đã nhận thưởng."
                             entries={currentBookEntries}
                             formatPrimary={resolveBookPrimary}
                             formatSecondary={resolveBookSecondary}
                             formatValue={formatBookState}
-                            emptyLabel="No dress or flyer entries saved."
+                            emptyLabel="Chưa lưu mục thời trang hoặc phi hành nào."
                         />
                         <CounterOverviewSection
-                            title="Current Recipe Entries"
-                            description="Recipe rows store owned recipe or chip quantities keyed by recipe ID."
+                            title="Công thức & Mảnh ghép (Recipe)"
+                            description="Lưu số lượng công thức hoặc mảnh thời trang đang sở hữu theo ID công thức."
                             entries={currentRecipeEntries}
                             formatPrimary={resolveRecipePrimary}
                             formatSecondary={resolveRecipeSecondary}
-                            formatValue={value => `${value} owned`}
-                            emptyLabel="No recipe or chip counts saved."
+                            formatValue={value => `Đang có ${value}`}
+                            emptyLabel="Chưa lưu công thức hoặc mảnh ghép nào."
                         />
                     </div>
                 </CardContent>
@@ -525,18 +524,16 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
             <Card>
                 <CardHeader className="pb-3">
                     <CardTitle className="text-base">
-                        Set Dress Panel Data
+                        Cập nhật dữ liệu Thời trang
                     </CardTitle>
                     <CardDescription>
-                        Leave a numeric field empty to keep it unchanged. Book
-                        and Recipe rows edit the saved key/value entries
-                        directly.
+                        Bỏ trống ô số nếu muốn giữ nguyên giá trị cũ. Các dòng Sổ sưu tầm và Công thức chỉnh trực tiếp danh sách cặp khóa/giá trị đã lưu.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
                         <div className="space-y-1">
-                            <Label className="text-xs">Crystal</Label>
+                            <Label className="text-xs">Pha lê (Crystal)</Label>
                             <Input
                                 type="number"
                                 placeholder={String(
@@ -549,7 +546,7 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
                             />
                         </div>
                         <div className="space-y-1">
-                            <Label className="text-xs">Jewel</Label>
+                            <Label className="text-xs">Đá quý (Jewel)</Label>
                             <Input
                                 type="number"
                                 placeholder={String(
@@ -562,7 +559,7 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
                             />
                         </div>
                         <div className="space-y-1">
-                            <Label className="text-xs">Extract</Label>
+                            <Label className="text-xs">Tinh chất (Extract)</Label>
                             <Input
                                 type="number"
                                 placeholder={String(
@@ -575,7 +572,7 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
                             />
                         </div>
                         <div className="space-y-1">
-                            <Label className="text-xs">Score</Label>
+                            <Label className="text-xs">Điểm Thời Trang</Label>
                             <Input
                                 type="number"
                                 placeholder={String(
@@ -586,7 +583,7 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
                             />
                         </div>
                         <div className="space-y-1">
-                            <Label className="text-xs">Fake Dress ID</Label>
+                            <Label className="text-xs">ID Thời Trang Ảo</Label>
                             <Input
                                 type="number"
                                 placeholder={String(
@@ -599,7 +596,7 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
                             />
                         </div>
                         <div className="space-y-1">
-                            <Label className="text-xs">Fake Flyer ID</Label>
+                            <Label className="text-xs">ID Phi Hành Ảo</Label>
                             <Input
                                 type="number"
                                 placeholder={String(
@@ -614,50 +611,46 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
                     </div>
                     <div className="grid gap-4 lg:grid-cols-2">
                         <CounterEditorSection
-                            title="Book Entries"
-                            description="Choose the dress or flyer by name, then set the saved book state."
-                            emptyLabel="No draft book rows. Add one when you want to change book data."
-                            valueLabel="State"
-                            valueHint="Use 1 for activated and 2 for claimed."
-                            selectPlaceholder="Select dress or flyer"
+                            title="Mục Sổ sưu tầm (Book)"
+                            description="Chọn mẫu thời trang hoặc phi hành theo tên rồi đặt trạng thái."
+                            emptyLabel="Chưa có dòng sổ sưu tầm nháp. Bấm Thêm dòng để chỉnh sửa."
+                            valueLabel="Trạng thái"
+                            valueHint="Dùng 1 = Đã kích hoạt, 2 = Đã nhận thưởng."
+                            selectPlaceholder="Chọn thời trang hoặc phi hành"
                             entries={bookEntries}
                             options={bookSelectOptions}
                             formatSecondary={resolveBookSecondary}
                             onAdd={addBookEntry}
                             onChange={updateBookEntry}
                             onRemove={removeBookEntry}
-                            fallbackInputLabel="Dress ID"
+                            fallbackInputLabel="ID Thời trang"
                         />
                         <CounterEditorSection
-                            title="Recipe Entries"
-                            description="Choose the recipe or chip by name, then set how many the player owns."
-                            emptyLabel="No draft recipe rows. Add one when you want to change recipe data."
-                            valueLabel="Count"
-                            valueHint="Use the owned quantity for that recipe or chip."
-                            selectPlaceholder="Select recipe or chip"
+                            title="Mục Công thức / Mảnh ghép (Recipe)"
+                            description="Chọn công thức hoặc mảnh ghép theo tên rồi nhập số lượng đang có."
+                            emptyLabel="Chưa có dòng công thức nháp. Bấm Thêm dòng để chỉnh sửa."
+                            valueLabel="Số lượng"
+                            valueHint="Nhập số lượng công thức hoặc mảnh ghép hiện sở hữu."
+                            selectPlaceholder="Chọn công thức hoặc mảnh"
                             entries={recipeEntries}
                             options={recipeSelectOptions}
                             formatSecondary={resolveRecipeSecondary}
                             onAdd={addRecipeEntry}
                             onChange={updateRecipeEntry}
                             onRemove={removeRecipeEntry}
-                            fallbackInputLabel="Recipe ID"
+                            fallbackInputLabel="ID Công thức"
                         />
                     </div>
                     {catalogError ? (
                         <p className="rounded-lg border border-amber-200/60 bg-amber-50/50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-200">
-                            Name lookup is unavailable right now, so the editor
-                            falls back to numeric IDs.{" "}
+                            Hiện không tra cứu được tên mẫu nên bộ chỉnh sửa sẽ hiển thị theo ID số.{" "}
                             {catalogError instanceof Error
                                 ? catalogError.message
                                 : ""}
                         </p>
                     ) : null}
                     <p className="rounded-lg border border-amber-200/60 bg-amber-50/50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-200">
-                        Updating crystal and jewel here changes the persisted
-                        `dressInfo.bag` values that `activeDress` consumes.
-                        Online players receive the exact `onUpdateDressInto`
-                        callback so DRESS_PANEL refreshes immediately.
+                        Cập nhật Pha lê và Đá quý tại đây sẽ lưu trực tiếp vào túi thời trang (<code>dressInfo.bag</code>). Người chơi đang trực tuyến sẽ nhận ngay callback đồng bộ <code>onUpdateDressInto</code> để cập nhật giao diện.
                     </p>
                     <div className="flex flex-wrap gap-2">
                         <Button
@@ -665,7 +658,7 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
                             onClick={handleApply}
                             disabled={action.isPending}
                         >
-                            Apply Dress Panel Changes
+                            Áp dụng thay đổi Thời trang
                         </Button>
                         <Button
                             variant="outline"
@@ -673,7 +666,7 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
                             onClick={resetEditors}
                             disabled={action.isPending}
                         >
-                            Reset Editor
+                            Đặt lại biểu mẫu
                         </Button>
                     </div>
                 </CardContent>

@@ -2,7 +2,7 @@
 -- Safe idempotent branding updates for channel names, login banner, headline, and repeating notices.
 
 UPDATE public.gateway_config
-SET name = 'BB MCG - Kênh ' || (id + 1)
+SET name = 'BB MCG ' || (id + 1)
 WHERE id IN (0, 1, 2);
 
 INSERT INTO public.server_settings (key, value, description)

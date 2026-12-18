@@ -248,7 +248,16 @@ export type CharacterRow = {
 export type DeletedBackupItem = {
     backupId: string
     deletedAt: string
-    entityType: "item" | "equipment" | "box" | "skill" | "creature" | "title"
+    entityType:
+        | "item"
+        | "equipment"
+        | "box"
+        | "skill"
+        | "creature"
+        | "title"
+        | "shop"
+        | "shop_slot"
+        | "credit"
     table: string
     id: number
     name: string
@@ -319,4 +328,60 @@ export type RateDbTableSummary = {
 export type RateDbRowRecord = Record<string, unknown> & {
     _itemName?: string | null
     _creatureName?: string | null
+}
+
+export type ShopSourceTable = "data_tbl_shop" | "data_tbl_credit"
+
+export type ShopCategory = "NPC" | "Vàng" | "VIP" | "Điểm" | "Khác"
+
+export type ShopSummary = {
+    source_table: ShopSourceTable
+    shop_id: number
+    name: string
+    shop_type: number
+    category: ShopCategory
+    is_enabled: boolean
+    slot_count: number
+    active_slot_count: number
+    sale_slot_count: number
+    npc_names: string
+    currency_summary: string
+}
+
+export type ShopSlotRecord = {
+    id: number
+    source_table: "data_tbl_shop_slot" | "data_tbl_credit"
+    shop_id: number
+    tab: number
+    position: number
+    type: number
+    item_id: number
+    item_name: string | null
+    icon_code: number
+    quality: number
+    currency_kind: string
+    currency_label: string
+    currency_type: number
+    price: number
+    money: number
+    gold: number
+    point: number
+    p_type1: number
+    p_num1: number
+    p_type2: number
+    p_num2: number
+    price_all: number
+    amount: number
+    sale: number
+    gt: number
+    r: number
+    bind: number
+    limit_type: number
+    limit_num: number
+    is_enabled: boolean
+    sale_price: number | null
+    sale_start_at: string | null
+    sale_end_at: string | null
+    sale_active_now: boolean
+    effective_price: number
 }

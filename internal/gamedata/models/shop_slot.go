@@ -5,29 +5,44 @@ package models
 
 import (
 	"fmt"
+	"time"
 )
 
 // ShopSlotTemplate represents TBL_SHOP_SLOT (table_id=51)
 type ShopSlotTemplate struct {
-	ID int64 `json:"id" db:"id"`
-	Amount float64 `json:"amount" db:"amount"`
-	Gold float64 `json:"gold" db:"gold"`
-	Gt float64 `json:"gt" db:"gt"`
-	ItemID float64 `json:"item_id" db:"item_id"`
-	Money float64 `json:"money" db:"money"`
-	PNum1 float64 `json:"p_num1" db:"p_num1"`
-	PNum2 float64 `json:"p_num2" db:"p_num2"`
-	PType1 float64 `json:"p_type1" db:"p_type1"`
-	PType2 float64 `json:"p_type2" db:"p_type2"`
-	Point float64 `json:"point" db:"point"`
-	Position float64 `json:"position" db:"position"`
-	PriceAll float64 `json:"price_all" db:"price_all"`
-	Quality float64 `json:"quality" db:"quality"`
-	R float64 `json:"r" db:"r"`
-	Sale float64 `json:"sale" db:"sale"`
-	Sid float64 `json:"sid" db:"sid"`
-	St float64 `json:"st" db:"st"`
-	Type float64 `json:"type" db:"type"`
+	ID          int64      `json:"id" db:"id"`
+	Amount      float64    `json:"amount" db:"amount"`
+	Gold        float64    `json:"gold" db:"gold"`
+	Gt          float64    `json:"gt" db:"gt"`
+	ItemID      float64    `json:"item_id" db:"item_id"`
+	Money       float64    `json:"money" db:"money"`
+	PNum1       float64    `json:"p_num1" db:"p_num1"`
+	PNum2       float64    `json:"p_num2" db:"p_num2"`
+	PType1      float64    `json:"p_type1" db:"p_type1"`
+	PType2      float64    `json:"p_type2" db:"p_type2"`
+	Point       float64    `json:"point" db:"point"`
+	Position    float64    `json:"position" db:"position"`
+	PriceAll    float64    `json:"price_all" db:"price_all"`
+	Quality     float64    `json:"quality" db:"quality"`
+	R           float64    `json:"r" db:"r"`
+	Sale        float64    `json:"sale" db:"sale"`
+	Sid         float64    `json:"sid" db:"sid"`
+	St          float64    `json:"st" db:"st"`
+	Type        float64    `json:"type" db:"type"`
+	IsEnabled   *bool      `json:"is_enabled,omitempty" db:"is_enabled"`
+	SalePrice   *float64   `json:"sale_price,omitempty" db:"sale_price"`
+	SaleStartAt *time.Time `json:"sale_start_at,omitempty" db:"sale_start_at"`
+	SaleEndAt   *time.Time `json:"sale_end_at,omitempty" db:"sale_end_at"`
+}
+
+func (t *ShopSlotTemplate) Enabled() bool {
+	if t == nil {
+		return false
+	}
+	if t.IsEnabled == nil {
+		return true
+	}
+	return *t.IsEnabled
 }
 
 // TableName returns the table name for this template

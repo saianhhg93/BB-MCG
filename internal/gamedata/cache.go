@@ -1335,6 +1335,39 @@ func (c *Cache) GetCredit(id int) *models.CreditTemplate {
 	return c.credits[id]
 }
 
+func (c *Cache) GetAllCredits() []*models.CreditTemplate {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	result := make([]*models.CreditTemplate, 0, len(c.credits))
+	for _, credit := range c.credits {
+		if credit != nil {
+			result = append(result, credit)
+		}
+	}
+	sort.Slice(result, func(i, j int) bool {
+		return result[i].ID < result[j].ID
+	})
+	return result
+}
+
+func (c *Cache) GetCreditsByShopID(shopID int) []*models.CreditTemplate {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	result := make([]*models.CreditTemplate, 0)
+	for _, credit := range c.credits {
+		if credit != nil && int(credit.ShopID) == shopID {
+			result = append(result, credit)
+		}
+	}
+	sort.Slice(result, func(i, j int) bool {
+		if result[i].Position == result[j].Position {
+			return result[i].ID < result[j].ID
+		}
+		return result[i].Position < result[j].Position
+	})
+	return result
+}
+
 func (c *Cache) GetPmRight(id int) *models.PmRightTemplate {
 	c.mu.RLock()
 	defer c.mu.RUnlock()

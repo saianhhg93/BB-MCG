@@ -27,7 +27,7 @@ async function fetchPlayerDetail(playerId: string): Promise<PlayerDetailData> {
 
     if (!response.ok || !response.data) {
         throw new Error(
-            response.statusMessage || "Failed to load player detail"
+            response.statusMessage || "Không thể tải thông tin nhân vật"
         )
     }
 
@@ -64,7 +64,29 @@ export function usePlayerDetail(playerId: string) {
     })
 }
 
+const ACTION_LABELS: Record<string, string> = {
+    kick: "Đuổi khỏi phòng",
+    transport: "Dịch chuyển",
+    set_currency: "Cập nhật tiền tệ",
+    set_attributes: "Cập nhật thuộc tính",
+    advance_progression: "Tăng cấp / EXP",
+    set_progression: "Cập nhật tiến trình",
+    set_combat_stats: "Làm mới chỉ số chiến đấu",
+    set_resources: "Cập nhật tài nguyên",
+    set_dress_panel: "Cập nhật thời trang",
+    set_life_skills: "Cập nhật kỹ năng sống",
+    set_gm_level: "Cập nhật cấp GM",
+    remove_item: "Xóa vật phẩm",
+    update_item: "Cập nhật vật phẩm",
+    update_pet: "Cập nhật thú cưng",
+    delete_pet: "Xóa thú cưng",
+    set_feature_state: "Lưu hệ thống game",
+    set_relationship: "Cập nhật quan hệ",
+    delete_relationship: "Xóa quan hệ",
+}
+
 function humanizeAction(action: string): string {
+    if (ACTION_LABELS[action]) return ACTION_LABELS[action]
     const words = action.replace(/[_-]+/g, " ").trim().split(/\s+/)
     return words
         .map(word => word.charAt(0).toUpperCase() + word.slice(1))
@@ -86,7 +108,7 @@ export function usePlayerAction(playerId: number) {
             void queryClient.invalidateQueries({
                 queryKey: ["player-detail", String(playerId)],
             })
-            toast.success(`${humanizeAction(response.action)} succeeded`, {
+            toast.success(`${humanizeAction(response.action)} thành công`, {
                 description: response.statusMessage,
             })
         },

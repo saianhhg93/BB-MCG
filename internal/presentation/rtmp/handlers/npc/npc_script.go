@@ -474,7 +474,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	case "register_activity", "view_rules":
 		ctx.Connection.SendCallback("onNpcMsg", 47, "Tính năng đang phát triển")
 	case "open_shop_45":
-		if err := ctx.Connection.SendCallbackSync("onOpenShop", 45); err != nil {
+		if err := sendDirectNPCShop(ctx, h.gameData, 45); err != nil {
 			h.logger.Error("Failed to send onOpenShop callback", zap.Error(err))
 		}
 	case "exchange_pet_equip":
