@@ -37,6 +37,9 @@ func (h *Handler) Compose(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		h.logger.Warn("composePetStone failed", zap.Int64("char_id", charID), zap.Error(err))
 		return emptyBag(), nil
 	}
+	if money, moneyBind, _, ok := h.service.GetCharacterCurrency(ctx.Context, charID); ok {
+		h.pushUPP(ctx, map[string]interface{}{"money": money, "moneyBind": moneyBind})
+	}
 	return bag, nil
 }
 
@@ -72,6 +75,9 @@ func (h *Handler) Resolve(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		h.logger.Warn("resolvePetStone failed", zap.Int64("char_id", charID), zap.Error(err))
 		return emptyBag(), nil
 	}
+	if _, _, energyStone, ok := h.service.GetCharacterCurrency(ctx.Context, charID); ok {
+		h.pushUPP(ctx, map[string]interface{}{"energyStone": energyStone})
+	}
 	return bag, nil
 }
 
@@ -91,6 +97,7 @@ func (h *Handler) Set(ctx *rtmp.RPCContext, args []interface{}) (interface{}, er
 		h.logger.Warn("petStoneSet failed", zap.Int64("char_id", charID), zap.Error(err))
 		return setResp(nil), nil
 	}
+	h.refreshPetByEquippedItem(ctx, charID, equGiid)
 	return setResp(res), nil
 }
 
@@ -109,6 +116,7 @@ func (h *Handler) Remove(ctx *rtmp.RPCContext, args []interface{}) (interface{},
 		h.logger.Warn("removePetStone failed", zap.Int64("char_id", charID), zap.Error(err))
 		return setResp(nil), nil
 	}
+	h.refreshPetByEquippedItem(ctx, charID, equGiid)
 	return setResp(res), nil
 }
 
@@ -143,6 +151,9 @@ func (h *Handler) ChangeEnergy(ctx *rtmp.RPCContext, args []interface{}) (interf
 	if err != nil {
 		h.logger.Warn("changePetStoneEnergy failed", zap.Int64("char_id", charID), zap.Error(err))
 		return energyResp(nil), nil
+	}
+	if _, _, energyStone, ok := h.service.GetCharacterCurrency(ctx.Context, charID); ok {
+		h.pushUPP(ctx, map[string]interface{}{"energyStone": energyStone})
 	}
 	return energyResp(res), nil
 }

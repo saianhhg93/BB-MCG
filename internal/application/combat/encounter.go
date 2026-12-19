@@ -118,12 +118,14 @@ func (s *Service) buildPetParticipantFromPet(battlePet *domainpet.Pet, charID in
 	petParticipant.Dodge = combatStats["dodge"]
 	petParticipant.Critical = combatStats["critical"]
 	petParticipant.CriticalDmg = combatStats["criticalDmg"]
-	if petParticipant.CriticalDmg == 0 {
+	if petParticipant.CriticalDmg <= 0 {
 		petParticipant.CriticalDmg = 150
+	} else if petParticipant.CriticalDmg < 150 {
+		petParticipant.CriticalDmg = 150 + petParticipant.CriticalDmg
 	}
 	petParticipant.Counter = combatStats["counter"]
 	petParticipant.Combo = combatStats["combo"]
-	petParticipant.PraDef = combatStats["praDef"]
+	petParticipant.PraDef = int(math.Round(petPropFloat(battlePet.Property, "finalPraDef") + petPropFloat(battlePet.Property, "finalDefy")))
 	petParticipant.PraMagDef = combatStats["praMagDef"]
 	petParticipant.ReduceHurt1 = combatStats["reduceHurt1"]
 	petParticipant.ReduceHurt2 = combatStats["reduceHurt2"]
@@ -146,6 +148,26 @@ func (s *Service) buildPetParticipantFromPet(battlePet *domainpet.Pet, charID in
 	}
 
 	return petParticipant
+}
+
+func petPropFloat(props map[string]interface{}, key string) float64 {
+	if props == nil {
+		return 0
+	}
+	switch v := props[key].(type) {
+	case float64:
+		return v
+	case float32:
+		return float64(v)
+	case int:
+		return float64(v)
+	case int64:
+		return float64(v)
+	case int32:
+		return float64(v)
+	default:
+		return 0
+	}
 }
 
 func (s *Service) getBattlePet(ctx context.Context, charID int64) (*domainpet.Pet, error) {

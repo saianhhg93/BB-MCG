@@ -16,17 +16,24 @@
 package pettalent
 
 import (
+	"context"
 	"strconv"
 
 	apppettalent "mcgame-server/internal/application/pettalent"
+	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
 )
 
+type PetRefresher interface {
+	GetActivePet(ctx context.Context, charID int64) (*domainpet.Pet, error)
+}
+
 type Handler struct {
-	service *apppettalent.Service
-	logger  *zap.Logger
+	service    *apppettalent.Service
+	petService PetRefresher
+	logger     *zap.Logger
 }
 
 func NewHandler(service *apppettalent.Service, logger *zap.Logger) *Handler {
@@ -34,6 +41,30 @@ func NewHandler(service *apppettalent.Service, logger *zap.Logger) *Handler {
 		logger = zap.NewNop()
 	}
 	return &Handler{service: service, logger: logger}
+}
+
+func (h *Handler) SetPetService(petService PetRefresher) {
+	h.petService = petService
+}
+
+func (h *Handler) refreshActivePetProp(ctx *rtmp.RPCContext, charID int64) {
+	if h == nil || h.petService == nil || ctx == nil || ctx.Connection == nil {
+		return
+	}
+	p, err := h.petService.GetActivePet(ctx.Context, charID)
+	if err != nil || p == nil {
+		return
+	}
+	dto := p.ToDTO()
+	if data, ok := dto["data"].(map[string]interface{}); ok {
+		dto = data
+	}
+	if prop, ok := dto["property"]; ok {
+		h.push(ctx, "onRefreshPetProp", map[string]interface{}{
+			"id": p.ID,
+			"s":  prop,
+		})
+	}
 }
 
 func (h *Handler) RegisterHandlers(d *rtmp.RPCDispatcher) {

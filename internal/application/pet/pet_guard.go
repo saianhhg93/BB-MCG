@@ -145,7 +145,6 @@ var outerPetGuardCosts = map[int]struct {
 	tokenCost int64
 	goldCost  int64
 }{
-	0: {tokenCost: 30, goldCost: 3000},
 	1: {tokenCost: 75, goldCost: 7500},
 	2: {tokenCost: 150, goldCost: 15000},
 	3: {tokenCost: 250, goldCost: 25000},
@@ -275,7 +274,7 @@ func defaultPetGuardState() petGuardState {
 	}
 
 	for _, key := range petGuardLevelKeys {
-		state.LvData[key] = 0
+		state.LvData[key] = 1
 	}
 	for _, key := range petGuardPetKeys {
 		state.PetData[key] = 0
@@ -294,8 +293,14 @@ func normalizePetGuardState(source map[string]interface{}) petGuardState {
 		if _, ok := state.LvData[key]; !ok {
 			return
 		}
-		if parsed, ok := parsePetGuardNumber(value); ok && parsed >= 0 {
-			state.LvData[key] = int(parsed)
+		if parsed, ok := parsePetGuardNumber(value); ok && parsed >= 1 {
+			lv := int(parsed)
+			if key == "0" && lv > PetGuardOuterMaxLevel {
+				lv = PetGuardOuterMaxLevel
+			} else if key != "0" && lv > PetGuardInnerMaxLevel {
+				lv = PetGuardInnerMaxLevel
+			}
+			state.LvData[key] = lv
 		}
 	})
 

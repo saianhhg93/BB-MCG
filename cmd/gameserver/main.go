@@ -727,6 +727,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	prsService := appprs.NewService(statFeatureRepo, characterRepo, gameDataManager, log)
 	prsService.SetItemConsumer(itemService)
 	prsHandler := prshandler.NewHandler(prsService, log)
+	prsHandler.SetPetService(petService)
 	prsHandler.RegisterHandlers(dispatcher)
 
 	medalService := appmedal.NewService(statFeatureRepo, gameDataManager, log)
@@ -751,10 +752,12 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	petTalentService := apppettalent.NewService(statFeatureRepo, characterRepo, itemService, gameDataManager, log)
 	petTalentHandler := pettalenthandler.NewHandler(petTalentService, log)
+	petTalentHandler.SetPetService(petService)
 	petTalentHandler.RegisterHandlers(dispatcher)
 
 	petStoneService := apppetstone.NewService(statFeatureRepo, characterRepo, itemService, gameDataManager, log)
 	petStoneHandler := petstonehandler.NewHandler(petStoneService, log)
+	petStoneHandler.SetPetService(petService)
 	petStoneHandler.RegisterHandlers(dispatcher)
 
 	fairyService := appfairy.NewService(statFeatureRepo, characterRepo, itemService, gameDataManager, log)

@@ -5,6 +5,7 @@ package pet
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -229,6 +230,12 @@ func (p *Pet) RecalculateStats() {
 		aptEng = creatureDataFloat(p.CreatureData, "aptEnergy")
 	}
 
+	aptStr += petStatNumberValue(p.Property["aptStrengthEvolution"])
+	aptAgi += petStatNumberValue(p.Property["aptAgilityEvolution"])
+	aptStam += petStatNumberValue(p.Property["aptStaminaEvolution"])
+	aptInt += petStatNumberValue(p.Property["aptIntelligenceEvolution"])
+	aptEng += petStatNumberValue(p.Property["aptEnergyEvolution"])
+
 	profile := stats.Profile{
 		SeedHP:          20,
 		SeedMP:          5,
@@ -275,6 +282,7 @@ func (p *Pet) RecalculateStats() {
 	zeroKeys := []string{
 		"finalPraDef", "finalPraMagDef", "finalBreakReborn", "finalCombo",
 		"finalConfusion", "finalCounter", "finalCriticalDamage", "finalDebuffSuccRate",
+		"finalDebuffResiRate",
 		"finalDefy", "finalDizzy", "finalEnhMagicHurt", "finalEnhPhyHurt",
 		"finalLight", "finalPoison", "finalRage", "finalRebornRate",
 		"finalReduceHurt1", "finalReduceHurt2", "finalResiConfusion",
@@ -364,30 +372,48 @@ func (p *Pet) Effective() stats.EffectiveStats {
 	es.Set(stats.PropSpeed, int64(cs["speed"]))
 
 	migrated := p.Property["_permille_v2"] == true
-	rate := func(v int) int64 {
+	rateFloat := func(key string) int64 {
+		v := petStatNumberValue(p.Property[key])
 		if migrated {
-			return int64(v)
+			return int64(math.Round(v))
 		}
-		return int64(v) * 10
+		return int64(math.Round(v * 10))
 	}
 
-	es.Set(stats.PropCritRate, rate(cs["critical"]))
-	es.Set(stats.PropCritDmgBonus, max(0, int64(cs["criticalDmg"])-stats.BaseCritDmgPercent)*10)
+	es.Set(stats.PropCritRate, rateFloat("finalCritical"))
+	critDmg := petStatNumberValue(p.Property["finalCriticalDamage"])
+	if critDmg >= float64(stats.BaseCritDmgPercent) {
+		es.Set(stats.PropCritDmgBonus, int64(math.Round((critDmg-float64(stats.BaseCritDmgPercent))*10)))
+	} else {
+		es.Set(stats.PropCritDmgBonus, int64(math.Round(max(0, critDmg)*10)))
+	}
 
-	es.Set(stats.PropCounter, rate(cs["counter"]))
-	es.Set(stats.PropCombo, rate(cs["combo"]))
-	es.Set(stats.PropDefy, rate(cs["praDef"]))
-	es.Set(stats.PropMagDefy, rate(cs["praMagDef"]))
-	es.Set(stats.PropResistDefy, rate(cs["resiDefy"]))
-	es.Set(stats.PropResistCrit, rate(cs["resiCritical"]))
+	es.Set(stats.PropCounter, rateFloat("finalCounter"))
+	es.Set(stats.PropCombo, rateFloat("finalCombo"))
+	defyTotal := petStatNumberValue(p.Property["finalPraDef"]) + petStatNumberValue(p.Property["finalDefy"])
+	if migrated {
+		es.Set(stats.PropDefy, int64(math.Round(defyTotal)))
+	} else {
+		es.Set(stats.PropDefy, int64(math.Round(defyTotal*10)))
+	}
+	es.Set(stats.PropMagDefy, rateFloat("finalPraMagDef"))
+	es.Set(stats.PropResistDefy, rateFloat("finalResiDefy"))
+	es.Set(stats.PropResistCrit, rateFloat("finalResiCritical"))
 
-	es.Set(stats.PropFinalPhysDmgUp, stats.PerMille+rate(cs["enhPhyHurt"]))
-	es.Set(stats.PropFinalMagDmgUp, stats.PerMille+rate(cs["enhMagicHurt"]))
+	es.Set(stats.PropFinalPhysDmgUp, stats.PerMille+rateFloat("finalEnhPhyHurt"))
+	es.Set(stats.PropFinalMagDmgUp, stats.PerMille+rateFloat("finalEnhMagicHurt"))
 	es.Set(stats.PropFinalPhysDmgDown, 0)
 	es.Set(stats.PropFinalMagDmgDown, 0)
 
-	es.Set(stats.PropPhysDmgCut, rate(cs["reduceHurt1"]))
-	es.Set(stats.PropMagDmgCut, rate(cs["reduceHurt2"]))
+	es.Set(stats.PropPhysDmgCut, rateFloat("finalReduceHurt1"))
+	es.Set(stats.PropMagDmgCut, rateFloat("finalReduceHurt2"))
+
+	es.Set(stats.PropDeathImmune, stats.FromPercent(petStatNumberValue(p.Property["finalRebornRate"])))
+	es.Set(stats.PropBreakDeathImmune, rateFloat("finalBreakReborn"))
+	es.Set(stats.PropStunAcc, rateFloat("finalDizzy"))
+	es.Set(stats.PropConfuseAcc, rateFloat("finalConfusion"))
+	es.Set(stats.PropResistStun, rateFloat("finalResiDizzy"))
+	es.Set(stats.PropResistConfuse, rateFloat("finalResiConfusion"))
 
 	return es
 }
@@ -538,12 +564,15 @@ func (p *Pet) ToDTO() map[string]interface{} {
 	prop["aptIntelligence"] = p.AptIntelligence
 	prop["aptEnergy"] = p.AptEnergy
 
-	// Evolution Aptitudes (0 to prevent NaN, logic can follow later)
-	prop["aptStrengthEvolution"] = 0
-	prop["aptAgilityEvolution"] = 0
-	prop["aptStaminaEvolution"] = 0
-	prop["aptIntelligenceEvolution"] = 0
-	prop["aptEnergyEvolution"] = 0
+	prop["aptStrengthEvolution"] = roundedIntValue(petStatNumberValue(p.Property["aptStrengthEvolution"]))
+	prop["aptAgilityEvolution"] = roundedIntValue(petStatNumberValue(p.Property["aptAgilityEvolution"]))
+	prop["aptStaminaEvolution"] = roundedIntValue(petStatNumberValue(p.Property["aptStaminaEvolution"]))
+	prop["aptIntelligenceEvolution"] = roundedIntValue(petStatNumberValue(p.Property["aptIntelligenceEvolution"]))
+	prop["aptEnergyEvolution"] = roundedIntValue(petStatNumberValue(p.Property["aptEnergyEvolution"]))
+
+	if envoInfo, ok := p.Property["envoInfo"]; ok && envoInfo != nil {
+		dto["envoInfo"] = envoInfo
+	}
 
 	prop["state"] = state
 

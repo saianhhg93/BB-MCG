@@ -14,17 +14,24 @@
 package petstone
 
 import (
+	"context"
 	"strconv"
 
 	apppetstone "mcgame-server/internal/application/petstone"
+	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
 )
 
+type PetListRefresher interface {
+	GetPetList(ctx context.Context, charID int64) ([]*domainpet.Pet, error)
+}
+
 type Handler struct {
-	service *apppetstone.Service
-	logger  *zap.Logger
+	service    *apppetstone.Service
+	petService PetListRefresher
+	logger     *zap.Logger
 }
 
 func NewHandler(service *apppetstone.Service, logger *zap.Logger) *Handler {
@@ -32,6 +39,49 @@ func NewHandler(service *apppetstone.Service, logger *zap.Logger) *Handler {
 		logger = zap.NewNop()
 	}
 	return &Handler{service: service, logger: logger}
+}
+
+func (h *Handler) SetPetService(petService PetListRefresher) {
+	h.petService = petService
+}
+
+func (h *Handler) refreshPetByEquippedItem(ctx *rtmp.RPCContext, charID, equGiid int64) {
+	if h == nil || h.petService == nil || ctx == nil || ctx.Connection == nil || equGiid <= 0 {
+		return
+	}
+	pets, err := h.petService.GetPetList(ctx.Context, charID)
+	if err != nil {
+		return
+	}
+	for _, p := range pets {
+		if p == nil {
+			continue
+		}
+		for slot := 1; slot <= domainpet.TotalPetEquipmentSlots; slot++ {
+			if p.EquipmentItemID(slot) == equGiid {
+				dto := p.ToDTO()
+				if data, ok := dto["data"].(map[string]interface{}); ok {
+					dto = data
+				}
+				if prop, ok := dto["property"]; ok {
+					_ = ctx.Connection.SendCallback("onRefreshPetProp", map[string]interface{}{
+						"id": p.ID,
+						"s":  prop,
+					})
+				}
+				return
+			}
+		}
+	}
+}
+
+func (h *Handler) pushUPP(ctx *rtmp.RPCContext, fields map[string]interface{}) {
+	if ctx == nil || ctx.Connection == nil || len(fields) == 0 {
+		return
+	}
+	if err := ctx.Connection.SendCallback("onUPP", fields); err != nil {
+		h.logger.Warn("petstone onUPP failed", zap.Error(err))
+	}
 }
 
 func (h *Handler) RegisterHandlers(d *rtmp.RPCDispatcher) {

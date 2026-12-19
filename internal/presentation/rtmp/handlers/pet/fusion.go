@@ -39,6 +39,10 @@ func (h *Handler) PetJoin(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		zap.Int64("character_id", characterID),
 		zap.Int64("main_pet_id", mainPetID),
 		zap.Int64("material_pet_id", materialPetID))
+	if ctx.Connection != nil {
+		_ = ctx.Connection.SendCallback("onDelPet", float64(materialPetID))
+	}
+	sendPetPropRefresh(ctx, p)
 
 	return map[string]interface{}{
 		"success": true,
@@ -70,6 +74,14 @@ func (h *Handler) SeniorPetJoin(ctx *rtmp.RPCContext, args []interface{}) (inter
 		zap.Int64("character_id", characterID),
 		zap.Int64("main_pet_id", mainPetID),
 		zap.Int("material_count", len(materialPetIDs)))
+	if ctx.Connection != nil {
+		for _, matID := range materialPetIDs {
+			if matID != mainPetID {
+				_ = ctx.Connection.SendCallback("onDelPet", float64(matID))
+			}
+		}
+	}
+	sendPetPropRefresh(ctx, p)
 
 	return map[string]interface{}{
 		"success": true,
@@ -104,6 +116,7 @@ func (h *Handler) PetXd(ctx *rtmp.RPCContext, args []interface{}) (interface{}, 
 		zap.Int64("character_id", characterID),
 		zap.Int64("pet_id", petID),
 		zap.Int("cultivation_type", cultivationType))
+	sendPetAttributeRefresh(ctx, p)
 
 	return map[string]interface{}{
 		"success": true,
@@ -138,6 +151,7 @@ func (h *Handler) PetPzXsd(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		zap.Int64("character_id", characterID),
 		zap.Int64("pet_id", petID),
 		zap.Int("item_id", itemID))
+	sendPetAttributeRefresh(ctx, p)
 
 	return map[string]interface{}{
 		"success": true,
@@ -167,6 +181,7 @@ func (h *Handler) PetXsd(ctx *rtmp.RPCContext, args []interface{}) (interface{},
 	h.logger.Info("Pet XSD performed",
 		zap.Int64("character_id", characterID),
 		zap.Int64("pet_id", petID))
+	sendPetPropRefresh(ctx, p)
 
 	return map[string]interface{}{
 		"success": true,

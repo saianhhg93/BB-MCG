@@ -37,6 +37,14 @@ func (h *Handler) UpTalentSlotLv(ctx *rtmp.RPCContext, args []interface{}) (inte
 		h.logger.Warn("upTalentSlotLv failed", zap.Int64("char_id", charID), zap.Error(err))
 		return emptyDeltaTal(), nil
 	}
+	if pve, gold, ok := h.service.GetCharacterCurrency(ctx.Context, charID); ok {
+		if useGold {
+			h.push(ctx, "onUPP", map[string]interface{}{"gold": gold})
+		} else {
+			h.push(ctx, "onUPP", map[string]interface{}{"pvePoint": pve})
+		}
+	}
+	h.refreshActivePetProp(ctx, charID)
 	return data, nil
 }
 
@@ -87,6 +95,9 @@ func (h *Handler) BreakTalentStone(ctx *rtmp.RPCContext, args []interface{}) (in
 		h.logger.Warn("breakTalentStone failed", zap.Int64("char_id", charID), zap.Error(err))
 		return emptyDelta(), nil
 	}
+	if pve, _, ok := h.service.GetCharacterCurrency(ctx.Context, charID); ok {
+		h.push(ctx, "onUPP", map[string]interface{}{"pvePoint": pve})
+	}
 	return data, nil
 }
 
@@ -106,7 +117,8 @@ func (h *Handler) FillTalentStone(ctx *rtmp.RPCContext, args []interface{}) (int
 		h.logger.Warn("fillTalentStone failed", zap.Int64("char_id", charID), zap.Error(err))
 		return nil, nil
 	}
-	h.push(ctx, "onFillOrTakeTalentStone", data)
+	h.push(ctx, "onFillOrTakeOffTalentStone", data)
+	h.refreshActivePetProp(ctx, charID)
 	return nil, nil
 }
 
@@ -126,7 +138,8 @@ func (h *Handler) TakeOffTalentStone(ctx *rtmp.RPCContext, args []interface{}) (
 		h.logger.Warn("takeOffTalentStone failed", zap.Int64("char_id", charID), zap.Error(err))
 		return nil, nil
 	}
-	h.push(ctx, "onFillOrTakeTalentStone", data)
+	h.push(ctx, "onFillOrTakeOffTalentStone", data)
+	h.refreshActivePetProp(ctx, charID)
 	return nil, nil
 }
 

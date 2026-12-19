@@ -150,11 +150,11 @@ func TestGetPetGuardDataNormalizesEmptyState(t *testing.T) {
 
 	lvData := payload["lvData"].(map[string]interface{})
 	petData := payload["petData"].(map[string]interface{})
-	if got := lvData["0"]; got != 0 {
-		t.Fatalf("lvData[0] = %v, want 0", got)
+	if got := lvData["0"]; got != 1 {
+		t.Fatalf("lvData[0] = %v, want 1", got)
 	}
-	if got := lvData["4"]; got != 0 {
-		t.Fatalf("lvData[4] = %v, want 0", got)
+	if got := lvData["4"]; got != 1 {
+		t.Fatalf("lvData[4] = %v, want 1", got)
 	}
 	if got := petData["0"]; got != int64(0) {
 		t.Fatalf("petData[0] = %v, want 0", got)

@@ -47,6 +47,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("ensurePetEat", h.EnsurePetEat)
 	dispatcher.Register("petStar", h.PetStar)
 	dispatcher.Register("contractPet", h.ContractPet)
+	dispatcher.Register("contractPetTen", h.ContractPetTen)
 	dispatcher.Register("changePetState", h.ChangePetState)
 	dispatcher.Register("petStarClear", h.PetStarClear)
 	dispatcher.Register("toPetFeather", h.ToPetFeather)

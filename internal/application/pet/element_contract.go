@@ -4,9 +4,12 @@ package pet
 import (
 	"context"
 	"math"
+	"sort"
 
+	appitem "mcgame-server/internal/application/item"
 	domainchar "mcgame-server/internal/domain/character"
 	domainelement "mcgame-server/internal/domain/element"
+	domainitem "mcgame-server/internal/domain/item"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	pkgerrors "mcgame-server/pkg/errors"
 )
@@ -32,11 +35,13 @@ type ElementPetResult struct {
 }
 
 type ContractPetResult struct {
-	Type      int
-	NewLvl    int
-	NewExp    int
-	GoldSpent int64
-	Char      *domainchar.Character
+	Type            int
+	NewLvl          int
+	NewExp          int
+	GoldSpent       int64
+	NeedConfirmGold int64
+	Consumed        []appitem.MaterialDelta
+	Char            *domainchar.Character
 }
 
 func (s *Service) ElementPet(ctx context.Context, charID, petID int64, targetElement int) (*ElementPetResult, error) {
@@ -80,9 +85,16 @@ func (s *Service) ElementPet(ctx context.Context, charID, petID int64, targetEle
 }
 
 func (s *Service) EnsureBuyContractPet(ctx context.Context, charID int64, selectType int) (*ContractPetResult, error) {
+	return s.TrainContractPet(ctx, charID, selectType, true, 1)
+}
+
+func (s *Service) TrainContractPet(ctx context.Context, charID int64, selectType int, autoBuy bool, times int) (*ContractPetResult, error) {
 	trackKey, ok := contractTrackKeys[selectType]
 	if !ok || s.statFeatureRepo == nil || s.charRepo == nil || s.gameDataManager == nil {
 		return nil, pkgerrors.ErrInvalidInput
+	}
+	if times <= 0 {
+		times = 1
 	}
 
 	stateMap := map[string]interface{}{
@@ -110,43 +122,127 @@ func (s *Service) EnsureBuyContractPet(ctx context.Context, charID int64, select
 		return nil, pkgerrors.ErrInvalidInput
 	}
 
-	tpl := s.gameDataManager.GetPetContract(curLvl + 1)
-	if tpl == nil {
-		return nil, pkgerrors.ErrNotFound
-	}
-	reqNum := int(tpl.ReqNum)
-	if reqNum <= 0 {
-		reqNum = 1
-	}
-	reqExp := int(tpl.ReqExp)
-	if reqExp <= 0 {
-		reqExp = 100
-	}
-
 	char, err := s.charRepo.FindByID(ctx, charID)
 	if err != nil || char == nil {
 		return nil, pkgerrors.ErrNotFound
 	}
-	goldCost := int64(reqNum) * contractStoneGold
-	if _, err := char.DeductBasicCurrency(domainchar.BasicCurrencyGold, goldCost); err != nil {
-		return nil, pkgerrors.ErrInsufficientFunds
-	}
-	if err := s.charRepo.Update(ctx, char); err != nil {
-		return nil, err
+
+	var stoneItems []*domainitem.Item
+	availStones := 0
+	if s.itemService != nil {
+		if all, itErr := s.itemService.GetAllItems(ctx, charID); itErr == nil {
+			for _, it := range all {
+				if it != nil && it.SlotType == domainitem.SlotTypeBag && it.TemplateID == contractStoneTID && it.StackCount > 0 {
+					stoneItems = append(stoneItems, it)
+					availStones += it.StackCount
+				}
+			}
+			sort.SliceStable(stoneItems, func(i, j int) bool { return stoneItems[i].SlotIndex < stoneItems[j].SlotIndex })
+		}
 	}
 
-	curExp += contractExpPerAction
-	for curLvl < contractMaxLevel {
-		nextTpl := s.gameDataManager.GetPetContract(curLvl + 1)
-		needExp := reqExp
-		if nextTpl != nil && nextTpl.ReqExp > 0 {
-			needExp = int(nextTpl.ReqExp)
-		}
-		if curExp < needExp {
+	var consumed []appitem.MaterialDelta
+	var goldSpent int64
+	progressed := 0
+
+	for i := 0; i < times && curLvl < contractMaxLevel; i++ {
+		tpl := s.gameDataManager.GetPetContract(curLvl + 1)
+		if tpl == nil {
+			if progressed == 0 {
+				return nil, pkgerrors.ErrNotFound
+			}
 			break
 		}
-		curExp -= needExp
-		curLvl++
+		reqNum := int(tpl.ReqNum)
+		if reqNum <= 0 {
+			reqNum = 1
+		}
+		reqExp := int(tpl.ReqExp)
+		if reqExp <= 0 {
+			reqExp = 100
+		}
+
+		missing := reqNum - availStones
+		if missing < 0 {
+			missing = 0
+		}
+		if missing > 0 && !autoBuy {
+			if progressed == 0 {
+				return &ContractPetResult{
+					Type:            selectType,
+					NewLvl:          curLvl,
+					NewExp:          curExp,
+					NeedConfirmGold: int64(missing) * contractStoneGold,
+					Char:            char,
+				}, nil
+			}
+			break
+		}
+
+		needGold := int64(missing) * contractStoneGold
+		if needGold > 0 {
+			if _, err := char.DeductBasicCurrency(domainchar.BasicCurrencyGold, needGold); err != nil {
+				if progressed == 0 {
+					return nil, pkgerrors.ErrInsufficientFunds
+				}
+				break
+			}
+			goldSpent += needGold
+		}
+
+		useStones := reqNum - missing
+		for _, it := range stoneItems {
+			if useStones <= 0 {
+				break
+			}
+			if it.StackCount <= 0 {
+				continue
+			}
+			take := useStones
+			if it.StackCount < take {
+				take = it.StackCount
+			}
+			updated, deleted, consErr := s.itemService.ConsumeItemStackByID(ctx, charID, it.ID, take)
+			if consErr != nil {
+				if progressed == 0 {
+					return nil, consErr
+				}
+				useStones = -1
+				break
+			}
+			rem := 0
+			if !deleted && updated != nil {
+				rem = updated.StackCount
+			}
+			it.StackCount = rem
+			consumed = append(consumed, appitem.MaterialDelta{Item: it, Deleted: deleted, Remaining: rem})
+			availStones -= take
+			useStones -= take
+		}
+		if useStones < 0 {
+			break
+		}
+
+		curExp += contractExpPerAction
+		for curLvl < contractMaxLevel {
+			nextTpl := s.gameDataManager.GetPetContract(curLvl + 1)
+			needExp := reqExp
+			if nextTpl != nil && nextTpl.ReqExp > 0 {
+				needExp = int(nextTpl.ReqExp)
+			}
+			if curExp < needExp {
+				break
+			}
+			curExp -= needExp
+			curLvl++
+		}
+		progressed++
+	}
+
+	if goldSpent > 0 {
+		if err := s.charRepo.Update(ctx, char); err != nil {
+			return nil, err
+		}
 	}
 
 	stateMap[trackKey] = curLvl
@@ -163,7 +259,8 @@ func (s *Service) EnsureBuyContractPet(ctx context.Context, charID int64, select
 		Type:      selectType,
 		NewLvl:    curLvl,
 		NewExp:    curExp,
-		GoldSpent: goldCost,
+		GoldSpent: goldSpent,
+		Consumed:  consumed,
 		Char:      char,
 	}, nil
 }

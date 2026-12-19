@@ -31,6 +31,7 @@ type Service struct {
 	itemService          *appitem.Service
 	statFeatureRepo      domainfeature.Repository
 	featureBonusProvider FeatureBonusProvider
+	charPetBonusProvider CharacterPetFeatureBonusProvider
 	prsBonusProvider     PetPRSBonusProvider
 	soulProvider         PetSoulProvider
 	rateProvider         RateProvider
@@ -58,6 +59,10 @@ type FeatureBonusProvider interface {
 	AggregatePetBonuses(ctx context.Context, petID int64) (domainpet.EquipmentStatBonuses, domainpet.SkillStatBonuses)
 }
 
+type CharacterPetFeatureBonusProvider interface {
+	AggregateCharacterPetBonuses(ctx context.Context, charID int64, p *domainpet.Pet) domainpet.EquipmentStatBonuses
+}
+
 type PetPRSBonusProvider interface {
 	AggregatePetPRSBonuses(ctx context.Context, charID int64) domainpet.EquipmentStatBonuses
 }
@@ -83,6 +88,13 @@ func (s *Service) SetFeatureBonusProvider(provider FeatureBonusProvider) {
 	if prsProvider, ok := provider.(PetPRSBonusProvider); ok {
 		s.prsBonusProvider = prsProvider
 	}
+	if charPetProvider, ok := provider.(CharacterPetFeatureBonusProvider); ok {
+		s.charPetBonusProvider = charPetProvider
+	}
+}
+
+func (s *Service) SetCharacterPetBonusProvider(provider CharacterPetFeatureBonusProvider) {
+	s.charPetBonusProvider = provider
 }
 
 func (s *Service) SetPRSBonusProvider(provider PetPRSBonusProvider) {
@@ -106,6 +118,9 @@ func (s *Service) SetRateProvider(provider RateProvider) {
 }
 
 func (s *Service) GetPetList(ctx context.Context, charID int64) ([]*domainpet.Pet, error) {
+	if s == nil || s.petRepo == nil {
+		return nil, nil
+	}
 	pets, err := s.petRepo.FindByCharacterID(ctx, charID)
 	if err != nil {
 		return nil, err
@@ -133,6 +148,9 @@ func (s *Service) GetFollowingPet(ctx context.Context, charID int64) (*domainpet
 }
 
 func (s *Service) GetActivePet(ctx context.Context, charID int64) (*domainpet.Pet, error) {
+	if s == nil || s.petRepo == nil {
+		return nil, nil
+	}
 	pets, err := s.petRepo.FindByCharacterID(ctx, charID)
 	if err != nil {
 		return nil, err
@@ -881,6 +899,14 @@ func (s *Service) enrichPet(ctx context.Context, p *domainpet.Pet) {
 		prsBonuses := s.prsBonusProvider.AggregatePetPRSBonuses(ctx, p.CharacterID)
 		p.SetEquipmentBonuses(mergePetEquipmentBonuses(pEquipmentBonuses(p), prsBonuses))
 	}
+	if s.charPetBonusProvider != nil && p.CharacterID > 0 {
+		charPetBonuses := s.charPetBonusProvider.AggregateCharacterPetBonuses(ctx, p.CharacterID, p)
+		p.SetEquipmentBonuses(mergePetEquipmentBonuses(pEquipmentBonuses(p), charPetBonuses))
+	}
+	guardBonuses := s.computePetGuardBonusesForPet(ctx, p)
+	if !guardBonuses.IsZero() {
+		p.SetEquipmentBonuses(mergePetEquipmentBonuses(pEquipmentBonuses(p), guardBonuses))
+	}
 	p.RecalculateStats()
 }
 
@@ -943,6 +969,9 @@ func mergePetEquipmentBonuses(base, extra domainpet.EquipmentStatBonuses) domain
 	for propType, value := range base.Percent {
 		merged.AddPercent(propType, value)
 	}
+	for propType, value := range base.PercentFloat {
+		merged.AddPercentFloat(propType, value)
+	}
 	for propType, value := range base.Float {
 		merged.AddFloat(propType, value)
 	}
@@ -951,6 +980,9 @@ func mergePetEquipmentBonuses(base, extra domainpet.EquipmentStatBonuses) domain
 	}
 	for propType, value := range extra.Percent {
 		merged.AddPercent(propType, value)
+	}
+	for propType, value := range extra.PercentFloat {
+		merged.AddPercentFloat(propType, value)
 	}
 	for propType, value := range extra.Float {
 		merged.AddFloat(propType, value)

@@ -76,6 +76,9 @@ func (h *Handler) ActivePet(ctx *rtmp.RPCContext, args []interface{}) (interface
 		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"npPnt": res.Balance})
 		_ = ctx.Connection.SendCallback("updateActivatePetObj", res.FullState)
 	}
+	if res.NewlyActivated {
+		h.refreshActivePetProp(ctx, characterID)
+	}
 	return map[string]interface{}{
 		"pid":        res.PID,
 		"activedNum": res.ActivedNum,
@@ -98,6 +101,9 @@ func (h *Handler) ActivePetGold(ctx *rtmp.RPCContext, args []interface{}) (inter
 	if ctx.Connection != nil {
 		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{res.MoneyType: res.Balance})
 		_ = ctx.Connection.SendCallback("updateActivatePetObj", res.FullState)
+	}
+	if res.NewlyActivated {
+		h.refreshActivePetProp(ctx, characterID)
 	}
 	return map[string]interface{}{
 		"pid":        res.PID,

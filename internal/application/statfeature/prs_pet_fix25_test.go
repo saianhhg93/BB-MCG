@@ -57,28 +57,28 @@ func TestAggregatePetPRSBonuses_SumsTreeToLevelAndActiveShows(t *testing.T) {
 	if got, want := bonuses.Flat[6], 500; got != want {
 		t.Fatalf("Defense flat bonus = %d, want %d", got, want)
 	}
-	if got, want := bonuses.Flat[15], 80; got != want {
-		t.Fatalf("finalReduceHurt1 (prop 59->15) = %d, want %d", got, want)
+	if got, want := bonuses.Float[15], 0.80; got != want {
+		t.Fatalf("finalReduceHurt1 (prop 59->15) = %v, want %v", got, want)
 	}
-	if got, want := bonuses.Flat[16], 40; got != want {
-		t.Fatalf("finalReduceHurt2 (prop 60->16) = %d, want %d", got, want)
+	if got, want := bonuses.Float[16], 0.40; got != want {
+		t.Fatalf("finalReduceHurt2 (prop 60->16) = %v, want %v", got, want)
 	}
-	if got, want := bonuses.Flat[34], 100; got != want {
-		t.Fatalf("finalRebornRate (prop 34) = %d, want %d", got, want)
+	if got, want := bonuses.Float[34], 1.00; got != want {
+		t.Fatalf("finalRebornRate (prop 34) = %v, want %v", got, want)
 	}
-	if got, want := bonuses.Float[14], 50.0; got != want {
+	if got, want := bonuses.Float[14], 0.50; got != want {
 		t.Fatalf("finalDefy (prop 14) = %v, want %v", got, want)
 	}
-	if got, want := bonuses.Float[27], 10.0; got != want {
+	if got, want := bonuses.Float[27], 0.10; got != want {
 		t.Fatalf("finalResiCritical (prop 31->27) = %v, want %v", got, want)
 	}
-	if got, want := bonuses.Float[29], 50.0; got != want {
+	if got, want := bonuses.Float[29], 0.50; got != want {
 		t.Fatalf("finalResiDefy (prop 61->29) = %v, want %v", got, want)
 	}
-	if got, want := bonuses.Float[30], 80.0; got != want {
+	if got, want := bonuses.Float[30], 0.80; got != want {
 		t.Fatalf("finalEnhPhyHurt (prop 62->30) = %v, want %v", got, want)
 	}
-	if got, want := bonuses.Float[31], 30.0; got != want {
+	if got, want := bonuses.Float[31], 0.30; got != want {
 		t.Fatalf("finalEnhMagicHurt (prop 63->31) = %v, want %v", got, want)
 	}
 }

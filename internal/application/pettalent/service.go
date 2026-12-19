@@ -157,6 +157,17 @@ func (s *Service) InitPanelData(ctx context.Context, charID int64) (map[string]i
 	}, nil
 }
 
+func (s *Service) GetCharacterCurrency(ctx context.Context, charID int64) (int, int64, bool) {
+	if s == nil || s.charRepo == nil || charID <= 0 {
+		return 0, 0, false
+	}
+	char, err := s.charRepo.FindByID(ctx, charID)
+	if err != nil || char == nil {
+		return 0, 0, false
+	}
+	return char.PvePoint, char.Gold, true
+}
+
 func (s *Service) talentLevel(tid int) int {
 	if tid <= 0 {
 		return 0

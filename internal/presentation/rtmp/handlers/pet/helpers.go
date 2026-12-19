@@ -99,12 +99,47 @@ func petDTOData(p *domainpet.Pet) map[string]interface{} {
 }
 
 func sendPetPropRefresh(ctx *rtmp.RPCContext, p *domainpet.Pet) {
+	if ctx == nil || ctx.Connection == nil || p == nil {
+		return
+	}
 	petDTO := petDTOData(p)
 	if prop, ok := petDTO["property"]; ok {
 		_ = ctx.Connection.SendCallback("onRefreshPetProp", map[string]interface{}{
 			"id": p.ID,
 			"s":  prop,
 		})
+	}
+}
+
+func (h *Handler) refreshActivePetProp(ctx *rtmp.RPCContext, charID int64) {
+	if h == nil || h.petService == nil || ctx == nil || ctx.Connection == nil {
+		return
+	}
+	p, err := h.petService.GetActivePet(ctx.Context, charID)
+	if err != nil || p == nil {
+		return
+	}
+	sendPetPropRefresh(ctx, p)
+}
+
+func (h *Handler) refreshPetByEquippedItem(ctx *rtmp.RPCContext, charID, equID int64) {
+	if h == nil || h.petService == nil || ctx == nil || ctx.Connection == nil || equID <= 0 {
+		return
+	}
+	pets, err := h.petService.GetPetList(ctx.Context, charID)
+	if err != nil {
+		return
+	}
+	for _, p := range pets {
+		if p == nil {
+			continue
+		}
+		for slot := 1; slot <= domainpet.TotalPetEquipmentSlots; slot++ {
+			if p.EquipmentItemID(slot) == equID {
+				sendPetPropRefresh(ctx, p)
+				return
+			}
+		}
 	}
 }
 

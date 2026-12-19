@@ -56,3 +56,10 @@ The catalog accessor `Cache.FindPetGuardByLevSid` was added in this slice — it
 
 ## FIX_22 Update (2026-12-18)
 - Fixed `PetGuardCostTypeGold = 1` vs `PetGuardCostTypeToken = 2` in `application/pet/pet_guard.go`, raised inner guard cap to level `30` (outer remains `5`), removed the erroneous `sid+1` shift, and pushed `onAddMoney` / `onUPP` callbacks in `handlers/pet/pet_guard.go`.
+
+## FIX_35 Update (2026-12-19)
+- **1-based `lvData` invariant:** `defaultPetGuardState()` and `normalizePetGuardState()` now initialize/clamp `lvData["0"] ∈ [1, 5]` and `lvData["1".."4"] ∈ [1, 30]` (`data_tbl_pet_guard` and `PET_GUARD_ADD` have NO `lev=0`, which previously left `showCombine1..4` stuck on `"Label"` and `needText="0"`). Note: at `lev=1`, `data_tbl_pet_guard` legitimately has `prop_val1..4 = 0` (`0.0000`).
+- **Outer cost table fixed:** `outerPetGuardCosts` now matches Flash/H5 `PET_GUARD_ADD` (`1:75/7500, 2:150/15000, 3:250/25000, 4:380/38000`; removed bogus `0:30/3000`).
+- **Pet-only stat bonuses (`application/pet/pet_guard_bonus.go`):** Wired into `pet.Service.enrichPet` using exact Flash formula `(propVal/10000)*(1+inner/100)*(1+form/100)*(1+war/100)` for slot `0` and `(propVal/10000)*(1+inner/100)` for slots `1..4` (matching `PET_GUARD_MAX_PROP` to 4 decimals).
+- **Login & live push:** `auth/login_payload.go` emits `cData["petGuardData"]`; `handlers/pet/pet_guard.go` pushes `onUpdatePetGuardData`, `onMinusMoney` + `onUPP`, and `onRefreshPetProp` for affected slot `0..4` pets. Seed row `pet_guard` (`id=22`, `target_scope='pet'`, `bonus_ready=1`) added via `zzz_fix35_pet_stat_features.sql`.
+

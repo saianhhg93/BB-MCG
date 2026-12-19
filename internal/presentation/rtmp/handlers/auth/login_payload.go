@@ -283,6 +283,7 @@ func (h *Handler) buildOnChooseCharactorPayload(ctx context.Context, char *chara
 		"shishangdian":        char.ShopGold,
 		"dressInfo":           normalizeDressInfo(char.DressInfo),
 		"petList":             petListDTOs,
+		"petGuardData":        apppet.NormalizePetGuardPayload(char),
 		"star":                appearance.Star,
 	}
 	applyM4CDataBlobs(cData, mCrystalInfo, starFlagJSON, guardInfoJSON, tempBagJSON, guideLogJSON, loginBlobs)

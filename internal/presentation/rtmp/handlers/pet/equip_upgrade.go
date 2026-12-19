@@ -24,6 +24,7 @@ func (h *Handler) PetEquLevelUp(ctx *rtmp.RPCContext, args []interface{}) (inter
 	if char != nil && ctx.Connection != nil {
 		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"moneyBind": char.MoneyBind, "money": char.Money})
 	}
+	h.refreshPetByEquippedItem(ctx, charID, equID)
 	return res, nil
 }
 
@@ -43,6 +44,9 @@ func (h *Handler) PetEquModColor(ctx *rtmp.RPCContext, args []interface{}) (inte
 	}
 	if char != nil && ctx.Connection != nil {
 		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"moneyBind": char.MoneyBind, "money": char.Money})
+	}
+	if res["flag"] == true {
+		h.refreshPetByEquippedItem(ctx, charID, equID)
 	}
 	return res, nil
 }
@@ -77,8 +81,8 @@ func (h *Handler) SurepetEquModBind(ctx *rtmp.RPCContext, args []interface{}) (i
 	if opErr != nil {
 		return map[string]interface{}{"f": ""}, nil
 	}
-	if equ != nil && ctx.Connection != nil {
-		_ = ctx.Connection.SendCallback("onInitViewProp", map[string]interface{}{"equUpdate": equ.ID})
+	if equ != nil {
+		h.refreshPetByEquippedItem(ctx, charID, equ.ID)
 	}
 	return res, nil
 }
@@ -109,9 +113,12 @@ func (h *Handler) SurePetEquModPre(ctx *rtmp.RPCContext, args []interface{}) (in
 		return map[string]interface{}{"f": ""}, nil
 	}
 	decision, _ := parseIntArg(args[0])
-	res, _, opErr := h.petService.SurePetEquModPre(ctx.Context, charID, decision)
+	res, equ, opErr := h.petService.SurePetEquModPre(ctx.Context, charID, decision)
 	if opErr != nil {
 		return map[string]interface{}{"f": ""}, nil
+	}
+	if equ != nil {
+		h.refreshPetByEquippedItem(ctx, charID, equ.ID)
 	}
 	return res, nil
 }
@@ -160,6 +167,7 @@ func (h *Handler) SublimePetEquip(ctx *rtmp.RPCContext, args []interface{}) (int
 			}
 		}
 	}
+	h.refreshPetByEquippedItem(ctx, charID, equID)
 	resp := map[string]interface{}{"itemId": res.ItemID, "flagStr": res.FlagStr}
 	if res.DustRemaining != nil {
 		resp["num"] = *res.DustRemaining
@@ -217,6 +225,7 @@ func (h *Handler) RestrainPetEquip(ctx *rtmp.RPCContext, args []interface{}) (in
 	if ctx.Connection != nil && res.GoldSpent > 0 && res.Char != nil {
 		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"gold": res.Char.Gold})
 	}
+	h.refreshPetByEquippedItem(ctx, charID, equID)
 	resp := map[string]interface{}{"itemId": res.ItemID, "flagStr": res.FlagStr}
 	if res.DustRemaining != nil {
 		resp["num"] = *res.DustRemaining
@@ -272,8 +281,8 @@ func (h *Handler) EnsureBuyContractPet(ctx *rtmp.RPCContext, args []interface{})
 		if res.GoldSpent > 0 && res.Char != nil {
 			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"gold": res.Char.Gold})
 		}
-		_ = ctx.Connection.SendCallback("onInitViewProp", map[string]interface{}{"contractPet": res.Type})
 	}
+	h.refreshActivePetProp(ctx, charID)
 	return map[string]interface{}{
 		"type":   res.Type,
 		"newLvl": res.NewLvl,

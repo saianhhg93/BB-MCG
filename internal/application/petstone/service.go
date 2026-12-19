@@ -149,6 +149,17 @@ func (s *Service) loadChar(ctx context.Context, charID int64) (*domainchar.Chara
 	return char, nil
 }
 
+func (s *Service) GetCharacterCurrency(ctx context.Context, charID int64) (int64, int64, int, bool) {
+	if s == nil || s.charRepo == nil || charID <= 0 {
+		return 0, 0, 0, false
+	}
+	char, err := s.charRepo.FindByID(ctx, charID)
+	if err != nil || char == nil {
+		return 0, 0, 0, false
+	}
+	return char.Money, char.MoneyBind, char.EnergyStone, true
+}
+
 func (s *Service) stone(giid int) *gamedataStone {
 	if s.gameData == nil || giid <= 0 {
 		return nil

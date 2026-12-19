@@ -216,3 +216,8 @@ User: "continue to solve the blocked". 6-agent research workflow re-verified eve
 - `combat/encounter.go` now invokes `ApplyCharacterElementState(ctx, char)` before `copyCharStatsToParticipant`.
 - `handlers/prabuff/actions.go` and `handlers/magiccrystal/actions.go` push `SendStatRefreshUPP` + `SendInitViewProp` immediately after upgrades.
 - `astrology` (`ID 28` / `magic_array`) is confirmed currency-only (`npPnt` for Pet Evolution).
+
+## FIX_35 Pet Stat Scope & Aggregation Notes (2026-12-19)
+- Added `pet_guard` (`id=22`) and updated `prs`, `active_pet`, `contract_pet`, `pet_talent`, `pet_stone` to `target_scope='pet', bonus_ready=1, enable=1` via `supabase/seeds/zzz_fix35_pet_stat_features.sql` (`22/22` rows total).
+- Moved `active_pet` and `contract_pet` off `AggregateCharacterStatBonuses` into `AggregateCharacterPetBonuses(ctx, charID, pet)` alongside `pet_talent` and `pet_stone_inlay` (auto-bound via `pet.Service.SetFeatureBonusProvider`).
+

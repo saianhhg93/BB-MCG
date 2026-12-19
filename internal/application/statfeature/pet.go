@@ -142,22 +142,10 @@ func applyPRSPetTemplate(bonuses *domainpet.EquipmentStatBonuses, propTypes [8]f
 
 func applyPRSPetPropBonus(bonuses *domainpet.EquipmentStatBonuses, propID int, value float64) {
 	switch propID {
-	case 1, 2, 4, 5, 6, 7, 8, 9, 11, 12, 13, 34:
+	case 1, 2, 4, 5, 6, 7, 11:
 		bonuses.AddFlat(propID, int(math.Round(value)))
-	case 14:
-		bonuses.AddFloat(14, value)
-	case 31:
-		bonuses.AddFloat(27, value)
-	case 59:
-		bonuses.AddFlat(15, int(math.Round(value)))
-	case 60:
-		bonuses.AddFlat(16, int(math.Round(value)))
-	case 61:
-		bonuses.AddFloat(29, value)
-	case 62:
-		bonuses.AddFloat(30, value)
-	case 63:
-		bonuses.AddFloat(31, value)
+	case 13, 14, 31, 34, 59, 60, 61, 62, 63:
+		bonuses.AddFeatureFloat(propID, value/100.0)
 	}
 }
 

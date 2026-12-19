@@ -40,6 +40,7 @@ func (h *Handler) AddSoulTreeLvl(ctx *rtmp.RPCContext, args []interface{}) (inte
 		h.pushUPP(ctx, map[string]interface{}{"realSoulStone": res.StoneAfter})
 	}
 	h.push(ctx, "updatePRSPanel", res.State.Wire())
+	h.refreshActivePetProp(ctx, charID)
 	return nil, nil
 }
 
@@ -97,6 +98,7 @@ func (h *Handler) ActiveShow(ctx *rtmp.RPCContext, args []interface{}) (interfac
 		return nil, nil
 	}
 	h.push(ctx, "updatePRSPanel", data)
+	h.refreshActivePetProp(ctx, charID)
 	return nil, nil
 }
 
@@ -117,6 +119,7 @@ func (h *Handler) ActiveShowSpe(ctx *rtmp.RPCContext, args []interface{}) (inter
 		return nil, nil
 	}
 	h.push(ctx, "updatePRSPanel", data)
+	h.refreshActivePetProp(ctx, charID)
 	return nil, nil
 }
 
@@ -184,6 +187,7 @@ func (h *Handler) UpdateActiveShow(ctx *rtmp.RPCContext, args []interface{}) (in
 	}
 	if changed && state != nil {
 		h.push(ctx, "updatePRSPanel", state.Wire())
+		h.refreshActivePetProp(ctx, charID)
 	}
 	return nil, nil
 }
