@@ -741,9 +741,29 @@ services:
     ports:
       - ${RTMP_PORT:-1935}:1935
       - ${WEB_HTTP_PORT:-8888}:80
+    environment:
+      - SERVER_NAME=${SERVER_NAME:-BB MCG}
+      - SERVER_PUBLIC_HOST=${SERVER_PUBLIC_HOST:-localhost}
+      - WEB_HTTP_PORT=${WEB_HTTP_PORT:-8888}
+      - RTMP_PORT=${RTMP_PORT:-1935}
+    command:
+      - /bin/sh
+      - -c
+      - |
+        tmpl=/usr/share/nginx/html/s/sv/profile/config.xml.template
+        out=/usr/share/nginx/html/s/sv/profile/config.xml
+        if [ -f "$$tmpl" ]; then
+          export SERVER_NAME="$${SERVER_NAME:-BB MCG}"
+          export SERVER_PUBLIC_HOST="$${SERVER_PUBLIC_HOST:-localhost}"
+          export WEB_HTTP_PORT="$${WEB_HTTP_PORT:-8888}"
+          export RTMP_PORT="$${RTMP_PORT:-1935}"
+          envsubst '$${SERVER_NAME} $${SERVER_PUBLIC_HOST} $${WEB_HTTP_PORT} $${RTMP_PORT}' < "$$tmpl" > "$$out"
+        fi
+        exec nginx -g 'daemon off;'
     volumes:
       - ./nginx/rtmp.conf:/etc/nginx/nginx.conf:ro
       - ../frontend/s:/usr/share/nginx/html/s:ro
+      - ../frontend/s/sv/profile:/usr/share/nginx/html/s/sv/profile
       - ../frontend/crossdomain.xml:/usr/share/nginx/html/crossdomain.xml:ro
       - ../frontend/index.html:/usr/share/nginx/html/index.html:ro
       - ../frontend/register.html:/usr/share/nginx/html/register.html:ro

@@ -1,0 +1,11 @@
+<config>
+    <server>
+        <name>${SERVER_NAME}&#160;</name>
+        <resource>http://${SERVER_PUBLIC_HOST}:${WEB_HTTP_PORT}/s/</resource>
+        <logic>${SERVER_PUBLIC_HOST}:${RTMP_PORT}/master/test/</logic>
+        <reg>http://${SERVER_PUBLIC_HOST}:${WEB_HTTP_PORT}/register.html</reg>
+        <pay>http://${SERVER_PUBLIC_HOST}:${WEB_HTTP_PORT}/payment.html</pay>
+        <guide>http://${SERVER_PUBLIC_HOST}:${WEB_HTTP_PORT}/guide.html</guide>
+        <active>http://${SERVER_PUBLIC_HOST}:${WEB_HTTP_PORT}/events.html</active>
+    </server>
+</config>

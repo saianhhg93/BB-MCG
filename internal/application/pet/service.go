@@ -39,6 +39,7 @@ type Service struct {
 	pendingEquipMu       sync.Mutex
 	pendingBindRolls     map[int64]*pendingPetBind
 	pendingPreRolls      map[int64]*pendingPetPrefix
+	handbookLocks        sync.Map
 }
 
 const (

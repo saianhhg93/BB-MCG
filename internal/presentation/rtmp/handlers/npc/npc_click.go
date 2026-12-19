@@ -845,6 +845,11 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		return nil, nil
 	}
 
+	if npcID == wingEnvoyNPCID {
+		h.sendWingEnvoyMenu(ctx)
+		return nil, nil
+	}
+
 	if npcID == 280 {
 		npcName := "Thương Buôn"
 		if h.gameData != nil {

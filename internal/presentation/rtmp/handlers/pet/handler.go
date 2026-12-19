@@ -71,6 +71,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("getFinalPraDefPet", h.GetFinalPraDefPet)
 	dispatcher.Register("delPetByClient", h.DelPetByClient)
 	dispatcher.Register("activePet", h.ActivePet)
+	dispatcher.Register("activePetGold", h.ActivePetGold)
 	dispatcher.Register("activatePSV", h.ActivatePSV)
 	dispatcher.Register("changePSVVisible", h.ChangePSVVisible)
 	dispatcher.Register("petOpenSlots", h.PetOpenSlots)

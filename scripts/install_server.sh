@@ -68,6 +68,24 @@ upsert_env "API_EXTERNAL_URL" "http://${SERVER_PUBLIC_HOST}:8000/auth/v1"
 # shellcheck disable=SC1090
 set -a && source "$ENV_FILE" && set +a
 
+render_config_xml() {
+  local tmpl="$TARGET_DIR/frontend/s/sv/profile/config.xml.template"
+  local out="$TARGET_DIR/frontend/s/sv/profile/config.xml"
+  if [ -f "$tmpl" ]; then
+    local name="${SERVER_NAME:-BB MCG}"
+    local host="${SERVER_PUBLIC_HOST:-localhost}"
+    local http_port="${WEB_HTTP_PORT:-8888}"
+    local rtmp_port="${RTMP_PORT:-1935}"
+    sed -e "s|\${SERVER_NAME}|${name}|g" \
+        -e "s|\${SERVER_PUBLIC_HOST}|${host}|g" \
+        -e "s|\${WEB_HTTP_PORT}|${http_port}|g" \
+        -e "s|\${RTMP_PORT}|${rtmp_port}|g" \
+        "$tmpl" > "$out"
+    echo "[OK] Rendered $out from config.xml.template"
+  fi
+}
+render_config_xml
+
 is_valid_zip() {
   local file="$1"
   [ -s "$file" ] || return 1

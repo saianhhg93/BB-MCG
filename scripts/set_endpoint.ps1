@@ -17,6 +17,8 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 $envPath = Join-Path $repoRoot "docker\.env"
 $composePath = Join-Path $repoRoot "docker\docker-compose.yml"
 $launcherJsonPath = Join-Path $repoRoot "bin\launcher.json"
+$configTmplPath = Join-Path $repoRoot "frontend\s\sv\profile\config.xml.template"
+$configXmlPath = Join-Path $repoRoot "frontend\s\sv\profile\config.xml"
 
 if (-not (Test-Path $envPath)) {
     throw "Khong tim thay file $envPath. Hay tao docker/.env tu docker/.env.example truoc."
@@ -62,6 +64,9 @@ if ($DryRun) {
     if (Test-Path $launcherJsonPath) {
         Write-Output "Launcher config ($launcherJsonPath): url -> $flashUrl"
     }
+    if (Test-Path $configTmplPath) {
+        Write-Output "Config XML ($configXmlPath): render from config.xml.template -> http://${trimmedHost}:${HttpPort}/s/ , ${trimmedHost}:${RtmpPort}/master/test/"
+    }
     Write-Output "Containers to recreate: rtmp-edge, dashboard, mcgame-server"
     Write-Output "DRY_RUN_OK"
     exit 0
@@ -91,6 +96,23 @@ foreach ($key in $updates.Keys) {
 }
 [System.IO.File]::WriteAllLines($envPath, $outLines.ToArray(), [System.Text.UTF8Encoding]::new($false))
 Write-Output "Da cap nhat $envPath"
+
+if (Test-Path $configTmplPath) {
+    $serverName = "BB MCG"
+    foreach ($line in $outLines) {
+        if ($line -match "^SERVER_NAME=(.*)$") {
+            $candidate = $Matches[1].Trim()
+            if (-not [string]::IsNullOrWhiteSpace($candidate)) {
+                $serverName = $candidate
+            }
+            break
+        }
+    }
+    $tmplContent = [System.IO.File]::ReadAllText($configTmplPath, [System.Text.UTF8Encoding]::new($false))
+    $renderedXml = $tmplContent.Replace('${SERVER_NAME}', $serverName).Replace('${SERVER_PUBLIC_HOST}', $trimmedHost).Replace('${WEB_HTTP_PORT}', "$HttpPort").Replace('${RTMP_PORT}', "$RtmpPort")
+    [System.IO.File]::WriteAllText($configXmlPath, $renderedXml, [System.Text.UTF8Encoding]::new($false))
+    Write-Output "Da sinh $configXmlPath tu config.xml.template"
+}
 
 if (Test-Path $launcherJsonPath) {
     $launcherObj = @{

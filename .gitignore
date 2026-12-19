@@ -29,6 +29,7 @@ docker/volumes/db/data/
 docker/volumes/storage/
 frontend/s/res/
 frontend/s/sv/
+frontend/s/sv/profile/config.xml
 frontend/s/6a41a5ba5c0006ab4e0c1321a2b05027
 frontend/h5/assets/
 frontend/h5/data/
