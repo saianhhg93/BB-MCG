@@ -29,6 +29,9 @@ if [ ! -d "$TARGET_DIR/.git" ]; then
 fi
 
 echo "[1/4] Pulling latest code and migrations..."
+if git -C "$TARGET_DIR" ls-files --error-unmatch frontend/s/sv/profile/config.xml >/dev/null 2>&1; then
+  git -C "$TARGET_DIR" checkout -- frontend/s/sv/profile/config.xml || true
+fi
 git -C "$TARGET_DIR" pull --ff-only
 
 ENV_FILE="$TARGET_DIR/docker/.env"
@@ -126,6 +129,7 @@ if [ "$UPDATE_ASSETS" = "true" ] || [ ! -d "$TARGET_DIR/frontend/s/res" ] || [ -
 
   unzip -oq "$ZIP_TMP" -d "$TARGET_DIR/frontend"
   rm -f "$ZIP_TMP"
+  render_config_xml
   echo "[OK] Assets updated."
 else
   echo "[2/4] Existing assets preserved; pass --update-assets to re-download."

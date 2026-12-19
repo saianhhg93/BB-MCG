@@ -71,6 +71,12 @@ func IsExcludedFromRepo(relPath string) bool {
 	if norm == "" || norm == "." {
 		return true
 	}
+	if norm == "frontend/s/sv/profile/config.xml.template" {
+		return false
+	}
+	if norm == "frontend/s/sv/profile/config.xml" {
+		return true
+	}
 	if excludedRepoExact[norm] {
 		return true
 	}
@@ -147,6 +153,21 @@ func ScanRepoFiles(root string, maxBytes int64) ([]string, int64, error) {
 	})
 	if walkErr != nil {
 		return nil, 0, walkErr
+	}
+	tmplRel := "frontend/s/sv/profile/config.xml.template"
+	tmplAbs := filepath.Join(absRoot, filepath.FromSlash(tmplRel))
+	if info, sErr := os.Stat(tmplAbs); sErr == nil && !info.IsDir() {
+		found := false
+		for _, f := range files {
+			if f == tmplRel {
+				found = true
+				break
+			}
+		}
+		if !found {
+			files = append(files, tmplRel)
+			totalBytes += info.Size()
+		}
 	}
 	sort.Strings(files)
 	return files, totalBytes, nil

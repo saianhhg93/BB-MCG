@@ -55,3 +55,13 @@
   - `internal/presentation/rtmp/handlers/pet/handbook_fix32_test.go` (dispatch `activePet` & `activePetGold`, `onUPP` + `updateActivatePetObj` + `_result` trên Flash + H5).
 - **Log build & test:** `logs/build_test_fix32_20261219.log`.
 - **Docker verification:** `docker compose -f docker/docker-compose.yml up -d --build mcgame-server rtmp-edge`, kiểm tra `curl http://localhost:8888/s/sv/profile/config.xml` và áp dụng seed `zzz_fix32_wing_light_bag_loot.sql`.
+
+---
+
+## 5. Bổ sung (`FIX_32B`): Đồng bộ & build lại bộ công cụ Install / Update / Publish (Windows + Linux)
+
+- **`internal/deploytool/envfile.go`:** Thêm `RenderConfigXML(repoRoot, envMap)` đọc `frontend/s/sv/profile/config.xml.template`, thay thế `${SERVER_NAME}`, `${SERVER_PUBLIC_HOST}`, `${WEB_HTTP_PORT}`, `${RTMP_PORT}` (fallback `BB MCG`, `localhost`, `8888`, `1935`).
+- **`internal/deploytool/publish.go`:** Ngoại lệ giữ `frontend/s/sv/profile/config.xml.template` trong danh sách clean repo (`ScanRepoFiles` bổ sung trực tiếp nếu file bị prefix `frontend/s/sv/` che) và loại trừ tuyệt đối `frontend/s/sv/profile/config.xml`.
+- **`cmd/bbinstall/main.go`, `cmd/bbupdate/main.go`, `scripts/update_server.sh`:** Tự động gọi `RenderConfigXML` / `render_config_xml` sau `git pull` và sau giải nén assets; `bbupdate` và `update_server.sh` tự động `git checkout -- frontend/s/sv/profile/config.xml` nếu file còn bị Git track ở bản cũ để tránh xung đột `git pull`.
+- **`cmd/bbpublish/main.go`:** Mở rộng `buildAndStageTools` build và copy sang `_output/tools/` đủ **7 binary** (`bb-install.exe`, `bb-update.exe`, `bb-publish.exe`, `MCGameLauncher.exe`, `bb-install-linux`, `bb-update-linux`, `bb-publish-linux`) cùng **3 script** (`install_server.sh`, `update_server.sh`, `set_endpoint.ps1`).
+- **Log kiểm thử & danh sách binary:** `logs/build_test_fix32_tools_20261219.log`.

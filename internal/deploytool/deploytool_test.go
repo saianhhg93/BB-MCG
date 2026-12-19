@@ -189,3 +189,50 @@ func TestScanRepoFilesSafetyFilters(t *testing.T) {
 		t.Fatalf("expected error when non-excluded file exceeds maxBytes limit")
 	}
 }
+
+func TestRenderConfigXMLAndFilter(t *testing.T) {
+	if IsExcludedFromRepo("frontend/s/sv/profile/config.xml.template") {
+		t.Fatalf("config.xml.template must not be excluded from repo")
+	}
+	if !IsExcludedFromRepo("frontend/s/sv/profile/config.xml") {
+		t.Fatalf("runtime config.xml must be excluded from repo")
+	}
+
+	root := t.TempDir()
+	profDir := filepath.Join(root, "frontend", "s", "sv", "profile")
+	if err := os.MkdirAll(profDir, 0o755); err != nil {
+		t.Fatalf("mkdir profile: %v", err)
+	}
+	tmpl := "<config><name>${SERVER_NAME}</name><resource>http://${SERVER_PUBLIC_HOST}:${WEB_HTTP_PORT}/s/</resource><logic>${SERVER_PUBLIC_HOST}:${RTMP_PORT}/master/test/</logic></config>\n"
+	if err := os.WriteFile(filepath.Join(profDir, "config.xml.template"), []byte(tmpl), 0o644); err != nil {
+		t.Fatalf("write template: %v", err)
+	}
+
+	ok, err := RenderConfigXML(root, map[string]string{
+		"SERVER_NAME":        "BB MCG Test",
+		"SERVER_PUBLIC_HOST": "baobeo.loginto.me",
+		"WEB_HTTP_PORT":      "8080",
+		"RTMP_PORT":          "1935",
+	})
+	if err != nil || !ok {
+		t.Fatalf("RenderConfigXML failed: ok=%v err=%v", ok, err)
+	}
+	got, err := os.ReadFile(filepath.Join(profDir, "config.xml"))
+	if err != nil {
+		t.Fatalf("read rendered config.xml: %v", err)
+	}
+	s := string(got)
+	if !strings.Contains(s, "BB MCG Test") || !strings.Contains(s, "http://baobeo.loginto.me:8080/s/") || !strings.Contains(s, "baobeo.loginto.me:1935/master/test/") {
+		t.Fatalf("unexpected rendered config.xml: %s", s)
+	}
+
+	ok, err = RenderConfigXML(root, nil)
+	if err != nil || !ok {
+		t.Fatalf("RenderConfigXML fallback failed: ok=%v err=%v", ok, err)
+	}
+	gotDefault, _ := os.ReadFile(filepath.Join(profDir, "config.xml"))
+	sd := string(gotDefault)
+	if !strings.Contains(sd, "http://localhost:8888/s/") || !strings.Contains(sd, "localhost:1935/master/test/") {
+		t.Fatalf("unexpected fallback config.xml: %s", sd)
+	}
+}

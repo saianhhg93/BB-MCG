@@ -132,6 +132,12 @@ func run() error {
 		fmt.Println("[OK] Tai nguyen frontend/s/res da ton tai, bo qua buoc tai assets.")
 	}
 
+	if rendered, rErr := deploytool.RenderConfigXML(absDir, overrides); rErr != nil {
+		return fmt.Errorf("khong sinh duoc config.xml: %w", rErr)
+	} else if rendered {
+		fmt.Println("[OK] Da sinh frontend/s/sv/profile/config.xml tu config.xml.template.")
+	}
+
 	if *skipDocker {
 		fmt.Println("[OK] Da bo qua Docker Compose (--skip-docker).")
 		return nil

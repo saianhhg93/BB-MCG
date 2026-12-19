@@ -77,3 +77,36 @@ func EnsureEnvFromExample(examplePath, envPath string, overrides map[string]stri
 	content := strings.TrimRight(strings.Join(outLines, "\n"), "\n") + "\n"
 	return created, os.WriteFile(envPath, []byte(content), 0o644)
 }
+
+func RenderConfigXML(repoRoot string, envMap map[string]string) (bool, error) {
+	tmplPath := filepath.Join(repoRoot, "frontend", "s", "sv", "profile", "config.xml.template")
+	raw, err := os.ReadFile(tmplPath)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return false, nil
+		}
+		return false, err
+	}
+	pick := func(key, fallback string) string {
+		if envMap != nil {
+			if v := strings.TrimSpace(envMap[key]); v != "" {
+				return v
+			}
+		}
+		return fallback
+	}
+	replacer := strings.NewReplacer(
+		"${SERVER_NAME}", pick("SERVER_NAME", "BB MCG"),
+		"${SERVER_PUBLIC_HOST}", pick("SERVER_PUBLIC_HOST", "localhost"),
+		"${WEB_HTTP_PORT}", pick("WEB_HTTP_PORT", "8888"),
+		"${RTMP_PORT}", pick("RTMP_PORT", "1935"),
+	)
+	outPath := filepath.Join(repoRoot, "frontend", "s", "sv", "profile", "config.xml")
+	if err := os.MkdirAll(filepath.Dir(outPath), 0o755); err != nil {
+		return false, err
+	}
+	if err := os.WriteFile(outPath, []byte(replacer.Replace(string(raw))), 0o644); err != nil {
+		return false, err
+	}
+	return true, nil
+}

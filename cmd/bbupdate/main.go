@@ -39,6 +39,10 @@ func run() error {
 		return fmt.Errorf("thu muc %s chua phai Git repo; hay chay bb-install.exe de cai dat moi", absDir)
 	}
 
+	if err := exec.Command("git", "-C", absDir, "ls-files", "--error-unmatch", "frontend/s/sv/profile/config.xml").Run(); err == nil {
+		_ = exec.Command("git", "-C", absDir, "checkout", "--", "frontend/s/sv/profile/config.xml").Run()
+	}
+
 	fmt.Println("[1/4] Dang keo code & migration moi nhat tu GitHub...")
 	if err := runCmd(absDir, "git", "pull", "--ff-only"); err != nil {
 		return fmt.Errorf("git pull that bai: %w", err)
@@ -48,6 +52,12 @@ func run() error {
 	envMap, _ := deploytool.ReadEnvMap(envPath)
 	if envMap == nil {
 		envMap = map[string]string{}
+	}
+
+	if rendered, rErr := deploytool.RenderConfigXML(absDir, envMap); rErr != nil {
+		return fmt.Errorf("khong sinh duoc config.xml: %w", rErr)
+	} else if rendered {
+		fmt.Println("[OK] Da sinh frontend/s/sv/profile/config.xml tu config.xml.template.")
 	}
 
 	if *updateAssets || needsAssets(absDir) {
@@ -68,6 +78,11 @@ func run() error {
 			return err
 		}
 		_ = os.Remove(tmpZip)
+		if rendered, rErr := deploytool.RenderConfigXML(absDir, envMap); rErr != nil {
+			return fmt.Errorf("khong sinh lai duoc config.xml: %w", rErr)
+		} else if rendered {
+			fmt.Println("[OK] Da sinh lai frontend/s/sv/profile/config.xml sau khi giai nen assets.")
+		}
 		fmt.Printf("[OK] Da cap nhat assets tu %s.\n", src)
 	} else {
 		fmt.Println("[2/4] Assets da co san va khong co co -UpdateAssets, bo qua tai lai.")

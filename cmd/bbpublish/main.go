@@ -80,7 +80,7 @@ func run() error {
 			return err
 		}
 	}
-	for _, sh := range []string{"install_server.sh", "update_server.sh"} {
+	for _, sh := range []string{"install_server.sh", "update_server.sh", "set_endpoint.ps1"} {
 		srcSh := filepath.Join(root, "scripts", sh)
 		if _, sErr := os.Stat(srcSh); sErr == nil {
 			if err := deploytool.CopyFile(srcSh, filepath.Join(toolsOutDir, sh), 0o755); err != nil {
@@ -148,17 +148,22 @@ func buildAndStageTools(root, toolsOutDir string) error {
 	targets := []struct {
 		name string
 		pkg  string
+		goos string
 	}{
-		{name: "bb-install.exe", pkg: "./cmd/bbinstall"},
-		{name: "bb-update.exe", pkg: "./cmd/bbupdate"},
-		{name: "bb-publish.exe", pkg: "./cmd/bbpublish"},
+		{name: "bb-install.exe", pkg: "./cmd/bbinstall", goos: "windows"},
+		{name: "bb-update.exe", pkg: "./cmd/bbupdate", goos: "windows"},
+		{name: "bb-publish.exe", pkg: "./cmd/bbpublish", goos: "windows"},
+		{name: "MCGameLauncher.exe", pkg: "./cmd/launcher", goos: "windows"},
+		{name: "bb-install-linux", pkg: "./cmd/bbinstall", goos: "linux"},
+		{name: "bb-update-linux", pkg: "./cmd/bbupdate", goos: "linux"},
+		{name: "bb-publish-linux", pkg: "./cmd/bbpublish", goos: "linux"},
 	}
 
 	for _, t := range targets {
 		binPath := filepath.Join(root, "bin", t.name)
 		cmd := exec.Command("go", "build", "-o", binPath, t.pkg)
 		cmd.Dir = root
-		cmd.Env = append(os.Environ(), "GOOS=windows", "GOARCH=amd64")
+		cmd.Env = append(os.Environ(), "GOOS="+t.goos, "GOARCH=amd64")
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
 		if err := cmd.Run(); err != nil {
