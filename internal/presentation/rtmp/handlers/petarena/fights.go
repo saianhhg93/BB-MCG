@@ -3,8 +3,10 @@
 package petarena
 
 import (
+	"errors"
 	"fmt"
 	"mcgame-server/internal/infrastructure/rtmp"
+	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
 )
@@ -33,6 +35,12 @@ func (h *Handler) handlePetArenaFight(ctx *rtmp.RPCContext, args []interface{}, 
 
 	battle, result, err := h.arenaService.Fight(ctx.Context, characterID, opponentID)
 	if err != nil {
+		if errors.Is(err, pkgerrors.ErrInvalidInput) {
+			if ctx != nil && ctx.Connection != nil {
+				_ = ctx.Connection.SendCallback("onSystemMidMsg", "Chưa đủ điều kiện khiêu chiến (hãy bố trí thú cưng hoặc kiểm tra lượt đấu).")
+			}
+			return map[string]interface{}{"success": false}, nil
+		}
 		return rtmp.ErrorToResponse(err), nil
 	}
 

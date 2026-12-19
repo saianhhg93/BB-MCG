@@ -49,3 +49,8 @@
 - **`FIX_29` P2 Upgrades (`2026-12-19`):**
   - **BloodyBattle (`ID 60`):** `secondsUntilNextBBPhase` tính `lastTime` thật tới `19:20/19:30/19:55/20:00` ICT; `EnterArena` kiểm tra `strictWindowFn`; `EndEvent` gửi thư `SendSystemMail` (`StackCount`) cho top `1..20`.
   - **CrossPK (`ID 31`):** `GetBetData` ghép cặp tứ kết `bracket` từ `ListCrossPKVotes`.
+- **`FIX_31A` In-Game Fixes (`2026-12-19`):**
+  - **WorldBoss (`ID 15`):** Giữ nguyên `WorldBossMapID = 2015` (*Chiến Trường Vĩnh Dạ*) — giống *Vĩnh Dạ Cảng* (`67`) vì dùng chung `resCode="1015015000066"`.
+  - **PK Room (`ID 22`):** Gỡ `closePVPShadePanel` khỏi `LeavePVPRoom` (phương thức UI của `PVPShadePanel.as`, không phải callback trên `CallBack`).
+  - **PetArena (`ID 77`):** Đăng ký 5 RPC `*Activity` (`getPetArenaRankActivity`, `getPetRankAwardActivity`, `getPetArenaSysMsgActivity`, `getPetArenaConfActivity`, `getLastPetArenaRankActivity`), trả untyped `nil` khi chưa báo danh, đổi `ErrNotFound`/`ErrInvalidInput` sang `onSystemMidMsg` thân thiện.
+  - **Achievement & Activity:** Đổi `updateAchieveLog` -> `onUpdateAchieve(1, aid, {"done": ts})`; sửa Mojibake `public.gm_settings` (`headline`, `repeat_sys_msgs`); tắt trùng lặp `PANEL_ANNIVERSARY` ở `ID 70, 73` (giữ `ID 63`).

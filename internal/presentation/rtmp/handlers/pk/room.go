@@ -75,7 +75,6 @@ func (h *Handler) LeavePVPRoom(ctx *rtmp.RPCContext, _ []interface{}) (interface
 		})
 	}
 	h.roomService.MoveOutArena(ctx.Context, charID)
-	_ = ctx.Connection.SendCallback("closePVPShadePanel")
 	rtmputils.TransportToScene(ctx, h.transporter, h.sceneManager, charID, apppk.PVPReturnMapID, apppk.PVPReturnX, apppk.PVPReturnY)
 	return nil, nil
 }

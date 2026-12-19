@@ -53,10 +53,12 @@ func (s *stubCharStore) FindByID(context.Context, int64) (*domainchar.Character,
 
 type stubCallbackPusher struct {
 	pushed []string
+	args   [][]interface{}
 }
 
-func (p *stubCallbackPusher) SendToCharacter(_ int64, method string, _ ...interface{}) {
+func (p *stubCallbackPusher) SendToCharacter(_ int64, method string, args ...interface{}) {
 	p.pushed = append(p.pushed, method)
+	p.args = append(p.args, args)
 }
 
 func TestAchievement_ProgressionOnLoginLevelUpAndBattle(t *testing.T) {
@@ -89,7 +91,14 @@ func TestAchievement_ProgressionOnLoginLevelUpAndBattle(t *testing.T) {
 	if len(repo.completed) != 2 || repo.completed[1] != 4001 {
 		t.Fatalf("expected battle achievement 4001 completed on 2nd win, got %v", repo.completed)
 	}
-	if len(pusher.pushed) != 2 || pusher.pushed[0] != "updateAchieveLog" {
-		t.Fatalf("expected 2 updateAchieveLog pushes, got %v", pusher.pushed)
+	if len(pusher.pushed) != 2 || pusher.pushed[0] != "onUpdateAchieve" || pusher.pushed[1] != "onUpdateAchieve" {
+		t.Fatalf("expected 2 onUpdateAchieve pushes, got %v", pusher.pushed)
+	}
+	if len(pusher.args[0]) != 3 || pusher.args[0][0] != 1 || pusher.args[0][1] != int64(1001) {
+		t.Fatalf("unexpected onUpdateAchieve args for 1001: %v", pusher.args[0])
+	}
+	payload, ok := pusher.args[0][2].(map[string]interface{})
+	if !ok || payload["done"] == nil {
+		t.Fatalf("expected map with done timestamp in onUpdateAchieve payload, got %T %v", pusher.args[0][2], pusher.args[0][2])
 	}
 }

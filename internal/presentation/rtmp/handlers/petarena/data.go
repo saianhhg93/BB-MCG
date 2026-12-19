@@ -3,6 +3,7 @@
 package petarena
 
 import (
+	"errors"
 	"fmt"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
@@ -20,9 +21,13 @@ func (h *Handler) GetPetArenaData(ctx *rtmp.RPCContext, args []interface{}) (int
 	if err != nil {
 		return rtmp.ErrorToResponse(err), nil
 	}
-	_ = ctx.Connection.SendCallback("onGetEnemies", enemies)
+	var cbArg interface{} = enemies
+	if enemies == nil {
+		cbArg = nil
+	}
+	_ = ctx.Connection.SendCallback("onGetEnemies", cbArg)
 	h.logger.Debug("Pet arena enemies retrieved", zap.Int64("character_id", characterID))
-	return enemies, nil
+	return cbArg, nil
 }
 
 func (h *Handler) GetPetArenaActivityInfo(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -38,8 +43,12 @@ func (h *Handler) GetPetArenaDataActivity(ctx *rtmp.RPCContext, args []interface
 	if err != nil {
 		return rtmp.ErrorToResponse(err), nil
 	}
-	_ = ctx.Connection.SendCallback("getEnemiesActivity", enemies)
-	return enemies, nil
+	var cbArg interface{} = enemies
+	if enemies == nil {
+		cbArg = nil
+	}
+	_ = ctx.Connection.SendCallback("getEnemiesActivity", cbArg)
+	return cbArg, nil
 }
 
 func (h *Handler) GetPetArenaRank(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -51,7 +60,24 @@ func (h *Handler) GetPetArenaRank(ctx *rtmp.RPCContext, args []interface{}) (int
 	return payload, nil
 }
 
+func (h *Handler) GetPetArenaRankActivity(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	payload, err := h.arenaService.GetArenaRankPayload(ctx.Context)
+	if err != nil {
+		return rtmp.ErrorToResponse(err), nil
+	}
+	_ = ctx.Connection.SendCallback("onPetArenaRankActivity", payload)
+	return payload, nil
+}
+
 func (h *Handler) GetPetRankAward(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	return h.handleGetPetRankAward(ctx)
+}
+
+func (h *Handler) GetPetRankAwardActivity(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	return h.handleGetPetRankAward(ctx)
+}
+
+func (h *Handler) handleGetPetRankAward(ctx *rtmp.RPCContext) (interface{}, error) {
 	characterID, err := currentCharacterID(ctx)
 	if err != nil {
 		return nil, err
@@ -59,6 +85,12 @@ func (h *Handler) GetPetRankAward(ctx *rtmp.RPCContext, args []interface{}) (int
 
 	char, rewards, err := h.arenaService.ClaimSeasonReward(ctx.Context, characterID)
 	if err != nil {
+		if errors.Is(err, pkgerrors.ErrNotFound) || errors.Is(err, pkgerrors.ErrInvalidInput) {
+			if ctx != nil && ctx.Connection != nil {
+				_ = ctx.Connection.SendCallback("onSystemMidMsg", "Hiện chưa có phần thưởng xếp hạng mùa trước để nhận.")
+			}
+			return map[string]interface{}{"success": false}, nil
+		}
 		return rtmp.ErrorToResponse(err), nil
 	}
 
@@ -79,9 +111,27 @@ func (h *Handler) GetPetRankAward(ctx *rtmp.RPCContext, args []interface{}) (int
 }
 
 func (h *Handler) GetPetArenaSysMsg(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	msgs := h.arenaService.GetSystemMessages(ctx.Context)
+	if ctx != nil && ctx.Connection != nil {
+		_ = ctx.Connection.SendCallback("onGetArenaLog", []interface{}{})
+	}
 	return map[string]interface{}{
-		"messages": h.arenaService.GetSystemMessages(ctx.Context),
+		"messages": msgs,
 	}, nil
+}
+
+func (h *Handler) GetPetArenaSysMsgActivity(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	msgs := h.arenaService.GetSystemMessages(ctx.Context)
+	if ctx != nil && ctx.Connection != nil {
+		_ = ctx.Connection.SendCallback("onGetArenaLogActivity", []interface{}{})
+	}
+	return map[string]interface{}{
+		"messages": msgs,
+	}, nil
+}
+
+func (h *Handler) GetPetArenaConfActivity(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	return h.GetPetArenaConf(ctx, args)
 }
 
 func (h *Handler) GetPetArenaConf(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -206,6 +256,10 @@ func (h *Handler) GetLastPetArenaRank(ctx *rtmp.RPCContext, args []interface{}) 
 		"rank":   rank,
 		"rating": rating,
 	}, nil
+}
+
+func (h *Handler) GetLastPetArenaRankActivity(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	return h.GetLastPetArenaRank(ctx, args)
 }
 
 func ensureArgs(args []interface{}, size int) error {

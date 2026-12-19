@@ -3,7 +3,6 @@ package achievement
 
 import (
 	"context"
-	"strconv"
 	"time"
 
 	domainachievement "mcgame-server/internal/domain/achievement"
@@ -192,7 +191,7 @@ func (s *Service) pushAchievementCompleted(charID, achievementID int64, p *domai
 		return
 	}
 	ts := s.resolveCompletionTimestamp(p)
-	s.pusher.SendToCharacter(charID, "updateAchieveLog", map[string]interface{}{
-		strconv.FormatInt(achievementID, 10): ts,
+	s.pusher.SendToCharacter(charID, "onUpdateAchieve", 1, achievementID, map[string]interface{}{
+		"done": ts,
 	})
 }
