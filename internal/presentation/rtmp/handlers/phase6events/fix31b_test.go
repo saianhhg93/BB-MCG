@@ -68,5 +68,14 @@ func TestFIX31B_HandlerNoMismatchedPushes(t *testing.T) {
 				t.Fatalf("ws=%v GetGrouponInfo must not push %s", ws, m)
 			}
 		}
+
+		if _, err := h.InitTreasureBowl(ctx, nil); err != nil {
+			t.Fatalf("ws=%v InitTreasureBowl err=%v", ws, err)
+		}
+		for _, m := range tr.methods {
+			if m == "onFreshCharTreasureBowl" {
+				t.Fatalf("ws=%v InitTreasureBowl must not push onFreshCharTreasureBowl", ws)
+			}
+		}
 	}
 }

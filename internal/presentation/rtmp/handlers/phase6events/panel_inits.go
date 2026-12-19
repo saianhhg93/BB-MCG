@@ -32,9 +32,7 @@ func (h *Handler) InitTreasureBowl(ctx *rtmp.RPCContext, _ []interface{}) (inter
 	if ctx == nil || ctx.Connection == nil || h.service == nil {
 		return map[string]interface{}{}, nil
 	}
-	payload := h.service.InitTreasureBowlWithList(ctx.Context)
-	_ = ctx.Connection.SendCallback("onFreshCharTreasureBowl", payload)
-	return payload, nil
+	return h.service.InitTreasureBowlWithList(ctx.Context), nil
 }
 
 func (h *Handler) InitStoneToGoldActData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {

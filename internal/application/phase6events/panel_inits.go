@@ -203,9 +203,14 @@ func (s *Service) ExtractCardActivityGetData(ctx context.Context, charID int64) 
 	st := s.loadState(ctx, charID)
 	ec := s.ensureExtractCard(st)
 	return map[string]interface{}{
-		"day":  s.dayStamp(),
-		"left": intFromMap(ec, "left", 10),
-		"data": ec,
+		"date":     s.todayKey(),
+		"day":      s.dayStamp(),
+		"left":     intFromMap(ec, "left", 10),
+		"freeTime": 1,
+		"config":   s.buildExtractCardConfig(),
+		"rule":     extractCardRule,
+		"flag":     s.buildExtractCardFlag(ec),
+		"award":    s.buildExtractCardAwardMap(ec),
 	}
 }
 

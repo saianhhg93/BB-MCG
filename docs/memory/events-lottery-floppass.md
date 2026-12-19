@@ -47,3 +47,8 @@
 - **`MonthWelfare` (`ID 56`):** Trả `{data (có zk.{XY,JP,CZ}, HadItemArr), conf, zpitem["1".."10"]}`; gỡ push thừa `onGetMonthlyWelfare`.
 - **`Groupon` (`ID 45`):** Gỡ push sai `updateGrouponConf`/`updateGrouponStat` khi init; trả `{cf, ocid, conf.{state, version, descript, itemConf, items, counts}, stat.{champ, [ocid].sendStat}}`.
 - **`Lotto` (`ID 21, 23, 33`):** `GetFLottData` đặt `hAwardLott: []any{}`; thêm `GetLuckDrawData` (`luckDrawAward[1]` 10 phần tử) & `GetLotteryData` (`lotteryAward[0..1]` 12/12) cho `getLuckDrawData`/`getLotteryData`.
+
+## `FIX_31C` Dead Activity Slots & `ExtractCard` (`2026-12-19`)
+- **Dead slots (`enable=false`):** `ID 3, 4, 6, 7, 8, 10, 11` không có `case` trong `ActivityCanvas.as::activityClick` (`ManagePlan` thuộc `ID 1`, Boss Thế Giới thật là `ID 15`).
+- **`ExtractCard` (`ID 37`):** `ExtractCardActivityGetData` trả `{date, day, left, freeTime: 1, config, rule (1..18), flag, award (0..3)}`; lượt đầu miễn phí mỗi ngày ICT, trả `gid` `1..18` khớp `rule`; `ExtractCardActivityGetAward` chấp nhận `lvl 0..3`, chặn `drawn < lvl` (`type: 0`) & vượt `limit`.
+- **`TreasureBowl` (`ID 36`):** Gỡ push thừa `onFreshCharTreasureBowl` khỏi `InitTreasureBowl`.

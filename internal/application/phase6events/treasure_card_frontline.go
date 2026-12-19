@@ -81,6 +81,50 @@ func (s *Service) BuyTreasureBowl(ctx context.Context, charID int64, idx int) (*
 	return char, map[string]interface{}{"type": 1, "idx": idx, "iid": itemID}
 }
 
+var extractCardRule = map[string]interface{}{
+	"1":  "Phúc",
+	"2":  "Lộc",
+	"3":  "Thọ",
+	"4":  "Khang",
+	"5":  "Ninh",
+	"6":  "An",
+	"7":  "Hòa",
+	"8":  "Thịnh",
+	"9":  "Tân",
+	"10": "Xuân",
+	"11": "Đắc",
+	"12": "Ý",
+	"13": "Vạn",
+	"14": "Sự",
+	"15": "Như",
+	"16": "Tâm",
+	"17": "Đại",
+	"18": "Cát",
+}
+
+type extractCardAwardSpec struct {
+	ItemID int
+	Qty    int
+	Limit  int
+	Tips   string
+}
+
+var extractCardAwardCatalog = map[int]map[int]extractCardAwardSpec{
+	0: {
+		1: {ItemID: 4724, Qty: 1, Limit: 3, Tips: "Quà Lật Chữ bậc 1"},
+		2: {ItemID: 4725, Qty: 1, Limit: 3, Tips: "Quà Lật Chữ bậc 1"},
+	},
+	1: {
+		1: {ItemID: 4753, Qty: 1, Limit: 2, Tips: "Quà Lật Chữ bậc 2"},
+	},
+	2: {
+		1: {ItemID: 4726, Qty: 1, Limit: 2, Tips: "Quà Lật Chữ bậc 3"},
+	},
+	3: {
+		1: {ItemID: 5262, Qty: 1, Limit: 1, Tips: "Quà Đại Cát Lật Chữ"},
+	},
+}
+
 func (s *Service) ensureExtractCard(st map[string]interface{}) map[string]interface{} {
 	ec := mapFromState(st, "extractCard")
 	today := s.todayKey()
@@ -88,9 +132,62 @@ func (s *Service) ensureExtractCard(st map[string]interface{}) map[string]interf
 		ec["dayKey"] = today
 		ec["left"] = 10
 		ec["drawn"] = 0
+		ec["freeUsed"] = 0
+		ec["chars"] = map[string]interface{}{}
 		ec["awardClaimed"] = map[string]interface{}{}
+		ec["awardCounts"] = map[string]interface{}{}
+	}
+	if _, ok := ec["chars"].(map[string]interface{}); !ok {
+		ec["chars"] = map[string]interface{}{}
+	}
+	if _, ok := ec["awardCounts"].(map[string]interface{}); !ok {
+		ec["awardCounts"] = map[string]interface{}{}
 	}
 	return ec
+}
+
+func (s *Service) buildExtractCardFlag(ec map[string]interface{}) map[string]interface{} {
+	today := s.todayKey()
+	return map[string]interface{}{
+		"free": map[string]interface{}{
+			"day": today,
+			"num": intFromMap(ec, "freeUsed", 0),
+		},
+		"data": mapFromState(ec, "chars"),
+	}
+}
+
+func (s *Service) buildExtractCardAwardMap(ec map[string]interface{}) map[string]interface{} {
+	today := s.todayKey()
+	counts := mapFromState(ec, "awardCounts")
+	out := map[string]interface{}{}
+	for lvl := 0; lvl <= 3; lvl++ {
+		tier := extractCardAwardCatalog[lvl]
+		tierOut := map[string]interface{}{}
+		for aid, spec := range tier {
+			key := itoa(lvl) + "_" + itoa(aid)
+			tierOut[itoa(aid)] = map[string]interface{}{
+				"award":    spec.ItemID,
+				"awardNum": spec.Qty,
+				"limit":    spec.Limit,
+				"dbuy":     intFromMap(counts, key, 0),
+				"date":     today,
+				"tips":     spec.Tips,
+			}
+		}
+		out[itoa(lvl)] = tierOut
+	}
+	return out
+}
+
+func (s *Service) buildExtractCardConfig() map[string]interface{} {
+	return map[string]interface{}{
+		"key":       "1",
+		"str_up":    []interface{}{1, 2, 3, 4},
+		"str_down":  []interface{}{5, 6, 7, 8},
+		"str_left":  []interface{}{9, 10, 11, 12, 13},
+		"str_right": []interface{}{14, 15, 16, 17, 18},
+	}
 }
 
 func (s *Service) ExtractCardActivityExtract(ctx context.Context, charID int64, index int) (*domainchar.Character, map[string]interface{}) {
@@ -108,50 +205,70 @@ func (s *Service) ExtractCardActivityExtract(ctx context.Context, charID int64, 
 			"index": index,
 		}
 	}
-	char, paid := s.deductGold(ctx, charID, 20)
-	if !paid {
-		return char, map[string]interface{}{
-			"gid":   0,
-			"type":  0,
-			"left":  left,
-			"index": index,
+	var char *domainchar.Character
+	freeUsed := intFromMap(ec, "freeUsed", 0)
+	if freeUsed < 1 {
+		ec["freeUsed"] = freeUsed + 1
+		char = s.loadChar(ctx, charID)
+	} else {
+		var paid bool
+		char, paid = s.deductGold(ctx, charID, 20)
+		if !paid {
+			return char, map[string]interface{}{
+				"gid":   0,
+				"type":  0,
+				"left":  left,
+				"index": index,
+			}
 		}
 	}
+	gid := (index % 18) + 1
+	chars := mapFromState(ec, "chars")
+	gidKey := itoa(gid)
+	chars[gidKey] = intFromMap(chars, gidKey, 0) + 1
 	left--
 	ec["left"] = left
 	ec["drawn"] = intFromMap(ec, "drawn", 0) + 1
 	s.saveState(ctx, charID, st)
-	s.grantItem(ctx, charID, 4724+(index%5), 1)
 	return char, map[string]interface{}{
-		"gid":   4724 + (index % 5),
+		"gid":   gid,
 		"type":  1,
 		"left":  left,
 		"index": index,
+		"flag":  s.buildExtractCardFlag(ec),
 	}
 }
 
 func (s *Service) ExtractCardActivityGetAward(ctx context.Context, charID int64, lvl, awardID int) (*domainchar.Character, map[string]interface{}) {
-	if lvl < 1 || lvl > 10 || awardID < 1 || awardID > 10 {
-		return nil, map[string]interface{}{"type": 0, "award": map[string]interface{}{}}
-	}
 	st := s.loadState(ctx, charID)
 	ec := s.ensureExtractCard(st)
+	flagObj := s.buildExtractCardFlag(ec)
+	awardMap := s.buildExtractCardAwardMap(ec)
+	tier, ok := extractCardAwardCatalog[lvl]
+	if !ok {
+		return nil, map[string]interface{}{"type": 0, "flag": false, "data": flagObj, "award": awardMap}
+	}
+	spec, ok := tier[awardID]
+	if !ok {
+		return nil, map[string]interface{}{"type": 0, "flag": false, "data": flagObj, "award": awardMap}
+	}
 	if intFromMap(ec, "drawn", 0) < lvl {
-		return nil, map[string]interface{}{"type": 0, "flag": false, "award": map[string]interface{}{}}
+		return nil, map[string]interface{}{"type": 0, "flag": false, "data": flagObj, "award": awardMap}
 	}
-	claimed := mapFromState(ec, "awardClaimed")
+	counts := mapFromState(ec, "awardCounts")
 	key := itoa(lvl) + "_" + itoa(awardID)
-	if boolFromMap(claimed, key, false) {
-		return nil, map[string]interface{}{"type": 1, "award": map[string]interface{}{}}
+	cur := intFromMap(counts, key, 0)
+	if cur >= spec.Limit {
+		return nil, map[string]interface{}{"type": 0, "flag": false, "data": flagObj, "award": awardMap}
 	}
-	claimed[key] = true
+	counts[key] = cur + 1
 	s.saveState(ctx, charID, st)
-	s.grantItem(ctx, charID, 4753, 1)
+	s.grantItem(ctx, charID, spec.ItemID, spec.Qty)
 	c := s.grantRewards(ctx, charID, 20000, 15000, 0, 0)
 	return c, map[string]interface{}{
 		"flag":  true,
-		"data":  ec,
-		"award": map[string]interface{}{"itemId": 4753, "num": 1},
+		"data":  s.buildExtractCardFlag(ec),
+		"award": s.buildExtractCardAwardMap(ec),
 	}
 }
 
