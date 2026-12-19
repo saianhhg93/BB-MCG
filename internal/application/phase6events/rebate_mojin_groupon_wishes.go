@@ -230,6 +230,49 @@ func (s *Service) GetMoJinLuckyBox(ctx context.Context, charID int64, boxType in
 	return s.loadChar(ctx, charID), s.mojinStatePayload(mj)
 }
 
+var grouponCatalog = map[int]struct {
+	ItemID int
+	Price  int64
+}{
+	1: {ItemID: 4724, Price: 100},
+	2: {ItemID: 4725, Price: 200},
+	3: {ItemID: 4753, Price: 300},
+}
+
+func (s *Service) grouponCountMap() map[string]interface{} {
+	s.memMu.Lock()
+	defer s.memMu.Unlock()
+	out := map[string]interface{}{}
+	for _, id := range []int{1, 2, 3} {
+		out[itoa(id)] = s.grouponCounts[id]
+	}
+	return out
+}
+
+func (s *Service) BuyGroupon(ctx context.Context, charID int64, pkgID int) (*domainchar.Character, map[string]interface{}, bool) {
+	spec, ok := grouponCatalog[pkgID]
+	if !ok {
+		return nil, s.grouponCountMap(), false
+	}
+	char, paid := s.deductGold(ctx, charID, spec.Price)
+	if !paid {
+		return char, s.grouponCountMap(), false
+	}
+	st := s.loadState(ctx, charID)
+	gp := mapFromState(st, "groupon")
+	bought := mapFromState(gp, "bought")
+	bought[itoa(pkgID)] = intFromMap(bought, itoa(pkgID), 0) + 1
+	s.saveState(ctx, charID, st)
+	s.grantItem(ctx, charID, spec.ItemID, 1)
+	s.memMu.Lock()
+	if s.grouponCounts == nil {
+		s.grouponCounts = make(map[int]int)
+	}
+	s.grouponCounts[pkgID]++
+	s.memMu.Unlock()
+	return char, s.grouponCountMap(), true
+}
+
 func (s *Service) GetAllGrouponGift(ctx context.Context, charID int64) (*domainchar.Character, string) {
 	st := s.loadState(ctx, charID)
 	gp := mapFromState(st, "groupon")

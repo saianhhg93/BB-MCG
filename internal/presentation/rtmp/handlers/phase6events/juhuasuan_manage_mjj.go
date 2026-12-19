@@ -43,6 +43,20 @@ func (h *Handler) GetJuHuaSuanOne(ctx *rtmp.RPCContext, args []interface{}) (int
 	return nil, nil
 }
 
+func (h *Handler) GetManagePlanInfo(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	charID, ok := charIDFromCtx(ctx)
+	if !ok || h.service == nil {
+		return map[string]interface{}{}, nil
+	}
+	planType := "silver"
+	if len(args) > 0 {
+		planType = parseStringArg(args[0])
+	}
+	info := h.service.GetManagePlanInfo(ctx.Context, charID, planType)
+	_ = ctx.Connection.SendCallback("onGetManagePlanInfo", info)
+	return info, nil
+}
+
 func (h *Handler) BuyManagePlan(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	charID, ok := charIDFromCtx(ctx)
 	if !ok || h.service == nil || len(args) < 2 {

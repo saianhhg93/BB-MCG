@@ -9,6 +9,7 @@ import (
 
 	domainchar "mcgame-server/internal/domain/character"
 	domaincombat "mcgame-server/internal/domain/combat"
+	domainmail "mcgame-server/internal/domain/mail"
 	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
@@ -39,11 +40,17 @@ type Broadcaster interface {
 	BroadcastToAll(method string, data interface{})
 }
 
+type MailSender interface {
+	SendSystemMail(ctx context.Context, recipientID int64, title, content string, money int64, gold int, attachments []domainmail.Attachment) (*domainmail.Mail, error)
+}
+
 type Service struct {
-	repo          Repository
-	charRepo      CharacterStore
-	broadcaster   Broadcaster
-	logger        *zap.Logger
+	repo           Repository
+	charRepo       CharacterStore
+	broadcaster    Broadcaster
+	mailSender     MailSender
+	strictWindowFn func() bool
+	logger         *zap.Logger
 	mu            sync.RWMutex
 	scores        map[int64]*domaincombat.BloodyBattleEntry
 	active        bool
@@ -72,6 +79,18 @@ func (s *Service) SetBroadcaster(b Broadcaster) {
 	s.mu.Unlock()
 }
 
+func (s *Service) SetMailSender(m MailSender) {
+	s.mu.Lock()
+	s.mailSender = m
+	s.mu.Unlock()
+}
+
+func (s *Service) SetStrictWindowProvider(fn func() bool) {
+	s.mu.Lock()
+	s.strictWindowFn = fn
+	s.mu.Unlock()
+}
+
 func (s *Service) IsActive() bool {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -92,14 +111,45 @@ func (s *Service) StartEvent(_ context.Context) {
 	}
 }
 
-func (s *Service) EndEvent(_ context.Context) {
+func (s *Service) EndEvent(ctx context.Context) {
 	today := gametime.DayKey(s.nowFn())
 	s.mu.Lock()
 	wasActive := s.active
 	s.active = false
 	s.lastEndDate = today
 	b := s.broadcaster
+	ms := s.mailSender
 	s.mu.Unlock()
+	if wasActive && ms != nil {
+		ranks := s.listRanks(ctx, 20)
+		for i, r := range ranks {
+			if r.CharacterID <= 0 {
+				continue
+			}
+			rankPos := i + 1
+			silver := int64(30000)
+			itemID := 4724
+			qty := 2
+			if rankPos == 1 {
+				silver = 100000
+				itemID = 4753
+				qty = 3
+			} else if rankPos <= 3 {
+				silver = 60000
+				itemID = 4753
+				qty = 2
+			}
+			_, _ = ms.SendSystemMail(
+				ctx,
+				r.CharacterID,
+				"Phần thưởng Huyết Chiến",
+				"Chúc mừng bạn đã đạt hạng trong hoạt động Huyết Chiến hôm nay!",
+				silver,
+				0,
+				[]domainmail.Attachment{{TemplateID: itemID, StackCount: qty, IsBound: true}},
+			)
+		}
+	}
 	if wasActive && b != nil {
 		b.BroadcastToAll("onSystemMidMsg", "Bloody Battle has ended.")
 	}
@@ -201,6 +251,18 @@ func (s *Service) AddScore(ctx context.Context, charID int64, charName string, s
 	return cur.Score
 }
 
+func secondsUntilNextBBPhase(now time.Time) int {
+	ict := gametime.InICT(now)
+	secOfDay := ict.Hour()*3600 + ict.Minute()*60 + ict.Second()
+	targets := []int{19*3600 + 20*60, 19*3600 + 30*60, 19*3600 + 55*60, 20 * 3600}
+	for _, tgt := range targets {
+		if secOfDay < tgt {
+			return tgt - secOfDay
+		}
+	}
+	return 86400 - secOfDay + targets[0]
+}
+
 func (s *Service) GetInfo(ctx context.Context) map[string]interface{} {
 	ranks := s.listRanks(ctx, 20)
 	wireRanks := make([]map[string]interface{}, 0, len(ranks))
@@ -217,7 +279,7 @@ func (s *Service) GetInfo(ctx context.Context) map[string]interface{} {
 	return map[string]interface{}{
 		"state":      s.currentPhaseState(now),
 		"rank":       wireRanks,
-		"lastTime":   600,
+		"lastTime":   secondsUntilNextBBPhase(now),
 		"curHp":      1000000,
 		"lastCreNum": BloodyBattleTotalCreep,
 	}
@@ -240,9 +302,16 @@ func (s *Service) GetPersonalScore(ctx context.Context, charID int64) int64 {
 	return 0
 }
 
-func (s *Service) EnterArena(ctx context.Context, charID int64) {
+func (s *Service) EnterArena(ctx context.Context, charID int64) bool {
+	s.mu.RLock()
+	strict := s.strictWindowFn != nil && s.strictWindowFn()
+	active := s.active
+	s.mu.RUnlock()
+	if strict && !active {
+		return false
+	}
 	if s.charRepo == nil || charID <= 0 {
-		return
+		return true
 	}
 	_ = s.charRepo.UpdatePosition(ctx, charID, domainchar.Position{
 		MapID:     BloodyBattleMapID,
@@ -250,6 +319,7 @@ func (s *Service) EnterArena(ctx context.Context, charID int64) {
 		Y:         BloodyBattleSafeY,
 		Direction: 0,
 	})
+	return true
 }
 
 func (s *Service) MoveToSafeSpot(ctx context.Context, charID int64) {

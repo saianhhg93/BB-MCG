@@ -51,11 +51,16 @@ func (h *Handler) GetStageConsumeAwardList(ctx *rtmp.RPCContext, args []interfac
 		},
 	}
 
+	total := 0
 	consumptionTotals := map[string]interface{}{
-		"0": map[string]interface{}{"total": 300, "start": now - 86400, "end": now + 86400},
-		"1": map[string]interface{}{"total": 1500, "start": now - 86400, "end": now + 86400},
-		"2": map[string]interface{}{"total": 2500, "start": now - 86400, "end": now + 86400},
+		"0": map[string]interface{}{"total": 0, "start": now - 86400, "end": now + 86400},
+		"1": map[string]interface{}{"total": 0, "start": now - 86400, "end": now + 86400},
+		"2": map[string]interface{}{"total": 0, "start": now - 86400, "end": now + 86400},
 	}
+	if h.consumeProvider != nil {
+		total, consumptionTotals = h.consumeProvider.GetConsumeTotals(ctx.Context, characterID)
+	}
+	_ = total
 
 	response := []interface{}{stageData, consumptionTotals}
 
@@ -83,7 +88,11 @@ func (h *Handler) GetConsumeAwardList(ctx *rtmp.RPCContext, args []interface{}) 
 		"2": map[string]interface{}{"i": 1000, "j": 0, "start": now - 86400, "end": now + 86400, "award": []interface{}{}, "point": 30},
 	}
 
-	response := []interface{}{awardStages, 750}
+	total := 0
+	if h.consumeProvider != nil {
+		total, _ = h.consumeProvider.GetConsumeTotals(ctx.Context, characterID)
+	}
+	response := []interface{}{awardStages, total}
 
 	h.logger.Info("GetConsumeAwardList: returning consume award list",
 		zap.Uint32("conn_id", ctx.ConnID),

@@ -1001,6 +1001,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	bloodyBattleService := appbloodybattle.NewService(phase5PVERepo, characterRepo, log)
 	bloodyBattleService.SetBroadcaster(rtmpServer)
+	bloodyBattleService.SetStrictWindowProvider(configStore.WorldBossStrictWindow)
 	combatService.SetBloodyBattleRecorder(bloodyBattleService)
 	bloodyBattleHandler := bloodybattlehandler.NewHandler(bloodyBattleService, rtmpServer.GetSceneManager())
 	bloodyBattleHandler.SetSceneTransporter(sceneHandler)
@@ -1059,6 +1060,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	phase6cEventsRepo := postgres.NewPhase6CEventsRepository(gameDb)
 	flopPassService := appflop.NewService(statFeatureRepo, characterRepo, phase6cEventsRepo, p5ItemAdapter, log)
+	flopPassService.SetRankLister(flopPassRankAdapter{repo: phase6cEventsRepo})
 	flopPassHandler := floppasshandler.NewHandler(flopPassService)
 	flopPassHandler.RegisterHandlers(dispatcher)
 
@@ -1070,11 +1072,15 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	phase6EventsService.SetDailyActivityProvider(dailyActService)
 	phase6EventsService.SetConfigProvider(configStore)
 	authHandler.SetReturnLoginRecorder(phase6EventsService)
+	activityHandler.SetConsumeTotalProvider(phase6EventsService)
+	activityHandler.SetShowTimeProvider(socialService)
+	activityHandler.SetNineBossRankProvider(nineBossRankAdapter{store: rankingStore})
 	phase6EventsHandler := phase6eventshandler.NewHandler(phase6EventsService)
 	phase6EventsHandler.RegisterHandlers(dispatcher)
 
 	mailRepo := postgres.NewMailRepository(gameDb)
 	mailService := appmail.NewService(mailRepo, characterRepo, itemService, gameDataManager, log)
+	bloodyBattleService.SetMailSender(mailService)
 	mailHandler := mailhandler.NewHandler(mailService, log)
 	mailHandler.SetAccountRepository(accountRepo)
 	mailHandler.SetRTMPServer(rtmpServer)
@@ -1542,6 +1548,54 @@ func (a phase6RankingAdapter) ListCharacterRankings(ctx context.Context, categor
 			Name:        r.Name,
 			GuildName:   r.GuildName,
 			Score:       r.Score,
+		})
+	}
+	return out, nil
+}
+
+type flopPassRankAdapter struct {
+	repo *postgres.Phase6CEventsRepository
+}
+
+func (a flopPassRankAdapter) ListFlopPassRanks(ctx context.Context, seasonKey string, limit int) ([]appflop.FlopPassRankEntry, error) {
+	if a.repo == nil {
+		return nil, nil
+	}
+	rows, err := a.repo.ListFlopPassRanks(ctx, seasonKey, limit)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]appflop.FlopPassRankEntry, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, appflop.FlopPassRankEntry{
+			Rank:        r.Rank,
+			CharacterID: r.CharacterID,
+			CharName:    r.CharName,
+			ClearCount:  r.ClearCount,
+		})
+	}
+	return out, nil
+}
+
+type nineBossRankAdapter struct {
+	store *postgres.RankingRepository
+}
+
+func (a nineBossRankAdapter) ListNineBossRanks(ctx context.Context, limit int) ([]activityhandler.NineBossRankRow, error) {
+	if a.store == nil {
+		return nil, nil
+	}
+	rows, err := a.store.ListCharacterRankings(ctx, "level", limit)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]activityhandler.NineBossRankRow, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, activityhandler.NineBossRankRow{
+			Rank:  r.Rank,
+			Name:  r.Name,
+			Guild: r.GuildName,
+			Score: r.Score,
 		})
 	}
 	return out, nil

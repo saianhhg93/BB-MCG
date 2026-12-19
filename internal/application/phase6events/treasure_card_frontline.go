@@ -65,12 +65,40 @@ func (s *Service) InitTreasureBowlMsgArr(ctx context.Context) []interface{} {
 	return out
 }
 
+func (s *Service) BuyTreasureBowl(ctx context.Context, charID int64, idx int) (*domainchar.Character, map[string]interface{}) {
+	if idx < 0 || idx > 5 {
+		return nil, map[string]interface{}{"type": 0, "iid": 0}
+	}
+	char, paid := s.deductGold(ctx, charID, 20)
+	if !paid {
+		return char, map[string]interface{}{"type": 0, "iid": 0}
+	}
+	itemID := 4724 + idx
+	s.grantItem(ctx, charID, itemID, 1)
+	if s.eventRepo != nil && char != nil {
+		_, _ = s.eventRepo.AddEventBroadcast(ctx, "treasurebowl", charID, char.Name, 29, itemID, 1, 3, 20, 3)
+	}
+	return char, map[string]interface{}{"type": 1, "idx": idx, "iid": itemID}
+}
+
+func (s *Service) ensureExtractCard(st map[string]interface{}) map[string]interface{} {
+	ec := mapFromState(st, "extractCard")
+	today := s.todayKey()
+	if stringFromMap(ec, "dayKey") != today {
+		ec["dayKey"] = today
+		ec["left"] = 10
+		ec["drawn"] = 0
+		ec["awardClaimed"] = map[string]interface{}{}
+	}
+	return ec
+}
+
 func (s *Service) ExtractCardActivityExtract(ctx context.Context, charID int64, index int) (*domainchar.Character, map[string]interface{}) {
 	if index < 0 {
 		index = 0
 	}
 	st := s.loadState(ctx, charID)
-	ec := mapFromState(st, "extractCard")
+	ec := s.ensureExtractCard(st)
 	left := intFromMap(ec, "left", 10)
 	if left <= 0 {
 		return nil, map[string]interface{}{
@@ -81,12 +109,19 @@ func (s *Service) ExtractCardActivityExtract(ctx context.Context, charID int64, 
 		}
 	}
 	char, paid := s.deductGold(ctx, charID, 20)
-	if paid {
-		left--
-		ec["left"] = left
-		s.saveState(ctx, charID, st)
-		s.grantItem(ctx, charID, 4724+(index%5), 1)
+	if !paid {
+		return char, map[string]interface{}{
+			"gid":   0,
+			"type":  0,
+			"left":  left,
+			"index": index,
+		}
 	}
+	left--
+	ec["left"] = left
+	ec["drawn"] = intFromMap(ec, "drawn", 0) + 1
+	s.saveState(ctx, charID, st)
+	s.grantItem(ctx, charID, 4724+(index%5), 1)
 	return char, map[string]interface{}{
 		"gid":   4724 + (index % 5),
 		"type":  1,
@@ -100,7 +135,10 @@ func (s *Service) ExtractCardActivityGetAward(ctx context.Context, charID int64,
 		return nil, map[string]interface{}{"type": 0, "award": map[string]interface{}{}}
 	}
 	st := s.loadState(ctx, charID)
-	ec := mapFromState(st, "extractCard")
+	ec := s.ensureExtractCard(st)
+	if intFromMap(ec, "drawn", 0) < lvl {
+		return nil, map[string]interface{}{"type": 0, "flag": false, "award": map[string]interface{}{}}
+	}
 	claimed := mapFromState(ec, "awardClaimed")
 	key := itoa(lvl) + "_" + itoa(awardID)
 	if boolFromMap(claimed, key, false) {

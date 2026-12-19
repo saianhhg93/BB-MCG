@@ -240,10 +240,18 @@ func (s *Service) ClaimTeamAward(ctx context.Context, charID int64, awardIndex i
 
 func (s *Service) GetBetData(ctx context.Context) map[string]interface{} {
 	teams := make(map[string]interface{})
+	bracket := make([]map[string]interface{}, 0)
 	if s.repo != nil {
 		if rows, err := s.repo.ListCrossPKVotes(ctx, s.SeasonKey()); err == nil {
 			for _, r := range rows {
 				teams[strconv.FormatInt(r.TeamID, 10)] = map[string]interface{}{"tname": r.TeamName}
+			}
+			for i := 0; i+1 < len(rows) && len(bracket) < 4; i += 2 {
+				bracket = append(bracket, map[string]interface{}{
+					"match": len(bracket) + 1,
+					"teamA": rows[i].TeamName,
+					"teamB": rows[i+1].TeamName,
+				})
 			}
 		}
 	}
@@ -252,6 +260,7 @@ func (s *Service) GetBetData(ctx context.Context) map[string]interface{} {
 		"basicGet":  false,
 		"data":      map[string]interface{}{},
 		"team":      teams,
+		"bracket":   bracket,
 	}
 }
 

@@ -4,6 +4,7 @@
 package activity
 
 import (
+	"strconv"
 	"time"
 
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -69,24 +70,33 @@ func (h *Handler) GetNineBossRankByClient(ctx *rtmp.RPCContext, args []interface
 		zap.Int64("last_local_time", lastLocalTime),
 		zap.Int64("last_cross_time", lastCrossTime))
 
+	localObj := map[string]interface{}{}
+	crossObj := map[string]interface{}{}
+	if h.nineBossProvider != nil {
+		if rows, rErr := h.nineBossProvider.ListNineBossRanks(ctx.Context, 20); rErr == nil {
+			for i, r := range rows {
+				idx := i + 1
+				if r.Rank > 0 {
+					idx = r.Rank
+				}
+				key := strconv.Itoa(idx)
+				localObj[key] = map[string]interface{}{"rank": idx, "name": r.Name, "guild": r.Guild, "bossIndex": r.Score}
+				crossObj[key] = map[string]interface{}{"rank": idx, "name": r.Name, "guild": r.Guild, "totalSec": r.Score}
+			}
+		}
+	}
 	now := time.Now().UnixMilli()
 	response := []interface{}{
 		nil,
 		map[string]interface{}{
-			"type": 1,
-			"time": now,
-			"rankObj": map[string]interface{}{
-				"1": map[string]interface{}{"rank": 1, "name": "Player1", "guild": "Guild1", "bossIndex": 1},
-				"2": map[string]interface{}{"rank": 2, "name": "Player2", "guild": "Guild2", "bossIndex": 2},
-			},
+			"type":    1,
+			"time":    now,
+			"rankObj": localObj,
 		},
 		map[string]interface{}{
-			"type": 2,
-			"time": now,
-			"rankObj": map[string]interface{}{
-				"1": map[string]interface{}{"rank": 1, "name": "CrossPlayer1", "guild": "CrossGuild1", "totalSec": 3600},
-				"2": map[string]interface{}{"rank": 2, "name": "CrossPlayer2", "guild": "CrossGuild2", "totalSec": 3300},
-			},
+			"type":    2,
+			"time":    now,
+			"rankObj": crossObj,
 		},
 	}
 

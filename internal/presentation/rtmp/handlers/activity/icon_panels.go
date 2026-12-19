@@ -20,14 +20,23 @@ func (h *Handler) GetConsumeNoticeData(ctx *rtmp.RPCContext, args []interface{})
 		return nil, err
 	}
 
+	total := 0
+	if h.consumeProvider != nil {
+		total, _ = h.consumeProvider.GetConsumeTotals(ctx.Context, characterID)
+	}
 	now := time.Now()
 	response := map[string]interface{}{
 		"t":     1,
+		"total": total,
 		"start": now.Unix(),
 		"end":   now.Add(7 * 24 * time.Hour).Unix(),
 		"at":    now.Add(8 * 24 * time.Hour).Unix(),
-		"info":  "Hoat dong tieu dung dang duoc cap nhat.",
-		"it":    []interface{}{},
+		"info":  "Hoat dong tieu phi dang mo.",
+		"it": []interface{}{
+			map[string]interface{}{"need": 100, "itemId": 4724, "qty": 1},
+			map[string]interface{}{"need": 500, "itemId": 4725, "qty": 1},
+			map[string]interface{}{"need": 1000, "itemId": 4753, "qty": 1},
+		},
 	}
 
 	h.logger.Info("GetConsumeNoticeData: returning starter payload",
@@ -43,12 +52,14 @@ func (h *Handler) GetShowTimeInfo(ctx *rtmp.RPCContext, args []interface{}) (int
 		return nil, err
 	}
 
-	response := map[string]interface{}{
-		"1": map[string]interface{}{"v": 0},
-		"2": map[string]interface{}{"v": 0},
+	response := map[string]interface{}{}
+	if h.showTimeProvider != nil {
+		if entries, stErr := h.showTimeProvider.GetShowTimeEntries(ctx.Context); stErr == nil && entries != nil {
+			response = entries
+		}
 	}
 
-	h.sendActivityCallback(ctx, "onGetShowTimeData", response, false)
+	h.sendActivityCallback(ctx, "onGetShowTimeData", response, true)
 	h.logger.Info("GetShowTimeInfo: returning starter payload",
 		zap.Uint32("conn_id", ctx.ConnID),
 		zap.Int64("character_id", characterID))

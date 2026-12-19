@@ -9,10 +9,16 @@ import (
 	"mcgame-server/internal/gamedata/models"
 )
 
+var consumeStageThresholds = [6]int{100, 500, 1000, 2000, 5000, 10000}
+
 func (s *Service) TakeConsumeAward(ctx context.Context, charID int64) (*domainchar.Character, int) {
 	st := s.loadState(ctx, charID)
 	if boolFromMap(st, "consumeAwardTaken", false) {
 		return nil, 5
+	}
+	total := intFromMap(mapFromState(st, "consume"), "total", 0)
+	if total < 100 {
+		return nil, 3
 	}
 	st["consumeAwardTaken"] = true
 	s.saveState(ctx, charID, st)
@@ -22,13 +28,17 @@ func (s *Service) TakeConsumeAward(ctx context.Context, charID int64) (*domainch
 }
 
 func (s *Service) TakeStageConsumeAward(ctx context.Context, charID int64, stageIdx int) (*domainchar.Character, int) {
-	if stageIdx < 0 || stageIdx > 5 {
+	if stageIdx < 0 || stageIdx >= len(consumeStageThresholds) {
 		return nil, 4
 	}
 	st := s.loadState(ctx, charID)
 	taken := mapFromState(st, "consumeStages")
 	if boolFromMap(taken, itoa(stageIdx), false) {
 		return nil, 5
+	}
+	total := intFromMap(mapFromState(st, "consume"), "total", 0)
+	if total < consumeStageThresholds[stageIdx] {
+		return nil, 3
 	}
 	taken[itoa(stageIdx)] = true
 	s.saveState(ctx, charID, st)

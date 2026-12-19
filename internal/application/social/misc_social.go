@@ -161,6 +161,27 @@ func (s *Service) VoteForShowTime(ctx context.Context, charID, candidateID int64
 	return entries, true, nil
 }
 
+func (s *Service) GetShowTimeEntries(ctx context.Context) (map[string]interface{}, error) {
+	if s == nil || s.phase4Repo == nil {
+		return map[string]interface{}{}, nil
+	}
+	rows, err := s.phase4Repo.ListShowtimeVotes(ctx)
+	if err != nil {
+		return map[string]interface{}{}, err
+	}
+	entries := make(map[string]interface{}, len(rows))
+	for i, row := range rows {
+		entries[strconv.FormatInt(row.CandidateID, 10)] = map[string]interface{}{
+			"a": row.Area,
+			"n": row.Name,
+			"i": row.Picture,
+			"v": row.Votes,
+			"r": i + 1,
+		}
+	}
+	return entries, nil
+}
+
 func (s *Service) GuwushiqiByDefencer(ctx context.Context, charID int64, param int) (*domainchar.Character, error) {
 	if s.charRepo == nil {
 		return nil, pkgerrors.ErrSystemError

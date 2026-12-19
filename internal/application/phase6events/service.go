@@ -93,6 +93,7 @@ type Service struct {
 	rng           *rand.Rand
 	memMu         sync.Mutex
 	memStates     map[int64]map[string]interface{}
+	grouponCounts map[int]int
 }
 
 func NewService(
@@ -114,8 +115,9 @@ func NewService(
 		items:       items,
 		logger:      logger,
 		nowFn:       gametime.Now,
-		rng:         rand.New(rand.NewSource(time.Now().UnixNano())),
-		memStates:   make(map[int64]map[string]interface{}),
+		rng:           rand.New(rand.NewSource(time.Now().UnixNano())),
+		memStates:     make(map[int64]map[string]interface{}),
+		grouponCounts: make(map[int]int),
 	}
 }
 
@@ -232,6 +234,7 @@ func (s *Service) deductGold(ctx context.Context, charID int64, cost int64) (*do
 	if err := s.charRepo.Update(ctx, c); err != nil {
 		return c, false
 	}
+	s.RecordGoldSpend(ctx, charID, cost)
 	return c, true
 }
 
@@ -251,6 +254,7 @@ func (s *Service) deductMoney(ctx context.Context, charID int64, cost int64) (*d
 	if err := s.charRepo.Update(ctx, c); err != nil {
 		return c, false
 	}
+	s.RecordGoldSpend(ctx, charID, cost)
 	return c, true
 }
 
@@ -283,17 +287,47 @@ func (s *Service) grantGold(ctx context.Context, charID int64, gold int64) *doma
 }
 
 func (s *Service) RecordGoldSpend(ctx context.Context, charID int64, goldSpent int64) {
-	if s == nil || charID <= 0 || goldSpent < 10 {
-		return
-	}
-	pts := int(goldSpent / 10)
-	if pts <= 0 {
+	if s == nil || charID <= 0 || goldSpent <= 0 {
 		return
 	}
 	st := s.loadState(ctx, charID)
-	mj := s.ensureMoJin(st)
-	mj["interNum"] = intFromMap(mj, "interNum", 0) + pts
+	monthKey := gametime.InICT(s.nowFn()).Format("2006-01")
+	mw := mapFromState(st, "monthWelfare")
+	if stringFromMap(mw, "monthKey") != monthKey {
+		mw["monthKey"] = monthKey
+		mw["totalCost"] = 0
+	}
+	mw["totalCost"] = intFromMap(mw, "totalCost", 0) + int(goldSpent)
+
+	cons := mapFromState(st, "consume")
+	today := s.todayKey()
+	if stringFromMap(cons, "dayKey") != today {
+		cons["dayKey"] = today
+		cons["total"] = 0
+	}
+	cons["total"] = intFromMap(cons, "total", 0) + int(goldSpent)
+	cons["stage0"] = intFromMap(cons, "stage0", 0) + int(goldSpent)
+	cons["stage1"] = intFromMap(cons, "stage1", 0) + int(goldSpent)
+	cons["stage2"] = intFromMap(cons, "stage2", 0) + int(goldSpent)
+
+	if pts := int(goldSpent / 10); pts > 0 {
+		mj := s.ensureMoJin(st)
+		mj["interNum"] = intFromMap(mj, "interNum", 0) + pts
+	}
 	s.saveState(ctx, charID, st)
+}
+
+func (s *Service) GetConsumeTotals(ctx context.Context, charID int64) (int, map[string]interface{}) {
+	st := s.loadState(ctx, charID)
+	cons := mapFromState(st, "consume")
+	total := intFromMap(cons, "total", 0)
+	now := s.nowFn().Unix()
+	stages := map[string]interface{}{
+		"0": map[string]interface{}{"total": intFromMap(cons, "stage0", total), "start": now - 86400, "end": now + 86400},
+		"1": map[string]interface{}{"total": intFromMap(cons, "stage1", total), "start": now - 86400, "end": now + 86400},
+		"2": map[string]interface{}{"total": intFromMap(cons, "stage2", total), "start": now - 86400, "end": now + 86400},
+	}
+	return total, stages
 }
 
 func (s *Service) grantItem(ctx context.Context, charID int64, tid, qty int) {

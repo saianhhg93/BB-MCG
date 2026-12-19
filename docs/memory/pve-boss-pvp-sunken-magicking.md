@@ -46,3 +46,6 @@
   - **TeamCrossPK & CrossContention (`ID 32, 34`):** `crosspk/team_bet.go`, chặn `ClaimTeamAward` khi chưa thi đấu, mời đội `onTeamCrossPKAskMember`; `FightContentionPoint` so sánh lực chiến + `battleLogs` + `getCrossContention{Server,My}State`.
   - **Dota (`ID 44`):** Gom `dotaGetPanelData`/`dotaGetRankAward` về `handlers/instance/dota.go`, thêm `dotaGetWinAward`/`dotaGetLossAward` & thực thể `npcsA/B`, `towersA/B`, `centersA/B`.
   - **STH (`ID 38`):** `CanEnterTreasureHunt` đẩy `onSTHShowPanel`.
+- **`FIX_29` P2 Upgrades (`2026-12-19`):**
+  - **BloodyBattle (`ID 60`):** `secondsUntilNextBBPhase` tính `lastTime` thật tới `19:20/19:30/19:55/20:00` ICT; `EnterArena` kiểm tra `strictWindowFn`; `EndEvent` gửi thư `SendSystemMail` (`StackCount`) cho top `1..20`.
+  - **CrossPK (`ID 31`):** `GetBetData` ghép cặp tứ kết `bracket` từ `ListCrossPKVotes`.

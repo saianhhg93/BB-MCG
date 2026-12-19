@@ -158,6 +158,16 @@ func (h *Handler) GetMoJinLuckyBox(ctx *rtmp.RPCContext, args []interface{}) (in
 	return nil, nil
 }
 
+func (h *Handler) BuyGroupon(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	charID, ok := charIDFromCtx(ctx)
+	if !ok || h.service == nil || len(args) == 0 {
+		return map[string]interface{}{"ok": false}, nil
+	}
+	char, counts, bought := h.service.BuyGroupon(ctx.Context, charID, parseIntArg(args[0]))
+	sendCharUPP(ctx, char)
+	return map[string]interface{}{"ok": bought, "counts": counts}, nil
+}
+
 func (h *Handler) GetAllGrouponGift(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
 	charID, ok := charIDFromCtx(ctx)
 	if !ok || h.service == nil {

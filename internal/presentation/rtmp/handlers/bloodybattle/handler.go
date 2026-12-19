@@ -100,8 +100,9 @@ func (h *Handler) EnterBloodyBattle(ctx *rtmp.RPCContext, _ []interface{}) (inte
 	if charID <= 0 {
 		return false, nil
 	}
-	if h.service != nil {
-		h.service.EnterArena(ctx.Context, charID)
+	if h.service != nil && !h.service.EnterArena(ctx.Context, charID) {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Huyết Chiến hiện chưa mở cửa (19:30 - 20:00 ICT).")
+		return false, nil
 	}
 	rtmputils.TransportToScene(ctx, h.transporter, h.sceneManager, charID, appbb.BloodyBattleMapID, appbb.BloodyBattleSafeX, appbb.BloodyBattleSafeY)
 	return true, nil

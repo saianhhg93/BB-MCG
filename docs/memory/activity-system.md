@@ -190,3 +190,6 @@ Admin-dashboard CRUD on `data.data_tbl_activity` triggers a realtime push to eve
 - **`Guild War` (`Độc lập #8`):** Added `domain/guild/war_rank.go`, `postgres/guild_war_repository.go` (`player.guild_war_ranks`, `player.list_guild_war_ranks`, `player.record_guild_war_result`). `GetGuildWarRank` returns JSON/AMF **Array** `[]map[string]interface{}` (H5 calls `B.map`).
 - **`NewServerAct` (`ID 9`, `handlers/activity/backlog_panels.go` + `phase6events/return_newserver.go`):** `GetStartingActList` returns Map `{"0": true..}`; `GetActAwardInfo`/`TakeActRankAward`/`TakeSectionAward` use `ServerOpenDate()`, `RankingProvider`, and `DailyActivityProvider`.
 - **`data_tbl_activity` Visibility (`supabase/seeds/zzz_fix28_p1_activities.sql`):** Set `type=0, flag=1` on `id IN (16,22,25,32,34,38,41,44,55,79)` and `type=3, flag=1` on `id=17` (`DXD`).
+
+## `FIX_29` P2 Providers (`2026-12-19`)
+- Added `ConsumeTotalProvider` (`phase6EventsService`), `ShowTimeProvider` (`socialService.GetShowTimeEntries` — single source of truth with `voteForShowTime`), and `NineBossRankProvider` (`nineBossRankAdapter` replacing hardcoded mocks in `GetNineBossRankByClient`).

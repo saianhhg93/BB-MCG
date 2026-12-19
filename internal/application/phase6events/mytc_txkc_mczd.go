@@ -398,36 +398,57 @@ func (s *Service) StartFightMCZD(ctx context.Context, charID int64) (*domainchar
 	mz := s.ensureMCZD(st, charID)
 	roundNo := intFromMap(mz, "roundNo", 0) + 1
 	mz["roundNo"] = roundNo
-	mz["todaypnt"] = intFromMap(mz, "todaypnt", 0) + 10
-	mz["allpnt"] = intFromMap(mz, "allpnt", 0) + 10
-	mz["totaltimes"] = intFromMap(mz, "totaltimes", 0) + 1
 	if curTimes := intFromMap(mz, "mytimes", 5); curTimes > 0 {
 		mz["mytimes"] = curTimes - 1
 	}
-	s.saveState(ctx, charID, st)
+	charLevel := 50
+	if ch := s.loadChar(ctx, charID); ch != nil && ch.Level > 0 {
+		charLevel = ch.Level
+	}
 	list := map[string]interface{}{}
+	wins := 0
 	for pos := 5; pos <= 9; pos++ {
+		bid := "mczd-" + itoa(int(charID)) + "-" + itoa(roundNo) + "-" + itoa(pos)
+		won := simulateMCZDRound(bid, charID, pos, charLevel)
+		resCode := 2
+		if won {
+			resCode = 1
+			wins++
+		}
 		list[itoa(pos)] = map[string]interface{}{
-			"result": 1,
-			"bid":    "mczd-" + itoa(int(charID)) + "-" + itoa(roundNo) + "-" + itoa(pos),
+			"result": resCode,
+			"bid":    bid,
 		}
 	}
-	c := s.grantRewards(ctx, charID, 15000, 10000, 0, 0)
+	ptsGain := wins * 4
+	if ptsGain <= 0 {
+		ptsGain = 2
+	}
+	mz["todaypnt"] = intFromMap(mz, "todaypnt", 0) + ptsGain
+	mz["allpnt"] = intFromMap(mz, "allpnt", 0) + ptsGain
+	mz["totaltimes"] = intFromMap(mz, "totaltimes", 0) + 1
+	s.saveState(ctx, charID, st)
+	c := s.grantRewards(ctx, charID, int64(wins)*5000, int64(wins)*4000, 0, 0)
 	charName := ""
 	if c != nil {
 		charName = c.Name
+	}
+	isWin := 0
+	if wins >= 3 {
+		isWin = 1
 	}
 	return c, map[string]interface{}{"r": 0}, map[string]interface{}{
 		"cid":   charID,
 		"cpt":   charName,
 		"gname": "",
-		"iswin": 1,
+		"iswin": isWin,
 		"list":  list,
 	}
 }
 
-func (s *Service) ReplayMCZDFight(_ context.Context, _ string) bool {
-	return true
+func (s *Service) ReplayMCZDFight(_ context.Context, bid string) bool {
+	_, _, ok := s.GetMCZDReplay(bid)
+	return ok
 }
 
 func (s *Service) MCZDAddMoreTime(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}) {

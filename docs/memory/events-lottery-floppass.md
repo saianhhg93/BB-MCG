@@ -34,3 +34,9 @@
 - **`HappyFrontLine` (`ID 62`, `happy_frontline.go`):** Hợp nhất `st["happyFrontLine"]`, `6` mode chơi, thưởng 5 hàng + 5 cột Bingo + giải 25 ô `lltItem`.
 - **`MoJin` (`ID 69`):** Hợp nhất `st["mojin"]`, `conf.luckybox` `[100, 200, 300]`, trừ `interNum` ở `GetMoJinLuckyBox`, cộng Gold khi đổi chip & `RecordGoldSpend`.
 - **`ASI` (`ID 63`):** Kiểm tra `asiDateList` (`0919..0924`) ICT & yearly reset ở `ASISignIn`/`ASIReSignIn`.
+
+## `FIX_29` P2 Seasonal Events (`2026-12-19`, Giữ `enable=false`)
+- **Consume Tracking (`ID 1, 4, 56, 78`):** `deductGold` → `RecordGoldSpend` cộng dồn `monthWelfare.totalCost` (tháng ICT), `consume.total`/`stage0..2` (ngày ICT), `mojin.interNum`; `TakeConsumeAward` (`>=100`), `TakeStageConsumeAward` (`[100..10000]`), `ConsumeTotalProvider` nối `GetConsumeAwardList`/`GetStageConsumeAwardList`/`GetConsumeNoticeData`.
+- **`ManagePlan` (`ID 11`), `TreasureBowl` (`ID 36`), `ExtractCard` (`ID 37`), `Groupon` (`ID 45`):** Thêm `getManagePlanInfo` (`buyAt`, `leftTime1..3`, day gate), `buyTreasureBowl`, ICT reset + `drawn >= lvl`, `grouponCatalog` + `grouponCounts` + `buyGroupon`.
+- **`WorldCup` (`ID 47`):** Tạo `phase6events/worldcup.go` (6 RPC notify-only thêm vào `ws_notify_rpcs.go`).
+- **`FlopPass` Rank (`ID 40`) & `MCZD` Replay (`ID 83`):** Thêm `RankLister`/`GetRankings` (`flopPassRankAdapter`); `mczd_replay.go` mô phỏng 5 trận qua `petarena.NewBattleSimulator()` (FIFO cache `200`).

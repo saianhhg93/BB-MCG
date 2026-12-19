@@ -34,6 +34,7 @@ func (h *Handler) RegisterHandlers(d *rtmp.RPCDispatcher) {
 	d.Register("buyJuHuaSuanAll", h.BuyJuHuaSuanAll)
 	d.Register("buyJuHuaSuanOne", h.BuyJuHuaSuanOne)
 	d.Register("getJuHuaSuanOne", h.GetJuHuaSuanOne)
+	d.Register("getManagePlanInfo", h.GetManagePlanInfo)
 	d.Register("buyManagePlan", h.BuyManagePlan)
 	d.Register("takeManagePlanAward", h.TakeManagePlanAward)
 	d.Register("buyManJiuJianItem", h.BuyManJiuJianItem)
@@ -56,6 +57,7 @@ func (h *Handler) RegisterHandlers(d *rtmp.RPCDispatcher) {
 	d.Register("exchangeMoJinChip", h.ExchangeMoJinChip)
 	d.Register("exchangeMoJinChipGroup", h.ExchangeMoJinChipGroup)
 	d.Register("getMoJinLuckyBox", h.GetMoJinLuckyBox)
+	d.Register("buyGroupon", h.BuyGroupon)
 	d.Register("getAllGrouponGift", h.GetAllGrouponGift)
 	d.Register("getGrouponMoney", h.GetGrouponMoney)
 	d.Register("addQxWish", h.AddQxWish)
@@ -93,6 +95,7 @@ func (h *Handler) RegisterHandlers(d *rtmp.RPCDispatcher) {
 	d.Register("getReturnGift", h.GetReturnGift)
 	d.Register("getReturnReward", h.GetReturnReward)
 	d.Register("getStoneToGoldAward", h.GetStoneToGoldAward)
+	d.Register("buyTreasureBowl", h.BuyTreasureBowl)
 	d.Register("freshCharTreasureBowl", h.FreshCharTreasureBowl)
 	d.Register("initTreasureBowlMsgArr", h.InitTreasureBowlMsgArr)
 	d.Register("initTreasureBowlWithList", h.InitTreasureBowlWithList)
@@ -113,6 +116,7 @@ func (h *Handler) RegisterHandlers(d *rtmp.RPCDispatcher) {
 	d.Register("ASIReSignIn", h.ASIReSignIn)
 	d.Register("getASIBigAward", h.GetASIBigAward)
 	h.registerPanelInitHandlers(d)
+	h.registerWorldCupHandlers(d)
 }
 
 func charIDFromCtx(ctx *rtmp.RPCContext) (int64, bool) {

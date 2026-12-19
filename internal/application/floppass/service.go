@@ -29,10 +29,22 @@ type ItemGranter interface {
 	GrantItem(ctx context.Context, charID int64, templateID, qty int) error
 }
 
+type FlopPassRankEntry struct {
+	Rank        int
+	CharacterID int64
+	CharName    string
+	ClearCount  int
+}
+
+type RankLister interface {
+	ListFlopPassRanks(ctx context.Context, seasonKey string, limit int) ([]FlopPassRankEntry, error)
+}
+
 type Service struct {
 	featureRepo domainfeature.Repository
 	charRepo    CharacterStore
 	rankRepo    RankStore
+	rankLister  RankLister
 	items       ItemGranter
 	logger      *zap.Logger
 	nowFn       func() time.Time
@@ -56,6 +68,38 @@ func NewService(featureRepo domainfeature.Repository, charRepo CharacterStore, r
 		rng:         rand.New(rand.NewSource(time.Now().UnixNano())),
 		memStates:   make(map[int64]map[string]interface{}),
 	}
+}
+
+func (s *Service) SetRankLister(l RankLister) {
+	s.rankLister = l
+}
+
+func (s *Service) GetRankings(ctx context.Context, charID int64) ([]map[string]interface{}, int) {
+	out := make([]map[string]interface{}, 0)
+	myRank := -1
+	if s.rankLister == nil {
+		return out, myRank
+	}
+	rows, err := s.rankLister.ListFlopPassRanks(ctx, s.seasonKey(), 50)
+	if err != nil {
+		return out, myRank
+	}
+	for i, r := range rows {
+		rankPos := r.Rank
+		if rankPos <= 0 {
+			rankPos = i + 1
+		}
+		if r.CharacterID == charID {
+			myRank = rankPos
+		}
+		out = append(out, map[string]interface{}{
+			"rank":       rankPos,
+			"cid":        r.CharacterID,
+			"name":       r.CharName,
+			"clearCount": r.ClearCount,
+		})
+	}
+	return out, myRank
 }
 
 func (s *Service) seasonKey() string {

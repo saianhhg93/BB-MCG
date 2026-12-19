@@ -194,10 +194,18 @@ func (h *Handler) StartFightMCZD(ctx *rtmp.RPCContext, _ []interface{}) (interfa
 }
 
 func (h *Handler) ReplayMCZDFight(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if h.service == nil || len(args) == 0 {
+	if h.service == nil || ctx == nil || ctx.Connection == nil || len(args) == 0 {
 		return nil, nil
 	}
-	h.service.ReplayMCZDFight(ctx.Context, parseStringArg(args[0]))
+	bid := parseStringArg(args[0])
+	startPayload, rounds, ok := h.service.GetMCZDReplay(bid)
+	if !ok {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Không tìm thấy bản ghi trận đấu MCZD.")
+		return nil, nil
+	}
+	_ = ctx.Connection.SendCallback("onBattleReplay", startPayload)
+	_ = ctx.Connection.SendCallback("onBattlePlayList", rounds)
+	_ = ctx.Connection.SendCallback("onWatchEnd")
 	return nil, nil
 }
 

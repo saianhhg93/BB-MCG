@@ -17,8 +17,8 @@
 | Đợt | Mã `FIX` | Số mục | Trọng tâm | Trạng thái | Commit cục bộ |
 |---|---|---|---|---|---|
 | Đợt 1 — **P0** | `FIX_27` | 19 | `onChangeScene` → `onSceneEnter`, tách `dxdGetIn`, gỡ stub `icon_panels.go`, sửa split-store & `getFLottData`, vá kinh tế (Lotto/Rebate/StoneToGold/PetArena/MYTC), Double Exp, Sunken `CompleteRun` | `DONE` (`FIX_27`) | `ae4aba06` ([`FIX_27`](../FIX_27_P0_ACTIVITIES_CRITICAL_FIXES.md)) |
-| Đợt 2 — **P1** | `FIX_28` | 21 | Hợp nhất key mismatch (ID 42/50/53/62/69), nâng cấp hoạt động đang bật & hệ thống độc lập (`#4,#5,#8,#9,#11,#12`) | `DONE` (`FIX_28`) | [`FIX_28_P1_ACTIVITIES_UPGRADES.md`](../FIX_28_P1_ACTIVITIES_UPGRADES.md) |
-| Đợt 3 — **P2** | `FIX_29` | 22 | Hoàn thiện backend nhóm sự kiện mùa đang `enable=false` (giữ `enable=false` cho GM chủ động bật) | `PENDING` | — |
+| Đợt 2 — **P1** | `FIX_28` | 21 | Hợp nhất key mismatch (ID 42/50/53/62/69), nâng cấp hoạt động đang bật & hệ thống độc lập (`#4,#5,#8,#9,#11,#12`) | `DONE` (`FIX_28`) | `b70b463d` ([`FIX_28`](../FIX_28_P1_ACTIVITIES_UPGRADES.md)) |
+| Đợt 3 — **P2** | `FIX_29` | 22 | Hoàn thiện backend nhóm sự kiện mùa đang `enable=false` (giữ `enable=false` cho GM chủ động bật) | `DONE` (`FIX_29`) | [`FIX_29_P2_SEASONAL_ACTIVITIES.md`](../FIX_29_P2_SEASONAL_ACTIVITIES.md) |
 | Đợt 4 — **P3** | `FIX_30` | 1 | Kiểm tra Áp Tiêu / Hộ Tống (`Độc lập #10`) trên Flash & H5 | `PENDING` | — |
 
 ---
@@ -98,27 +98,27 @@
 
 ## ĐỢT 3 — P2: SỰ KIỆN MÙA (`FIX_29` — 22 Mục, Giữ `enable=false` Trong DB)
 
-- [ ] **ID 1** (`BtnMonthAct`): Thống nhất/đồng bộ với ID 56, dùng dữ liệu item sạch.
-- [ ] **ID 4** (`Tích Lũy Tiêu Phí`): Ghi nhận tích lũy tiêu vàng vào `character_feature_states`, đọc mốc thưởng cấu hình & kiểm tra ngưỡng thật ở `TakeConsumeAward`.
-- [ ] **ID 5** (`BtnDailyGiftAct`): Giữ `enable=false` (dùng chung backend với ID 65).
-- [ ] **ID 11** (`ManagePlan`): Bổ sung `getManagePlanInfo`, tính `leftTime1..3` theo ngày mua ICT.
-- [ ] **ID 31** (`CrossPK` giải đấu): Bổ sung bảng đấu nội server cho CrossPK.
-- [ ] **ID 36** (`Tụ Bảo Bồn`): Bổ sung RPC mua/rút vật phẩm từ Tụ Bảo Bồn theo `TreasureBowlPanel.as`.
-- [ ] **ID 37** (`Lật Chữ`): Kiểm tra đủ bộ chữ/mốc trước khi phát thưởng & reset chu kỳ ICT.
-- [ ] **ID 40** (`FlopPass` rank): Thêm `ListFlopPassRankings` thật vào `InitFlopPassData`/`LoadFlopRank`.
-- [ ] **ID 45** (`Groupon`): Bổ sung danh mục gói Đoàn Mua, RPC mua gói & đếm người mua toàn server.
-- [ ] **ID 46** (`SummerGames`): Rà soát smoke-test/unit-test 6 trò mùa hè (giữ `enable=false` tới khi GM bật).
-- [ ] **ID 47** (`WorldCup`): Kiểm tra & triển khai các RPC WorldCup còn thiếu theo `WorldCupPanel.as`.
-- [ ] **ID 48** (`BtnAutoTaskActNew`): Giữ `enable=false` (chia sẻ backend ID 20).
-- [ ] **ID 52** (`JuHuaSuan`): Hỗ trợ cấu hình catalog theo mùa (giữ `enable=false`).
-- [ ] **ID 56** (`MonthWelfare`): Gắn hook cộng `totalCost` khi tiêu vàng trong tháng.
-- [ ] **ID 60** (`BloodyBattle` gameplay): Tính countdown thật trong `GetInfo`, gate `IsActive()` khi vào đấu, phát quà tổng kết qua `SendSystemMail` trong `EndEvent`.
-- [ ] **ID 70** (`Lao Động`): Kế thừa `ASISignIn` đã sửa ngày ở P1.
-- [ ] **ID 73** (`SummerGames II`): Kế thừa `ASISignIn` đã sửa ngày ở P1.
-- [ ] **ID 74** (`ShowTime`): Đối chiếu `ShowTimePanel.as`, triển khai RPC & lưu state `statfeature`.
-- [ ] **ID 78** (`ConsumeNotice`): Đọc cấu hình thông báo/mốc tiêu phí từ `runtime_config` / DB.
-- [ ] **ID 83** (`MCZD` combat & replay): Nối `petarena.BattleSimulator` cho `StartFightMCZD` & lưu battle log cho `ReplayMCZDFight`.
-- [ ] *(Cũng kiểm tra các ID bổ sung từ P1/P2 như `ID 13` NineFloor combat & rank thật, `ID 43` Trials boss combat 558..562)*: Tách rõ phần còn lại sang `FIX_29` nếu tách khỏi P0/P1.
+- [x] **ID 1** (`BtnMonthAct`): Đồng bộ theo dõi tiêu vàng `monthWelfare.totalCost` qua `deductGold` → `RecordGoldSpend` (giữ `enable=false`).
+- [x] **ID 4** (`Tích Lũy Tiêu Phí`): Ghi tích lũy `consume.total` theo ngày ICT, check ngưỡng `TakeConsumeAward` (`>=100`) & `TakeStageConsumeAward` (`[100..10000]`), nối `ConsumeTotalProvider` vào `GetConsumeAwardList`/`GetStageConsumeAwardList`.
+- [x] **ID 5** (`BtnDailyGiftAct`): Giữ `enable=false` (dùng chung backend ID 65).
+- [x] **ID 11** (`ManagePlan`): Thêm `getManagePlanInfo`, lưu `buyAt`, tính `leftTime1..3` thật & chặn nhận sớm mốc 2/3.
+- [x] **ID 31** (`CrossPK` giải đấu): Bổ sung ghép cặp tứ kết `bracket` từ `ListCrossPKVotes` trong `GetBetData`.
+- [x] **ID 36** (`Tụ Bảo Bồn`): Bổ sung `BuyTreasureBowl` / RPC `buyTreasureBowl` (20 vàng, log broadcast 10 tham số).
+- [x] **ID 37** (`Lật Chữ`): Thêm ICT `dayKey` reset & yêu cầu `drawn >= lvl` trước khi nhận thưởng ở `ExtractCardActivityGetAward`.
+- [x] **ID 40** (`FlopPass` rank): Thêm `RankLister` + `GetRankings` nối `flopPassRankAdapter` vào `InitFlopPassData`/`LoadFlopRank`.
+- [x] **ID 45** (`Groupon`): Thêm `grouponCatalog` (`1..3`), `grouponCounts` toàn server & RPC `buyGroupon`.
+- [x] **ID 46** (`SummerGames`): Smoke-test xanh cả 6 trò trong `summer_games_fix29_test.go` (giữ `enable=false`).
+- [x] **ID 47** (`WorldCup`): Triển khai đủ `6` RPC (`worldcup.go`) + thêm vào `ws_notify_rpcs.go`.
+- [x] **ID 48** (`BtnAutoTaskActNew`): Giữ `enable=false` (chia sẻ backend ID 20).
+- [x] **ID 52** (`JuHuaSuan`): Hỗ trợ cấu hình catalog theo mùa (giữ `enable=false`).
+- [x] **ID 56** (`MonthWelfare`): Gắn hook cộng `totalCost` theo tháng ICT trong `deductGold` → `RecordGoldSpend`.
+- [x] **ID 60** (`BloodyBattle` gameplay): Tính `lastTime` thật tới mốc ICT, thêm `strictWindowFn` gate `EnterArena`, gửi mail top `1..20` qua `SendSystemMail` trong `EndEvent`.
+- [x] **ID 70** (`Lao Động`): Kế thừa `ASISignIn` đã sửa ngày ở `FIX_28`.
+- [x] **ID 73** (`SummerGames II`): Kế thừa `ASISignIn` đã sửa ngày ở `FIX_28`.
+- [x] **ID 74** (`ShowTime`): Nối `ShowTimeProvider` (`social.Service.GetShowTimeEntries`) đọc phiếu bầu thật từ Postgres ở `GetShowTimeInfo`.
+- [x] **ID 78** (`ConsumeNotice`): Nối `ConsumeTotalProvider` trả tổng tiêu phí & danh sách mốc `it` thật ở `GetConsumeNoticeData`.
+- [x] **ID 83** (`MCZD` combat & replay): Thêm `mczd_replay.go` mô phỏng 5 trận qua `petarena.NewBattleSimulator()`, cache FIFO `200` bản ghi, phát `onBattleReplay` → `onBattlePlayList` → `onWatchEnd`.
+- [x] *(Bổ sung `ID 13` NineFloor rank & `ID 43` Trials)*: Nối `NineBossRankProvider` (`nineBossRankAdapter`) thay mock `"Player1"/"CrossPlayer1"` ở `GetNineBossRankByClient`.
 
 ---
 

@@ -32,3 +32,6 @@
 
 ## `FIX_28` TripleTown & Hula Gameplay Interactions (`2026-12-18`)
 - Added `internal/application/minigame/tripletown_hula_actions.go` and registered `tripleTownNpcBattle`, `tripleTownNpcSwap`, `hulaAskBattle`, `hulaChangeColor`, `hulaNpcAward` in `handlers/minigame/{handler,tripletown_quiz}.go` (and suppressed WS `_result` in `ws_notify_rpcs.go`).
+
+## `FIX_29` SummerGames Smoke Verification (`2026-12-19`)
+- Added `internal/application/minigame/summer_games_fix29_test.go` verifying all 6 SummerGames (`ID 46`: `Duiduipeng`, `Sudoku`, `HorseRace`, `Monopoly`, `Diabetes`, `Wasteland`) run cleanly with `nil` repos (events kept `enable=false` in DB for GM toggle).

@@ -155,7 +155,7 @@ func (s *Service) InitHappyFrontLineData(ctx context.Context, charID int64) map[
 
 func (s *Service) ExtractCardActivityGetData(ctx context.Context, charID int64) map[string]interface{} {
 	st := s.loadState(ctx, charID)
-	ec := mapFromState(st, "extractCard")
+	ec := s.ensureExtractCard(st)
 	return map[string]interface{}{
 		"day":  s.dayStamp(),
 		"left": intFromMap(ec, "left", 10),
@@ -181,7 +181,20 @@ func (s *Service) UpdateAnniversaryCrossRank(ctx context.Context) map[string]int
 func (s *Service) GetGrouponInfo(ctx context.Context, charID int64) (map[string]interface{}, map[string]interface{}) {
 	st := s.loadState(ctx, charID)
 	gr := mapFromState(st, "groupon")
-	conf := map[string]interface{}{"day": s.dayStamp()}
+	items := make([]interface{}, 0, 3)
+	for _, id := range []int{1, 2, 3} {
+		spec := grouponCatalog[id]
+		items = append(items, map[string]interface{}{
+			"id":     id,
+			"itemId": spec.ItemID,
+			"price":  spec.Price,
+		})
+	}
+	conf := map[string]interface{}{
+		"day":    s.dayStamp(),
+		"items":  items,
+		"counts": s.grouponCountMap(),
+	}
 	return conf, gr
 }
 

@@ -43,18 +43,22 @@ func (h *Handler) GetFlopPassConf(ctx *rtmp.RPCContext, _ []interface{}) (interf
 
 func (h *Handler) InitFlopPassData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
 	if ctx == nil || ctx.Connection == nil || h.service == nil {
-		return map[string]interface{}{"rank": []interface{}{}, "myRank": -1, "award": 0}, nil
+		return map[string]interface{}{"rank": []map[string]interface{}{}, "myRank": -1, "award": 0}, nil
 	}
-	conf := h.service.GetConf(ctx.Context, ctx.Connection.GetCharacterID())
-	return map[string]interface{}{"conf": conf, "rank": []interface{}{}, "myRank": -1, "award": 0}, nil
+	charID := ctx.Connection.GetCharacterID()
+	conf := h.service.GetConf(ctx.Context, charID)
+	ranks, myRank := h.service.GetRankings(ctx.Context, charID)
+	return map[string]interface{}{"conf": conf, "rank": ranks, "myRank": myRank, "award": 0}, nil
 }
 
 func (h *Handler) LoadFlopRank(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
 	if ctx == nil || ctx.Connection == nil || h.service == nil {
-		return map[string]interface{}{"rank": []interface{}{}, "myRank": -1}, nil
+		return map[string]interface{}{"rank": []map[string]interface{}{}, "myRank": -1}, nil
 	}
-	conf := h.service.GetConf(ctx.Context, ctx.Connection.GetCharacterID())
-	return map[string]interface{}{"conf": conf, "rank": []interface{}{}, "myRank": -1}, nil
+	charID := ctx.Connection.GetCharacterID()
+	conf := h.service.GetConf(ctx.Context, charID)
+	ranks, myRank := h.service.GetRankings(ctx.Context, charID)
+	return map[string]interface{}{"conf": conf, "rank": ranks, "myRank": myRank}, nil
 }
 
 func (h *Handler) FlopRestart(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {

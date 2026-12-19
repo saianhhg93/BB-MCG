@@ -4,6 +4,7 @@
 package activity
 
 import (
+	"context"
 	"strconv"
 	"strings"
 	"sync"
@@ -51,6 +52,25 @@ var onlineRewardSteps = []OnlineRewardConfig{
 	{Duration: 3600, ItemID: 2003, Quantity: 1, IsBound: true},
 }
 
+type ConsumeTotalProvider interface {
+	GetConsumeTotals(ctx context.Context, charID int64) (int, map[string]interface{})
+}
+
+type ShowTimeProvider interface {
+	GetShowTimeEntries(ctx context.Context) (map[string]interface{}, error)
+}
+
+type NineBossRankRow struct {
+	Rank  int
+	Name  string
+	Guild string
+	Score int64
+}
+
+type NineBossRankProvider interface {
+	ListNineBossRanks(ctx context.Context, limit int) ([]NineBossRankRow, error)
+}
+
 type Handler struct {
 	itemService      *appitem.Service
 	characterRepo    domainchar.Repository
@@ -74,6 +94,9 @@ type Handler struct {
 	startedActSvc    *appactivity.StartedActivityService
 	eventBus         *appevents.Bus
 	guildWarRankRepo domainguild.WarRankRepository
+	consumeProvider  ConsumeTotalProvider
+	showTimeProvider ShowTimeProvider
+	nineBossProvider NineBossRankProvider
 }
 
 func NewHandler(itemService *appitem.Service, logger *zap.Logger) *Handler {
@@ -147,6 +170,18 @@ func (h *Handler) SetPPVEService(service *apppet.PPVEService) {
 
 func (h *Handler) SetGuildWarRankRepository(repo domainguild.WarRankRepository) {
 	h.guildWarRankRepo = repo
+}
+
+func (h *Handler) SetConsumeTotalProvider(p ConsumeTotalProvider) {
+	h.consumeProvider = p
+}
+
+func (h *Handler) SetShowTimeProvider(p ShowTimeProvider) {
+	h.showTimeProvider = p
+}
+
+func (h *Handler) SetNineBossRankProvider(p NineBossRankProvider) {
+	h.nineBossProvider = p
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {

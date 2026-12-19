@@ -104,6 +104,19 @@ func (s *Service) buildManagePlanInfo(st map[string]interface{}, planType string
 	p := mapFromState(mp, planType)
 	needPoint, typeName := planCostAndName(planType)
 	now := s.nowFn().Unix()
+	buyAt := int64(intFromMap(p, "buyAt", 0))
+	if buyAt <= 0 {
+		buyAt = now
+	}
+	take1 := buyAt
+	take2 := buyAt + 86400
+	take3 := buyAt + 172800
+	leftSec := func(target int64) int64 {
+		if target > now {
+			return target - now
+		}
+		return 0
+	}
 	awards := func(n int) []interface{} {
 		return []interface{}{map[string]interface{}{"itemId": 4724 + n, "stackNum": n + 1, "quality": 3}}
 	}
@@ -122,16 +135,21 @@ func (s *Service) buildManagePlanInfo(st map[string]interface{}, planType string
 		"award1":      awards(1),
 		"award2":      awards(2),
 		"award3":      awards(3),
-		"takeTime1":   now,
-		"takeTime2":   now + 86400,
-		"takeTime3":   now + 172800,
-		"leftTime1":   0,
-		"leftTime2":   0,
-		"leftTime3":   0,
+		"takeTime1":   take1,
+		"takeTime2":   take2,
+		"takeTime3":   take3,
+		"leftTime1":   leftSec(take1),
+		"leftTime2":   leftSec(take2),
+		"leftTime3":   leftSec(take3),
 		"take1":       boolFromMap(p, "take1", false),
 		"take2":       boolFromMap(p, "take2", false),
 		"take3":       boolFromMap(p, "take3", false),
 	}
+}
+
+func (s *Service) GetManagePlanInfo(ctx context.Context, charID int64, planType string) map[string]interface{} {
+	st := s.loadState(ctx, charID)
+	return s.buildManagePlanInfo(st, planType)
 }
 
 func (s *Service) BuyManagePlan(ctx context.Context, charID int64, planType string, count int) (*domainchar.Character, map[string]interface{}) {
@@ -152,6 +170,9 @@ func (s *Service) BuyManagePlan(ctx context.Context, charID int64, planType stri
 	}
 	p["isBuy"] = true
 	p["num"] = cur
+	if intFromMap(p, "buyAt", 0) == 0 {
+		p["buyAt"] = s.nowFn().Unix()
+	}
 	s.saveState(ctx, charID, st)
 	return char, s.buildManagePlanInfo(st, planType)
 }
@@ -188,6 +209,10 @@ func (s *Service) TakeManagePlanAward(ctx context.Context, charID int64, planTyp
 	p := mapFromState(mp, planType)
 	takeKey := "take" + itoa(index)
 	if !boolFromMap(p, "isBuy", false) || boolFromMap(p, takeKey, false) {
+		return nil, s.buildManagePlanInfo(st, planType)
+	}
+	buyAt := int64(intFromMap(p, "buyAt", 0))
+	if buyAt > 0 && index >= 2 && s.nowFn().Unix() < buyAt+int64(index-1)*86400 {
 		return nil, s.buildManagePlanInfo(st, planType)
 	}
 	p[takeKey] = true

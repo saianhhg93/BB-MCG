@@ -127,6 +127,16 @@ func (h *Handler) GetStoneToGoldAward(ctx *rtmp.RPCContext, _ []interface{}) (in
 	return nil, nil
 }
 
+func (h *Handler) BuyTreasureBowl(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	charID, ok := charIDFromCtx(ctx)
+	if !ok || h.service == nil || len(args) == 0 {
+		return map[string]interface{}{"type": 0}, nil
+	}
+	char, data := h.service.BuyTreasureBowl(ctx.Context, charID, parseIntArg(args[0]))
+	sendCharUPP(ctx, char)
+	return data, nil
+}
+
 func (h *Handler) FreshCharTreasureBowl(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	charID, ok := charIDFromCtx(ctx)
 	if !ok || h.service == nil {
