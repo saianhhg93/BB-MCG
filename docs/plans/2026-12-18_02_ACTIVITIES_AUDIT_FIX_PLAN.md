@@ -18,8 +18,8 @@
 |---|---|---|---|---|---|
 | Đợt 1 — **P0** | `FIX_27` | 19 | `onChangeScene` → `onSceneEnter`, tách `dxdGetIn`, gỡ stub `icon_panels.go`, sửa split-store & `getFLottData`, vá kinh tế (Lotto/Rebate/StoneToGold/PetArena/MYTC), Double Exp, Sunken `CompleteRun` | `DONE` (`FIX_27`) | `ae4aba06` ([`FIX_27`](../FIX_27_P0_ACTIVITIES_CRITICAL_FIXES.md)) |
 | Đợt 2 — **P1** | `FIX_28` | 21 | Hợp nhất key mismatch (ID 42/50/53/62/69), nâng cấp hoạt động đang bật & hệ thống độc lập (`#4,#5,#8,#9,#11,#12`) | `DONE` (`FIX_28`) | `b70b463d` ([`FIX_28`](../FIX_28_P1_ACTIVITIES_UPGRADES.md)) |
-| Đợt 3 — **P2** | `FIX_29` | 22 | Hoàn thiện backend nhóm sự kiện mùa đang `enable=false` (giữ `enable=false` cho GM chủ động bật) | `DONE` (`FIX_29`) | [`FIX_29_P2_SEASONAL_ACTIVITIES.md`](../FIX_29_P2_SEASONAL_ACTIVITIES.md) |
-| Đợt 4 — **P3** | `FIX_30` | 1 | Kiểm tra Áp Tiêu / Hộ Tống (`Độc lập #10`) trên Flash & H5 | `PENDING` | — |
+| Đợt 3 — **P2** | `FIX_29` | 22 | Hoàn thiện backend nhóm sự kiện mùa đang `enable=false` (giữ `enable=false` cho GM chủ động bật) | `DONE` (`FIX_29`) | `e19b1684` ([`FIX_29`](../FIX_29_P2_SEASONAL_ACTIVITIES.md)) |
+| Đợt 4 — **P3** | `FIX_30` | 1 | Kiểm tra Áp Tiêu / Hộ Tống (`Độc lập #10`) trên Flash & H5 | `DONE` (`NOT_APPLICABLE`) | [`FIX_30_P3_GUARD_ESCORT_AUDIT.md`](../FIX_30_P3_GUARD_ESCORT_AUDIT.md) |
 
 ---
 
@@ -124,4 +124,4 @@
 
 ## ĐỢT 4 — P3: KIỂM TRA THÊM (`FIX_30` — 1 Mục)
 
-- [ ] **Độc lập #10** (`Guard / Escort — Áp Tiêu / Hộ Tống`): Quét toàn bộ `docs/client/` (`Language.as`, `CallBack.as`, panel `.as`) và `frontend/h5/`. Nếu không có UI/RPC → đánh dấu `NOT_APPLICABLE` kèm bằng chứng tìm kiếm; nếu có → thiết kế theo Clean Architecture.
+- **`NOT_APPLICABLE`** **Độc lập #10** (`Guard / Escort — Áp Tiêu / Hộ Tống`): Đã quét toàn bộ `docs/client/**/*.as`, `frontend/h5/assets/main/index.*.js`, `frontend/h5/data/*.xml`, `supabase/seeds/{data_tbl_activity,data_tbl_quest_loop,data_tbl_npc}.sql` và `internal/**/*.go` → **`NO_CLIENT_SUPPORT`** (`0` match thực; chỉ có `PANEL_PETGUARD` *Chiến Thú Hộ Vệ*, lời thoại quest `3303` ở `quest.xml:1724`, và 2 substring `tiêu trừ` của match-3). Xem [`FIX_30_P3_GUARD_ESCORT_AUDIT.md`](../FIX_30_P3_GUARD_ESCORT_AUDIT.md).
