@@ -38,6 +38,7 @@ func (h *Handler) SetStone(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		h.logger.Warn("stoneSealSetStone failed", zap.Int64("char_id", charID), zap.Error(err))
 		return failResp(), nil
 	}
+	h.pushStatRefresh(ctx, charID)
 	return okResp(data), nil
 }
 
@@ -56,6 +57,7 @@ func (h *Handler) RemoveStone(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		h.logger.Warn("stoneSealRemoveStone failed", zap.Int64("char_id", charID), zap.Error(err))
 		return failResp(), nil
 	}
+	h.pushStatRefresh(ctx, charID)
 	return okResp(data), nil
 }
 
@@ -73,6 +75,7 @@ func (h *Handler) RemoveAllStone(ctx *rtmp.RPCContext, args []interface{}) (inte
 		h.logger.Warn("stoneSealRemoveAllStone failed", zap.Int64("char_id", charID), zap.Error(err))
 		return failResp(), nil
 	}
+	h.pushStatRefresh(ctx, charID)
 	return okResp(data), nil
 }
 
@@ -92,6 +95,7 @@ func (h *Handler) SwapStone(ctx *rtmp.RPCContext, args []interface{}) (interface
 		h.logger.Warn("stoneSealSwapStone failed", zap.Int64("char_id", charID), zap.Error(err))
 		return failResp(), nil
 	}
+	h.pushStatRefresh(ctx, charID)
 	return okResp(data), nil
 }
 
@@ -112,6 +116,7 @@ func (h *Handler) Bore(ctx *rtmp.RPCContext, args []interface{}) (interface{}, e
 		h.logger.Warn("stoneSealBore failed", zap.Int64("char_id", charID), zap.Error(err))
 		return failResp(), nil
 	}
+	h.pushStatRefresh(ctx, charID)
 	return okResp(data), nil
 }
 
@@ -130,5 +135,6 @@ func (h *Handler) Succinct(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		h.logger.Warn("stoneSealSuccinct failed", zap.Int64("char_id", charID), zap.Error(err))
 		return failResp(), nil
 	}
+	h.pushStatRefresh(ctx, charID)
 	return okResp(data), nil
 }

@@ -232,3 +232,8 @@ Research: `docs/research/2026-04-08_01_USEITEM_HYBRID_ARCHITECTURE_RESEARCH.md`
 - `handlers/gamedata/{helpers,package_client}.go` no longer overwrite instance `t` with template `t`.
 - Timed reusable passes (`t > 0 && stack_max <= 1`, e.g. `1515`) are NOT consumed on use before expiry; expired passes emit `onDelCharactorSlot`.
 - `effect_award.go` now supports `awardTypeFairy = 86` via `FairyGranter` (`fairyService.Adopt`), emitting `onAddFairy` via `reward_callbacks.go` (15 fairy boxes fixed in `zzz_fix33_fairy_wing_boxes_and_stat_features.sql`).
+
+## FIX_34 Notes (2026-12-19)
+- `UseOrConsumePreferredItem` (`internal/application/item/expiry.go`) now sorts bag items deterministically by `(SlotIndex, ID)` ascending before checking timed reusable passes and deleting expired instances, eliminating random map-iteration ordering.
+- `internal/infrastructure/adminhttp/send_item.go` now reuses `appitem.ComputeTemplateExpiryValue(..., gametime.Now())` and validates `RawProperties["t"]` via `normalizeAdminItemExpiry` so GM-sent timed items (e.g. `1515`) always receive a valid future ICT Unix ms timestamp and never `0` or raw minutes (`10080`), while permanent items stay `"-1"`. Timed items (`TemplateT > 0`) are excluded from stack merging.
+- `internal/infrastructure/adminhttp/player_action_inventory.go` (`executeUpdateItem`) now emits `BuildClientItemDTO(targetItem)` when `templateProvider` implements `itemDTOBuilder`.

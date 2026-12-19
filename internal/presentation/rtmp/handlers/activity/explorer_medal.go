@@ -92,6 +92,7 @@ func (h *Handler) LevelUpEMedal(ctx *rtmp.RPCContext, args []interface{}) (inter
 
 	panelResponse := []interface{}{result.Level, result.PropMap, result.Score, result.Charge}
 	h.sendActivityCallback(ctx, "updateEMPanel", panelResponse)
+	h.pushStatRefresh(ctx, characterID)
 
 	h.logger.Info("LevelUpEMedal: level up successful",
 		zap.Uint32("conn_id", ctx.ConnID),
@@ -134,5 +135,8 @@ func (h *Handler) LevelUpEMedalByGold(ctx *rtmp.RPCContext, args []interface{}) 
 
 	h.sendActivityCallback(ctx, "onUPP", map[string]interface{}{"gold": res.GoldLeft})
 	h.sendActivityCallback(ctx, "updateEMPanel", []interface{}{res.Level, res.PropMap, res.Score, res.Charge})
+	if res.LeveledUp {
+		h.pushStatRefresh(ctx, characterID)
+	}
 	return nil, nil
 }

@@ -23,6 +23,7 @@ func (h *Handler) ActiveMYTCItem(ctx *rtmp.RPCContext, args []interface{}) (inte
 	char, data, activated := h.service.ActiveMYTCItem(ctx.Context, charID, parseIntArg(args[0]))
 	if activated {
 		sendCharUPP(ctx, char)
+		h.pushStatRefresh(ctx, charID)
 	} else {
 		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Không đủ điều kiện thời trang vĩnh viễn hoặc Vàng để kích hoạt.")
 	}
@@ -51,7 +52,9 @@ func (h *Handler) UpdateMYTCItem(ctx *rtmp.RPCContext, args []interface{}) (inte
 		return nil, nil
 	}
 	data, upgraded := h.service.UpdateMYTCItem(ctx.Context, charID, parseIntArg(args[0]))
-	if !upgraded {
+	if upgraded {
+		h.pushStatRefresh(ctx, charID)
+	} else {
 		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Không đủ Ma Ấn Phẩm hoặc đã đạt cấp tối đa.")
 	}
 	_ = ctx.Connection.SendCallback("onMYTCData", data)

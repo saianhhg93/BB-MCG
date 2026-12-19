@@ -64,6 +64,7 @@ func (h *Handler) MoveMedal(ctx *rtmp.RPCContext, args []interface{}) (interface
 		payload["del"] = res.Del
 	}
 	h.push(ctx, "onMoveMedal", payload)
+	h.pushStatRefresh(ctx, charID)
 	return nil, nil
 }
 
@@ -81,6 +82,7 @@ func (h *Handler) UpMedal(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		h.logger.Warn("upMedal failed", zap.Int64("char_id", charID), zap.Error(err))
 		return nil, nil
 	}
+	h.pushStatRefresh(ctx, charID)
 	return opResultWire(res), nil
 }
 
@@ -103,6 +105,7 @@ func (h *Handler) BreakMedal(ctx *rtmp.RPCContext, args []interface{}) (interfac
 		h.logger.Warn("breakMedal failed", zap.Int64("char_id", charID), zap.Error(err))
 		return nil, nil
 	}
+	h.pushStatRefresh(ctx, charID)
 	return opResultWire(res), nil
 }
 

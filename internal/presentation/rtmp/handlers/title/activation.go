@@ -42,6 +42,7 @@ func (h *Handler) SetTitle(ctx *rtmp.RPCContext, args []interface{}) (interface{
 
 	if okFlag, _ := result["f"].(bool); okFlag {
 		h.broadcastTitleUpdate(ctx, charID, titleID, "onTitleUpdate", "Title update broadcasted to scene")
+		h.pushStatRefresh(ctx, charID)
 	}
 
 	return result, nil
@@ -77,6 +78,7 @@ func (h *Handler) SetActTitle(ctx *rtmp.RPCContext, args []interface{}) (interfa
 
 	if okFlag, _ := result["f"].(bool); okFlag {
 		h.broadcastTitleUpdate(ctx, charID, titleID, "onActTitleUpdate", "Special title update broadcasted to scene")
+		h.pushStatRefresh(ctx, charID)
 	}
 
 	return result, nil

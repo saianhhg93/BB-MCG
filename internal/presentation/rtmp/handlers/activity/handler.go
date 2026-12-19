@@ -23,6 +23,7 @@ import (
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
@@ -73,6 +74,7 @@ type NineBossRankProvider interface {
 
 type Handler struct {
 	itemService      *appitem.Service
+	statRefreshSvc   rtmputils.StatRefreshService
 	characterRepo    domainchar.Repository
 	statFeatureRepo  domainfeature.Repository
 	offlineService   *appactivity.OfflineDelegationService
@@ -134,6 +136,33 @@ func (h *Handler) SetCombatService(service *appcombat.Service) {
 
 func (h *Handler) SetBattleService(service *appbattle.Service) {
 	h.battleService = service
+}
+
+func (h *Handler) SetItemService(service *appitem.Service) {
+	h.itemService = service
+}
+
+func (h *Handler) SetStatRefreshService(svc rtmputils.StatRefreshService) {
+	h.statRefreshSvc = svc
+}
+
+func (h *Handler) pushStatRefresh(ctx *rtmp.RPCContext, charID int64) {
+	if h == nil || ctx == nil || ctx.Connection == nil || h.characterRepo == nil {
+		return
+	}
+	svc := h.statRefreshSvc
+	if svc == nil && h.itemService != nil {
+		svc = h.itemService
+	}
+	if svc == nil {
+		return
+	}
+	char, err := h.characterRepo.FindByID(ctx.Context, charID)
+	if err != nil || char == nil {
+		return
+	}
+	rtmputils.SendStatRefreshUPP(ctx, svc, char)
+	rtmputils.SendInitViewProp(ctx, svc, char)
 }
 
 func (h *Handler) SetCharacterRepository(repo domainchar.Repository) {

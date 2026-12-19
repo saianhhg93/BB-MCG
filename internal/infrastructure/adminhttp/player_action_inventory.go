@@ -210,7 +210,11 @@ func (s *Server) executeUpdateItem(w http.ResponseWriter, _ context.Context, cha
 	deliveryMode := "database_only"
 	statusMessage := "Item updated in database. Player is offline."
 	if conn != nil {
-		if err := conn.SendCallback("onAddCharactorSlot", targetItem.ToDTO()); err != nil {
+		payload := targetItem.ToDTO()
+		if builder, ok := s.templateProvider.(itemDTOBuilder); ok {
+			payload = builder.BuildClientItemDTO(targetItem)
+		}
+		if err := conn.SendCallback("onAddCharactorSlot", payload); err != nil {
 			s.logger.Warn("admin update_item: failed to push onAddCharactorSlot",
 				zap.Int64("character_id", char.ID),
 				zap.Error(err))

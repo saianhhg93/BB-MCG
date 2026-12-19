@@ -89,7 +89,7 @@
 ### Nhóm P1.3 — Các Hệ Thống Độc Lập P1
 - [x] **Độc lập #4** (`JXHD`): `GetJXHDList` lọc theo `enable=true`; `GetJXHDAward` trả cặp `"i"`/`"ii"` (`"t": 29`).
 - [x] **Độc lập #5** (`Feast`): `models/feast_lunar.go` (`SolarToLunarICT`) hỗ trợ lịch âm Việt Nam UTC+7 & weekday động năm 2026+, ưu tiên override `new|...`.
-- [x] [~] **Độc lập #8** (`Guild War`): Bảng `player.guild_war_ranks` + functions SQL, `postgres.GuildWarRepository`, `GetGuildWarRank` trả Array `[]map[string]interface{}` (H5 `B.map` an toàn). *(`[~]` áp dụng DB qua seed idempotent `supabase/seeds/zzz_fix28_p1_activities.sql`, chờ capture migration `supabase db diff` khi có CLI).*
+- [x] **Độc lập #8** (`Guild War`): Bảng `player.guild_war_ranks` + functions SQL, `postgres.GuildWarRepository`, `GetGuildWarRank` trả Array `[]map[string]interface{}` (H5 `B.map` an toàn). *(Đã capture vào `supabase/migrations/20261219163613_fix21_fix33_schema.sql` qua `supabase db diff` ở `FIX_34`).*
 - [x] **Độc lập #9** (`Marriage`): `maleName`/`femaleName` ở `GetCoupleRank`, `changeRing` đồng thuận 2 bên (`onBeginWeddingFly`), `handlers/npc/marriage.go` cho NPC `852`/`1281`/`1282`.
 - [x] **Độc lập #11** (`Achievement`): Sửa `progression.go` (`type=8` login ngày ICT, `1001..1004` level guard, `1/16` quest, `20/25/26/42` trận, `OnItemUsed` `type=9`), `rewards.go` `case 5` EXP, backfill `51/51` dòng thưởng.
 - [x] **Độc lập #12** (`Quest Loop`): Persist `LoopBossSummon` vào `FeatureLoopBossSummon` (`statfeature`), bỏ `ClearLoopBossSummon` khi disconnect ở `cmd/gameserver/main.go`.

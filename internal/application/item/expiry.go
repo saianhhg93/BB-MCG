@@ -4,6 +4,7 @@ package item
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -135,6 +136,15 @@ func (s *Service) UseOrConsumePreferredItem(ctx context.Context, charID int64, t
 	if err != nil {
 		return nil, 0, false, nil, err
 	}
+	sort.Slice(items, func(i, j int) bool {
+		if items[i] == nil || items[j] == nil {
+			return items[j] != nil
+		}
+		if items[i].SlotIndex != items[j].SlotIndex {
+			return items[i].SlotIndex < items[j].SlotIndex
+		}
+		return items[i].ID < items[j].ID
+	})
 	nowMs := gametime.Now().UnixMilli()
 	var expired []*domainitem.Item
 	for _, templateID := range templateIDs {

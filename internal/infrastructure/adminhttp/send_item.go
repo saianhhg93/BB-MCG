@@ -11,13 +11,14 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 
 	"go.uber.org/zap"
 
+	appitem "mcgame-server/internal/application/item"
 	"mcgame-server/internal/domain/item"
 	domainmw "mcgame-server/internal/domain/magicweapon"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/gametime"
 )
 
 type itemDTOBuilder interface {
@@ -580,7 +581,7 @@ func planAdminSendItemStacks(
 	stackTargets := make([]*adminStackTarget, 0)
 	remaining := count
 
-	if templateData.MaxStack > 1 {
+	if templateData.MaxStack > 1 && templateData.TemplateT <= 0 {
 		for _, bagItem := range visibleBagItems {
 			if remaining <= 0 {
 				break
@@ -814,6 +815,7 @@ func buildAdminEquipmentProperties(
 	properties["color"] = item.EquipmentDisplayColorFromColorCode(colorCode)
 	properties["endureLeft"] = strconv.Itoa(endureLeft)
 	properties["endureMax"] = strconv.Itoa(endureMax)
+	properties["t"] = normalizeAdminItemExpiry(properties["t"], templateData.TemplateT)
 
 	return properties
 }
@@ -838,9 +840,7 @@ func buildAdminItemProperties(
 		}
 	}
 
-	if _, ok := properties["t"]; !ok {
-		properties["t"] = buildTemplateTimeValue(templateData.TemplateT)
-	}
+	properties["t"] = normalizeAdminItemExpiry(properties["t"], templateData.TemplateT)
 	properties["tid"] = templateData.ItemID
 	properties["binded"] = boolToFlagString(isBound)
 	properties["colorCode"] = colorCode
@@ -849,33 +849,22 @@ func buildAdminItemProperties(
 	return properties
 }
 
-func buildTemplateTimeValue(templateValue int64) string {
-	if templateValue <= 0 {
-		return "-1"
-	}
-
-	raw := strconv.FormatInt(templateValue, 10)
-	if len(raw) == 12 || len(raw) == 14 {
-		year, errYear := strconv.Atoi(raw[0:4])
-		month, errMonth := strconv.Atoi(raw[4:6])
-		day, errDay := strconv.Atoi(raw[6:8])
-		hour, errHour := strconv.Atoi(raw[8:10])
-		minute, errMinute := strconv.Atoi(raw[10:12])
-		second := 0
-		var errSecond error
-		if len(raw) == 14 {
-			second, errSecond = strconv.Atoi(raw[12:14])
-		}
-
-		if errYear == nil && errMonth == nil && errDay == nil && errHour == nil && errMinute == nil && errSecond == nil {
-			encodedDate := time.Date(year, time.Month(month), day, hour, minute, second, 0, time.Local)
-			if !encodedDate.IsZero() {
-				return strconv.FormatInt(encodedDate.UnixMilli(), 10)
+func normalizeAdminItemExpiry(raw interface{}, templateT int64) string {
+	if raw != nil {
+		if ms, ok := appitem.ParseInstanceExpiryMs(map[string]interface{}{"t": raw}); ok {
+			if ms > 0 {
+				return strconv.FormatInt(ms, 10)
+			}
+			if templateT <= 0 {
+				return "-1"
 			}
 		}
 	}
+	return buildTemplateTimeValue(templateT)
+}
 
-	return strconv.FormatInt(time.Now().Add(time.Duration(templateValue)*time.Minute).UnixMilli(), 10)
+func buildTemplateTimeValue(templateValue int64) string {
+	return appitem.ComputeTemplateExpiryValue(float64(templateValue), gametime.Now())
 }
 
 func templateTimeToInt64(value float64) int64 {

@@ -29,3 +29,7 @@ Two RPC handlers (`SetTitle`, `SetActTitle`) live in `internal/presentation/rtmp
 ## FIX_22 Update (2026-12-18)
 - `internal/application/title/service.go`: `resolveTitleBuffID` now falls back to `tpl.B`, and `AggregateCharacterStatBonuses` implements `CharacterBonusProvider` (wired via `itemService.AddCharacterBonusProvider(titleService)` in `cmd/gameserver/main.go`).
 - `handlers/title/activation.go` propagates `ctx.Context` and only broadcasts scene title changes when activation succeeds (`f == true`).
+
+## FIX_34 Update (2026-12-19)
+- `handlers/title/handler.go` gained `SetItemService(rtmputils.StatRefreshService)` (wired in `cmd/gameserver/main.go`) and `pushStatRefresh(ctx, charID)`.
+- `SetTitle` and `SetActTitle` (`handlers/title/activation.go`) now emit `SendStatRefreshUPP` (`onUPP`) and `SendInitViewProp` (`onInitViewProp`) whenever activation/unequip succeeds (`f == true`), updating character stats live without relog.
