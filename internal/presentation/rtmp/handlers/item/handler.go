@@ -15,6 +15,7 @@ import (
 	appevents "mcgame-server/internal/application/events"
 	appgroup "mcgame-server/internal/application/group"
 	appitem "mcgame-server/internal/application/item"
+	appmystre "mcgame-server/internal/application/mysterytreasure"
 	apppet "mcgame-server/internal/application/pet"
 	appquest "mcgame-server/internal/application/quest"
 	appscene "mcgame-server/internal/application/scene"
@@ -61,6 +62,7 @@ type Handler struct {
 	questService            *appquest.Service
 	skillService            *appskill.Service
 	buffService             *appbuff.Service
+	mysteryTreasureService  *appmystre.Service
 	accountRepo             domainauth.AccountRepository
 	settingsRepo            character.InterfaceSettingsRepository
 	marriageRepo            domainmarriage.Repository
@@ -126,6 +128,10 @@ func (h *Handler) SetSkillService(skillService *appskill.Service) {
 
 func (h *Handler) SetBuffService(buffService *appbuff.Service) {
 	h.buffService = buffService
+}
+
+func (h *Handler) SetMysteryTreasureService(svc *appmystre.Service) {
+	h.mysteryTreasureService = svc
 }
 
 func (h *Handler) SetGroupService(groupService *appgroup.Service) {

@@ -15,3 +15,9 @@
 - **Feathers (`kind == 14`):** Odd holes (`t1,t3,t5,t7,t9`) buff Character, even holes (`t2,t4,t6,t8,t10`) buff Pet. Per-side caps: `type 1401/1402/1403 <= 1`, `type 1404 <= 2`, and no duplicate stat `i1..i3` on the same side. `addWingFeather` & `featherUpdate` & `featherMix` resolve `SlotRef{idx, flag}` across bag (`flag=false`) or temp bag (`flag=true`, matching `SlotIndex`, `CalculateSID()`, or DB `ID`).
 - **Notify-style panels:** `showNewWingPro`, `newWingAdvanced` push `onShowNewWingPro`; `changeWingColor`, `changeRMBWingColor` push `showWingColorPanel`; all return `nil, nil`.
 - **Sứ Giả Đôi Cánh (`NPC 1571`, Map `30` — `FIX_32`):** `handlers/npc/wing_envoy.go` chặn `ClickNpc(1571)` trước `directShopID=87`, mở menu `onList` 4 mục (`wing_craft_panel` → `showWingFunc`, `wing_open_shop` → `onOpenShop(87)`, `wing_exchange_light_bag` → đổi `10 × 2843` lấy `1 × 3859`, `wing_info` → hướng dẫn qua `onList` kèm nút `Quay lại`). Seed `zzz_fix32_wing_light_bag_loot.sql` sửa `3859` rơi `1675` (*Cánh Ánh Sáng*).
+
+
+## FIX_33 Notes (2026-12-19)
+- Wing color contract is strictly **0-based** (`0=White, 1=Green, 2=Blue, 3=Purple, 4=Orange`). `display_contract.go` and `service.go` keep `color`/`colorCode` 0-based for `kind == 13` (do NOT subtract 1).
+- `effect_gift_box.go` removed pet wings `1280..1344` (`kind=9`), retaining only player wings (`1675..1678`).
+- `supabase/seeds/zzz_fix33_fairy_wing_boxes_and_stat_features.sql` fixes 11 player wing boxes (`2829, 2840, 3000, 3376, 3377, 3502, 3846, 4085, 4606, 5032, 5033`) to `type=19`, `kind=13`, and 0-based `quality` (`0/1/6/11/16`).

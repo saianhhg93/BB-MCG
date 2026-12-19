@@ -42,6 +42,7 @@ type ItemEffectResult struct {
 	GrantedBuffs         []*domainbuff.Buff
 	GrantedCurrencies    []GrantedCurrencyResult
 	GrantedMedals        []GrantedMedalResult
+	GrantedFairies       []map[string]interface{}
 	TeleportMapID        int
 	SystemSay            string
 	MonsterHeartWire     map[string]interface{}

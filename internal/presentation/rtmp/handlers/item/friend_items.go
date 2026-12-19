@@ -63,18 +63,20 @@ func (h *Handler) UseSeek(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		return nil, nil
 	}
 
-	consumedItem, templateID, err := h.consumePreferredItem(ctx, characterID, []int{seekTemplateID, seekMonthTemplateID})
+	usedItem, templateID, consumed, err := h.useOrConsumePreferredItem(ctx, characterID, []int{seekTemplateID, seekMonthTemplateID})
 	if err != nil {
 		return nil, err
 	}
-	if consumedItem == nil {
+	if usedItem == nil {
 		h.logger.Warn("UseSeek: missing item",
 			zap.Int64("character_id", characterID),
 			zap.String("target_name", targetChar.Name))
 		return nil, nil
 	}
 
-	h.sendConsumedItemCallback(ctx, consumedItem)
+	if consumed {
+		h.sendConsumedItemCallback(ctx, usedItem)
+	}
 	_ = ctx.Connection.SendCallback("onCharPos", h.buildCharPosPayload(targetChar, presence))
 
 	h.logger.Info("UseSeek completed",
@@ -113,18 +115,20 @@ func (h *Handler) UseTrack(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		return nil, nil
 	}
 
-	consumedItem, templateID, err := h.consumePreferredItem(ctx, characterID, []int{trackTemplateID, trackMonthTemplateID})
+	usedItem, templateID, consumed, err := h.useOrConsumePreferredItem(ctx, characterID, []int{trackTemplateID, trackMonthTemplateID})
 	if err != nil {
 		return nil, err
 	}
-	if consumedItem == nil {
+	if usedItem == nil {
 		h.logger.Warn("UseTrack: missing item",
 			zap.Int64("character_id", characterID),
 			zap.String("target_name", targetChar.Name))
 		return nil, nil
 	}
 
-	h.sendConsumedItemCallback(ctx, consumedItem)
+	if consumed {
+		h.sendConsumedItemCallback(ctx, usedItem)
+	}
 	if err := h.trackToTarget(ctx, characterID, targetChar, targetConn); err != nil {
 		return nil, err
 	}
@@ -318,8 +322,18 @@ func (h *Handler) applyPopularityItem(ctx *rtmp.RPCContext, args []interface{}, 
 	return nil, nil
 }
 
+func (h *Handler) useOrConsumePreferredItem(ctx *rtmp.RPCContext, characterID int64, templateIDs []int) (*domainitem.Item, int, bool, error) {
+	used, tid, consumed, expired, err := h.itemService.UseOrConsumePreferredItem(ctx.Context, characterID, templateIDs)
+	for _, exp := range expired {
+		sid := float64(exp.CalculateSID())
+		_ = ctx.Connection.SendCallback("onDelCharactorSlot", float64(exp.ID), sid)
+	}
+	return used, tid, consumed, err
+}
+
 func (h *Handler) consumePreferredItem(ctx *rtmp.RPCContext, characterID int64, templateIDs []int) (*domainitem.Item, int, error) {
-	return h.itemService.ConsumeItemByTemplateIDs(ctx.Context, characterID, templateIDs)
+	used, tid, _, err := h.useOrConsumePreferredItem(ctx, characterID, templateIDs)
+	return used, tid, err
 }
 
 func (h *Handler) resolveTargetCharacter(ctx *rtmp.RPCContext, rawName string) (*domainchar.Character, error) {

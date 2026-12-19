@@ -7,6 +7,7 @@ import (
 	"errors"
 	"strconv"
 
+	appmystre "mcgame-server/internal/application/mysterytreasure"
 	appskill "mcgame-server/internal/application/skill"
 	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
@@ -23,6 +24,9 @@ type pendingBookUse struct {
 	lifeSkillMessage      string
 	recipeSkillEntryID    int64
 	recipeSkillTemplateID int
+	mysRecipeID           int
+	mysRecipeName         string
+	mysMakeData           map[string]interface{}
 }
 
 func (h *Handler) prepareBookUse(ctx *rtmp.RPCContext, characterID int64, item *domainitem.Item) (*pendingBookUse, interface{}, bool) {
@@ -62,6 +66,37 @@ func (h *Handler) prepareBookUse(ctx *rtmp.RPCContext, characterID int64, item *
 
 	if h.gameData != nil {
 		if tpl := h.gameData.GetItem(item.TemplateID); tpl != nil && int(tpl.Type) == 516 {
+			if tpl.ID >= 5042 && tpl.ID <= 5107 {
+				if h.mysteryTreasureService == nil {
+					return nil, rtmp.ErrorToResponse(pkgerrors.ErrSystemError), true
+				}
+				recipeID := int(tpl.ID) - 5041
+				st, learnErr := h.mysteryTreasureService.LearnRecipe(ctx.Context, characterID, recipeID)
+				if learnErr != nil {
+					if errors.Is(learnErr, appmystre.ErrRecipeAlreadyLearned) {
+						_ = ctx.Connection.SendCallback("onSystemMidMsgOrNote", "Bạn đã học công thức này.")
+						return nil, map[string]interface{}{
+							"success": true,
+							"itemId":  item.ID,
+							"effects": []interface{}{},
+						}, true
+					}
+					return nil, rtmp.ErrorToResponse(learnErr), true
+				}
+				pending.mysRecipeID = recipeID
+				pending.mysRecipeName = tpl.Name
+				learnedMap := make(map[string]interface{}, len(st.LearnedRec))
+				for k, v := range st.LearnedRec {
+					learnedMap[k] = float64(v)
+				}
+				pending.mysMakeData = map[string]interface{}{
+					"learnedRec": learnedMap,
+					"skiLvl":     float64(st.SkilLvl),
+					"skiPt":      float64(st.SkiPt),
+				}
+				return pending, nil, false
+			}
+
 			if h.skillService == nil {
 				return nil, rtmp.ErrorToResponse(pkgerrors.ErrSystemError), true
 			}
@@ -89,7 +124,7 @@ func (h *Handler) prepareBookUse(ctx *rtmp.RPCContext, characterID int64, item *
 		}
 	}
 
-	if pending.lifeSkillEntryID == 0 && pending.recipeSkillEntryID == 0 {
+	if pending.lifeSkillEntryID == 0 && pending.recipeSkillEntryID == 0 && pending.mysRecipeID == 0 {
 		return nil, nil, false
 	}
 
@@ -108,6 +143,10 @@ func (h *Handler) rollbackBookUse(ctx context.Context, characterID int64, pendin
 				zap.Int64("skill_entry_id", pending.lifeSkillEntryID),
 				zap.Error(err))
 		}
+	}
+
+	if pending.mysRecipeID > 0 && h.mysteryTreasureService != nil {
+		_ = h.mysteryTreasureService.UnlearnRecipe(ctx, characterID, pending.mysRecipeID)
 	}
 
 	if pending.recipeSkillEntryID > 0 {
@@ -135,6 +174,13 @@ func (h *Handler) finalizeBookUse(ctx *rtmp.RPCContext, char *character.Characte
 	if pending.recipeSkillTemplateID > 0 {
 		result["message"] = "Đã học công thức."
 		_ = ctx.Connection.SendCallback("onUpdateLearnedSkill", strconv.Itoa(pending.recipeSkillTemplateID))
+	}
+
+	if pending.mysRecipeID > 0 {
+		result["message"] = "Đã học công thức " + pending.mysRecipeName + "."
+		if pending.mysMakeData != nil {
+			_ = ctx.Connection.SendCallback("updateMysTreMakeData", pending.mysMakeData)
+		}
 	}
 }
 

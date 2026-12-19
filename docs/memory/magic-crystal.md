@@ -100,3 +100,9 @@ The 5 RPC methods stay non-quiet (logging at info) until the user confirms the f
 - `docs/plans/2026-05-07_01_MAGIC_CRYSTAL_FEATURE.md` — implementation plan
 - `docs/client/predef/GamePredef.as:7057,8051` — source of truth for catalog
 - `docs/client/view/view/comp/MagicCrystalCanvas.as` — client-side guards we mirror server-side
+
+
+## FIX_33 Notes (2026-12-19)
+- Slot 7 (`statType == 13`, crit rate) now routes through `bonuses.AddFinal(13, bonus)` in `applyMagicCrystalBonus` instead of integer truncation.
+- `domain/character/view_properties.go` exposes `base.FinalCritical` when distinct from `base.Critical`, and `domain/character/effective.go` falls back to `c.Critical` only when `c.FinalCritical == 0`.
+- `handlers/magiccrystal/actions.go` now pushes `SendStatRefreshUPP` + `SendInitViewProp` immediately after `MagicCrystalActive`, `MagicCrystalUp`, `MagicCrystalAddPower`, and `MagicCrystalRecovery`.

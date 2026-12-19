@@ -33,6 +33,89 @@ type ChangeShowLvlResult struct {
 	ShouldBroadcast bool
 }
 
+func (s *DecoHoleService) EquipDecoShow(ctx context.Context, charID int64, showID, position int) (*DecoHoleState, error) {
+	if position < decoHolePositionMin || position > decoHolePositionMax || showID <= 0 {
+		return nil, ErrDecoHoleInvalidPosition
+	}
+	state, err := s.loadState(ctx, charID)
+	if err != nil {
+		return nil, err
+	}
+	hole := state.Positions[position]
+	if hole == nil {
+		return nil, ErrDecoHoleInvalidPosition
+	}
+	doc := parseActiveFlagDoc(hole.ActiveFlag)
+	if doc.S[strconv.Itoa(showID)] == 0 {
+		return state, errors.New("deco_show: show not activated")
+	}
+	hole.Did = int64(showID)
+	hole.IsShow = 1
+	if err := s.saveState(ctx, charID, state); err != nil {
+		return nil, err
+	}
+	return state, nil
+}
+
+func (s *DecoHoleService) EquipOffDecoShow(ctx context.Context, charID int64, showID, position int) (*DecoHoleState, error) {
+	if position < decoHolePositionMin || position > decoHolePositionMax {
+		return nil, ErrDecoHoleInvalidPosition
+	}
+	state, err := s.loadState(ctx, charID)
+	if err != nil {
+		return nil, err
+	}
+	hole := state.Positions[position]
+	if hole == nil {
+		return nil, ErrDecoHoleInvalidPosition
+	}
+	if showID <= 0 || hole.Did == int64(showID) {
+		hole.Did = 0
+		if err := s.saveState(ctx, charID, state); err != nil {
+			return nil, err
+		}
+	}
+	return state, nil
+}
+
+func (s *DecoHoleService) HideDecoShow(ctx context.Context, charID int64, position int) (*DecoHoleState, error) {
+	if position < decoHolePositionMin || position > decoHolePositionMax {
+		return nil, ErrDecoHoleInvalidPosition
+	}
+	state, err := s.loadState(ctx, charID)
+	if err != nil {
+		return nil, err
+	}
+	hole := state.Positions[position]
+	if hole == nil {
+		return nil, ErrDecoHoleInvalidPosition
+	}
+	hole.IsShow = 0
+	if err := s.saveState(ctx, charID, state); err != nil {
+		return nil, err
+	}
+	return state, nil
+}
+
+func (s *DecoHoleService) ShowDecoShow(ctx context.Context, charID int64, position int) (*DecoHoleState, error) {
+	if position < decoHolePositionMin || position > decoHolePositionMax {
+		return nil, ErrDecoHoleInvalidPosition
+	}
+	state, err := s.loadState(ctx, charID)
+	if err != nil {
+		return nil, err
+	}
+	hole := state.Positions[position]
+	if hole == nil {
+		return nil, ErrDecoHoleInvalidPosition
+	}
+	hole.IsShow = 1
+	if err := s.saveState(ctx, charID, state); err != nil {
+		return nil, err
+	}
+	return state, nil
+}
+
 func (s *DecoHoleService) ActiveDecoShow(ctx context.Context, charID int64, decoShowID, position int) (*DecoShowResult, error) {
 	if position < decoHolePositionMin || position > decoHolePositionMax || decoShowID <= 0 {
 		return nil, ErrDecoHoleInvalidPosition

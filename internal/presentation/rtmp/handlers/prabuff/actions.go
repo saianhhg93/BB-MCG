@@ -46,6 +46,7 @@ func (h *Handler) AddPracticeExp(ctx *rtmp.RPCContext, args []interface{}) (inte
 			h.logger.Warn("addPracticeExp: push updatePraView failed", zap.Int64("char_id", charID), zap.Error(sendErr))
 		}
 	}
+	h.pushStatRefresh(ctx, charID)
 	return nil, nil
 }
 
@@ -73,5 +74,6 @@ func (h *Handler) AddPracticeExpBatch(ctx *rtmp.RPCContext, args []interface{}) 
 			h.logger.Warn("addPracticeExpBatch: push updatePraView failed", zap.Int64("char_id", charID), zap.Error(sendErr))
 		}
 	}
+	h.pushStatRefresh(ctx, charID)
 	return nil, nil
 }

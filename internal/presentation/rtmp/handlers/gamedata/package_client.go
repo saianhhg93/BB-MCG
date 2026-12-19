@@ -65,9 +65,6 @@ func (h *Handler) GetDataPackageClient(ctx *rtmp.RPCContext, args []interface{})
 	enrichInstanceRecordData(rpcCtx, repo, tableType, recordData, false)
 	if templateData := loadTemplateRecordData(rpcCtx, repo, tableType, recordData); templateData != nil {
 		response["temp"] = templateData
-		if tVal, ok := templateData["t"]; ok {
-			recordData["t"] = tVal
-		}
 	}
 	if _, ok := recordData["t"]; !ok {
 		recordData["t"] = -1

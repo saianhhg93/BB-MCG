@@ -19,6 +19,7 @@ package mysterytreasure
 import (
 	"strconv"
 
+	appmystre "mcgame-server/internal/application/mysterytreasure"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
 	"mcgame-server/pkg/gametime"
@@ -150,6 +151,33 @@ func (h *Handler) MakeMysTre(ctx *rtmp.RPCContext, args []interface{}) (interfac
 		h.logger.Warn("makeMysTre: craft rejected",
 			zap.Int64("char_id", charID), zap.Int("recipe", recipeID), zap.Error(err))
 		return nil, nil
+	}
+
+	if ctx.Connection != nil {
+		for _, cm := range res.Consumed {
+			if cm.Deleted || cm.Remaining <= 0 {
+				_ = ctx.Connection.SendCallback("onDelCharactorSlot", float64(cm.ItemID), float64(cm.SID))
+			} else {
+				_ = ctx.Connection.SendCallback("onUpChaSlotStackNum", float64(cm.ItemID), float64(cm.Remaining), float64(cm.SID))
+			}
+		}
+		if res.State != nil {
+			_ = ctx.Connection.SendCallback("updateMysTreBag", appmystre.BagToWire(res.State.Bag))
+			_ = ctx.Connection.SendCallback("updateMysTreBook", appmystre.MysBookToWire(res.State.MysBook))
+			learnedMap := make(map[string]interface{}, len(res.State.LearnedRec))
+			for k, v := range res.State.LearnedRec {
+				learnedMap[k] = float64(v)
+			}
+			_ = ctx.Connection.SendCallback("updateMysTreMakeData", map[string]interface{}{
+				"learnedRec": learnedMap,
+				"skiLvl":     float64(res.State.SkilLvl),
+				"skiPt":      float64(res.State.SkiPt),
+			})
+		}
+		_ = ctx.Connection.SendCallback("updateMysTreMakeTimes", float64(res.MakeLeft))
+	}
+	if res.BookFirst {
+		h.pushStatRefresh(ctx, charID)
 	}
 
 	h.logger.Info("makeMysTre: crafted",

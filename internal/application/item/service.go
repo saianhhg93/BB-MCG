@@ -70,6 +70,7 @@ type Service struct {
 	skillService        SkillAwardService
 	buffService         BuffAwardService
 	medalGranter        MedalGranter
+	fairyGranter        FairyGranter
 	monsterHeartGranter MonsterHeartGranter
 	charBonusProvider   CharacterBonusProvider
 	extraBonusProviders []CharacterBonusProvider
@@ -216,6 +217,10 @@ func (s *Service) SetBuffService(service BuffAwardService) {
 
 func (s *Service) SetMedalGranter(g MedalGranter) {
 	s.medalGranter = g
+}
+
+func (s *Service) SetFairyGranter(g FairyGranter) {
+	s.fairyGranter = g
 }
 
 func (s *Service) GetPetService() PetContractService {
@@ -988,6 +993,14 @@ func (s *Service) MoveItemPartial(ctx context.Context, charID int64, itemID int6
 		newItem := item.NewItem(charID, it.TemplateID, it.ItemType, toSlotType, toSlotIndex)
 		newItem.StackCount = count
 		newItem.IsBound = it.IsBound
+		newItem.ColorCode = it.ColorCode
+		if len(it.Properties) > 0 {
+			cp := make(map[string]interface{}, len(it.Properties))
+			for k, v := range it.Properties {
+				cp[k] = v
+			}
+			newItem.Properties = cp
+		}
 
 		if err := s.itemRepo.Create(ctx, newItem); err != nil {
 			// Handle race condition: Unique constraint violation (23505)
@@ -1239,6 +1252,9 @@ func (s *Service) effectResultToMap(r *ItemEffectResult) map[string]interface{} 
 	}
 	if len(r.GrantedMedals) > 0 {
 		result["granted_medals"] = r.GrantedMedals
+	}
+	if len(r.GrantedFairies) > 0 {
+		result["granted_fairies"] = r.GrantedFairies
 	}
 	if r.TeleportMapID > 0 {
 		result["teleport_map_id"] = r.TeleportMapID
@@ -1771,11 +1787,7 @@ func (s *Service) populateEquipmentProperties(it *item.Item, equipTpl *models.Eq
 		binded = "1"
 	}
 
-	tValue := "-1"
-	if equipTpl.T > 0 {
-		expiryTime := time.Now().UnixMilli() + int64(equipTpl.T*60*1000)
-		tValue = fmt.Sprintf("%d", expiryTime)
-	}
+	tValue := ComputeTemplateExpiryValue(equipTpl.T, time.Now())
 
 	endureMax := int(equipTpl.EndureMax)
 	if endureMax < 0 {
@@ -1960,6 +1972,8 @@ func (s *Service) AddItemWithBindAndColor(ctx context.Context, charID int64, tem
 					s.logger.Warn("AddItemWithBindAndColor: equipment template not found",
 						zap.Int("template_id", templateID))
 				}
+			} else if s.gameDataRec != nil {
+				s.populateItemProperties(it, s.gameDataRec.GetItem(templateID))
 			}
 
 			if err := s.itemRepo.Create(ctx, it); err != nil {
@@ -2080,6 +2094,13 @@ func (s *Service) AddItemToSlot(ctx context.Context, charID int64, templateID in
 			it := item.NewItem(charID, templateID, itemType, slotType, emptySlot)
 			it.StackCount = amountToAdd
 			it.IsBound = isBound
+			if itemType == item.ItemTypeEquipment && s.gameDataRec != nil {
+				if equipTpl := s.gameDataRec.GetEquipment(templateID); equipTpl != nil {
+					s.populateEquipmentProperties(it, equipTpl)
+				}
+			} else if s.gameDataRec != nil {
+				s.populateItemProperties(it, s.gameDataRec.GetItem(templateID))
+			}
 
 			if err := s.itemRepo.Create(ctx, it); err != nil {
 				if strings.Contains(err.Error(), "23505") || strings.Contains(err.Error(), "duplicate key") {
@@ -2270,7 +2291,17 @@ func (s *Service) updateEquipmentQuality(ctx context.Context, itemID int64, qual
 		holeCount := RollCraftedHoleCount()
 		ApplyCraftedHoles(it.Properties, holeCount)
 	}
-	it.Properties["color"] = fmt.Sprintf("%d", item.EquipmentDisplayColorFromColorCode(colorCode))
+	displayColor := item.EquipmentDisplayColorFromColorCode(colorCode)
+	if equipTpl := s.GetEquipmentTemplate(it.TemplateID); equipTpl != nil && int(equipTpl.Kind) == 13 {
+		displayColor = colorCode
+		if displayColor < 0 {
+			displayColor = 0
+		}
+		if displayColor > 4 {
+			displayColor = 4
+		}
+	}
+	it.Properties["color"] = fmt.Sprintf("%d", displayColor)
 	it.Properties["q"] = quality
 	it.Properties["quality"] = quality
 	if prefixType > 0 {

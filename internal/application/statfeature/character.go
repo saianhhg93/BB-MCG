@@ -50,6 +50,8 @@ func (s *Service) AggregateCharacterStatBonuses(ctx context.Context, charID int6
 	applyMagicCrystalBonus(&bonuses, featureStates[domainfeature.FeatureMagicCrystal])
 	s.applyMonsterHeartBonus(&bonuses, featureStates[domainfeature.FeatureMonsterHeart])
 	s.applyStoneSealBonus(ctx, charID, &bonuses, featureStates[domainfeature.FeatureStoneSeal])
+	s.applyMysteryTreasureBonus(&bonuses, featureStates[domainfeature.FeatureMysteryTreasure])
+	s.applyDecoRuneBonus(&bonuses, featureStates[domainfeature.FeatureDecoHole])
 	s.applyMYTCBonus(ctx, charID, &bonuses, featureStates[domainfeature.FeatureEventsPhase6C])
 	s.applyPetRelatedFeatureBonuses(ctx, charID, &bonuses, featureStates)
 
@@ -192,11 +194,34 @@ func (s *Service) applyExplorerMedalBonus(bonuses *domainchar.EquipmentStatBonus
 	if id <= 0 {
 		return
 	}
-	template := s.gameDataManager.GetExplorerMedal(id)
-	if template == nil {
-		return
+	totals := make(map[int]float64)
+	for lv := 1; lv <= id; lv++ {
+		template := s.gameDataManager.GetExplorerMedal(lv)
+		if template == nil {
+			continue
+		}
+		props := []float64{
+			template.PropType1, template.PropType2, template.PropType3, template.PropType4,
+			template.PropType5, template.PropType6, template.PropType7, template.PropType8,
+		}
+		vals := []float64{
+			template.PropNum1, template.PropNum2, template.PropNum3, template.PropNum4,
+			template.PropNum5, template.PropNum6, template.PropNum7, template.PropNum8,
+		}
+		for i, rawProp := range props {
+			propID := int(rawProp)
+			if propID > 0 && vals[i] != 0 {
+				totals[propID] += vals[i]
+			}
+		}
 	}
-	applyExplorerMedalTemplate(bonuses, template)
+	for propID, total := range totals {
+		if propID == 13 {
+			bonuses.AddFinal(13, total)
+			continue
+		}
+		applyScaledFeaturePropBonus(bonuses, propID, total)
+	}
 }
 
 func (s *Service) applyWarSpriteBonus(bonuses *domainchar.EquipmentStatBonuses, state map[string]interface{}) {
@@ -229,17 +254,33 @@ func (s *Service) applyMedalBonus(bonuses *domainchar.EquipmentStatBonuses, stat
 	if bonuses == nil || len(state) == 0 || s.gameDataManager == nil {
 		return
 	}
-	for _, key := range []string{"id", "templateId", "template_id", "medalId", "medal_id"} {
-		id, ok := intValue(state[key])
-		if !ok || id <= 0 {
-			continue
+	applyTID := func(tid int) {
+		if tid <= 0 {
+			return
 		}
-		template := s.gameDataManager.GetMedal(id)
+		template := s.gameDataManager.GetMedal(tid)
 		if template == nil {
 			return
 		}
-		applyCharacterPropBonus(bonuses, int(template.PropType), template.PropVal)
-		return
+		scaled := template.PropVal / 100.0
+		if int(template.PropType) == 13 {
+			bonuses.AddFinal(13, scaled)
+			return
+		}
+		applyScaledFeaturePropBonus(bonuses, int(template.PropType), scaled)
+	}
+	bag := stateValueAsMap(state, "bag")
+	for _, slotKey := range []string{"2001", "2002", "2003", "2004", "2005"} {
+		if entry, ok := bag[slotKey].(map[string]interface{}); ok {
+			if tid, okTID := intValue(entry["t"]); okTID && tid > 0 {
+				applyTID(tid)
+			}
+		}
+	}
+	if buff := stateValueAsMap(state, "charBuff"); len(buff) > 0 {
+		if tid, okTID := intValue(buff["t"]); okTID && tid > 0 {
+			applyTID(tid)
+		}
 	}
 }
 

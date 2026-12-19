@@ -49,7 +49,14 @@ type MedalGranter interface {
 	AddMedalToBag(ctx context.Context, charID int64, tid, count int) (slot int, total int, err error)
 }
 
-const awardTypeMedal = 36
+type FairyGranter interface {
+	Adopt(ctx context.Context, charID int64, tid int) (map[string]interface{}, error)
+}
+
+const (
+	awardTypeMedal = 36
+	awardTypeFairy = 86
+)
 
 type resolvedItemAward struct {
 	AwardID     int
@@ -219,6 +226,22 @@ func (h *awardEffectHandler) Apply(ctx context.Context, uctx *UseContext, char *
 					result.Message = "Nhận được Ấn Chương."
 				}
 			}
+		case awardTypeFairy:
+			if h.itemService == nil || h.itemService.fairyGranter == nil {
+				return nil, pkgerrors.ErrSystemError
+			}
+			fairyDTO, err := h.itemService.fairyGranter.Adopt(ctx, char.ID, award.AwardID)
+			if err != nil {
+				return nil, err
+			}
+			if fairyDTO != nil {
+				result.GrantedFairies = append(result.GrantedFairies, fairyDTO)
+				if name, ok := fairyDTO["name"].(string); ok && name != "" {
+					result.Message = fmt.Sprintf("Nhận được Tinh Linh %s.", name)
+				} else if result.Message == "" {
+					result.Message = "Nhận được Tinh Linh mới."
+				}
+			}
 		default:
 			grantedItems, err := h.grantItemAward(ctx, char.ID, award.AwardID, award.AwardType, award.Count, award.ItemQuality, award.PreNameType)
 			if err != nil {
@@ -307,7 +330,7 @@ func (h *awardEffectHandler) ensureAwardCapacity(ctx context.Context, charID int
 		switch award.AwardType {
 		case 12:
 			petCount += award.Count
-		case 30, 31, 32, 33, 34, 35, awardTypeMedal:
+		case 30, 31, 32, 33, 34, 35, awardTypeMedal, awardTypeFairy:
 			continue
 		case 19:
 			colorCode := 0

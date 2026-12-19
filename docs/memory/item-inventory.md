@@ -225,3 +225,10 @@ Special item RPCs: `changeNameByCard`, `changeCharSex`, `useGoodCard`, `useWeddi
 Temp bag rewards: effect handlers can set `TempBagItems` in result, dispatched as `warnTemporaryBag` callback.
 
 Research: `docs/research/2026-04-08_01_USEITEM_HYBRID_ARCHITECTURE_RESEARCH.md`
+
+
+## FIX_33 Notes (2026-12-19)
+- `internal/application/item/expiry.go` (`ComputeTemplateExpiryValue`, `ParseInstanceExpiryMs`, `IsTimedReusableItem`, `ResolveItemExpiryMs`, `populateItemProperties`, `UseOrConsumePreferredItem`): template `t` is minutes (e.g. `10080` = 7 days) while instance `Properties["t"]` is Unix ms string (`"-1"` for permanent).
+- `handlers/gamedata/{helpers,package_client}.go` no longer overwrite instance `t` with template `t`.
+- Timed reusable passes (`t > 0 && stack_max <= 1`, e.g. `1515`) are NOT consumed on use before expiry; expired passes emit `onDelCharactorSlot`.
+- `effect_award.go` now supports `awardTypeFairy = 86` via `FairyGranter` (`fairyService.Adopt`), emitting `onAddFairy` via `reward_callbacks.go` (15 fairy boxes fixed in `zzz_fix33_fairy_wing_boxes_and_stat_features.sql`).

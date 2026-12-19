@@ -114,14 +114,14 @@ func (h *Handler) chargeAndTransport(
 		return nil, nil
 	}
 
-	consumedItem, templateID, err := h.consumePreferredItem(ctx, characterID, itemPriority)
+	usedItem, templateID, consumed, err := h.useOrConsumePreferredItem(ctx, characterID, itemPriority)
 	if err != nil {
 		return nil, err
 	}
 
 	var paidWithGold bool
 	var char *character.Character
-	if consumedItem == nil {
+	if usedItem == nil {
 		char, err = h.charService.GetByID(ctx.Context, characterID)
 		if err != nil || char == nil {
 			return nil, err
@@ -141,7 +141,11 @@ func (h *Handler) chargeAndTransport(
 		return nil, err
 	}
 
-	h.sendTransportCostCallback(ctx, consumedItem, char, paidWithGold)
+	if consumed {
+		h.sendTransportCostCallback(ctx, usedItem, char, paidWithGold)
+	} else if paidWithGold && char != nil {
+		_ = ctx.Connection.SendCallback("onUPP", charGoldUpdatePayload(char))
+	}
 
 	return map[string]interface{}{"success": true}, nil
 }

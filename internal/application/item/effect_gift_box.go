@@ -325,7 +325,7 @@ func resolveCategoryGiftBoxChoices(mgr *gamedata.Manager, tpl *models.ItemTempla
 		if len(choices) > 0 {
 			return choices
 		}
-		return buildEquipmentChoices(mgr, []int{1676, 1677, 1675, 1280, 1281, 1282, 1283, 1284, 1340, 1341, 1342, 1343, 1344})
+		return buildEquipmentChoices(mgr, []int{1675, 1676, 1677, 1678})
 	case strings.Contains(combined, " thoi trang ") || strings.Contains(combined, " hoang kim thanh y "):
 		return filterItemChoices(allItems, int(tpl.ID), 36, func(it *models.ItemTemplateTemplate, ln string) bool {
 			return strings.Contains(ln, " thoi trang ") && !isContainerChoiceName(ln)

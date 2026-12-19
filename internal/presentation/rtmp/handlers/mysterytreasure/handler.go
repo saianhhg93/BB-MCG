@@ -34,6 +34,7 @@ import (
 	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
 	"go.uber.org/zap"
 )
@@ -48,6 +49,7 @@ type Handler struct {
 	mysService  *appmystre.Service
 	runeService *apprune.Service
 	chars       characterAccessor
+	itemService rtmputils.StatRefreshService
 	gameData    *gamedata.Manager
 }
 
@@ -61,6 +63,22 @@ func NewHandler(mysService *appmystre.Service, runeService *apprune.Service, log
 
 func (h *Handler) SetCharacterService(svc characterAccessor) {
 	h.chars = svc
+}
+
+func (h *Handler) SetItemService(svc rtmputils.StatRefreshService) {
+	h.itemService = svc
+}
+
+func (h *Handler) pushStatRefresh(ctx *rtmp.RPCContext, charID int64) {
+	if h == nil || ctx == nil || ctx.Connection == nil || h.itemService == nil || h.chars == nil {
+		return
+	}
+	char, err := h.chars.GetByID(ctx.Context, charID)
+	if err != nil || char == nil {
+		return
+	}
+	rtmputils.SendStatRefreshUPP(ctx, h.itemService, char)
+	rtmputils.SendInitViewProp(ctx, h.itemService, char)
 }
 
 func (h *Handler) SetGameDataManager(mgr *gamedata.Manager) {

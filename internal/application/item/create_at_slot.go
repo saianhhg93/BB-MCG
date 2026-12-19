@@ -30,6 +30,8 @@ func (s *Service) AddItemWithBindAndColorAtSlot(ctx context.Context, charID int6
 		if equipTpl := s.gameDataRec.GetEquipment(templateID); equipTpl != nil {
 			s.populateEquipmentProperties(it, equipTpl)
 		}
+	} else if s.gameDataRec != nil {
+		s.populateItemProperties(it, s.gameDataRec.GetItem(templateID))
 	}
 
 	if err := s.itemRepo.Create(ctx, it); err != nil {

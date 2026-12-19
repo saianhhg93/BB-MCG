@@ -39,6 +39,7 @@ func (h *Handler) MagicCrystalActive(ctx *rtmp.RPCContext, args []interface{}) (
 		return errResponse(genericFailureMessage), nil
 	}
 	h.pushDeltas(ctx, result.Deltas)
+	h.pushStatRefresh(ctx, charID)
 	return successResponse(result.Crystal, nil), nil
 }
 
@@ -68,6 +69,7 @@ func (h *Handler) MagicCrystalUp(ctx *rtmp.RPCContext, args []interface{}) (inte
 		return errResponse(genericFailureMessage), nil
 	}
 	h.pushDeltas(ctx, result.Deltas)
+	h.pushStatRefresh(ctx, charID)
 	return successResponse(result.Crystal, nil), nil
 }
 
@@ -105,6 +107,7 @@ func (h *Handler) MagicCrystalAddPower(ctx *rtmp.RPCContext, args []interface{})
 		return errResponse(genericFailureMessage), nil
 	}
 	h.pushDeltas(ctx, result.Deltas)
+	h.pushStatRefresh(ctx, charID)
 	extras := map[string]interface{}{
 		"amount":     amount,
 		"point_type": pointType,
@@ -138,6 +141,7 @@ func (h *Handler) MagicCrystalRecovery(ctx *rtmp.RPCContext, args []interface{})
 		return errResponse(genericFailureMessage), nil
 	}
 	h.pushDeltas(ctx, result.Deltas)
+	h.pushStatRefresh(ctx, charID)
 	return successResponse(result.Crystal, nil), nil
 }
 

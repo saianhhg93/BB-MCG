@@ -463,6 +463,11 @@ func (s *Service) buildPlayerParticipant(ctx context.Context, charID int64, posi
 
 	char.RecalculateStats()
 	if s.equipStatsProvider != nil {
+		if elemProvider, ok := s.equipStatsProvider.(interface {
+			ApplyCharacterElementState(context.Context, *character.Character)
+		}); ok {
+			elemProvider.ApplyCharacterElementState(ctx, char)
+		}
 		bonuses := s.equipStatsProvider.AggregateEquipmentStats(ctx, charID)
 		char.ApplyEquipmentBonuses(bonuses)
 	}

@@ -53,6 +53,10 @@ func applyMagicCrystalBonus(bonuses *domainchar.EquipmentStatBonuses, state map[
 			continue
 		}
 		bonus := v * float64(filled) / float64(max)
+		if statType == 13 {
+			bonuses.AddFinal(13, bonus)
+			continue
+		}
 		applyCharacterPropBonus(bonuses, statType, bonus)
 	}
 }

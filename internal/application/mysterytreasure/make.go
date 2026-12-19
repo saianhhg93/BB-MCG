@@ -66,7 +66,13 @@ type recipeInput struct {
 	itemID     int64
 }
 
-// MakeResult reports what a craft produced, for the caller's logging / client re-fetch.
+type ConsumedMaterial struct {
+	ItemID     int64
+	SID        int64
+	Remaining  int
+	Deleted    bool
+}
+
 type MakeResult struct {
 	MysID      int
 	Kind       int
@@ -74,6 +80,8 @@ type MakeResult struct {
 	MakeLeft   int
 	BookFirst  bool
 	KindOpened bool
+	Consumed   []ConsumedMaterial
+	State      *MysteryTreasureState
 }
 
 func (s *Service) SetGameData(gd GameDataPort) { s.gameData = gd }
@@ -137,18 +145,29 @@ func (s *Service) MakeMysTre(
 		return nil, ErrNoOutput
 	}
 
+	var consumed []ConsumedMaterial
 	for i := range inputs {
 		in := &inputs[i]
-		if _, _, consumeErr := s.items.ConsumeItemStackByID(ctx, charID, in.itemID, in.count); consumeErr != nil {
+		updated, deleted, consumeErr := s.items.ConsumeItemStackByID(ctx, charID, in.itemID, in.count)
+		if consumeErr != nil {
 			return nil, consumeErr
 		}
+		cm := ConsumedMaterial{ItemID: in.itemID, Deleted: deleted}
+		if updated != nil {
+			cm.SID = int64(updated.CalculateSID())
+			cm.Remaining = updated.StackCount
+		}
+		consumed = append(consumed, cm)
 	}
 
 	res := s.applyCraftOutput(st, kind, mysID)
+	res.Consumed = consumed
+	advanceSkillPoints(st, 10)
 
 	st.MakeLimit.N--
 	st.MakeLimit.T = today
 	res.MakeLeft = st.MakeLimit.N
+	res.State = st
 
 	if saveErr := s.Save(ctx, charID, st); saveErr != nil {
 		return res, saveErr

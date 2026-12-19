@@ -202,11 +202,6 @@ func enrichInstanceRecordData(rpcCtx context.Context, repo gamedatastore.Reposit
 		applyEquipmentDisplayFields(recordData, templateData)
 	}
 
-	if templateData != nil {
-		if tVal, ok := templateData["t"]; ok {
-			recordData["t"] = tVal
-		}
-	}
 	if _, ok := recordData["t"]; !ok {
 		recordData["t"] = -1
 	}

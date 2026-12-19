@@ -136,3 +136,9 @@ mysteryTreasureHandler.RegisterHandlers(dispatcher)
 ## FIX_22 Update (2026-12-18)
 - `handlers/mysterytreasure/{actions,resolve,make_actions}.go` now serve real data for `getMysTreBuffByKind`, `getMysTreBuffSimpleData` (with `resiDizzy2`), `MysSil`, and push `onAddMoney`.
 - `internal/gamedata/deferred_mys.go` + `handlers/mysteryexchange/exchange.go` compute yields from `TBL_RECYCLING` (`FindRecyclingByItemColor`/`FindRecyclingByType`) and push `onDelCharactorSlot`; `SetGameDataManager` wired for both handlers in `cmd/gameserver/main.go`.
+
+
+## FIX_33 Notes (2026-12-19)
+- Recipe learning uses scrolls `5042..5107` (`type=516`, `recipeID = tid - 5041`): `handlers/item/use_books.go` routes directly to `mysterytreasure.Service.LearnRecipe` (`learn.go`) with duplicate guard `ErrRecipeAlreadyLearned` and rollback on save failure, pushing `updateMysTreMakeData`.
+- `makeMysTre` (`make_actions.go`) now pushes consumed bag slot updates, `updateMysTreBag`, `updateMysTreBook`, `updateMysTreMakeData`, `updateMysTreMakeTimes`, and `pushStatRefresh` when `BookFirst` is unlocked.
+- `applyMysteryTreasureBonus` (`statfeature/mys_rune_bonus.go`) now aggregates `mysBook` bonuses into character stats; `data_tbl_stat_feature` catalog row `mystery_treasure` (`enable=1, bonus_ready=1`) added in `zzz_fix33_fairy_wing_boxes_and_stat_features.sql`.

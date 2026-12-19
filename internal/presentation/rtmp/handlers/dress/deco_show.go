@@ -26,6 +26,86 @@ func (h *Handler) InitDecoratePanel(ctx *rtmp.RPCContext, _ []interface{}) (inte
 	return nil, nil
 }
 
+func (h *Handler) EquipDecoShow(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	charID, ok := h.characterID(ctx)
+	if !ok || len(args) < 2 || h.decoHoleService == nil {
+		return nil, nil
+	}
+	showID, okShow := toInt64(args[0])
+	pos, okPos := toInt64(args[1])
+	if !okShow || !okPos || pos < 1 || pos > 4 {
+		return nil, nil
+	}
+	state, err := h.decoHoleService.EquipDecoShow(ctx.Context, charID, int(showID), int(pos))
+	if err != nil {
+		h.logger.Warn("equipDecoShow failed", zap.Int64("char_id", charID), zap.Error(err))
+		return nil, nil
+	}
+	wire := appdress.DecoHoleStateToWire(charID, state)
+	h.broadcastDecoToggle(ctx, charID, int(pos), true, wire)
+	return wire, nil
+}
+
+func (h *Handler) EquipOffDecoShow(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	charID, ok := h.characterID(ctx)
+	if !ok || len(args) < 2 || h.decoHoleService == nil {
+		return nil, nil
+	}
+	showID, okShow := toInt64(args[0])
+	pos, okPos := toInt64(args[1])
+	if !okShow || !okPos || pos < 1 || pos > 4 {
+		return nil, nil
+	}
+	state, err := h.decoHoleService.EquipOffDecoShow(ctx.Context, charID, int(showID), int(pos))
+	if err != nil {
+		h.logger.Warn("equipOffDecoShow failed", zap.Int64("char_id", charID), zap.Error(err))
+		return nil, nil
+	}
+	wire := appdress.DecoHoleStateToWire(charID, state)
+	h.broadcastDecoToggle(ctx, charID, int(pos), false, wire)
+	return wire, nil
+}
+
+func (h *Handler) HideDecoShow(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	charID, ok := h.characterID(ctx)
+	if !ok || len(args) < 1 || h.decoHoleService == nil {
+		return nil, nil
+	}
+	pos, okPos := toInt64(args[0])
+	if !okPos || pos < 1 || pos > 4 {
+		return nil, nil
+	}
+	state, err := h.decoHoleService.HideDecoShow(ctx.Context, charID, int(pos))
+	if err != nil {
+		h.logger.Warn("hideDecoShow failed", zap.Int64("char_id", charID), zap.Error(err))
+		return nil, nil
+	}
+	wire := appdress.DecoHoleStateToWire(charID, state)
+	h.broadcastDecoToggle(ctx, charID, int(pos), false, wire)
+	return wire, nil
+}
+
+func (h *Handler) ShowDecoShow(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	charID, ok := h.characterID(ctx)
+	if !ok || len(args) < 1 || h.decoHoleService == nil {
+		return nil, nil
+	}
+	pos, okPos := toInt64(args[0])
+	if !okPos || pos < 1 || pos > 4 {
+		return nil, nil
+	}
+	state, err := h.decoHoleService.ShowDecoShow(ctx.Context, charID, int(pos))
+	if err != nil {
+		h.logger.Warn("showDecoShow failed", zap.Int64("char_id", charID), zap.Error(err))
+		return nil, nil
+	}
+	wire := appdress.DecoHoleStateToWire(charID, state)
+	if hole := state.Positions[int(pos)]; hole != nil && hole.Did > 0 {
+		h.broadcastDecoToggle(ctx, charID, int(pos), true, wire)
+	}
+	return wire, nil
+}
+
 func (h *Handler) ActiveDecoShow(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	charID, ok := h.characterID(ctx)
 	if !ok || len(args) < 2 || h.decoHoleService == nil {

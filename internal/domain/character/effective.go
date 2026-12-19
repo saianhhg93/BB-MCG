@@ -22,13 +22,21 @@ func (c *Character) Effective() stats.EffectiveStats {
 	es.Set(stats.PropDodge, int64(c.Dodge))
 	es.Set(stats.PropSpeed, int64(c.Speed))
 
-	es.Set(stats.PropCritRate, int64(c.Critical)*10)
-	es.Set(stats.PropCritDmgBonus, int64(max(0, c.CriticalDmg-BaseCriticalDamagePercent))*10)
+	crit := c.FinalCritical
+	if crit == 0 {
+		crit = float64(c.Critical)
+	}
+	es.Set(stats.PropCritRate, int64(math.Round(crit*10)))
+	critDmg := c.FinalCriticalDamage
+	if critDmg == 0 {
+		critDmg = float64(c.CriticalDmg)
+	}
+	es.Set(stats.PropCritDmgBonus, int64(math.Round(max(0, critDmg-float64(BaseCriticalDamagePercent))*10)))
 
 	es.Set(stats.PropCounter, int64(c.FinalCounter)*10)
 	es.Set(stats.PropCombo, int64(c.FinalCombo)*10)
 
-	es.Set(stats.PropDefy, int64(math.Round(c.FinalPraDef*10)))
+	es.Set(stats.PropDefy, int64(math.Round((c.FinalPraDef+c.FinalDefy)*10)))
 	es.Set(stats.PropMagDefy, int64(math.Round(c.FinalPraMagDef*10)))
 	es.Set(stats.PropResistDefy, int64(math.Round(c.FinalResiDefy*10)))
 	es.Set(stats.PropResistCrit, int64(math.Round(c.FinalResiCritical*10)))

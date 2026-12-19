@@ -64,3 +64,8 @@ Trace-driven compatibility work established these protocol rules:
   - `DecoHoleService` wired in `cmd/gameserver/main.go` via `dressHandler.SetDecoHoleService(decoHoleService)`.
   - Currency callback: `onAddMoney(charID, "decoSilver", -spentAmount, newBalance)` emitted only if deduction > 0.
   - `addDecoHoleLevel` is NOT in `quietMethods` (leave verbose until user confirms E2E).
+
+
+## FIX_33 Notes (2026-12-19)
+- Added 4 missing Responder RPCs for *Hồn Khí Vương Tộc* in `internal/application/dress/deco_show.go` and `internal/presentation/rtmp/handlers/dress/{deco_show,handler}.go`: `equipDecoShow`, `equipOffDecoShow`, `hideDecoShow`, `showDecoShow`. None are blocked in `ws_notify_rpcs.go`.
+- `applyDecoRuneBonus` (`statfeature/mys_rune_bonus.go`) now aggregates socketed character runes (`Type==1`) from `deco_hole` into character stats.

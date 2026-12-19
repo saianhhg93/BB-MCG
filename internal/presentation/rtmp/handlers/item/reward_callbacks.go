@@ -81,6 +81,12 @@ func (h *Handler) sendStructuredRewardCallbacks(ctx *rtmp.RPCContext, result map
 		}
 	}
 
+	if fairies, ok := result["granted_fairies"].([]map[string]interface{}); ok {
+		for _, fairyDTO := range fairies {
+			_ = ctx.Connection.SendCallback("onAddFairy", fairyDTO)
+		}
+	}
+
 	if refreshView, _ := result["refresh_character_view"].(bool); refreshView {
 		rtmputils.SendStatRefreshUPP(ctx, h.itemService, char)
 	}

@@ -8,17 +8,26 @@
 package prabuff
 
 import (
+	"context"
 	"strconv"
 
 	appprabuff "mcgame-server/internal/application/prabuff"
+	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
 	"go.uber.org/zap"
 )
 
+type characterLoader interface {
+	GetByID(ctx context.Context, characterID int64) (*domainchar.Character, error)
+}
+
 type Handler struct {
-	service *appprabuff.Service
-	logger  *zap.Logger
+	service     *appprabuff.Service
+	itemService rtmputils.StatRefreshService
+	chars       characterLoader
+	logger      *zap.Logger
 }
 
 func NewHandler(service *appprabuff.Service, logger *zap.Logger) *Handler {
@@ -26,6 +35,26 @@ func NewHandler(service *appprabuff.Service, logger *zap.Logger) *Handler {
 		logger = zap.NewNop()
 	}
 	return &Handler{service: service, logger: logger}
+}
+
+func (h *Handler) SetItemService(svc rtmputils.StatRefreshService) {
+	h.itemService = svc
+}
+
+func (h *Handler) SetCharacterService(loader characterLoader) {
+	h.chars = loader
+}
+
+func (h *Handler) pushStatRefresh(ctx *rtmp.RPCContext, charID int64) {
+	if h == nil || ctx == nil || ctx.Connection == nil || h.itemService == nil || h.chars == nil {
+		return
+	}
+	char, err := h.chars.GetByID(ctx.Context, charID)
+	if err != nil || char == nil {
+		return
+	}
+	rtmputils.SendStatRefreshUPP(ctx, h.itemService, char)
+	rtmputils.SendInitViewProp(ctx, h.itemService, char)
 }
 
 func (h *Handler) RegisterHandlers(d *rtmp.RPCDispatcher) {

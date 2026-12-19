@@ -189,8 +189,8 @@ func TestEnrichInstanceRecordData_LoadsTemplateFromRepositoryAliases(t *testing.
 
 	enrichInstanceRecordData(context.Background(), repo, 18, recordData, false)
 
-	if got := safeInterfaceToInt(recordData["t"]); got != 6 {
-		t.Fatalf("expected template t 6, got %d", got)
+	if got := safeInterfaceToInt(recordData["t"]); got != -1 {
+		t.Fatalf("expected default permanent t -1 (not overwritten by template t), got %d", got)
 	}
 	if got := safeInterfaceToInt(recordData["mainProp1"]); got != 17 {
 		t.Fatalf("expected mainProp1 17, got %d", got)

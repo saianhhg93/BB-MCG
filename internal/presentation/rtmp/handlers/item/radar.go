@@ -48,16 +48,18 @@ func (h *Handler) UseRadar(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		return nil, nil
 	}
 
-	consumedItem, templateID, err := h.consumePreferredItem(ctx, characterID, radarTemplateIDs)
+	usedItem, templateID, consumed, err := h.useOrConsumePreferredItem(ctx, characterID, radarTemplateIDs)
 	if err != nil {
 		return nil, err
 	}
-	if consumedItem == nil {
+	if usedItem == nil {
 		_ = ctx.Connection.SendCallback("onNpcPos", nil)
 		return nil, nil
 	}
 
-	h.sendConsumedItemCallback(ctx, consumedItem)
+	if consumed {
+		h.sendConsumedItemCallback(ctx, usedItem)
+	}
 
 	payload := []map[string]interface{}{
 		{

@@ -56,7 +56,11 @@ func buildViewProps(char *Character, base *Character) map[string]interface{} {
 	props["finalDefence"] = base.Defense
 	props["finalMDefence"] = base.MagicDefense
 	props["finalHit"] = base.Hit
-	props["finalCritical"] = base.Critical
+	if base.FinalCritical != 0 && base.FinalCritical != float64(base.Critical) {
+		props["finalCritical"] = base.FinalCritical
+	} else {
+		props["finalCritical"] = base.Critical
+	}
 	props["finalDodge"] = base.Dodge
 	props["finalSpeed"] = base.Speed
 	props["finalStrength"] = base.FinalStrength

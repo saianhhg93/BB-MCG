@@ -19,6 +19,15 @@ func (s *Service) BuildClientItemDTO(it *domainitem.Item) map[string]interface{}
 
 	dto := it.ToDTO()
 	if it.ItemType != domainitem.ItemTypeEquipment {
+		var itemTpl *models.ItemTemplateTemplate
+		if s != nil {
+			itemTpl = s.GetItemTemplate(it.TemplateID)
+		}
+		if ms, ok := ParseInstanceExpiryMs(dto); ok {
+			dto["t"] = strconv.FormatInt(ms, 10)
+		} else {
+			dto["t"] = strconv.FormatInt(ResolveItemExpiryMs(it, itemTpl), 10)
+		}
 		return dto
 	}
 
@@ -49,8 +58,24 @@ func ApplyEquipmentDisplayContract(recordData map[string]interface{}, templateDa
 		return
 	}
 
+	isWing := isWingTemplateData(templateData)
 	colorCode := equipmentContractColorCode(recordData, templateData)
-	if colorCode > 0 {
+	if isWing {
+		wingColor := colorCode
+		if rawColor, ok := recordData["color"]; ok {
+			wingColor = displayContractInt(rawColor)
+		} else if rawCC, ok := recordData["colorCode"]; ok {
+			wingColor = displayContractInt(rawCC)
+		}
+		if wingColor < 0 {
+			wingColor = 0
+		}
+		if wingColor > 4 {
+			wingColor = 4
+		}
+		recordData["colorCode"] = wingColor
+		recordData["color"] = wingColor
+	} else if colorCode > 0 {
 		recordData["colorCode"] = colorCode
 		recordData["color"] = domainitem.EquipmentDisplayColorFromColorCode(colorCode)
 	}
@@ -76,13 +101,26 @@ func applyEquipmentDTOContract(dto map[string]interface{}, it *domainitem.Item, 
 		return
 	}
 
+	isWing := equipTpl != nil && int(equipTpl.Kind) == 13
 	colorCode := domainitem.NormalizeEquipmentColorCode(it.ColorCode)
-	if colorCode <= 0 {
-		colorCode = equipmentContractColorCode(dto, equipmentTemplateContractData(equipTpl))
-	}
-	if colorCode > 0 {
-		dto["colorCode"] = colorCode
-		dto["color"] = domainitem.EquipmentDisplayColorFromColorCode(colorCode)
+	if isWing {
+		wingColor := it.ColorCode
+		if wingColor < 0 {
+			wingColor = 0
+		}
+		if wingColor > 4 {
+			wingColor = 4
+		}
+		dto["colorCode"] = wingColor
+		dto["color"] = wingColor
+	} else {
+		if colorCode <= 0 {
+			colorCode = equipmentContractColorCode(dto, equipmentTemplateContractData(equipTpl))
+		}
+		if colorCode > 0 {
+			dto["colorCode"] = colorCode
+			dto["color"] = domainitem.EquipmentDisplayColorFromColorCode(colorCode)
+		}
 	}
 
 	if domainmw.IsMWTemplate(equipTpl) {
@@ -113,6 +151,13 @@ func isMWTemplateData(templateData map[string]interface{}) bool {
 		return false
 	}
 	return displayContractInt(templateData["kind"]) == domainmw.ItemKind
+}
+
+func isWingTemplateData(templateData map[string]interface{}) bool {
+	if templateData == nil {
+		return false
+	}
+	return displayContractInt(templateData["kind"]) == 13
 }
 
 func applyEquipmentDTODefaults(dto map[string]interface{}, it *domainitem.Item, equipTpl *models.EquiptTemplateTemplate) {

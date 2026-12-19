@@ -206,3 +206,13 @@ User: "continue to solve the blocked". 6-agent research workflow re-verified eve
 - **STILL deferred:** Pet PVE rank (DB-migration-dependent, data present); lottery/luckDraw pools (unproven `TBL_PLAN.t`, needs live trace); Medal award-type-36 (data-blocked — pipeline works, no `TBL_ITEM_AWARD` rows exist anywhere).
 
 **quietMethods**: `activePRSShowSpe` is a NEW registered RPC — left LOGGED, ASK before quieting. Others ride existing RPCs/login path.
+
+
+## FIX_33 Stat Audit Notes (2026-12-19)
+- Added 4 missing `data.data_tbl_stat_feature` catalog rows (`pra_buff`, `mystery_treasure`, `deco_hole`, `events_phase6c`, all `enable=1, bonus_ready=1`) via `zzz_fix33_fairy_wing_boxes_and_stat_features.sql` (21/21 rows total).
+- `applyExplorerMedalBonus` now sums cumulative `1..id` rows instead of only the current `id`.
+- `applyMedalBonus` now reads `bag["2001".."2005"]` and `charBuff.t` scaled `/100.0`.
+- Added `applyMysteryTreasureBonus` (`mysBook`) and `applyDecoRuneBonus` (`deco_hole` char runes `Type==1`) in `statfeature/mys_rune_bonus.go`.
+- `combat/encounter.go` now invokes `ApplyCharacterElementState(ctx, char)` before `copyCharStatsToParticipant`.
+- `handlers/prabuff/actions.go` and `handlers/magiccrystal/actions.go` push `SendStatRefreshUPP` + `SendInitViewProp` immediately after upgrades.
+- `astrology` (`ID 28` / `magic_array`) is confirmed currency-only (`npPnt` for Pet Evolution).
