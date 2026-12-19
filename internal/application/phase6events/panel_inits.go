@@ -63,16 +63,38 @@ func (s *Service) InitPlayerWaWaData(ctx context.Context, charID int64) map[stri
 func (s *Service) InitMonthWelfarePanelData(ctx context.Context, charID int64) map[string]interface{} {
 	st := s.loadState(ctx, charID)
 	mw := s.ensureMonthWelfare(st)
-	bought := 0
-	if boolFromMap(mw, "gained", false) {
-		bought = 1
+	data := s.buildMonthWelfareZK(mw)
+	data["HadItemArr"] = []interface{}{}
+	nowMs := s.nowFn().UnixMilli()
+	iInfo := map[string]interface{}{}
+	for idx, iid := range monthWelfarePool {
+		inc := 1
+		if idx >= 4 {
+			inc = 3
+		} else if idx >= 2 {
+			inc = 2
+		}
+		iInfo[itoa(idx)] = map[string]interface{}{
+			"inc":   inc,
+			"iid":   iid,
+			"price": 80,
+		}
+	}
+	zpitem := map[string]interface{}{}
+	for i := 1; i <= 10; i++ {
+		zpitem[itoa(i)] = map[string]interface{}{
+			"iid": monthWelfarePool[(i-1)%len(monthWelfarePool)],
+		}
 	}
 	return map[string]interface{}{
-		"buy":       bought,
-		"day":       s.dayStamp(),
-		"bag":       decodeBag(mw["bag"]),
-		"totalCost": intFromMap(mw, "totalCost", 0),
-		"zk":        s.buildMonthWelfareZK(mw),
+		"data": data,
+		"conf": map[string]interface{}{
+			"start":        nowMs - 86400000,
+			"end":          nowMs + 86400000*30,
+			"integralonce": 10,
+			"iInfo":        iInfo,
+		},
+		"zpitem": zpitem,
 	}
 }
 
@@ -101,10 +123,34 @@ func (s *Service) InitManJiuJianPanelData(ctx context.Context, charID int64) map
 func (s *Service) InitJuHuaSuanData(ctx context.Context, charID int64) map[string]interface{} {
 	st := s.loadState(ctx, charID)
 	jhs := mapFromState(st, "jhs")
+	nowMs := s.nowFn().UnixMilli()
+	iInfo := map[string]interface{}{}
+	for idx, iid := range jhsItemCatalog {
+		iInfo[itoa(idx)] = map[string]interface{}{
+			"iid":   iid,
+			"pt":    120,
+			"day":   7,
+			"info":  "Nhận mỗi ngày",
+			"isAll": 0,
+		}
+	}
+	iInfo[itoa(len(jhsItemCatalog))] = map[string]interface{}{
+		"iid":   5262,
+		"pt":    0,
+		"day":   1,
+		"info":  "Quà mua toàn bộ",
+		"isAll": 1,
+	}
 	return map[string]interface{}{
-		"day":    s.dayStamp(),
-		"buyNum": len(jhs),
-		"items":  jhs,
+		"isRR": 1,
+		"jhsConf": map[string]interface{}{
+			"end":   nowMs + 86400000*14,
+			"close": nowMs + 86400000*15,
+			"iInfo": iInfo,
+		},
+		"jhsData": map[string]interface{}{
+			"item1": jhs,
+		},
 	}
 }
 
@@ -181,7 +227,10 @@ func (s *Service) UpdateAnniversaryCrossRank(ctx context.Context) map[string]int
 func (s *Service) GetGrouponInfo(ctx context.Context, charID int64) (map[string]interface{}, map[string]interface{}) {
 	st := s.loadState(ctx, charID)
 	gr := mapFromState(st, "groupon")
+	bought := mapFromState(gr, "bought")
 	items := make([]interface{}, 0, 3)
+	itemConf := map[string]interface{}{}
+	sendStat := map[string]interface{}{}
 	for _, id := range []int{1, 2, 3} {
 		spec := grouponCatalog[id]
 		items = append(items, map[string]interface{}{
@@ -189,13 +238,38 @@ func (s *Service) GetGrouponInfo(ctx context.Context, charID int64) (map[string]
 			"itemId": spec.ItemID,
 			"price":  spec.Price,
 		})
+		itemKey := itoa(spec.ItemID)
+		itemConf[itemKey] = map[string]interface{}{
+			"point":  spec.Price,
+			"desc":   "Mua sắm hoàn trả hấp dẫn!",
+			"first":  map[string]interface{}{"num": 10, "gain": 10},
+			"second": map[string]interface{}{"num": 50, "gain": 20},
+			"third":  map[string]interface{}{"num": 100, "gain": 30},
+			"champ":  map[string]interface{}{"gain": 50},
+		}
+		if cnt := intFromMap(bought, itoa(id), 0); cnt > 0 {
+			sendStat[itemKey] = cnt
+		}
 	}
 	conf := map[string]interface{}{
-		"day":    s.dayStamp(),
-		"items":  items,
-		"counts": s.grouponCountMap(),
+		"day":      s.dayStamp(),
+		"state":    1,
+		"version":  "1",
+		"descript": "Mua sắm hoàn trả hấp dẫn!",
+		"itemConf": itemConf,
+		"items":    items,
+		"counts":   s.grouponCountMap(),
 	}
-	return conf, gr
+	ocid := itoa(int(charID))
+	stat := map[string]interface{}{
+		"champ": map[string]interface{}{},
+		ocid: map[string]interface{}{
+			"sendStat":  sendStat,
+			"sendTrack": []interface{}{},
+			"getTrack":  []interface{}{},
+		},
+	}
+	return conf, stat
 }
 
 func (s *Service) GetWelfareData(ctx context.Context, charID int64) map[string]interface{} {

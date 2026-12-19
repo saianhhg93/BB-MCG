@@ -125,28 +125,18 @@ func (h *Handler) getDialkey(ctx *rtmp.RPCContext, _ []interface{}) (interface{}
 
 func (h *Handler) getLotteryData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
 	charID, ok := charIDFromCtx(ctx)
-	if !ok {
-		return []interface{}{}, nil
+	if !ok || h.service == nil {
+		return map[string]interface{}{}, nil
 	}
-	bag, err := h.service.GetBag(ctx.Context, charID, applotto.BagLottery)
-	if err != nil {
-		return []interface{}{}, nil
-	}
-	_ = ctx.Connection.SendCallback("updateLotteryBag", bag)
-	return bag, nil
+	return h.service.GetLotteryData(ctx.Context, charID), nil
 }
 
 func (h *Handler) getLuckDrawData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
 	charID, ok := charIDFromCtx(ctx)
-	if !ok {
-		return []interface{}{}, nil
+	if !ok || h.service == nil {
+		return map[string]interface{}{}, nil
 	}
-	bag, err := h.service.GetBag(ctx.Context, charID, applotto.BagLuckDraw)
-	if err != nil {
-		return []interface{}{}, nil
-	}
-	_ = ctx.Connection.SendCallback("updateLuckDrawBag", bag)
-	return bag, nil
+	return h.service.GetLuckDrawData(ctx.Context, charID), nil
 }
 
 func (h *Handler) getFLottData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {

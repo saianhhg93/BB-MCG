@@ -40,3 +40,10 @@
 - **`ManagePlan` (`ID 11`), `TreasureBowl` (`ID 36`), `ExtractCard` (`ID 37`), `Groupon` (`ID 45`):** Thêm `getManagePlanInfo` (`buyAt`, `leftTime1..3`, day gate), `buyTreasureBowl`, ICT reset + `drawn >= lvl`, `grouponCatalog` + `grouponCounts` + `buyGroupon`.
 - **`WorldCup` (`ID 47`):** Tạo `phase6events/worldcup.go` (6 RPC notify-only thêm vào `ws_notify_rpcs.go`).
 - **`FlopPass` Rank (`ID 40`) & `MCZD` Replay (`ID 83`):** Thêm `RankLister`/`GetRankings` (`flopPassRankAdapter`); `mczd_replay.go` mô phỏng 5 trận qua `petarena.NewBattleSimulator()` (FIFO cache `200`).
+
+## `FIX_31B` Flash/H5 Panel Payload Fixes (`2026-12-19`)
+- **`HappyFrontLine` (`ID 62`):** `happyFrontLineUnlitPools()` gán giá trị là vị trí ô `pos` (`1..25`), không phải số bingo `0..99` (tránh `#1069 left85`).
+- **`JuHuaSuan` (`ID 52`):** Trả `isRR`, `jhsConf.{end, close, iInfo}`, `jhsData.item1`.
+- **`MonthWelfare` (`ID 56`):** Trả `{data (có zk.{XY,JP,CZ}, HadItemArr), conf, zpitem["1".."10"]}`; gỡ push thừa `onGetMonthlyWelfare`.
+- **`Groupon` (`ID 45`):** Gỡ push sai `updateGrouponConf`/`updateGrouponStat` khi init; trả `{cf, ocid, conf.{state, version, descript, itemConf, items, counts}, stat.{champ, [ocid].sendStat}}`.
+- **`Lotto` (`ID 21, 23, 33`):** `GetFLottData` đặt `hAwardLott: []any{}`; thêm `GetLuckDrawData` (`luckDrawAward[1]` 10 phần tử) & `GetLotteryData` (`lotteryAward[0..1]` 12/12) cho `getLuckDrawData`/`getLotteryData`.

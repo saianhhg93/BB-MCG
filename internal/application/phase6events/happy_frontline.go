@@ -60,9 +60,9 @@ func happyFrontLineUnlitPools(hfl map[string]interface{}) (map[string]interface{
 		}
 		val := intFromMap(grid, k, 0)
 		if val%2 == 1 {
-			odds[k] = val
+			odds[k] = pos
 		} else {
-			evens[k] = val
+			evens[k] = pos
 		}
 	}
 	return odds, evens

@@ -54,3 +54,6 @@
   - **PK Room (`ID 22`):** Gỡ `closePVPShadePanel` khỏi `LeavePVPRoom` (phương thức UI của `PVPShadePanel.as`, không phải callback trên `CallBack`).
   - **PetArena (`ID 77`):** Đăng ký 5 RPC `*Activity` (`getPetArenaRankActivity`, `getPetRankAwardActivity`, `getPetArenaSysMsgActivity`, `getPetArenaConfActivity`, `getLastPetArenaRankActivity`), trả untyped `nil` khi chưa báo danh, đổi `ErrNotFound`/`ErrInvalidInput` sang `onSystemMidMsg` thân thiện.
   - **Achievement & Activity:** Đổi `updateAchieveLog` -> `onUpdateAchieve(1, aid, {"done": ts})`; sửa Mojibake `public.gm_settings` (`headline`, `repeat_sys_msgs`); tắt trùng lặp `PANEL_ANNIVERSARY` ở `ID 70, 73` (giữ `ID 63`).
+- **`FIX_31B` Dota & CrossTeamFight (`2026-12-19`):**
+  - **Dota (`ID 44`):** `buildDotaTowerState()` trả `{"now": 1000000, "max": 1000000}` cho `A10..B31`; `rank` đổi sang `map[string]interface{}{}`.
+  - **CrossTeamFight (`ID 32`):** `awardMap` trả `[]interface{}{1, 3, 4, 9}` (4 map ID hợp lệ), `group` trả `"A"` (map cũ lưu tại `groupVotes`), `betAwardsItems` trả cặp `[threshold, itemId]`, `awards` trả 8 map `{itemIdStr: 1}`.

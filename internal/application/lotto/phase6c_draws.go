@@ -203,6 +203,47 @@ func (s *Service) GetDialKey(ctx context.Context, charID int64) map[string]any {
 	}
 }
 
+func (s *Service) planIDList(planType int, count int) []any {
+	out := make([]any, 0, count)
+	if s.gameData != nil {
+		pool := s.gameData.PlansByType(planType)
+		if len(pool) == 0 && planType != 1 {
+			pool = s.gameData.PlansByType(1)
+		}
+		if len(pool) > 0 {
+			for i := 0; i < count; i++ {
+				out = append(out, pool[i%len(pool)].ID)
+			}
+			return out
+		}
+	}
+	for i := 1; i <= count; i++ {
+		out = append(out, int64(i))
+	}
+	return out
+}
+
+func (s *Service) GetLotteryData(_ context.Context, _ int64) map[string]any {
+	normal := s.planIDList(1, 12)
+	vip := s.planIDList(2, 12)
+	return map[string]any{
+		"chanceCount":                  10,
+		"lotteryAward":                 []any{normal, vip},
+		"highestAwardArrLotteryNormal": []any{},
+		"highestAwardArrLotteryVip":    []any{},
+	}
+}
+
+func (s *Service) GetLuckDrawData(_ context.Context, _ int64) map[string]any {
+	planIDs := s.planIDList(3, 10)
+	return map[string]any{
+		"chanceCount":             10,
+		"allNum":                  10,
+		"luckDrawAward":           []any{[]any{}, planIDs},
+		"highestAwardArrLuckDraw": []any{},
+	}
+}
+
 func (s *Service) GetFLottData(ctx context.Context, charID int64) map[string]any {
 	meta := s.loadDrawMeta(ctx, charID)
 	keys := asInt(meta["dialKeys"])
@@ -214,25 +255,13 @@ func (s *Service) GetFLottData(ctx context.Context, charID int64) map[string]any
 	if chances < 0 {
 		chances = 0
 	}
-	planIDs := make([]any, 0, 10)
-	topIDs := make([]any, 0, 5)
-	if s.gameData != nil {
-		pool := s.gameData.PlansByType(1)
-		if len(pool) > 0 {
-			for i := 0; i < 10; i++ {
-				planIDs = append(planIDs, pool[i%len(pool)].ID)
-			}
-			for i := 0; i < 5 && i < len(pool); i++ {
-				topIDs = append(topIDs, pool[i].ID)
-			}
-		}
-	}
+	planIDs := s.planIDList(1, 10)
 	return map[string]any{
 		"lp":           chances,
 		"sp":           keys * 10,
 		"sk":           keys,
 		"chanceCount":  10,
 		"lotteryAward": []any{planIDs},
-		"hAwardLott":   topIDs,
+		"hAwardLott":   []any{},
 	}
 }

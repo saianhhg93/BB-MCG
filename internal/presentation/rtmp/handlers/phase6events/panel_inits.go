@@ -3,6 +3,8 @@
 package phase6events
 
 import (
+	"strconv"
+
 	"mcgame-server/internal/infrastructure/rtmp"
 )
 
@@ -66,9 +68,7 @@ func (h *Handler) InitMonthWelfarePanelData(ctx *rtmp.RPCContext, _ []interface{
 	if !ok || h.service == nil {
 		return map[string]interface{}{}, nil
 	}
-	payload := h.service.InitMonthWelfarePanelData(ctx.Context, charID)
-	_ = ctx.Connection.SendCallback("onGetMonthlyWelfare", payload)
-	return payload, nil
+	return h.service.InitMonthWelfarePanelData(ctx.Context, charID), nil
 }
 
 func (h *Handler) GetMonthlyWelfare(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -132,9 +132,12 @@ func (h *Handler) GetGrouponInfo(ctx *rtmp.RPCContext, _ []interface{}) (interfa
 		return map[string]interface{}{}, nil
 	}
 	conf, stat := h.service.GetGrouponInfo(ctx.Context, charID)
-	_ = ctx.Connection.SendCallback("updateGrouponConf", conf)
-	_ = ctx.Connection.SendCallback("updateGrouponStat", stat)
-	return map[string]interface{}{"conf": conf, "stat": stat}, nil
+	return map[string]interface{}{
+		"cf":   1,
+		"ocid": strconv.FormatInt(charID, 10),
+		"conf": conf,
+		"stat": stat,
+	}, nil
 }
 
 func (h *Handler) GetReturnRewardInfo(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {

@@ -21,9 +21,12 @@ const (
 )
 
 func buildDotaTowerState() map[string]interface{} {
+	tower := func() map[string]interface{} {
+		return map[string]interface{}{"now": 1000000, "max": 1000000}
+	}
 	return map[string]interface{}{
-		"A10": 1000000, "A11": 1000000, "A20": 1000000, "A21": 1000000, "A30": 1000000, "A31": 1000000,
-		"B10": 1000000, "B11": 1000000, "B20": 1000000, "B21": 1000000, "B30": 1000000, "B31": 1000000,
+		"A10": tower(), "A11": tower(), "A20": tower(), "A21": tower(), "A30": tower(), "A31": tower(),
+		"B10": tower(), "B11": tower(), "B20": tower(), "B21": tower(), "B30": tower(), "B31": tower(),
 	}
 }
 
@@ -56,7 +59,7 @@ func (s *Service) DotaBuildPanelData(ctx context.Context, charID int64) map[stri
 			"HPA":    float64(DotaCenterHP),
 			"HPB":    float64(DotaCenterHP),
 		},
-		"rank":  []interface{}{},
+		"rank":  map[string]interface{}{},
 		"state": 1,
 		"score": score,
 		"tower": buildDotaTowerState(),

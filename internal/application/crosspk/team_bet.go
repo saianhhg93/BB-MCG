@@ -21,7 +21,6 @@ func (s *Service) GetTeamPanelData(ctx context.Context, charID int64) map[string
 	}
 
 	awards := make([]interface{}, 0, 8)
-	awardMap := map[string]interface{}{}
 	for idx := 1; idx <= 8; idx++ {
 		itemIdx := 0
 		if idx <= 2 {
@@ -29,14 +28,9 @@ func (s *Service) GetTeamPanelData(ctx context.Context, charID int64) map[string
 		} else if idx <= 5 {
 			itemIdx = 1
 		}
-		entry := map[string]interface{}{
-			"index":  idx,
-			"itemId": WorshipAwardItems[itemIdx],
-			"num":    1,
-			"medal":  (9 - idx) * 5,
-		}
-		awards = append(awards, entry)
-		awardMap[strconv.Itoa(idx)] = entry
+		awards = append(awards, map[string]interface{}{
+			strconv.Itoa(WorshipAwardItems[itemIdx]): 1,
+		})
 	}
 
 	st := s.loadFeature(ctx, charID, domainfeature.FeatureCrossPK)
@@ -62,20 +56,25 @@ func (s *Service) GetTeamPanelData(ctx context.Context, charID int64) map[string
 	}
 
 	return map[string]interface{}{
-		"oid":            ContentionServerOSID,
-		"nextb":          s.nowFn().UnixMilli() + 3600000,
-		"betOpen":        true,
-		"awards":         awards,
-		"awardMap":       awardMap,
-		"betAwardsItems": []interface{}{3980, 3981, 3982},
-		"group":          groupMap,
-		"state":          1,
-		"enroll":         enroll,
-		"pk":             map[string]interface{}{},
-		"finalPk":        map[string]interface{}{},
-		"votes":          votes,
-		"betData":        betData,
-		"basicGet":       st["bet_basic_"+s.SeasonKey()] == true,
+		"oid":      ContentionServerOSID,
+		"nextb":    s.nowFn().UnixMilli() + 3600000,
+		"betOpen":  true,
+		"awards":   awards,
+		"awardMap": []interface{}{1, 3, 4, 9},
+		"betAwardsItems": []interface{}{
+			[]interface{}{1000, 3980},
+			[]interface{}{5000, 3981},
+			[]interface{}{10000, 3982},
+		},
+		"group":      "A",
+		"groupVotes": groupMap,
+		"state":      1,
+		"enroll":     enroll,
+		"pk":         map[string]interface{}{},
+		"finalPk":    map[string]interface{}{},
+		"votes":      votes,
+		"betData":    betData,
+		"basicGet":   st["bet_basic_"+s.SeasonKey()] == true,
 	}
 }
 
