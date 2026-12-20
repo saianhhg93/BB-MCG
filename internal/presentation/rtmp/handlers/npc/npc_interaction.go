@@ -41,7 +41,7 @@ func npcInteractionFuncID(npcID int) string {
 func (h *Handler) buildNPCInteractionData(ctx context.Context, characterID int64, npcID int) npcInteractionResult {
 	npcName := fmt.Sprintf("NPC %d", npcID)
 	directShopID := 0
-	funcNpcType := 0
+	funcNpcType := -1
 
 	if h.gameData != nil {
 		if npc := h.gameData.GetNPC(npcID); npc != nil {
@@ -64,6 +64,9 @@ func (h *Handler) buildNPCInteractionData(ctx context.Context, characterID int64
 		availableQuests, questErr := h.questService.GetAvailableQuestsForNpc(ctx, characterID, npcID)
 		if questErr == nil {
 			for _, q := range availableQuests {
+				if q == nil || int(q.ID) >= 50400 {
+					continue
+				}
 				hasQuest = true
 				if npcState < 102 {
 					npcState = 102
@@ -81,7 +84,7 @@ func (h *Handler) buildNPCInteractionData(ctx context.Context, characterID int64
 		activeQuests, questErr := h.questService.GetActiveQuests(ctx, characterID)
 		if questErr == nil {
 			for _, qp := range activeQuests {
-				if h.gameData == nil {
+				if h.gameData == nil || qp.QuestID >= 50400 {
 					continue
 				}
 				qTpl := h.gameData.GetQuest(qp.QuestID)

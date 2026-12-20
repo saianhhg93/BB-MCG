@@ -120,6 +120,21 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if handled, err := h.handleInstanceDoorScript(ctx, characterID, funcID); handled || err != nil {
 		return nil, err
 	}
+	if handled, err := h.handleWishTreeScript(ctx, characterID, funcID); handled || err != nil {
+		return nil, err
+	}
+	if funcID == "event_shop_107" || funcID == "event_shop_108" {
+		shopID := 107
+		if funcID == "event_shop_108" {
+			shopID = 108
+		}
+		_ = ctx.Connection.SendCallback("onOpenShop", float64(shopID))
+		return nil, nil
+	}
+	if funcID == "event_info_1727" {
+		_ = ctx.Connection.SendCallback("onNpcMsg", 1727, "Sự kiện Bóng Đá (World Cup) đang tạm đóng. Bạn có thể xem Shop Đổi Thưởng World Cup bất cứ lúc nào.")
+		return nil, nil
+	}
 
 	if strings.HasPrefix(funcID, "hlvt_explore_more_") {
 		id := parseTrailingNPCID(funcID, "hlvt_explore_more_", 2293)

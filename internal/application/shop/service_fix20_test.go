@@ -21,9 +21,9 @@ func TestSellItem_ExchangeItem_UpdateLimit_RealBehavior(t *testing.T) {
 	itemSvc := appitem.NewService(itemRepo, zap.NewNop())
 
 	mgr := gamedata.NewManager(nil, zap.NewNop())
-	tokenRaw, _ := json.Marshal(models.ItemTemplateTemplate{ID: 32, Name: "Rose", Price: 100, StackMax: 99})
+	tokenRaw, _ := json.Marshal(models.ItemTemplateTemplate{ID: 501, Name: "Rose", Price: 100, StackMax: 99})
 	rewardRaw, _ := json.Marshal(models.ItemTemplateTemplate{ID: 500, Name: "Reward", Price: 200, StackMax: 99})
-	creditRaw, _ := json.Marshal(models.CreditTemplate{ID: 1, ItemID: 500, Type: 29, CType1: 32, CNum1: 2, IsSell: 1})
+	creditRaw, _ := json.Marshal(models.CreditTemplate{ID: 1, ItemID: 500, Type: 29, CType1: 501, CNum1: 2, IsSell: 1})
 	if err := mgr.GetCache().LoadTable(models.TableItemTemplate, []json.RawMessage{tokenRaw, rewardRaw}); err != nil {
 		t.Fatalf("LoadTable items: %v", err)
 	}
@@ -40,7 +40,7 @@ func TestSellItem_ExchangeItem_UpdateLimit_RealBehavior(t *testing.T) {
 	svc.SetItemService(itemSvc)
 	svc.SetCharacterRepository(charRepo)
 
-	added, err := itemSvc.AddItemWithBindAndColor(ctx, 1, 32, domainitem.ItemTypeMaterial, 5, false, 0)
+	added, err := itemSvc.AddItemWithBindAndColor(ctx, 1, 501, domainitem.ItemTypeMaterial, 5, false, 0)
 	if err != nil {
 		t.Fatalf("add token item: %v", err)
 	}
@@ -52,7 +52,7 @@ func TestSellItem_ExchangeItem_UpdateLimit_RealBehavior(t *testing.T) {
 	if len(exRes.AddedItemDTOs) == 0 || exRes.ItemData["i"] != 500 {
 		t.Fatalf("unexpected exchange result: %+v", exRes)
 	}
-	rem, _ := itemSvc.CountCarriedItemsByTemplateID(ctx, 1, 32)
+	rem, _ := itemSvc.CountCarriedItemsByTemplateID(ctx, 1, 501)
 	if rem != 1 {
 		t.Fatalf("expected 1 remaining token after spending 4, got %d", rem)
 	}

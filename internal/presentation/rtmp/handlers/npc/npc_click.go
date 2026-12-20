@@ -142,9 +142,33 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		return nil, nil
 	}
 	if npcID == 387 {
-		if err := ctx.Connection.SendCallback("showLottoPanel"); err != nil {
-			h.logger.Error("Failed to send showLottoPanel callback", zap.Error(err))
+		h.handleWishTreeNPCClick(ctx, npcID)
+		return nil, nil
+	}
+	if npcID == 2318 {
+		if err := ctx.Connection.SendCallback("openShopById", "2"); err != nil {
+			h.logger.Error("Failed to send openShopById for Shop Dũng Khí", zap.Error(err))
 		}
+		return nil, nil
+	}
+	if npcID == 1727 {
+		options := []map[string]interface{}{
+			{"label": "Shop Đổi Thưởng World Cup 1", "func": "event_shop_107"},
+			{"label": "Shop Đổi Thưởng World Cup 2", "func": "event_shop_108"},
+			{"label": "Thông tin sự kiện", "func": "event_info_1727"},
+		}
+		_ = ctx.Connection.SendCallbackSync("onList", npcID, "Túc Cầu Tiên Sinh", "Chào mừng đến với sự kiện Bóng Đá (World Cup)!", options)
+		return nil, nil
+	}
+	if npcID == 2525 {
+		interaction := h.buildNPCInteractionData(ctx.Context, characterID, npcID)
+		if interaction.hasQuest {
+			if err := ctx.Connection.SendCallbackSync("npcFuncInit", interaction.payload); err != nil {
+				h.logger.Error("Failed to send npcFuncInit for Ác Linh", zap.Error(err))
+			}
+			return nil, nil
+		}
+		_ = ctx.Connection.SendCallback("onNpcMsg", npcID, "Sự kiện Tết Trùng Dương hiện chưa mở hoặc bạn đã hoàn thành hết nhiệm vụ hôm nay.")
 		return nil, nil
 	}
 	if handled, err := h.tryHandleFishingNPCClick(ctx, characterID, npcID); handled || err != nil {

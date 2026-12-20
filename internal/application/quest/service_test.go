@@ -576,7 +576,7 @@ func TestApplyRewards_ClassQuestBumpsClassRankAndQuestN(t *testing.T) {
 	itemService := appitem.NewService(newQuestTestItemRepo(), logger)
 
 	manager := gamedata.NewManager(nil, logger)
-	questTpl := models.QuestTemplate{ID: 9100, Type: 3, MoneyType: 2}
+	questTpl := models.QuestTemplate{ID: 9100, Type: 3, MoneyType: 2, AScriptText: "Cao cấp nghề"}
 	if err := manager.GetCache().LoadTable(models.TableQuest, []json.RawMessage{mustQuestJSON(t, questTpl)}); err != nil {
 		t.Fatalf("load quest table: %v", err)
 	}

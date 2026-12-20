@@ -149,7 +149,11 @@ func (h *Handler) ExchangeItem(ctx *rtmp.RPCContext, args []interface{}) (interf
 		_ = ctx.Connection.SendCallback("onAddCharactorSlot", slotDTO)
 	}
 	_ = ctx.Connection.SendCallback("onAddItem", res.ItemData)
-	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"cbM": res.NewPoints})
+	currKey := res.CurrencyKey
+	if currKey == "" {
+		currKey = "cbM"
+	}
+	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{currKey: res.NewPoints})
 
 	return 1, nil
 }

@@ -583,13 +583,29 @@ func (s *shopService) ExchangeItem(ctx context.Context, characterID int64, credi
 	}
 	token1 := int(creditTpl.CType1)
 	token2 := int(creditTpl.CType2)
-	if token1 > 0 && need1 > 0 {
+	currKey1, isCurr1 := creditCurrencyKey(token1)
+	_, isCurr2 := creditCurrencyKey(token2)
+
+	var char *character.Character
+	if isCurr1 || isCurr2 {
+		char, err = s.charRepo.FindByID(ctx, characterID)
+		if err != nil || char == nil {
+			return nil, errors.New("character not found")
+		}
+		if isCurr1 && need1 > 0 && readCreditCurrency(char, token1) < int(need1) {
+			return nil, errors.New("insufficient exchange points")
+		}
+		if isCurr2 && need2 > 0 && readCreditCurrency(char, token2) < int(need2) {
+			return nil, errors.New("insufficient secondary exchange points")
+		}
+	}
+	if !isCurr1 && token1 > 0 && need1 > 0 {
 		have, err := s.itemService.CountCarriedItemsByTemplateID(ctx, characterID, token1)
 		if err != nil || have < int(need1) {
 			return nil, errors.New("insufficient exchange materials")
 		}
 	}
-	if token2 > 0 && need2 > 0 {
+	if !isCurr2 && token2 > 0 && need2 > 0 {
 		have, err := s.itemService.CountCarriedItemsByTemplateID(ctx, characterID, token2)
 		if err != nil || have < int(need2) {
 			return nil, errors.New("insufficient secondary exchange materials")
@@ -599,16 +615,27 @@ func (s *shopService) ExchangeItem(ctx context.Context, characterID int64, credi
 	if err != nil || freeSlots < 1 {
 		return nil, errors.New("inventory is full")
 	}
-	if token1 > 0 && need1 > 0 {
+	if isCurr1 && need1 > 0 {
+		addCreditCurrency(char, token1, -int(need1))
+	} else if token1 > 0 && need1 > 0 {
 		if _, err := s.itemService.ConsumeCarriedItemsByTemplateID(ctx, characterID, token1, int(need1)); err != nil {
 			return nil, err
 		}
 	}
-	if token2 > 0 && need2 > 0 {
+	if isCurr2 && need2 > 0 {
+		addCreditCurrency(char, token2, -int(need2))
+	} else if token2 > 0 && need2 > 0 {
 		if _, err := s.itemService.ConsumeCarriedItemsByTemplateID(ctx, characterID, token2, int(need2)); err != nil {
-			if token1 > 0 && need1 > 0 {
+			if isCurr1 && need1 > 0 {
+				addCreditCurrency(char, token1, int(need1))
+			} else if token1 > 0 && need1 > 0 {
 				_, _ = s.itemService.AddItemWithBindAndColor(ctx, characterID, token1, pkgitem.ItemTypeMaterial, int(need1), false, 0)
 			}
+			return nil, err
+		}
+	}
+	if (isCurr1 || isCurr2) && char != nil {
+		if err := s.charRepo.Update(ctx, char); err != nil {
 			return nil, err
 		}
 	}
@@ -625,28 +652,52 @@ func (s *shopService) ExchangeItem(ctx context.Context, characterID int64, credi
 	}
 	binded := int(creditTpl.Bind) > 0
 	colorCode := int(math.Ceil(creditTpl.Quality / 5))
+	refundAll := func() {
+		if isCurr1 || isCurr2 {
+			if isCurr1 && need1 > 0 {
+				addCreditCurrency(char, token1, int(need1))
+			}
+			if isCurr2 && need2 > 0 {
+				addCreditCurrency(char, token2, int(need2))
+			}
+			_ = s.charRepo.Update(ctx, char)
+		}
+		mat1, mat2 := token1, token2
+		if isCurr1 {
+			mat1 = 0
+		}
+		if isCurr2 {
+			mat2 = 0
+		}
+		s.refundExchangeTokens(ctx, characterID, mat1, int(need1), mat2, int(need2))
+	}
 	beforeStacks, err := s.snapshotPurchaseBagStacks(ctx, characterID, int(creditTpl.ItemID), itType, binded)
 	if err != nil {
-		s.refundExchangeTokens(ctx, characterID, token1, int(need1), token2, int(need2))
+		refundAll()
 		return nil, err
 	}
 	addedItem, err := s.itemService.AddItemWithBindAndColor(ctx, characterID, int(creditTpl.ItemID), itType, amount, binded, colorCode)
 	if err != nil {
-		s.refundExchangeTokens(ctx, characterID, token1, int(need1), token2, int(need2))
+		refundAll()
 		return nil, err
 	}
 	addedItemDTOs, err := s.changedPurchaseBagDTOs(ctx, characterID, int(creditTpl.ItemID), itType, binded, beforeStacks)
 	if err != nil {
 		s.rollbackPurchases(ctx, characterID, []purchaseRollbackRecord{{templateID: int(creditTpl.ItemID), itemType: itType, isBound: binded, before: beforeStacks}})
-		s.refundExchangeTokens(ctx, characterID, token1, int(need1), token2, int(need2))
+		refundAll()
 		return nil, err
 	}
 	points := 0
-	if char, charErr := s.charRepo.FindByID(ctx, characterID); charErr == nil && char != nil {
-		points = char.AchillesMedal
+	currencyKey := "cbM"
+	if isCurr1 && char != nil {
+		points = readCreditCurrency(char, token1)
+		currencyKey = currKey1
+	} else if c2, charErr := s.charRepo.FindByID(ctx, characterID); charErr == nil && c2 != nil {
+		points = c2.AchillesMedal
 	}
 	return &ExchangeResult{
-		NewPoints: points,
+		NewPoints:   points,
+		CurrencyKey: currencyKey,
 		ItemData: map[string]interface{}{
 			"t": itemTableType,
 			"i": addedItem.TemplateID,

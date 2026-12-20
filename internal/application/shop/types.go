@@ -19,6 +19,7 @@ type SellResult struct {
 
 type ExchangeResult struct {
 	NewPoints     int                      `json:"newPoints"`
+	CurrencyKey   string                   `json:"currencyKey,omitempty"`
 	ItemData      map[string]interface{}   `json:"itemData"`
 	AddedItemDTOs []map[string]interface{} `json:"addedItemDtos"`
 }

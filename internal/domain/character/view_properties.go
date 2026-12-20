@@ -13,6 +13,7 @@ var noisyUPPFields = []string{
 	"pop",
 	"expRe",
 	"expBattle",
+	"cl",
 }
 
 func BuildViewPropertiesFromBase(char *Character) map[string]interface{} {

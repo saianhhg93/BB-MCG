@@ -55,6 +55,7 @@ type PetSkillBookResult struct {
 	SkillID        int
 	UpdatedSlots   []PetSkillSlotUpdate
 	RemainingStack int
+	BookSlotSID    int
 }
 
 type petSkillRequirements struct {
@@ -87,6 +88,7 @@ func (s *Service) LearnSkillFromBook(ctx context.Context, charID int64, petID in
 	}
 
 	remainingStack := bookItem.StackCount
+	bookSlotSID := bookItem.CalculateSID()
 	bookTemplate := s.gameDataManager.GetItem(bookItem.TemplateID)
 	if !isPetSkillBookTemplate(bookTemplate) {
 		return nil, newPetSkillBookError(PetSkillBookFailureBook, remainingStack, nil)
@@ -169,6 +171,7 @@ func (s *Service) LearnSkillFromBook(ctx context.Context, charID int64, petID in
 		SkillID:        skillTemplate.GetID(),
 		UpdatedSlots:   updatedSlots,
 		RemainingStack: remainingStack,
+		BookSlotSID:    bookSlotSID,
 	}, nil
 }
 

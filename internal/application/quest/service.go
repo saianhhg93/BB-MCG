@@ -1182,7 +1182,8 @@ func (s *Service) applyRewards(ctx context.Context, charID int64, questID int, c
 			totalExp = int64(questTpl.AwardExpRe)
 		}
 		if questType == predef.QuestTypeCallboard {
-			multiplier := predef.CallboardMultiplier(int(questTpl.Color))
+			color := s.GetCallBoardColorOrDefault(charID, int(questTpl.ID), int(questTpl.Color))
+			multiplier := predef.CallboardMultiplier(color)
 			totalExp = int64(float64(totalExp) * multiplier)
 			totalMoney = int64(float64(questTpl.MoneyNum) * multiplier)
 		}
@@ -1379,9 +1380,13 @@ func (s *Service) applyRewards(ctx context.Context, charID int64, questID int, c
 
 	oldClassRank := char.ClassRank
 	char.QuestN++
-	if isClassQuest && char.ClassRank < classRankMax {
-		char.ClassRank++
+	if targetRank, ok := classRankFromPromotionQuest(questTpl); ok && char.ClassRank < targetRank {
+		if targetRank > classRankMax {
+			targetRank = classRankMax
+		}
+		char.ClassRank = targetRank
 	}
+	_ = isClassQuest
 
 	if err := s.charRepo.Update(ctx, char); err != nil {
 		return nil, err
@@ -1518,37 +1523,9 @@ func (s *Service) calculateRewards(questID int) map[string]interface{} {
 // RefreshCallBoard consumes a Call Board refresh item and returns a new list of quests from DB.
 // refreshType: 0=1330, 1=1331, 2=1332, 3=1333, 4=1335
 func (s *Service) RefreshCallBoard(ctx context.Context, charID int64, refreshType int) (*pkgitem.Item, map[string]interface{}, error) {
-	// Map refreshType to ItemTemplateID and TargetColor
-	var itemID int
-	var targetColor int
-
-	switch refreshType {
-	case 1:
-		itemID = 1330 // Trắng
-		targetColor = 0
-	case 2:
-		itemID = 1331 // Lục
-		targetColor = 1
-	case 3:
-		itemID = 1332 // Lam
-		targetColor = 2
-	case 4:
-		itemID = 1333 // Tím
-		targetColor = 3
-	case 5:
-		itemID = 1335 // Cam
-		targetColor = 4
-	case 6:
-		itemID = 731               // Random Refresh Item
-		targetColor = rand.Intn(5) // Random 0-4
-	default:
-		// Fallback for 0 based legacy calls if any, map 0->1330 (Color 0)
-		if refreshType == 0 {
-			itemID = 1330
-			targetColor = 0
-		} else {
-			return nil, nil, pkgerrors.ErrInvalidArgs
-		}
+	itemID, fixedColor, isRandom, ok := resolveCallBoardRefreshSpec(refreshType)
+	if !ok {
+		return nil, nil, pkgerrors.ErrInvalidArgs
 	}
 
 	// Check Limit
@@ -1599,26 +1576,12 @@ func (s *Service) RefreshCallBoard(ctx context.Context, charID int64, refreshTyp
 	}
 
 	for _, q := range allQuests {
-		// Filter by Level
-		// if int(q.MinLevel) > char.Level || (q.MaxLevel > 0 && int(q.MaxLevel) < char.Level) {
-		// 	continue
-		// }
-
-		// Filter by Color (matches targetColor)
-		if int(q.Color) != targetColor {
-			continue
-		}
-
-		// Filter by Active
 		if activeIDs[int(q.ID)] {
 			continue
 		}
-
-		// Filter by Type 9 (Call Board)
 		if int(q.Type) != 9 {
 			continue
 		}
-
 		candidateQuests = append(candidateQuests, q)
 	}
 
@@ -1634,23 +1597,29 @@ func (s *Service) RefreshCallBoard(ctx context.Context, charID int64, refreshTyp
 
 	questList := make([]map[string]interface{}, 0)
 	cachedIDs := make([]int, 0)
+	cachedColors := make(map[int]int, limit)
 
 	for i := 0; i < limit; i++ {
 		q := candidateQuests[i]
 		sIndex := i + 1
+		qColor := fixedColor
+		if isRandom {
+			qColor = rollRandomCallBoardColor()
+		}
 		cachedIDs = append(cachedIDs, int(q.ID))
+		cachedColors[int(q.ID)] = qColor
 		questList = append(questList, map[string]interface{}{
 			"id":     int(q.ID),
 			"qid":    strconv.Itoa(int(q.ID)),
-			"state":  102, // ST_QUEST_CANTAKE
+			"state":  102,
 			"sIndex": sIndex,
-			"c":      targetColor, // Use target color
+			"c":      qColor,
 			"data":   q.ToDTO(),
 		})
 	}
 
-	// Save to Cache
 	s.SaveCallBoardSession(charID, cachedIDs)
+	s.SaveCallBoardColors(charID, cachedColors)
 
 	s.logger.Info("RefreshCallBoard success",
 		zap.Int("candidates_found", len(candidateQuests)),
@@ -1746,12 +1715,14 @@ func (s *Service) LoadCallBoard(ctx context.Context, charID int64) ([]*models.Qu
 		return nil, err
 	}
 
-	// Save to Cache
 	ids := make([]int, 0, len(list))
+	colors := make(map[int]int, len(list))
 	for _, q := range list {
 		ids = append(ids, int(q.ID))
+		colors[int(q.ID)] = rollRandomCallBoardColor()
 	}
 	s.SaveCallBoardSession(charID, ids)
+	s.SaveCallBoardColors(charID, colors)
 
 	return list, nil
 }

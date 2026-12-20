@@ -193,10 +193,14 @@ func (h *Handler) enterClassicInstance(ctx *rtmp.RPCContext, characterID int64, 
 		if invErr != nil {
 			return invErr
 		}
-		var ticketID int64
+		var (
+			ticketID  int64
+			ticketSID int
+		)
 		for _, it := range items {
 			if it != nil && it.TemplateID == spec.TicketID && it.StackCount > 0 {
 				ticketID = it.ID
+				ticketSID = it.CalculateSID()
 				break
 			}
 		}
@@ -208,7 +212,9 @@ func (h *Handler) enterClassicInstance(ctx *rtmp.RPCContext, characterID int64, 
 			return consumeErr
 		} else if ctx.Connection != nil {
 			if deleted {
-				_ = ctx.Connection.SendCallback("onDelCharactorSlot", float64(ticketID), float64(0))
+				if ticketSID > 0 {
+					_ = ctx.Connection.SendCallback("onDelCharactorSlot", float64(ticketID), float64(ticketSID))
+				}
 			} else if updated != nil {
 				_ = ctx.Connection.SendCallback("onUpChaSlotStackNum", float64(ticketID), float64(updated.StackCount), float64(updated.CalculateSID()))
 			}

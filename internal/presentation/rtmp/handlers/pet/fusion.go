@@ -4,6 +4,7 @@ package pet
 
 import (
 	"errors"
+	"fmt"
 
 	apppet "mcgame-server/internal/application/pet"
 	domainpet "mcgame-server/internal/domain/pet"
@@ -99,6 +100,23 @@ func parsePetJoinArgs(args []interface{}) (int64, []int64, error) {
 	return mainPetID, subPetIDs, nil
 }
 
+func petColorLabel(color int) string {
+	switch color {
+	case 0:
+		return "Trắng"
+	case 1:
+		return "Xanh Lục"
+	case 2:
+		return "Xanh Lam"
+	case 3:
+		return "Tím"
+	case 4:
+		return "Cam"
+	default:
+		return fmt.Sprintf("Bậc %d", color)
+	}
+}
+
 func (h *Handler) pushPetFusionCallbacks(ctx *rtmp.RPCContext, result *apppet.PetFusionResult) {
 	if ctx == nil || ctx.Connection == nil || result == nil {
 		return
@@ -106,12 +124,25 @@ func (h *Handler) pushPetFusionCallbacks(ctx *rtmp.RPCContext, result *apppet.Pe
 	for _, subID := range result.DeletedSubPetIDs {
 		_ = ctx.Connection.SendCallback("onDelPet", float64(subID))
 	}
+	petName := "Pet"
+	if result.MainPet != nil && result.MainPet.Name != "" {
+		petName = result.MainPet.Name
+	}
 	if result.Success && result.MainPet != nil {
-		_ = ctx.Connection.SendCallback("onUpdatePet", result.MainPet.ID, "growRate", result.MainPet.GrowRate)
+		_ = ctx.Connection.SendCallback("onUpdatePet", float64(result.MainPet.ID), "growRate", fmt.Sprintf("%.2f", result.MainPet.GrowRate))
 		if result.BindChanged {
-			_ = ctx.Connection.SendCallback("onUpdatePet", result.MainPet.ID, "binded", 1)
+			_ = ctx.Connection.SendCallback("onUpdatePet", float64(result.MainPet.ID), "binded", "1")
 		}
 		sendPetPropRefresh(ctx, result.MainPet)
+		msg := fmt.Sprintf("Dung hợp thành công! [%s] đã thăng phẩm chất từ %s lên %s (hệ số %.2f).",
+			petName, petColorLabel(result.OldColor), petColorLabel(result.NewColor), result.MainPet.GrowRate)
+		_ = ctx.Connection.SendCallback("onBlueMsg", msg)
+		_ = ctx.Connection.SendCallback("onSystemMidMsgOrNote", msg)
+	} else {
+		msg := fmt.Sprintf("Dung hợp thất bại! Đã mất %d pet phụ, giữ nguyên pet chính [%s].",
+			len(result.DeletedSubPetIDs), petName)
+		_ = ctx.Connection.SendCallback("onBlueMsg", msg)
+		_ = ctx.Connection.SendCallback("onSystemMidMsgOrNote", msg)
 	}
 }
 
@@ -270,8 +301,8 @@ func (h *Handler) PetBook(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		_ = ctx.Connection.SendCallback("onUpdatePet", float64(result.Pet.ID), result.SlotKey, float64(wireSkillID))
 	}
 	sendPetPropRefresh(ctx, result.Pet)
-	if result.RemainingStack <= 0 {
-		_ = ctx.Connection.SendCallback("onDelCharactorSlot", float64(skillBookItemID), float64(0))
+	if result.RemainingStack <= 0 && result.BookSlotSID > 0 {
+		_ = ctx.Connection.SendCallback("onDelCharactorSlot", float64(skillBookItemID), float64(result.BookSlotSID))
 	}
 
 	h.logger.Info("Pet learned skill from book",

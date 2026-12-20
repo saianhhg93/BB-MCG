@@ -864,6 +864,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	lottoService.SetGameData(gameDataManager)
 	lottoService.SetCharRepository(characterRepo)
 	authHandler.SetLottoService(lottoService)
+	npcHandler.SetLottoService(lottoService)
 	lottoHandler := lottohandler.NewHandler(lottoService, log)
 	lottoHandler.RegisterHandlers(dispatcher)
 

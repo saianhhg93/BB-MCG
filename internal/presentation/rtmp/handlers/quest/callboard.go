@@ -83,7 +83,7 @@ func (h *Handler) InitCB(ctx *rtmp.RPCContext, args []interface{}) (interface{},
 			"qid":    strconv.FormatInt(q.ID, 10),
 			"state":  102,
 			"sIndex": i + 1,
-			"c":      int(q.Color),
+			"c":      h.questService.GetCallBoardColorOrDefault(characterID, int(q.ID), int(q.Color)),
 			"data":   q.ToDTO(),
 		})
 	}

@@ -27,11 +27,14 @@ func SendExpAndLevelUpCallbacksWithEquipment(sender ExpCallbackSender, char *dom
 	} else {
 		uppData = domainchar.BuildUPPPayload(char)
 	}
-	uppData["expSkill"] = char.Experience
+	if expGained > 0 || leveledUp {
+		uppData["expSkill"] = char.Experience
+	}
 	for _, key := range []string{
 		"bagSlotNum", "bankSlotNum", "petMaxNum",
 		"honor", "chival", "pop",
 		"expRe", "expBattle",
+		"cl",
 	} {
 		delete(uppData, key)
 	}
