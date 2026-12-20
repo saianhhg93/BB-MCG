@@ -129,7 +129,11 @@ func TestLearnSkillFromBookUsesItemInstanceAndAppliesBuff(t *testing.T) {
 					"classIds": 3,
 					"qLevel":   3,
 				},
-				Property: map[string]interface{}{},
+				Property: map[string]interface{}{
+					"skill1": 5524,
+					"skill2": 5525,
+					"skill3": 5526,
+				},
 			},
 		},
 	}
@@ -229,8 +233,8 @@ func TestLearnSkillFromBookRejectsDuplicateSkillFamily(t *testing.T) {
 	if !errors.As(err, &bookErr) {
 		t.Fatalf("LearnSkillFromBook() error type = %T, want *PetSkillBookError", err)
 	}
-	if bookErr.Failure != PetSkillBookFailureLearn {
-		t.Fatalf("LearnSkillFromBook() failure = %d, want %d", bookErr.Failure, PetSkillBookFailureLearn)
+	if bookErr.Failure != PetSkillBookFailureBook {
+		t.Fatalf("LearnSkillFromBook() failure = %d, want %d", bookErr.Failure, PetSkillBookFailureBook)
 	}
 }
 
@@ -252,7 +256,11 @@ func TestLearnSkillFromBookRejectsInvalidBookTemplate(t *testing.T) {
 					"classIds": 3,
 					"qLevel":   3,
 				},
-				Property: map[string]interface{}{},
+				Property: map[string]interface{}{
+					"skill1": 5524,
+					"skill2": 5525,
+					"skill3": 5526,
+				},
 			},
 		},
 	}
@@ -325,10 +333,10 @@ func TestLearnSkillFromBookRejectsWhenNoOpenSkillSlot(t *testing.T) {
 	}
 	itemRepo := &bookSkillItemRepo{
 		items: map[int64]*domainitem.Item{
-			9001: {
-				ID:          9001,
+			9003: {
+				ID:          9003,
 				CharacterID: 1,
-				TemplateID:  3216,
+				TemplateID:  4001,
 				StackCount:  1,
 			},
 		},
@@ -336,9 +344,11 @@ func TestLearnSkillFromBookRejectsWhenNoOpenSkillSlot(t *testing.T) {
 
 	service := NewService(petRepo, zap.NewNop())
 	service.SetItemRepository(itemRepo)
-	service.SetGameDataManager(newPetSkillBookGameData(t))
+	gameData := newPetSkillBookGameData(t)
+	addUniversalPetSkillBookGameData(t, gameData)
+	service.SetGameDataManager(gameData)
 
-	_, err := service.LearnSkillFromBook(context.Background(), 1, 2484410, 9001)
+	_, err := service.LearnSkillFromBook(context.Background(), 1, 2484410, 9003)
 	if err == nil {
 		t.Fatalf("LearnSkillFromBook() error = nil, want no-slot failure")
 	}
@@ -478,6 +488,9 @@ func newPetSkillBookGameData(t *testing.T) *gamedata.Manager {
 		`{"id":4000,"name":"Táo","kind":5,"type":550,"use_type":1,"prop_type":0,"skill_id":0}`,
 	)
 	loadTable(models.TableSkill,
+		`{"id":5524,"name":"Thụ Bì Ngoại Sáo","code_name":"thu_bi_ngoai_sao","buff_id":2113,"level":1,"kind":2,"cre_kind":"3|1"}`,
+		`{"id":5525,"name":"Thụ Bì Ngoại Sáo Trung Cấp","code_name":"thu_bi_ngoai_sao_mid","buff_id":2113,"level":1,"kind":2,"cre_kind":"3|2"}`,
+		`{"id":5526,"name":"Thụ Bì Ngoại Sáo Cao Cấp","code_name":"thu_bi_ngoai_sao_high","buff_id":2113,"level":1,"kind":2,"cre_kind":"3|3"}`,
 		`{"id":5527,"name":"Thụ Bì Ngoại Sáo Siêu Cấp","code_name":"thu_bi_ngoai_sao_super","buff_id":2113,"level":1,"kind":2,"cre_kind":"3|3"}`,
 		`{"id":5528,"name":"Thụ Bì Ngoại Sáo Siêu Cấp","code_name":"thu_bi_ngoai_sao_super","buff_id":2114,"level":2,"kind":2,"cre_kind":"3|3"}`,
 	)

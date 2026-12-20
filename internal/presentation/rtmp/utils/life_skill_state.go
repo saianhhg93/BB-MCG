@@ -61,6 +61,7 @@ func buildLifeSkillUPPPayload(previousExpSkill int64, char *domainchar.Character
 		"plantDex":      char.PlantDex,
 		"medicineDex":   char.MedicineDex,
 		"money":         char.Money,
+		"moneyBind":     char.MoneyBind,
 		"guildContrib":  char.GuildContrib,
 		"donateContrib": char.DonateContrib,
 	}

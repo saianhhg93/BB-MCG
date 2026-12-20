@@ -24,10 +24,14 @@ const (
 type PetSkillBookError struct {
 	Failure   int
 	Remaining int
+	Message   string
 	cause     error
 }
 
 func (e *PetSkillBookError) Error() string {
+	if e.Message != "" {
+		return e.Message
+	}
 	switch e.Failure {
 	case PetSkillBookFailureLearn:
 		return "pet skill learn failed"
@@ -49,6 +53,7 @@ type PetSkillBookResult struct {
 	Slot           int
 	SlotKey        string
 	SkillID        int
+	UpdatedSlots   []PetSkillSlotUpdate
 	RemainingStack int
 }
 
@@ -87,22 +92,51 @@ func (s *Service) LearnSkillFromBook(ctx context.Context, charID int64, petID in
 		return nil, newPetSkillBookError(PetSkillBookFailureBook, remainingStack, nil)
 	}
 
-	skillTemplate := s.resolvePetSkillBookSkill(bookTemplate)
+	skillTemplate := s.resolvePetSkillBookSkillForPet(p, bookTemplate)
 	if skillTemplate == nil {
 		return nil, newPetSkillBookError(PetSkillBookFailureBook, remainingStack, nil)
 	}
 
-	if !s.petCanLearnSkillTemplate(p, skillTemplate) {
+	if !s.petCanLearnBookAndSkill(p, bookTemplate, skillTemplate) {
 		return nil, newPetSkillBookError(PetSkillBookFailureBook, remainingStack, nil)
 	}
 
-	slot, ok := firstAvailablePetSkillSlot(p)
-	if !ok || s.petHasConflictingSkill(p, skillTemplate) {
-		return nil, newPetSkillBookError(PetSkillBookFailureLearn, remainingStack, nil)
+	removeSlots, tierErrMsg := s.checkSuperSkillPrerequisites(p, skillTemplate)
+	if tierErrMsg != "" {
+		return nil, &PetSkillBookError{
+			Failure:   PetSkillBookFailureBook,
+			Remaining: remainingStack,
+			Message:   tierErrMsg,
+		}
 	}
 
+	var (
+		slot         int
+		updatedSlots []PetSkillSlotUpdate
+	)
 	originalPet := clonePetSnapshot(p)
-	setPetSkillSlotValue(p, slot, skillTemplate.GetID())
+	if len(removeSlots) > 0 {
+		updatedSlots = applySuperSkillReplacement(p, removeSlots, skillTemplate.GetID())
+		if len(updatedSlots) > 0 {
+			for _, u := range updatedSlots {
+				if u.SkillID == skillTemplate.GetID() {
+					slot, _ = strconv.Atoi(strings.TrimPrefix(u.Key, "skill"))
+					break
+				}
+			}
+		}
+		if slot == 0 {
+			slot = removeSlots[0]
+		}
+	} else {
+		var ok bool
+		slot, ok = firstAvailablePetSkillSlot(p)
+		if !ok || s.petHasConflictingSkill(p, skillTemplate) {
+			return nil, newPetSkillBookError(PetSkillBookFailureLearn, remainingStack, nil)
+		}
+		setPetSkillSlotValue(p, slot, skillTemplate.GetID())
+		updatedSlots = []PetSkillSlotUpdate{{Key: petSkillSlotKey(slot), SkillID: skillTemplate.GetID()}}
+	}
 	s.enrichPetPreservingVitals(ctx, p)
 
 	if err := s.petRepo.Save(ctx, p); err != nil {
@@ -133,6 +167,7 @@ func (s *Service) LearnSkillFromBook(ctx context.Context, charID int64, petID in
 		Slot:           slot,
 		SlotKey:        petSkillSlotKey(slot),
 		SkillID:        skillTemplate.GetID(),
+		UpdatedSlots:   updatedSlots,
 		RemainingStack: remainingStack,
 	}, nil
 }

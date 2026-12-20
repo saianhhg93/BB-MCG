@@ -16,21 +16,17 @@ func (h *Handler) tryUpgradeLifeSkill(ctx *rtmp.RPCContext, characterID int64, s
 		return nil, false, nil
 	}
 
-	charSkill, _, char, err := h.skillService.LearnOrUpgradeLifeSkill(ctx.Context, characterID, skillID)
+	_, _, char, err := h.skillService.LearnOrUpgradeLifeSkill(ctx.Context, characterID, skillID)
 	if err != nil {
 		if msg := combatLifeSkillErrorMessage(err); msg != "" {
 			_ = ctx.Connection.SendCallback("onSystemSay", msg)
-			return map[string]interface{}{"success": false}, true, nil
 		}
-		return rtmp.ErrorToResponse(err), true, nil
+		return false, true, nil
 	}
 
 	rtmputils.SendLifeSkillStateUpdate(ctx, h.logger, h.skillService, char)
 
-	return map[string]interface{}{
-		"success": true,
-		"skill":   charSkill.ToDTO(),
-	}, true, nil
+	return true, true, nil
 }
 
 func combatLifeSkillErrorMessage(err error) string {

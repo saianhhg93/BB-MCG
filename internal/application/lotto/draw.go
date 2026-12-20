@@ -29,29 +29,41 @@ import (
 )
 
 const (
-	lottoTypeMin      = 1
+	lottoTypeMin      = 0
 	lottoTypeMax      = 3
 	lottoDisplaySlots = 18
 	lottoDisplayTypes = 4
 	lottoBagCap       = 500
-	freeWishType      = 1
+	freeWishType      = 0
 	freeWishDailyMax  = 5
 )
 
 var (
-	ErrLottoInvalidType  = errors.New("lotto: invalid wish type")
-	ErrLottoInvalidNum   = errors.New("lotto: invalid wish count")
-	ErrLottoNoPool       = errors.New("lotto: empty draw pool")
-	ErrLottoNoGameData   = errors.New("lotto: game data unavailable")
-	ErrLottoNoCharRepo   = errors.New("lotto: character repository unavailable")
-	ErrLottoInsufficient = errors.New("lotto: not enough gold")
-	ErrLottoBagFull      = errors.New("lotto: holding bag full")
+	ErrLottoInvalidType      = errors.New("lotto: invalid wish type")
+	ErrLottoInvalidNum       = errors.New("lotto: invalid wish count")
+	ErrLottoNoPool           = errors.New("lotto: empty draw pool")
+	ErrLottoNoGameData       = errors.New("lotto: game data unavailable")
+	ErrLottoNoCharRepo       = errors.New("lotto: character repository unavailable")
+	ErrLottoInsufficient     = errors.New("lotto: not enough gold")
+	ErrLottoBagFull          = errors.New("lotto: holding bag full")
+	ErrLottoFreeLimitReached = errors.New("lotto: daily free wish limit reached")
 )
 
 var lottoGoldCost = map[int]map[int]int64{
+	0: {1: 0},
 	1: {1: 20, 5: 90, 10: 160},
 	2: {1: 100, 5: 450, 10: 800},
 	3: {1: 200, 5: 900, 10: 1600},
+}
+
+type DrawResult struct {
+	Bag           []any
+	Drawn         []LottoEntry
+	RemainingGold int64
+	Cost          int64
+	UsedFree      bool
+	FreeUsed      int
+	GoldUpdated   bool
 }
 
 func lottoToday() string { return gametime.DayKey(gametime.Now()) }
@@ -84,6 +96,14 @@ func (s *Service) displayPoolIDs(t int) []any {
 }
 
 func (s *Service) Draw(ctx context.Context, charID int64, drawType, num int) ([]any, error) {
+	res, err := s.DrawWithResult(ctx, charID, drawType, num)
+	if err != nil {
+		return nil, err
+	}
+	return res.Bag, nil
+}
+
+func (s *Service) DrawWithResult(ctx context.Context, charID int64, drawType, num int) (*DrawResult, error) {
 	if drawType < lottoTypeMin || drawType > lottoTypeMax {
 		return nil, ErrLottoInvalidType
 	}
@@ -94,7 +114,10 @@ func (s *Service) Draw(ctx context.Context, charID int64, drawType, num int) ([]
 	if s.gameData == nil {
 		return nil, ErrLottoNoGameData
 	}
-	pool := s.gameData.PlansByType(drawType)
+	pool := s.gameData.PlansByType(drawType + 1)
+	if len(pool) == 0 {
+		pool = s.gameData.PlansByType(drawType)
+	}
 	if len(pool) == 0 {
 		return nil, ErrLottoNoPool
 	}
@@ -114,11 +137,17 @@ func (s *Service) Draw(ctx context.Context, charID int64, drawType, num int) ([]
 		return nil, ErrLottoBagFull
 	}
 
-	free := drawType == freeWishType && num == 1 && state.FreeWishN < freeWishDailyMax
-	if free {
+	free := false
+	if drawType == freeWishType {
+		if state.FreeWishN >= freeWishDailyMax {
+			return nil, ErrLottoFreeLimitReached
+		}
+		free = true
 		cost = 0
 	}
 
+	var remainingGold int64
+	goldUpdated := false
 	if cost > 0 {
 		if s.chars == nil {
 			return nil, ErrLottoNoCharRepo
@@ -134,13 +163,18 @@ func (s *Service) Draw(ctx context.Context, charID int64, drawType, num int) ([]
 			return nil, ErrLottoInsufficient
 		}
 		char.Gold -= cost
+		remainingGold = char.Gold
+		goldUpdated = true
 		if uerr := s.chars.Update(ctx, char); uerr != nil {
 			return nil, uerr
 		}
 	}
 
+	drawn := make([]LottoEntry, 0, num)
 	for i := 0; i < num; i++ {
-		*bag = append(*bag, planToEntry(s.rollPlan(pool)))
+		entry := planToEntry(s.rollPlan(pool))
+		*bag = append(*bag, entry)
+		drawn = append(drawn, entry)
 	}
 	if free {
 		state.FreeWishN++
@@ -153,7 +187,15 @@ func (s *Service) Draw(ctx context.Context, charID int64, drawType, num int) ([]
 			zap.Error(serr))
 		return nil, serr
 	}
-	return entriesToList(*bag), nil
+	return &DrawResult{
+		Bag:           entriesToList(*bag),
+		Drawn:         drawn,
+		RemainingGold: remainingGold,
+		Cost:          cost,
+		UsedFree:      free,
+		FreeUsed:      state.FreeWishN,
+		GoldUpdated:   goldUpdated,
+	}, nil
 }
 
 func (s *Service) rollPlan(pool []*models.PlanTemplate) *models.PlanTemplate {

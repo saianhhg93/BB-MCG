@@ -41,6 +41,8 @@ type Service struct {
 	pendingBindRolls     map[int64]*pendingPetBind
 	pendingPreRolls      map[int64]*pendingPetPrefix
 	handbookLocks        sync.Map
+	fusionLocks          sync.Map
+	fusionRollFn         func(int) int
 }
 
 const (

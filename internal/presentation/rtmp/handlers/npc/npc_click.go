@@ -138,6 +138,15 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		h.sendClassicInstanceMenu(ctx, npcID)
 		return nil, nil
 	}
+	if h.tryHandleInstanceDoorClick(ctx, npcID) {
+		return nil, nil
+	}
+	if npcID == 387 {
+		if err := ctx.Connection.SendCallback("showLottoPanel"); err != nil {
+			h.logger.Error("Failed to send showLottoPanel callback", zap.Error(err))
+		}
+		return nil, nil
+	}
 	if handled, err := h.tryHandleFishingNPCClick(ctx, characterID, npcID); handled || err != nil {
 		return nil, err
 	}

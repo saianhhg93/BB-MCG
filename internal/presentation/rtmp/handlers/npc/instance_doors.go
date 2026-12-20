@@ -1,0 +1,218 @@
+// Instance door NPC handlers for the 8 world-map entrance NPCs and their interior exits.
+package npc
+
+import (
+	"fmt"
+	"strings"
+
+	"mcgame-server/internal/infrastructure/rtmp"
+
+	"go.uber.org/zap"
+)
+
+type instanceDoorSpec struct {
+	NPCID      int
+	Key        string
+	Name       string
+	MinLevel   int
+	TicketID   int
+	TicketName string
+	TargetMap  int
+	Prompt     string
+}
+
+var instanceDoorSpecs = []instanceDoorSpec{
+	{
+		NPCID: 1616, Key: "me_huyen_dong", Name: "Mê Huyễn Động",
+		MinLevel: 50, TicketID: 3018, TicketName: "Hoa Mê Ảo", TargetMap: 2001,
+		Prompt: "Mê Huyễn Động đầy rẫy cạm bẫy và yêu quái. Yêu cầu cấp 50 và mang theo [Hoa Mê Ảo].",
+	},
+	{
+		NPCID: 198, Key: "kho_bau_dai_mac", Name: "Kho Báu Đại Mạc",
+		MinLevel: 60, TicketID: 293, TicketName: "Nghi Thức Thạch Bản", TargetMap: 500,
+		Prompt: "Kho Báu Đại Mạc ẩn giấu nhiều cổ vật. Yêu cầu cấp 60 và mang theo [Nghi Thức Thạch Bản].",
+	},
+	{
+		NPCID: 969, Key: "luc_tien_canh", Name: "Lục Tiên Cảnh",
+		MinLevel: 80, TicketID: 1973, TicketName: "Chìa Khóa Tiên Cảnh", TargetMap: 505,
+		Prompt: "Lục Tiên Cảnh là nơi tu luyện linh khí. Yêu cầu cấp 80 và mang theo [Chìa Khóa Tiên Cảnh].",
+	},
+	{
+		NPCID: 1559, Key: "liet_diem_tham_uyen", Name: "Liệt Diễm Thâm Uyên",
+		MinLevel: 90, TicketID: 2845, TicketName: "Truyền Thuyết Thâm Uyên", TargetMap: 517,
+		Prompt: "Liệt Diễm Thâm Uyên rực lửa hiểm nguy. Yêu cầu cấp 90 và mang theo [Truyền Thuyết Thâm Uyên].",
+	},
+	{
+		NPCID: 992, Key: "lang_huyet", Name: "Trở Về Lang Huyệt",
+		MinLevel: 100, TicketID: 2016, TicketName: "Răng Sói Bạch Kim", TargetMap: 510,
+		Prompt: "Lang Huyệt Động là sào huyệt sói dữ. Yêu cầu cấp 100 và mang theo [Răng Sói Bạch Kim].",
+	},
+	{
+		NPCID: 2411, Key: "the_gioi_so", Name: "Thế Giới Số",
+		MinLevel: 60, TicketID: 0, TicketName: "", TargetMap: 578,
+		Prompt: "Chào mừng đến cổng dịch chuyển Thế Giới Số (cấp 60 trở lên có thể tiến vào).",
+	},
+	{
+		NPCID: 2513, Key: "tham_hiem_di_tich", Name: "Thám Hiểm Di Tích",
+		MinLevel: 60, TicketID: 0, TicketName: "", TargetMap: 582,
+		Prompt: "Ta phát hiện 1 đường hầm vào di tích cổ xưa (cấp 60 trở lên có thể tiến vào).",
+	},
+}
+
+type instanceExitSpec struct {
+	NPCID      int
+	Name       string
+	TargetMap  int
+	TargetName string
+	Prompt     string
+}
+
+var instanceExitSpecs = []instanceExitSpec{
+	{
+		NPCID: 1742, Name: "Thợ Săn Muỗi",
+		TargetMap: 67, TargetName: "Vĩnh Dạ Cảng",
+		Prompt: "Bạn đang ở trong Phụ Bản Quỷ Hút Máu. Bạn có muốn quay về Vĩnh Dạ Cảng không?",
+	},
+	{
+		NPCID: 2412, Name: "Huyền Nội Lão Nhân",
+		TargetMap: 88, TargetName: "Thiên Không Thành",
+		Prompt: "Chào mừng đến Thế Giới Số. Bạn muốn quay về Thiên Không Thành bất cứ lúc nào cũng được.",
+	},
+	{
+		NPCID: 2486, Name: "Bậc Thầy Cơ Quan",
+		TargetMap: 42, TargetName: "bên ngoài Di Tích",
+		Prompt: "Di tích này đầy cạm bẫy cơ quan. Bạn có muốn rời khỏi đây không?",
+	},
+}
+
+func findInstanceDoorByNPC(npcID int) *instanceDoorSpec {
+	for i := range instanceDoorSpecs {
+		if instanceDoorSpecs[i].NPCID == npcID {
+			return &instanceDoorSpecs[i]
+		}
+	}
+	return nil
+}
+
+func findInstanceDoorByKey(key string) *instanceDoorSpec {
+	for i := range instanceDoorSpecs {
+		if instanceDoorSpecs[i].Key == key {
+			return &instanceDoorSpecs[i]
+		}
+	}
+	return nil
+}
+
+func findInstanceExitByNPC(npcID int) *instanceExitSpec {
+	for i := range instanceExitSpecs {
+		if instanceExitSpecs[i].NPCID == npcID {
+			return &instanceExitSpecs[i]
+		}
+	}
+	return nil
+}
+
+func (h *Handler) tryHandleInstanceDoorClick(ctx *rtmp.RPCContext, npcID int) bool {
+	if door := findInstanceDoorByNPC(npcID); door != nil {
+		npcName := door.Name
+		if h.gameData != nil {
+			if npc := h.gameData.GetNPC(npcID); npc != nil && npc.Name != "" {
+				npcName = npc.Name
+			}
+		}
+		options := []map[string]interface{}{
+			{"label": fmt.Sprintf("Vào phụ bản %s", door.Name), "func": "inst_door_enter_" + door.Key},
+			{"label": "Rời đi", "func": fmt.Sprintf("inst_door_close_%d", npcID)},
+		}
+		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName, door.Prompt, options); err != nil {
+			h.logger.Error("Failed to send instance door onList", zap.Int("npc_id", npcID), zap.Error(err))
+		}
+		return true
+	}
+	if exitSpec := findInstanceExitByNPC(npcID); exitSpec != nil {
+		npcName := exitSpec.Name
+		if h.gameData != nil {
+			if npc := h.gameData.GetNPC(npcID); npc != nil && npc.Name != "" {
+				npcName = npc.Name
+			}
+		}
+		options := []map[string]interface{}{
+			{"label": fmt.Sprintf("Quay về %s", exitSpec.TargetName), "func": fmt.Sprintf("inst_exit_%d", npcID)},
+			{"label": "Ở lại", "func": fmt.Sprintf("inst_door_close_%d", npcID)},
+		}
+		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName, exitSpec.Prompt, options); err != nil {
+			h.logger.Error("Failed to send instance exit onList", zap.Int("npc_id", npcID), zap.Error(err))
+		}
+		return true
+	}
+	return false
+}
+
+func (h *Handler) handleInstanceDoorScript(ctx *rtmp.RPCContext, characterID int64, funcID string) (bool, error) {
+	if strings.HasPrefix(funcID, "inst_door_close_") {
+		return true, nil
+	}
+	if strings.HasPrefix(funcID, "inst_exit_") {
+		npcID := parseTrailingNPCID(funcID, "inst_exit_", 0)
+		exitSpec := findInstanceExitByNPC(npcID)
+		if exitSpec == nil {
+			return true, nil
+		}
+		return true, h.teleportToMap(ctx, characterID, exitSpec.TargetMap)
+	}
+	if !strings.HasPrefix(funcID, "inst_door_enter_") {
+		return false, nil
+	}
+	key := strings.TrimPrefix(funcID, "inst_door_enter_")
+	door := findInstanceDoorByKey(key)
+	if door == nil {
+		return true, nil
+	}
+	spec := classicInstanceSpec{
+		Key:        door.Key,
+		Name:       door.Name,
+		MinLevel:   door.MinLevel,
+		TicketID:   door.TicketID,
+		TicketName: door.TicketName,
+		TargetMap:  door.TargetMap,
+	}
+	return true, h.enterClassicInstance(ctx, characterID, door.NPCID, &spec)
+}
+
+func (h *Handler) enterClassicInstance(ctx *rtmp.RPCContext, characterID int64, npcID int, spec *classicInstanceSpec) error {
+	char, err := h.charService.GetByID(ctx.Context, characterID)
+	if err != nil || char == nil {
+		return err
+	}
+	if char.Level < spec.MinLevel {
+		_ = ctx.Connection.SendCallback("onNpcMsg", npcID, fmt.Sprintf("Cần đạt cấp %d trở lên để vào %s.", spec.MinLevel, spec.Name))
+		return nil
+	}
+	if h.itemService != nil && spec.TicketID > 0 {
+		items, invErr := h.itemService.GetInventory(ctx.Context, characterID)
+		if invErr != nil {
+			return invErr
+		}
+		var ticketID int64
+		for _, it := range items {
+			if it != nil && it.TemplateID == spec.TicketID && it.StackCount > 0 {
+				ticketID = it.ID
+				break
+			}
+		}
+		if ticketID <= 0 {
+			_ = ctx.Connection.SendCallback("onNpcMsg", npcID, fmt.Sprintf("Bạn cần có [%s] để vào %s (nhận tại Sứ Giả Mở Phụ Bản).", spec.TicketName, spec.Name))
+			return nil
+		}
+		if updated, deleted, consumeErr := h.itemService.ConsumeItemStackByID(ctx.Context, characterID, ticketID, 1); consumeErr != nil {
+			return consumeErr
+		} else if ctx.Connection != nil {
+			if deleted {
+				_ = ctx.Connection.SendCallback("onDelCharactorSlot", float64(ticketID), float64(0))
+			} else if updated != nil {
+				_ = ctx.Connection.SendCallback("onUpChaSlotStackNum", float64(ticketID), float64(updated.StackCount), float64(updated.CalculateSID()))
+			}
+		}
+	}
+	return h.teleportToMap(ctx, characterID, spec.TargetMap)
+}

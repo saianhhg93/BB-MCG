@@ -154,45 +154,7 @@ func (h *Handler) handleClassicInstanceScript(ctx *rtmp.RPCContext, characterID 
 	if spec == nil {
 		return true, nil
 	}
-
-	char, err := h.charService.GetByID(ctx.Context, characterID)
-	if err != nil || char == nil {
-		return true, err
-	}
-	if char.Level < spec.MinLevel {
-		_ = ctx.Connection.SendCallback("onNpcMsg", 199, fmt.Sprintf("Cần đạt cấp %d trở lên để vào %s.", spec.MinLevel, spec.Name))
-		return true, nil
-	}
-
-	if h.itemService != nil && spec.TicketID > 0 {
-		items, invErr := h.itemService.GetInventory(ctx.Context, characterID)
-		if invErr != nil {
-			return true, invErr
-		}
-		var ticketID int64
-		for _, it := range items {
-			if it != nil && it.TemplateID == spec.TicketID && it.StackCount > 0 {
-				ticketID = it.ID
-				break
-			}
-		}
-		if ticketID <= 0 {
-			_ = ctx.Connection.SendCallback("onNpcMsg", 199, fmt.Sprintf("Bạn cần có [%s] để vào %s (nhận tại Sứ Giả Mở Phụ Bản).", spec.TicketName, spec.Name))
-			return true, nil
-		}
-		if updated, deleted, consumeErr := h.itemService.ConsumeItemStackByID(ctx.Context, characterID, ticketID, 1); consumeErr == nil && ctx.Connection != nil {
-			if deleted {
-				_ = ctx.Connection.SendCallback("onDelCharactorSlot", float64(ticketID), float64(0))
-			} else if updated != nil {
-				_ = ctx.Connection.SendCallback("onUpChaSlotStackNum", float64(ticketID), float64(updated.StackCount), float64(updated.CalculateSID()))
-			}
-		}
-	}
-
-	if err := h.teleportToMap(ctx, characterID, spec.TargetMap); err != nil {
-		return true, err
-	}
-	return true, nil
+	return true, h.enterClassicInstance(ctx, characterID, 199, spec)
 }
 
 func (h *Handler) handleCorridorBattleScript(ctx *rtmp.RPCContext, characterID int64, npcID int) error {

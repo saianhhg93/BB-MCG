@@ -186,8 +186,12 @@ func (h *Handler) finalizeBookUse(ctx *rtmp.RPCContext, char *character.Characte
 
 func lifeSkillTypeForBookTemplate(templateID int) (int, bool) {
 	switch templateID {
+	case 2400:
+		return appskill.FishSkillType, true
 	case appskill.PlantSkillBookTemplateID:
 		return appskill.PlantSkillType, true
+	case 2408:
+		return appskill.HerbSkillType, true
 	case appskill.CookSkillBookTemplateID:
 		return appskill.CookSkillType, true
 	case appskill.MedicineSkillBookTemplateID:

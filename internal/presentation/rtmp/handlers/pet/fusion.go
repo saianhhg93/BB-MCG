@@ -13,80 +13,106 @@ import (
 )
 
 func (h *Handler) PetJoin(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if err := requireArgs(args, 2); err != nil {
-		return nil, err
-	}
-
 	characterID, err := currentCharacterID(ctx)
 	if err != nil {
 		return nil, err
 	}
-	mainPetID, err := parseInt64Arg(args[0])
-	if err != nil {
-		return nil, err
-	}
-	materialPetID, err := parseInt64Arg(args[1])
+	mainPetID, subPetIDs, err := parsePetJoinArgs(args)
 	if err != nil {
 		return nil, err
 	}
 
-	p, err := h.petService.FusePets(ctx.Context, characterID, mainPetID, materialPetID)
+	result, err := h.petService.FusePetsBatch(ctx.Context, characterID, mainPetID, subPetIDs, false)
 	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
+		return map[string]interface{}{
+			"flag": false,
+			"pid":  mainPetID,
+			"msg":  err.Error(),
+		}, nil
 	}
 
-	h.logger.Info("Pets fused",
-		zap.Int64("character_id", characterID),
-		zap.Int64("main_pet_id", mainPetID),
-		zap.Int64("material_pet_id", materialPetID))
-	if ctx.Connection != nil {
-		_ = ctx.Connection.SendCallback("onDelPet", float64(materialPetID))
-	}
-	sendPetPropRefresh(ctx, p)
+	h.pushPetFusionCallbacks(ctx, result)
 
 	return map[string]interface{}{
-		"success": true,
-		"pet":     p.ToDetailDTO(),
+		"flag": result.Success,
+		"pid":  result.MainPet.ID,
+		"grow": result.MainPet.GrowRate,
 	}, nil
 }
 
 func (h *Handler) SeniorPetJoin(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if err := requireArgs(args, 2); err != nil {
-		return nil, err
-	}
-
 	characterID, err := currentCharacterID(ctx)
 	if err != nil {
 		return nil, err
 	}
-	mainPetID, err := parseInt64Arg(args[0])
+	mainPetID, subPetIDs, err := parsePetJoinArgs(args)
 	if err != nil {
 		return nil, err
 	}
-	materialPetIDs := parseInt64SliceArg(args[1])
 
-	p, err := h.petService.SeniorFusePets(ctx.Context, characterID, mainPetID, materialPetIDs)
+	result, err := h.petService.FusePetsBatch(ctx.Context, characterID, mainPetID, subPetIDs, true)
 	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
+		return map[string]interface{}{
+			"flag": false,
+			"pid":  mainPetID,
+			"msg":  err.Error(),
+		}, nil
 	}
 
-	h.logger.Info("Senior pet fusion completed",
-		zap.Int64("character_id", characterID),
-		zap.Int64("main_pet_id", mainPetID),
-		zap.Int("material_count", len(materialPetIDs)))
-	if ctx.Connection != nil {
-		for _, matID := range materialPetIDs {
-			if matID != mainPetID {
-				_ = ctx.Connection.SendCallback("onDelPet", float64(matID))
-			}
-		}
-	}
-	sendPetPropRefresh(ctx, p)
+	h.pushPetFusionCallbacks(ctx, result)
 
 	return map[string]interface{}{
-		"success": true,
-		"pet":     p.ToDetailDTO(),
+		"flag": result.Success,
+		"pid":  result.MainPet.ID,
+		"grow": result.MainPet.GrowRate,
 	}, nil
+}
+
+func parsePetJoinArgs(args []interface{}) (int64, []int64, error) {
+	if len(args) == 0 {
+		return 0, nil, errors.New("missing pet fusion arguments")
+	}
+	if len(args) == 1 {
+		ids := parseInt64SliceArg(args[0])
+		if len(ids) < 2 {
+			return 0, nil, errors.New("invalid pet fusion id list")
+		}
+		return ids[0], ids[1:], nil
+	}
+	mainPetID, err := parseInt64Arg(args[0])
+	if err != nil {
+		return 0, nil, err
+	}
+	if len(args) == 2 {
+		if slice := parseInt64SliceArg(args[1]); len(slice) > 0 {
+			return mainPetID, slice, nil
+		}
+	}
+	subPetIDs := make([]int64, 0, len(args)-1)
+	for i := 1; i < len(args); i++ {
+		subID, subErr := parseInt64Arg(args[i])
+		if subErr != nil {
+			return 0, nil, subErr
+		}
+		subPetIDs = append(subPetIDs, subID)
+	}
+	return mainPetID, subPetIDs, nil
+}
+
+func (h *Handler) pushPetFusionCallbacks(ctx *rtmp.RPCContext, result *apppet.PetFusionResult) {
+	if ctx == nil || ctx.Connection == nil || result == nil {
+		return
+	}
+	for _, subID := range result.DeletedSubPetIDs {
+		_ = ctx.Connection.SendCallback("onDelPet", float64(subID))
+	}
+	if result.Success && result.MainPet != nil {
+		_ = ctx.Connection.SendCallback("onUpdatePet", result.MainPet.ID, "growRate", result.MainPet.GrowRate)
+		if result.BindChanged {
+			_ = ctx.Connection.SendCallback("onUpdatePet", result.MainPet.ID, "binded", 1)
+		}
+		sendPetPropRefresh(ctx, result.MainPet)
+	}
 }
 
 func (h *Handler) PetXd(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -211,6 +237,9 @@ func (h *Handler) PetBook(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 	if err != nil {
 		var bookErr *apppet.PetSkillBookError
 		if errors.As(err, &bookErr) {
+			if bookErr.Message != "" && ctx.Connection != nil {
+				_ = ctx.Connection.SendCallback("onSystemMidMsgOrNote", bookErr.Message)
+			}
 			response := map[string]interface{}{
 				"f": bookErr.Failure,
 			}
@@ -225,12 +254,25 @@ func (h *Handler) PetBook(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		return rtmp.ErrorToResponse(err), nil
 	}
 
-	wireSkillID := result.SkillID
-	if !ctx.Connection.IsWebSocket() {
-		wireSkillID = domainpet.SWFSafeSkillID(result.SkillID)
+	if len(result.UpdatedSlots) > 0 {
+		for _, upd := range result.UpdatedSlots {
+			wireSkillID := upd.SkillID
+			if wireSkillID > 0 && !ctx.Connection.IsWebSocket() {
+				wireSkillID = domainpet.SWFSafeSkillID(wireSkillID)
+			}
+			_ = ctx.Connection.SendCallback("onUpdatePet", float64(result.Pet.ID), upd.Key, float64(wireSkillID))
+		}
+	} else {
+		wireSkillID := result.SkillID
+		if !ctx.Connection.IsWebSocket() {
+			wireSkillID = domainpet.SWFSafeSkillID(result.SkillID)
+		}
+		_ = ctx.Connection.SendCallback("onUpdatePet", float64(result.Pet.ID), result.SlotKey, float64(wireSkillID))
 	}
-	_ = ctx.Connection.SendCallback("onUpdatePet", float64(result.Pet.ID), result.SlotKey, float64(wireSkillID))
 	sendPetPropRefresh(ctx, result.Pet)
+	if result.RemainingStack <= 0 {
+		_ = ctx.Connection.SendCallback("onDelCharactorSlot", float64(skillBookItemID), float64(0))
+	}
 
 	h.logger.Info("Pet learned skill from book",
 		zap.Int64("character_id", characterID),

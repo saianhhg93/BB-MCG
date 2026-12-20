@@ -318,7 +318,10 @@ func (s *Service) upgradeLifeSkill(ctx context.Context, charID int64, requestedS
 	if requiredExp := int64(nextTemplate.ExpSkill); requiredExp > 0 && char.Experience < requiredExp {
 		return nil, nil, nil, ErrLifeSkillExperienceNotEnough
 	}
-	if requiredMoney := int64(nextTemplate.Gold); requiredMoney > 0 && char.Money < requiredMoney {
+	if requiredMoney := int64(nextTemplate.Price); requiredMoney > 0 && char.MoneyBind+char.Money < requiredMoney {
+		return nil, nil, nil, pkgerrors.ErrInsufficientFunds
+	}
+	if requiredGold := int64(nextTemplate.Gold); requiredGold > 0 && char.Gold < requiredGold {
 		return nil, nil, nil, pkgerrors.ErrInsufficientFunds
 	}
 	if requiredContrib := int(nextTemplate.CostGuildContrib); requiredContrib > 0 && char.GuildContrib+char.DonateContrib < requiredContrib {
@@ -326,7 +329,18 @@ func (s *Service) upgradeLifeSkill(ctx context.Context, charID int64, requestedS
 	}
 
 	char.Experience -= int64(nextTemplate.ExpSkill)
-	char.Money -= int64(nextTemplate.Gold)
+	if requiredMoney := int64(nextTemplate.Price); requiredMoney > 0 {
+		if char.MoneyBind >= requiredMoney {
+			char.MoneyBind -= requiredMoney
+		} else {
+			rem := requiredMoney - char.MoneyBind
+			char.MoneyBind = 0
+			char.Money -= rem
+		}
+	}
+	if requiredGold := int64(nextTemplate.Gold); requiredGold > 0 {
+		char.Gold -= requiredGold
+	}
 	deductLifeSkillContribution(char, int(nextTemplate.CostGuildContrib))
 
 	skillEntry.SkillID = int(nextTemplate.ID)
@@ -499,7 +513,7 @@ func trackedLifeSkillTypes() []int {
 
 func isUpgradeableLifeSkillType(skillType int) bool {
 	switch skillType {
-	case PlantSkillType, CookSkillType, MedicineSkillType:
+	case FishSkillType, PlantSkillType, HerbSkillType, CookSkillType, MedicineSkillType:
 		return true
 	default:
 		return false

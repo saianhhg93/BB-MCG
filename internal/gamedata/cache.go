@@ -926,6 +926,22 @@ func (c *Cache) GetNpcCreaturesByNid(nid int) []*models.NpcCreatureTemplate {
 	return result
 }
 
+func (c *Cache) GetSkillPoolByPI(pi int) []*models.SkillPoolTemplate {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	if pi <= 0 {
+		return nil
+	}
+	result := make([]*models.SkillPoolTemplate, 0)
+	for _, sp := range c.skillPools {
+		if sp != nil && int(sp.Pi) == pi {
+			result = append(result, sp)
+		}
+	}
+	sort.Slice(result, func(i, j int) bool { return result[i].ID < result[j].ID })
+	return result
+}
+
 func (c *Cache) GetAllNpcCreatures() []*models.NpcCreatureTemplate {
 	c.mu.RLock()
 	defer c.mu.RUnlock()

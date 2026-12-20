@@ -35,8 +35,9 @@ func newDrawService(gold int64) (*Service, *fakeChars) {
 	svc := NewService(newFakeRepo(), zap.NewNop())
 	svc.SetGameData(&fakeGameData{byType: map[int][]*models.PlanTemplate{
 		1: {{ID: 101, Ti: 29, Ii: 5, N: 1, Q: 0, B: 1, R: 1.0}},
-		2: {{ID: 201, Ti: 19, Ii: 900, N: 1, Q: 2, B: 0, R: 0.5}},
-		3: {{ID: 301, Ti: 29, Ii: 7, N: 3, Q: 0, B: 1, R: 0.2}},
+		2: {{ID: 201, Ti: 29, Ii: 6, N: 1, Q: 0, B: 1, R: 1.0}},
+		3: {{ID: 301, Ti: 19, Ii: 900, N: 1, Q: 2, B: 0, R: 0.5}},
+		4: {{ID: 401, Ti: 29, Ii: 7, N: 3, Q: 0, B: 1, R: 0.2}},
 	}})
 	chars := &fakeChars{gold: gold}
 	svc.SetCharRepository(chars)
@@ -45,21 +46,29 @@ func newDrawService(gold int64) (*Service, *fakeChars) {
 
 const drawChar = int64(1)
 
-func TestDraw_FreeType1SingleUntilQuotaThenCharges(t *testing.T) {
+func TestDraw_FreeType0SingleUntilQuotaThenRejects(t *testing.T) {
 	svc, chars := newDrawService(1000)
 	ctx := context.Background()
 
 	for i := 0; i < freeWishDailyMax; i++ {
-		if _, err := svc.Draw(ctx, drawChar, 1, 1); err != nil {
+		res, err := svc.DrawWithResult(ctx, drawChar, 0, 1)
+		if err != nil {
 			t.Fatalf("free draw %d: %v", i, err)
+		}
+		if !res.UsedFree || res.Cost != 0 {
+			t.Fatalf("draw %d expected free, got %+v", i, res)
 		}
 	}
 	if chars.gold != 1000 {
 		t.Fatalf("gold spent during free quota: %d, want 1000", chars.gold)
 	}
 
+	if _, err := svc.Draw(ctx, drawChar, 0, 1); err != ErrLottoFreeLimitReached {
+		t.Fatalf("draw past free quota = %v, want ErrLottoFreeLimitReached", err)
+	}
+
 	if _, err := svc.Draw(ctx, drawChar, 1, 1); err != nil {
-		t.Fatalf("paid draw after quota: %v", err)
+		t.Fatalf("paid type1 draw: %v", err)
 	}
 	if chars.gold != 1000-lottoGoldCost[1][1] {
 		t.Fatalf("gold after first paid single = %d, want %d", chars.gold, 1000-lottoGoldCost[1][1])
@@ -125,8 +134,8 @@ func TestDraw_InvalidTypeRejected(t *testing.T) {
 	if _, err := svc.Draw(ctx, drawChar, 4, 1); err != ErrLottoInvalidType {
 		t.Fatalf("type 4 should be ErrLottoInvalidType, got %v", err)
 	}
-	if _, err := svc.Draw(ctx, drawChar, 0, 1); err != ErrLottoInvalidType {
-		t.Fatalf("type 0 should be ErrLottoInvalidType, got %v", err)
+	if _, err := svc.Draw(ctx, drawChar, -1, 1); err != ErrLottoInvalidType {
+		t.Fatalf("type -1 should be ErrLottoInvalidType, got %v", err)
 	}
 }
 
@@ -168,7 +177,7 @@ func TestDraw_FreeQuotaResetsOnNewDay(t *testing.T) {
 	svc, chars := newDrawService(1000)
 	ctx := context.Background()
 	for i := 0; i < freeWishDailyMax; i++ {
-		if _, err := svc.Draw(ctx, drawChar, 1, 1); err != nil {
+		if _, err := svc.Draw(ctx, drawChar, 0, 1); err != nil {
 			t.Fatalf("free draw: %v", err)
 		}
 	}
@@ -176,7 +185,7 @@ func TestDraw_FreeQuotaResetsOnNewDay(t *testing.T) {
 	state.FreeWishDay = "2000-01-01"
 	_ = svc.saveState(ctx, drawChar, state)
 
-	if _, err := svc.Draw(ctx, drawChar, 1, 1); err != nil {
+	if _, err := svc.Draw(ctx, drawChar, 0, 1); err != nil {
 		t.Fatalf("draw after day rollover: %v", err)
 	}
 	if chars.gold != 1000 {

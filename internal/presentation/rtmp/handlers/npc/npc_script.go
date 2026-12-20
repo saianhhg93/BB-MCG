@@ -117,6 +117,9 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if handled, err := h.handleClassicInstanceScript(ctx, characterID, funcID); handled || err != nil {
 		return nil, err
 	}
+	if handled, err := h.handleInstanceDoorScript(ctx, characterID, funcID); handled || err != nil {
+		return nil, err
+	}
 
 	if strings.HasPrefix(funcID, "hlvt_explore_more_") {
 		id := parseTrailingNPCID(funcID, "hlvt_explore_more_", 2293)
@@ -278,14 +281,19 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		npcID, _ := strconv.Atoi(idStr)
 
 		if h.groupService != nil {
-			isLeader, err := h.groupService.IsGroupLeader(ctx.Context, characterID)
-			if err != nil || !isLeader {
-				ctx.Connection.SendCallback("onNpcMsg", npcID, "Bạn không phải là nhóm trưởng")
-				return nil, nil
+			if group, gErr := h.groupService.GetGroupByMember(ctx.Context, characterID); gErr == nil && group != nil && len(group.Members) > 1 {
+				if group.LeaderID != characterID {
+					ctx.Connection.SendCallback("onNpcMsg", npcID, "Bạn không phải là nhóm trưởng")
+					return nil, nil
+				}
 			}
 		}
 
-		if err := h.teleportToMap(ctx, characterID, 69); err != nil {
+		spec := classicInstanceSpec{
+			Key: "quy_hut_mau", Name: "Quỷ Hút Máu",
+			MinLevel: 120, TicketID: 3444, TicketName: "Thư Cầu Cứu Kỳ Quái", TargetMap: 69,
+		}
+		if err := h.enterClassicInstance(ctx, characterID, npcID, &spec); err != nil {
 			return nil, err
 		}
 		return nil, nil

@@ -9,6 +9,7 @@ package lotto
 
 import (
 	"errors"
+	"fmt"
 	"strconv"
 
 	applotto "mcgame-server/internal/application/lotto"
@@ -86,13 +87,20 @@ func (h *Handler) lottoByClient(ctx *rtmp.RPCContext, args []interface{}) (inter
 			}
 		}
 	}
-	bag, err := h.service.Draw(ctx.Context, charID, drawType, num)
+	res, err := h.service.DrawWithResult(ctx.Context, charID, drawType, num)
 	if err != nil {
 		h.logger.Warn("lottoByClient draw failed",
 			zap.Int("type", drawType), zap.Int("num", num), zap.Error(err))
 		return false, nil
 	}
-	_ = ctx.Connection.SendCallback("updateLottoBag", bag)
+	_ = ctx.Connection.SendCallback("updateLottoBag", res.Bag)
+	if res.GoldUpdated {
+		_ = ctx.Connection.SendCallback("upp", map[string]interface{}{"gold": float64(res.RemainingGold)})
+	}
+	if len(res.Drawn) > 0 {
+		msg := fmt.Sprintf("Ước nguyện thành công, nhận được %d phần thưởng trong Kho ước nguyện.", len(res.Drawn))
+		_ = ctx.Connection.SendCallback("lottoBlueMsg", msg)
+	}
 	return true, nil
 }
 
