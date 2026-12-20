@@ -46,3 +46,17 @@ Trước khi chạy cài đặt, hãy đảm bảo máy đã cài đủ 3 phần
 | **Chơi bản H5 (Trình duyệt)** | `http://localhost:8888/h5/` |
 | **Admin Panel** | `http://localhost:3000` |
 | **Flash Link** | `http://localhost:8888/s/sv/GameLoaders.swf?isExpand=true` |
+
+---
+
+## 4. Cập nhật server & tự động áp seed `zzz_fix*.sql`
+
+Khi có bản cập nhật mới, chạy **`bb-update.exe`** (Windows) hoặc **`./scripts/update_server.sh`** (Linux) trong thư mục cài đặt:
+
+- Hệ thống tự động: `git pull --ff-only` → render `config.xml` từ `config.xml.template` + `docker/.env` → đối chiếu `supabase/seeds/auto_apply_seeds.txt` và tự áp các seed `zzz_fix*.sql` an toàn chưa ghi nhận trong bảng `public.applied_fix_seeds` → rebuild `mcgame-server`, `dashboard`, `rtmp-edge` (giữ nguyên volume DB & `docker/.env`, **không cần cài Supabase CLI**).
+- Các cờ tùy chọn cho bước seed (giống nhau giữa Windows & Linux):
+  - `-dry-run-seeds` / `--dry-run-seeds`: chỉ liệt kê seed sẽ áp, sẽ bỏ qua hoặc cảnh báo lệch checksum (`sha256`), không ghi DB.
+  - `-baseline-seeds` / `--baseline-seeds`: đánh dấu toàn bộ mục `apply` hiện tại vào `public.applied_fix_seeds` mà không thực thi SQL *(dùng 1 lần cho server online đã chạy tay trước đó)*.
+  - `-skip-seeds` / `--skip-seeds`: bỏ qua bước tự động áp seed trong lần cập nhật hiện tại.
+
+> Ví dụ: `bb-update.exe -dir D:\BBMCG -dry-run-seeds` hoặc `./scripts/update_server.sh --baseline-seeds /opt/BB-MCG`.

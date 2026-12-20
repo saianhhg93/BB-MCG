@@ -1,0 +1,19 @@
+# BB MCG Auto-Apply Fix Seeds Manifest (Single Source of Truth for bb-update & scripts/update_server.sh)
+# Format:
+#   apply <filename>           - Safe, idempotent game-data seed executed in order
+#   skip  <filename> # reason  - Intentionally skipped (DDL, channel/env config, GM overrides, or security grants)
+
+apply zzz_fix20_pet_skill_data_cleanup.sql
+skip  zzz_fix21_activity_84_85.sql # Contains ALTER TABLE DDL on data.data_tbl_activity (already in FIX_34 migration)
+skip  zzz_fix22_schema_and_data.sql # Contains DDL (tables/functions) mixed with DML (already in FIX_34 migration)
+skip  zzz_fix23_shop_tabs_and_security.sql # Contains RLS/GRANT security DDL + sandbox shop tab updates
+apply zzz_fix24_activity_astrology_level.sql
+skip  zzz_fix25_auth_id_or_email_and_indexes.sql # Contains DDL (public auth functions/indexes) on public.accounts
+skip  zzz_fix26_channel_names_bb_mcg.sql # Mutates public.gateway_config channel names (env-specific)
+skip  zzz_fix28_p1_activities.sql # Contains DDL (player.guild_war_ranks table + functions)
+skip  zzz_fix31a_gm_announcements_and_activity_dedup.sql # Overwrites public.gm_settings (headline & repeat_sys_msgs)
+apply zzz_fix31c_disable_dead_activity_slots.sql
+apply zzz_fix32_wing_light_bag_loot.sql
+apply zzz_fix33_fairy_wing_boxes_and_stat_features.sql
+apply zzz_fix35_pet_stat_features.sql
+apply zzz_fix36_monster_heart_boxes_and_corridor.sql
