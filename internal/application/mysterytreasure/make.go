@@ -134,7 +134,7 @@ func (s *Service) MakeMysTre(
 		if getErr != nil || it == nil {
 			return nil, ErrMaterialMissing
 		}
-		if it.CharacterID != charID || it.TemplateID != in.templateID || it.ColorCode != in.quality || it.StackCount < in.count {
+		if it.CharacterID != charID || it.TemplateID != in.templateID || !itemMatchesQuality(it, in.quality) || it.StackCount < in.count {
 			return nil, ErrMaterialMissing
 		}
 	}
@@ -303,4 +303,24 @@ func recipeMats(r *models.MystreRecipeTemplate) [6]matSpec {
 		{int(r.T5), int(r.Q5), int(r.N5)},
 		{int(r.T6), int(r.Q6), int(r.N6)},
 	}
+}
+
+func itemMatchesQuality(it *domainitem.Item, want int) bool {
+	if it == nil {
+		return false
+	}
+	if it.ColorCode == want {
+		return true
+	}
+	if want == 0 && it.ColorCode <= 0 {
+		return true
+	}
+	if it.Properties != nil {
+		for _, key := range []string{"color", "colorCode"} {
+			if n, ok := toInt(it.Properties[key]); ok && n == want {
+				return true
+			}
+		}
+	}
+	return false
 }

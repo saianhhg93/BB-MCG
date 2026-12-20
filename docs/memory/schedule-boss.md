@@ -81,3 +81,7 @@ No new RPC was added. Initial scene join continues to flow through `onCreateNpcs
 - Drop overrides for schedule bosses (currently inherits whatever `data_tbl_npc_creature` provides).
 - Admin RPC to force-spawn / force-kill a boss.
 - Optional Info-level log in `Scheduler.tickOnce` per spawn for ops observability.
+
+## FIX_36 Notes (2026-12-20)
+- `handlers/npc/classic_instances.go:tryHandleMapBossNPCClick` handles `NPCTypeBattle (10)` clicks with `sub_type="all"` (or `data_tbl_npc_creature` rows), checking `HiddenScheduleBosses` before starting real combat with `BossCtx.Source="schedule"`.
+- `internal/application/combat/service.go:dispatchScheduleBossKills` now accepts `battle.ChannelID >= 0` so kills on channel `BB MCG 1` (`channel_id=0`) properly record deaths and schedule respawns.

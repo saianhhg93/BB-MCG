@@ -142,3 +142,8 @@ mysteryTreasureHandler.RegisterHandlers(dispatcher)
 - Recipe learning uses scrolls `5042..5107` (`type=516`, `recipeID = tid - 5041`): `handlers/item/use_books.go` routes directly to `mysterytreasure.Service.LearnRecipe` (`learn.go`) with duplicate guard `ErrRecipeAlreadyLearned` and rollback on save failure, pushing `updateMysTreMakeData`.
 - `makeMysTre` (`make_actions.go`) now pushes consumed bag slot updates, `updateMysTreBag`, `updateMysTreBook`, `updateMysTreMakeData`, `updateMysTreMakeTimes`, and `pushStatRefresh` when `BookFirst` is unlocked.
 - `applyMysteryTreasureBonus` (`statfeature/mys_rune_bonus.go`) now aggregates `mysBook` bonuses into character stats; `data_tbl_stat_feature` catalog row `mystery_treasure` (`enable=1, bonus_ready=1`) added in `zzz_fix33_fairy_wing_boxes_and_stat_features.sql`.
+
+## FIX_36 Notes (2026-12-20)
+- `make.go:itemMatchesQuality` now falls back to `Properties["color"]`/`Properties["colorCode"]` and treats `-1` as matching `0`.
+- `make_actions.go` emits `updateLimitMakeTimes` (`{n, t}`) instead of bare `updateMysTreMakeTimes`, and sends `onSystemMidMsgOrNote` on craft rejection.
+- `rune_upgrade.go:ExchangeRune` now routes `Kind == 2` runes to `BagTypePet`, and `handlers/rune/rune_socket.go` pushes `onAddMoney("runeExp")` on `RuneUpLvl`/`RuneResolve`.

@@ -24,7 +24,7 @@ func TestFIX33_StatFeatureAuditFixes(t *testing.T) {
 	mt, _ := json.Marshal(models.MystreTemplate{ID: 701, PropType: 1, PropNum: 200, Per: 0})
 	_ = mgr.GetCache().LoadTable(models.TableMystre, []json.RawMessage{mt})
 
-	dr, _ := json.Marshal(models.DecoRuneTemplate{ID: 801, Type: 1, PropType: 2, PropNum: 30, Per: 0})
+	dr, _ := json.Marshal(models.DecoRuneTemplate{ID: 801, Kind: 1, Type: 1, PropType: 2, PropNum: 30, Per: 0})
 	_ = mgr.GetCache().LoadTable(models.TableDecoRune, []json.RawMessage{dr})
 
 	svc := NewService(nil, zap.NewNop())

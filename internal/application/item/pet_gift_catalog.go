@@ -352,7 +352,9 @@ func isNonPetBoxTemplate(tpl *models.ItemTemplateTemplate) bool {
 		strings.Contains(ln, "nội đơn") ||
 		strings.Contains(ln, "thuốc") ||
 		strings.Contains(ln, "tẩy tủy") ||
-		strings.Contains(ln, "trứng gà")
+		strings.Contains(ln, "trứng gà") ||
+		strings.Contains(ln, "ma tâm") ||
+		strings.Contains(ln, "ma vật tâm")
 }
 
 func isExplicitItemChoiceBox(tpl *models.ItemTemplateTemplate) bool {

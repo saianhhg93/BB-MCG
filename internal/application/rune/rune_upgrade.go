@@ -229,7 +229,11 @@ func (s *Service) ExchangeRune(ctx context.Context, charID int64) (*ExchangeRune
 	totalConverted := 0
 	var lastBag RuneBag
 	for _, p := range produced {
-		bag, addErr := s.AddRuneToBag(ctx, charID, BagTypeCha, p.runeID, p.count)
+		bagType := BagTypeCha
+		if tpl := s.gameData.GetDecoRune(p.runeID); tpl != nil && tpl.Kind == runeKindPet {
+			bagType = BagTypePet
+		}
+		bag, addErr := s.AddRuneToBag(ctx, charID, bagType, p.runeID, p.count)
 		if addErr != nil {
 			s.logf("exchangeRune: chips consumed but rune credit failed")
 			return nil, fmt.Errorf("rune: credit rune from chip: %w", addErr)

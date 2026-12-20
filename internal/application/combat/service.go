@@ -261,7 +261,7 @@ func (s *Service) petCatchRates() (int, int) {
 }
 
 func (s *Service) dispatchScheduleBossKills(battle *combat.Battle) {
-	if s.scheduleBoss == nil || battle == nil || battle.ChannelID <= 0 || battle.BossCtx == nil || battle.BossCtx.Source != "schedule" || battle.BossCtx.BossNID <= 0 {
+	if s.scheduleBoss == nil || battle == nil || battle.ChannelID < 0 || battle.BossCtx == nil || battle.BossCtx.Source != "schedule" || battle.BossCtx.BossNID <= 0 {
 		return
 	}
 	var killerID int64
@@ -626,7 +626,7 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 		result.MoneyReward = int64(float64(combat.CalculateMoneyReward(enemies)) * s.goldMultiplier())
 	}
 
-	if winner == combat.SidePlayer && s.scheduleBoss != nil && battle.ChannelID > 0 {
+	if winner == combat.SidePlayer && s.scheduleBoss != nil && battle.ChannelID >= 0 {
 		s.dispatchScheduleBossKills(battle)
 	}
 	if battle.MapID == 110 && s.bloodyBattle != nil {

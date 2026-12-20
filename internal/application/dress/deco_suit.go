@@ -106,7 +106,18 @@ func accumulateSuitProps(shows []*models.DecoShowTemplate) []SuitPropEntry {
 }
 
 func buildSuitProps(shows []*models.DecoShowTemplate) []interface{} {
-	return buildPropSlice(accumulateSuitProps(shows))
+	all := accumulateSuitProps(shows)
+	filtered := make([]SuitPropEntry, 0, 2)
+	for _, p := range all {
+		if p.T == 5 {
+			continue
+		}
+		filtered = append(filtered, p)
+		if len(filtered) >= 2 {
+			break
+		}
+	}
+	return buildPropSlice(filtered)
 }
 
 func buildLinkProps(shows []*models.DecoShowTemplate, linkID int) []SuitPropEntry {

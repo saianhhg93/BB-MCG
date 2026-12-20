@@ -114,10 +114,15 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		return nil, nil
 	}
 
+	if handled, err := h.handleClassicInstanceScript(ctx, characterID, funcID); handled || err != nil {
+		return nil, err
+	}
+
 	if strings.HasPrefix(funcID, "hlvt_explore_more_") {
-		idStr := funcID[len("hlvt_explore_more_"):]
-		id, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", id, "Tính năng đang phát triển")
+		id := parseTrailingNPCID(funcID, "hlvt_explore_more_", 2293)
+		if err := h.handleCorridorExploreMoreScript(ctx, characterID, id); err != nil {
+			return nil, err
+		}
 		return nil, nil
 	}
 
@@ -130,16 +135,18 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	}
 
 	if strings.HasPrefix(funcID, "hlvt_kick_out_") {
-		idStr := funcID[len("hlvt_kick_out_"):]
-		id, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", id, "Tính năng đang phát triển")
+		id := parseTrailingNPCID(funcID, "hlvt_kick_out_", 2301)
+		if err := h.handleCorridorBattleScript(ctx, characterID, id); err != nil {
+			return nil, err
+		}
 		return nil, nil
 	}
 
 	if strings.HasPrefix(funcID, "hlvt_continue_") {
-		idStr := funcID[len("hlvt_continue_"):]
-		id, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", id, "Tính năng đang phát triển")
+		id := parseTrailingNPCID(funcID, "hlvt_continue_", 2301)
+		if err := h.handleCorridorBattleScript(ctx, characterID, id); err != nil {
+			return nil, err
+		}
 		return nil, nil
 	}
 
@@ -623,13 +630,19 @@ Sau khi tinh linh ở trạng thái {Thủ hộ} thì có thể tăng 5 thuộc 
 	case "hlvt_one_floor_left":
 		ctx.Connection.SendCallback("onSystemSay", "Vẫn còn 1 tầng nữa đấy")
 	case "hlvt_kick_out":
-		ctx.Connection.SendCallback("onNpcMsg", 2301, "Tính năng đang phát triển")
+		if err := h.handleCorridorBattleScript(ctx, characterID, 2301); err != nil {
+			return nil, err
+		}
 	case "hlvt_boss_current_info":
 		ctx.Connection.SendCallback("a", "Tầng Boss nhóm khiêu chiến: Tầng 1")
 	case "hlvt_continue":
-		ctx.Connection.SendCallback("onNpcMsg", 2301, "Tính năng đang phát triển")
+		if err := h.handleCorridorBattleScript(ctx, characterID, 2301); err != nil {
+			return nil, err
+		}
 	case "hlvt_explore_more":
-		ctx.Connection.SendCallback("onNpcMsg", 2293, "Tính năng đang phát triển")
+		if err := h.handleCorridorExploreMoreScript(ctx, characterID, 2293); err != nil {
+			return nil, err
+		}
 	default:
 		h.logger.Warn("Unknown NPC script function", zap.String("func_id", funcID))
 	}

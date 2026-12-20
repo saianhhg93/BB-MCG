@@ -43,6 +43,7 @@ func (s *Service) AggregateCharacterPetBonuses(ctx context.Context, charID int64
 	s.applyCharPetStoneInlayBonuses(&bonuses, p, featureStates[domainfeature.FeaturePetStoneInlay])
 	s.applyCharActivePetHandbookBonuses(&bonuses, featureStates[domainfeature.FeatureActivePet])
 	s.applyCharContractPetBonuses(ctx, charID, p, &bonuses, featureStates[domainfeature.FeatureContractPet])
+	s.applyCharDecoPetRuneBonuses(&bonuses, featureStates[domainfeature.FeatureDecoHole])
 
 	return bonuses
 }

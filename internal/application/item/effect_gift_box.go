@@ -67,7 +67,7 @@ func (h *giftBoxEffectHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool 
 	if int(tpl.Type) != 508 && int(tpl.Type) != 509 && int(tpl.Type) != 550 {
 		return false
 	}
-	if int(tpl.ID) == superPetGiftBoxTemplateID {
+	if int(tpl.ID) == superPetGiftBoxTemplateID || isMonsterHeartBoxID(int(tpl.ID)) {
 		return true
 	}
 	nameNorm := normalizePetSummonText(tpl.Name)
@@ -122,7 +122,11 @@ func (h *giftBoxEffectHandler) Apply(ctx context.Context, uctx *UseContext, char
 	text := normalizePetSummonText(tpl.Description)
 	choices := make([]*GiftBoxChoice, 0)
 
-	if !isNonPetBoxTemplate(tpl) && !isExplicitItemChoiceBox(tpl) {
+	if isMonsterHeartBoxID(int(tpl.ID)) {
+		choices = resolveMonsterHeartBoxChoices(h.gameData.GetAllItems(), tpl)
+	}
+
+	if len(choices) == 0 && !isNonPetBoxTemplate(tpl) && !isExplicitItemChoiceBox(tpl) {
 		cat := buildCreatureCatalog(h.gameData)
 		seenCreature := make(map[int]bool)
 		for _, cid := range resolveDirectTemplateCreatureIDs(tpl, cat) {
@@ -278,17 +282,8 @@ func resolveCategoryGiftBoxChoices(mgr *gamedata.Manager, tpl *models.ItemTempla
 		return filterItemChoices(allItems, int(tpl.ID), 36, func(it *models.ItemTemplateTemplate, ln string) bool {
 			return !isContainerChoiceName(ln) && strings.Contains(ln, " bi dien ")
 		})
-	case strings.Contains(combined, " ma tam "):
-		wantRed := strings.Contains(combined, " do ")
-		return filterItemChoices(allItems, int(tpl.ID), 36, func(it *models.ItemTemplateTemplate, ln string) bool {
-			if !strings.Contains(ln, " ma tam ") || isContainerChoiceName(ln) {
-				return false
-			}
-			if wantRed {
-				return strings.Contains(it.Name, "[Đỏ]")
-			}
-			return true
-		})
+	case isMonsterHeartBoxID(int(tpl.ID)) || strings.Contains(combined, " ma tam "):
+		return resolveMonsterHeartBoxChoices(allItems, tpl)
 	case strings.Contains(combined, " menh hon "):
 		return filterItemChoices(allItems, int(tpl.ID), 36, func(it *models.ItemTemplateTemplate, ln string) bool {
 			return strings.Contains(ln, " menh hon ") && !isContainerChoiceName(ln)

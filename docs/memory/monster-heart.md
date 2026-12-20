@@ -70,3 +70,7 @@ Empty hole value is `-1`.
 - Security: `bagItemID` is validated against player-owned bag (`BagContains`); `box` and `holePos` are validated against server-side allow-lists before any state mutation.
 - `type` arg (monsterHeartSet arg[3]) is accepted but not validated server-side per research note OQ5.
 - `FOR UPDATE` is not used since the feature-state store uses `UpsertCharacterFeatureState` (single-row upsert on PK); concurrent double-send risk is low for UI drag operations.
+
+## FIX_36 Notes (2026-12-20)
+- `internal/application/item/pet_gift_catalog.go:isNonPetBoxTemplate` now excludes `"ma tâm"` / `"ma vật tâm"`, preventing Monster Heart chests from ever matching creature `1128` (`Ma Tâm【BOSS 3 Chuyển Sinh】`).
+- `internal/application/item/monster_heart_boxes.go` maps all 13 Ma Tâm chests (`5842..5850, 5885, 5886, 5889, 5890`) directly to their exact `TableType=29` `Ma Tâm (...) [Tím/Cam/Đỏ]` items (`5770..5841`), synced via `supabase/seeds/zzz_fix36_monster_heart_boxes_and_corridor.sql`.

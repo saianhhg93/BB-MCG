@@ -5,7 +5,9 @@ import (
 	"strconv"
 
 	appdress "mcgame-server/internal/application/dress"
+	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
 	"go.uber.org/zap"
 )
@@ -43,6 +45,7 @@ func (h *Handler) EquipDecoShow(ctx *rtmp.RPCContext, args []interface{}) (inter
 	}
 	wire := appdress.DecoHoleStateToWire(charID, state)
 	h.broadcastDecoToggle(ctx, charID, int(pos), true, wire)
+	h.pushStatRefresh(ctx, charID)
 	return wire, nil
 }
 
@@ -63,6 +66,7 @@ func (h *Handler) EquipOffDecoShow(ctx *rtmp.RPCContext, args []interface{}) (in
 	}
 	wire := appdress.DecoHoleStateToWire(charID, state)
 	h.broadcastDecoToggle(ctx, charID, int(pos), false, wire)
+	h.pushStatRefresh(ctx, charID)
 	return wire, nil
 }
 
@@ -124,6 +128,7 @@ func (h *Handler) ActiveDecoShow(ctx *rtmp.RPCContext, args []interface{}) (inte
 	if res.GoldSpent > 0 && ctx != nil && ctx.Connection != nil {
 		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"gold": res.GoldAfter})
 	}
+	h.pushStatRefresh(ctx, charID)
 	return appdress.DecoHoleStateToWire(charID, res.State), nil
 }
 
@@ -179,6 +184,7 @@ func (h *Handler) AddDecoHoleLevelTenTimes(ctx *rtmp.RPCContext, args []interfac
 	if res.SpentDecoSilver > 0 && ctx != nil && ctx.Connection != nil {
 		_ = ctx.Connection.SendCallback("onAddMoney", float64(charID), "decoSilver", float64(-res.SpentDecoSilver), float64(res.DecoSilverAfter))
 	}
+	h.pushStatRefresh(ctx, charID)
 	return appdress.DecoHoleStateToWire(charID, res.State), nil
 }
 
@@ -228,4 +234,17 @@ func (h *Handler) broadcastDecoToggle(ctx *rtmp.RPCContext, charID int64, pos in
 		"decoInfo": wire,
 	}
 	h.sendAppearanceCallbackToSelfAndScene(ctx, cb, payload)
+}
+
+func (h *Handler) pushStatRefresh(ctx *rtmp.RPCContext, charID int64) {
+	if h == nil || ctx == nil || ctx.Connection == nil || h.characters == nil || h.itemService == nil {
+		return
+	}
+	char, err := h.characters.GetCharacter(ctx.Context, charID)
+	if err != nil || char == nil {
+		return
+	}
+	bonuses := h.itemService.AggregateEquipmentStats(ctx.Context, charID)
+	rtmputils.SendExpAndLevelUpCallbacksWithEquipment(ctx.Connection, char, 0, false, &bonuses)
+	_ = ctx.Connection.SendCallback("onInitViewProp", domainchar.BuildViewPropertiesWithEquipment(char, bonuses))
 }

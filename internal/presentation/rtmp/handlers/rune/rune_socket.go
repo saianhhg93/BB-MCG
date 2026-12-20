@@ -39,6 +39,7 @@ func (h *Handler) RuneSet(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		return nil, nil
 	}
 	h.pushRuneBagAfterMutation(ctx, charID)
+	h.pushStatRefresh(ctx, charID)
 	return wire, nil
 }
 
@@ -67,6 +68,7 @@ func (h *Handler) RuneRemove(ctx *rtmp.RPCContext, args []interface{}) (interfac
 		return nil, nil
 	}
 	h.pushRuneBagAfterMutation(ctx, charID)
+	h.pushStatRefresh(ctx, charID)
 	return wire, nil
 }
 
@@ -88,6 +90,9 @@ func (h *Handler) RuneUpLvl(ctx *rtmp.RPCContext, args []interface{}) (interface
 			return apprune.RuneBagToWire(result.Bag), nil
 		}
 		return nil, nil
+	}
+	if result.SpentExp > 0 && ctx.Connection != nil {
+		_ = ctx.Connection.SendCallback("onAddMoney", float64(charID), "runeExp", float64(-result.SpentExp), float64(result.RuneExpNow))
 	}
 	return apprune.RuneBagToWire(result.Bag), nil
 }
@@ -115,6 +120,9 @@ func (h *Handler) RuneResolve(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return nil, nil
 	}
 	if ctx.Connection != nil {
+		if result.GainedExp > 0 {
+			_ = ctx.Connection.SendCallback("onAddMoney", float64(charID), "runeExp", float64(result.GainedExp), float64(result.RuneExpNow))
+		}
 		_ = ctx.Connection.SendCallback("onRuneBagUpdate", apprune.RuneBagToWire(result.Bag))
 	}
 	return nil, nil

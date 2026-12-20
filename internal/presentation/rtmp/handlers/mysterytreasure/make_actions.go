@@ -17,6 +17,7 @@
 package mysterytreasure
 
 import (
+	"errors"
 	"strconv"
 
 	appmystre "mcgame-server/internal/application/mysterytreasure"
@@ -150,6 +151,18 @@ func (h *Handler) MakeMysTre(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	if err != nil {
 		h.logger.Warn("makeMysTre: craft rejected",
 			zap.Int64("char_id", charID), zap.Int("recipe", recipeID), zap.Error(err))
+		if ctx.Connection != nil {
+			msg := "Không thể chế tạo Mật Bảo."
+			switch {
+			case errors.Is(err, appmystre.ErrRecipeNotLearnt):
+				msg = "Bạn chưa học công thức Mật Bảo này."
+			case errors.Is(err, appmystre.ErrMaterialMissing):
+				msg = "Nguyên liệu chế tạo không đủ hoặc sai phẩm chất."
+			case errors.Is(err, appmystre.ErrMakeCapReached):
+				msg = "Đã hết lượt chế tạo Mật Bảo hôm nay."
+			}
+			_ = ctx.Connection.SendCallback("onSystemMidMsgOrNote", msg)
+		}
 		return nil, nil
 	}
 
@@ -174,7 +187,10 @@ func (h *Handler) MakeMysTre(ctx *rtmp.RPCContext, args []interface{}) (interfac
 				"skiPt":      float64(res.State.SkiPt),
 			})
 		}
-		_ = ctx.Connection.SendCallback("updateMysTreMakeTimes", float64(res.MakeLeft))
+		_ = ctx.Connection.SendCallback("updateLimitMakeTimes", map[string]interface{}{
+			"n": float64(res.MakeLeft),
+			"t": todayKey(),
+		})
 	}
 	if res.BookFirst {
 		h.pushStatRefresh(ctx, charID)

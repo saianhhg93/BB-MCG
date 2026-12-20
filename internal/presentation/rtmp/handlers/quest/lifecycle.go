@@ -349,9 +349,6 @@ func (h *Handler) FinishQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		}
 	}
 
-	_ = ctx.Connection.SendCallback("onUpdateAchieve")
-	_ = ctx.Connection.SendCallback("onUpdateSafeBattleMid")
-
 	rtmputils.CheckBagCapacityWarning(ctx.Context, ctx.Connection, h.itemService, characterID)
 
 	activeQuests, _ := h.questService.GetActiveQuests(ctx.Context, characterID)

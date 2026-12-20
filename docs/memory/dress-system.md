@@ -69,3 +69,8 @@ Trace-driven compatibility work established these protocol rules:
 ## FIX_33 Notes (2026-12-19)
 - Added 4 missing Responder RPCs for *Hồn Khí Vương Tộc* in `internal/application/dress/deco_show.go` and `internal/presentation/rtmp/handlers/dress/{deco_show,handler}.go`: `equipDecoShow`, `equipOffDecoShow`, `hideDecoShow`, `showDecoShow`. None are blocked in `ws_notify_rpcs.go`.
 - `applyDecoRuneBonus` (`statfeature/mys_rune_bonus.go`) now aggregates socketed character runes (`Type==1`) from `deco_hole` into character stats.
+
+## FIX_36 Notes (2026-12-20)
+- `buildSuitProps` (`internal/application/dress/deco_suit.go`) skips `t == 5` and caps `suitProp` to at most 2 entries to match `DecoratePanel.as` (`suitProp0`, `suitProp1`) and prevent `#1069 suitProp2`.
+- `applyDecoRuneBonus` (`statfeature/mys_rune_bonus.go`) now aggregates `TBL_DECO_HOLE` level stats (`hid`), reads socketed runes from `r1..r16` (falling back to `activeFlag.r`), filters `Kind == 1` for character stats, and `applyCharDecoPetRuneBonuses` aggregates `Kind == 2` runes into pet bonuses.
+- `handlers/dress/{deco_hole,deco_show}.go` and `handlers/rune/rune_socket.go` now push `SendExpAndLevelUpCallbacksWithEquipment`/`onUPP` + `onInitViewProp` immediately after upgrades/socketing.
