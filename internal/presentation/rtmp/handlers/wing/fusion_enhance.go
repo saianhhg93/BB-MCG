@@ -71,6 +71,9 @@ func (h *Handler) SureChangeWingPrefix(ctx *rtmp.RPCContext, args []interface{})
 	if opErr != nil {
 		return map[string]interface{}{"f": "cancel"}, nil
 	}
+	if decision == 1 {
+		h.pushWingStatRefresh(ctx, charID)
+	}
 	return res, nil
 }
 
@@ -101,6 +104,9 @@ func (h *Handler) SureChangeWingBind(ctx *rtmp.RPCContext, args []interface{}) (
 	res, opErr := h.wingService.SureChangeWingBind(ctx.Context, charID, decision)
 	if opErr != nil {
 		return map[string]interface{}{"f": "cancel"}, nil
+	}
+	if decision == 1 {
+		h.pushWingStatRefresh(ctx, charID)
 	}
 	return res, nil
 }

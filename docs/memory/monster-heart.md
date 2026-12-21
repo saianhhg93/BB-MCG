@@ -74,3 +74,7 @@ Empty hole value is `-1`.
 ## FIX_36 Notes (2026-12-20)
 - `internal/application/item/pet_gift_catalog.go:isNonPetBoxTemplate` now excludes `"ma tâm"` / `"ma vật tâm"`, preventing Monster Heart chests from ever matching creature `1128` (`Ma Tâm【BOSS 3 Chuyển Sinh】`).
 - `internal/application/item/monster_heart_boxes.go` maps all 13 Ma Tâm chests (`5842..5850, 5885, 5886, 5889, 5890`) directly to their exact `TableType=29` `Ma Tâm (...) [Tím/Cam/Đỏ]` items (`5770..5841`), synced via `supabase/seeds/zzz_fix36_monster_heart_boxes_and_corridor.sql`.
+
+## FIX_39 Updates (2026-12-21)
+- **Strict 1-1 Key/Slot Consumption & Concurrency:** `State.BagContains` requires `entry.N > 0`. `SetSlot` acquires per-character mutex `charLocks`, calls `State.TakeBagItem(bagItemID)` (decrementing bag count by 1 and removing 0-count entries), and places the item into the hole. `RemoveSlot` clears the hole and returns 1 item via `State.ReturnBagItem(resolveHeartCategory(prev), prev)`.
+- **Live Push:** `handlers/monsterheart/handler.go` `pushViewProps` now emits both `SendStatRefreshUPP` (`onUPP`) and `SendInitViewProp` (`onInitViewProp`).

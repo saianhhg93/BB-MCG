@@ -67,6 +67,14 @@ type DecoHoleService struct {
 	logger      *zap.Logger
 	rng         *rand.Rand
 	rngMu       sync.Mutex
+	charLocks   sync.Map
+}
+
+func (s *DecoHoleService) lockChar(charID int64) func() {
+	v, _ := s.charLocks.LoadOrStore(charID, &sync.Mutex{})
+	mu := v.(*sync.Mutex)
+	mu.Lock()
+	return mu.Unlock
 }
 
 type decoHoleGameData interface {
@@ -129,6 +137,9 @@ func (s *DecoHoleService) AddDecoHoleLevel(ctx context.Context, charID int64, po
 	if position < decoHolePositionMin || position > decoHolePositionMax {
 		return nil, ErrDecoHoleInvalidPosition
 	}
+
+	unlock := s.lockChar(charID)
+	defer unlock()
 
 	char, err := s.charRepo.FindByID(ctx, charID)
 	if err != nil {
@@ -200,6 +211,7 @@ func (s *DecoHoleService) AddDecoHoleLevel(ctx context.Context, charID int64, po
 	}
 
 	hole.Hid = int64(nextID)
+	hole.Cid = charID
 	hole.ShowLvl = int(nextTpl.Level)
 
 	if saveErr := s.saveState(ctx, charID, state); saveErr != nil {
@@ -264,7 +276,7 @@ func decodeDecoHoleState(charID int64, raw map[string]interface{}) *DecoHoleStat
 		if !ok {
 			continue
 		}
-		hole := &HolePosition{Position: posNum}
+		hole := &HolePosition{Position: posNum, Cid: charID}
 		if v, ok := intFromAny(m["id"]); ok {
 			hole.ID = int64(v)
 		}

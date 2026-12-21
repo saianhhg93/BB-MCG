@@ -614,17 +614,24 @@ func (h *Handler) LearnSkill(ctx *rtmp.RPCContext, args []interface{}) (interfac
 				zap.Int64("character_id", characterID),
 				zap.Int("skill_id", charSkill.SkillID),
 				zap.Error(err))
-			return false, nil
 		}
 	}
 
 	h.sendSkillStateUpdate(ctx, characterID)
+	h.pushSkillCharacterRefresh(ctx, characterID)
 
 	h.logger.Info("Skill learned",
 		zap.Int64("character_id", characterID),
 		zap.Int("skill_id", skillID))
 
 	return true, nil
+}
+
+func (h *Handler) LearnSkillFromNPC(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	if len(args) < 2 {
+		return false, pkgerrors.ErrInvalidArgs
+	}
+	return h.LearnSkill(ctx, []interface{}{args[1]})
 }
 
 func parseSkillLearnPosition(args []interface{}) (*int, bool, error) {
@@ -636,17 +643,17 @@ func parseSkillLearnPosition(args []interface{}) (*int, bool, error) {
 	case float64:
 		position := int(v)
 		if position <= 0 {
-			return nil, true, nil
+			return nil, false, nil
 		}
 		return &position, true, nil
 	case int:
 		position := v
 		if position <= 0 {
-			return nil, true, nil
+			return nil, false, nil
 		}
 		return &position, true, nil
 	case nil:
-		return nil, true, nil
+		return nil, false, nil
 	default:
 		return nil, false, pkgerrors.ErrInvalidArgs
 	}

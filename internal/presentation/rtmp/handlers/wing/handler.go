@@ -5,9 +5,12 @@ import (
 	"fmt"
 	"strconv"
 
+	appchar "mcgame-server/internal/application/character"
+	appitem "mcgame-server/internal/application/item"
 	appwing "mcgame-server/internal/application/wing"
 	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
 	"go.uber.org/zap"
 )
@@ -15,7 +18,30 @@ import (
 type Handler struct {
 	wingService  *appwing.Service
 	sceneManager *rtmp.SceneManager
+	charService  *appchar.Service
+	itemService  *appitem.Service
 	log          *zap.Logger
+}
+
+func (h *Handler) SetStatRefreshDeps(charService *appchar.Service, itemService *appitem.Service) {
+	h.charService = charService
+	h.itemService = itemService
+}
+
+func (h *Handler) pushWingStatRefresh(ctx *rtmp.RPCContext, charID int64) {
+	if h == nil || ctx == nil || ctx.Connection == nil || h.charService == nil || h.itemService == nil || charID <= 0 {
+		return
+	}
+	char, err := h.charService.GetByID(ctx.Context, charID)
+	if err != nil || char == nil {
+		return
+	}
+	h.itemService.ApplyCharacterElementState(ctx.Context, char)
+	h.itemService.ApplyCharacterMakerSetState(ctx.Context, char)
+	bonuses := h.itemService.AggregateEquipmentStats(ctx.Context, char.ID)
+	rtmputils.SendStatRefreshUPP(ctx, h.itemService, char)
+	props := h.charService.BuildViewPropertiesWithEquipment(char, bonuses)
+	_ = ctx.Connection.SendCallback("onInitViewProp", props)
 }
 
 func NewHandler(wingService *appwing.Service, sceneManager *rtmp.SceneManager, log *zap.Logger) *Handler {

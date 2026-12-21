@@ -17,6 +17,7 @@ func (h *Handler) ShowNewWingPro(ctx *rtmp.RPCContext, _ []interface{}) (interfa
 	if ctx.Connection != nil {
 		_ = ctx.Connection.SendCallback("onShowNewWingPro", payload)
 	}
+	h.pushWingStatRefresh(ctx, charID)
 	return nil, nil
 }
 
@@ -42,6 +43,7 @@ func (h *Handler) NewWingAdvanced(ctx *rtmp.RPCContext, args []interface{}) (int
 	if ctx.Connection != nil {
 		_ = ctx.Connection.SendCallback("onShowNewWingPro", payload)
 	}
+	h.pushWingStatRefresh(ctx, charID)
 	return nil, nil
 }
 

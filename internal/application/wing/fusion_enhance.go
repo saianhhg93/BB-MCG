@@ -4,6 +4,7 @@ package wing
 import (
 	"context"
 	"fmt"
+	"math"
 	"math/rand"
 
 	domainchar "mcgame-server/internal/domain/character"
@@ -96,18 +97,45 @@ func (s *Service) promoteWingColor(ctx context.Context, mainWing *domainitem.Ite
 		if mainWing.Properties["prop2"] == nil && tpl.Prop2 > 0 {
 			mainWing.Properties["prop2"] = int(tpl.Prop2)
 		}
-	}
-	if m1 > 0 {
-		mainWing.Properties["mainPropNum1"] = scaleWingStat(m1, 1.2)
-	}
-	if m2 > 0 {
-		mainWing.Properties["mainPropNum2"] = scaleWingStat(m2, 1.2)
-	}
-	if p1 > 0 {
-		mainWing.Properties["propNum1"] = scaleWingStat(p1, 1.15)
-	}
-	if p2 > 0 {
-		mainWing.Properties["propNum2"] = scaleWingStat(p2, 1.15)
+		advLvl := wingPropInt(parseWingFlag(mainWing.Properties["flag"]), "level")
+		advMult := wingAdvanceMultiplier(advLvl)
+		minMult, maxMult := wingQualityMultiplierRange(mainWing.ColorCode)
+		rollWingStat := func(base int) int {
+			if base <= 0 {
+				return 0
+			}
+			low := int(math.Round(float64(base) * minMult * advMult))
+			high := int(math.Round(float64(base) * maxMult * advMult))
+			if high <= low {
+				return low
+			}
+			return low + rand.Intn(high-low+1)
+		}
+		if tpl.MainPropNum1 > 0 {
+			mainWing.Properties["mainPropNum1"] = rollWingStat(int(tpl.MainPropNum1))
+		}
+		if tpl.MainPropNum2 > 0 {
+			mainWing.Properties["mainPropNum2"] = rollWingStat(int(tpl.MainPropNum2))
+		}
+		if tpl.PropNum1 > 0 {
+			mainWing.Properties["propNum1"] = rollWingStat(int(tpl.PropNum1))
+		}
+		if tpl.PropNum2 > 0 {
+			mainWing.Properties["propNum2"] = rollWingStat(int(tpl.PropNum2))
+		}
+	} else {
+		if m1 > 0 {
+			mainWing.Properties["mainPropNum1"] = scaleWingStat(m1, 1.2)
+		}
+		if m2 > 0 {
+			mainWing.Properties["mainPropNum2"] = scaleWingStat(m2, 1.2)
+		}
+		if p1 > 0 {
+			mainWing.Properties["propNum1"] = scaleWingStat(p1, 1.15)
+		}
+		if p2 > 0 {
+			mainWing.Properties["propNum2"] = scaleWingStat(p2, 1.15)
+		}
 	}
 	return s.itemRepo.Update(ctx, mainWing)
 }
@@ -220,26 +248,33 @@ func (s *Service) ChangeWingPrefix(ctx context.Context, charID, wingID, matID in
 	if err := s.charRepo.Update(ctx, char); err != nil {
 		return nil, nil, err
 	}
-	baseM1 := int(tpl.MainPropNum1)
-	if baseM1 <= 0 {
-		baseM1 = 10
+	if tpl == nil {
+		return map[string]interface{}{"f": false}, nil, nil
 	}
-	baseM2 := int(tpl.MainPropNum2)
-	if baseM2 <= 0 {
-		baseM2 = 10
+	advLvl := wingPropInt(parseWingFlag(wing.Properties["flag"]), "level")
+	advMult := wingAdvanceMultiplier(advLvl)
+	minMult, maxMult := wingQualityMultiplierRange(wing.ColorCode)
+	rollRange := func(base int) int {
+		if base <= 0 {
+			return 0
+		}
+		low := int(math.Round(float64(base) * minMult * advMult))
+		high := int(math.Round(float64(base) * maxMult * advMult))
+		if high <= low {
+			return low
+		}
+		return low + rand.Intn(high-low+1)
 	}
-	baseP1 := int(tpl.PropNum1)
-	baseP2 := int(tpl.PropNum2)
 	preview := map[string]interface{}{
 		"preNameType":  1 + rand.Intn(5),
 		"mainProp1":    int(tpl.MainProp1),
-		"mainPropNum1": baseM1 + rand.Intn(baseM1/2+5),
+		"mainPropNum1": rollRange(int(tpl.MainPropNum1)),
 		"mainProp2":    int(tpl.MainProp2),
-		"mainPropNum2": baseM2 + rand.Intn(baseM2/2+5),
+		"mainPropNum2": rollRange(int(tpl.MainPropNum2)),
 		"prop1":        int(tpl.Prop1),
-		"propNum1":     baseP1 + rand.Intn(baseP1/2+3),
+		"propNum1":     rollRange(int(tpl.PropNum1)),
 		"prop2":        int(tpl.Prop2),
-		"propNum2":     baseP2 + rand.Intn(baseP2/2+3),
+		"propNum2":     rollRange(int(tpl.PropNum2)),
 	}
 	s.mu.Lock()
 	s.pendingPrefix[charID] = &pendingWingPrefix{WingID: wing.ID, Props: preview}
@@ -305,29 +340,11 @@ func (s *Service) ChangeWingBind(ctx context.Context, charID, wingID, matID int6
 	if err := s.charRepo.Update(ctx, char); err != nil {
 		return nil, nil, err
 	}
-	m1 := wingPropInt(wing.Properties, "mainPropNum1")
-	if m1 <= 0 && tpl != nil {
-		m1 = int(tpl.MainPropNum1)
-	}
-	m2 := wingPropInt(wing.Properties, "mainPropNum2")
-	if m2 <= 0 && tpl != nil {
-		m2 = int(tpl.MainPropNum2)
-	}
-	maxB1 := m1 * wingMaxBindPercent / 100
-	if maxB1 < 1 && m1 > 0 {
-		maxB1 = 1
-	}
-	maxB2 := m2 * wingMaxBindPercent / 100
-	if maxB2 < 1 && m2 > 0 {
-		maxB2 = 1
-	}
-	b1 := 0
-	if maxB1 > 0 {
-		b1 = 1 + rand.Intn(maxB1)
-	}
-	b2 := 0
-	if maxB2 > 0 {
-		b2 = 1 + rand.Intn(maxB2)
+	maxBind := wingMaxBindPercentForColor(tpl, wing.ColorCode)
+	b1 := rand.Intn(maxBind + 1)
+	b2 := rand.Intn(maxBind + 1)
+	if b1 == 0 && b2 == 0 {
+		b1 = 1 + rand.Intn(maxBind)
 	}
 	s.mu.Lock()
 	s.pendingBind[charID] = &pendingWingBind{WingID: wing.ID, B1: b1, B2: b2}

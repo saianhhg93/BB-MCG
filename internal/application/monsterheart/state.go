@@ -240,11 +240,33 @@ func (s *State) BagItemCount(itemID int) int {
 
 func (s *State) BagContains(itemID int) bool {
 	for _, entries := range s.Bag {
-		if _, ok := entries[itemID]; ok {
-			return ok
+		if entry, ok := entries[itemID]; ok && entry.N > 0 {
+			return true
 		}
 	}
 	return false
+}
+
+func (s *State) TakeBagItem(itemID int) (string, bool) {
+	for cat, entries := range s.Bag {
+		if entry, ok := entries[itemID]; ok && entry.N > 0 {
+			entry.N--
+			if entry.N <= 0 {
+				delete(entries, itemID)
+			} else {
+				entries[itemID] = entry
+			}
+			return cat, true
+		}
+	}
+	return "", false
+}
+
+func (s *State) ReturnBagItem(cat string, itemID int) {
+	if itemID <= 0 {
+		return
+	}
+	s.AddBagItem(cat, itemID, 1)
 }
 
 func (s *State) CategoryOf(itemID int) (string, bool) {

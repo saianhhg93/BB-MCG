@@ -287,7 +287,11 @@ func (s *Service) applyHeiyaoshiBonus(bonuses *domainchar.EquipmentStatBonuses, 
 	if bonuses == nil || len(state) == 0 {
 		return
 	}
-	for rawPropID, rawValue := range stateValueAsMap(state, "Buff") {
+	buffMap := stateValueAsMap(state, "Buff")
+	if len(buffMap) == 0 {
+		buffMap = stateValueAsMap(state, "buff")
+	}
+	for rawPropID, rawValue := range buffMap {
 		propID, err := strconvAtoi(rawPropID)
 		if err != nil {
 			continue

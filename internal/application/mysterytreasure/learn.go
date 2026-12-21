@@ -39,6 +39,7 @@ func (s *Service) LearnRecipe(ctx context.Context, charID int64, recipeID int) (
 	}
 	st.LearnedRec[key] = recipeID
 	if err := s.Save(ctx, charID, st); err != nil {
+		delete(st.LearnedRec, key)
 		return nil, err
 	}
 	return st, nil

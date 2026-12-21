@@ -719,6 +719,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	wingService := appwing.NewService(itemRepo, characterRepo, itemService, gameDataManager, log)
 	wingService.SetRateProvider(rateAdapter)
 	wingHandler := winghandler.NewHandler(wingService, rtmpServer.GetSceneManager(), log)
+	wingHandler.SetStatRefreshDeps(charService, itemService)
 	wingHandler.RegisterHandlers(dispatcher)
 
 	skillGemService := appskillgem.NewService(statFeatureRepo, characterRepo, itemService, stoneSealService, gameDataManager, log)

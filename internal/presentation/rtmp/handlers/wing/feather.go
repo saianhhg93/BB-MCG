@@ -49,6 +49,9 @@ func (h *Handler) AddWingFeather(ctx *rtmp.RPCContext, args []interface{}) (inte
 	if opErr != nil {
 		return 0, nil
 	}
+	if count > 0 {
+		h.pushWingStatRefresh(ctx, charID)
+	}
 	return count, nil
 }
 
@@ -66,7 +69,10 @@ func (h *Handler) FeatherDel(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	if opErr != nil {
 		return false, nil
 	}
-	emitSilverUPP(ctx, char)
+	if ok {
+		emitSilverUPP(ctx, char)
+		h.pushWingStatRefresh(ctx, charID)
+	}
 	return ok, nil
 }
 

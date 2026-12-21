@@ -3,6 +3,7 @@ package wing
 
 import (
 	"context"
+	"math"
 	"math/rand"
 
 	domainitem "mcgame-server/internal/domain/item"
@@ -113,13 +114,39 @@ func (s *Service) NewWingAdvanced(ctx context.Context, charID int64, useCrit boo
 	if lvl >= wingMaxAdvanceLvl {
 		curExp = 0
 	}
+	if wing.Properties == nil {
+		wing.Properties = make(map[string]interface{})
+	}
+	if lvl > startLvl {
+		oldMult := wingAdvanceMultiplier(startLvl)
+		newMult := wingAdvanceMultiplier(lvl)
+		ratio := newMult / oldMult
+		scaleKey := func(key string, fallback int) {
+			cur := wingPropInt(wing.Properties, key)
+			if cur <= 0 && fallback > 0 {
+				minM, _ := wingQualityMultiplierRange(wing.ColorCode)
+				cur = int(math.Round(float64(fallback) * minM * oldMult))
+			}
+			if cur > 0 {
+				wing.Properties[key] = int(math.Round(float64(cur) * ratio))
+			}
+		}
+		var fbM1, fbM2, fbP1, fbP2 int
+		if tpl != nil {
+			fbM1 = int(tpl.MainPropNum1)
+			fbM2 = int(tpl.MainPropNum2)
+			fbP1 = int(tpl.PropNum1)
+			fbP2 = int(tpl.PropNum2)
+		}
+		scaleKey("mainPropNum1", fbM1)
+		scaleKey("mainPropNum2", fbM2)
+		scaleKey("propNum1", fbP1)
+		scaleKey("propNum2", fbP2)
+	}
 	flagMap["level"] = lvl
 	flagMap["curExp"] = curExp
 	if wingPropInt64(flagMap, "curRescode") <= 0 && tpl != nil {
 		flagMap["curRescode"] = int64(tpl.ResCode)
-	}
-	if wing.Properties == nil {
-		wing.Properties = make(map[string]interface{})
 	}
 	wing.Properties["flag"] = marshalWingFlag(flagMap)
 	if err := s.itemRepo.Update(ctx, wing); err != nil {

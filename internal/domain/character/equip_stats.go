@@ -49,6 +49,8 @@ const (
 	PropPoison
 	PropLight
 	PropRage
+	PropReduceHurt1
+	PropReduceHurt2
 )
 
 const (
@@ -314,16 +316,16 @@ func ApplyActivePropBonus(bonuses *EquipmentStatBonuses, activeProp, value int) 
 	case ActivePropHP:
 		bonuses.AddPercent(PropMaxHP, value)
 	case ActivePropCritical:
-		bonuses.AddFlat(PropCritical, value)
+		bonuses.AddFinal(13, float64(value))
 	case ActivePropDefy:
 		bonuses.AddFloat(PropDefy, float64(value))
 	case ActivePropReduceHurt1:
-		bonuses.AddFloat(PropFinalPhysReduce, float64(value))
+		bonuses.AddFloat(PropReduceHurt1, float64(value))
 	case ActivePropReduceHurt2:
-		bonuses.AddFloat(PropFinalMagicReduce, float64(value))
+		bonuses.AddFloat(PropReduceHurt2, float64(value))
 	case ActivePropReduceAll:
-		bonuses.AddFloat(PropFinalPhysReduce, float64(value))
-		bonuses.AddFloat(PropFinalMagicReduce, float64(value))
+		bonuses.AddFloat(PropReduceHurt1, float64(value))
+		bonuses.AddFloat(PropReduceHurt2, float64(value))
 	}
 }
 
@@ -338,6 +340,7 @@ func UsesFloatBonus(propType int) bool {
 	switch propType {
 	case PropDefy, PropResiCritical, PropDebuffHit, PropDebuffResist, PropResiDefy,
 		PropFinalPhysReduce, PropFinalMagicReduce, PropFinalPhysBonus, PropFinalMagicBonus,
+		PropReduceHurt1, PropReduceHurt2,
 		PropCriticalDamage, PropBreakReborn, PropResiDizzy, PropResiConfusion, PropResiSleep,
 		PropResiPoison, PropResiLight, PropResiRage, PropDizzy, PropConfusion, PropSleep,
 		PropPoison, PropLight, PropRage:
@@ -494,6 +497,12 @@ func (c *Character) addFloatBonus(propType int, value float64) {
 		c.FinalLight += value
 	case PropRage:
 		c.FinalRage += value
+	case PropReduceHurt1:
+		c.FinalReduceHurt1 += int(math.Round(value))
+	case PropReduceHurt2:
+		c.FinalReduceHurt2 += int(math.Round(value))
+	case PropRebornRate:
+		c.FinalRebornRate += int(math.Round(value))
 	}
 }
 

@@ -132,11 +132,11 @@ func (h *Handler) prepareBookUse(ctx *rtmp.RPCContext, characterID int64, item *
 }
 
 func (h *Handler) rollbackBookUse(ctx context.Context, characterID int64, pending *pendingBookUse) {
-	if h == nil || h.skillService == nil || pending == nil {
+	if h == nil || pending == nil {
 		return
 	}
 
-	if pending.lifeSkillEntryID > 0 {
+	if pending.lifeSkillEntryID > 0 && h.skillService != nil {
 		if err := h.skillService.DeleteSkill(ctx, pending.lifeSkillEntryID); err != nil {
 			h.logger.Error("UseItem: failed to rollback life skill learn",
 				zap.Int64("character_id", characterID),
@@ -146,10 +146,15 @@ func (h *Handler) rollbackBookUse(ctx context.Context, characterID int64, pendin
 	}
 
 	if pending.mysRecipeID > 0 && h.mysteryTreasureService != nil {
-		_ = h.mysteryTreasureService.UnlearnRecipe(ctx, characterID, pending.mysRecipeID)
+		if err := h.mysteryTreasureService.UnlearnRecipe(ctx, characterID, pending.mysRecipeID); err != nil {
+			h.logger.Error("UseItem: failed to rollback mystery treasure recipe learn",
+				zap.Int64("character_id", characterID),
+				zap.Int("recipe_id", pending.mysRecipeID),
+				zap.Error(err))
+		}
 	}
 
-	if pending.recipeSkillEntryID > 0 {
+	if pending.recipeSkillEntryID > 0 && h.skillService != nil {
 		if err := h.skillService.DeleteSkill(ctx, pending.recipeSkillEntryID); err != nil {
 			h.logger.Error("UseItem: failed to rollback recipe skill learn",
 				zap.Int64("character_id", characterID),

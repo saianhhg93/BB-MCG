@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 
 	appitem "mcgame-server/internal/application/item"
 	domainchar "mcgame-server/internal/domain/character"
@@ -35,6 +36,32 @@ type Service struct {
 	gameData     *gamedata.Manager
 	rateProvider RateProvider
 	logger       *zap.Logger
+	lockMu       sync.Mutex
+	charLocks    map[int64]*sync.Mutex
+}
+
+func (s *Service) lockCharacter(charID int64) func() {
+	s.lockMu.Lock()
+	if s.charLocks == nil {
+		s.charLocks = make(map[int64]*sync.Mutex)
+	}
+	mu := s.charLocks[charID]
+	if mu == nil {
+		mu = &sync.Mutex{}
+		s.charLocks[charID] = mu
+	}
+	s.lockMu.Unlock()
+	mu.Lock()
+	return mu.Unlock
+}
+
+func (s *Service) resolveHeartCategory(itemID int) string {
+	if s != nil && s.gameData != nil {
+		if tpl := s.gameData.GetCreaturehHeart(itemID); tpl != nil && tpl.Type > 0 {
+			return CategoryFromHeartType(int(tpl.Type))
+		}
+	}
+	return "te"
 }
 
 func NewService(repo domainfeature.Repository, logger *zap.Logger) *Service {
@@ -97,18 +124,21 @@ func (s *Service) SetSlot(ctx context.Context, charID int64, bagItemID, holePos,
 		return nil, ErrInvalidHole
 	}
 
+	unlock := s.lockCharacter(charID)
+	defer unlock()
+
 	state, err := s.Load(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
 
-	if !state.BagContains(bagItemID) {
-		return nil, ErrItemNotInBag
-	}
-
 	existing := state.GetHoleItem(box, holePos)
 	if existing != EmptySlot && existing != 0 {
 		return nil, ErrSlotAlreadyFull
+	}
+
+	if _, ok := state.TakeBagItem(bagItemID); !ok {
+		return nil, ErrItemNotInBag
 	}
 
 	state.PlaceInHole(box, holePos, bagItemID)
@@ -135,6 +165,9 @@ func (s *Service) RemoveSlot(ctx context.Context, charID int64, holePos, box int
 		return nil, ErrInvalidHole
 	}
 
+	unlock := s.lockCharacter(charID)
+	defer unlock()
+
 	state, err := s.Load(ctx, charID)
 	if err != nil {
 		return nil, err
@@ -145,7 +178,8 @@ func (s *Service) RemoveSlot(ctx context.Context, charID int64, holePos, box int
 		return nil, ErrSlotEmpty
 	}
 
-	state.ClearHole(box, holePos)
+	prev := state.ClearHole(box, holePos)
+	state.ReturnBagItem(s.resolveHeartCategory(prev), prev)
 	s.recomputeCombines(state, box)
 
 	if err := s.saveState(ctx, charID, state); err != nil {

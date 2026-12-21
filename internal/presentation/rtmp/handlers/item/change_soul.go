@@ -11,6 +11,7 @@ import (
 
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
@@ -64,15 +65,56 @@ func changeSoulPropertyInt(value interface{}) int {
 	}
 }
 
-func changeSoulRollPropType() int {
-	return rand.Intn(8) + 1
+var (
+	changeSoulAttackPool  = []int{1, 2, 3, 4}
+	changeSoulDefensePool = []int{5, 6, 7, 8}
+	changeSoulPropRanges  = map[int][2]int{
+		1: {1, 6},
+		2: {1, 6},
+		3: {1, 6},
+		4: {1, 6},
+		5: {1, 6},
+		6: {1, 6},
+		7: {1, 4},
+		8: {1, 6},
+	}
+)
+
+func changeSoulPoolForPosition(position int) []int {
+	switch position {
+	case 3, 6, 7, 8, 9, 11, 50, 51, 52, 56:
+		return changeSoulAttackPool
+	default:
+		return changeSoulDefensePool
+	}
 }
 
-func changeSoulRollPropNum(templateMax int) int {
-	if templateMax <= 1 {
-		return 1
+func changeSoulPropRange(propType, templateCap int) (int, int) {
+	r, ok := changeSoulPropRanges[propType]
+	if !ok {
+		r = [2]int{1, 6}
 	}
-	return rand.Intn(templateMax) + 1
+	minVal, maxVal := r[0], r[1]
+	if templateCap > 0 && templateCap < maxVal {
+		maxVal = templateCap
+	}
+	if maxVal < minVal {
+		maxVal = minVal
+	}
+	return minVal, maxVal
+}
+
+func changeSoulRollPropType(position int) int {
+	pool := changeSoulPoolForPosition(position)
+	return pool[rand.Intn(len(pool))]
+}
+
+func changeSoulRollPropNum(propType, templateCap int) int {
+	minVal, maxVal := changeSoulPropRange(propType, templateCap)
+	if maxVal <= minVal {
+		return minVal
+	}
+	return minVal + rand.Intn(maxVal-minVal+1)
 }
 
 func (h *Handler) getPendingChangeSoul(characterID int64) (*pendingChangeSoul, bool) {
@@ -164,18 +206,17 @@ func (h *Handler) ChangeSoul(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	}
 
 	currentPropType, currentPropNum := changeSoulReadCurrentProp(equipment)
-
-	templateMaxPropNum := int(equipTpl.ActivePropNum)
-	if templateMaxPropNum <= 0 {
-		templateMaxPropNum = 10
-	}
+	equipPosition := int(equipTpl.Position)
+	templateCap := int(equipTpl.ActivePropNum)
 
 	consumedItem, deleted, consumeErr := h.itemService.ConsumeItemStack(ctx.Context, characterID, materialItemID, int(changeMode))
 	if consumeErr != nil {
 		return rtmp.ErrorToResponse(consumeErr), nil
 	}
 	if deleted {
-		ctx.Connection.SendCallback("onDelCharactorSlot", float64(consumedItem.ID), float64(consumedItem.CalculateSID()))
+		if sid := consumedItem.CalculateSID(); sid > 0 {
+			ctx.Connection.SendCallback("onDelCharactorSlot", float64(consumedItem.ID), float64(sid))
+		}
 	} else {
 		ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(consumedItem))
 	}
@@ -192,19 +233,19 @@ func (h *Handler) ChangeSoul(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	}
 
 	if changeMode == 2 && currentPropType > 0 {
-		return h.changeSoulPartial(ctx, characterID, equipmentID, materialItemID, currentPropType, currentPropNum, templateMaxPropNum, remainingStack)
+		return h.changeSoulPartial(ctx, characterID, equipmentID, materialItemID, currentPropType, currentPropNum, templateCap, remainingStack)
 	}
 
-	return h.changeSoulFull(ctx, characterID, equipmentID, materialItemID, currentPropType, currentPropNum, templateMaxPropNum, remainingStack)
+	return h.changeSoulFull(ctx, characterID, equipmentID, materialItemID, equipPosition, currentPropType, currentPropNum, templateCap, remainingStack)
 }
 
 func (h *Handler) changeSoulFull(
 	ctx *rtmp.RPCContext,
 	characterID, equipmentID, materialItemID int64,
-	currentPropType, currentPropNum, templateMaxPropNum, remainingStack int,
+	equipPosition, currentPropType, currentPropNum, templateCap, remainingStack int,
 ) (interface{}, error) {
-	newPropType := changeSoulRollPropType()
-	newPropNum := changeSoulRollPropNum(templateMaxPropNum)
+	newPropType := changeSoulRollPropType(equipPosition)
+	newPropNum := changeSoulRollPropNum(newPropType, templateCap)
 
 	h.setPendingChangeSoul(characterID, &pendingChangeSoul{
 		equipmentID:   equipmentID,
@@ -236,9 +277,9 @@ func (h *Handler) changeSoulFull(
 func (h *Handler) changeSoulPartial(
 	ctx *rtmp.RPCContext,
 	characterID, equipmentID, materialItemID int64,
-	currentPropType, currentPropNum, templateMaxPropNum, remainingStack int,
+	currentPropType, currentPropNum, templateCap, remainingStack int,
 ) (interface{}, error) {
-	newPropNum := changeSoulRollPropNum(templateMaxPropNum)
+	newPropNum := changeSoulRollPropNum(currentPropType, templateCap)
 
 	updatedEquipment, updateErr := h.itemService.UpdateEquipmentActiveProp(ctx.Context, equipmentID, currentPropType, newPropNum)
 	if updateErr != nil {
@@ -249,6 +290,7 @@ func (h *Handler) changeSoulPartial(
 	if updatedEquipment.IsEquipped() {
 		ctx.Connection.SendCallback("onEquipActiveList", h.itemService.BuildEquipActiveList(ctx.Context, characterID))
 		if ch, chErr := h.charService.GetByID(ctx.Context, characterID); chErr == nil && ch != nil {
+			rtmputils.SendStatRefreshUPP(ctx, h.itemService, ch)
 			ctx.Connection.SendCallback("onInitViewProp", h.getCharacterViewProps(ctx.Context, ch))
 		}
 	}
@@ -267,10 +309,9 @@ func (h *Handler) changeSoulPartial(
 		"ii":       float64(materialItemID),
 		"n":        float64(remainingStack),
 		"ap":       currentPropType,
-		"apn":      newPropNum,
-		"apro":     newPropNum,
-		"apropnum": currentPropNum,
-		"apropnu":  currentPropNum,
+		"apn":      currentPropNum,
+		"apro":     currentPropType,
+		"apropnum": newPropNum,
 	}, nil
 }
 
@@ -313,6 +354,7 @@ func (h *Handler) SureChangeSoul(ctx *rtmp.RPCContext, args []interface{}) (inte
 	if updatedEquipment.IsEquipped() {
 		ctx.Connection.SendCallback("onEquipActiveList", h.itemService.BuildEquipActiveList(ctx.Context, characterID))
 		if ch, chErr := h.charService.GetByID(ctx.Context, characterID); chErr == nil && ch != nil {
+			rtmputils.SendStatRefreshUPP(ctx, h.itemService, ch)
 			ctx.Connection.SendCallback("onInitViewProp", h.getCharacterViewProps(ctx.Context, ch))
 		}
 	}

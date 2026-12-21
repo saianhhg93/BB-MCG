@@ -175,7 +175,7 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 				rtmp.PreloadCreatureTemplates(ctx.Connection, missingCreatures, 250*time.Millisecond)
 			}
 			slotSID := int(usedItem.CalculateSID())
-			ctx.Connection.SendCallback("itemMultitoSel", data, usedItem.ID)
+			ctx.Connection.SendCallback("itemMultitoSel", data, float64(usedItem.ID))
 
 			h.pendingGiftBoxesMu.Lock()
 			h.pendingGiftBoxes[characterID] = &pendingGiftBox{
@@ -198,7 +198,9 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		}
 
 		if usedItem.StackCount <= 0 {
-			ctx.Connection.SendCallback("onDelCharactorSlot", float64(usedItem.ID), float64(oldSID))
+			if oldSID > 0 {
+				ctx.Connection.SendCallback("onDelCharactorSlot", float64(usedItem.ID), float64(oldSID))
+			}
 		} else {
 			ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(usedItem))
 		}
@@ -269,10 +271,11 @@ func (h *Handler) UseMultiItem(ctx *rtmp.RPCContext, args []interface{}) (interf
 	}
 
 	if remaining, ok := result["remaining"].(int); ok && remaining <= 0 {
-		if itemID, ok := result["item_id"].(int64); ok {
-			ctx.Connection.SendCallback("onDelCharactorSlot", float64(itemID), slotID)
+		if itemID, ok := result["item_id"].(int64); ok && slotID > 0 {
+			ctx.Connection.SendCallback("onDelCharactorSlot", float64(itemID), float64(slotID))
 		}
 	}
+	h.sendEffectCallbacks(ctx, result, char)
 
 	if h.eventBus != nil {
 		usedTemplateID := slotID
@@ -555,7 +558,7 @@ func (h *Handler) SelMultiItemByIdx(ctx *rtmp.RPCContext, args []interface{}) (i
 		h.itemService.ConsumeItemByID(ctx.Context, characterID, pendingItemID)
 		if remaining, getErr := h.itemService.GetItemByID(ctx.Context, characterID, pendingItemID); getErr == nil && remaining != nil && remaining.StackCount > 0 {
 			ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(remaining))
-		} else {
+		} else if pendingSlotSID > 0 {
 			ctx.Connection.SendCallback("onDelCharactorSlot", float64(pendingItemID), float64(pendingSlotSID))
 		}
 		return 0, nil

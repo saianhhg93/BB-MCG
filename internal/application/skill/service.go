@@ -177,7 +177,7 @@ func (s *Service) createNormalSkill(ctx context.Context, charID int64, skillID i
 }
 
 func (s *Service) UpgradeSkill(ctx context.Context, charID int64, requestedSkillID int) (*domainskill.CharacterSkill, error) {
-	requestedTemplate, _, err := s.validateNormalSkillRequest(ctx, charID, requestedSkillID, false)
+	requestedTemplate, char, err := s.validateNormalSkillRequest(ctx, charID, requestedSkillID, false)
 	if err != nil {
 		return nil, err
 	}
@@ -196,25 +196,108 @@ func (s *Service) UpgradeSkill(ctx context.Context, charID int64, requestedSkill
 	}
 
 	current, currentTemplate := s.findSkillFamilyEntry(learnedSkills, requestedTemplate)
-	if current == nil {
-		return s.LearnSkill(ctx, charID, requestedSkillID)
-	}
-	if skillTemplateLevel(currentTemplate) >= skillTemplateLevel(requestedTemplate) {
+	if current != nil && skillTemplateLevel(currentTemplate) >= skillTemplateLevel(requestedTemplate) {
 		return current, nil
+	}
+
+	costCharged, err := s.chargeNormalSkillCost(ctx, char, requestedTemplate)
+	if err != nil {
+		return nil, err
+	}
+
+	if current == nil {
+		sk := domainskill.NewCharacterSkill(charID, requestedSkillID)
+		sk.Level = skillTemplateLevel(requestedTemplate)
+		if err := s.skillRepo.Create(ctx, sk); err != nil {
+			if costCharged {
+				s.refundNormalSkillCost(ctx, char, requestedTemplate)
+			}
+			return nil, err
+		}
+		if s.logger != nil {
+			s.logger.Info("Character learned skill via upgrade",
+				zap.Int64("character_id", charID),
+				zap.Int("skill_id", requestedSkillID),
+				zap.Int("skill_level", sk.Level))
+		}
+		return sk, nil
 	}
 
 	current.SkillID = requestedSkillID
 	current.Level = skillTemplateLevel(requestedTemplate)
 	if err := s.skillRepo.Update(ctx, current); err != nil {
+		if costCharged {
+			s.refundNormalSkillCost(ctx, char, requestedTemplate)
+		}
 		return nil, err
 	}
 
-	s.logger.Info("Character upgraded skill",
-		zap.Int64("character_id", charID),
-		zap.Int("skill_id", requestedSkillID),
-		zap.Int("skill_level", current.Level))
+	if s.logger != nil {
+		s.logger.Info("Character upgraded skill",
+			zap.Int64("character_id", charID),
+			zap.Int("skill_id", requestedSkillID),
+			zap.Int("skill_level", current.Level))
+	}
 
 	return current, nil
+}
+
+func (s *Service) chargeNormalSkillCost(ctx context.Context, char *domainchar.Character, template *models.SkillTemplate) (bool, error) {
+	if char == nil || template == nil || s.charRepo == nil {
+		return false, nil
+	}
+	expCost := int64(template.ExpSkill)
+	priceCost := int64(template.Price)
+	goldCost := int64(template.Gold)
+	if expCost <= 0 && priceCost <= 0 && goldCost <= 0 {
+		return false, nil
+	}
+	if expCost > 0 && char.Experience < expCost {
+		return false, pkgerrors.ErrInsufficientFunds
+	}
+	if priceCost > 0 && char.MoneyBind < priceCost && char.Money < priceCost {
+		return false, pkgerrors.ErrInsufficientFunds
+	}
+	if goldCost > 0 && char.GoldBind < goldCost && char.Gold < goldCost {
+		return false, pkgerrors.ErrInsufficientFunds
+	}
+	if expCost > 0 {
+		char.Experience -= expCost
+	}
+	if priceCost > 0 {
+		if char.MoneyBind >= priceCost {
+			char.MoneyBind -= priceCost
+		} else {
+			char.Money -= priceCost
+		}
+	}
+	if goldCost > 0 {
+		if char.GoldBind >= goldCost {
+			char.GoldBind -= goldCost
+		} else {
+			char.Gold -= goldCost
+		}
+	}
+	if err := s.charRepo.Update(ctx, char); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+func (s *Service) refundNormalSkillCost(ctx context.Context, char *domainchar.Character, template *models.SkillTemplate) {
+	if char == nil || template == nil || s.charRepo == nil {
+		return
+	}
+	if expCost := int64(template.ExpSkill); expCost > 0 {
+		char.Experience += expCost
+	}
+	if priceCost := int64(template.Price); priceCost > 0 {
+		char.MoneyBind += priceCost
+	}
+	if goldCost := int64(template.Gold); goldCost > 0 {
+		char.GoldBind += goldCost
+	}
+	_ = s.charRepo.Update(ctx, char)
 }
 
 func (s *Service) ApplySkillPosition(ctx context.Context, charID int64, skillID int, position *int) error {

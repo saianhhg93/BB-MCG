@@ -42,6 +42,7 @@ func (s *Service) AggregateEquipmentStats(ctx context.Context, charID int64) cha
 				s.aggregateGemStats(eq, &bonuses)
 				s.aggregateActiveSetStats(eq, activeList, &bonuses)
 				s.aggregateAdvancedEquipStats(eq, &bonuses)
+				s.aggregateWingFeatherStats(eq, &bonuses)
 			}
 			s.aggregateMakerSetStats(ctx, charID, &bonuses)
 		}
@@ -105,9 +106,16 @@ func (s *Service) aggregateEquipBaseStats(eq *domainitem.Item, bonuses *characte
 	}
 	addEquipmentPropBonus(bonuses, mainProp1, int(float64(mainPropNum1)*starMult))
 
+	isWing := tpl != nil && int(tpl.Kind) == wingItemKind
 	bindNum1 := equipPropertyInt(eq.Properties, "bindMainPropNum1")
 	if bindNum1 > 0 && mainProp1 > 0 {
-		addEquipmentPropBonus(bonuses, mainProp1, bindNum1)
+		if isWing && eq.IsBound {
+			if statProp := character.EquipmentPropToStat(mainProp1); statProp > 0 {
+				bonuses.AddPercent(statProp, bindNum1)
+			}
+		} else if !isWing {
+			addEquipmentPropBonus(bonuses, mainProp1, bindNum1)
+		}
 	}
 
 	mainProp2 := equipPropertyInt(eq.Properties, "mainProp2")
@@ -120,7 +128,13 @@ func (s *Service) aggregateEquipBaseStats(eq *domainitem.Item, bonuses *characte
 
 	bindNum2 := equipPropertyInt(eq.Properties, "bindMainPropNum2")
 	if bindNum2 > 0 && mainProp2 > 0 {
-		addEquipmentPropBonus(bonuses, mainProp2, bindNum2)
+		if isWing && eq.IsBound {
+			if statProp := character.EquipmentPropToStat(mainProp2); statProp > 0 {
+				bonuses.AddPercent(statProp, bindNum2)
+			}
+		} else if !isWing {
+			addEquipmentPropBonus(bonuses, mainProp2, bindNum2)
+		}
 	}
 
 	prop1 := equipPropertyInt(eq.Properties, "prop1")
@@ -166,7 +180,8 @@ func (s *Service) aggregateActiveSetStats(eq *domainitem.Item, activeList map[st
 
 	sid := strconv.Itoa(eq.CalculateSID())
 	active, _ := activeList[sid].(bool)
-	if !active {
+	hasExplicitSoul := equipPropertyInt(eq.Properties, "activeProp") > 0 && equipPropertyInt(eq.Properties, "activePropNum") > 0
+	if !active && !(hasExplicitSoul && (tpl == nil || tpl.ActiveEquipID <= 0)) {
 		return
 	}
 

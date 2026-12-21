@@ -30,6 +30,47 @@ var wingEvolutionExpReq = [wingMaxAdvanceLvl]int{100, 200, 300, 400, 500, 600, 7
 
 var wingProTotalAdd = [wingMaxAdvanceLvl]int{3, 8, 15, 24, 34, 45, 57, 70, 84, 99}
 
+func wingQualityMultiplierRange(colorCode int) (float64, float64) {
+	switch {
+	case colorCode >= 4:
+		return 2.3, 3.5
+	case colorCode == 3:
+		return 1.6, 2.1
+	case colorCode == 2:
+		return 1.3, 1.5
+	case colorCode == 1:
+		return 1.05, 1.25
+	default:
+		return 1.0, 1.0
+	}
+}
+
+func wingAdvanceMultiplier(level int) float64 {
+	if level <= 0 {
+		return 1.0
+	}
+	if level > wingMaxAdvanceLvl {
+		level = wingMaxAdvanceLvl
+	}
+	return 1.0 + float64(wingProTotalAdd[level-1])/100.0
+}
+
+func wingMaxBindPercentForColor(tpl *models.EquiptTemplateTemplate, colorCode int) int {
+	base := 6
+	if tpl != nil && tpl.BindPropNum > 0 {
+		base = int(tpl.BindPropNum)
+	}
+	_, maxMult := wingQualityMultiplierRange(colorCode)
+	maxPct := int(math.Round(float64(base) * maxMult))
+	if maxPct > wingMaxBindPercent {
+		maxPct = wingMaxBindPercent
+	}
+	if maxPct < 1 {
+		maxPct = 1
+	}
+	return maxPct
+}
+
 type pendingWingPrefix struct {
 	WingID int64
 	Props  map[string]interface{}

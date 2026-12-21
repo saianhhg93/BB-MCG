@@ -39,6 +39,9 @@ func sendSkillCallbackUpdates(sender skillCallbackSender, skills []map[string]in
 	if sender == nil {
 		return
 	}
+	if skills == nil {
+		skills = []map[string]interface{}{}
+	}
 	_ = sender.SendCallback("onSkillUpdate", skills)
 	_ = sender.SendCallback("onMWeaponSkillUpdate", skills, true)
 }
@@ -60,4 +63,32 @@ func (h *Handler) sendSkillStateUpdate(ctx *rtmp.RPCContext, characterID int64) 
 	}
 
 	sendSkillCallbackUpdates(ctx.Connection, skills)
+}
+
+func (h *Handler) pushSkillCharacterRefresh(ctx *rtmp.RPCContext, characterID int64) {
+	if h == nil || ctx == nil || ctx.Connection == nil || h.charService == nil {
+		return
+	}
+	char, err := h.charService.GetByID(ctx.Context, characterID)
+	if err != nil || char == nil {
+		return
+	}
+	prevExpSkill := ctx.Connection.GetExpSkill()
+	ctx.Connection.SetExpSkill(char.Experience)
+	upp := map[string]interface{}{
+		"money":     char.Money,
+		"moneyBind": char.MoneyBind,
+		"gold":      char.Gold,
+		"goldBind":  char.GoldBind,
+	}
+	if prevExpSkill != char.Experience {
+		upp["expSkill"] = char.Experience
+	}
+	_ = ctx.Connection.SendCallback("onUPP", upp)
+	if h.itemService != nil {
+		rtmputils.SendStatRefreshUPP(ctx, h.itemService, char)
+		bonuses := h.itemService.AggregateEquipmentStats(ctx.Context, char.ID)
+		props := h.charService.BuildViewPropertiesWithEquipment(char, bonuses)
+		_ = ctx.Connection.SendCallback("onInitViewProp", props)
+	}
 }

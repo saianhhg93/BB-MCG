@@ -40,3 +40,7 @@ References:
 
 - Plan: `docs/plans/2026-04-23_01_UNIFIED_STAT_FORMULA_PLAN.md`
 - Research: `docs/research/2026-04-22_02_ATTRIBUTE_POINT_BASE_STAT_FORMULA_RESEARCH.md`
+
+## FIX_39 Updates (2026-12-21)
+- **Detail Stats & Active Soul Props:** Added semantic `PropReduceHurt1` and `PropReduceHurt2` in `internal/domain/character/equip_stats.go` and routed `ActivePropReduceHurt1/2/All` to `finalReduceHurt1`/`finalReduceHurt2`, `ActivePropCritical` to `FinalAdds[13]`, and `PropRebornRate` in `addFloatBonus` so float bonuses (e.g. Feathers `Miễn Tử`) are no longer dropped.
+- **E2E Stat Pipeline Audit:** `internal/application/statfeature/stat_pipeline_audit_test.go` verifies concrete Before → After stat changes across Character & Pet stat providers, `DetailStatPropPayload`, and `Effective()`.

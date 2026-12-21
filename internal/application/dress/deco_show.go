@@ -220,6 +220,8 @@ func (s *DecoHoleService) AddDecoHoleLevelTenTimes(ctx context.Context, charID i
 	if position < decoHolePositionMin || position > decoHolePositionMax {
 		return nil, ErrDecoHoleInvalidPosition
 	}
+	unlock := s.lockChar(charID)
+	defer unlock()
 	char, err := s.charRepo.FindByID(ctx, charID)
 	if err != nil || char == nil {
 		return nil, fmt.Errorf("deco_hole: load character: %w", err)
@@ -229,7 +231,7 @@ func (s *DecoHoleService) AddDecoHoleLevelTenTimes(ctx context.Context, charID i
 		return nil, err
 	}
 	hole, ok := state.Positions[position]
-	if !ok {
+	if !ok || hole == nil {
 		return nil, ErrDecoHoleInvalidPosition
 	}
 
@@ -267,6 +269,7 @@ func (s *DecoHoleService) AddDecoHoleLevelTenTimes(ctx context.Context, charID i
 		}
 		if passed {
 			hole.Hid = int64(tpl.NextID)
+			hole.Cid = charID
 			hole.ShowLvl = int(nextTpl.Level)
 		}
 	}
@@ -338,6 +341,16 @@ func intFromAny(v interface{}) (int, bool) {
 		return int(typed), true
 	case float64:
 		return int(typed), true
+	case json.Number:
+		n, err := typed.Int64()
+		if err == nil {
+			return int(n), true
+		}
+	case string:
+		n, err := strconv.Atoi(strings.TrimSpace(typed))
+		if err == nil {
+			return n, true
+		}
 	}
 	return 0, false
 }
