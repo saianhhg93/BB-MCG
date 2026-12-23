@@ -151,8 +151,8 @@ func (d *RPCDispatcher) setDefaultRateLimits() {
 	d.rateLimits["bindedPetByPlayer"] = 1100 * time.Millisecond
 	d.rateLimits["petBook"] = 1100 * time.Millisecond
 	d.rateLimits["petDelSkill"] = 1100 * time.Millisecond
-	d.rateLimits["petEquipOn"] = 1100 * time.Millisecond
-	d.rateLimits["petEquipOff"] = 1100 * time.Millisecond
+	d.rateLimits["petEquipOn"] = 400 * time.Millisecond
+	d.rateLimits["petEquipOff"] = 400 * time.Millisecond
 	d.rateLimits["petOpenSkill"] = 1100 * time.Millisecond
 	d.rateLimits["petOpenSlot"] = 1100 * time.Millisecond
 	d.rateLimits["getPetGuardData"] = 1100 * time.Millisecond

@@ -156,7 +156,7 @@ func TestPhase3PetOperations(t *testing.T) {
 	if err != nil || colRes["num"] != 1 {
 		t.Fatalf("PetEquModColor expected num=1 spent delta, got %+v err=%v", colRes, err)
 	}
-	items[9001].ColorCode = 3
+	items[9001].ColorCode = 4
 	if _, _, err := svc.PetEquModBind(ctx, 20, 9001, 9004); err != nil {
 		t.Fatalf("PetEquModBind err=%v", err)
 	}

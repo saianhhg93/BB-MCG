@@ -1,10 +1,9 @@
-// Open-sourced by BaoLT
-
+// Pet gear upgrade materials (item types 512/513) are only spent through the pet equipment panel RPCs,
+// so using them directly from the bag is refused instead of consuming them without effect.
 package item
 
 import (
 	"context"
-	"fmt"
 
 	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
@@ -12,38 +11,27 @@ import (
 	pkgerrors "mcgame-server/pkg/errors"
 )
 
-type petEquipLevelHandler struct {
-	itemService *Service
-}
+const (
+	petEquipmentKind          = 9
+	petEquipmentPositionFirst = 50
+	petEquipmentPositionLast  = 57
+)
 
-func (h *petEquipLevelHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool {
-	return int(tpl.Type) == 512
-}
-
-func (h *petEquipLevelHandler) Apply(ctx context.Context, uctx *UseContext, char *character.Character, it *domainitem.Item, tpl *models.ItemTemplateTemplate) (*ItemEffectResult, error) {
-	if uctx == nil || uctx.PetID <= 0 {
-		return nil, pkgerrors.ErrCannotUseItem
+func (s *Service) isPetEquipmentItem(it *domainitem.Item) bool {
+	if s.gameDataRec == nil || it == nil {
+		return false
 	}
-
-	result := NewEffectResult()
-	result.Message = fmt.Sprintf("Đã nâng cấp trang bị pet bằng %s.", tpl.Name)
-	return result, nil
+	tpl := s.gameDataRec.GetEquipment(it.TemplateID)
+	return tpl != nil && int(tpl.Kind) == petEquipmentKind &&
+		int(tpl.Position) >= petEquipmentPositionFirst && int(tpl.Position) <= petEquipmentPositionLast
 }
 
-type petEquipColorHandler struct {
-	itemService *Service
+type petEquipMaterialHandler struct{}
+
+func (h *petEquipMaterialHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool {
+	return int(tpl.Type) == 512 || int(tpl.Type) == 513
 }
 
-func (h *petEquipColorHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool {
-	return int(tpl.Type) == 513
-}
-
-func (h *petEquipColorHandler) Apply(ctx context.Context, uctx *UseContext, char *character.Character, it *domainitem.Item, tpl *models.ItemTemplateTemplate) (*ItemEffectResult, error) {
-	if uctx == nil || uctx.PetID <= 0 {
-		return nil, pkgerrors.ErrCannotUseItem
-	}
-
-	result := NewEffectResult()
-	result.Message = fmt.Sprintf("Đã thay đổi màu trang bị pet bằng %s.", tpl.Name)
-	return result, nil
+func (h *petEquipMaterialHandler) Apply(context.Context, *UseContext, *character.Character, *domainitem.Item, *models.ItemTemplateTemplate) (*ItemEffectResult, error) {
+	return nil, pkgerrors.ErrCannotUseItem
 }

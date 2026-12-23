@@ -115,6 +115,10 @@ func (h *Handler) EquipOn(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		oldSid = itBefore.CalculateSID()
 	}
 
+	if response, handled := h.equipPetItemFromBag(ctx, characterID, itBefore, 0); handled {
+		return response, nil
+	}
+
 	displaced, err := h.itemService.EquipItem(ctx.Context, characterID, itemID, domainitem.EquipSlot(slotID))
 	if err != nil {
 		return rtmp.ErrorToResponse(err), nil

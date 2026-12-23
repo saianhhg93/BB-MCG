@@ -42,6 +42,8 @@ type Service struct {
 	pendingPreRolls      map[int64]*pendingPetPrefix
 	handbookLocks        sync.Map
 	fusionLocks          sync.Map
+	upgradeLocks         sync.Map
+	buffChecker          ActiveBuffChecker
 	fusionRollFn         func(int) int
 }
 
@@ -401,28 +403,6 @@ func (s *Service) PetEat(ctx context.Context, charID int64, mainPetID, costPetID
 	return mainPet, nil
 }
 
-func (s *Service) UpgradeStar(ctx context.Context, charID int64, petID int64) (*domainpet.Pet, error) {
-	p, err := s.getPetAndValidate(ctx, charID, petID)
-	if err != nil {
-		return nil, err
-	}
-
-	if !p.AddStar() {
-		return nil, pkgerrors.ErrInvalidInput
-	}
-
-	if err := s.petRepo.Save(ctx, p); err != nil {
-		return nil, err
-	}
-
-	s.logger.Info("Pet star upgraded",
-		zap.Int64("character_id", charID),
-		zap.Int64("pet_id", petID),
-		zap.Int("stars", p.UpgradeNum))
-
-	return p, nil
-}
-
 func (s *Service) BeginMounting(ctx context.Context, charID int64, petID int64) (*domainpet.Pet, error) {
 	p, err := s.getPetAndValidate(ctx, charID, petID)
 	if err != nil {
@@ -484,25 +464,6 @@ func (s *Service) DeletePet(ctx context.Context, charID int64, petID int64) erro
 		zap.Int64("pet_id", petID))
 
 	return nil
-}
-
-func (s *Service) ClearStars(ctx context.Context, charID int64, petID int64) (*domainpet.Pet, error) {
-	p, err := s.getPetAndValidate(ctx, charID, petID)
-	if err != nil {
-		return nil, err
-	}
-
-	p.ClearStars()
-
-	if err := s.petRepo.Save(ctx, p); err != nil {
-		return nil, err
-	}
-
-	s.logger.Info("Pet stars cleared",
-		zap.Int64("character_id", charID),
-		zap.Int64("pet_id", petID))
-
-	return p, nil
 }
 
 func (s *Service) FeatherUpgrade(ctx context.Context, charID int64, petID int64, materialIDs []int64) (*domainpet.Pet, error) {

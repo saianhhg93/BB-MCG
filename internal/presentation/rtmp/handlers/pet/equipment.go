@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 )
 
 func (h *Handler) PetEquipOn(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -31,21 +32,11 @@ func (h *Handler) PetEquipOn(ctx *rtmp.RPCContext, args []interface{}) (interfac
 
 	result, err := h.petService.EquipPetItem(ctx.Context, characterID, petID, itemID)
 	if err != nil {
+		rtmputils.SendPetOperationFailure(ctx.Connection, err, "Không thể mặc trang bị này cho pet!")
 		return rtmp.ErrorToResponse(err), nil
 	}
 
-	slotKey := fmt.Sprintf("equ%d", result.Slot)
-	_ = ctx.Connection.SendCallback("onUpdatePet", float64(result.Pet.ID), slotKey, float64(result.NewItemID))
-	for _, move := range result.Moves {
-		_ = ctx.Connection.SendCallback("onMoveItem", float64(move.FromSID), float64(move.ToSID), float64(move.ItemID))
-	}
-	sendPetPropRefresh(ctx, result.Pet)
-	_ = ctx.Connection.SendCallback("onPetEquipOn", map[string]interface{}{
-		"pid":    result.Pet.ID,
-		"pos":    result.Slot,
-		"oldSid": result.OldItemID,
-		"newSid": result.NewItemID,
-	})
+	rtmputils.SendPetEquipOn(ctx.Connection, result)
 
 	return map[string]interface{}{"success": true}, nil
 }
@@ -72,6 +63,7 @@ func (h *Handler) PetEquipOff(ctx *rtmp.RPCContext, args []interface{}) (interfa
 
 	result, err := h.petService.UnequipPetItem(ctx.Context, characterID, petID, itemID)
 	if err != nil {
+		rtmputils.SendPetOperationFailure(ctx.Connection, err, "Không thể tháo trang bị pet!")
 		return rtmp.ErrorToResponse(err), nil
 	}
 

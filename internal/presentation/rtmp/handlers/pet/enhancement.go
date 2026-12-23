@@ -79,40 +79,6 @@ func (h *Handler) EnsurePetEat(ctx *rtmp.RPCContext, args []interface{}) (interf
 	return map[string]interface{}{"success": true}, nil
 }
 
-func (h *Handler) PetStar(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if err := requireArgs(args, 1); err != nil {
-		return nil, err
-	}
-
-	characterID, err := currentCharacterID(ctx)
-	if err != nil {
-		return nil, err
-	}
-	petID, err := parseInt64Arg(args[0])
-	if err != nil {
-		return nil, err
-	}
-
-	p, err := h.petService.UpgradeStar(ctx.Context, characterID, petID)
-	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
-	}
-
-	h.logger.Info("Pet star upgraded",
-		zap.Int64("character_id", characterID),
-		zap.Int64("pet_id", petID),
-		zap.Int("stars", p.UpgradeNum))
-	if ctx.Connection != nil {
-		_ = ctx.Connection.SendCallback("onUpdatePet", float64(p.ID), "upgradeNum", float64(p.UpgradeNum))
-	}
-	sendPetPropRefresh(ctx, p)
-
-	return map[string]interface{}{
-		"success": true,
-		"pet":     p.ToDTO(),
-	}, nil
-}
-
 func (h *Handler) ContractPet(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if err := requireArgs(args, 1); err != nil {
 		return nil, err
@@ -201,39 +167,6 @@ func (h *Handler) runContractPetTrain(ctx *rtmp.RPCContext, characterID int64, s
 		"type":   res.Type,
 		"newLvl": res.NewLvl,
 		"newExp": res.NewExp,
-	}, nil
-}
-
-func (h *Handler) PetStarClear(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if err := requireArgs(args, 1); err != nil {
-		return nil, err
-	}
-
-	characterID, err := currentCharacterID(ctx)
-	if err != nil {
-		return nil, err
-	}
-	petID, err := parseInt64Arg(args[0])
-	if err != nil {
-		return nil, err
-	}
-
-	p, err := h.petService.ClearStars(ctx.Context, characterID, petID)
-	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
-	}
-
-	h.logger.Info("Pet stars cleared",
-		zap.Int64("character_id", characterID),
-		zap.Int64("pet_id", petID))
-	if ctx.Connection != nil {
-		_ = ctx.Connection.SendCallback("onUpdatePet", float64(p.ID), "upgradeNum", float64(0))
-	}
-	sendPetPropRefresh(ctx, p)
-
-	return map[string]interface{}{
-		"success": true,
-		"pet":     p.ToDTO(),
 	}, nil
 }
 

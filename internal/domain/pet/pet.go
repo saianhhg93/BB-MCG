@@ -315,7 +315,7 @@ func (p *Pet) RecalculateStats() {
 }
 
 func (p *Pet) petGrowthScale() float64 {
-	baseGrowth := p.GrowRate + p.GrowRateAdd
+	baseGrowth := p.GrowRate + p.EffectiveGrowRateAdd()
 	if p.usesCreaturePetFormula() {
 		return baseGrowth
 	}
@@ -522,6 +522,7 @@ func (p *Pet) ToDTO() map[string]interface{} {
 	dto["aptEnergy"] = p.AptEnergy
 
 	// Extra Aptitudes (Root Level for direct access)
+	dto["growRateAdd"] = p.GrowRateAdd
 	dto["aptStrengthEx"] = p.AptStrengthEx
 	dto["aptAgilityEx"] = p.AptAgilityEx
 	dto["aptStaminaEx"] = p.AptStaminaEx
@@ -557,7 +558,7 @@ func (p *Pet) ToDTO() map[string]interface{} {
 		prop[k] = v
 	}
 	prop["growRate"] = p.GrowRate
-	prop["growRateAdd"] = p.GrowRateAdd
+	prop["growRateAdd"] = p.EffectiveGrowRateAdd()
 	prop["aptStrength"] = p.AptStrength
 	prop["aptAgility"] = p.AptAgility
 	prop["aptStamina"] = p.AptStamina
@@ -974,11 +975,6 @@ type PetSkill struct {
 	ID    int `json:"id"`
 	Level int `json:"level"`
 	Slot  int `json:"slot"`
-}
-
-func (p *Pet) ClearStars() {
-	p.UpgradeNum = 0
-	p.UpdatedAt = time.Now()
 }
 
 func (p *Pet) GetFeatherLevel() int {

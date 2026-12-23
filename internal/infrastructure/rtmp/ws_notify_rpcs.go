@@ -85,7 +85,7 @@ var wsNotifyOnlyRPCList = []string{
 	"npcScript", "onAddNeedDragonBall", "onProductCancel", "onResetHMTProgress",
 	"onUsePackageByMoney", "openBag", "openHoleMonsterHeart", "openHoleMonsterHeartJingang",
 	"openMWSJEmpolyePanel", "openShopDirect", "openTXKCAdvanceCourse", "openTXKCShop",
-	"p2pWisper", "petEquipOff", "petEquipOn", "petOpenSlot",
+	"p2pWisper", "petEquipOff", "petEquipOn", "petOpenSlot", "petUpSkill",
 	"pickStar", "playAnniTurnTable", "playHappyFrontLine", "playMonthWelfareTurnTableAll",
 	"putDownPet", "putInToExp", "putSoulToBag", "quickEnterRoom",
 	"quickInvite", "quitGatheringClinet", "quitGuild", "quitWatch",

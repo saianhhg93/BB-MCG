@@ -26,7 +26,7 @@ func (h *petFuncHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool {
 }
 
 func (h *petFuncHandler) Apply(ctx context.Context, uctx *UseContext, char *character.Character, it *domainitem.Item, tpl *models.ItemTemplateTemplate) (*ItemEffectResult, error) {
-	if uctx == nil || uctx.PetID <= 0 {
+	if uctx == nil || uctx.PetID <= 0 || int(tpl.PropType) > 0 && tpl.N1 <= 0 {
 		return nil, pkgerrors.ErrCannotUseItem
 	}
 

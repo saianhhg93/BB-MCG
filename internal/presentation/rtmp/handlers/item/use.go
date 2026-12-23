@@ -89,6 +89,14 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		}
 	}
 
+	petEquipTarget := int64(0)
+	if targetType == int(recoverTargetPet) {
+		petEquipTarget = targetID
+	}
+	if response, handled := h.equipPetItemFromBag(ctx, characterID, it, petEquipTarget); handled {
+		return response, nil
+	}
+
 	oldSID := it.CalculateSID()
 
 	pendingBookUse, earlyResponse, handled := h.prepareBookUse(ctx, characterID, it)

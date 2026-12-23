@@ -149,8 +149,8 @@ func (s *Service) initEffectHandlers() {
 		507: &petFuncHandler{itemService: s},
 		508: questItem,
 		509: questItem,
-		512: &petEquipLevelHandler{itemService: s},
-		513: &petEquipColorHandler{itemService: s},
+		512: &petEquipMaterialHandler{},
+		513: &petEquipMaterialHandler{},
 		515: &phase4FishingHandler{itemService: s},
 		516: &formulaHandler{},
 		517: &phase4BagExpanderHandler{itemService: s},
@@ -690,6 +690,10 @@ func (s *Service) EquipItem(ctx context.Context, charID int64, itemID int64, equ
 
 	if it.IsBroken() {
 		return nil, pkgerrors.ErrItemBroken
+	}
+
+	if s.isPetEquipmentItem(it) {
+		return nil, pkgerrors.ErrCannotEquip
 	}
 
 	// For auto-selection (slot -1)

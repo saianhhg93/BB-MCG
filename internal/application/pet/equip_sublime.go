@@ -88,7 +88,7 @@ func (s *Service) SublimePetEquip(ctx context.Context, charID, equID, dustID int
 		return nil, pkgerrors.ErrItemNotFound
 	}
 	tpl := s.gameDataManager.GetEquipment(equ.TemplateID)
-	if !isPetEquipmentTemplate(tpl) || !equ.IsBound || equ.ColorCode < 3 {
+	if !isPetEquipmentTemplate(tpl) || !equ.IsBound || petEquDisplayColor(equ) < 3 {
 		return nil, pkgerrors.ErrInvalidInput
 	}
 

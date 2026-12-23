@@ -17,13 +17,13 @@ func (h *Handler) PetEquLevelUp(ctx *rtmp.RPCContext, args []interface{}) (inter
 	if err1 != nil || err2 != nil {
 		return map[string]interface{}{"flag": false}, nil
 	}
+	material := h.trackItem(ctx, charID, matID)
 	res, char, opErr := h.petService.PetEquLevelUp(ctx.Context, charID, equID, matID)
+	h.finishPetEquipOperation(ctx, material, char, opErr)
 	if opErr != nil {
 		return map[string]interface{}{"flag": false}, nil
 	}
-	if char != nil && ctx.Connection != nil {
-		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"moneyBind": char.MoneyBind, "money": char.Money})
-	}
+	h.pushItemInstance(ctx, charID, equID)
 	h.refreshPetByEquippedItem(ctx, charID, equID)
 	return res, nil
 }
@@ -38,14 +38,14 @@ func (h *Handler) PetEquModColor(ctx *rtmp.RPCContext, args []interface{}) (inte
 	if err1 != nil || err2 != nil {
 		return map[string]interface{}{"flag": false, "num": 0}, nil
 	}
+	material := h.trackItem(ctx, charID, matID)
 	res, char, opErr := h.petService.PetEquModColor(ctx.Context, charID, equID, matID)
+	h.finishPetEquipOperation(ctx, material, char, opErr)
 	if opErr != nil {
 		return map[string]interface{}{"flag": false, "num": 0}, nil
 	}
-	if char != nil && ctx.Connection != nil {
-		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"moneyBind": char.MoneyBind, "money": char.Money})
-	}
 	if res["flag"] == true {
+		h.pushItemInstance(ctx, charID, equID)
 		h.refreshPetByEquippedItem(ctx, charID, equID)
 	}
 	return res, nil
@@ -61,12 +61,11 @@ func (h *Handler) PetEquModBind(ctx *rtmp.RPCContext, args []interface{}) (inter
 	if err1 != nil || err2 != nil {
 		return map[string]interface{}{"f": false}, nil
 	}
+	material := h.trackItem(ctx, charID, matID)
 	res, char, opErr := h.petService.PetEquModBind(ctx.Context, charID, equID, matID)
+	h.finishPetEquipOperation(ctx, material, char, opErr)
 	if opErr != nil {
 		return map[string]interface{}{"f": false}, nil
-	}
-	if char != nil && ctx.Connection != nil {
-		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"moneyBind": char.MoneyBind, "money": char.Money})
 	}
 	return res, nil
 }
@@ -82,6 +81,7 @@ func (h *Handler) SurepetEquModBind(ctx *rtmp.RPCContext, args []interface{}) (i
 		return map[string]interface{}{"f": ""}, nil
 	}
 	if equ != nil {
+		h.pushItemInstance(ctx, charID, equ.ID)
 		h.refreshPetByEquippedItem(ctx, charID, equ.ID)
 	}
 	return res, nil
@@ -97,12 +97,11 @@ func (h *Handler) PetEquModPre(ctx *rtmp.RPCContext, args []interface{}) (interf
 	if err1 != nil || err2 != nil {
 		return map[string]interface{}{"f": false}, nil
 	}
+	material := h.trackItem(ctx, charID, matID)
 	res, char, opErr := h.petService.PetEquModPre(ctx.Context, charID, equID, matID)
+	h.finishPetEquipOperation(ctx, material, char, opErr)
 	if opErr != nil {
 		return map[string]interface{}{"f": false}, nil
-	}
-	if char != nil && ctx.Connection != nil {
-		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"moneyBind": char.MoneyBind, "money": char.Money})
 	}
 	return res, nil
 }
@@ -118,6 +117,7 @@ func (h *Handler) SurePetEquModPre(ctx *rtmp.RPCContext, args []interface{}) (in
 		return map[string]interface{}{"f": ""}, nil
 	}
 	if equ != nil {
+		h.pushItemInstance(ctx, charID, equ.ID)
 		h.refreshPetByEquippedItem(ctx, charID, equ.ID)
 	}
 	return res, nil

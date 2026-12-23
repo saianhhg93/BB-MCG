@@ -35,6 +35,9 @@ func clonePetEquipmentBonuses(src EquipmentStatBonuses) EquipmentStatBonuses {
 	for k, v := range src.Percent {
 		dst.Percent[k] = v
 	}
+	for k, v := range src.PercentFloat {
+		dst.PercentFloat[k] = v
+	}
 	for k, v := range src.Float {
 		dst.Float[k] = v
 	}

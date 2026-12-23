@@ -301,3 +301,14 @@ Open questions (combat-resolution stub):
 - `pet.Service.enrichPetPreservingVitals` safely normalizes legacy DB pets at `CurrentHP == 0` up to `1`, and `getPetAndValidate` guards against nil pet pointers.
 - `potionEffectHandler` (`application/item/effect_potion.go`), `handlers/item/use.go`, and `handlers/item/recover.go` support healing pets via both single-item `useItem(2, petId, slotId)` and bulk `fullHpRecoverByItem`/`fullMpRecoverByItem`, emitting `sendRecoverPetCallbacks`.
 
+
+## `FIX_41` Pet Star, Skill Upgrade, Gear & Colour (2026-12-23)
+
+- **Star**: `GrowRateAdd` = raw pill growth, sent as root `growRateAdd` (tooltips add the milestone themselves). `EffectiveGrowRateAdd()` adds the 9-12 star milestone and feeds `RecalculateStats` and `property.growRateAdd` (panels). `property.starGrowAdd` tracks the pill share so a reset removes only that part.
+- **`petStar(petId, pillId, safeId|null)`** returns `{petId, starNum, growRateAdd, starSlotId, num, starSafeNum, flag}`; a rejected request returns `null` plus `onSystemMidMsg`.
+- **`petUpSkill(petId, slot)`**: H5 uses `net.notify`, Flash has no responder, so results are callbacks only. Next level is resolved by `code_name`, never `id + 1`.
+- **Gear from the bag** arrives as `useItem(2, petId, itemId)`; `equipPetItemFromBag` routes it to `EquipPetItem`. `item.Service.EquipItem` refuses kind 9 / position 50-57.
+- **Gear groups** come from worn items (`slot_index / 8`), not from `property.equipGroup` of other pets.
+- **Colour**: always go through `petEquDisplayColor` (0-based); `color_code` is 1-based with 0 = unset. Max stat multiplier is `EQUIPT_QUALITY[display*5]`.
+- **Locking**: star, skill, gear and colour operations share `lockPetUpgrade(charID)`.
+- Details: [`FIX_41`](../FIX_41_PET_STAR_SKILL_UPGRADE_AND_PET_EQUIP.md)

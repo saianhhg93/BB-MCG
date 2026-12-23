@@ -1,4 +1,4 @@
-// Pet equipment level-up, color-up, bind-roll preview/confirm, and prefix-roll preview/confirm logic.
+// Pet equipment requirement tables, bind-roll preview/confirm, and prefix-roll preview/confirm logic.
 package pet
 
 import (
@@ -75,168 +75,12 @@ func petEquipPropInt(props map[string]interface{}, key string) int {
 	return contractInt(props[key])
 }
 
-func (s *Service) consumePetEquipMaterial(ctx context.Context, charID, itemSlotID int64, needTID, reqCount int) (int, error) {
-	if s.itemService == nil || reqCount <= 0 {
-		return 0, pkgerrors.ErrInvalidInput
-	}
-	it, err := s.itemService.GetItemByID(ctx, charID, itemSlotID)
-	if err != nil || it == nil || it.TemplateID != needTID || it.StackCount < reqCount {
-		return 0, pkgerrors.ErrInsufficientFunds
-	}
-	updated, deleted, consErr := s.itemService.ConsumeItemStackByID(ctx, charID, itemSlotID, reqCount)
-	if consErr != nil {
-		return 0, consErr
-	}
-	if deleted || updated == nil {
-		return 0, nil
-	}
-	return updated.StackCount, nil
-}
-
-func (s *Service) PetEquLevelUp(ctx context.Context, charID, equID, matID int64) (map[string]interface{}, *character.Character, error) {
-	if s.itemRepo == nil || s.charRepo == nil || s.gameDataManager == nil {
-		return map[string]interface{}{"flag": false}, nil, pkgerrors.ErrSystemError
-	}
-	equ, err := s.itemRepo.FindByID(ctx, equID)
-	if err != nil || equ == nil || equ.CharacterID != charID {
-		return map[string]interface{}{"flag": false}, nil, pkgerrors.ErrItemNotFound
-	}
-	tpl := s.gameDataManager.GetEquipment(equ.TemplateID)
-	if !isPetEquipmentTemplate(tpl) || tpl.NextEquTid <= 0 {
-		return map[string]interface{}{"flag": false}, nil, pkgerrors.ErrInvalidInput
-	}
-	nextTpl := s.gameDataManager.GetEquipment(int(tpl.NextEquTid))
-	if nextTpl == nil {
-		return map[string]interface{}{"flag": false}, nil, pkgerrors.ErrNotFound
-	}
-
-	baseReq := petEquLevelReqMap[int(tpl.ReqLevel)]
-	if baseReq <= 0 {
-		baseReq = 5
-	}
-	reqCount := specPetEquReqCount(tpl, baseReq, true)
-	silverCost := int64(nextTpl.ReqLevel * nextTpl.ReqLevel * 10)
-
-	char, err := s.charRepo.FindByID(ctx, charID)
-	if err != nil || char == nil {
-		return map[string]interface{}{"flag": false}, nil, pkgerrors.ErrNotFound
-	}
-	if err := deductSilverAuto(char, silverCost); err != nil {
-		return map[string]interface{}{"flag": false}, nil, err
-	}
-	remStack, err := s.consumePetEquipMaterial(ctx, charID, matID, petEquLevelUpItemTID, reqCount)
-	if err != nil {
-		return map[string]interface{}{"flag": false}, nil, err
-	}
-	if err := s.charRepo.Update(ctx, char); err != nil {
-		return map[string]interface{}{"flag": false}, nil, err
-	}
-
-	equ.TemplateID = int(nextTpl.ID)
-	if equ.Properties == nil {
-		equ.Properties = make(map[string]interface{})
-	}
-	equ.Properties["mainPropNum1"] = int(nextTpl.MainPropNum1)
-	equ.Properties["mainPropNum2"] = int(nextTpl.MainPropNum2)
-	equ.Properties["propNum1"] = int(nextTpl.PropNum1)
-	equ.Properties["propNum2"] = int(nextTpl.PropNum2)
-	if err := s.itemRepo.Update(ctx, equ); err != nil {
-		return map[string]interface{}{"flag": false}, nil, err
-	}
-	if equ.SlotType == domainitem.SlotTypePetEquipped {
-		s.syncPetByEquippedItem(ctx, charID, equ.ID)
-	}
-
-	nextNext := -1
-	if nextTpl.NextEquTid > 0 {
-		nextNext = int(nextTpl.NextEquTid)
-	}
-	return map[string]interface{}{
-		"flag": true,
-		"num":  remStack,
-		"i":    equ.ID,
-		"tid":  equ.TemplateID,
-		"sid":  equ.CalculateSID(),
-		"next": nextNext,
-	}, char, nil
-}
-
-func (s *Service) PetEquModColor(ctx context.Context, charID, equID, matID int64) (map[string]interface{}, *character.Character, error) {
-	if s.itemRepo == nil || s.charRepo == nil || s.gameDataManager == nil {
-		return map[string]interface{}{"flag": false, "num": 0}, nil, pkgerrors.ErrSystemError
-	}
-	equ, err := s.itemRepo.FindByID(ctx, equID)
-	if err != nil || equ == nil || equ.CharacterID != charID {
-		return map[string]interface{}{"flag": false, "num": 0}, nil, pkgerrors.ErrItemNotFound
-	}
-	tpl := s.gameDataManager.GetEquipment(equ.TemplateID)
-	if !isPetEquipmentTemplate(tpl) || equ.ColorCode > 3 || equ.ColorCode < 0 {
-		return map[string]interface{}{"flag": false, "num": 0}, nil, pkgerrors.ErrInvalidInput
-	}
-
-	needTID := petEquModColorLowTID
-	if equ.ColorCode == 3 {
-		needTID = petEquModColorHighTID
-	}
-	reqCount := specPetEquReqCount(tpl, petEquColorReq[equ.ColorCode], false)
-	silverCost := int64(tpl.ReqLevel * tpl.ReqLevel * 10)
-
-	char, err := s.charRepo.FindByID(ctx, charID)
-	if err != nil || char == nil {
-		return map[string]interface{}{"flag": false, "num": 0}, nil, pkgerrors.ErrNotFound
-	}
-	if err := deductSilverAuto(char, silverCost); err != nil {
-		return map[string]interface{}{"flag": false, "num": 0}, nil, err
-	}
-	if _, err := s.consumePetEquipMaterial(ctx, charID, matID, needTID, reqCount); err != nil {
-		return map[string]interface{}{"flag": false, "num": 0}, nil, err
-	}
-	if err := s.charRepo.Update(ctx, char); err != nil {
-		return map[string]interface{}{"flag": false, "num": 0}, nil, err
-	}
-
-	rate := petEquColorRate[equ.ColorCode]
-	if s.rateProvider != nil && equ.ColorCode >= 0 && equ.ColorCode < 4 {
-		rate = s.rateProvider.PetEquColorRates()[equ.ColorCode]
-	}
-	if rand.Intn(100) >= rate {
-		return map[string]interface{}{
-			"flag": false,
-			"num":  reqCount,
-		}, char, nil
-	}
-
-	equ.ColorCode++
-	if equ.Properties == nil {
-		equ.Properties = make(map[string]interface{})
-	}
-	equ.Properties["color"] = equ.ColorCode
-	if err := s.itemRepo.Update(ctx, equ); err != nil {
-		return map[string]interface{}{"flag": false, "num": reqCount}, nil, err
-	}
-	if equ.SlotType == domainitem.SlotTypePetEquipped {
-		s.syncPetByEquippedItem(ctx, charID, equ.ID)
-	}
-	return map[string]interface{}{
-		"flag": true,
-		"i":    equ.ID,
-		"sid":  equ.CalculateSID(),
-		"c":    equ.ColorCode,
-		"num":  reqCount,
-	}, char, nil
-}
-
 func (s *Service) PetEquModBind(ctx context.Context, charID, equID, matID int64) (map[string]interface{}, *character.Character, error) {
-	if s.itemRepo == nil || s.charRepo == nil || s.gameDataManager == nil {
-		return map[string]interface{}{"f": false}, nil, pkgerrors.ErrSystemError
-	}
-	equ, err := s.itemRepo.FindByID(ctx, equID)
-	if err != nil || equ == nil || equ.CharacterID != charID {
-		return map[string]interface{}{"f": false}, nil, pkgerrors.ErrItemNotFound
-	}
-	tpl := s.gameDataManager.GetEquipment(equ.TemplateID)
-	if !isPetEquipmentTemplate(tpl) {
-		return map[string]interface{}{"f": false}, nil, pkgerrors.ErrInvalidInput
+	defer s.lockPetUpgrade(charID)()
+
+	equ, tpl, err := s.loadPetEquipment(ctx, charID, equID)
+	if err != nil {
+		return map[string]interface{}{"f": false}, nil, err
 	}
 	baseReq := petEquBindReqMap[int(tpl.ReqLevel)]
 	if baseReq <= 0 {
@@ -244,18 +88,8 @@ func (s *Service) PetEquModBind(ctx context.Context, charID, equID, matID int64)
 	}
 	reqCount := specPetEquReqCount(tpl, baseReq, false)
 
-	char, err := s.charRepo.FindByID(ctx, charID)
-	if err != nil || char == nil {
-		return map[string]interface{}{"f": false}, nil, pkgerrors.ErrNotFound
-	}
-	if err := deductSilverAuto(char, petEquSilverFixedFee); err != nil {
-		return map[string]interface{}{"f": false}, nil, err
-	}
-	remStack, err := s.consumePetEquipMaterial(ctx, charID, matID, petEquModBindItemTID, reqCount)
+	char, remStack, err := s.payPetEquipCost(ctx, charID, matID, petEquModBindItemTID, reqCount, petEquSilverFixedFee)
 	if err != nil {
-		return map[string]interface{}{"f": false}, nil, err
-	}
-	if err := s.charRepo.Update(ctx, char); err != nil {
 		return map[string]interface{}{"f": false}, nil, err
 	}
 
@@ -318,35 +152,24 @@ func (s *Service) SurePetEquModBind(ctx context.Context, charID int64, decision 
 }
 
 func (s *Service) PetEquModPre(ctx context.Context, charID, equID, matID int64) (map[string]interface{}, *character.Character, error) {
-	if s.itemRepo == nil || s.charRepo == nil || s.gameDataManager == nil {
-		return map[string]interface{}{"f": false}, nil, pkgerrors.ErrSystemError
+	defer s.lockPetUpgrade(charID)()
+
+	equ, tpl, err := s.loadPetEquipment(ctx, charID, equID)
+	if err != nil {
+		return map[string]interface{}{"f": false}, nil, err
 	}
-	equ, err := s.itemRepo.FindByID(ctx, equID)
-	if err != nil || equ == nil || equ.CharacterID != charID {
-		return map[string]interface{}{"f": false}, nil, pkgerrors.ErrItemNotFound
+	display := petEquDisplayColor(equ)
+	if display < 3 {
+		return map[string]interface{}{"f": false}, nil, newPetOperationError("Trang bị chưa đủ phẩm chất!", pkgerrors.ErrInvalidInput)
 	}
-	tpl := s.gameDataManager.GetEquipment(equ.TemplateID)
-	if !isPetEquipmentTemplate(tpl) || equ.ColorCode < 3 {
-		return map[string]interface{}{"f": false}, nil, pkgerrors.ErrInvalidInput
-	}
-	baseReq := petEquPreReq[equ.ColorCode]
+	baseReq := petEquPreReq[display]
 	if baseReq <= 0 {
 		baseReq = 4
 	}
 	reqCount := specPetEquReqCount(tpl, baseReq, false)
 
-	char, err := s.charRepo.FindByID(ctx, charID)
-	if err != nil || char == nil {
-		return map[string]interface{}{"f": false}, nil, pkgerrors.ErrNotFound
-	}
-	if err := deductSilverAuto(char, petEquSilverFixedFee); err != nil {
-		return map[string]interface{}{"f": false}, nil, err
-	}
-	remStack, err := s.consumePetEquipMaterial(ctx, charID, matID, petEquModPreItemTID, reqCount)
+	char, remStack, err := s.payPetEquipCost(ctx, charID, matID, petEquModPreItemTID, reqCount, petEquSilverFixedFee)
 	if err != nil {
-		return map[string]interface{}{"f": false}, nil, err
-	}
-	if err := s.charRepo.Update(ctx, char); err != nil {
 		return map[string]interface{}{"f": false}, nil, err
 	}
 
@@ -365,13 +188,13 @@ func (s *Service) PetEquModPre(ctx context.Context, charID, equID, matID int64) 
 	}
 	newProps := map[string]interface{}{
 		"mainProp1":        int(tpl.MainProp1),
-		"mainPropNum1":     int(tpl.MainPropNum1) + rand.Intn(int(tpl.MainPropNum1)+10),
+		"mainPropNum1":     rollPetEquStat(int(tpl.MainPropNum1), display),
 		"mainProp2":        int(tpl.MainProp2),
-		"mainPropNum2":     int(tpl.MainPropNum2) + rand.Intn(int(tpl.MainPropNum2)+10),
+		"mainPropNum2":     rollPetEquStat(int(tpl.MainPropNum2), display),
 		"prop1":            int(tpl.Prop1),
-		"propNum1":         int(tpl.PropNum1) + rand.Intn(int(tpl.PropNum1)+10),
+		"propNum1":         rollPetEquStat(int(tpl.PropNum1), display),
 		"prop2":            int(tpl.Prop2),
-		"propNum2":         int(tpl.PropNum2) + rand.Intn(int(tpl.PropNum2)+10),
+		"propNum2":         rollPetEquStat(int(tpl.PropNum2), display),
 		"bindMainPropNum1": petEquipPropInt(equ.Properties, "bindMainPropNum1"),
 		"bindMainPropNum2": petEquipPropInt(equ.Properties, "bindMainPropNum2"),
 	}
@@ -390,4 +213,14 @@ func (s *Service) PetEquModPre(ctx context.Context, charID, equID, matID int64) 
 		"oldIns": oldIns,
 		"newIns": newProps,
 	}, char, nil
+}
+
+func rollPetEquStat(base, display int) int {
+	if base <= 0 {
+		return 0
+	}
+	low, high := petEquColorMultiplierRange(display)
+	minValue := int(math.Round(float64(base) * low))
+	maxValue := int(math.Round(float64(base) * high))
+	return minValue + rand.Intn(max(0, maxValue-minValue)+1)
 }
