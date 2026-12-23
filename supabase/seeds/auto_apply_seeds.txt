@@ -19,3 +19,4 @@ apply zzz_fix35_pet_stat_features.sql
 apply zzz_fix36_monster_heart_boxes_and_corridor.sql
 apply zzz_fix37_boss_formations_and_pet_skills.sql
 apply zzz_fix39_wing_light_base_stats.sql
+apply zzz_fix43_gift_boxes_auto_match.sql

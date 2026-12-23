@@ -151,8 +151,8 @@ func TestAwardEffectHandler_Apply_UsesPetAwardQualityWhenConfigured(t *testing.T
 	if petService.quality != 0 {
 		t.Fatalf("expected scaled description quality 0, got %d", petService.quality)
 	}
-	if petService.awardQuality != 15 {
-		t.Fatalf("expected raw award quality 15, got %v", petService.awardQuality)
+	if petService.awardQuality != 1.5 {
+		t.Fatalf("expected growth rate 1.5 from award quality 15, got %v", petService.awardQuality)
 	}
 	if len(petService.templateIDs) != 2 || petService.templateIDs[0] != 701 || petService.templateIDs[1] != 701 {
 		t.Fatalf("ContractPetsWithAwardQuality() templateIDs = %v, want [701 701]", petService.templateIDs)

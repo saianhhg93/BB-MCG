@@ -47,7 +47,7 @@ func (h *questItemEffectHandler) Apply(ctx context.Context, uctx *UseContext, ch
 			return nil, err
 		}
 
-		if result != nil && result.GiftBox != nil {
+		if result != nil && result.GiftBox != nil && (uctx == nil || !uctx.ChoiceOnly) {
 			autoPets, autoErr := h.tryAutoContractPets(ctx, char, result.GiftBox)
 			if autoErr != nil {
 				return nil, autoErr

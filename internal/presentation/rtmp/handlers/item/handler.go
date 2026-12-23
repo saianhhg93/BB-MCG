@@ -40,6 +40,7 @@ type pendingGiftBox struct {
 	Choices      []*appitem.GiftBoxChoice
 	ChoicesByIdx map[int]*appitem.GiftBoxChoice
 	GetNum       int
+	Opened       bool
 }
 
 type MWSkillGranter interface {
@@ -86,6 +87,7 @@ type Handler struct {
 	pendingChangeBindsMu    sync.Mutex
 	pendingGiftBoxes        map[int64]*pendingGiftBox
 	pendingGiftBoxesMu      sync.Mutex
+	charItemLocks           sync.Map
 	groupStateRefresher     func(ctx context.Context, groupID int64)
 	groupPersonalLeave      func(ctx context.Context, charID int64)
 	mwSkillGranter          MWSkillGranter

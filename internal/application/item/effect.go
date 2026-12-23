@@ -22,6 +22,7 @@ type UseContext struct {
 	Quantity       int
 	EffectiveMaxHP int
 	EffectiveMaxMP int
+	ChoiceOnly     bool
 }
 
 type ItemEffectHandler interface {
@@ -87,10 +88,11 @@ type GiftBoxData struct {
 }
 
 type GiftBoxChoice struct {
-	TableType int
-	ID        int
-	StackNum  int
-	Quality   int
+	TableType     int
+	ID            int
+	StackNum      int
+	Quality       int
+	ExpireMinutes int
 }
 
 type TempBagItemData struct {

@@ -35,6 +35,7 @@ type Cache struct {
 	quests            map[int]*models.QuestTemplate
 	questAwards       map[int]*models.QuestAwardTemplate
 	itemAwards        map[int]*models.ItemAwardTemplate
+	itemAwardsByItem  map[int][]*models.ItemAwardTemplate
 	questRequires     map[int]*models.QuestRequireTemplate
 	questLoops        map[int]*models.QuestLoopTemplate
 	questPres         map[int]*models.QuestPreTemplate
@@ -190,6 +191,7 @@ func NewCache(logger *zap.Logger) *Cache {
 		quests:              make(map[int]*models.QuestTemplate),
 		questAwards:         make(map[int]*models.QuestAwardTemplate),
 		itemAwards:          make(map[int]*models.ItemAwardTemplate),
+		itemAwardsByItem:    make(map[int][]*models.ItemAwardTemplate),
 		questRequires:       make(map[int]*models.QuestRequireTemplate),
 		questLoops:          make(map[int]*models.QuestLoopTemplate),
 		questPres:           make(map[int]*models.QuestPreTemplate),
@@ -389,7 +391,7 @@ func (c *Cache) loadRecord(tableName string, data json.RawMessage) error {
 		if err := json.Unmarshal(data, &t); err != nil {
 			return err
 		}
-		c.itemAwards[t.GetID()] = &t
+		c.putItemAward(&t)
 	case models.TableQuestRequire:
 		var t models.QuestRequireTemplate
 		if err := json.Unmarshal(data, &t); err != nil {
@@ -1277,18 +1279,6 @@ func (c *Cache) GetQuestAwards(questID int) []*models.QuestAwardTemplate {
 	result := make([]*models.QuestAwardTemplate, 0)
 	for _, award := range c.questAwards {
 		if int(award.Qid) == questID {
-			result = append(result, award)
-		}
-	}
-	return result
-}
-
-func (c *Cache) GetItemAwardsByItemID(itemID int) []*models.ItemAwardTemplate {
-	c.mu.RLock()
-	defer c.mu.RUnlock()
-	result := make([]*models.ItemAwardTemplate, 0)
-	for _, award := range c.itemAwards {
-		if int(award.ItemID) == itemID {
 			result = append(result, award)
 		}
 	}

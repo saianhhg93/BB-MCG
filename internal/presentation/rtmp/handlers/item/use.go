@@ -57,6 +57,8 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		return nil, pkgerrors.ErrUnauthorized
 	}
 
+	defer h.lockCharacterItems(characterID)()
+
 	h.logger.Info("UseItem: fetching character", zap.Int64("character_id", characterID))
 
 	char, err := h.charService.GetByID(ctx.Context, characterID)
@@ -97,6 +99,10 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		return response, nil
 	}
 
+	if response, handled := h.preparePaidPackage(ctx, char, it); handled {
+		return response, nil
+	}
+
 	oldSID := it.CalculateSID()
 
 	pendingBookUse, earlyResponse, handled := h.prepareBookUse(ctx, characterID, it)
@@ -107,6 +113,7 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 	uctx := &appitem.UseContext{
 		TargetType: targetType,
 		TargetID:   targetID,
+		ChoiceOnly: h.packageCost(it.TemplateID) > 0,
 	}
 	if targetType == int(recoverTargetPet) && targetID > 0 {
 		uctx.PetID = targetID
@@ -150,52 +157,7 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 			zap.Int64("item_id", usedItem.ID))
 	} else {
 		if giftBox, ok := result["gift_box"].(*appitem.GiftBoxData); ok && giftBox != nil {
-			packItemList := make([]interface{}, 0, len(giftBox.Choices))
-			choicesByIdx := make(map[int]*appitem.GiftBoxChoice, len(giftBox.Choices))
-			for _, choice := range giftBox.Choices {
-				if choice == nil {
-					continue
-				}
-				idx := len(packItemList)
-				packItemList = append(packItemList, map[string]interface{}{
-					"ti": choice.TableType,
-					"ii": choice.ID,
-					"n":  choice.StackNum,
-					"q":  choice.Quality,
-				})
-				choicesByIdx[idx] = choice
-			}
-			data := map[string]interface{}{
-				"packItemList": packItemList,
-				"packGetNum":   giftBox.GetNum,
-			}
-			missingCreatures := make(map[int]string)
-			for _, choice := range giftBox.Choices {
-				if choice != nil && choice.TableType == 12 && choice.ID > 2330 {
-					cName := ""
-					if h.gameData != nil {
-						if tpl := h.gameData.GetCreature(choice.ID); tpl != nil {
-							cName = tpl.Name
-						}
-					}
-					missingCreatures[choice.ID] = cName
-				}
-			}
-			if len(missingCreatures) > 0 && !ctx.Connection.IsWebSocket() {
-				rtmp.PreloadCreatureTemplates(ctx.Connection, missingCreatures, 250*time.Millisecond)
-			}
-			slotSID := int(usedItem.CalculateSID())
-			ctx.Connection.SendCallback("itemMultitoSel", data, float64(usedItem.ID))
-
-			h.pendingGiftBoxesMu.Lock()
-			h.pendingGiftBoxes[characterID] = &pendingGiftBox{
-				ItemID:       usedItem.ID,
-				SlotSID:      slotSID,
-				Choices:      giftBox.Choices,
-				ChoicesByIdx: choicesByIdx,
-				GetNum:       giftBox.GetNum,
-			}
-			h.pendingGiftBoxesMu.Unlock()
+			h.openGiftBoxPanel(ctx, characterID, usedItem, giftBox)
 			return map[string]interface{}{"success": true}, nil
 		}
 
@@ -243,76 +205,6 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		"success": true,
 		"itemId":  usedItem.ID,
 		"effects": []interface{}{},
-	}, nil
-}
-
-func (h *Handler) UseMultiItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	h.logger.Info("UseMultiItem called", zap.Uint32("conn_id", ctx.ConnID), zap.Any("args", args))
-	if len(args) < 4 {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-
-	charID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
-	if err != nil {
-		return nil, pkgerrors.ErrUnauthorized
-	}
-
-	targetType := int(args[0].(float64))
-	petID := int64(args[1].(float64))
-	slotID := int64(args[2].(float64))
-	num := int(args[3].(float64))
-
-	char, err := h.charService.GetByID(ctx.Context, charID)
-	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
-	}
-
-	result, err := h.itemService.UseMultiItem(ctx.Context, char, slotID, num, targetType, petID)
-	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
-	}
-
-	if err := h.charService.Update(ctx.Context, char); err != nil {
-		h.logger.Error("Failed to update character after multi-item use", zap.Error(err))
-	}
-
-	if _, hasHP := result["hp_healed"]; hasHP {
-		ctx.Connection.SendCallback("onUPP", map[string]interface{}{
-			"currentHp": char.CurrentHP,
-			"currentMp": char.CurrentMP,
-		})
-	} else if _, hasMP := result["mp_restored"]; hasMP {
-		ctx.Connection.SendCallback("onUPP", map[string]interface{}{
-			"currentHp": char.CurrentHP,
-			"currentMp": char.CurrentMP,
-		})
-	}
-
-	if remaining, ok := result["remaining"].(int); ok && remaining <= 0 {
-		if itemID, ok := result["item_id"].(int64); ok && slotID > 0 {
-			ctx.Connection.SendCallback("onDelCharactorSlot", float64(itemID), float64(slotID))
-		}
-	}
-	h.sendEffectCallbacks(ctx, result, char)
-
-	if h.eventBus != nil {
-		usedTemplateID := slotID
-		if tplID, ok := result["template_id"].(int); ok && tplID > 0 {
-			usedTemplateID = int64(tplID)
-		}
-		h.eventBus.EmitItemUsed(ctx.Context, charID, usedTemplateID, num)
-	}
-
-	h.logger.Info("Multi item used",
-		zap.Int64("character_id", charID),
-		zap.Int64("slot_id", slotID),
-		zap.Int("count", num),
-		zap.Int("target_type", targetType))
-
-	return map[string]interface{}{
-		"success": true,
-		"count":   num,
-		"result":  result,
 	}, nil
 }
 
@@ -459,133 +351,4 @@ func (h *Handler) sendEffectCallbacks(ctx *rtmp.RPCContext, result map[string]in
 
 func sendOnAddPetSafe(conn *rtmp.Connection, petDTO map[string]interface{}) {
 	_ = rtmp.SendOnAddPet(conn, petDTO, 0, "", 400*time.Millisecond)
-}
-
-func (h *Handler) SelMultiItemByIdx(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if len(args) < 2 {
-		return -1, pkgerrors.ErrInvalidArgs
-	}
-
-	packItemID, ok := parseFlexibleInt64(args[0])
-	if !ok {
-		return -1, pkgerrors.ErrInvalidArgs
-	}
-
-	selectedIdx, ok := parseFlexibleInt64(args[1])
-	if !ok {
-		return -1, pkgerrors.ErrInvalidArgs
-	}
-
-	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
-	if err != nil {
-		return -1, pkgerrors.ErrUnauthorized
-	}
-
-	idx := int(selectedIdx)
-	var choice *appitem.GiftBoxChoice
-	h.pendingGiftBoxesMu.Lock()
-	pending, hasPending := h.pendingGiftBoxes[characterID]
-	if !hasPending || pending == nil || (packItemID > 0 && pending.ItemID > 0 && packItemID != pending.ItemID) {
-		h.pendingGiftBoxesMu.Unlock()
-		return -1, nil
-	}
-
-	hadMap := pending.ChoicesByIdx != nil
-	if hadMap {
-		choice = pending.ChoicesByIdx[idx]
-	} else if idx >= 0 && idx < len(pending.Choices) {
-		choice = pending.Choices[idx]
-	}
-	if choice == nil {
-		h.pendingGiftBoxesMu.Unlock()
-		return -1, nil
-	}
-
-	prevGetNum := pending.GetNum
-	pending.GetNum--
-	var remainingChoices int
-	if hadMap {
-		delete(pending.ChoicesByIdx, idx)
-		remainingChoices = len(pending.ChoicesByIdx)
-	} else {
-		pending.Choices = append(pending.Choices[:idx], pending.Choices[idx+1:]...)
-		remainingChoices = len(pending.Choices)
-	}
-	remainingGetNum := pending.GetNum
-	finished := remainingGetNum <= 0 || remainingChoices == 0
-	pendingItemID := pending.ItemID
-	pendingSlotSID := pending.SlotSID
-	if finished {
-		delete(h.pendingGiftBoxes, characterID)
-	}
-	h.pendingGiftBoxesMu.Unlock()
-
-	restoreChoice := func() {
-		h.pendingGiftBoxesMu.Lock()
-		pending.GetNum = prevGetNum
-		if hadMap {
-			pending.ChoicesByIdx[idx] = choice
-		} else {
-			if idx <= len(pending.Choices) {
-				pending.Choices = append(pending.Choices[:idx], append([]*appitem.GiftBoxChoice{choice}, pending.Choices[idx:]...)...)
-			} else {
-				pending.Choices = append(pending.Choices, choice)
-			}
-		}
-		if finished && h.pendingGiftBoxes[characterID] == nil {
-			h.pendingGiftBoxes[characterID] = pending
-		}
-		h.pendingGiftBoxesMu.Unlock()
-	}
-
-	if choice.TableType == 12 {
-		petSvc := h.itemService.GetPetService()
-		if petSvc == nil {
-			restoreChoice()
-			return -1, nil
-		}
-		var pets []*domainpet.Pet
-		var contractErr error
-		if choice.Quality > 0 {
-			pets, contractErr = petSvc.ContractPetsWithQuality(ctx.Context, characterID, []int{choice.ID}, choice.Quality)
-		} else {
-			pets, contractErr = petSvc.ContractPets(ctx.Context, characterID, []int{choice.ID})
-		}
-		if contractErr != nil || len(pets) == 0 {
-			restoreChoice()
-			return -1, nil
-		}
-		sendOnAddPetSafe(ctx.Connection, pets[0].ToDTO())
-	} else {
-		itemType := domainitem.ItemTypeConsumable
-		if choice.TableType == 19 {
-			itemType = domainitem.ItemTypeEquipment
-		}
-		var (
-			newItem *domainitem.Item
-			addErr  error
-		)
-		if choice.Quality > 0 {
-			colorCode := domainitem.EquipmentColorCodeFromQuality(choice.Quality)
-			newItem, addErr = h.itemService.AddItemWithColor(ctx.Context, characterID, choice.ID, itemType, choice.StackNum, colorCode)
-		} else {
-			newItem, addErr = h.itemService.AddItem(ctx.Context, characterID, choice.ID, itemType, choice.StackNum)
-		}
-		if addErr != nil {
-			restoreChoice()
-			return -1, nil
-		}
-		ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(newItem))
-	}
-
-	if finished {
-		h.itemService.ConsumeItemByID(ctx.Context, characterID, pendingItemID)
-		if remaining, getErr := h.itemService.GetItemByID(ctx.Context, characterID, pendingItemID); getErr == nil && remaining != nil && remaining.StackCount > 0 {
-			ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(remaining))
-		} else if pendingSlotSID > 0 {
-			ctx.Connection.SendCallback("onDelCharactorSlot", float64(pendingItemID), float64(pendingSlotSID))
-		}
-		return 0, nil
-	}
-	return remainingGetNum, nil
 }

@@ -3,6 +3,7 @@
 // Box award picker: applies v38-style weighted single-pick semantics.
 // Guaranteed rows (payload.guaranteed == true) are always included; the
 // remaining pool contributes exactly one weighted reward per box open.
+// See award_rules.go for the chance, group and min/max payload rules.
 package item
 
 import (
@@ -26,6 +27,7 @@ func (p *awardPicker) Pick(itemID int, awards []*models.ItemAwardTemplate) []*mo
 	}
 
 	var (
+		bonus      []*models.ItemAwardTemplate
 		guaranteed []*models.ItemAwardTemplate
 		pool       []*models.ItemAwardTemplate
 		maxWeight  int
@@ -34,16 +36,23 @@ func (p *awardPicker) Pick(itemID int, awards []*models.ItemAwardTemplate) []*mo
 		if a == nil {
 			continue
 		}
+		if _, isBonus := awardChance(a); isBonus {
+			bonus = append(bonus, a)
+			continue
+		}
 		if a.IsGuaranteed() {
 			guaranteed = append(guaranteed, a)
 			continue
 		}
-		w := int(a.Rate)
-		if w <= 0 {
+		if int(a.Rate) <= 0 {
 			continue
 		}
 		pool = append(pool, a)
-		if w > maxWeight {
+	}
+	guaranteed = append(guaranteed, p.rollChances(bonus)...)
+	pool = p.narrowToGroup(pool)
+	for _, a := range pool {
+		if w := int(a.Rate); w > maxWeight {
 			maxWeight = w
 		}
 	}

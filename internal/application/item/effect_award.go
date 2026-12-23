@@ -97,10 +97,11 @@ func (h *awardEffectHandler) Apply(ctx context.Context, uctx *UseContext, char *
 				cnt = 1
 			}
 			choices = append(choices, &GiftBoxChoice{
-				TableType: int(a.Type),
-				ID:        int(a.AwardID),
-				StackNum:  cnt,
-				Quality:   normalizeAwardQuality(int(a.Quality)),
+				TableType:     int(a.Type),
+				ID:            int(a.AwardID),
+				StackNum:      cnt,
+				Quality:       normalizeAwardQuality(int(a.Quality)),
+				ExpireMinutes: awardExpireMinutes(a.Payload),
 			})
 		}
 		if len(choices) > 0 {
@@ -123,131 +124,8 @@ func (h *awardEffectHandler) Apply(ctx context.Context, uctx *UseContext, char *
 	}
 
 	for _, award := range selectedAwards {
-		switch award.AwardType {
-		case 12:
-			pets, err := h.grantPetAward(ctx, char.ID, award.AwardID, award.Count, award.PetQuality)
-			if err != nil {
-				return nil, err
-			}
-			result.Pets = append(result.Pets, pets...)
-		case 30:
-			descriptor, ok := character.BasicCurrencyDescriptor(award.AwardID)
-			if !ok {
-				return nil, fmt.Errorf("unsupported basic currency id: %d", award.AwardID)
-			}
-			newTotal, applied := char.AddBasicCurrency(award.AwardID, int64(award.Count))
-			if !applied {
-				return nil, fmt.Errorf("failed to add basic currency %d", award.AwardID)
-			}
-			result.GrantedCurrencies = append(result.GrantedCurrencies, GrantedCurrencyResult{
-				ClientKey: descriptor.ClientKey,
-				Delta:     int64(award.Count),
-				Total:     float64(newTotal),
-				Label:     descriptor.Label,
-			})
-			result.RefreshCharacterView = true
-		case 31:
-			char.Experience += int64(award.Count)
-			result.RefreshCharacterView = true
-			if result.Message == "" {
-				result.Message = fmt.Sprintf("Nhận được %d kinh nghiệm.", award.Count)
-			}
-		case 32:
-			buff, err := h.grantBuffAward(ctx, char.ID, award.AwardID, award.Count, award.Payload)
-			if err != nil {
-				return nil, err
-			}
-			if buff != nil {
-				result.GrantedBuffs = append(result.GrantedBuffs, buff)
-				result.RefreshCharacterView = true
-			}
-			if result.Message == "" {
-				result.Message = fmt.Sprintf("Đã áp dụng hiệu ứng %d.", award.AwardID)
-			}
-		case 33:
-			titleGrant, err := h.grantTitleAward(ctx, char.ID, award.AwardID)
-			if err != nil {
-				return nil, err
-			}
-			if titleGrant != nil && titleGrant.Added {
-				result.GrantedTitles = append(result.GrantedTitles, *titleGrant)
-				if result.Message == "" {
-					titleName := fmt.Sprintf("danh hiệu %d", award.AwardID)
-					if h.gameData != nil {
-						if tpl := h.gameData.GetTitle(award.AwardID); tpl != nil && tpl.N != "" {
-							titleName = tpl.N
-						}
-					}
-					result.Message = fmt.Sprintf("Nhận được %s.", titleName)
-				}
-			}
-		case 34:
-			skillID, added, err := h.grantSkillAward(ctx, char.ID, award.AwardID)
-			if err != nil {
-				return nil, err
-			}
-			if added {
-				result.GrantedSkillIDs = append(result.GrantedSkillIDs, skillID)
-				if result.Message == "" {
-					skillName := fmt.Sprintf("kỹ năng %d", award.AwardID)
-					if h.gameData != nil {
-						if tpl := h.gameData.GetSkill(award.AwardID); tpl != nil && tpl.Name != "" {
-							skillName = tpl.Name
-						}
-					}
-					result.Message = fmt.Sprintf("Học được %s.", skillName)
-				}
-			}
-		case 35:
-			descriptor, ok := character.GameCurrencyDescriptor(award.AwardID)
-			if !ok {
-				return nil, fmt.Errorf("unsupported game currency id: %d", award.AwardID)
-			}
-			if err := h.grantGameCurrencyAward(char, award.AwardID, award.Count); err != nil {
-				return nil, err
-			}
-			newTotal, _ := char.GetGameCurrencyTotal(award.AwardID)
-			result.GrantedCurrencies = append(result.GrantedCurrencies, GrantedCurrencyResult{
-				ClientKey: descriptor.ClientKey,
-				Delta:     int64(award.Count),
-				Total:     float64(newTotal),
-				Label:     descriptor.Label,
-			})
-			result.RefreshCharacterView = true
-		case awardTypeMedal:
-			granted, slot, total, err := h.grantMedalAward(ctx, char.ID, award.AwardID, award.Count)
-			if err != nil {
-				return nil, err
-			}
-			if granted {
-				result.GrantedMedals = append(result.GrantedMedals, GrantedMedalResult{Slot: slot, TemplateID: award.AwardID, Count: total})
-				result.RefreshCharacterView = true
-				if result.Message == "" {
-					result.Message = "Nhận được Ấn Chương."
-				}
-			}
-		case awardTypeFairy:
-			if h.itemService == nil || h.itemService.fairyGranter == nil {
-				return nil, pkgerrors.ErrSystemError
-			}
-			fairyDTO, err := h.itemService.fairyGranter.Adopt(ctx, char.ID, award.AwardID)
-			if err != nil {
-				return nil, err
-			}
-			if fairyDTO != nil {
-				result.GrantedFairies = append(result.GrantedFairies, fairyDTO)
-				if name, ok := fairyDTO["name"].(string); ok && name != "" {
-					result.Message = fmt.Sprintf("Nhận được Tinh Linh %s.", name)
-				} else if result.Message == "" {
-					result.Message = "Nhận được Tinh Linh mới."
-				}
-			}
-		default:
-			grantedItems, err := h.grantItemAward(ctx, char.ID, award.AwardID, award.AwardType, award.Count, award.ItemQuality, award.PreNameType)
-			if err != nil {
-				return nil, err
-			}
-			result.GrantedItems = append(result.GrantedItems, grantedItems...)
+		if err := h.grantResolvedAward(ctx, char, award, result); err != nil {
+			return nil, err
 		}
 	}
 
@@ -296,24 +174,12 @@ func (h *awardEffectHandler) resolveAwards(itemID int, charClassID int, awards [
 		log = h.itemService.logger
 	}
 	filtered := filterAwardsByClass(awards, charClassID)
-	chosen := newAwardPicker(rng, log).Pick(itemID, filtered)
+	picker := newAwardPicker(rng, log)
+	chosen := picker.Pick(itemID, filtered)
 
 	selectedAwards := make([]resolvedItemAward, 0, len(chosen))
 	for _, award := range chosen {
-		count := int(award.Count)
-		if count <= 0 {
-			count = 1
-		}
-
-		selectedAwards = append(selectedAwards, resolvedItemAward{
-			AwardID:     int(award.AwardID),
-			AwardType:   int(award.Type),
-			Count:       count,
-			ItemQuality: normalizeAwardQuality(int(award.Quality)),
-			PetQuality:  normalizePetAwardQuality(award.Quality),
-			PreNameType: domainitem.NormalizeEquipmentPrefixType(int(award.PreNameType)),
-			Payload:     award.Payload,
-		})
+		selectedAwards = append(selectedAwards, resolveAwardRow(award, picker.rollCount(award)))
 	}
 
 	return selectedAwards
@@ -396,13 +262,13 @@ func (h *awardEffectHandler) grantPetAward(ctx context.Context, charID int64, te
 	return h.itemService.petService.ContractPets(ctx, charID, templateIDs)
 }
 
-func (h *awardEffectHandler) grantItemAward(ctx context.Context, charID int64, templateID int, awardType int, count int, quality int, preNameType int) ([]*GrantedItemResult, error) {
+func (h *awardEffectHandler) grantItemAward(ctx context.Context, charID int64, templateID int, awardType int, count int, quality int, preNameType int, expireMinutes int) ([]*GrantedItemResult, error) {
 	if h.itemService == nil {
 		return nil, nil
 	}
 
 	if awardType == 19 {
-		return h.grantEquipmentAward(ctx, charID, templateID, count, quality, preNameType)
+		return h.grantEquipmentAward(ctx, charID, templateID, count, quality, preNameType, expireMinutes)
 	}
 
 	colorCode := 0
@@ -410,27 +276,26 @@ func (h *awardEffectHandler) grantItemAward(ctx context.Context, charID int64, t
 		colorCode = domainitem.EquipmentColorCodeFromQuality(quality)
 	}
 
-	var (
-		rewardItem *domainitem.Item
-		err        error
-	)
-	if colorCode > 0 {
-		rewardItem, err = h.itemService.AddItemWithColor(ctx, charID, templateID, domainitem.ItemTypeConsumable, count, colorCode)
-	} else {
-		rewardItem, err = h.itemService.AddItem(ctx, charID, templateID, domainitem.ItemTypeConsumable, count)
+	stackSize := count
+	if h.itemService.gameDataRec != nil {
+		if tpl := h.itemService.gameDataRec.GetItem(templateID); tpl != nil && (tpl.StackMax > 0 || tpl.SingleFlag > 0) {
+			stackSize = h.itemService.rewardMaxStack(templateID, domainitem.ItemTypeConsumable)
+		}
 	}
-	if err != nil {
-		return nil, err
+	results := make([]*GrantedItemResult, 0, 1)
+	for remaining := count; remaining > 0; {
+		chunk := min(remaining, max(stackSize, 1))
+		rewardItem, err := h.itemService.AddItemWithColor(ctx, charID, templateID, domainitem.ItemTypeConsumable, chunk, colorCode)
+		if err != nil {
+			return nil, err
+		}
+		results = append(results, &GrantedItemResult{TemplateID: templateID, Count: chunk, Item: rewardItem})
+		remaining -= chunk
 	}
-
-	return []*GrantedItemResult{{
-		TemplateID: templateID,
-		Count:      count,
-		Item:       rewardItem,
-	}}, nil
+	return results, nil
 }
 
-func (h *awardEffectHandler) grantEquipmentAward(ctx context.Context, charID int64, templateID int, count int, quality int, preNameType int) ([]*GrantedItemResult, error) {
+func (h *awardEffectHandler) grantEquipmentAward(ctx context.Context, charID int64, templateID int, count int, quality int, preNameType int, expireMinutes int) ([]*GrantedItemResult, error) {
 	if h.itemService == nil {
 		return nil, nil
 	}
@@ -454,6 +319,13 @@ func (h *awardEffectHandler) grantEquipmentAward(ctx context.Context, charID int
 			}
 		}
 
+		if expireMinutes > 0 {
+			rewardItem, err = h.itemService.overrideEquipmentExpiry(ctx, rewardItem, expireMinutes)
+			if err != nil {
+				return nil, err
+			}
+		}
+
 		results = append(results, &GrantedItemResult{
 			TemplateID: templateID,
 			Count:      1,
@@ -470,13 +342,6 @@ func normalizeAwardQuality(quality int) int {
 	}
 	if quality > 25 {
 		return 25
-	}
-	return quality
-}
-
-func normalizePetAwardQuality(quality float64) float64 {
-	if quality <= 0 {
-		return 0
 	}
 	return quality
 }
@@ -581,72 +446,4 @@ func (h *awardEffectHandler) grantMedalAward(ctx context.Context, charID int64, 
 		return false, 0, 0, err
 	}
 	return true, slot, total, nil
-}
-
-func hasChooseAward(awards []*models.ItemAwardTemplate) bool {
-	for _, a := range awards {
-		if a != nil && awardPayloadBool(a.Payload, "choose") {
-			return true
-		}
-	}
-	return false
-}
-
-func awardPayloadBool(payload map[string]interface{}, key string) bool {
-	if payload == nil {
-		return false
-	}
-	v, ok := payload[key]
-	if !ok {
-		return false
-	}
-	b, ok := v.(bool)
-	return ok && b
-}
-
-func awardPayloadInt(payload map[string]interface{}, key string) (int, bool) {
-	if payload == nil {
-		return 0, false
-	}
-	value, ok := payload[key]
-	if !ok {
-		return 0, false
-	}
-
-	switch typed := value.(type) {
-	case float64:
-		return int(typed), true
-	case int:
-		return typed, true
-	case int32:
-		return int(typed), true
-	case int64:
-		return int(typed), true
-	default:
-		return 0, false
-	}
-}
-
-func awardPayloadOptionalInt(payload map[string]interface{}, key string) *int {
-	value, ok := awardPayloadInt(payload, key)
-	if !ok {
-		return nil
-	}
-	result := value
-	return &result
-}
-
-func awardPayloadString(payload map[string]interface{}, key string, fallback string) string {
-	if payload == nil {
-		return fallback
-	}
-	value, ok := payload[key]
-	if !ok {
-		return fallback
-	}
-	text, ok := value.(string)
-	if !ok || text == "" {
-		return fallback
-	}
-	return text
 }
