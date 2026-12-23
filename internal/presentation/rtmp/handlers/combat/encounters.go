@@ -9,6 +9,7 @@ import (
 	"strconv"
 
 	appcombat "mcgame-server/internal/application/combat"
+	domainbuff "mcgame-server/internal/domain/buff"
 	domainchar "mcgame-server/internal/domain/character"
 	combatdomain "mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/gamedata/models"
@@ -160,7 +161,8 @@ func (h *Handler) runRandomEncounterCheck(
 		}
 	}
 
-	if h.hasActiveBuff(ctx.Context, characterID, noEncounterBuffID) {
+	constantEncounter := h.hasActiveBuff(ctx.Context, characterID, domainbuff.ConstantEncounterID)
+	if !constantEncounter && h.hasActiveBuff(ctx.Context, characterID, noEncounterBuffID) {
 		return map[string]interface{}{
 			"success":     true,
 			"inBattle":    false,
@@ -198,6 +200,10 @@ func (h *Handler) runRandomEncounterCheck(
 		}
 	}
 
+	if constantEncounter {
+		encounterRate = 1
+	}
+
 	roll := rand.Float64()
 
 	h.logger.Debug("CheckBattleOnMove",
@@ -226,6 +232,9 @@ func (h *Handler) runRandomEncounterCheck(
 			enemyCount := h.getEnemyCountForPlayers(playerCount)
 			if enemyCount > len(normalCreatures) {
 				enemyCount = len(normalCreatures)
+			}
+			if h.hasActiveBuff(ctx.Context, characterID, domainbuff.FullEnemyFieldBuffID) {
+				enemyCount = len(combatdomain.EnemyCharPositions) + len(combatdomain.EnemyPetPositions)
 			}
 
 			selectedMapCreatures := h.selectRandomMapCreatures(normalCreatures, enemyCount)

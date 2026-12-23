@@ -16,8 +16,9 @@ import (
 )
 
 const (
-	AutoMatch  = "zzz_fix43_gift_boxes_auto_match.sql"
-	FairyWings = "zzz_fix33_fairy_wing_boxes_and_stat_features.sql"
+	AutoMatch   = "zzz_fix43_gift_boxes_auto_match.sql"
+	NewbieBoxes = "zzz_fix44_newbie_and_equip_gift_boxes.sql"
+	FairyWings  = "zzz_fix33_fairy_wing_boxes_and_stat_features.sql"
 
 	defaultRowIDBase = 900000
 )

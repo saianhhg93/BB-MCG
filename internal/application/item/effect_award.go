@@ -65,6 +65,7 @@ type resolvedItemAward struct {
 	ItemQuality int
 	PetQuality  float64
 	PreNameType int
+	Tier        int
 	Payload     map[string]interface{}
 }
 
@@ -118,6 +119,9 @@ func (h *awardEffectHandler) Apply(ctx context.Context, uctx *UseContext, char *
 	if char != nil {
 		charClassID = char.ClassID
 	}
+	if lacksClassReward(awards, charClassID) {
+		return nil, ErrClassRequired
+	}
 	selectedAwards := h.resolveAwards(int(tpl.ID), charClassID, awards)
 	if err := h.ensureAwardCapacity(ctx, char.ID, selectedAwards); err != nil {
 		return nil, err
@@ -126,6 +130,9 @@ func (h *awardEffectHandler) Apply(ctx context.Context, uctx *UseContext, char *
 	for _, award := range selectedAwards {
 		if err := h.grantResolvedAward(ctx, char, award, result); err != nil {
 			return nil, err
+		}
+		if result.Message == "" {
+			result.Message = awardPayloadString(award.Payload, awardPayloadNotice, "")
 		}
 	}
 
@@ -179,7 +186,9 @@ func (h *awardEffectHandler) resolveAwards(itemID int, charClassID int, awards [
 
 	selectedAwards := make([]resolvedItemAward, 0, len(chosen))
 	for _, award := range chosen {
-		selectedAwards = append(selectedAwards, resolveAwardRow(award, picker.rollCount(award)))
+		resolved := resolveAwardRow(award, picker.rollCount(award))
+		resolved.Tier = picker.rollTier(award.Payload)
+		selectedAwards = append(selectedAwards, resolved)
 	}
 
 	return selectedAwards

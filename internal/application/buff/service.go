@@ -171,6 +171,9 @@ func (s *Service) AggregateCharacterStatBonuses(ctx context.Context, characterID
 		return bonuses
 	}
 	for _, b := range active {
+		if domainbuff.IsLevellingBookBuff(b.BuffID) {
+			continue
+		}
 		tpl := s.gameData.GetBuff(b.BuffID)
 		if tpl == nil {
 			continue

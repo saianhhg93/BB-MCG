@@ -69,11 +69,9 @@ func TestFix43Seed_LeavesProtectedBoxesAlone(t *testing.T) {
 	}
 }
 
-func TestFix43Seed_IsRegisteredLast(t *testing.T) {
-	list := strings.TrimSpace(giftseed.Read(t, "auto_apply_seeds.txt"))
-	lines := strings.Split(list, "\n")
-	if last := strings.TrimSpace(lines[len(lines)-1]); last != "apply "+giftseed.AutoMatch {
-		t.Fatalf("last seed = %q", last)
+func TestFix43Seed_IsRegistered(t *testing.T) {
+	if !strings.Contains(giftseed.Read(t, "auto_apply_seeds.txt"), "apply "+giftseed.AutoMatch) {
+		t.Fatal("the FIX_43 seed is not registered")
 	}
 	if _, err := os.Stat(filepath.Join("..", "..", "..", "docs", "reports", "FIX_43_GIFT_BOX_AUDIT.md")); err != nil {
 		t.Fatalf("audit report: %v", err)

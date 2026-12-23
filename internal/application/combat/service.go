@@ -68,6 +68,7 @@ type Service struct {
 	bloodyBattle       BloodyBattleRecorder
 	sunkenBattle       SunkenBattleRecorder
 	teamPVPEnd         TeamPVPEndRecorder
+	expBuffs           ExpBuffProvider
 	nowFn              func() time.Time
 	logger             *zap.Logger
 	gamedataManager    *gamedata.Manager

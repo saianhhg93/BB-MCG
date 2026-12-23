@@ -144,6 +144,14 @@ func (h *awardEffectHandler) grantResolvedAward(ctx context.Context, char *chara
 			}
 		}
 	default:
+		if award.AwardType == 19 && award.Tier > 0 {
+			pieces, err := h.grantTierEquipment(ctx, char.ID, award.AwardID, award.Count, award.Tier)
+			if err != nil {
+				return err
+			}
+			result.GrantedItems = append(result.GrantedItems, pieces...)
+			return nil
+		}
 		grantedItems, err := h.grantItemAward(ctx, char.ID, award.AwardID, award.AwardType, award.Count, award.ItemQuality, award.PreNameType, awardExpireMinutes(award.Payload))
 		if err != nil {
 			return err

@@ -42,6 +42,8 @@ func (h *Handler) notifyPackageError(ctx *rtmp.RPCContext, err error) {
 	switch {
 	case pkgerrors.Is(err, pkgerrors.ErrInventoryFull):
 		h.notify(ctx, "Túi đồ hoặc túi pet không đủ chỗ trống!")
+	case pkgerrors.Is(err, appitem.ErrClassRequired):
+		h.notify(ctx, "Bạn cần chọn nghề trước khi mở túi quà này!")
 	case pkgerrors.Is(err, pkgerrors.ErrInsufficientLevel):
 		h.notify(ctx, "Cấp độ không đủ!")
 	default:

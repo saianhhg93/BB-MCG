@@ -141,7 +141,7 @@ func (s *Service) initEffectHandlers() {
 	}
 
 	s.typeHandlers = map[int]ItemEffectHandler{
-		500: &scrollEffectHandler{},
+		500: &scrollEffectHandler{service: s},
 		501: &potionEffectHandler{itemService: s},
 		502: &foodEffectHandler{},
 		503: &gemSocketHandler{itemService: s},
@@ -1330,6 +1330,7 @@ func (s *Service) UseMultiItem(ctx context.Context, char *character.Character, s
 
 	totalHPHealed := 0
 	totalMPRestored := 0
+	var grantedBuffs []*domainbuff.Buff
 
 	for i := 0; i < count; i++ {
 		if tpl != nil {
@@ -1339,6 +1340,9 @@ func (s *Service) UseMultiItem(ctx context.Context, char *character.Character, s
 			}
 			totalHPHealed += effectResult.HPHealed
 			totalMPRestored += effectResult.MPRestored
+			if len(effectResult.GrantedBuffs) > 0 {
+				grantedBuffs = effectResult.GrantedBuffs
+			}
 		}
 	}
 
@@ -1368,6 +1372,9 @@ func (s *Service) UseMultiItem(ctx context.Context, char *character.Character, s
 		"item_id":   it.ID,
 	}
 
+	if len(grantedBuffs) > 0 {
+		result["granted_buffs"] = grantedBuffs
+	}
 	if totalHPHealed > 0 {
 		result["hp_healed"] = totalHPHealed
 	}

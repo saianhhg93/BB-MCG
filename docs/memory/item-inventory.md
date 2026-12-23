@@ -245,3 +245,11 @@ Research: `docs/research/2026-04-08_01_USEITEM_HYBRID_ARCHITECTURE_RESEARCH.md`
 - Paid packages: the price is parsed from "Cần dùng N Vàng để mở" (`PackageOpenCost`), never from "giá gốc". Fixed content: `usePackageByMoney` callback -> `onUsePackageByMoney(sid)`. Choice content: charged in `selMultiItemByIdx`, so closing the panel is free. Both push `onMinusMoney`.
 - `gamedata.Cache.GetItemAwardsByItemID` uses a per-box index ordered by row id. The choose panel relies on that order, since the client sends back a line index.
 - Tests read the committed seed through `internal/testsupport/giftseed`.
+
+## FIX_44 Notes (2026-12-23)
+- Boxes 845, 996, 997, 1068, 1069, 1106-1110 are owned by `zzz_fix44_newbie_and_equip_gift_boxes.sql` (row ids 290000-290999) and locked in `scripts/gen_gift_box_awards/scope.go`.
+- Equipment quality `q` follows the client: colour `ceil(q/5)`, prefix `((q-1)%5)+1`. 15 = purple Trác Việt, 16..20 = orange Bình Thường..Trác Việt. Use payload `tier_weights` for equipment; it takes the quest reward path (right colour, rolled stats, holes). The plain `quality` column is one colour step low for equipment and rolls no stats: quality 16 shows as purple. FIX_43 rows still have that problem.
+- New payload keys: `tier_weights` (q -> weight, one roll per piece), `class_only` (refuse a classless character with `ErrClassRequired`), `notice` (message).
+- Kim Phiếu = `goldBind` = award type 30, award_id 4.
+- A "level N set" is the ten-level tier (belt x5 ... weapon x0), 12 pieces, positions 1-12, `makable = 1`, `t = -1`. Shared jewellery: `main_prop1 = 4` for classes 1, 5, 6 and `5` for classes 2, 3, 4.
+- Books 1140 / 329 / 2056 start buffs 762 / 314 / 1365 for one hour (`effect_levelling_book.go`); time stacks. Buff props 24/25 are battle experience, not HP/MP, so `IsLevellingBookBuff` keeps them out of stat aggregation. Sibling books of other durations still do nothing.

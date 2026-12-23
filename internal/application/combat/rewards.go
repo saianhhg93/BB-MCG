@@ -50,9 +50,10 @@ func (s *Service) applyCharacterRewards(ctx context.Context, battle *domcombat.B
 			continue
 		}
 
+		expReward := s.buffedCharacterExp(ctx, charID, result.ExpReward)
 		leveledUp := false
-		if result.ExpReward > 0 {
-			leveledUp = char.GainExperience(result.ExpReward)
+		if expReward > 0 {
+			leveledUp = char.GainExperience(expReward)
 		}
 
 		if result.MoneyReward > 0 {
@@ -67,13 +68,13 @@ func (s *Service) applyCharacterRewards(ctx context.Context, battle *domcombat.B
 		}
 
 		reward := result.EnsureCharacterReward(charID)
-		reward.ExpReward = result.ExpReward
+		reward.ExpReward = expReward
 		reward.MoneyReward = result.MoneyReward
 		reward.LeveledUp = leveledUp
 
 		s.logger.Info("Character rewards applied",
 			zap.Int64("char_id", charID),
-			zap.Int64("exp", result.ExpReward),
+			zap.Int64("exp", expReward),
 			zap.Int64("money", result.MoneyReward),
 			zap.Bool("leveled_up", leveledUp),
 			zap.Int("new_level", char.Level))
@@ -113,7 +114,8 @@ func (s *Service) applyPetRewards(ctx context.Context, battle *domcombat.Battle,
 			s.battlePetProvider.EnrichPet(ctx, battlePet)
 		}
 
-		leveledUp := battlePet.GainExperience(petExp)
+		gainedExp := s.buffedPetExp(ctx, p.EntityID, petExp)
+		leveledUp := battlePet.GainExperience(gainedExp)
 		if leveledUp && s.battlePetProvider != nil {
 			s.battlePetProvider.EnrichPet(ctx, battlePet)
 		}
@@ -126,7 +128,7 @@ func (s *Service) applyPetRewards(ctx context.Context, battle *domcombat.Battle,
 
 		s.logger.Info("Pet rewards applied",
 			zap.Int64("pet_id", battlePet.ID),
-			zap.Int64("exp", petExp),
+			zap.Int64("exp", gainedExp),
 			zap.Bool("leveled_up", leveledUp),
 			zap.Int("new_level", battlePet.Level))
 	}

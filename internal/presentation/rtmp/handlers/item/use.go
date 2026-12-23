@@ -125,6 +125,9 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 	usedItem, result, err := h.itemService.UseItem(ctx.Context, char, it.ID, uctx)
 	if err != nil {
 		h.rollbackBookUse(ctx.Context, characterID, pendingBookUse)
+		if pkgerrors.Is(err, pkgerrors.ErrInventoryFull) || pkgerrors.Is(err, appitem.ErrClassRequired) {
+			h.notifyPackageError(ctx, err)
+		}
 		if pkgerrors.Is(err, pkgerrors.ErrInsufficientLevel) {
 			ctx.Connection.SendCallback("onSystemMidMsgOrNote", "Cấp độ không đủ!")
 			return nil, nil
