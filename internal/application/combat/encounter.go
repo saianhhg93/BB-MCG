@@ -59,7 +59,8 @@ func copyCharStatsToParticipant(p *combat.Participant, c *character.Character) {
 	p.CriticalDmg = c.CriticalDmg
 	p.Counter = c.FinalCounter
 	p.Combo = c.FinalCombo
-	p.PraDef = int(math.Round(c.FinalPraDef))
+	totalPraDef := c.FinalPraDef + c.FinalDefy
+	p.PraDef = int(math.Round(totalPraDef))
 	p.PraMagDef = int(math.Round(c.FinalPraMagDef))
 	p.ReduceHurt1 = c.FinalReduceHurt1
 	p.ReduceHurt2 = c.FinalReduceHurt2
@@ -67,6 +68,19 @@ func copyCharStatsToParticipant(p *combat.Participant, c *character.Character) {
 	p.ResiDefy = int(math.Round(c.FinalResiDefy))
 	p.EnhPhyHurt = int(math.Round(c.FinalEnhPhyHurt))
 	p.EnhMagicHurt = int(math.Round(c.FinalEnhMagicHurt))
+	p.PraDefPct = totalPraDef
+	p.PraMagDefPct = c.FinalPraMagDef
+	p.ResiCriticalPct = c.FinalResiCritical
+	p.ResiDefyPct = c.FinalResiDefy
+	p.EnhPhyHurtPct = c.FinalEnhPhyHurt
+	p.EnhMagicHurtPct = c.FinalEnhMagicHurt
+	if c.FinalCritical > 0 {
+		p.CriticalPct = c.FinalCritical
+	} else {
+		p.CriticalPct = float64(c.Critical)
+	}
+	p.BreakRebornPct = c.FinalBreakReborn
+	p.RebornPct = float64(c.FinalRebornRate)
 	p.Ee = c.Ee
 	p.Ef = c.Ef
 	p.En = c.En
@@ -125,14 +139,26 @@ func (s *Service) buildPetParticipantFromPet(battlePet *domainpet.Pet, charID in
 	}
 	petParticipant.Counter = combatStats["counter"]
 	petParticipant.Combo = combatStats["combo"]
-	petParticipant.PraDef = int(math.Round(petPropFloat(battlePet.Property, "finalPraDef") + petPropFloat(battlePet.Property, "finalDefy")))
+	petPraDef := petPropFloat(battlePet.Property, "finalPraDef") + petPropFloat(battlePet.Property, "finalDefy")
+	petParticipant.PraDef = int(math.Round(petPraDef))
+	petParticipant.PraDefPct = petPraDef
 	petParticipant.PraMagDef = combatStats["praMagDef"]
+	petParticipant.PraMagDefPct = petPropFloat(battlePet.Property, "finalPraMagDef")
 	petParticipant.ReduceHurt1 = combatStats["reduceHurt1"]
 	petParticipant.ReduceHurt2 = combatStats["reduceHurt2"]
 	petParticipant.ResiCritical = combatStats["resiCritical"]
+	petParticipant.ResiCriticalPct = petPropFloat(battlePet.Property, "finalResiCritical")
 	petParticipant.ResiDefy = combatStats["resiDefy"]
+	petParticipant.ResiDefyPct = petPropFloat(battlePet.Property, "finalResiDefy")
 	petParticipant.EnhPhyHurt = combatStats["enhPhyHurt"]
+	petParticipant.EnhPhyHurtPct = petPropFloat(battlePet.Property, "finalEnhPhyHurt")
 	petParticipant.EnhMagicHurt = combatStats["enhMagicHurt"]
+	petParticipant.EnhMagicHurtPct = petPropFloat(battlePet.Property, "finalEnhMagicHurt")
+	if fc := petPropFloat(battlePet.Property, "finalCritical"); fc > 0 {
+		petParticipant.CriticalPct = fc
+	} else {
+		petParticipant.CriticalPct = float64(petParticipant.Critical)
+	}
 	petParticipant.EffStats = battlePet.Effective()
 	petParticipant.EntityType = combat.ParticipantTypePet
 	petParticipant.EntityID = battlePet.ID

@@ -76,8 +76,8 @@ func buildSkillInfoFromGamedata(tpl *gamedatamodels.SkillTemplate) *combat.Skill
 		AttackEffID:   int(tpl.AttackEffID),
 		SkillEffID:    skillEffID,
 		BulletID:      int(tpl.BulletID),
-		BaseDamage:    resolveBaseDamage(tpl.ExpSkill),
-		Multiplier:    resolveMultiplier(tpl.DexSkill),
+		BaseDamage:    0,
+		Multiplier:    resolveDescriptionMultiplier(tpl.Description),
 		MPCost:        int(tpl.UseMP),
 		SPCost:        int(tpl.UseSP),
 		Cooldown:      0,
@@ -87,10 +87,7 @@ func buildSkillInfoFromGamedata(tpl *gamedatamodels.SkillTemplate) *combat.Skill
 	}
 
 	if st.Multiplier <= 0 {
-		st.Multiplier = resolveDescriptionMultiplier(tpl.Description)
-	}
-	if st.BaseDamage == 0 {
-		st.BaseDamage = 10
+		st.Multiplier = 1.0
 	}
 
 	return &combat.SkillInfo{

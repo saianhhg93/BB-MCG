@@ -537,8 +537,8 @@ func (s *Service) persistBattlePetVitals(ctx context.Context, battle *domcombat.
 		}
 
 		hp := p.CurrentHP
-		if hp < 0 {
-			hp = 0
+		if hp < 1 {
+			hp = 1
 		}
 		if pet.MaxHP > 0 && hp > pet.MaxHP {
 			hp = pet.MaxHP

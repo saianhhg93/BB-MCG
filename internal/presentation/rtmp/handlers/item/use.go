@@ -100,7 +100,9 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		TargetType: targetType,
 		TargetID:   targetID,
 	}
-	if targetID > 0 && h.gameData != nil {
+	if targetType == int(recoverTargetPet) && targetID > 0 {
+		uctx.PetID = targetID
+	} else if targetID > 0 && h.gameData != nil {
 		if tpl := h.gameData.GetItem(it.TemplateID); tpl != nil && int(tpl.Type) == 507 {
 			uctx.PetID = targetID
 		}
@@ -189,7 +191,15 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 			return map[string]interface{}{"success": true}, nil
 		}
 
-		if _, ok := result["hp_healed"]; ok || result["mp_restored"] != nil {
+		updatedPets, updatedPetHeal := result["updated_pets"].([]*domainpet.Pet)
+		_, hasHPHeal := result["hp_healed"]
+		hasMPHeal := result["mp_restored"] != nil
+		if updatedPetHeal && (hasHPHeal || hasMPHeal) {
+			for _, pet := range updatedPets {
+				sendRecoverPetCallbacks(ctx, pet)
+			}
+			delete(result, "updated_pets")
+		} else if !updatedPetHeal && (hasHPHeal || hasMPHeal) {
 			ctx.Connection.SendCallback("onUPP", map[string]interface{}{
 				"money":     char.Money,
 				"currentHp": char.CurrentHP,

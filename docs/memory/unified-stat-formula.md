@@ -44,3 +44,11 @@ References:
 ## FIX_39 Updates (2026-12-21)
 - **Detail Stats & Active Soul Props:** Added semantic `PropReduceHurt1` and `PropReduceHurt2` in `internal/domain/character/equip_stats.go` and routed `ActivePropReduceHurt1/2/All` to `finalReduceHurt1`/`finalReduceHurt2`, `ActivePropCritical` to `FinalAdds[13]`, and `PropRebornRate` in `addFloatBonus` so float bonuses (e.g. Feathers `Miễn Tử`) are no longer dropped.
 - **E2E Stat Pipeline Audit:** `internal/application/statfeature/stat_pipeline_audit_test.go` verifies concrete Before → After stat changes across Character & Pet stat providers, `DetailStatPropPayload`, and `Effective()`.
+
+## `FIX_40` Creature & Boss Level/Life Scaling Normalization (2026-12-23)
+- Replaced cubic `CreatureHPLevelMultiplier` (`level^3/1000`) and uncapped `ApplyLifePercent` (`life/10000`) in `internal/domain/stats/profile.go` + `internal/application/combat/npc_stats.go` across all 5 encounter groups:
+  - `CreatureHPLevelMultiplier(lv)`: `1.0` for `lv <= 10`, `1 + (lv-10)*0.20 + (lv-10)^2/450` for `lv > 10`.
+  - `CreatureMPLevelMultiplier(lv)`: `1.0` for `lv <= 10`, `1 + (lv-10)/40` for `lv > 10`.
+  - `ScaleCreatureCombatStat(base, lv)`: diminishing scale `1 + (lv/10 - 1) * (1500 / (1500 + base))` so high-`att` bosses don't inflate Atk/Def by 17x.
+  - `ApplyCreatureLifeMultiplier(maxHP, life)`: baseline `life <= 3500` = `1.0x`; `life > 3500` = `min(5.5, 1 + sqrt(life/3500 - 1)*0.30)`.
+  - `normalizeCreatureResiDefy`: normalizes `>100` values by `/100` and caps at `30%`.

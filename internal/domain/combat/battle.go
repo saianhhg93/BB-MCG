@@ -102,11 +102,20 @@ type Participant struct {
 	PraMagDef    int
 	ReduceHurt1  int
 	ReduceHurt2  int
-	ResiCritical int
-	ResiDefy     int
-	EnhPhyHurt   int
-	EnhMagicHurt int
-	IsAlive      bool
+	ResiCritical    int
+	ResiDefy        int
+	EnhPhyHurt      int
+	EnhMagicHurt    int
+	PraDefPct       float64
+	PraMagDefPct    float64
+	ResiCriticalPct float64
+	ResiDefyPct     float64
+	EnhPhyHurtPct   float64
+	EnhMagicHurtPct float64
+	CriticalPct     float64
+	BreakRebornPct  float64
+	RebornPct       float64
+	IsAlive         bool
 	Position     int
 	EntityType   ParticipantType
 	EntityID     int64

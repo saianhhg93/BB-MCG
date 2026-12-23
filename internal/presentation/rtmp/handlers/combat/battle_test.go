@@ -379,13 +379,23 @@ func TestSendBattlePetProgressCallbacks_RefreshesLeveledPetState(t *testing.T) {
 
 	sendBattlePetProgressCallbacks(recorder, pet, true)
 
-	if len(recorder.calls) != 4 {
-		t.Fatalf("SendCallback call count = %d, want 4 (exp, life, level, onRefreshPetProp)", len(recorder.calls))
+	if len(recorder.calls) != 6 {
+		t.Fatalf("SendCallback call count = %d, want 6 (currentHp, currentMp, exp, life, level, onRefreshPetProp)", len(recorder.calls))
 	}
 
-	expCall := recorder.calls[0]
+	hpCall := recorder.calls[0]
+	if hpCall.method != "onUpdatePet" || hpCall.args[1] != "currentHp" {
+		t.Fatalf("first callback = %q %#v, want onUpdatePet currentHp", hpCall.method, hpCall.args)
+	}
+
+	mpCall := recorder.calls[1]
+	if mpCall.method != "onUpdatePet" || mpCall.args[1] != "currentMp" {
+		t.Fatalf("second callback = %q %#v, want onUpdatePet currentMp", mpCall.method, mpCall.args)
+	}
+
+	expCall := recorder.calls[2]
 	if expCall.method != "onUpdatePet" {
-		t.Fatalf("first callback = %q, want onUpdatePet", expCall.method)
+		t.Fatalf("third callback = %q, want onUpdatePet", expCall.method)
 	}
 	if got, ok := expCall.args[0].(float64); !ok || got != 9 {
 		t.Fatalf("exp callback pet id = %#v, want float64(9)", expCall.args[0])
@@ -397,9 +407,9 @@ func TestSendBattlePetProgressCallbacks_RefreshesLeveledPetState(t *testing.T) {
 		t.Fatalf("exp callback value = %#v, want %q", expCall.args[2], "233")
 	}
 
-	lifeCall := recorder.calls[1]
+	lifeCall := recorder.calls[3]
 	if lifeCall.method != "onUpdatePet" {
-		t.Fatalf("second callback = %q, want onUpdatePet", lifeCall.method)
+		t.Fatalf("fourth callback = %q, want onUpdatePet", lifeCall.method)
 	}
 	if got, ok := lifeCall.args[1].(string); !ok || got != "life" {
 		t.Fatalf("life callback field = %#v, want %q", lifeCall.args[1], "life")
@@ -408,9 +418,9 @@ func TestSendBattlePetProgressCallbacks_RefreshesLeveledPetState(t *testing.T) {
 		t.Fatalf("life callback value = %#v, want %q", lifeCall.args[2], "8500")
 	}
 
-	levelCall := recorder.calls[2]
+	levelCall := recorder.calls[4]
 	if levelCall.method != "onUpdatePet" {
-		t.Fatalf("third callback = %q, want onUpdatePet", levelCall.method)
+		t.Fatalf("fifth callback = %q, want onUpdatePet", levelCall.method)
 	}
 	if got, ok := levelCall.args[1].(string); !ok || got != "level" {
 		t.Fatalf("level callback field = %#v, want %q", levelCall.args[1], "level")
@@ -419,9 +429,9 @@ func TestSendBattlePetProgressCallbacks_RefreshesLeveledPetState(t *testing.T) {
 		t.Fatalf("level callback value = %#v, want %q", levelCall.args[2], "3")
 	}
 
-	propCall := recorder.calls[3]
+	propCall := recorder.calls[5]
 	if propCall.method != "onRefreshPetProp" {
-		t.Fatalf("fourth callback = %q, want onRefreshPetProp", propCall.method)
+		t.Fatalf("sixth callback = %q, want onRefreshPetProp", propCall.method)
 	}
 	payload, ok := propCall.args[0].(map[string]interface{})
 	if !ok {

@@ -97,7 +97,7 @@ var wsNotifyOnlyRPCList = []string{
 	"say", "sceneChange", "sceneLogin", "searchGameGift",
 	"sellItem", "sendGiftTo", "setBp", "setRoomConfig",
 	"setRoomHost", "setSTHIfCheck", "setTbagDire", "shopClosePanel",
-	"showNewWingPro", "skillSetBattle", "skillSetUserBar", "soulLevelUp",
+	"showNewWingPro", "skillLearnByClient", "skillSetBattle", "skillSetUserBar", "soulLevelUp",
 	"startEmployeProcess", "startFightMCZD", "startWatch", "stopFlying",
 	"stopMounting", "stopTrade", "submitInviter", "submitQuestion",
 	"sureInvite", "swapPRSChip", "swapPRSChipTimes", "takeActRankAward", "takeConsumeAward", "takeLoop",

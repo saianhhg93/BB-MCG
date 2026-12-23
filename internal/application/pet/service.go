@@ -860,11 +860,11 @@ func (s *Service) getPetAndValidate(ctx context.Context, charID int64, petID int
 		return nil, err
 	}
 
-	if p.CharacterID != charID {
+	if p == nil || p.CharacterID != charID {
 		return nil, pkgerrors.ErrNotFound
 	}
 
-	s.enrichPet(ctx, p)
+	s.enrichPetPreservingVitals(ctx, p)
 	return p, nil
 }
 
@@ -924,6 +924,18 @@ func (s *Service) enrichPetPreservingVitals(ctx context.Context, p *domainpet.Pe
 	currentHP := p.CurrentHP
 	currentMP := p.CurrentMP
 	s.enrichPet(ctx, p)
+	if currentHP < 1 && p.MaxHP > 0 {
+		currentHP = 1
+	}
+	if p.MaxHP > 0 && currentHP > p.MaxHP {
+		currentHP = p.MaxHP
+	}
+	if currentMP < 0 {
+		currentMP = 0
+	}
+	if p.MaxMP > 0 && currentMP > p.MaxMP {
+		currentMP = p.MaxMP
+	}
 	p.CurrentHP = currentHP
 	p.CurrentMP = currentMP
 	return p

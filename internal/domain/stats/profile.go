@@ -24,25 +24,35 @@ const (
 	CoeffCriticalFromAgility    = 0.10
 	DefaultGrowthScale          = 0.8
 
-	CreatureHPLevelExponent     = 3
-	CreatureHPLevelDivisor      = 1000.0
+	CreatureHPLevelExponent     = 2
+	CreatureHPLevelDivisor      = 450.0
+	CreatureHPLevelLinearStep   = 0.20
+	CreatureMPLevelDivisor      = 40.0
 	CreatureDamageLevelExponent = 1
 	CreatureDamageLevelDivisor  = 10.0
+	CreatureCombatStatPivot     = 1500.0
+	CreatureLifeBaseline        = 3500.0
+	CreatureLifeScaleCoeff      = 0.30
+	CreatureLifeScaleCap        = 5.5
 )
 
 func CreatureHPLevelMultiplier(level int) float64 {
-	if level <= 0 {
+	if level <= 10 {
 		return 1.0
 	}
-	m := math.Pow(float64(level), CreatureHPLevelExponent) / CreatureHPLevelDivisor
-	if m < 1.0 {
+	delta := float64(level - 10)
+	return 1.0 + delta*CreatureHPLevelLinearStep + (delta*delta)/CreatureHPLevelDivisor
+}
+
+func CreatureMPLevelMultiplier(level int) float64 {
+	if level <= 10 {
 		return 1.0
 	}
-	return m
+	return 1.0 + float64(level-10)/CreatureMPLevelDivisor
 }
 
 func CreatureDamageLevelMultiplier(level int) float64 {
-	if level <= 0 {
+	if level <= 10 {
 		return 1.0
 	}
 	m := math.Pow(float64(level), CreatureDamageLevelExponent) / CreatureDamageLevelDivisor
@@ -50,6 +60,19 @@ func CreatureDamageLevelMultiplier(level int) float64 {
 		return 1.0
 	}
 	return m
+}
+
+func ScaleCreatureCombatStat(base int, level int) int {
+	if base <= 0 || level <= 10 {
+		return base
+	}
+	rawMult := CreatureDamageLevelMultiplier(level)
+	effMult := 1.0 + (rawMult-1.0)*(CreatureCombatStatPivot/(CreatureCombatStatPivot+float64(base)))
+	scaled := int(float64(base) * effMult)
+	if scaled < 1 {
+		return 1
+	}
+	return scaled
 }
 
 type Profile struct {
@@ -120,6 +143,21 @@ func ApplyLifePercent(maxHP int, lifePercent float64) int {
 		return maxHP
 	}
 	scaled := int(float64(maxHP) * lifePercent / 10000.0)
+	if scaled < 1 {
+		return 1
+	}
+	return scaled
+}
+
+func ApplyCreatureLifeMultiplier(maxHP int, life float64) int {
+	if maxHP <= 0 || life <= 0 || life <= CreatureLifeBaseline {
+		return maxHP
+	}
+	mult := 1.0 + math.Sqrt(life/CreatureLifeBaseline-1.0)*CreatureLifeScaleCoeff
+	if mult > CreatureLifeScaleCap {
+		mult = CreatureLifeScaleCap
+	}
+	scaled := int(float64(maxHP) * mult)
 	if scaled < 1 {
 		return 1
 	}

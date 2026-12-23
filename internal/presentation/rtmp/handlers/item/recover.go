@@ -149,9 +149,19 @@ func (h *Handler) buildAutoRecoverEntries(ctx *rtmp.RPCContext, characterID int6
 	return entries, nil
 }
 
-func (h *Handler) resolveRecoverPet(ctx *rtmp.RPCContext, characterID int64) (*domainpet.Pet, error) {
+func (h *Handler) resolveRecoverPet(ctx *rtmp.RPCContext, characterID int64, targetID int64) (*domainpet.Pet, error) {
 	if h.petService == nil {
 		return nil, nil
+	}
+	if pet, err := h.petService.GetActivePetForRecovery(ctx.Context, characterID); err == nil && pet != nil {
+		if targetID <= 0 || pet.ID == targetID {
+			return pet, nil
+		}
+	}
+	if targetID > 0 {
+		if pet, err := h.petService.GetPetDetail(ctx.Context, characterID, targetID); err == nil && pet != nil {
+			return pet, nil
+		}
 	}
 	return h.petService.GetActivePetForRecovery(ctx.Context, characterID)
 }
@@ -239,7 +249,7 @@ func (h *Handler) fullRecoverByItem(ctx *rtmp.RPCContext, args []interface{}, ki
 
 	var pet *domainpet.Pet
 	if targetType == recoverTargetPet {
-		pet, err = h.resolveRecoverPet(ctx, characterID)
+		pet, err = h.resolveRecoverPet(ctx, characterID, targetID)
 		if err != nil {
 			h.logger.Error("fullRecoverByItem: failed to get active pet", zap.Error(err))
 			return nil, nil

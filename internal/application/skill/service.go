@@ -5,6 +5,7 @@ package skill
 
 import (
 	"context"
+	"strings"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainskill "mcgame-server/internal/domain/skill"
@@ -200,7 +201,7 @@ func (s *Service) UpgradeSkill(ctx context.Context, charID int64, requestedSkill
 		return current, nil
 	}
 
-	costCharged, err := s.chargeNormalSkillCost(ctx, char, requestedTemplate)
+	costCharged, chargeDetail, err := s.chargeNormalSkillCost(ctx, char, requestedTemplate)
 	if err != nil {
 		return nil, err
 	}
@@ -210,7 +211,7 @@ func (s *Service) UpgradeSkill(ctx context.Context, charID int64, requestedSkill
 		sk.Level = skillTemplateLevel(requestedTemplate)
 		if err := s.skillRepo.Create(ctx, sk); err != nil {
 			if costCharged {
-				s.refundNormalSkillCost(ctx, char, requestedTemplate)
+				s.refundNormalSkillCost(ctx, char, chargeDetail)
 			}
 			return nil, err
 		}
@@ -227,7 +228,7 @@ func (s *Service) UpgradeSkill(ctx context.Context, charID int64, requestedSkill
 	current.Level = skillTemplateLevel(requestedTemplate)
 	if err := s.skillRepo.Update(ctx, current); err != nil {
 		if costCharged {
-			s.refundNormalSkillCost(ctx, char, requestedTemplate)
+			s.refundNormalSkillCost(ctx, char, chargeDetail)
 		}
 		return nil, err
 	}
@@ -242,61 +243,81 @@ func (s *Service) UpgradeSkill(ctx context.Context, charID int64, requestedSkill
 	return current, nil
 }
 
-func (s *Service) chargeNormalSkillCost(ctx context.Context, char *domainchar.Character, template *models.SkillTemplate) (bool, error) {
+type skillCostCharge struct {
+	exp       int64
+	moneyBind int64
+	money     int64
+	goldBind  int64
+	gold      int64
+}
+
+func (s *Service) chargeNormalSkillCost(ctx context.Context, char *domainchar.Character, template *models.SkillTemplate) (bool, skillCostCharge, error) {
+	var detail skillCostCharge
 	if char == nil || template == nil || s.charRepo == nil {
-		return false, nil
+		return false, detail, nil
 	}
 	expCost := int64(template.ExpSkill)
 	priceCost := int64(template.Price)
 	goldCost := int64(template.Gold)
 	if expCost <= 0 && priceCost <= 0 && goldCost <= 0 {
-		return false, nil
+		return false, detail, nil
 	}
 	if expCost > 0 && char.Experience < expCost {
-		return false, pkgerrors.ErrInsufficientFunds
+		return false, detail, pkgerrors.ErrInsufficientFunds
 	}
-	if priceCost > 0 && char.MoneyBind < priceCost && char.Money < priceCost {
-		return false, pkgerrors.ErrInsufficientFunds
+	if priceCost > 0 && char.MoneyBind+char.Money < priceCost {
+		return false, detail, pkgerrors.ErrInsufficientFunds
 	}
-	if goldCost > 0 && char.GoldBind < goldCost && char.Gold < goldCost {
-		return false, pkgerrors.ErrInsufficientFunds
+	if goldCost > 0 && char.GoldBind+char.Gold < goldCost {
+		return false, detail, pkgerrors.ErrInsufficientFunds
 	}
 	if expCost > 0 {
 		char.Experience -= expCost
+		detail.exp = expCost
 	}
 	if priceCost > 0 {
 		if char.MoneyBind >= priceCost {
 			char.MoneyBind -= priceCost
-		} else {
+			detail.moneyBind = priceCost
+		} else if char.Money >= priceCost {
 			char.Money -= priceCost
+			detail.money = priceCost
+		} else {
+			detail.moneyBind = char.MoneyBind
+			detail.money = priceCost - char.MoneyBind
+			char.MoneyBind = 0
+			char.Money -= detail.money
 		}
 	}
 	if goldCost > 0 {
 		if char.GoldBind >= goldCost {
 			char.GoldBind -= goldCost
-		} else {
+			detail.goldBind = goldCost
+		} else if char.Gold >= goldCost {
 			char.Gold -= goldCost
+			detail.gold = goldCost
+		} else {
+			detail.goldBind = char.GoldBind
+			detail.gold = goldCost - char.GoldBind
+			char.GoldBind = 0
+			char.Gold -= detail.gold
 		}
 	}
 	if err := s.charRepo.Update(ctx, char); err != nil {
-		return false, err
+		return false, detail, err
 	}
-	return true, nil
+	return true, detail, nil
 }
 
-func (s *Service) refundNormalSkillCost(ctx context.Context, char *domainchar.Character, template *models.SkillTemplate) {
-	if char == nil || template == nil || s.charRepo == nil {
+func (s *Service) refundNormalSkillCost(ctx context.Context, char *domainchar.Character, detail skillCostCharge) {
+	if char == nil || s.charRepo == nil {
 		return
 	}
-	if expCost := int64(template.ExpSkill); expCost > 0 {
-		char.Experience += expCost
-	}
-	if priceCost := int64(template.Price); priceCost > 0 {
-		char.MoneyBind += priceCost
-	}
-	if goldCost := int64(template.Gold); goldCost > 0 {
-		char.GoldBind += goldCost
-	}
+	char.Experience += detail.exp
+	char.MoneyBind += detail.moneyBind
+	char.Money += detail.money
+	char.GoldBind += detail.goldBind
+	char.Gold += detail.gold
 	_ = s.charRepo.Update(ctx, char)
 }
 
@@ -412,7 +433,7 @@ func validateClassRankRequirement(template *models.SkillTemplate, char *domainch
 		return nil
 	}
 	if required == skillReqRebirthSentinel {
-		if char.RebirthExp <= 0 {
+		if char.RebirthExp <= 0 && char.RebirthLvl <= 0 {
 			return pkgerrors.ErrSkillRequiresRebirth
 		}
 		return nil
@@ -448,7 +469,8 @@ func skillTemplateAllowsClass(template *models.SkillTemplate, classID int) bool 
 	if template == nil {
 		return false
 	}
-	requiredClasses := template.ParsePipeDelimitedInts(template.ReqClass)
+	normalized := strings.ReplaceAll(template.ReqClass, "@", "")
+	requiredClasses := template.ParsePipeDelimitedInts(normalized)
 	if len(requiredClasses) == 0 {
 		return true
 	}

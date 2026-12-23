@@ -296,3 +296,8 @@ Open questions (combat-resolution stub):
 - **Character-scoped Pet stat aggregation (`statfeature/pet_bonus_aggregate.go`):** `AggregateCharacterPetBonuses(ctx, charID, pet)` now merges `pet_talent` (`/100.0` + Power Energy `2..10%`, 19 props), `pet_stone_inlay` (by `equ1..equ8`), `active_pet` (with `PET_SERIE_PROP[1..8]`), and `contract_pet` into Pet ONLY (removed `active_pet`/`contract_pet` from Character stats). `PRS` rate props `{13,14,31,34,59,60,61,62,63}` now scale `/100.0`.
 - **Live push parity:** Fixed `pettalent` push callback typo (`onFillOrTakeTalentStone` → `onFillOrTakeOffTalentStone`), wired `SetPetService` on `prs`, `pettalent`, and `petstone` handlers, and pushed `onRefreshPetProp` across Evolution, Feather, Contract, ActivePet, PetGuard, PetEquip upgrades, PetTalent, PetStone, and PRS.
 
+## `FIX_40` Post-Battle Pet HP=1 Floor & Potion Recovery (2026-12-23)
+- `persistBattlePetVitals` (`application/combat/rewards.go`) floors dead battle pets to `CurrentHP = 1` instead of `0`, and `sendBattlePetProgressCallbacks` (`handlers/combat/pet_progress_callbacks.go`) emits `onUpdatePet(..., "currentHp", ...)` and `"currentMp"` after battle.
+- `pet.Service.enrichPetPreservingVitals` safely normalizes legacy DB pets at `CurrentHP == 0` up to `1`, and `getPetAndValidate` guards against nil pet pointers.
+- `potionEffectHandler` (`application/item/effect_potion.go`), `handlers/item/use.go`, and `handlers/item/recover.go` support healing pets via both single-item `useItem(2, petId, slotId)` and bulk `fullHpRecoverByItem`/`fullMpRecoverByItem`, emitting `sendRecoverPetCallbacks`.
+

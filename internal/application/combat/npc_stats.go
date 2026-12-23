@@ -31,6 +31,7 @@ type NPCTemplateData struct {
 	Hit          int
 	Dodge        int
 	Critical     int
+	ResiDefy     int
 	Element      int
 	Exp          int
 	ExpMulti     float64
@@ -133,15 +134,13 @@ func CalculateCreatureStats(creature *models.CreatureTemplate, level int) NPCTem
 	result := stats.BuildBaseStats(profile)
 
 	hpMult := stats.CreatureHPLevelMultiplier(level)
-	dmgMult := stats.CreatureDamageLevelMultiplier(level)
-	result.MaxHP = int(float64(result.MaxHP) * hpMult)
-	result.MaxMP = int(float64(result.MaxMP) * hpMult)
-	result.Attack = int(float64(result.Attack) * dmgMult)
-	result.Defense = int(float64(result.Defense) * dmgMult)
-	result.MagicAttack = int(float64(result.MagicAttack) * dmgMult)
-	result.MagicDefense = int(float64(result.MagicDefense) * dmgMult)
-
-	result.MaxHP = stats.ApplyLifePercent(result.MaxHP, creature.Life)
+	mpMult := stats.CreatureMPLevelMultiplier(level)
+	result.MaxHP = stats.ApplyCreatureLifeMultiplier(int(float64(result.MaxHP)*hpMult), creature.Life)
+	result.MaxMP = int(float64(result.MaxMP) * mpMult)
+	result.Attack = stats.ScaleCreatureCombatStat(result.Attack, level)
+	result.Defense = stats.ScaleCreatureCombatStat(result.Defense, level)
+	result.MagicAttack = stats.ScaleCreatureCombatStat(result.MagicAttack, level)
+	result.MagicDefense = stats.ScaleCreatureCombatStat(result.MagicDefense, level)
 
 	return NPCTemplateData{
 		ID:           int(creature.ID),
@@ -160,8 +159,23 @@ func CalculateCreatureStats(creature *models.CreatureTemplate, level int) NPCTem
 		Hit:          result.Hit,
 		Dodge:        result.Dodge,
 		Critical:     result.Critical,
+		ResiDefy:     normalizeCreatureResiDefy(creature.ResiDefy),
 		Element:      domainelement.NormalizeClientElementValue(creature.Element),
 	}
+}
+
+func normalizeCreatureResiDefy(raw float64) int {
+	if raw <= 0 {
+		return 0
+	}
+	val := raw
+	if val > 100 {
+		val = val / 100.0
+	}
+	if val > 30 {
+		val = 30
+	}
+	return int(val)
 }
 
 func applyTemplateStats(enemy *combat.Participant, t NPCTemplateData) {
@@ -219,6 +233,10 @@ func applyTemplateStats(enemy *combat.Participant, t NPCTemplateData) {
 		enemy.Critical = 5
 	}
 	enemy.CriticalDmg = 150
+	if t.ResiDefy > 0 {
+		enemy.ResiDefy = t.ResiDefy
+		enemy.ResiDefyPct = float64(t.ResiDefy)
+	}
 	if t.Exp > 0 {
 		expMulti := t.ExpMulti
 		if expMulti <= 0 {

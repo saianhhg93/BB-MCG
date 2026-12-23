@@ -338,6 +338,7 @@ func (h *Handler) ToSafe(ctx *rtmp.RPCContext, args []interface{}) (interface{},
 	}
 
 	posUpdate := map[string]interface{}{"cid": characterID, "posX": safeX, "posY": safeY}
+	_ = ctx.Connection.SendCallback("onCharTeleport", posUpdate)
 	h.sceneManager.BroadcastToScene(ctx.Connection.GetChannelID(), currentRoomID, ctx.ConnID, "onCharTeleport", posUpdate)
 
 	h.logger.Info("Teleport to safe zone",

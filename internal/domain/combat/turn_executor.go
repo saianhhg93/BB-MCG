@@ -115,7 +115,7 @@ func (tp *TurnProcessor) executeSkill(actor *Participant, cmd *BattleCommand) []
 		tp.startSkillCooldown(actor.ID, cmd.SkillID, sk.Cooldown)
 	}
 
-	if cmd.SkillLevel > 1 {
+	if cmd.SkillLevel > 1 && sk.ID <= 1005 {
 		sk = applySkillLevelScaling(sk, cmd.SkillLevel)
 	}
 

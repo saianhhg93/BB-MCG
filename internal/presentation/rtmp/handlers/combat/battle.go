@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
@@ -422,8 +423,10 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if playerParticipant != nil {
 		char, charErr := h.charService.GetByID(ctx.Context, characterID)
 		if charErr == nil {
-			char.CurrentHP = playerParticipant.CurrentHP
-			char.CurrentMP = playerParticipant.CurrentMP
+			if playerParticipant.CurrentHP > 0 || char.CurrentHP <= 0 {
+				char.CurrentHP = playerParticipant.CurrentHP
+				char.CurrentMP = playerParticipant.CurrentMP
+			}
 			char.CurrentSP = playerParticipant.CurrentSP
 			if err := h.charService.Save(ctx.Context, char); err != nil {
 				h.logger.Warn("Failed to save character HP after battle", zap.Error(err))
@@ -571,13 +574,8 @@ func (h *Handler) LearnSkill(ctx *rtmp.RPCContext, args []interface{}) (interfac
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 
-	var skillID int
-	switch v := args[0].(type) {
-	case float64:
-		skillID = int(v)
-	case int:
-		skillID = v
-	default:
+	skillID, ok := parseFlexibleSkillInt(args[0])
+	if !ok || skillID <= 0 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 
@@ -628,14 +626,48 @@ func (h *Handler) LearnSkill(ctx *rtmp.RPCContext, args []interface{}) (interfac
 }
 
 func (h *Handler) LearnSkillFromNPC(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if len(args) < 2 {
-		return false, pkgerrors.ErrInvalidArgs
+	if len(args) >= 2 {
+		return h.LearnSkill(ctx, []interface{}{args[1]})
 	}
-	return h.LearnSkill(ctx, []interface{}{args[1]})
+	if len(args) == 1 {
+		return h.LearnSkill(ctx, []interface{}{args[0]})
+	}
+	return false, pkgerrors.ErrInvalidArgs
+}
+
+func parseFlexibleSkillInt(raw interface{}) (int, bool) {
+	switch v := raw.(type) {
+	case float64:
+		return int(v), true
+	case float32:
+		return int(v), true
+	case int:
+		return v, true
+	case int64:
+		return int(v), true
+	case int32:
+		return int(v), true
+	case uint:
+		return int(v), true
+	case uint64:
+		return int(v), true
+	case string:
+		trimmed := strings.TrimSpace(v)
+		if trimmed == "" {
+			return 0, false
+		}
+		n, err := strconv.Atoi(trimmed)
+		if err != nil {
+			return 0, false
+		}
+		return n, true
+	default:
+		return 0, false
+	}
 }
 
 func parseSkillLearnPosition(args []interface{}) (*int, bool, error) {
-	if len(args) < 2 {
+	if len(args) < 2 || args[1] == nil {
 		return nil, false, nil
 	}
 
@@ -652,7 +684,23 @@ func parseSkillLearnPosition(args []interface{}) (*int, bool, error) {
 			return nil, false, nil
 		}
 		return &position, true, nil
-	case nil:
+	case int64:
+		position := int(v)
+		if position <= 0 {
+			return nil, false, nil
+		}
+		return &position, true, nil
+	case string:
+		trimmed := strings.TrimSpace(v)
+		if trimmed == "" {
+			return nil, false, nil
+		}
+		position, err := strconv.Atoi(trimmed)
+		if err != nil || position <= 0 {
+			return nil, false, nil
+		}
+		return &position, true, nil
+	case bool:
 		return nil, false, nil
 	default:
 		return nil, false, pkgerrors.ErrInvalidArgs
