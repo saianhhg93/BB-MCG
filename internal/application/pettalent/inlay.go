@@ -8,18 +8,23 @@
 //	MoveStoneBagToBag   -> onMoveStoneBagToBag      {a, d}      (bag<->bag move/merge)
 //	UpTalentStone       -> onUpTalentStone          {a, d}      (fuse 5 -> 1, lv+1)
 //
-// Stone sockets are slot indices 10/11. Unlock gate: socket 10 needs the summed Tal
-// levels of slots 1-9 on that page >= 20; socket 11 >= 35 (contract thresholds).
-// Fuse: 5 same-level same-line source stones yield one lv+1 stone whose result line
-// is a seeded-random uniform draw over the lv+1 candidate pool of the source grade
-// (see reroll.go); it falls back to the deterministic same-line lv+1 id when the
-// pool is unavailable. The optional direction talisman (item 4181, qty by source lv
-// {1:1,2:3,3:15,4:50}) is consumed before the result is credited.
+// Stone sockets are slot indices 10/11. A socket must be upgraded to at least lv 1 through
+// upTalentSlotLv first; it takes stones up to its own level and page, and its unlock
+// gate is slots 1-4 summing 20 levels (socket 10) or slots 1-9 summing 35 (socket 11).
+// Fuse: 5 stones of one page and one level yield one lv+1 stone whose line is a
+// uniform draw over the lv+1 pool of that page (see reroll.go). The optional
+// direction talisman (item 4181, qty by source lv {1:1,2:3,3:15,4:50}) keeps the line
+// of the first stone instead.
 package pettalent
 
-import "context"
+import (
+	"context"
+
+	appitem "mcgame-server/internal/application/item"
+)
 
 func (s *Service) FillTalentStone(ctx context.Context, charID int64, fromBagSid, toSlotSid, giid int) (map[string]interface{}, error) {
+	defer s.lockCharacter(charID)()
 	idx := slotIndexOf(toSlotSid)
 	if idx < minStoneSlot || idx > maxStoneSlot {
 		return nil, ErrNotStoneSlot
@@ -38,6 +43,9 @@ func (s *Service) FillTalentStone(ctx context.Context, charID int64, fromBagSid,
 	if err := s.checkSocketUnlock(state, toSlotSid); err != nil {
 		return nil, err
 	}
+	if err := s.checkSocketAccepts(state, toSlotSid, giid); err != nil {
+		return nil, err
+	}
 
 	bag := newDelta()
 	s.reduceBag(state, bag, fromBagSid, 1)
@@ -49,6 +57,7 @@ func (s *Service) FillTalentStone(ctx context.Context, charID int64, fromBagSid,
 }
 
 func (s *Service) TakeOffTalentStone(ctx context.Context, charID int64, fromSlotSid, toBagSid, giid int) (map[string]interface{}, error) {
+	defer s.lockCharacter(charID)()
 	idx := slotIndexOf(fromSlotSid)
 	if idx < minStoneSlot || idx > maxStoneSlot {
 		return nil, ErrNotStoneSlot
@@ -66,7 +75,7 @@ func (s *Service) TakeOffTalentStone(ctx context.Context, charID int64, fromSlot
 	}
 
 	bag := newDelta()
-	if toBagSid > 0 {
+	if toBagSid > 0 && toBagSid <= maxBagSlot {
 		if err := s.addStoneAtSlot(state, bag, toBagSid, stoneTid, 1); err != nil {
 			return nil, err
 		}
@@ -81,7 +90,8 @@ func (s *Service) TakeOffTalentStone(ctx context.Context, charID int64, fromSlot
 }
 
 func (s *Service) MoveStoneBagToBag(ctx context.Context, charID int64, fromSid, toSid int) (map[string]interface{}, error) {
-	if fromSid == toSid {
+	defer s.lockCharacter(charID)()
+	if fromSid == toSid || toSid < 1 || toSid > maxBagSlot {
 		return nil, ErrStoneMismatch
 	}
 	state, err := s.loadState(ctx, charID)
@@ -118,52 +128,53 @@ func (s *Service) MoveStoneBagToBag(ctx context.Context, charID int64, fromSid, 
 	return d.toMap(), nil
 }
 
-func (s *Service) UpTalentStone(ctx context.Context, charID int64, csids, giids string, useDirectionItem bool) (map[string]interface{}, error) {
+func (s *Service) UpTalentStone(ctx context.Context, charID int64, csids, giids string, useDirectionItem bool) (map[string]interface{}, []appitem.InventoryChange, error) {
+	defer s.lockCharacter(charID)()
 	cids := parsePipeInts(csids)
 	gids := parsePipeInts(giids)
 	if len(cids) != fuseSourceCount || len(gids) != fuseSourceCount {
-		return nil, ErrStoneMismatch
+		return nil, nil, ErrStoneMismatch
 	}
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	need := map[int]int{}
 	srcLv := -1
-	srcProp := -1
+	srcPage := -1
 	for i, slot := range cids {
 		need[slot]++
 		rec := s.gameData.GetPetTalent(gids[i])
-		if rec == nil {
-			return nil, ErrStoneMismatch
+		if !isStoneRecord(rec) {
+			return nil, nil, ErrStoneMismatch
+		}
+		if entry, ok := state.Bag[slot]; !ok || entry.T != gids[i] {
+			return nil, nil, ErrBagEntryMissing
 		}
 		if srcLv == -1 {
 			srcLv = int(rec.Lv)
-			srcProp = int(rec.PropType)
-		} else if int(rec.Lv) != srcLv || int(rec.PropType) != srcProp {
-			return nil, ErrStoneMismatch
+			srcPage = pageOf(int(rec.Sid))
+		} else if int(rec.Lv) != srcLv || pageOf(int(rec.Sid)) != srcPage {
+			return nil, nil, ErrStoneMismatch
 		}
 	}
 	if srcLv >= maxSlotLevel {
-		return nil, ErrMaxSlotLevel
+		return nil, nil, ErrMaxSlotLevel
 	}
 	for slot, want := range need {
 		entry, ok := state.Bag[slot]
 		if !ok || entry.N < want {
-			return nil, ErrBagEntryMissing
+			return nil, nil, ErrBagEntryMissing
 		}
 	}
 
 	result := s.pickFuseResult(gids[0], srcLv)
-	if result == nil || int(result.Lv) != srcLv+1 {
-		return nil, ErrStoneMismatch
-	}
-
 	if useDirectionItem {
-		if err := s.consumeDirectionItem(ctx, charID, srcLv); err != nil {
-			return nil, err
-		}
+		result = s.fuseDeterministic(gids[0], srcLv)
+	}
+	if result == nil || int(result.Lv) != srcLv+1 {
+		return nil, nil, ErrStoneMismatch
 	}
 
 	d := newDelta()
@@ -171,12 +182,18 @@ func (s *Service) UpTalentStone(ctx context.Context, charID int64, csids, giids 
 		s.reduceBag(state, d, slot, want)
 	}
 	if err := s.addStone(state, d, int(result.ID), 1); err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+	var used []appitem.InventoryChange
+	if useDirectionItem {
+		if used, err = s.consumeDirectionItem(ctx, charID, srcLv); err != nil {
+			return nil, nil, err
+		}
 	}
 	if err := s.saveState(ctx, charID, state); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return d.toMap(), nil
+	return d.toMap(), used, nil
 }
 
 func (s *Service) checkSocketUnlock(state *State, socketSid int) error {
@@ -184,13 +201,18 @@ func (s *Service) checkSocketUnlock(state *State, socketSid int) error {
 	if page < 1 {
 		return ErrInvalidSlot
 	}
-	total := 0
-	for i := minSlotIndex; i <= maxUpSlot; i++ {
-		total += s.talentLevel(state.Tal[page*sidPageMul+i])
+	gate, last := 0, 0
+	switch slotIndexOf(socketSid) {
+	case minStoneSlot:
+		gate, last = slot10LevelGate, slot10GateLastSlot
+	case maxStoneSlot:
+		gate, last = slot11LevelGate, maxFixedSlot
+	default:
+		return nil
 	}
-	gate := slot10LevelGate
-	if slotIndexOf(socketSid) == maxStoneSlot {
-		gate = slot11LevelGate
+	total := 0
+	for i := minSlotIndex; i <= last; i++ {
+		total += s.talentLevel(state.Tal[page*sidPageMul+i])
 	}
 	if total < gate {
 		return ErrSlotLocked
@@ -198,22 +220,37 @@ func (s *Service) checkSocketUnlock(state *State, socketSid int) error {
 	return nil
 }
 
-func (s *Service) consumeDirectionItem(ctx context.Context, charID int64, srcLv int) error {
-	qty, ok := directionItemQty[srcLv]
-	if !ok || qty <= 0 {
-		return nil
+func (s *Service) checkSocketAccepts(state *State, socketSid, stoneTid int) error {
+	stone := s.gameData.GetPetTalent(stoneTid)
+	if !isStoneRecord(stone) {
+		return ErrStoneMismatch
 	}
-	item, err := s.items.GetItemByID(ctx, charID, int64(directionItemID))
-	if err != nil {
-		return err
+	level := s.talentLevel(state.Tal[socketSid])
+	if level < 1 {
+		return ErrSlotLocked
 	}
-	if item == nil || item.StackCount < qty {
-		return ErrItemMissing
+	if int(stone.Lv) > level {
+		return ErrStoneLevelTooHigh
 	}
-	if _, _, err := s.items.ConsumeItemStackByID(ctx, charID, int64(directionItemID), qty); err != nil {
-		return err
+	if pageOf(int(stone.Sid)) > pageOf(socketSid) {
+		return ErrStonePageTooHigh
 	}
 	return nil
+}
+
+func (s *Service) consumeDirectionItem(ctx context.Context, charID int64, srcLv int) ([]appitem.InventoryChange, error) {
+	qty := directionItemQty[srcLv]
+	if qty <= 0 {
+		return nil, ErrMaxSlotLevel
+	}
+	have, err := s.items.CountCarriedItemsByTemplateID(ctx, charID, directionItemID)
+	if err != nil {
+		return nil, err
+	}
+	if have < qty {
+		return nil, ErrItemMissing
+	}
+	return s.items.ConsumeCarriedItemsByTemplateID(ctx, charID, directionItemID, qty)
 }
 
 func fillTakePayload(bag *delta, socketSid, tid int, fill bool) map[string]interface{} {
@@ -222,7 +259,7 @@ func fillTakePayload(bag *delta, socketSid, tid int, fill bool) map[string]inter
 	if fill {
 		panAdd[itoa(socketSid)] = map[string]interface{}{"tid": tid}
 	} else {
-		panDel[itoa(socketSid)] = 1
+		panDel[itoa(socketSid)] = map[string]interface{}{"t": tid}
 	}
 	return map[string]interface{}{
 		"bag": bag.toMap(),

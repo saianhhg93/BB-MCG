@@ -29,7 +29,7 @@ func TestEvolutionFeatherAndContract_FIX35(t *testing.T) {
 	})
 	_ = gd.GetCache().LoadTable(models.TableCreature, []json.RawMessage{creRaw})
 	conRaw1, _ := json.Marshal(models.PetContractTemplate{
-		ID: 1, ReqExp: 100, ReqNum: 1,
+		ID: 1, ReqExp: 60, ReqNum: 1,
 		Prop1: 1, PropNum1: 0.27, ExtraNum1: 0.13,
 		Prop2: 11, PropNum2: 0.13, ExtraNum2: 0.07,
 		Prop3: 4, PropNum3: 0.13, ExtraNum3: 0.07,
@@ -49,7 +49,7 @@ func TestEvolutionFeatherAndContract_FIX35(t *testing.T) {
 	p := &domainpet.Pet{
 		ID: 300, CharacterID: 33, TemplateID: 19, Name: "Angel", Level: 50,
 		AptStrength: 1000, AptAgility: 1000, AptStamina: 1000, AptIntelligence: 1000, AptEnergy: 1000,
-		GrowRate: 1.5, Life: 10000, Property: map[string]interface{}{},
+		GrowRate: 1.5, Life: 10000, Property: map[string]interface{}{"binded": 1},
 	}
 	petRepo := &petGuardPetRepo{pets: map[int64]*domainpet.Pet{300: p}}
 	itemRepo := &petEquipmentItemRepo{items: map[int64]*domainitem.Item{
@@ -64,6 +64,11 @@ func TestEvolutionFeatherAndContract_FIX35(t *testing.T) {
 	svc.SetItemService(itemSvc)
 	svc.SetStatFeatureRepository(featRepo)
 	svc.SetGameDataManager(gd)
+	svc.SetFusionRollFunc(func(int) int { return 0 })
+	_ = featRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
+		CharacterID: 33, FeatureKey: domainfeature.FeatureActivePet,
+		State: map[string]interface{}{"1": map[string]interface{}{"activedNum": 1500, "actived": true}},
+	})
 
 	evoRes, err := svc.EvolvePetWithHandbook(ctx, 33, 300)
 	if err != nil {

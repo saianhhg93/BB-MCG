@@ -8,6 +8,7 @@ import (
 	"errors"
 	"testing"
 
+	appitem "mcgame-server/internal/application/item"
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	domainfeature "mcgame-server/internal/domain/statfeature"
@@ -90,28 +91,24 @@ func (r *fakeCharRepo) UpdatePosition(ctx context.Context, id int64, pos domainc
 func (r *fakeCharRepo) UpdateStats(ctx context.Context, id int64, hp, mp, sp int) error { return nil }
 
 type fakeItemPort struct {
-	items    map[int64]*domainitem.Item
-	consumed map[int64]int
+	carried  map[int]int
+	consumed map[int]int
 }
 
 func newFakeItemPort() *fakeItemPort {
-	return &fakeItemPort{items: map[int64]*domainitem.Item{}, consumed: map[int64]int{}}
+	return &fakeItemPort{carried: map[int]int{}, consumed: map[int]int{}}
 }
-func (p *fakeItemPort) GetItemByID(ctx context.Context, charID int64, itemID int64) (*domainitem.Item, error) {
-	return p.items[itemID], nil
+func (p *fakeItemPort) CountCarriedItemsByTemplateID(_ context.Context, _ int64, templateID int) (int, error) {
+	return p.carried[templateID], nil
 }
-func (p *fakeItemPort) ConsumeItemStackByID(ctx context.Context, charID int64, itemID int64, count int) (*domainitem.Item, bool, error) {
-	it := p.items[itemID]
-	if it == nil {
-		return nil, false, errors.New("no item")
+func (p *fakeItemPort) ConsumeCarriedItemsByTemplateID(_ context.Context, _ int64, templateID int, count int) ([]appitem.InventoryChange, error) {
+	if p.carried[templateID] < count {
+		return nil, errors.New("no item")
 	}
-	p.consumed[itemID] += count
-	return it, true, nil
+	p.carried[templateID] -= count
+	p.consumed[templateID] += count
+	return []appitem.InventoryChange{{Item: &domainitem.Item{TemplateID: templateID, StackCount: p.carried[templateID]}, Deleted: p.carried[templateID] == 0}}, nil
 }
-func (p *fakeItemPort) AddItemWithBind(ctx context.Context, charID int64, templateID int, itemType domainitem.ItemType, stackCount int, isBound bool) (*domainitem.Item, error) {
-	return &domainitem.Item{TemplateID: templateID}, nil
-}
-func (p *fakeItemPort) IsDiamondItem(templateID int) bool { return false }
 
 type fakeGameData struct {
 	byID map[int]*models.PetTalentTemplate
@@ -267,12 +264,12 @@ func TestUpTalentSlotLv_GoldPath_CeilCost(t *testing.T) {
 	}
 }
 
-func TestUpTalentSlotLv_RejectStoneSlot(t *testing.T) {
+func TestUpTalentSlotLv_RejectUnknownSlot(t *testing.T) {
 	g := newFakeGameData()
 	char := &domainchar.Character{ID: 1, PvePoint: 1000}
 	svc, _, _ := newSvc(char, g)
-	if _, err := svc.UpTalentSlotLv(context.Background(), 1, 10010, false); !errors.Is(err, ErrInvalidSlot) {
-		t.Fatalf("slot 10 should reject with ErrInvalidSlot, got %v", err)
+	if _, err := svc.UpTalentSlotLv(context.Background(), 1, 10012, false); !errors.Is(err, ErrInvalidSlot) {
+		t.Fatalf("slot 12 should reject with ErrInvalidSlot, got %v", err)
 	}
 }
 
@@ -317,7 +314,7 @@ func TestBreakTalentStone_YieldsPvePoint(t *testing.T) {
 func TestFillTalentStone_UnlockGateAndMove(t *testing.T) {
 	g := newFakeGameData(
 		slotRec(6, 10001, 5, 0), slotRec(12, 10002, 5, 0), slotRec(18, 10003, 5, 0),
-		slotRec(24, 10004, 5, 0), stoneRec(265, 1, 1, 44),
+		slotRec(24, 10004, 5, 0), slotRec(56, 10010, 1, 729), stoneRec(265, 1, 1, 44),
 	)
 	char := &domainchar.Character{ID: 1}
 	svc, _, _ := newSvc(char, g)
@@ -325,7 +322,7 @@ func TestFillTalentStone_UnlockGateAndMove(t *testing.T) {
 	frepo.charStates[1] = []*domainfeature.CharacterFeatureState{{
 		CharacterID: 1, FeatureKey: featureKey,
 		State: map[string]interface{}{
-			"tal": map[string]interface{}{"10001": 6, "10002": 12, "10003": 18, "10004": 24},
+			"tal": map[string]interface{}{"10001": 6, "10002": 12, "10003": 18, "10004": 24, "10010": 56},
 			"b":   map[string]interface{}{"1": map[string]interface{}{"t": 265, "n": 1}},
 		},
 	}}
@@ -381,7 +378,7 @@ func TestUpTalentStone_FuseFiveIntoNextLevel_RandomLine(t *testing.T) {
 			State: map[string]interface{}{"b": map[string]interface{}{"1": map[string]interface{}{"t": 265, "n": 5}}},
 		}}
 
-		delta, err := svc.UpTalentStone(context.Background(), 1, "1|1|1|1|1", "265|265|265|265|265", false)
+		delta, _, err := svc.UpTalentStone(context.Background(), 1, "1|1|1|1|1", "265|265|265|265|265", false)
 		if err != nil {
 			t.Fatalf("seed %d UpTalentStone: %v", seed, err)
 		}
@@ -426,7 +423,7 @@ func TestUpTalentStone_DeterministicFallbackWhenSingletonPool(t *testing.T) {
 		State: map[string]interface{}{"b": map[string]interface{}{"1": map[string]interface{}{"t": 265, "n": 5}}},
 	}}
 
-	if _, err := svc.UpTalentStone(context.Background(), 1, "1|1|1|1|1", "265|265|265|265|265", false); err != nil {
+	if _, _, err := svc.UpTalentStone(context.Background(), 1, "1|1|1|1|1", "265|265|265|265|265", false); err != nil {
 		t.Fatalf("UpTalentStone: %v", err)
 	}
 	st := stateFromMap(frepo.charStates[1][0].State)

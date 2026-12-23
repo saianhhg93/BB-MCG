@@ -10,8 +10,9 @@
 //
 // All keys are stringified ints. sid encoding = page*10000 + slotIndex (pages
 // 1-4, slotIndex 1-11): slots 1-9 are upgradeable fixed-attribute talent slots
-// (value = TBL_PET_TALENT record id at that level), slots 10-11 are stone-inlay
-// sockets (inTal value = id of the inlaid talent-stone record). The bag (b)
+// (value = TBL_PET_TALENT record id at that level), slots 10-11 are upgradeable
+// stone sockets whose tal level caps the stone level they accept (inTal value =
+// id of the inlaid talent-stone record). The bag (b)
 // holds talent stones keyed by dense bag slot index.
 package pettalent
 
@@ -27,7 +28,8 @@ const (
 	maxSlotIndex = 11
 	maxStoneSlot = 11
 	minStoneSlot = 10
-	maxUpSlot    = 9
+	maxFixedSlot = 9
+	maxUpSlot    = 11
 	maxSlotLevel = 5
 	maxBagSlot   = 320
 )

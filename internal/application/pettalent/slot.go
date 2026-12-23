@@ -1,7 +1,8 @@
 // Open-sourced by BaoLT
 
-// Pet Talent slot upgrade: upTalentSlotLv. Only slot indices 1-9 (fixed-attribute
-// talent slots) are upgradeable. The next-level record is FindPetTalentBySidLv(
+// Pet Talent slot upgrade: upTalentSlotLv. Slot indices 1-9 are fixed-attribute
+// talent slots, 10 and 11 are stone sockets that unlock once the page gates are met
+// (slots 1-4 summing 20 levels, slots 1-9 summing 35 levels). The next-level record is FindPetTalentBySidLv(
 // sid, currentLv+1); its up_exp is the pvePoint cost, or ceil(up_exp*goldRate) when
 // paying with gold. The new Tal[sid] = the next record id and a {sid:newTid} delta
 // is returned to merge into the client's petTalentData.tal.
@@ -13,12 +14,17 @@ import (
 )
 
 func (s *Service) UpTalentSlotLv(ctx context.Context, charID int64, sid int, useGold bool) (map[string]interface{}, error) {
+	defer s.lockCharacter(charID)()
 	idx := slotIndexOf(sid)
 	if pageOf(sid) < 1 || pageOf(sid) > 4 || idx < minSlotIndex || idx > maxUpSlot {
 		return nil, ErrInvalidSlot
 	}
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
+		return nil, err
+	}
+
+	if err := s.checkSocketUnlock(state, sid); err != nil {
 		return nil, err
 	}
 

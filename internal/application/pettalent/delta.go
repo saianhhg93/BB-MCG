@@ -55,6 +55,7 @@ func (s *Service) addStone(state *State, d *delta, tid, count int) error {
 			entry.N += count
 			state.Bag[slot] = entry
 			d.add[slot] = entry
+			delete(d.del, slot)
 			return nil
 		}
 	}

@@ -223,6 +223,8 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("bagSort", h.BagSort)
 	dispatcher.Register("repair", h.Repair)
 	dispatcher.Register("repairAll", h.RepairAll)
+	dispatcher.Register("repairPetEqu", h.RepairPetEqu)
+	dispatcher.Register("repairPetEquAll", h.RepairPetEquAll)
 	dispatcher.Register("isEquSid", h.IsEquSid)
 	dispatcher.Register("moveItemToPage", h.MoveItemToPage)
 	dispatcher.Register("useMultiItem", h.UseMultiItem)

@@ -9,6 +9,7 @@ import (
 
 	apppetstone "mcgame-server/internal/application/petstone"
 	domainchar "mcgame-server/internal/domain/character"
+	domainitem "mcgame-server/internal/domain/item"
 	domainpet "mcgame-server/internal/domain/pet"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
@@ -79,6 +80,12 @@ func (r *psCharRepo) Update(_ context.Context, c *domainchar.Character) error {
 	return nil
 }
 
+type psItems struct{}
+
+func (psItems) GetItemByID(_ context.Context, charID int64, itemID int64) (*domainitem.Item, error) {
+	return &domainitem.Item{ID: itemID, CharacterID: charID, TemplateID: 7001, ItemType: domainitem.ItemTypeEquipment, StackCount: 1}, nil
+}
+
 type psPetList struct{ pets []*domainpet.Pet }
 
 func (p psPetList) GetPetList(context.Context, int64) ([]*domainpet.Pet, error) { return p.pets, nil }
@@ -87,6 +94,9 @@ func TestFIX35_PetStoneLivePush(t *testing.T) {
 	gd := gamedata.NewManager(nil, zap.NewNop())
 	stRaw, _ := json.Marshal(models.PetStoneTemplate{ID: 14, Level: 2, PropType: 4, PropNum: 200, ResolveNum: 10})
 	_ = gd.GetCache().LoadTable(models.TablePetStone, []json.RawMessage{stRaw})
+
+	eqRaw, _ := json.Marshal(models.EquiptTemplateTemplate{ID: 7001, Kind: 9, Position: 50})
+	_ = gd.GetCache().LoadTable(models.TableEquiptTemplate, []json.RawMessage{eqRaw})
 
 	featRepo := &psFeatRepo{states: map[string]*domainfeature.CharacterFeatureState{
 		domainfeature.FeaturePetStone: {
@@ -99,7 +109,7 @@ func TestFIX35_PetStoneLivePush(t *testing.T) {
 	}}
 	char := domainchar.NewCharacter(uuid.New(), "StoneUser", 1, 0)
 	char.ID = 9
-	svc := apppetstone.NewService(featRepo, &psCharRepo{char: char}, nil, gd, zap.NewNop())
+	svc := apppetstone.NewService(featRepo, &psCharRepo{char: char}, psItems{}, gd, zap.NewNop())
 	h := NewHandler(svc, zap.NewNop())
 	h.SetPetService(psPetList{pets: []*domainpet.Pet{
 		{ID: 88, CharacterID: 9, Property: map[string]interface{}{"equ1": int64(9001)}},

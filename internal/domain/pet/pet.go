@@ -60,6 +60,7 @@ type Pet struct {
 	SoulInfo         map[string]interface{}
 	skillBonuses     SkillStatBonuses
 	equipmentBonuses EquipmentStatBonuses
+	stoneSkills      map[int]int
 
 	CreatedAt time.Time
 	UpdatedAt time.Time
@@ -230,11 +231,11 @@ func (p *Pet) RecalculateStats() {
 		aptEng = creatureDataFloat(p.CreatureData, "aptEnergy")
 	}
 
-	aptStr += petStatNumberValue(p.Property["aptStrengthEvolution"])
-	aptAgi += petStatNumberValue(p.Property["aptAgilityEvolution"])
-	aptStam += petStatNumberValue(p.Property["aptStaminaEvolution"])
-	aptInt += petStatNumberValue(p.Property["aptIntelligenceEvolution"])
-	aptEng += petStatNumberValue(p.Property["aptEnergyEvolution"])
+	aptStr += petStatNumberValue(p.Property["aptStrengthEvolution"]) + float64(p.AptStrengthEx)
+	aptAgi += petStatNumberValue(p.Property["aptAgilityEvolution"]) + float64(p.AptAgilityEx)
+	aptStam += petStatNumberValue(p.Property["aptStaminaEvolution"]) + float64(p.AptStaminaEx)
+	aptInt += petStatNumberValue(p.Property["aptIntelligenceEvolution"]) + float64(p.AptIntelligenceEx)
+	aptEng += petStatNumberValue(p.Property["aptEnergyEvolution"]) + float64(p.AptEnergyEx)
 
 	profile := stats.Profile{
 		SeedHP:          20,
@@ -242,11 +243,11 @@ func (p *Pet) RecalculateStats() {
 		SeedHit:         100,
 		SeedSpeed:       100,
 		GrowthScale:     growthScale,
-		Strength:        attStr + float64(p.AptStrengthEx+attrBonus[20]),
-		Agility:         attAgi + float64(p.AptAgilityEx),
-		Stamina:         attStam + float64(p.AptStaminaEx+attrBonus[21]),
-		Intelligence:    attInt + float64(p.AptIntelligenceEx+attrBonus[22]),
-		Energy:          attEng + float64(p.AptEnergyEx+attrBonus[23]),
+		Strength:        attStr + p.allocatedPoints(AptTypeStrength) + float64(attrBonus[20]),
+		Agility:         attAgi + p.allocatedPoints(AptTypeAgility),
+		Stamina:         attStam + p.allocatedPoints(AptTypeStamina) + float64(attrBonus[21]),
+		Intelligence:    attInt + p.allocatedPoints(AptTypeIntelligence) + float64(attrBonus[22]),
+		Energy:          attEng + p.allocatedPoints(AptTypeEnergy) + float64(attrBonus[23]),
 		AptStrength:     aptStr,
 		AptAgility:      aptAgi,
 		AptStamina:      aptStam,
@@ -449,44 +450,6 @@ func (p *Pet) AddStar() bool {
 	return true
 }
 
-func (p *Pet) ImproveAptitude(aptType AptitudeType, amount int) {
-	switch aptType {
-	case AptTypeStrength:
-		p.AptStrengthEx += amount
-	case AptTypeAgility:
-		p.AptAgilityEx += amount
-	case AptTypeStamina:
-		p.AptStaminaEx += amount
-	case AptTypeIntelligence:
-		p.AptIntelligenceEx += amount
-	case AptTypeEnergy:
-		p.AptEnergyEx += amount
-	}
-	p.RecalculateStats()
-	p.UpdatedAt = time.Now()
-}
-
-func (p *Pet) AllocateAttributePoints(addStr, addAgi, addSta, addInt, addEng int) int {
-	if addStr < 0 || addAgi < 0 || addSta < 0 || addInt < 0 || addEng < 0 {
-		return 0
-	}
-	total := addStr + addAgi + addSta + addInt + addEng
-	if total <= 0 || total > p.AttrPoints {
-		return 0
-	}
-
-	p.AptStrengthEx += addStr
-	p.AptAgilityEx += addAgi
-	p.AptStaminaEx += addSta
-	p.AptIntelligenceEx += addInt
-	p.AptEnergyEx += addEng
-	p.AttrPoints -= total
-	p.DistributedAttrPoints += total
-	p.RecalculateStats()
-	p.UpdatedAt = time.Now()
-	return total
-}
-
 func (p *Pet) ToDTO() map[string]interface{} {
 	creatureData := normalizePetCreatureData(p.CreatureData)
 	state := p.ClientState()
@@ -528,6 +491,10 @@ func (p *Pet) ToDTO() map[string]interface{} {
 	dto["aptStaminaEx"] = p.AptStaminaEx
 	dto["aptIntelligenceEx"] = p.AptIntelligenceEx
 	dto["aptEnergyEx"] = p.AptEnergyEx
+
+	for _, name := range []string{"Strength", "Agility", "Stamina", "Intelligence", "Energy"} {
+		dto["att"+name] = roundedIntValue(petStatNumberValue(p.Property["final"+name]))
+	}
 
 	for i := 1; i <= 15; i++ {
 		key := fmt.Sprintf("skill%d", i)

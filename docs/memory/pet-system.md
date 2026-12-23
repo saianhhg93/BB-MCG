@@ -312,3 +312,13 @@ Open questions (combat-resolution stub):
 - **Colour**: always go through `petEquDisplayColor` (0-based); `color_code` is 1-based with 0 = unset. Max stat multiplier is `EQUIPT_QUALITY[display*5]`.
 - **Locking**: star, skill, gear and colour operations share `lockPetUpgrade(charID)`.
 - Details: [`FIX_41`](../FIX_41_PET_STAR_SKILL_UPGRADE_AND_PET_EQUIP.md)
+
+## `FIX_42` Refining, Virtualization, Evolution & Contract (2026-12-23)
+
+- **Refine tabs** (`application/pet/refine.go`): `petXsd` = aptitude (item type 507, propType 2), `petPzXsd` = growth inside the colour band (propType 4), `petXd` = refund spent points, divine beasts only (propType 1). The pet must be bound; a worse roll keeps the old value.
+- **Virtualization** (`petEat` / `ensurePetEat`) grants an *aptitude* (`apt*Ex`), not a skin. The material pet is always destroyed. When a virtual value exists, the roll waits in `property.eatPending` for confirmation.
+- **Evolution** needs a bound pet whose handbook entry is active. **Feather** has per-stage success rates, protection charm 3911, and falls back to the last multiple of three on failure.
+- **Contract**: 20 exp per training; x2 15% and x3 5% are server-chosen odds.
+- **Gear repair**: `repairPetEqu` / `repairPetEquAll` live in `application/item/pet_repair.go`. Combat does not reduce durability yet.
+- The `FIX_27` arena notes above are superseded by [Pet Arena](pet-arena.md).
+- Details: [`FIX_42`](../FIX_42_FULL_PET_SYSTEMS_AUDIT.md)

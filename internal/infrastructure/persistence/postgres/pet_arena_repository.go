@@ -16,6 +16,10 @@ import (
 	pkgerrors "mcgame-server/pkg/errors"
 )
 
+const petArenaHistoryQuery = `select id, attacker_id, defender_id, attacker_pet_id, defender_pet_id,
+	attacker_rating_before, defender_rating_before, winner_id, rating_change, null::jsonb, season, created_at
+	from player.get_pet_arena_battle_history($1, $2)`
+
 type PetArenaRepository struct {
 	db *Database
 }
@@ -124,9 +128,9 @@ func (r *PetArenaRepository) GetRank(ctx context.Context, characterID int64, sea
 }
 
 func (r *PetArenaRepository) SaveBattle(ctx context.Context, battle *petarena.ArenaBattle) error {
-	battleLogJSON, err := json.Marshal(battle.BattleLog)
+	battleLogJSON, err := json.Marshal(battle.Replay)
 	if err != nil {
-		battleLogJSON = []byte("[]")
+		return pkgerrors.Wrap(err, "failed to encode battle replay")
 	}
 
 	err = r.db.pool.QueryRow(ctx,
@@ -157,7 +161,7 @@ func (r *PetArenaRepository) GetBattle(ctx context.Context, battleID int64) (*pe
 }
 
 func (r *PetArenaRepository) GetBattleHistory(ctx context.Context, characterID int64, limit int) ([]*petarena.ArenaBattle, error) {
-	rows, err := r.db.pool.Query(ctx, "select * from player.get_pet_arena_battle_history($1, $2)", characterID, limit)
+	rows, err := r.db.pool.Query(ctx, petArenaHistoryQuery, characterID, limit)
 	if err != nil {
 		return nil, pkgerrors.Wrap(err, "failed to get battle history")
 	}
@@ -269,8 +273,8 @@ func scanArenaBattle(scanner arenaBattleScanner) (*petarena.ArenaBattle, error) 
 		return nil, err
 	}
 	if len(battleLogJSON) > 0 {
-		if err := json.Unmarshal(battleLogJSON, &battle.BattleLog); err != nil {
-			battle.BattleLog = []petarena.BattleRound{}
+		if replay, err := decodeArenaReplay(battleLogJSON); err == nil {
+			battle.Replay = replay
 		}
 	}
 	return battle, nil

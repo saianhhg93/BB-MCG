@@ -124,3 +124,13 @@ Related: [[stat-feature-foundation]].
 
 ## FIX_26 Update (2026-12-18)
 - `application/pet/ppve_parts.go` (`normalizePPVEParts`) & `ppve_panel.go` (`PPVEData`): always emit `p.s0`..`p.s7` containing icon slots `"0".."5"` (default `0`, preserving persisted map or legacy array carve IDs) so `PetPVESystem.updatePPVEPanel` / `pppeClick` on Flash and H5 never trigger `PET_PVE_PANEL[13]` (`"Lỗi dữ liệu, vui lòng đóng bảng mở lại"`).
+
+## FIX_42 Update (2026-12-23) — supersedes the FIX_22/FIX_28 combat notes and the "combat stubbed" deferral
+
+- `challengeNextFloor` runs the saved formation (`duel_team.go`) on the shared duel engine (`application/combat/pet_duel.go`). There is no power gate. Only a win spends a turn.
+- A win pays `TBL_CARVE_AWARD` of the floor: KP plus one `ItemID`, granted by `handlers/activity/ppve.go`.
+- Guardians are server-defined (no client table): level = floor, `1+(floor-1)/30` of them, at most 5.
+- Carving bonuses (`carve_bonus.go`) apply in duels only. An icon may lead the other unlocked icons by at most 5 levels.
+- Gold KP exchanges are limited by the floor's `PayExchangeTime`; extra turns cost 10/20/50 and stay at 50, with no cap.
+- State changes hold a per-character lock. Refusals go out in Vietnamese through `onMidNote` (`ppve_messages.go`).
+- Replays use the pet arena frame format; do not push `onWatchEnd` after them, it closes the replay.

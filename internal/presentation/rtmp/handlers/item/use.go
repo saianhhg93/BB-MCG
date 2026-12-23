@@ -435,6 +435,12 @@ func (h *Handler) sendEffectCallbacks(ctx *rtmp.RPCContext, result map[string]in
 	if updatedPets, ok := result["updated_pets"].([]*domainpet.Pet); ok && len(updatedPets) > 0 {
 		sendUpdatedPetCallbacks(ctx.Connection, updatedPets)
 	}
+	if delta, ok := result["talent_stone_delta"].(map[string]interface{}); ok {
+		ctx.Connection.SendCallback("onAddTalentStoneInBag", delta)
+	}
+	if bag, ok := result["pet_stone_bag"].([]interface{}); ok {
+		ctx.Connection.SendCallback("updatePetStoneBagData", bag)
+	}
 	if tempItems, ok := result["temp_bag_items"].([]*appitem.TempBagItemData); ok && len(tempItems) > 0 {
 		items := make([]map[string]interface{}, 0, len(tempItems))
 		for _, ti := range tempItems {

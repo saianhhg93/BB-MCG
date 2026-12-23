@@ -19,10 +19,15 @@ type PPVEReplayProvider interface {
 	GetReplay(replayID string) (map[string]interface{}, []interface{}, bool)
 }
 
+type ConnectionFinder interface {
+	GetConnectionByCharacterID(characterID string) *rtmp.Connection
+}
+
 type Handler struct {
 	arenaService     *apppetarena.Service
 	ppveReplay       PPVEReplayProvider
 	dailyActRecorder DailyTaskRecorder
+	connections      ConnectionFinder
 	logger           *zap.Logger
 }
 
@@ -32,6 +37,10 @@ func NewHandler(arenaService *apppetarena.Service, logger *zap.Logger) *Handler 
 
 func (h *Handler) SetPPVEReplayProvider(provider PPVEReplayProvider) {
 	h.ppveReplay = provider
+}
+
+func (h *Handler) SetConnectionFinder(finder ConnectionFinder) {
+	h.connections = finder
 }
 
 func (h *Handler) SetDailyActRecorder(r DailyTaskRecorder) {
@@ -55,7 +64,8 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("petArenaFight", h.PetArenaFight)
 	dispatcher.Register("petArenaFightActivity", h.PetArenaFightActivity)
 	dispatcher.Register("petArenaTicket", h.PetArenaTicket)
-	dispatcher.Register("petFightResult", h.PetFightResult)
+	dispatcher.Register("petArenaTicketActivity", h.PetArenaTicketActivity)
+	dispatcher.Register("petFightResultActivity", h.PetFightResultActivity)
 	dispatcher.Register("addPetFightNum", h.AddPetFightNum)
 	dispatcher.Register("addPetFightNumActivity", h.AddPetFightNumActivity)
 	dispatcher.Register("clearArenaCD", h.ClearArenaCD)

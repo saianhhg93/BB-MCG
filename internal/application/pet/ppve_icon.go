@@ -1,4 +1,5 @@
 // Pet PVE Carve icon upgrade (ppLevelUpPetIcon) updating slot carve IDs, KP balance, and master level.
+// Panel rule 2: inside one equipment part an icon may lead the lowest unlocked icon by at most 5 levels.
 package pet
 
 import (
@@ -13,14 +14,20 @@ var (
 	ppveIconUnlockFloors = [6]int{0, 20, 40, 60, 80, 100}
 	ErrPPVENotEnoughKP   = errors.New("ppve: not enough kp")
 	ErrPPVEIconLocked    = errors.New("ppve: icon locked")
+	ErrPPVEIconMaxed     = errors.New("ppve: icon maxed")
+	ErrPPVEIconLead      = errors.New("ppve: icon leads its part by more than 5 levels")
 )
 
-const ppveCarveMaxLev = 20
+const (
+	ppveCarveMaxLev  = 20
+	ppveCarveMaxLead = 5
+)
 
 func (s *PPVEService) LevelUpPetIcon(ctx context.Context, charID int64, partIndex, iconIndex int) (*PPVEState, error) {
 	if partIndex < 0 || partIndex > 7 || iconIndex < 0 || iconIndex > 5 {
 		return nil, ErrPPVEIconLocked
 	}
+	defer s.lockCharacter(charID)()
 	state, err := s.LoadState(ctx, charID)
 	if err != nil {
 		return nil, err
@@ -31,15 +38,8 @@ func (s *PPVEService) LevelUpPetIcon(ctx context.Context, charID int64, partInde
 		return nil, ErrPPVEIconLocked
 	}
 
-	if state.P == nil {
-		state.P = make(map[string]interface{})
-	}
-	partKey := "s" + strconv.Itoa(partIndex)
-	partMap, ok := state.P[partKey].(map[string]interface{})
-	if !ok || partMap == nil {
-		partMap = make(map[string]interface{})
-		state.P[partKey] = partMap
-	}
+	state.P = normalizePPVEParts(state.P)
+	partMap := state.P["s"+strconv.Itoa(partIndex)].(map[string]interface{})
 
 	iconKey := strconv.Itoa(iconIndex)
 	curCarveID := ppveAnyInt(partMap[iconKey])
@@ -49,13 +49,24 @@ func (s *PPVEService) LevelUpPetIcon(ctx context.Context, charID int64, partInde
 	} else {
 		curLev := curCarveID % 100
 		if curLev >= ppveCarveMaxLev {
-			return nil, ErrPPVEIconLocked
+			return nil, ErrPPVEIconMaxed
 		}
 		nextCarveID = curCarveID + 1
 	}
 
+	for other, unlockFloor := range ppveIconUnlockFloors {
+		if other == iconIndex || state.PPVEFloor < unlockFloor {
+			continue
+		}
+		if nextCarveID%100-ppveAnyInt(partMap[strconv.Itoa(other)])%100 > ppveCarveMaxLead {
+			return nil, ErrPPVEIconLead
+		}
+	}
+
 	costKP := 25
-	if cg, okCG := s.gameData.(interface{ GetCarve(int) *models.CarveTemplate }); okCG {
+	if cg, okCG := s.gameData.(interface {
+		GetCarve(int) *models.CarveTemplate
+	}); okCG {
 		if tpl := cg.GetCarve(nextCarveID); tpl != nil && tpl.Costkp > 0 {
 			costKP = int(tpl.Costkp)
 		}

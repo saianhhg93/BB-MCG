@@ -2,13 +2,10 @@
 
 // Arena entities for pet battle ranking and season management.
 // ArenaRanking tracks character ratings with Elo-based matchmaking.
-// Supports tickets, win streaks, and seasonal rewards.
+// Win streaks and season rewards; the ticket columns are kept for the table only, fights are counted in Entry.
 package petarena
 
-import (
-	"fmt"
-	"time"
-)
+import "time"
 
 type ArenaRanking struct {
 	ID                int64
@@ -38,7 +35,7 @@ type ArenaBattle struct {
 	DefenderRatingBefore int
 	WinnerID             *int64
 	RatingChange         int
-	BattleLog            []BattleRound
+	Replay               DuelReplay
 	Season               int
 	CreatedAt            time.Time
 }
@@ -93,37 +90,6 @@ func NewArenaRanking(characterID int64, season int) *ArenaRanking {
 	}
 }
 
-func (r *ArenaRanking) CanFight() bool {
-	return r.Tickets > 0
-}
-
-func (r *ArenaRanking) UseTicket() bool {
-	if r.Tickets <= 0 {
-		return false
-	}
-	r.Tickets--
-	r.UpdatedAt = time.Now()
-	return true
-}
-
-func (r *ArenaRanking) RefreshTickets() bool {
-	config := DefaultArenaConfig()
-	hoursSinceRefresh := time.Since(r.LastTicketRefresh).Hours()
-
-	ticketsToAdd := int(hoursSinceRefresh) / config.TicketRefreshHours
-	if ticketsToAdd <= 0 {
-		return false
-	}
-
-	r.Tickets += ticketsToAdd
-	if r.Tickets > r.MaxTickets {
-		r.Tickets = r.MaxTickets
-	}
-	r.LastTicketRefresh = time.Now()
-	r.UpdatedAt = time.Now()
-	return true
-}
-
 func (r *ArenaRanking) RecordWin(ratingChange int) {
 	r.Wins++
 	r.WinStreak++
@@ -146,43 +112,4 @@ func (r *ArenaRanking) RecordLoss(ratingChange int) {
 	now := time.Now()
 	r.LastFightAt = &now
 	r.UpdatedAt = now
-}
-
-func (r *ArenaRanking) ToDTO() map[string]interface{} {
-	dto := map[string]interface{}{
-		"rating":       r.Rating,
-		"wins":         r.Wins,
-		"losses":       r.Losses,
-		"winStreak":    r.WinStreak,
-		"maxWinStreak": r.MaxWinStreak,
-		"season":       r.Season,
-		"tickets":      r.Tickets,
-		"maxTickets":   r.MaxTickets,
-	}
-	if r.PetID != nil {
-		dto["petId"] = *r.PetID
-	}
-	return dto
-}
-
-func (b *ArenaBattle) ToDTO() map[string]interface{} {
-	rounds := make([]map[string]interface{}, len(b.BattleLog))
-	for i, r := range b.BattleLog {
-		rounds[i] = r.ToDTO()
-	}
-
-	dto := map[string]interface{}{
-		"id":            b.ID,
-		"attackerId":    fmt.Sprintf("%d", b.AttackerID),
-		"defenderId":    fmt.Sprintf("%d", b.DefenderID),
-		"attackerPetId": b.AttackerPetID,
-		"defenderPetId": b.DefenderPetID,
-		"ratingChange":  b.RatingChange,
-		"battleLog":     rounds,
-		"createdAt":     b.CreatedAt.Unix(),
-	}
-	if b.WinnerID != nil {
-		dto["winnerId"] = fmt.Sprintf("%d", *b.WinnerID)
-	}
-	return dto
 }

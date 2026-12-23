@@ -201,11 +201,11 @@ func TestChangePetProperty_AllocatesPetAttributePoints(t *testing.T) {
 	}
 
 	pet := repo.pets[101]
-	if pet.AptStrengthEx != 2 {
-		t.Fatalf("AptStrengthEx = %d, want 2", pet.AptStrengthEx)
+	if pet.Property["attPointStrength"] != 2 || pet.AptStrengthEx != 0 {
+		t.Fatalf("strength points = %v ex = %d, want 2 and 0", pet.Property["attPointStrength"], pet.AptStrengthEx)
 	}
-	if pet.AptAgilityEx != 1 {
-		t.Fatalf("AptAgilityEx = %d, want 1", pet.AptAgilityEx)
+	if pet.Property["attPointAgility"] != 1 {
+		t.Fatalf("agility points = %v, want 1", pet.Property["attPointAgility"])
 	}
 	if pet.AttrPoints != 0 {
 		t.Fatalf("AttrPoints = %d, want 0", pet.AttrPoints)

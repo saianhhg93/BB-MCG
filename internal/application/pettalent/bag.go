@@ -5,8 +5,8 @@
 // and resetTalentSlot (consume 2 same-level stones, produce 1 same-level stone of
 // a re-rolled prop line). All but arrange return an incremental {a,d} bag delta.
 //
-// Reroll rule (resetTalentSlot): the two source stones must share the same level;
-// the result is a SAME-level stone whose prop line is a seeded-random uniform draw
+// Reroll rule (resetTalentSlot): the two source stones must share the same page and
+// level, and may come from one stack only when it holds both; the result is a SAME-level stone whose prop line is a seeded-random uniform draw
 // over the level-matched candidate pool (see reroll.go for the pool definition and
 // the documented calibration assumption). The chosen id is always an existing
 // gamedata record, never fabricated.
@@ -20,6 +20,7 @@ import (
 )
 
 func (s *Service) ArrangeBag(ctx context.Context, charID int64) (map[string]interface{}, error) {
+	defer s.lockCharacter(charID)()
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return nil, err
@@ -53,6 +54,7 @@ func (s *Service) ArrangeBag(ctx context.Context, charID int64) (map[string]inte
 }
 
 func (s *Service) BreakTalentStone(ctx context.Context, charID int64, csid, giid, count int) (map[string]interface{}, error) {
+	defer s.lockCharacter(charID)()
 	if count <= 0 {
 		return nil, ErrStoneMismatch
 	}
@@ -86,6 +88,7 @@ func (s *Service) BreakTalentStone(ctx context.Context, charID int64, csid, giid
 }
 
 func (s *Service) ResetTalentSlot(ctx context.Context, charID int64, giids, csids string) (map[string]interface{}, error) {
+	defer s.lockCharacter(charID)()
 	gids := parsePipeInts(giids)
 	cids := parsePipeInts(csids)
 	if len(gids) != rerollSourceCount || len(cids) != rerollSourceCount {
@@ -97,18 +100,22 @@ func (s *Service) ResetTalentSlot(ctx context.Context, charID int64, giids, csid
 	}
 
 	srcLv := -1
+	srcPage := -1
+	need := map[int]int{}
 	for i, slot := range cids {
+		need[slot]++
 		entry, ok := state.Bag[slot]
-		if !ok || entry.T != gids[i] || entry.N < 1 {
+		if !ok || entry.T != gids[i] || entry.N < need[slot] {
 			return nil, ErrBagEntryMissing
 		}
 		rec := s.gameData.GetPetTalent(gids[i])
-		if rec == nil {
+		if !isStoneRecord(rec) {
 			return nil, ErrStoneMismatch
 		}
 		if srcLv == -1 {
 			srcLv = int(rec.Lv)
-		} else if int(rec.Lv) != srcLv {
+			srcPage = pageOf(int(rec.Sid))
+		} else if int(rec.Lv) != srcLv || pageOf(int(rec.Sid)) != srcPage {
 			return nil, ErrStoneMismatch
 		}
 	}
@@ -119,9 +126,8 @@ func (s *Service) ResetTalentSlot(ctx context.Context, charID int64, giids, csid
 	}
 
 	delta := newDelta()
-	for i, slot := range cids {
-		_ = i
-		s.reduceBag(state, delta, slot, 1)
+	for slot, want := range need {
+		s.reduceBag(state, delta, slot, want)
 	}
 	if err := s.addStone(state, delta, int(resultRec.ID), 1); err != nil {
 		return nil, err

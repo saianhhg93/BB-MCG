@@ -13,6 +13,7 @@ func (p *Pet) Clone() *Pet {
 	copied.SoulInfo = clonePetAnyMap(p.SoulInfo)
 	copied.skillBonuses = clonePetSkillBonuses(p.skillBonuses)
 	copied.equipmentBonuses = clonePetEquipmentBonuses(p.equipmentBonuses)
+	copied.stoneSkills = p.StoneSkills()
 	return &copied
 }
 

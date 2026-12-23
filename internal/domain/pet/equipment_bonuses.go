@@ -204,6 +204,12 @@ func (p *Pet) applyEquipmentPercentBonuses(percent map[int]int, percentFloat map
 	if pct := pctOf(7); pct != 0 {
 		p.Property["finalMDefence"] = applyPetPctFloat(petCombatStatIntValue(p.Property, "finalMDefence"), pct)
 	}
+	if pct := percentFloat[8]; pct != 0 {
+		p.Property["finalHit"] = petStatNumberValue(p.Property["finalHit"]) * (1 + pct/100)
+	}
+	if pct := percentFloat[9]; pct != 0 {
+		p.Property["finalDodge"] = petStatNumberValue(p.Property["finalDodge"]) * (1 + pct/100)
+	}
 	if pct := pctOf(11); pct != 0 {
 		p.Property["finalSpeed"] = applyPetPctFloat(petCombatStatIntValue(p.Property, "finalSpeed"), pct)
 	}

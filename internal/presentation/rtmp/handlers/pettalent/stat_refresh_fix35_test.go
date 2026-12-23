@@ -34,9 +34,9 @@ func (t *ptCaptureTransport) WriteCommandSync(_ context.Context, m string, a []i
 	return t.WriteCommand(context.Background(), m, a)
 }
 func (t *ptCaptureTransport) WriteResult(context.Context, int64, interface{}) error { return nil }
-func (t *ptCaptureTransport) WriteError(context.Context, int64, error) error       { return nil }
-func (t *ptCaptureTransport) Kind() string                                        { return "mock" }
-func (t *ptCaptureTransport) Close() error                                        { return nil }
+func (t *ptCaptureTransport) WriteError(context.Context, int64, error) error        { return nil }
+func (t *ptCaptureTransport) Kind() string                                          { return "mock" }
+func (t *ptCaptureTransport) Close() error                                          { return nil }
 func (t *ptCaptureTransport) has(m string) bool {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -73,7 +73,9 @@ type ptCharRepo struct {
 	char *domainchar.Character
 }
 
-func (r *ptCharRepo) FindByID(context.Context, int64) (*domainchar.Character, error) { return r.char, nil }
+func (r *ptCharRepo) FindByID(context.Context, int64) (*domainchar.Character, error) {
+	return r.char, nil
+}
 func (r *ptCharRepo) Update(_ context.Context, c *domainchar.Character) error {
 	r.char = c
 	return nil
@@ -87,16 +89,17 @@ func (r ptPetRefresher) GetActivePet(context.Context, int64) (*domainpet.Pet, er
 
 func TestFIX35_PetTalentLivePushCallbackNames(t *testing.T) {
 	gd := gamedata.NewManager(nil, zap.NewNop())
-	r1, _ := json.Marshal(models.PetTalentTemplate{ID: 1, Sid: 10001, Lv: 0, PropType: 1, PropVal: 0, UpExp: 0})
-	r2, _ := json.Marshal(models.PetTalentTemplate{ID: 2, Sid: 10001, Lv: 1, PropType: 1, PropVal: 24000, UpExp: 480})
-	r3, _ := json.Marshal(models.PetTalentTemplate{ID: 100, Sid: 10010, Lv: 1, PropType: 4, PropVal: 5000, Exp: 10})
+	r1, _ := json.Marshal(models.PetTalentTemplate{ID: 1, Sid: 10001, Lv: 4, PropType: 1, PropVal: 0, UpExp: 0})
+	r2, _ := json.Marshal(models.PetTalentTemplate{ID: 2, Sid: 10001, Lv: 5, PropType: 1, PropVal: 24000, UpExp: 480})
+	r3, _ := json.Marshal(models.PetTalentTemplate{ID: 100, BasicTid: 100, Sid: 10011, Lv: 1, PropType: 4, PropVal: 5000, Exp: 10})
 	_ = gd.GetCache().LoadTable(models.TablePetTalent, []json.RawMessage{r1, r2, r3})
 
 	rHigh, _ := json.Marshal(models.PetTalentTemplate{ID: 6, Sid: 10002, Lv: 5, PropType: 1, PropVal: 1000, UpExp: 0})
-	_ = gd.GetCache().LoadTable(models.TablePetTalent, []json.RawMessage{r1, r2, r3, rHigh})
+	rSocket, _ := json.Marshal(models.PetTalentTemplate{ID: 56, Sid: 10010, Lv: 1, UpExp: 729})
+	_ = gd.GetCache().LoadTable(models.TablePetTalent, []json.RawMessage{r1, r2, r3, rHigh, rSocket})
 	tal := map[string]interface{}{
 		"10001": 1,
-		"10002": 6, "10003": 6, "10004": 6, "10005": 6,
+		"10002": 6, "10003": 6, "10004": 6, "10005": 6, "10010": 56,
 	}
 
 	featRepo := &ptFeatRepo{states: map[string]*domainfeature.CharacterFeatureState{

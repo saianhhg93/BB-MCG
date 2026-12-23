@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"math"
 	"math/rand"
-	"sync"
 
 	domainpet "mcgame-server/internal/domain/pet"
 	pkgerrors "mcgame-server/pkg/errors"
@@ -42,13 +41,6 @@ func (s *Service) SetFusionRollFunc(fn func(int) int) {
 	s.fusionRollFn = fn
 }
 
-func (s *Service) lockFusionChar(charID int64) func() {
-	v, _ := s.fusionLocks.LoadOrStore(charID, &sync.Mutex{})
-	mu := v.(*sync.Mutex)
-	mu.Lock()
-	return mu.Unlock
-}
-
 func (s *Service) rollFusionChance(rate int) bool {
 	if rate >= 100 {
 		return true
@@ -66,7 +58,7 @@ func (s *Service) rollFusionChance(rate int) bool {
 }
 
 func (s *Service) FusePetsBatch(ctx context.Context, charID int64, mainPetID int64, subPetIDs []int64, senior bool) (*PetFusionResult, error) {
-	unlock := s.lockFusionChar(charID)
+	unlock := s.lockPetUpgrade(charID)
 	defer unlock()
 
 	if mainPetID <= 0 || len(subPetIDs) == 0 {
@@ -88,19 +80,19 @@ func (s *Service) FusePetsBatch(ctx context.Context, charID int64, mainPetID int
 
 	mainColor := domainpet.ColorByGrowRate(mainPet.GrowRate)
 	if mainColor >= maxPetColorTier {
-		return nil, fmt.Errorf("pet đã đạt phẩm chất cao nhất")
+		return nil, newPetOperationError("pet đã đạt phẩm chất cao nhất", pkgerrors.ErrInvalidInput)
 	}
 
 	if senior {
 		colorTable, ok := seniorJoinProbability[mainColor]
 		if !ok {
-			return nil, fmt.Errorf("dung hợp cao cấp chỉ áp dụng cho pet lam hoặc tím")
+			return nil, newPetOperationError("dung hợp cao cấp chỉ áp dụng cho pet lam hoặc tím", pkgerrors.ErrInvalidInput)
 		}
 		if _, ok := colorTable[len(subPetIDs)]; !ok {
-			return nil, fmt.Errorf("số lượng pet phụ không hợp lệ")
+			return nil, newPetOperationError("số lượng pet phụ không hợp lệ", pkgerrors.ErrInvalidInput)
 		}
 	} else if len(subPetIDs) != normalFusionSubCount {
-		return nil, fmt.Errorf("dung hợp cần đúng 1 pet chính và 4 pet phụ")
+		return nil, newPetOperationError("dung hợp cần đúng 1 pet chính và 4 pet phụ", pkgerrors.ErrInvalidInput)
 	}
 
 	subPets := make([]*domainpet.Pet, 0, len(subPetIDs))
@@ -114,13 +106,13 @@ func (s *Service) FusePetsBatch(ctx context.Context, charID int64, mainPetID int
 			return nil, pkgerrors.ErrNotFound
 		}
 		if subPet.TemplateID != mainPet.TemplateID {
-			return nil, fmt.Errorf("các pet dung hợp phải cùng loại")
+			return nil, newPetOperationError("các pet dung hợp phải cùng loại", pkgerrors.ErrInvalidInput)
 		}
 		if domainpet.ColorByGrowRate(subPet.GrowRate) != mainColor {
-			return nil, fmt.Errorf("các pet dung hợp phải cùng phẩm chất")
+			return nil, newPetOperationError("các pet dung hợp phải cùng phẩm chất", pkgerrors.ErrInvalidInput)
 		}
-		if petHasEquippedGear(subPet) {
-			return nil, fmt.Errorf("vui lòng tháo trang bị trên pet phụ trước khi dung hợp")
+		if err := s.validateMaterialPet(ctx, subPet); err != nil {
+			return nil, err
 		}
 		if isPetBound(subPet) {
 			anySubBound = true
@@ -213,7 +205,7 @@ func (s *Service) consumeFusionMaterial(ctx context.Context, charID int64, templ
 		}
 	}
 	if total < need {
-		return fmt.Errorf("không đủ vật phẩm dung hợp cao cấp")
+		return newPetOperationError("không đủ vật phẩm dung hợp cao cấp", pkgerrors.ErrInvalidInput)
 	}
 	remaining := need
 	for _, it := range items {

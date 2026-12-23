@@ -7,7 +7,7 @@
 // stepper (1-999) and previews source.level -> source.nextId (one tier up). The
 // silver label is costSil * qty. There is no N-stones-to-1 ratio in the UI, so we
 // consume `qty` source stones and produce `qty` nextId stones at silver cost
-// int(costSil)*qty (1:1). Documented as a deferral.
+// int(costSil)*qty (1:1), taken from moneyBind first (the panel labels it Ng.phiếu).
 //
 // Absorb target: TBL_PET_STONE rows encode, per propType, a 1->5 next_id chain and
 // the level-5 row carries energy_id pointing at its level-6 (energy_flag=1) stone.
@@ -27,6 +27,7 @@ func (s *Service) Init(ctx context.Context, charID int64) ([]interface{}, error)
 }
 
 func (s *Service) Compose(ctx context.Context, charID int64, sourceSlot, qty int) ([]interface{}, error) {
+	defer s.lockCharacter(charID)()
 	if qty <= 0 {
 		return nil, ErrInvalidQty
 	}
@@ -54,10 +55,12 @@ func (s *Service) Compose(ctx context.Context, charID int64, sourceSlot, qty int
 		return nil, err
 	}
 	cost := int64(stone.costSil) * int64(qty)
-	if char.Money < cost {
+	if char.MoneyBind+char.Money < cost {
 		return nil, ErrInsufficientSil
 	}
-	char.Money -= cost
+	fromBind := min(char.MoneyBind, cost)
+	char.MoneyBind -= fromBind
+	char.Money -= cost - fromBind
 
 	if !bag.removeFromSlot(sourceSlot, qty) {
 		return nil, ErrInsufficientQty
@@ -74,6 +77,7 @@ func (s *Service) Compose(ctx context.Context, charID int64, sourceSlot, qty int
 }
 
 func (s *Service) Absorb(ctx context.Context, charID int64, sidList []int) ([]interface{}, error) {
+	defer s.lockCharacter(charID)()
 	if len(sidList) != 5 {
 		return nil, ErrAbsorbNeedsFive
 	}
@@ -124,6 +128,7 @@ func (s *Service) Absorb(ctx context.Context, charID int64, sidList []int) ([]in
 }
 
 func (s *Service) Resolve(ctx context.Context, charID int64, sourceSlot, qty int) ([]interface{}, error) {
+	defer s.lockCharacter(charID)()
 	if qty <= 0 {
 		return nil, ErrInvalidQty
 	}

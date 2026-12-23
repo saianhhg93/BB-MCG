@@ -8,6 +8,7 @@ import (
 	apppet "mcgame-server/internal/application/pet"
 	domainchar "mcgame-server/internal/domain/character"
 	domainpet "mcgame-server/internal/domain/pet"
+	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -32,7 +33,7 @@ func TestFIX35_EvolutionFeatherAndContractHandlersFlashAndH5(t *testing.T) {
 		})
 		_ = gd.GetCache().LoadTable(models.TableCreature, []json.RawMessage{creRaw})
 		conRaw, _ := json.Marshal(models.PetContractTemplate{
-			ID: 1, ReqExp: 100, ReqNum: 1,
+			ID: 1, ReqExp: 60, ReqNum: 1,
 			Prop1: 1, PropNum1: 0.27, ExtraNum1: 0.13,
 		})
 		_ = gd.GetCache().LoadTable(models.TablePetContract, []json.RawMessage{conRaw})
@@ -40,12 +41,15 @@ func TestFIX35_EvolutionFeatherAndContractHandlersFlashAndH5(t *testing.T) {
 		p := &domainpet.Pet{
 			ID: 601, CharacterID: 20, TemplateID: 19, Name: "Angel", Level: 50,
 			AptStrength: 1000, AptAgility: 1000, AptStamina: 1000, AptIntelligence: 1000, AptEnergy: 1000,
-			GrowRate: 1.5, Life: 10000, Property: map[string]interface{}{"state": 1},
+			GrowRate: 1.5, Life: 10000, Property: map[string]interface{}{"state": 1, "binded": 1},
 		}
 		petRepo := &fix35MemPetRepo{pets: map[int64]*domainpet.Pet{601: p}}
 		svc := apppet.NewService(petRepo, zap.NewNop())
 		svc.SetCharacterRepository(&petHBCharRepo{char: char})
-		svc.SetStatFeatureRepository(&petHBFeatureRepo{})
+		svc.SetStatFeatureRepository(&petHBFeatureRepo{states: map[string]*domainfeature.CharacterFeatureState{
+			domainfeature.FeatureActivePet: {CharacterID: 20, FeatureKey: domainfeature.FeatureActivePet, State: map[string]interface{}{"1": map[string]interface{}{"activedNum": 100, "actived": true}}},
+		}})
+		svc.SetFusionRollFunc(func(int) int { return 0 })
 		svc.SetGameDataManager(gd)
 
 		h := NewHandler(svc, nil, zap.NewNop())

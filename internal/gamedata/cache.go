@@ -1473,12 +1473,16 @@ func (c *Cache) GetAllPetTalents() []*models.PetTalentTemplate {
 func (c *Cache) FindPetTalentBySidLv(sid, lv int) *models.PetTalentTemplate {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
+	var found *models.PetTalentTemplate
 	for _, t := range c.petTalents {
-		if t != nil && int(t.Sid) == sid && int(t.Lv) == lv {
-			return t
+		if t == nil || int(t.Sid) != sid || int(t.Lv) != lv || t.Exp != 0 {
+			continue
+		}
+		if found == nil || t.ID < found.ID {
+			found = t
 		}
 	}
-	return nil
+	return found
 }
 
 func (c *Cache) GetPetSoul(id int) *models.PetSoulTemplate {

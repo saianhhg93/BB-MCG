@@ -62,24 +62,26 @@ type MonsterHeartGranter interface {
 }
 
 type Service struct {
-	itemRepo            item.Repository
-	charRepo            character.Repository
-	questService        QuestService
-	petService          PetContractService
-	titleService        TitleGrantService
-	skillService        SkillAwardService
-	buffService         BuffAwardService
-	medalGranter        MedalGranter
-	fairyGranter        FairyGranter
-	monsterHeartGranter MonsterHeartGranter
-	charBonusProvider   CharacterBonusProvider
-	extraBonusProviders []CharacterBonusProvider
-	gameDataRec         *gamedata.Manager
-	logger              *zap.Logger
-	effectHandlers      []ItemEffectHandler
-	typeHandlers        map[int]ItemEffectHandler
-	awardHandler        *awardEffectHandler
-	fallbackHandlers    []ItemEffectHandler
+	itemRepo              item.Repository
+	charRepo              character.Repository
+	questService          QuestService
+	petService            PetContractService
+	titleService          TitleGrantService
+	skillService          SkillAwardService
+	buffService           BuffAwardService
+	medalGranter          MedalGranter
+	fairyGranter          FairyGranter
+	monsterHeartGranter   MonsterHeartGranter
+	petTalentStoneGranter PetTalentStoneGranter
+	petGearStoneGranter   PetGearStoneGranter
+	charBonusProvider     CharacterBonusProvider
+	extraBonusProviders   []CharacterBonusProvider
+	gameDataRec           *gamedata.Manager
+	logger                *zap.Logger
+	effectHandlers        []ItemEffectHandler
+	typeHandlers          map[int]ItemEffectHandler
+	awardHandler          *awardEffectHandler
+	fallbackHandlers      []ItemEffectHandler
 }
 
 type RepairResult struct {
@@ -1268,6 +1270,12 @@ func (s *Service) effectResultToMap(r *ItemEffectResult) map[string]interface{} 
 	}
 	if r.MonsterHeartWire != nil {
 		result["monster_heart_wire"] = r.MonsterHeartWire
+	}
+	if r.TalentStoneDelta != nil {
+		result["talent_stone_delta"] = r.TalentStoneDelta
+	}
+	if r.PetStoneBag != nil {
+		result["pet_stone_bag"] = r.PetStoneBag
 	}
 	if r.GiftBox != nil {
 		result["gift_box"] = r.GiftBox

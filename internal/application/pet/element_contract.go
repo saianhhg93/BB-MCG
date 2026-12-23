@@ -1,4 +1,5 @@
-// Pet element switching (elementPet) and gold contract training (ensureBuyContractPet).
+// Pet element switching (elementPet) and contract training (contractPet, contractPetTen, ensureBuyContractPet).
+// Switching costs 10% of the level's basic money; one training gives 20 exp with a chance of double or triple exp.
 package pet
 
 import (
@@ -11,14 +12,18 @@ import (
 	domainelement "mcgame-server/internal/domain/element"
 	domainitem "mcgame-server/internal/domain/item"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+	"mcgame-server/internal/gamedata/predef"
 	pkgerrors "mcgame-server/pkg/errors"
 )
 
 const (
-	contractStoneTID     = 4979
-	contractStoneGold    = int64(10)
-	contractMaxLevel     = 50
-	contractExpPerAction = 100
+	contractStoneTID      = 4979
+	contractStoneGold     = int64(10)
+	contractMaxLevel      = 50
+	contractExpPerAction  = 20
+	contractDoublePercent = 15
+	contractTriplePercent = 5
+	petElementCostRate    = 0.1
 )
 
 var contractTrackKeys = map[int]string{
@@ -48,24 +53,25 @@ func (s *Service) ElementPet(ctx context.Context, charID, petID int64, targetEle
 	if targetElement < 0 || targetElement > 6 || s.charRepo == nil || s.petRepo == nil {
 		return nil, pkgerrors.ErrInvalidInput
 	}
+	defer s.lockPetUpgrade(charID)()
+
 	p, err := s.getPetAndValidate(ctx, charID, petID)
 	if err != nil {
 		return nil, err
+	}
+	elem := domainelement.NormalizeClientElementID(targetElement)
+	if elem == domainelement.NormalizeClientElementID(p.Element) {
+		return nil, newPetOperationError("Pet đã mang nguyên tố này!", pkgerrors.ErrInvalidInput)
 	}
 	char, err := s.charRepo.FindByID(ctx, charID)
 	if err != nil || char == nil {
 		return nil, pkgerrors.ErrNotFound
 	}
 
-	cost := int64(math.Round(float64(p.Level*p.Level) * 1.0))
-	if cost < 100 {
-		cost = 100
-	}
-	if err := deductSilverAuto(char, cost); err != nil {
-		return nil, err
+	if err := deductSilverAuto(char, petElementCost(p.Level)); err != nil {
+		return nil, newPetOperationError("Không đủ bạc để đổi nguyên tố!", err)
 	}
 
-	elem := domainelement.NormalizeClientElementID(targetElement)
 	p.Element = elem
 	if p.Property == nil {
 		p.Property = make(map[string]interface{})
@@ -84,6 +90,22 @@ func (s *Service) ElementPet(ctx context.Context, charID, petID int64, targetEle
 	}, nil
 }
 
+func petElementCost(level int) int64 {
+	level = min(max(level, 0), len(predef.BasicGetMoney)-1)
+	return int64(math.Round(float64(predef.BasicGetMoney[level]) * petElementCostRate))
+}
+
+func (s *Service) rollContractExp() int {
+	switch roll := s.rollPetValue(100); {
+	case roll < contractTriplePercent:
+		return contractExpPerAction * 3
+	case roll < contractTriplePercent+contractDoublePercent:
+		return contractExpPerAction * 2
+	default:
+		return contractExpPerAction
+	}
+}
+
 func (s *Service) EnsureBuyContractPet(ctx context.Context, charID int64, selectType int) (*ContractPetResult, error) {
 	return s.TrainContractPet(ctx, charID, selectType, true, 1)
 }
@@ -96,6 +118,7 @@ func (s *Service) TrainContractPet(ctx context.Context, charID int64, selectType
 	if times <= 0 {
 		times = 1
 	}
+	defer s.lockPetUpgrade(charID)()
 
 	stateMap := map[string]interface{}{
 		"hp": 0, "hpExp": 0,
@@ -119,7 +142,7 @@ func (s *Service) TrainContractPet(ctx context.Context, charID int64, selectType
 	curLvl := contractInt(stateMap[trackKey])
 	curExp := contractInt(stateMap[trackKey+"Exp"])
 	if curLvl >= contractMaxLevel {
-		return nil, pkgerrors.ErrInvalidInput
+		return nil, newPetOperationError("Khế ước đã đạt cấp cao nhất!", pkgerrors.ErrInvalidInput)
 	}
 
 	char, err := s.charRepo.FindByID(ctx, charID)
@@ -183,7 +206,7 @@ func (s *Service) TrainContractPet(ctx context.Context, charID int64, selectType
 		if needGold > 0 {
 			if _, err := char.DeductBasicCurrency(domainchar.BasicCurrencyGold, needGold); err != nil {
 				if progressed == 0 {
-					return nil, pkgerrors.ErrInsufficientFunds
+					return nil, newPetOperationError("Không đủ Vàng để mua Đá Khế Ước!", pkgerrors.ErrInsufficientFunds)
 				}
 				break
 			}
@@ -223,7 +246,7 @@ func (s *Service) TrainContractPet(ctx context.Context, charID int64, selectType
 			break
 		}
 
-		curExp += contractExpPerAction
+		curExp += s.rollContractExp()
 		for curLvl < contractMaxLevel {
 			nextTpl := s.gameDataManager.GetPetContract(curLvl + 1)
 			needExp := reqExp

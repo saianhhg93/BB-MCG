@@ -41,7 +41,6 @@ type Service struct {
 	pendingBindRolls     map[int64]*pendingPetBind
 	pendingPreRolls      map[int64]*pendingPetPrefix
 	handbookLocks        sync.Map
-	fusionLocks          sync.Map
 	upgradeLocks         sync.Map
 	buffChecker          ActiveBuffChecker
 	fusionRollFn         func(int) int
@@ -356,53 +355,6 @@ func (s *Service) ChangeName(ctx context.Context, charID int64, petID int64, new
 	return p, nil
 }
 
-func (s *Service) PetEat(ctx context.Context, charID int64, mainPetID, costPetID int64, useLuckItem bool, luckNum int, aptType domainpet.AptitudeType) (*domainpet.Pet, error) {
-	mainPet, err := s.getPetAndValidate(ctx, charID, mainPetID)
-	if err != nil {
-		return nil, err
-	}
-
-	costPet, err := s.petRepo.FindByID(ctx, costPetID)
-	if err != nil {
-		return nil, err
-	}
-
-	if costPet.CharacterID != charID {
-		return nil, pkgerrors.ErrNotFound
-	}
-
-	if mainPetID == costPetID {
-		return nil, pkgerrors.ErrInvalidInput
-	}
-
-	baseGain := 1 + costPet.Level/20
-
-	if useLuckItem && luckNum > 0 {
-		baseGain += luckNum
-	}
-
-	mainPet.ImproveAptitude(aptType, baseGain)
-
-	if err := s.petRepo.Save(ctx, mainPet); err != nil {
-		return nil, err
-	}
-
-	if err := s.petRepo.Delete(ctx, costPetID); err != nil {
-		s.logger.Warn("Failed to delete cost pet",
-			zap.Int64("pet_id", costPetID),
-			zap.Error(err))
-	}
-
-	s.logger.Info("Pet ate another pet",
-		zap.Int64("character_id", charID),
-		zap.Int64("main_pet_id", mainPetID),
-		zap.Int64("cost_pet_id", costPetID),
-		zap.Int("apt_type", int(aptType)),
-		zap.Int("gain", baseGain))
-
-	return mainPet, nil
-}
-
 func (s *Service) BeginMounting(ctx context.Context, charID int64, petID int64) (*domainpet.Pet, error) {
 	p, err := s.getPetAndValidate(ctx, charID, petID)
 	if err != nil {
@@ -621,98 +573,6 @@ func (s *Service) SeniorFusePets(ctx context.Context, charID int64, mainPetID in
 	return mainPet, nil
 }
 
-func (s *Service) Cultivate(ctx context.Context, charID int64, petID int64, cultivationType int) (*domainpet.Pet, error) {
-	p, err := s.getPetAndValidate(ctx, charID, petID)
-	if err != nil {
-		return nil, err
-	}
-
-	cult := p.GetCultivation()
-	newProgress := cult["progress"] + 10
-
-	if newProgress >= 100 {
-		switch cultivationType {
-		case 1:
-			p.AptStrengthEx += 5
-		case 2:
-			p.AptAgilityEx += 5
-		case 3:
-			p.AptStaminaEx += 5
-		case 4:
-			p.AptIntelligenceEx += 5
-		case 5:
-			p.AptEnergyEx += 5
-		}
-		newProgress = 0
-		p.RecalculateStats()
-	}
-
-	p.SetCultivation(cultivationType, newProgress)
-
-	if err := s.petRepo.Save(ctx, p); err != nil {
-		return nil, err
-	}
-
-	s.logger.Info("Pet cultivation performed",
-		zap.Int64("character_id", charID),
-		zap.Int64("pet_id", petID),
-		zap.Int("cultivation_type", cultivationType),
-		zap.Int("progress", newProgress))
-
-	return p, nil
-}
-
-func (s *Service) UseCultivationItem(ctx context.Context, charID int64, petID int64, itemID int) (*domainpet.Pet, error) {
-	p, err := s.getPetAndValidate(ctx, charID, petID)
-	if err != nil {
-		return nil, err
-	}
-
-	bonusAmount := itemID % 10
-	if bonusAmount < 1 {
-		bonusAmount = 1
-	}
-
-	p.AptStrengthEx += bonusAmount
-	p.AptAgilityEx += bonusAmount
-	p.AptStaminaEx += bonusAmount
-	p.AptIntelligenceEx += bonusAmount
-	p.AptEnergyEx += bonusAmount
-	p.RecalculateStats()
-
-	if err := s.petRepo.Save(ctx, p); err != nil {
-		return nil, err
-	}
-
-	s.logger.Info("Pet cultivation item used",
-		zap.Int64("character_id", charID),
-		zap.Int64("pet_id", petID),
-		zap.Int("item_id", itemID),
-		zap.Int("bonus", bonusAmount))
-
-	return p, nil
-}
-
-func (s *Service) PetXsd(ctx context.Context, charID int64, petID int64) (*domainpet.Pet, error) {
-	p, err := s.getPetAndValidate(ctx, charID, petID)
-	if err != nil {
-		return nil, err
-	}
-
-	p.GrowRateAdd += 0.01
-	p.RecalculateStats()
-
-	if err := s.petRepo.Save(ctx, p); err != nil {
-		return nil, err
-	}
-
-	s.logger.Info("Pet XSD performed",
-		zap.Int64("character_id", charID),
-		zap.Int64("pet_id", petID))
-
-	return p, nil
-}
-
 func (s *Service) OpenPetSlot(ctx context.Context, charID int64) (int, int, string, int64, error) {
 	if s.charRepo == nil {
 		return 0, 0, "", 0, pkgerrors.ErrSystemError
@@ -852,6 +712,10 @@ func (s *Service) enrichPet(ctx context.Context, p *domainpet.Pet) {
 	}
 	ensurePetSkillSlots(p)
 	s.syncPetEquipmentBonuses(ctx, p)
+	if s.charPetBonusProvider != nil && p.CharacterID > 0 {
+		charPetBonuses := s.charPetBonusProvider.AggregateCharacterPetBonuses(ctx, p.CharacterID, p)
+		p.SetEquipmentBonuses(mergePetEquipmentBonuses(pEquipmentBonuses(p), charPetBonuses))
+	}
 	s.syncPetSkillBonuses(p)
 	if s.featureBonusProvider != nil {
 		equipmentBonuses, skillBonuses := s.featureBonusProvider.AggregatePetBonuses(ctx, p.ID)
@@ -861,10 +725,6 @@ func (s *Service) enrichPet(ctx context.Context, p *domainpet.Pet) {
 	if s.prsBonusProvider != nil && p.CharacterID > 0 {
 		prsBonuses := s.prsBonusProvider.AggregatePetPRSBonuses(ctx, p.CharacterID)
 		p.SetEquipmentBonuses(mergePetEquipmentBonuses(pEquipmentBonuses(p), prsBonuses))
-	}
-	if s.charPetBonusProvider != nil && p.CharacterID > 0 {
-		charPetBonuses := s.charPetBonusProvider.AggregateCharacterPetBonuses(ctx, p.CharacterID, p)
-		p.SetEquipmentBonuses(mergePetEquipmentBonuses(pEquipmentBonuses(p), charPetBonuses))
 	}
 	guardBonuses := s.computePetGuardBonusesForPet(ctx, p)
 	if !guardBonuses.IsZero() {

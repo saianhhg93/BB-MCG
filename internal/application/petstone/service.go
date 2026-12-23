@@ -9,13 +9,11 @@
 //	petStoneSet / removePetStone / getPetStoneByEid / changePetStoneEnergy (inlay.go).
 //
 // The energy-stone currency (cData["energyStone"], CurrencyEnergyStone=235) is
-// mutated through char.AddCurrency / char.DeductCurrency; silver (char.Money)
-// follows the codebase pattern of mutating char + charRepo.Update without a
-// separate currency push (the client reconciles on its next sync).
+// mutated through char.AddCurrency / char.DeductCurrency; the compose fee is paid
+// from moneyBind first, then money. Every mutation holds a per-character lock.
 //
 // Stones never enter the normal item bag — they live entirely in this feature's
-// own stone-bag state. The ItemPort interface is kept for parity with the
-// stoneseal template and is unused by this feature today (no item consume/grant).
+// own stone-bag state. ItemPort resolves the pet equipment a stone is set into.
 package petstone
 
 import (
@@ -23,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand"
+	"sync"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
@@ -40,6 +39,10 @@ const (
 
 	energyCostPassive = 500
 	energyCostSpecial = 1000
+
+	petEquipmentKind          = 9
+	petEquipmentFirstPosition = 50
+	petEquipmentLastPosition  = 57
 )
 
 var (
@@ -49,7 +52,7 @@ var (
 	ErrInvalidQty              = errors.New("tụ linh: số lượng không hợp lệ")
 	ErrInsufficientQty         = errors.New("tụ linh: không đủ bảo thạch")
 	ErrNoNextTier              = errors.New("tụ linh: bảo thạch đã đạt cấp tối đa")
-	ErrInsufficientSil         = errors.New("tụ linh: không đủ bạc")
+	ErrInsufficientSil         = errors.New("tụ linh: không đủ ngân phiếu")
 	ErrInvalidInlaySlot        = errors.New("tụ linh: ô khảm không hợp lệ")
 	ErrInlaySlotTaken          = errors.New("tụ linh: ô khảm đã có bảo thạch")
 	ErrInlaySlotEmpty          = errors.New("tụ linh: ô khảm trống")
@@ -59,14 +62,14 @@ var (
 	ErrNoEnergyTarget          = errors.New("tụ linh: không tìm thấy tụ linh thạch mục tiêu")
 	ErrAbsorbNeedsFive         = errors.New("tụ linh: cần đúng 5 bảo thạch cấp 5")
 	ErrInvalidSkillType        = errors.New("tụ linh: loại kỹ năng không hợp lệ")
+	ErrNotPetEquipment         = errors.New("tụ linh: trang bị pet không hợp lệ")
+	ErrDuplicateProp           = errors.New("tụ linh: trang bị đã khảm bảo thạch cùng thuộc tính")
+	ErrEnergySlotOnly          = errors.New("tụ linh: lỗ này chỉ có thể đặt tụ linh thạch")
 	ErrNoSkillPool             = errors.New("tụ linh: không có kỹ năng để khảm")
 )
 
 type ItemPort interface {
 	GetItemByID(ctx context.Context, charID int64, itemID int64) (*domainitem.Item, error)
-	ConsumeItemStackByID(ctx context.Context, charID int64, itemID int64, count int) (*domainitem.Item, bool, error)
-	AddItemWithBind(ctx context.Context, charID int64, templateID int, itemType domainitem.ItemType, stackCount int, isBound bool) (*domainitem.Item, error)
-	IsDiamondItem(templateID int) bool
 }
 
 type Service struct {
@@ -76,6 +79,7 @@ type Service struct {
 	gameData    *gamedata.Manager
 	logger      *zap.Logger
 	rng         func(n int) int
+	locks       sync.Map
 }
 
 func NewService(featureRepo domainfeature.Repository, charRepo domainchar.Repository, items ItemPort, gameData *gamedata.Manager, logger *zap.Logger) *Service {
@@ -83,6 +87,26 @@ func NewService(featureRepo domainfeature.Repository, charRepo domainchar.Reposi
 		logger = zap.NewNop()
 	}
 	return &Service{featureRepo: featureRepo, charRepo: charRepo, items: items, gameData: gameData, logger: logger, rng: rand.Intn}
+}
+
+func (s *Service) lockCharacter(charID int64) func() {
+	v, _ := s.locks.LoadOrStore(charID, &sync.Mutex{})
+	mu := v.(*sync.Mutex)
+	mu.Lock()
+	return mu.Unlock
+}
+
+func (s *Service) isOwnedPetEquipment(ctx context.Context, charID, equGiid int64) bool {
+	if s.items == nil || s.gameData == nil || equGiid <= 0 {
+		return false
+	}
+	it, err := s.items.GetItemByID(ctx, charID, equGiid)
+	if err != nil || it == nil || !it.IsEquipment() {
+		return false
+	}
+	tpl := s.gameData.GetEquipment(it.TemplateID)
+	return tpl != nil && int(tpl.Kind) == petEquipmentKind &&
+		int(tpl.Position) >= petEquipmentFirstPosition && int(tpl.Position) <= petEquipmentLastPosition
 }
 
 func (s *Service) pick(ids []int) int {
@@ -175,6 +199,7 @@ func (s *Service) stone(giid int) *gamedataStone {
 		energyFlag: int(t.EnergyFlag),
 		energyID:   int(t.EnergyID),
 		level:      int(t.Level),
+		propType:   int(t.PropType),
 	}
 }
 
@@ -185,4 +210,5 @@ type gamedataStone struct {
 	energyFlag int
 	energyID   int
 	level      int
+	propType   int
 }

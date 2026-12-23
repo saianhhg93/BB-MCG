@@ -1,16 +1,17 @@
 // Open-sourced by BaoLT
 
-// PPVE tower handler implements challengeNextFloor for the Pet PVE tower feature.
-// Floor advance bookkeeping is fully implemented; combat resolution is stubbed (see open questions).
+// PPVE tower handler implements challengeNextFloor and ppLevelUpPetIcon for the Pet PVE tower feature.
 // Pushes changePPLoadingState(cid) then onSendReplayPPVEPanel(result, floor, replayId, rankList, myRank).
-// Battle result constants match GamePredef on the Flash client: BATTLE_WIN=1, BATTLE_LOSE=2, BATTLE_NOT_END=-1.
+// Battle result constants match GamePredef on the Flash client: BATTLE_WIN=1, BATTLE_LOSE=2, BATTLE_NOT_END=-1
+// (the last one only after 24 rounds without a winner). A refused challenge pushes the panel state again, which
+// hides the loading mask without showing a battle report, plus the reason.
 package activity
 
 import (
 	"context"
-	"errors"
 
 	apppet "mcgame-server/internal/application/pet"
+	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
@@ -45,43 +46,54 @@ func (h *Handler) ChallengeNextFloor(ctx *rtmp.RPCContext, args []interface{}) (
 
 	result, err := h.ppveService.ChallengeNextFloor(reqCtx, characterID)
 	if err != nil {
-		if errors.Is(err, apppet.ErrNoFreeChallenges) || errors.Is(err, apppet.ErrAlreadyMaxFloor) {
-			h.logger.Warn("ChallengeNextFloor: challenge denied",
-				zap.Uint32("conn_id", ctx.ConnID),
-				zap.Int64("character_id", characterID),
-				zap.Error(err))
-			h.sendActivityCallback(ctx, "onSendReplayPPVEPanel", ppveBattleNotEnd, 0, "", []interface{}{}, -1)
-			return nil, nil
+		if state, stateErr := h.ppveService.InitPanel(reqCtx, characterID); stateErr == nil {
+			h.pushPPVEUpdate(ctx, state)
 		}
-		h.logger.Error("ChallengeNextFloor: service error",
-			zap.Uint32("conn_id", ctx.ConnID),
-			zap.Int64("character_id", characterID),
-			zap.Error(err))
-		return nil, err
+		return nil, h.refusePPVE(ctx, "ChallengeNextFloor", err)
 	}
 
-	rankList := buildPPVERankList(result.RankList)
-
-	h.logger.Info("ChallengeNextFloor: floor advanced",
+	battleResult := ppveBattleWin
+	switch {
+	case result.Unfinished:
+		battleResult = ppveBattleNotEnd
+	case !result.Won:
+		battleResult = ppveBattleLose
+	}
+	h.logger.Info("ChallengeNextFloor: fought",
 		zap.Uint32("conn_id", ctx.ConnID),
 		zap.Int64("character_id", characterID),
 		zap.Int("floor", result.FloorNum),
+		zap.Int("result", battleResult),
 		zap.String("replay_id", result.ReplayID))
 
-	battleResult := ppveBattleWin
-	if !result.Won {
-		battleResult = ppveBattleLose
-	}
-
+	h.pushPPVEUpdate(ctx, result.State)
 	h.sendActivityCallback(ctx, "onSendReplayPPVEPanel",
 		battleResult,
 		result.FloorNum,
 		result.ReplayID,
-		rankList,
+		buildPPVERankList(result.RankList),
 		result.MyRank,
 	)
-
+	h.grantPPVEFloorItem(ctx, characterID, result.AwardItem)
 	return nil, nil
+}
+
+func (h *Handler) grantPPVEFloorItem(ctx *rtmp.RPCContext, characterID int64, templateID int) {
+	if templateID <= 0 || h.itemService == nil {
+		return
+	}
+	added, err := h.itemService.AddItemWithBind(h.ppveContext(ctx), characterID, templateID, domainitem.ItemTypeConsumable, 1, true)
+	if err != nil {
+		h.logger.Error("ChallengeNextFloor: floor item not granted",
+			zap.Int64("character_id", characterID),
+			zap.Int("template_id", templateID),
+			zap.Error(err))
+		h.sendActivityCallback(ctx, "onMidNote", "Túi đồ đã đầy, không thể nhận vật phẩm thưởng tầng!")
+		return
+	}
+	itemDTO := h.buildActivityItemDTO(added)
+	h.sendActivityCallback(ctx, "onAddItem", itemDTO)
+	h.sendActivityCallback(ctx, "onAddCharactorSlot", itemDTO)
 }
 
 func buildPPVERankList(entries []apppet.PPVERankEntry) []interface{} {
@@ -112,16 +124,10 @@ func (h *Handler) PPLevelUpPetIcon(ctx *rtmp.RPCContext, args []interface{}) (in
 	if !ok1 || !ok2 {
 		return nil, nil
 	}
-	state, opErr := h.ppveService.LevelUpPetIcon(ctx.Context, characterID, partIdx, iconIdx)
+	state, opErr := h.ppveService.LevelUpPetIcon(h.ppveContext(ctx), characterID, partIdx, iconIdx)
 	if opErr != nil {
-		h.logger.Warn("PPLevelUpPetIcon failed", zap.Int64("char_id", characterID), zap.Error(opErr))
-		return nil, nil
+		return nil, h.refusePPVE(ctx, "PPLevelUpPetIcon", opErr)
 	}
-	h.sendActivityCallback(ctx, "onUpdatePPVEPanel",
-		h.ppveService.KPData(state),
-		h.ppveService.PPVEData(state),
-		nil,
-		false,
-	)
+	h.pushPPVEUpdate(ctx, state)
 	return nil, nil
 }

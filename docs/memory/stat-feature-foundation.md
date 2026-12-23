@@ -221,3 +221,10 @@ User: "continue to solve the blocked". 6-agent research workflow re-verified eve
 - Added `pet_guard` (`id=22`) and updated `prs`, `active_pet`, `contract_pet`, `pet_talent`, `pet_stone` to `target_scope='pet', bonus_ready=1, enable=1` via `supabase/seeds/zzz_fix35_pet_stat_features.sql` (`22/22` rows total).
 - Moved `active_pet` and `contract_pet` off `AggregateCharacterStatBonuses` into `AggregateCharacterPetBonuses(ctx, charID, pet)` alongside `pet_talent` and `pet_stone_inlay` (auto-bound via `pet.Service.SetFeatureBonusProvider`).
 
+## FIX_42 Pet Talent & Pet Stone Notes (2026-12-23)
+- **Talent sockets** 10/11 are upgraded with `upTalentSlotLv` like other slots; gates are slots 1-4 = 20 levels and slots 1-9 = 35 levels. The socket's level and page cap the stone it accepts. Directed fusion consumes item 4181.
+- **Stone inlay** persists a bare `giid`, or `{"g","s"}` when the energy stone has a refined skill. Both forms must stay readable.
+- **Stone skills** activate with two or more equal skills across the pet's gear (`statfeature/pet_stone_skill_bonus.go`). Active ones replace the base skill in combat through `Pet.StoneSkills` and `domain/combat/skill_override.go`.
+- `getPetStoneByEid` returns `-1` only for something that is not pet equipment; both clients drop the slot on `-1`.
+- **Stone bags** (`item/pet_stone_boxes.go`) are parsed from the bag's own name/description because `TBL_AWARD` holds only filler rows for them.
+- `upTalentStone` / `resetTalentSlot` are deliberately NOT in `ws_notify_rpcs.go` (FIX_20).

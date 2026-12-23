@@ -53,6 +53,7 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 - [Pet System](memory/pet-system.md) — leveling, attribute points, life meter, cache read order, client-state contract, slot opening, follow scene, skill slot opening, pet guard, skill book, eligibility, equipment, bind/skill-delete, bag summon, `FIX_24` top-level `pi`/`soulInfo` (`PetSoulPanel` `#1009`), and `FIX_25` Chân Hồn Pet (`PRS` 13 RPCs + combat pet bonus aggregation).
 - [Pet Guard](memory/pet-guard.md) — 5×5 slot grid, `upGuardSid` gold-cost upgrade flow, petguardout token follow-up.
 - [Pet PVE](memory/pet_ppve.md) — Không Gian Điêu Khắc tower: login wire (petPVEData/petTalentInfo/petStoneBag populated from state), 6 panel RPCs, tiered gold + KP exchanges, two-marker daily reset, deferrals, `FIX_22` pet power check & `ExchangeKPByGold` 20/day cap, `FIX_26` `normalizePPVEParts` (`p.s0..p.s7`) preventing `PET_PVE_PANEL[13]`.
+- [Pet Arena](memory/pet-arena.md) — Đấu Pet seasons, regions, formations, prices, season award, duel engine and replay wiring.
 
 ## Progression & Systems
 

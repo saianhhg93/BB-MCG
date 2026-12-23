@@ -187,7 +187,7 @@ func (s *Service) syncPetSkillBonuses(p *domainpet.Pet) {
 
 	for slot := 1; slot <= domainpet.TotalPetSkillSlots; slot++ {
 		skillID := petSkillSlotValue(p, slot)
-		if skillID <= 0 {
+		if skillID <= 0 || p.StoneSkill(skillID) > 0 {
 			continue
 		}
 		skill := s.gameDataManager.GetSkill(skillID)

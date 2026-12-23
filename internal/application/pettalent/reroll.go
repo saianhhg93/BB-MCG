@@ -87,6 +87,18 @@ func (s *Service) levelMatchedPool(lv int, grade float64) []*models.PetTalentTem
 	return pool
 }
 
+func (s *Service) pagePool(page, lv int) []*models.PetTalentTemplate {
+	for _, rec := range s.gameData.GetAllPetTalents() {
+		if !isStoneRecord(rec) || pageOf(int(rec.Sid)) != page {
+			continue
+		}
+		if grade, ok := s.familyGrade(rec); ok {
+			return s.levelMatchedPool(lv, grade)
+		}
+	}
+	return nil
+}
+
 func (s *Service) pickRerollResult(srcTid, srcLv int) *models.PetTalentTemplate {
 	src := s.gameData.GetPetTalent(srcTid)
 	if src == nil {

@@ -12,11 +12,9 @@
 // [giid, stackNum, skillId] (slot index -> array index). Empty array slots are
 // emitted as null so the slot indices line up with the client's expectations.
 //
-// Inlay persists as {"<equGiid>": {"<slot 1-6>": <stoneGiid>}}. Slot 1 is the
-// energy (Tụ Linh) slot; the skill bound to an inlaid energy stone is carried on
-// the corresponding bag entry's skillId before inlay, but inlaid stones keep only
-// the template id here — full equipment-instance integration is deferred, so the
-// inlay map stores the stone template id (giid) per slot.
+// Inlay persists as {"<equGiid>": {"<slot 1-6>": <stoneGiid>}}, or {"g","s"} in
+// place of the bare id for an energy stone that carries a refined skill. Slot 1 is
+// the energy (Tụ Linh) slot.
 package petstone
 
 import "strconv"
@@ -156,12 +154,17 @@ func (s *BagState) removeFromSlot(slot, count int) bool {
 	return true
 }
 
+type InlayStone struct {
+	Giid    int
+	SkillID int
+}
+
 type InlayState struct {
-	Equip map[int64]map[int]int
+	Equip map[int64]map[int]InlayStone
 }
 
 func defaultInlayState() *InlayState {
-	return &InlayState{Equip: map[int64]map[int]int{}}
+	return &InlayState{Equip: map[int64]map[int]InlayStone{}}
 }
 
 func inlayStateFromMap(raw map[string]interface{}) *InlayState {
@@ -175,14 +178,14 @@ func inlayStateFromMap(raw map[string]interface{}) *InlayState {
 		if !ok {
 			continue
 		}
-		slots := map[int]int{}
+		slots := map[int]InlayStone{}
 		for slotKey, stoneRaw := range slotsMap {
 			slot, err := strconv.Atoi(slotKey)
 			if err != nil || slot < MinInlaySlot || slot > MaxInlaySlot {
 				continue
 			}
-			if v, ok := intFrom(stoneRaw); ok && v > 0 {
-				slots[slot] = v
+			if stone := inlayStoneFrom(stoneRaw); stone.Giid > 0 {
+				slots[slot] = stone
 			}
 		}
 		if len(slots) > 0 {
@@ -200,10 +203,14 @@ func (s *InlayState) toPersist() map[string]interface{} {
 		}
 		slotMap := make(map[string]interface{}, len(slots))
 		for slot, stone := range slots {
-			if stone <= 0 {
+			if stone.Giid <= 0 {
 				continue
 			}
-			slotMap[strconv.Itoa(slot)] = stone
+			if stone.SkillID > 0 {
+				slotMap[strconv.Itoa(slot)] = map[string]interface{}{"g": stone.Giid, "s": stone.SkillID}
+				continue
+			}
+			slotMap[strconv.Itoa(slot)] = stone.Giid
 		}
 		if len(slotMap) > 0 {
 			out[strconv.FormatInt(equGiid, 10)] = slotMap
@@ -212,13 +219,24 @@ func (s *InlayState) toPersist() map[string]interface{} {
 	return out
 }
 
-func (s *InlayState) slots(equGiid int64) map[int]int {
+func (s *InlayState) slots(equGiid int64) map[int]InlayStone {
 	if m, ok := s.Equip[equGiid]; ok && m != nil {
 		return m
 	}
-	m := map[int]int{}
+	m := map[int]InlayStone{}
 	s.Equip[equGiid] = m
 	return m
+}
+
+func inlayStoneFrom(raw interface{}) InlayStone {
+	entry, ok := raw.(map[string]interface{})
+	if !ok {
+		giid, _ := intFrom(raw)
+		return InlayStone{Giid: giid}
+	}
+	giid, _ := intFrom(entry["g"])
+	skillID, _ := intFrom(entry["s"])
+	return InlayStone{Giid: giid, SkillID: skillID}
 }
 
 func intFrom(v interface{}) (int, bool) {

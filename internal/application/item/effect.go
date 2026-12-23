@@ -46,6 +46,8 @@ type ItemEffectResult struct {
 	TeleportMapID        int
 	SystemSay            string
 	MonsterHeartWire     map[string]interface{}
+	TalentStoneDelta     map[string]interface{}
+	PetStoneBag          []interface{}
 	Message              string
 	ConsumeItem          bool
 	RefreshCharacterView bool

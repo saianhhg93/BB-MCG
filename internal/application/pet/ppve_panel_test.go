@@ -181,10 +181,15 @@ func TestPPVESaveConfig_RoundTripsConfigAndP(t *testing.T) {
 	}
 }
 
+func paidExchangeRows(floor, times int) *fakePPVEGameData {
+	return &fakePPVEGameData{rows: map[int]*models.CarveAwardTemplate{floor: {ID: int64(floor), PayExchangeTime: float64(times)}}}
+}
+
 func TestPPVEExchangeKPByGold_ChargesGoldCreditsKP(t *testing.T) {
 	svc, feat, chars := newPPVEServiceForTest(100)
+	svc.SetGameData(paidExchangeRows(5, 1))
 	today := time.Now().Format("2006-01-02")
-	seedPPVEState(feat, 1, &PPVEState{KP: 5, LastResetDay: today, LastDailyDay: today})
+	seedPPVEState(feat, 1, &PPVEState{PPVEFloor: 5, KP: 5, LastResetDay: today, LastDailyDay: today})
 	state, err := svc.ExchangeKPByGold(context.Background(), 1)
 	if err != nil {
 		t.Fatalf("ExchangeKPByGold: %v", err)
@@ -202,8 +207,9 @@ func TestPPVEExchangeKPByGold_ChargesGoldCreditsKP(t *testing.T) {
 
 func TestPPVEExchangeKPByGold_InsufficientGoldNoMutation(t *testing.T) {
 	svc, feat, chars := newPPVEServiceForTest(10)
+	svc.SetGameData(paidExchangeRows(5, 1))
 	today := time.Now().Format("2006-01-02")
-	seedPPVEState(feat, 1, &PPVEState{KP: 5, LastResetDay: today, LastDailyDay: today})
+	seedPPVEState(feat, 1, &PPVEState{PPVEFloor: 5, KP: 5, LastResetDay: today, LastDailyDay: today})
 	if _, err := svc.ExchangeKPByGold(context.Background(), 1); err != ErrPPVEInsufficientGold {
 		t.Fatalf("err = %v, want ErrPPVEInsufficientGold", err)
 	}
@@ -278,11 +284,11 @@ func TestPPVEExchangeKPFree_FallsBackWithoutGameData(t *testing.T) {
 }
 
 func TestPPVEIncreaseChallengeTime_TieredCostAndGrant(t *testing.T) {
-	svc, feat, chars := newPPVEServiceForTest(100)
+	svc, feat, chars := newPPVEServiceForTest(200)
 	today := time.Now().Format("2006-01-02")
 	seedPPVEState(feat, 1, &PPVEState{FreeTime: 3, LastResetDay: today, LastDailyDay: today})
 
-	wantGold := []int64{90, 70, 20}
+	wantGold := []int64{190, 170, 120, 70}
 	for i, want := range wantGold {
 		if _, err := svc.IncreaseChallengeTime(context.Background(), 1); err != nil {
 			t.Fatalf("IncreaseChallengeTime #%d: %v", i+1, err)
@@ -292,11 +298,11 @@ func TestPPVEIncreaseChallengeTime_TieredCostAndGrant(t *testing.T) {
 		}
 	}
 	final, _ := svc.LoadState(context.Background(), 1)
-	if final.GoldTime != 3 || final.GoldClgTime != 3 || final.FreeTime != 6 {
+	if final.GoldTime != 4 || final.GoldClgTime != 4 || final.FreeTime != 7 {
 		t.Fatalf("counters: goldTime=%d goldClgTime=%d freeTime=%d", final.GoldTime, final.GoldClgTime, final.FreeTime)
 	}
-	if _, err := svc.IncreaseChallengeTime(context.Background(), 1); err != ErrPPVEChallengeCapReached {
-		t.Fatalf("4th purchase err = %v, want ErrPPVEChallengeCapReached (3 purchases/day cap)", err)
+	if shown := svc.KPData(final)["freeTime"]; shown != 3 {
+		t.Fatalf("freeTime shown = %v, want 3 (bought turns are listed apart)", shown)
 	}
 }
 

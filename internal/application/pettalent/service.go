@@ -22,8 +22,8 @@ import (
 	"sync"
 	"time"
 
+	appitem "mcgame-server/internal/application/item"
 	domainchar "mcgame-server/internal/domain/character"
-	domainitem "mcgame-server/internal/domain/item"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata/models"
 
@@ -33,38 +33,39 @@ import (
 const featureKey = domainfeature.FeaturePetTalent
 
 const (
-	goldRate          = 0.0666666666666667
-	directionItemID   = 4181
-	fuseSourceCount   = 5
-	rerollSourceCount = 2
-	slot10LevelGate   = 20
-	slot11LevelGate   = 35
+	goldRate           = 0.0666666666666667
+	directionItemID    = 4181
+	fuseSourceCount    = 5
+	rerollSourceCount  = 2
+	slot10LevelGate    = 20
+	slot10GateLastSlot = 4
+	slot11LevelGate    = 35
 )
 
 var directionItemQty = map[int]int{1: 1, 2: 3, 3: 15, 4: 50}
 
 var (
-	ErrCharacterMissing = errors.New("thiên phú: không tìm thấy nhân vật")
-	ErrInvalidSlot      = errors.New("thiên phú: vị trí không hợp lệ")
-	ErrMaxSlotLevel     = errors.New("thiên phú: cấp đã tối đa")
-	ErrTalentNotFound   = errors.New("thiên phú: không tìm thấy dữ liệu thiên phú")
-	ErrInsufficientPve  = errors.New("thiên phú: không đủ điểm anh linh")
-	ErrInsufficientGold = errors.New("thiên phú: không đủ vàng")
-	ErrBagEntryMissing  = errors.New("thiên phú: không tìm thấy linh thạch")
-	ErrBagFull          = errors.New("thiên phú: túi linh thạch đã đầy")
-	ErrStoneMismatch    = errors.New("thiên phú: linh thạch không hợp lệ")
-	ErrNotStoneSlot     = errors.New("thiên phú: không phải ô khảm")
-	ErrSlotLocked       = errors.New("thiên phú: ô khảm chưa mở khóa")
-	ErrSlotOccupied     = errors.New("thiên phú: ô khảm đã có linh thạch")
-	ErrSlotEmpty        = errors.New("thiên phú: ô khảm trống")
-	ErrItemMissing      = errors.New("thiên phú: thiếu định hướng phù")
+	ErrCharacterMissing  = errors.New("thiên phú: không tìm thấy nhân vật")
+	ErrInvalidSlot       = errors.New("thiên phú: vị trí không hợp lệ")
+	ErrMaxSlotLevel      = errors.New("thiên phú: cấp đã tối đa")
+	ErrTalentNotFound    = errors.New("thiên phú: không tìm thấy dữ liệu thiên phú")
+	ErrInsufficientPve   = errors.New("thiên phú: không đủ điểm anh linh")
+	ErrInsufficientGold  = errors.New("thiên phú: không đủ vàng")
+	ErrBagEntryMissing   = errors.New("thiên phú: không tìm thấy linh thạch")
+	ErrBagFull           = errors.New("thiên phú: túi linh thạch đã đầy")
+	ErrStoneMismatch     = errors.New("thiên phú: linh thạch không hợp lệ")
+	ErrNotStoneSlot      = errors.New("thiên phú: không phải ô khảm")
+	ErrSlotLocked        = errors.New("thiên phú: ô khảm chưa mở khóa")
+	ErrSlotOccupied      = errors.New("thiên phú: ô khảm đã có linh thạch")
+	ErrSlotEmpty         = errors.New("thiên phú: ô khảm trống")
+	ErrStoneLevelTooHigh = errors.New("thiên phú: cấp linh thạch cao hơn cấp ô khảm")
+	ErrStonePageTooHigh  = errors.New("thiên phú: phẩm chất linh thạch cao hơn trang thiên phú")
+	ErrItemMissing       = errors.New("thiên phú: thiếu định hướng phù")
 )
 
 type ItemPort interface {
-	GetItemByID(ctx context.Context, charID int64, itemID int64) (*domainitem.Item, error)
-	ConsumeItemStackByID(ctx context.Context, charID int64, itemID int64, count int) (*domainitem.Item, bool, error)
-	AddItemWithBind(ctx context.Context, charID int64, templateID int, itemType domainitem.ItemType, stackCount int, isBound bool) (*domainitem.Item, error)
-	IsDiamondItem(templateID int) bool
+	CountCarriedItemsByTemplateID(ctx context.Context, charID int64, templateID int) (int, error)
+	ConsumeCarriedItemsByTemplateID(ctx context.Context, charID int64, templateID int, count int) ([]appitem.InventoryChange, error)
 }
 
 type GameData interface {
@@ -80,6 +81,7 @@ type Service struct {
 	gameData    GameData
 	logger      *zap.Logger
 
+	locks sync.Map
 	rngMu sync.Mutex
 	rng   *rand.Rand
 }
@@ -96,6 +98,13 @@ func NewService(featureRepo domainfeature.Repository, charRepo domainchar.Reposi
 		logger:      logger,
 		rng:         rand.New(rand.NewSource(time.Now().UnixNano())),
 	}
+}
+
+func (s *Service) lockCharacter(charID int64) func() {
+	v, _ := s.locks.LoadOrStore(charID, &sync.Mutex{})
+	mu := v.(*sync.Mutex)
+	mu.Lock()
+	return mu.Unlock
 }
 
 func (s *Service) SetRandSeed(seed int64) {

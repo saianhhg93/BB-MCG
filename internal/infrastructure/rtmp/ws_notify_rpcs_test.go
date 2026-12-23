@@ -191,3 +191,22 @@ func TestShouldSuppressWSResult_FIX24FlashAndH5Parity(t *testing.T) {
 		}
 	}
 }
+
+func TestFix42PetRPCsNotifyVersusAwaitedOnWS(t *testing.T) {
+	wsSession := &SessionContext{Protocol: "ws"}
+	for _, method := range []string{
+		"petArenaTicket", "petArenaTicketActivity", "petFightConf", "petFightResultActivity", "petArenaFight",
+		"petArenaFightActivity", "addPetFightNum", "getPetRankAward", "getPetArenaData", "getPetArenaRank",
+		"getPetArenaConf", "getPetConf", "replayPetFight", "challengeNextFloor", "savePPVEConf", "ppLevelUpPetIcon",
+		"fillTalentStone",
+	} {
+		if !shouldSuppressWSResult(wsSession, method) {
+			t.Errorf("%s is fire-and-forget on H5", method)
+		}
+	}
+	for _, method := range []string{"clearArenaCD", "clearArenaCDActivity", "getLastPetArenaRank", "getLastPetArenaRankActivity", "ensurePetEat"} {
+		if shouldSuppressWSResult(wsSession, method) {
+			t.Errorf("%s waits for its result on H5", method)
+		}
+	}
+}

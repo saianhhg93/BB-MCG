@@ -188,7 +188,7 @@ func TestPhase3PetOperations(t *testing.T) {
 		t.Fatalf("ElementPet got %+v err=%v", elemRes, err)
 	}
 	contractRes, err := svc.EnsureBuyContractPet(ctx, 20, 1)
-	if err != nil || contractRes.NewLvl != 1 {
+	if err != nil || contractRes.NewLvl != 0 || contractRes.NewExp < 20 || contractRes.NewExp > 60 {
 		t.Fatalf("EnsureBuyContractPet got %+v err=%v", contractRes, err)
 	}
 

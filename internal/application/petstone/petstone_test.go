@@ -94,16 +94,15 @@ func (r *fakeCharRepo) UpdateStats(ctx context.Context, id int64, hp, mp, sp int
 
 type fakeItemPort struct{}
 
-func (p *fakeItemPort) GetItemByID(ctx context.Context, charID int64, itemID int64) (*domainitem.Item, error) {
-	return nil, nil
+func (p *fakeItemPort) GetItemByID(_ context.Context, charID int64, itemID int64) (*domainitem.Item, error) {
+	switch itemID {
+	case 90001, 90002:
+		return &domainitem.Item{ID: itemID, CharacterID: charID, TemplateID: 7001, ItemType: domainitem.ItemTypeEquipment, StackCount: 1}, nil
+	case 90003:
+		return &domainitem.Item{ID: itemID, CharacterID: charID, TemplateID: 7002, ItemType: domainitem.ItemTypeEquipment, StackCount: 1}, nil
+	}
+	return nil, errors.New("item not found")
 }
-func (p *fakeItemPort) ConsumeItemStackByID(ctx context.Context, charID int64, itemID int64, count int) (*domainitem.Item, bool, error) {
-	return nil, false, errors.New("unused")
-}
-func (p *fakeItemPort) AddItemWithBind(ctx context.Context, charID int64, templateID int, itemType domainitem.ItemType, stackCount int, isBound bool) (*domainitem.Item, error) {
-	return nil, nil
-}
-func (p *fakeItemPort) IsDiamondItem(templateID int) bool { return false }
 
 func loadTable(t *testing.T, m *gamedata.Manager, table string, rows []map[string]interface{}) {
 	t.Helper()
@@ -120,21 +119,23 @@ func loadTable(t *testing.T, m *gamedata.Manager, table string, rows []map[strin
 	}
 }
 
-// passiveSkillIDs / specialSkillIDs mirror the real TBL_SKILL ex_stone_sid model:
-// each base (passive) skill carries ex_stone_sid>0 pointing at its special
-// counterpart, and each special target carries ex_stone_sid=-1.
 var (
-	passiveSkillIDs = []int{3303, 4057, 3415}
-	specialSkillIDs = []int{60710, 60701, 60719}
+	passiveSkillIDs   = []int{60901, 60902}
+	attributeSkillIDs = []int{3303, 3415, 4057}
 )
 
 func testGameData(t *testing.T) *gamedata.Manager {
 	t.Helper()
 	m := gamedata.NewManager(nil, zap.NewNop())
 	loadTable(t, m, models.TablePetStone, []map[string]interface{}{
-		{"id": 16, "cost_sil": 250000, "energy_flag": 0, "energy_id": 0, "level": 4, "name": "L4", "next_id": 17, "resolve_num": 31},
-		{"id": 17, "cost_sil": 300000, "energy_flag": 0, "energy_id": 18, "level": 5, "name": "L5", "next_id": 0, "resolve_num": 54},
-		{"id": 18, "cost_sil": 0, "energy_flag": 1, "energy_id": 0, "level": 6, "name": "Energy", "next_id": 0, "resolve_num": 60},
+		{"id": 16, "cost_sil": 250000, "energy_flag": 0, "energy_id": 0, "level": 4, "prop_type": 4, "name": "L4", "next_id": 17, "resolve_num": 31},
+		{"id": 17, "cost_sil": 300000, "energy_flag": 0, "energy_id": 18, "level": 5, "prop_type": 4, "name": "L5", "next_id": 0, "resolve_num": 54},
+		{"id": 18, "cost_sil": 0, "energy_flag": 1, "energy_id": 0, "level": 6, "prop_type": 4, "name": "Energy", "next_id": 0, "resolve_num": 60},
+		{"id": 24, "cost_sil": 0, "energy_flag": 1, "energy_id": 0, "level": 6, "prop_type": 5, "name": "Energy M", "next_id": 0, "resolve_num": 60},
+	})
+	loadTable(t, m, models.TableEquiptTemplate, []map[string]interface{}{
+		{"id": 7001, "name": "Pet gear", "kind": 9, "position": 50},
+		{"id": 7002, "name": "Hero gear", "kind": 1, "position": 3},
 	})
 	loadTable(t, m, models.TableSkill, []map[string]interface{}{
 		{"id": 3303, "name": "Da Thu Cuong Vu", "type": 1, "ex_stone_sid": 60710},
@@ -143,6 +144,9 @@ func testGameData(t *testing.T) *gamedata.Manager {
 		{"id": 60710, "name": "Bao Thach Da Thu Cuong Vu", "type": 1, "ex_stone_sid": -1},
 		{"id": 60701, "name": "Bao Thach Tan Cong Cap Toc", "type": 1, "ex_stone_sid": -1},
 		{"id": 60719, "name": "Bao Thach Ai Tam Tri Du", "type": 5, "ex_stone_sid": -1},
+		{"id": 60901, "name": "Quang Minh", "kind": 2, "type": 11, "ex_stone_sid": -1},
+		{"id": 60902, "name": "Tri Tue", "kind": 2, "type": 11, "ex_stone_sid": -1},
+		{"id": 5000, "name": "Dangling", "type": 1, "ex_stone_sid": 99999},
 		{"id": 100, "name": "Plain skill no exstone", "type": 1, "ex_stone_sid": 0},
 	})
 	return m
@@ -193,8 +197,8 @@ func TestBagState_RoundTripThroughJSON(t *testing.T) {
 
 func TestInlayState_RoundTripThroughJSON(t *testing.T) {
 	s := defaultInlayState()
-	s.slots(50001)[1] = 18
-	s.slots(50001)[3] = 16
+	s.slots(50001)[1] = InlayStone{Giid: 18, SkillID: 3303}
+	s.slots(50001)[3] = InlayStone{Giid: 16}
 
 	raw, err := json.Marshal(s.toPersist())
 	if err != nil {
@@ -206,7 +210,7 @@ func TestInlayState_RoundTripThroughJSON(t *testing.T) {
 	}
 	got := inlayStateFromMap(decoded)
 	slots := got.Equip[50001]
-	if slots == nil || slots[1] != 18 || slots[3] != 16 {
+	if slots == nil || slots[1] != (InlayStone{Giid: 18, SkillID: 3303}) || slots[3] != (InlayStone{Giid: 16}) {
 		t.Fatalf("inlay round-trip mismatch: %+v", slots)
 	}
 }
@@ -330,8 +334,8 @@ func TestSetThenRemove_MovesStoneBetweenBagAndInlay(t *testing.T) {
 		t.Fatalf("bag slot 0 should be empty after inlay, got %+v", e)
 	}
 	inlay, _ := svc.loadInlay(ctx, 1)
-	if inlay.Equip[90001][EnergySlot] != 18 {
-		t.Fatalf("inlay[90001][1] = %d, want 18", inlay.Equip[90001][EnergySlot])
+	if inlay.Equip[90001][EnergySlot] != (InlayStone{Giid: 18, SkillID: 555}) {
+		t.Fatalf("inlay[90001][1] = %+v, want 18 with skill 555", inlay.Equip[90001][EnergySlot])
 	}
 
 	if _, err := svc.Remove(ctx, 1, 90001, EnergySlot); err != nil {
@@ -344,7 +348,7 @@ func TestSetThenRemove_MovesStoneBetweenBagAndInlay(t *testing.T) {
 			back = e
 		}
 	}
-	if back == nil || back.StackNum != 1 {
+	if back == nil || back.StackNum != 1 || back.SkillID != 555 {
 		t.Fatalf("stone not returned to bag: %+v", back)
 	}
 	inlay2, _ := svc.loadInlay(ctx, 1)
@@ -372,7 +376,7 @@ func TestChangeEnergy_DeductsCurrencyByType(t *testing.T) {
 		wantErr   bool
 	}{
 		{"passive", skillTypePassive, 600, 100, passiveSkillIDs, false},
-		{"special", skillTypeSpecial, 1500, 500, specialSkillIDs, false},
+		{"special", skillTypeSpecial, 1500, 500, attributeSkillIDs, false},
 		{"insufficient", skillTypeSpecial, 100, 100, nil, true},
 	}
 	for _, tc := range cases {
@@ -476,25 +480,16 @@ func TestChangeEnergy_UniformDrawCoversWholePool(t *testing.T) {
 func buildPoolFrom(t *testing.T) (passive, special []int) {
 	t.Helper()
 	m := testGameData(t)
-	return m.PetStoneExSkillPool()
+	return m.PetStoneSkillPools()
 }
 
-func TestPetStoneExSkillPool_SegmentsBaseAndSpecial(t *testing.T) {
-	passive, special := buildPoolFrom(t)
-
-	wantPassive := []int{3303, 3415, 4057}
-	wantSpecial := []int{60701, 60710, 60719}
-	if !equalInts(passive, wantPassive) {
-		t.Fatalf("passive pool = %v, want %v (ex_stone_sid>0 base rows, sorted)", passive, wantPassive)
+func TestPetStoneSkillPools_SplitPassiveAndAttribute(t *testing.T) {
+	passive, attribute := buildPoolFrom(t)
+	if !equalInts(passive, passiveSkillIDs) {
+		t.Fatalf("passive pool = %v, want %v", passive, passiveSkillIDs)
 	}
-	if !equalInts(special, wantSpecial) {
-		t.Fatalf("special pool = %v, want %v (ex_stone_sid targets, sorted)", special, wantSpecial)
-	}
-	if contains(passive, 100) || contains(special, 100) {
-		t.Fatalf("plain skill 100 (ex_stone_sid=0) must not appear in either pool")
-	}
-	if contains(passive, 60710) {
-		t.Fatalf("special target 60710 must not appear in the passive pool")
+	if !equalInts(attribute, attributeSkillIDs) {
+		t.Fatalf("attribute pool = %v, want %v (base ids with an existing stone version)", attribute, attributeSkillIDs)
 	}
 }
 

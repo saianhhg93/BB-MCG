@@ -19,7 +19,6 @@ package activity
 
 import (
 	"context"
-	"errors"
 
 	apppet "mcgame-server/internal/application/pet"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -39,11 +38,7 @@ func (h *Handler) InitPPVEPanel(ctx *rtmp.RPCContext, args []interface{}) (inter
 
 	state, err := h.ppveService.InitPanel(h.ppveContext(ctx), characterID)
 	if err != nil {
-		h.logger.Error("InitPPVEPanel: load state failed",
-			zap.Uint32("conn_id", ctx.ConnID),
-			zap.Int64("character_id", characterID),
-			zap.Error(err))
-		return nil, err
+		return nil, h.refusePPVE(ctx, "InitPPVEPanel", err)
 	}
 
 	h.sendActivityCallback(ctx, "onUpdatePPVEPanel",
@@ -96,11 +91,7 @@ func (h *Handler) SavePPVEConf(ctx *rtmp.RPCContext, args []interface{}) (interf
 
 	state, err := h.ppveService.SaveConfig(h.ppveContext(ctx), characterID, config)
 	if err != nil {
-		h.logger.Error("SavePPVEConf: save failed",
-			zap.Uint32("conn_id", ctx.ConnID),
-			zap.Int64("character_id", characterID),
-			zap.Error(err))
-		return nil, err
+		return nil, h.refusePPVE(ctx, "SavePPVEConf", err)
 	}
 
 	h.sendActivityCallback(ctx, "onUpdatePPVEPanel",
@@ -124,19 +115,7 @@ func (h *Handler) IncreaseChallengeTimeByGold(ctx *rtmp.RPCContext, args []inter
 
 	state, err := h.ppveService.IncreaseChallengeTime(h.ppveContext(ctx), characterID)
 	if err != nil {
-		if errors.Is(err, apppet.ErrPPVEInsufficientGold) {
-			h.sendActivityCallback(ctx, "onMidNote", "Không đủ vàng")
-			return nil, nil
-		}
-		if errors.Is(err, apppet.ErrPPVEChallengeCapReached) {
-			h.sendActivityCallback(ctx, "onMidNote", "Đã đạt giới hạn mua lượt hôm nay")
-			return nil, nil
-		}
-		h.logger.Error("IncreaseChallengeTimeByGold: failed",
-			zap.Uint32("conn_id", ctx.ConnID),
-			zap.Int64("character_id", characterID),
-			zap.Error(err))
-		return nil, err
+		return nil, h.refusePPVE(ctx, "IncreaseChallengeTimeByGold", err)
 	}
 
 	h.pushPPVEUpdate(ctx, state)
@@ -163,15 +142,7 @@ func (h *Handler) ExchangeKP(ctx *rtmp.RPCContext, args []interface{}) (interfac
 
 	state, err := h.ppveService.ExchangeKPFree(h.ppveContext(ctx), characterID)
 	if err != nil {
-		if errors.Is(err, apppet.ErrPPVENoFreeExchange) {
-			h.sendActivityCallback(ctx, "onMidNote", "Đã hết lượt đổi miễn phí")
-			return nil, nil
-		}
-		h.logger.Error("ExchangeKP: failed",
-			zap.Uint32("conn_id", ctx.ConnID),
-			zap.Int64("character_id", characterID),
-			zap.Error(err))
-		return nil, err
+		return nil, h.refusePPVE(ctx, "ExchangeKP", err)
 	}
 
 	h.pushPPVEUpdate(ctx, state)
@@ -193,19 +164,7 @@ func (h *Handler) ExchangeKPByGold(ctx *rtmp.RPCContext, args []interface{}) (in
 
 	state, err := h.ppveService.ExchangeKPByGold(h.ppveContext(ctx), characterID)
 	if err != nil {
-		if errors.Is(err, apppet.ErrPPVEInsufficientGold) {
-			h.sendActivityCallback(ctx, "onMidNote", "Không đủ vàng")
-			return nil, nil
-		}
-		if errors.Is(err, apppet.ErrPPVEChallengeCapReached) {
-			h.sendActivityCallback(ctx, "onMidNote", "Đã đạt giới hạn đổi hôm nay")
-			return nil, nil
-		}
-		h.logger.Error("ExchangeKPByGold: failed",
-			zap.Uint32("conn_id", ctx.ConnID),
-			zap.Int64("character_id", characterID),
-			zap.Error(err))
-		return nil, err
+		return nil, h.refusePPVE(ctx, "ExchangeKPByGold", err)
 	}
 
 	h.pushPPVEUpdate(ctx, state)

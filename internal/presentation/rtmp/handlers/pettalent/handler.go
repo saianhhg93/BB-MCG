@@ -10,6 +10,9 @@
 // pushed; on error/invalid input these return (nil, nil) so no _result is sent and
 // the client never shows a false success note.
 //
+// The H5 client sends upTalentStone/resetTalentSlot as notify and applies the delta from
+// the onUpTalentStone/onResetTalentSlot push instead. Rejections push onSystemMidMsg.
+//
 // Push RPCs use a null responder and emit a named CallBack carrying the delta:
 // fillTalentStone / takeOffTalentStone -> onFillOrTakeTalentStone; moveStoneBagToBag
 // -> onMoveStoneBagToBag. Push actions return (nil, nil) and call push().
@@ -84,13 +87,6 @@ func emptyPanel() map[string]interface{} {
 		"tal":   map[string]interface{}{},
 		"inTal": map[string]interface{}{},
 		"b":     map[string]interface{}{},
-	}
-}
-
-func emptyDelta() map[string]interface{} {
-	return map[string]interface{}{
-		"a": map[string]interface{}{},
-		"d": map[string]interface{}{},
 	}
 }
 

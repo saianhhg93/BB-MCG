@@ -3,81 +3,11 @@
 package pet
 
 import (
-	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
 	"go.uber.org/zap"
 )
-
-func (h *Handler) PetEat(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if err := requireArgs(args, 6); err != nil {
-		return nil, err
-	}
-
-	characterID, err := currentCharacterID(ctx)
-	if err != nil {
-		return nil, err
-	}
-	mainPetID, err := parseInt64Arg(args[0])
-	if err != nil {
-		return nil, err
-	}
-	costPetID, err := parseInt64Arg(args[1])
-	if err != nil {
-		return nil, err
-	}
-	useLuckItem := parseBoolArg(args[2])
-	luckNum, err := parseIntArg(args[3])
-	if err != nil {
-		luckNum = 0
-	}
-	aptValue, err := parseIntArg(args[4])
-	if err != nil {
-		return nil, err
-	}
-	aptType := domainpet.AptitudeType(aptValue)
-	passHash, ok := args[5].(string)
-	if !ok || passHash == "" {
-		h.logger.Warn("PetEat: missing secondary password", zap.Int64("character_id", characterID))
-		return map[string]interface{}{"success": false}, nil
-	}
-
-	if err := rtmputils.VerifySecondaryPassword(ctx.Context, h.accountRepo, ctx.AccountID, passHash); err != nil {
-		h.logger.Warn("PetEat: secondary password verification failed", zap.Int64("character_id", characterID), zap.Error(err))
-		if notifyErr := rtmputils.NotifySecondaryPasswordFailure(ctx.Connection); notifyErr != nil {
-			h.logger.Error("PetEat: failed to notify client about secondary password failure", zap.Error(notifyErr))
-		}
-		return map[string]interface{}{"success": false}, nil
-	}
-
-	p, err := h.petService.PetEat(ctx.Context, characterID, mainPetID, costPetID, useLuckItem, luckNum, aptType)
-	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
-	}
-
-	h.logger.Info("Pet eat completed",
-		zap.Int64("character_id", characterID),
-		zap.Int64("main_pet_id", mainPetID),
-		zap.Int64("cost_pet_id", costPetID))
-
-	if err := rtmputils.CacheSecondaryPassword(ctx.Connection, passHash); err != nil {
-		h.logger.Error("PetEat: failed to sync client password", zap.Error(err))
-	}
-	if ctx.Connection != nil {
-		_ = ctx.Connection.SendCallback("onDelPet", float64(costPetID))
-	}
-	sendPetAttributeRefresh(ctx, p)
-
-	return map[string]interface{}{
-		"success": true,
-		"pet":     p.ToDTO(),
-	}, nil
-}
-
-func (h *Handler) EnsurePetEat(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	return map[string]interface{}{"success": true}, nil
-}
 
 func (h *Handler) ContractPet(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if err := requireArgs(args, 1); err != nil {
@@ -139,6 +69,7 @@ func (h *Handler) ContractPetTen(ctx *rtmp.RPCContext, args []interface{}) (inte
 func (h *Handler) runContractPetTrain(ctx *rtmp.RPCContext, characterID int64, selectType int, autoBuy bool, times int) (interface{}, error) {
 	res, err := h.petService.TrainContractPet(ctx.Context, characterID, selectType, autoBuy, times)
 	if err != nil {
+		rtmputils.SendPetOperationFailure(ctx.Connection, err, "Không thể tăng khế ước!")
 		return nil, nil
 	}
 	if res.NeedConfirmGold > 0 {
@@ -191,7 +122,8 @@ func (h *Handler) ToPetFeather(ctx *rtmp.RPCContext, args []interface{}) (interf
 
 	res, err := h.petService.FeatherPet(ctx.Context, characterID, petID, useProtect)
 	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
+		rtmputils.SendPetOperationFailure(ctx.Connection, err, "Không thể Vũ Hóa pet!")
+		return nil, nil
 	}
 
 	h.logger.Info("Pet feather upgrade completed",
@@ -203,7 +135,9 @@ func (h *Handler) ToPetFeather(ctx *rtmp.RPCContext, args []interface{}) (interf
 		if res.SpentNP {
 			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"npPnt": res.NewNpPnt})
 		}
-		_ = ctx.Connection.SendCallback("onUpdatePet", float64(res.PID), "envoInfo", res.Pet.Property["envoInfo"])
+		for _, charm := range res.Charms {
+			sendMaterialUse(ctx, charm)
+		}
 	}
 	sendPetPropRefresh(ctx, res.Pet)
 
@@ -233,7 +167,8 @@ func (h *Handler) ToPetFeatherNextStep(ctx *rtmp.RPCContext, args []interface{})
 
 	res, err := h.petService.FeatherPetNextStep(ctx.Context, characterID, petID)
 	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
+		rtmputils.SendPetOperationFailure(ctx.Connection, err, "Không thể Vũ Hóa pet!")
+		return nil, nil
 	}
 
 	h.logger.Info("Pet feather next round completed",
@@ -242,7 +177,7 @@ func (h *Handler) ToPetFeatherNextStep(ctx *rtmp.RPCContext, args []interface{})
 		zap.Int("round", res.Round),
 		zap.Int("stage", res.Stage))
 	if ctx.Connection != nil {
-		_ = ctx.Connection.SendCallback("onUpdatePet", float64(res.PID), "envoInfo", res.Pet.Property["envoInfo"])
+		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"gold": res.NewGold})
 	}
 	sendPetPropRefresh(ctx, res.Pet)
 
@@ -272,7 +207,8 @@ func (h *Handler) ToPetEnvolution(ctx *rtmp.RPCContext, args []interface{}) (int
 
 	res, err := h.petService.EvolvePetWithHandbook(ctx.Context, characterID, petID)
 	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
+		rtmputils.SendPetOperationFailure(ctx.Connection, err, "Không thể Tiến Hóa pet!")
+		return nil, nil
 	}
 
 	p := res.Pet

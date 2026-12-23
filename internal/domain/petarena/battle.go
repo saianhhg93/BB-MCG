@@ -41,13 +41,13 @@ func (r *BattleRound) ToDTO() map[string]interface{} {
 }
 
 type BattleResult struct {
-	WinnerID          uuid.UUID
-	AttackerWon       bool
-	Rounds            []BattleRound
+	WinnerID             uuid.UUID
+	AttackerWon          bool
+	Rounds               []BattleRound
 	AttackerRatingChange int
 	DefenderRatingChange int
-	TotalDamageDealt  int
-	TotalDamageTaken  int
+	TotalDamageDealt     int
+	TotalDamageTaken     int
 }
 
 type BattleSimulator struct {

@@ -9,6 +9,7 @@ import (
 	apppet "mcgame-server/internal/application/pet"
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
 	"go.uber.org/zap"
 )
@@ -25,6 +26,7 @@ func (h *Handler) PetJoin(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 
 	result, err := h.petService.FusePetsBatch(ctx.Context, characterID, mainPetID, subPetIDs, false)
 	if err != nil {
+		rtmputils.SendPetOperationFailure(ctx.Connection, err, "Không thể dung hợp pet!")
 		return map[string]interface{}{
 			"flag": false,
 			"pid":  mainPetID,
@@ -53,6 +55,7 @@ func (h *Handler) SeniorPetJoin(ctx *rtmp.RPCContext, args []interface{}) (inter
 
 	result, err := h.petService.FusePetsBatch(ctx.Context, characterID, mainPetID, subPetIDs, true)
 	if err != nil {
+		rtmputils.SendPetOperationFailure(ctx.Connection, err, "Không thể dung hợp pet!")
 		return map[string]interface{}{
 			"flag": false,
 			"pid":  mainPetID,
@@ -144,106 +147,6 @@ func (h *Handler) pushPetFusionCallbacks(ctx *rtmp.RPCContext, result *apppet.Pe
 		_ = ctx.Connection.SendCallback("onBlueMsg", msg)
 		_ = ctx.Connection.SendCallback("onSystemMidMsgOrNote", msg)
 	}
-}
-
-func (h *Handler) PetXd(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if err := requireArgs(args, 2); err != nil {
-		return nil, err
-	}
-
-	characterID, err := currentCharacterID(ctx)
-	if err != nil {
-		return nil, err
-	}
-	petID, err := parseInt64Arg(args[0])
-	if err != nil {
-		return nil, err
-	}
-	cultivationType, err := parseIntArg(args[1])
-	if err != nil {
-		return nil, err
-	}
-
-	p, err := h.petService.Cultivate(ctx.Context, characterID, petID, cultivationType)
-	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
-	}
-
-	h.logger.Info("Pet cultivation performed",
-		zap.Int64("character_id", characterID),
-		zap.Int64("pet_id", petID),
-		zap.Int("cultivation_type", cultivationType))
-	sendPetAttributeRefresh(ctx, p)
-
-	return map[string]interface{}{
-		"success": true,
-		"pet":     p.ToDetailDTO(),
-	}, nil
-}
-
-func (h *Handler) PetPzXsd(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if err := requireArgs(args, 2); err != nil {
-		return nil, err
-	}
-
-	characterID, err := currentCharacterID(ctx)
-	if err != nil {
-		return nil, err
-	}
-	petID, err := parseInt64Arg(args[0])
-	if err != nil {
-		return nil, err
-	}
-	itemID, err := parseIntArg(args[1])
-	if err != nil {
-		return nil, err
-	}
-
-	p, err := h.petService.UseCultivationItem(ctx.Context, characterID, petID, itemID)
-	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
-	}
-
-	h.logger.Info("Pet cultivation item used",
-		zap.Int64("character_id", characterID),
-		zap.Int64("pet_id", petID),
-		zap.Int("item_id", itemID))
-	sendPetAttributeRefresh(ctx, p)
-
-	return map[string]interface{}{
-		"success": true,
-		"pet":     p.ToDetailDTO(),
-	}, nil
-}
-
-func (h *Handler) PetXsd(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if err := requireArgs(args, 1); err != nil {
-		return nil, err
-	}
-
-	characterID, err := currentCharacterID(ctx)
-	if err != nil {
-		return nil, err
-	}
-	petID, err := parseInt64Arg(args[0])
-	if err != nil {
-		return nil, err
-	}
-
-	p, err := h.petService.PetXsd(ctx.Context, characterID, petID)
-	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
-	}
-
-	h.logger.Info("Pet XSD performed",
-		zap.Int64("character_id", characterID),
-		zap.Int64("pet_id", petID))
-	sendPetPropRefresh(ctx, p)
-
-	return map[string]interface{}{
-		"success": true,
-		"pet":     p.ToDetailDTO(),
-	}, nil
 }
 
 func (h *Handler) PetBook(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {

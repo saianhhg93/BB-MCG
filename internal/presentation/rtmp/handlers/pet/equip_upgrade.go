@@ -3,6 +3,7 @@ package pet
 
 import (
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
 	"go.uber.org/zap"
 )
@@ -252,10 +253,14 @@ func (h *Handler) ElementPet(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	}
 	res, opErr := h.petService.ElementPet(ctx.Context, charID, petID, element)
 	if opErr != nil {
+		rtmputils.SendPetOperationFailure(ctx.Connection, opErr, "Không thể đổi nguyên tố pet!")
 		return nil, nil
 	}
 	if res.Char != nil && ctx.Connection != nil {
 		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"moneyBind": res.Char.MoneyBind, "money": res.Char.Money})
+	}
+	if ctx.Connection != nil {
+		_ = ctx.Connection.SendCallback("onUpdatePet", float64(res.PetID), "element", float64(res.Element))
 	}
 	return map[string]interface{}{
 		"petId":   res.PetID,
@@ -275,6 +280,7 @@ func (h *Handler) EnsureBuyContractPet(ctx *rtmp.RPCContext, args []interface{})
 	res, opErr := h.petService.EnsureBuyContractPet(ctx.Context, charID, selectType)
 	if opErr != nil {
 		h.logger.Warn("EnsureBuyContractPet failed", zap.Int64("char_id", charID), zap.Error(opErr))
+		rtmputils.SendPetOperationFailure(ctx.Connection, opErr, "Không thể tăng khế ước!")
 		return nil, nil
 	}
 	if ctx.Connection != nil {

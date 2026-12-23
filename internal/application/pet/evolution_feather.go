@@ -1,25 +1,47 @@
 // Pet Evolution (toPetEnvolution) and Feather (toPetFeather / toPetFeatherNextStep) matching Flash PetEvolutionPanel.
+// Evolution needs a bound divine beast whose handbook entry is active. A feather step has a success rate, a failure falls
+// back to the last multiple of three unless prayer charms protect it, and the gold step jumps to the next milestone.
 package pet
 
 import (
 	"context"
 	"math"
 
-	domainchar "mcgame-server/internal/domain/character"
 	domainpet "mcgame-server/internal/domain/pet"
 	pkgerrors "mcgame-server/pkg/errors"
 )
 
 const (
-	petFeatherCostParam = 5
-	petFeatherMaxRound  = 2
-	petFeatherMaxStage  = 9
+	petFeatherCostParam      = 5
+	petFeatherMaxRound       = 2
+	petFeatherMaxStage       = 9
+	petFeatherMilestone      = 3
+	petEvolutionAptitudeRate = 1.2
+	petFeatherProtectTID     = 3911
 )
 
 var petFeatherCostTable = [3][9]int{
 	{10, 10, 10, 20, 20, 20, 30, 30, 30},
 	{15, 15, 15, 30, 30, 30, 45, 45, 45},
 	{20, 20, 20, 40, 40, 40, 60, 60, 60},
+}
+
+var petFeatherSuccessRates = [3][9]int{
+	{35, 29, 24, 30, 24, 20, 25, 20, 20},
+	{29, 24, 23, 24, 21, 18, 20, 18, 16},
+	{30, 24, 19, 24, 20, 16, 24, 18, 12},
+}
+
+var petFeatherProtectTable = [3][9]int{
+	{0, 1, 2, 0, 1, 4, 0, 2, 9},
+	{0, 1, 3, 0, 1, 8, 0, 3, 16},
+	{0, 1, 4, 0, 2, 12, 0, 3, 18},
+}
+
+var petFeatherGoldTable = [3][9]int64{
+	{600, 500, 400, 1900, 1800, 1500, 3900, 3700, 3100},
+	{1100, 1000, 800, 3500, 3400, 2800, 7700, 7500, 6400},
+	{1600, 1500, 1300, 5700, 5600, 4700, 12000, 11500, 10000},
 }
 
 type featherStepProfile [5][3][10]int
@@ -93,185 +115,61 @@ type PetEvolutionResult struct {
 }
 
 type PetFeatherResult struct {
-	Pet      *domainpet.Pet
-	Num      int
-	PID      int64
-	Success  bool
-	Round    int
-	Stage    int
-	Protect  bool
-	NewNpPnt int64
-	SpentNP  bool
+	Pet       *domainpet.Pet
+	Num       int
+	PID       int64
+	Success   bool
+	Round     int
+	Stage     int
+	Protect   bool
+	NewNpPnt  int64
+	SpentNP   bool
+	NewGold   int64
+	SpentGold bool
+	Charms    []PetMaterialUse
 }
 
 func (s *Service) EvolvePetWithHandbook(ctx context.Context, charID, petID int64) (*PetEvolutionResult, error) {
+	defer s.lockPetUpgrade(charID)()
+
 	p, err := s.getPetAndValidate(ctx, charID, petID)
 	if err != nil {
 		return nil, err
 	}
 
-	evoTID := s.findHandbookEvolutionTarget(p.TemplateID)
-	if evoTID > 0 && s.gameDataManager != nil {
-		evoCreature := s.gameDataManager.GetCreature(evoTID)
-		if evoCreature != nil {
-			if p.Property == nil {
-				p.Property = make(map[string]interface{})
-			}
-			if curEnvo := readEnvoMap(p.Property["envoInfo"]); contractInt(curEnvo["envo"]) > 0 {
-				return nil, pkgerrors.ErrInvalidInput
-			}
-			p.TemplateID = evoTID
-			p.EvolutionLv = 1
-			p.SetCreatureData(evoCreature)
-			if p.AptStrength > 0 {
-				p.AptStrength = int(math.Round(float64(p.AptStrength) * 1.2))
-			} else {
-				p.AptStrength = int(math.Round(evoCreature.AptStrength * 1.2))
-			}
-			if p.AptAgility > 0 {
-				p.AptAgility = int(math.Round(float64(p.AptAgility) * 1.2))
-			} else {
-				p.AptAgility = int(math.Round(evoCreature.AptAgility * 1.2))
-			}
-			if p.AptStamina > 0 {
-				p.AptStamina = int(math.Round(float64(p.AptStamina) * 1.2))
-			} else {
-				p.AptStamina = int(math.Round(evoCreature.AptStamina * 1.2))
-			}
-			if p.AptIntelligence > 0 {
-				p.AptIntelligence = int(math.Round(float64(p.AptIntelligence) * 1.2))
-			} else {
-				p.AptIntelligence = int(math.Round(evoCreature.AptIntelligence * 1.2))
-			}
-			if p.AptEnergy > 0 {
-				p.AptEnergy = int(math.Round(float64(p.AptEnergy) * 1.2))
-			} else {
-				p.AptEnergy = int(math.Round(evoCreature.AptEnergy * 1.2))
-			}
-			envo := map[string]interface{}{"envo": 1, "round": 0, "stage": 0}
-			p.Property["envoInfo"] = envo
-			applyFeatherEvolutionAptitudes(p, 0, 0)
-			s.enrichPetPreservingVitals(ctx, p)
-			if err := s.petRepo.Save(ctx, p); err != nil {
-				return nil, err
-			}
-			return &PetEvolutionResult{Pet: p, PID: p.ID, TID: p.TemplateID, Envo: envo}, nil
-		}
+	handbookID, evoTID := s.findHandbookEvolution(p.TemplateID)
+	if evoTID <= 0 {
+		return nil, newPetOperationError("Pet này không thể tiến hóa!", pkgerrors.ErrInvalidInput)
 	}
-
-	if !p.Evolve() {
-		return nil, pkgerrors.ErrInvalidInput
+	if !p.IsBound() {
+		return nil, newPetOperationError("Pet chưa khóa không thể Tiến Hóa!", pkgerrors.ErrInvalidInput)
+	}
+	if _, actived := readHandbookEntry(s.loadActivePetState(ctx, charID), handbookID); !actived {
+		return nil, newPetOperationError("Pet chưa được kích hoạt trong Sách Tiến Hóa!", pkgerrors.ErrInvalidInput)
+	}
+	evoCreature := s.gameDataManager.GetCreature(evoTID)
+	if evoCreature == nil || contractInt(readEnvoMap(p.Property["envoInfo"])["envo"]) > 0 {
+		return nil, newPetOperationError("Pet này không thể tiến hóa!", pkgerrors.ErrInvalidInput)
 	}
 	if p.Property == nil {
 		p.Property = make(map[string]interface{})
 	}
-	envo := map[string]interface{}{"envo": p.EvolutionLv, "round": 0, "stage": 0}
+	p.TemplateID = evoTID
+	p.EvolutionLv = 1
+	p.SetCreatureData(evoCreature)
+	for t := domainpet.AptTypeStrength; t <= domainpet.AptTypeEnergy; t++ {
+		if kind, ok := domainpet.AptitudeKindOf(t); ok {
+			p.SetBaseAptitude(kind, int(math.Round(float64(p.BaseAptitude(kind))*petEvolutionAptitudeRate)))
+		}
+	}
+	envo := map[string]interface{}{"envo": 1, "round": 0, "stage": 0}
 	p.Property["envoInfo"] = envo
+	applyFeatherEvolutionAptitudes(p, 0, 0)
 	s.enrichPetPreservingVitals(ctx, p)
 	if err := s.petRepo.Save(ctx, p); err != nil {
 		return nil, err
 	}
 	return &PetEvolutionResult{Pet: p, PID: p.ID, TID: p.TemplateID, Envo: envo}, nil
-}
-
-func (s *Service) FeatherPet(ctx context.Context, charID, petID int64, useProtect bool) (*PetFeatherResult, error) {
-	return s.advancePetFeather(ctx, charID, petID, useProtect, false)
-}
-
-func (s *Service) FeatherPetNextStep(ctx context.Context, charID, petID int64) (*PetFeatherResult, error) {
-	return s.advancePetFeather(ctx, charID, petID, false, true)
-}
-
-func (s *Service) advancePetFeather(ctx context.Context, charID, petID int64, useProtect, nextRound bool) (*PetFeatherResult, error) {
-	p, err := s.getPetAndValidate(ctx, charID, petID)
-	if err != nil {
-		return nil, err
-	}
-	if p.Property == nil {
-		p.Property = make(map[string]interface{})
-	}
-	envo := readEnvoMap(p.Property["envoInfo"])
-	if contractInt(envo["envo"]) <= 0 && p.EvolutionLv <= 0 {
-		return nil, pkgerrors.ErrInvalidInput
-	}
-	round := contractInt(envo["round"])
-	stage := contractInt(envo["stage"])
-	if round < 0 {
-		round = 0
-	}
-	if stage < 0 {
-		stage = 0
-	}
-	if round > petFeatherMaxRound || (round == petFeatherMaxRound && stage >= petFeatherMaxStage) {
-		return nil, pkgerrors.ErrInvalidInput
-	}
-
-	var newNpPnt int64
-	spentNP := false
-	if !nextRound {
-		if stage >= petFeatherMaxStage {
-			return nil, pkgerrors.ErrInvalidInput
-		}
-		if s.charRepo != nil {
-			char, cErr := s.charRepo.FindByID(ctx, charID)
-			if cErr != nil || char == nil {
-				return nil, pkgerrors.ErrNotFound
-			}
-			cost := petFeatherCostParam * petFeatherCostTable[round][stage]
-			if err := char.DeductCurrency(domainchar.CurrencyNpPoint, cost); err != nil {
-				return nil, pkgerrors.ErrInsufficientFunds
-			}
-			if err := s.charRepo.Update(ctx, char); err != nil {
-				return nil, err
-			}
-			bal, _ := char.GetGameCurrencyTotal(domainchar.CurrencyNpPoint)
-			newNpPnt = int64(bal)
-			spentNP = true
-		}
-		stage++
-	} else {
-		if stage < petFeatherMaxStage || round >= petFeatherMaxRound {
-			return nil, pkgerrors.ErrInvalidInput
-		}
-		round++
-		stage = 0
-	}
-
-	envo = map[string]interface{}{"envo": max(1, p.EvolutionLv), "round": round, "stage": stage}
-	p.Property["envoInfo"] = envo
-	applyFeatherEvolutionAptitudes(p, round, stage)
-	s.enrichPetPreservingVitals(ctx, p)
-	if err := s.petRepo.Save(ctx, p); err != nil {
-		return nil, err
-	}
-
-	num := 1
-	if nextRound {
-		num = 100
-	}
-	return &PetFeatherResult{
-		Pet:      p,
-		Num:      num,
-		PID:      p.ID,
-		Success:  true,
-		Round:    round,
-		Stage:    stage,
-		Protect:  useProtect,
-		NewNpPnt: newNpPnt,
-		SpentNP:  spentNP,
-	}, nil
-}
-
-func (s *Service) findHandbookEvolutionTarget(creatureTID int) int {
-	if s == nil || s.gameDataManager == nil || creatureTID <= 0 {
-		return 0
-	}
-	for _, hb := range s.gameDataManager.GetAllCreatureHandbooks() {
-		if hb != nil && int(hb.RelateID) == creatureTID && int(hb.EvolutionID) > 0 {
-			return int(hb.EvolutionID)
-		}
-	}
-	return 0
 }
 
 func applyFeatherEvolutionAptitudes(p *domainpet.Pet, round, stage int) {

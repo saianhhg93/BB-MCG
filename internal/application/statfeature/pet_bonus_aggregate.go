@@ -104,9 +104,11 @@ func (s *Service) applyCharPetTalentBonuses(bonuses *domainpet.EquipmentStatBonu
 }
 
 func (s *Service) applyCharPetStoneInlayBonuses(bonuses *domainpet.EquipmentStatBonuses, p *domainpet.Pet, state map[string]interface{}) {
+	p.SetStoneSkills(nil)
 	if bonuses == nil || p == nil || len(state) == 0 || s.gameDataManager == nil {
 		return
 	}
+	skillCounts := map[int]int{}
 	for slot := 1; slot <= domainpet.TotalPetEquipmentSlots; slot++ {
 		equID := p.EquipmentItemID(slot)
 		if equID <= 0 {
@@ -114,10 +116,13 @@ func (s *Service) applyCharPetStoneInlayBonuses(bonuses *domainpet.EquipmentStat
 		}
 		equKey := strconv.FormatInt(equID, 10)
 		inlaySlots := stateValueAsMap(state, equKey)
-		for _, rawStoneID := range inlaySlots {
-			stoneID, ok := intValue(rawStoneID)
-			if !ok || stoneID <= 0 {
+		for stoneSlot, rawStone := range inlaySlots {
+			stoneID, skillID := petStoneInlayEntry(rawStone)
+			if stoneID <= 0 {
 				continue
+			}
+			if stoneSlot == petStoneEnergySlot && skillID > 0 {
+				skillCounts[skillID]++
 			}
 			tpl := s.gameDataManager.GetPetStone(stoneID)
 			if tpl == nil || tpl.PropType <= 0 || tpl.PropNum == 0 {
@@ -126,6 +131,7 @@ func (s *Service) applyCharPetStoneInlayBonuses(bonuses *domainpet.EquipmentStat
 			applyNormalizedPetFeatureProp(bonuses, int(tpl.PropType), tpl.PropNum)
 		}
 	}
+	s.applyPetStoneSkills(bonuses, p, skillCounts)
 }
 
 func (s *Service) applyCharActivePetHandbookBonuses(bonuses *domainpet.EquipmentStatBonuses, state map[string]interface{}) {

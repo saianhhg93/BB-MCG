@@ -75,7 +75,7 @@ func TestPetRecalculateStats_AptitudeMultipliesCreatureAtt(t *testing.T) {
 	}
 }
 
-func TestPetRecalculateStats_AptStrengthExIsAdditiveRawBonus(t *testing.T) {
+func TestPetRecalculateStats_AptStrengthExAddsToAptitude(t *testing.T) {
 	template := &models.CreatureTemplate{
 		ID:          3,
 		Name:        "test-pet",
@@ -93,12 +93,12 @@ func TestPetRecalculateStats_AptStrengthExIsAdditiveRawBonus(t *testing.T) {
 	petWithEx := NewPetFromCreature(1, template)
 	petWithEx.Level = 10
 	petWithEx.GrowRate = 0.1
-	petWithEx.AptStrengthEx = 10
+	petWithEx.AptStrengthEx = 1000
 	petWithEx.RecalculateStats()
 	attackWithEx := petWithEx.Property["finalAttack"].(int)
 
 	if attackWithEx <= attackBase {
-		t.Fatalf("Attack with AptStrengthEx=10 (%d) should exceed base (%d)", attackWithEx, attackBase)
+		t.Fatalf("Attack with AptStrengthEx=1000 (%d) should exceed base (%d)", attackWithEx, attackBase)
 	}
 }
 
@@ -339,7 +339,7 @@ func TestGainExperience_LevelUpAwardsAttributePoints(t *testing.T) {
 	}
 }
 
-func TestAllocateAttributePoints_ConsumesPetPointsAndIncreasesExtraAptitude(t *testing.T) {
+func TestAllocateAttributePoints_ConsumesPetPointsAndRaisesAttribute(t *testing.T) {
 	template := &models.CreatureTemplate{
 		ID:          8,
 		Name:        "allocate-pet",
@@ -359,8 +359,8 @@ func TestAllocateAttributePoints_ConsumesPetPointsAndIncreasesExtraAptitude(t *t
 	if allocated != 2 {
 		t.Fatalf("allocated = %d, want 2", allocated)
 	}
-	if pet.AptStrengthEx != 2 {
-		t.Fatalf("AptStrengthEx = %d, want 2", pet.AptStrengthEx)
+	if got := pet.Property["finalStrength"]; got != 16 || pet.AptStrengthEx != 0 {
+		t.Fatalf("finalStrength = %v ex = %d, want 16 and 0", got, pet.AptStrengthEx)
 	}
 	if pet.AttrPoints != 1 {
 		t.Fatalf("AttrPoints = %d, want 1", pet.AttrPoints)

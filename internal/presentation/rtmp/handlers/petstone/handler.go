@@ -8,9 +8,9 @@
 //	getPetStoneByEid -> {<slot>:[stoneTid,0,skillId]} or Number(-1);
 //	changePetStoneEnergy -> {sid, skillId, bagData, newSid}.
 //
-// On error the bag-returning RPCs reply with an empty Array (the client treats it
-// as an empty bag) and the object RPCs reply with a typed empty/-1 value so the
-// inline Responder never receives a malformed payload.
+// A rejected operation pushes onSystemMidMsg with the reason. The bag RPCs then answer
+// the unchanged bag, because the clients render whatever Array comes back; the object
+// RPCs answer null, which both clients ignore.
 package petstone
 
 import (
@@ -100,15 +100,6 @@ func emptyBag() []interface{} {
 }
 
 func setResp(r *apppetstone.SetResult) map[string]interface{} {
-	if r == nil {
-		return map[string]interface{}{
-			"bagData": emptyBag(),
-			"slotId":  0,
-			"newId":   0,
-			"skillId": 0,
-			"equData": map[string]interface{}{},
-		}
-	}
 	return map[string]interface{}{
 		"bagData": r.BagData,
 		"slotId":  r.SlotID,
@@ -119,14 +110,6 @@ func setResp(r *apppetstone.SetResult) map[string]interface{} {
 }
 
 func energyResp(r *apppetstone.EnergyResult) map[string]interface{} {
-	if r == nil {
-		return map[string]interface{}{
-			"sid":     0,
-			"skillId": 0,
-			"bagData": emptyBag(),
-			"newSid":  0,
-		}
-	}
 	return map[string]interface{}{
 		"sid":     r.Sid,
 		"skillId": r.SkillID,

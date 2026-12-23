@@ -4,9 +4,11 @@
 // changePetStoneEnergy.
 //
 // Inlay state is stored per pet-equipment-instance under feature_key
-// 'pet_stone_inlay' as {equGiid: {slot 1-6: stoneGiid}}. petStoneSet moves a
-// stone out of the bag into the named slot; removePetStone moves it back. Slot 1
-// is the energy (Tụ Linh) slot and carries the skillId bound to the energy stone.
+// 'pet_stone_inlay'. petStoneSet moves a stone out of the bag into the named slot of
+// a pet equipment the character owns; removePetStone moves it back. Slot 1 only takes
+// energy (Tụ Linh) stones, a refined skill stays with its stone in both directions,
+// and one equipment holds each propType once. getPetStoneByEid answers -1 only for an
+// item that is not pet equipment: both clients drop the equipment slot on -1.
 //
 // The equData field of the petStoneSet / removePetStone responses is a minimal
 // stub ({}). Full TBL_EQUIPT_INSTANCE integration (writing inlay state onto the
@@ -14,19 +16,11 @@
 // client's PetStonePanel re-reads inlay state through getPetStoneByEid, so the
 // panel stays consistent without the equData blob.
 //
-// changePetStoneEnergy refines a skill onto an energy (Tụ Linh) stone. It charges
-// energyStone — 500 for a passive skill (type 1), 1000 for a special skill
-// (type 2) — and assigns a real skillId drawn from the TBL_SKILL ex_stone_sid pool
-// (gamedata.PetStoneExSkillPool), segmented by type: type 1 draws a base/passive
-// skill id (an ex_stone_sid>0 row), type 2 draws that row's ex_stone_sid target
-// (the special "Bảo Thạch*…" skill). This replaces the previous skillId=0 stub,
-// which charged the player but granted nothing.
-//
-// DOCUMENTED ASSUMPTION (calibrate later): the draw is a uniform pick over the
-// pool — the ex_stone_sid candidate pool is real but carries no RNG weighting in
-// the data, so each id is equally likely. petStoneSkillDrawUniform is the single
-// switch; flip it (and feed a weight table) once live-log evidence lands. Uniform
-// is strictly safer than the prior pay-for-nothing behaviour.
+// changePetStoneEnergy refines a skill onto one energy (Tụ Linh) stone for energyStone:
+// 500 for a passive stone skill (type 1, skills 60901-60938), 1000 for a pet attribute
+// skill (type 2, a base skill whose ex_stone_sid names its "Bảo Thạch*" version, which
+// is how both clients tell the two apart). A stacked stone is split into its own slot
+// first. The data has no weights, so the draw is uniform.
 package petstone
 
 import (
@@ -35,8 +29,6 @@ import (
 
 	"go.uber.org/zap"
 )
-
-const petStoneSkillDrawUniform = true
 
 const (
 	skillTypePassive = 1
@@ -52,8 +44,12 @@ type SetResult struct {
 }
 
 func (s *Service) Set(ctx context.Context, charID, equGiid int64, slotIndex, stoneBagSlot int) (*SetResult, error) {
+	defer s.lockCharacter(charID)()
 	if slotIndex < MinInlaySlot || slotIndex > MaxInlaySlot {
 		return nil, ErrInvalidInlaySlot
+	}
+	if !s.isOwnedPetEquipment(ctx, charID, equGiid) {
+		return nil, ErrNotPetEquipment
 	}
 	bag, err := s.loadBag(ctx, charID)
 	if err != nil {
@@ -67,24 +63,28 @@ func (s *Service) Set(ctx context.Context, charID, equGiid int64, slotIndex, sto
 	if stone == nil {
 		return nil, ErrStoneNotFound
 	}
+	if slotIndex == EnergySlot && stone.energyFlag != 1 {
+		return nil, ErrEnergySlotOnly
+	}
 	inlay, err := s.loadInlay(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
 	slots := inlay.slots(equGiid)
-	if existing, taken := slots[slotIndex]; taken && existing > 0 {
+	if slots[slotIndex].Giid > 0 {
 		return nil, ErrInlaySlotTaken
 	}
-
-	skillID := 0
-	if slotIndex == EnergySlot {
-		skillID = entry.SkillID
+	for _, placed := range slots {
+		if other := s.stone(placed.Giid); other != nil && other.propType == stone.propType {
+			return nil, ErrDuplicateProp
+		}
 	}
-	stoneGiid := entry.Giid
+
+	set := InlayStone{Giid: entry.Giid, SkillID: entry.SkillID}
 	if !bag.removeFromSlot(stoneBagSlot, 1) {
 		return nil, ErrInsufficientQty
 	}
-	slots[slotIndex] = stoneGiid
+	slots[slotIndex] = set
 
 	if err := s.saveBag(ctx, charID, bag); err != nil {
 		return nil, err
@@ -95,13 +95,14 @@ func (s *Service) Set(ctx context.Context, charID, equGiid int64, slotIndex, sto
 	return &SetResult{
 		BagData: bag.toArray(),
 		SlotID:  slotIndex,
-		NewID:   stoneGiid,
-		SkillID: skillID,
+		NewID:   set.Giid,
+		SkillID: set.SkillID,
 		EquData: map[string]interface{}{},
 	}, nil
 }
 
 func (s *Service) Remove(ctx context.Context, charID, equGiid int64, slotIndex int) (*SetResult, error) {
+	defer s.lockCharacter(charID)()
 	if slotIndex < MinInlaySlot || slotIndex > MaxInlaySlot {
 		return nil, ErrInvalidInlaySlot
 	}
@@ -110,8 +111,8 @@ func (s *Service) Remove(ctx context.Context, charID, equGiid int64, slotIndex i
 		return nil, err
 	}
 	slots := inlay.slots(equGiid)
-	stoneGiid, ok := slots[slotIndex]
-	if !ok || stoneGiid <= 0 {
+	placed := slots[slotIndex]
+	if placed.Giid <= 0 {
 		return nil, ErrInlaySlotEmpty
 	}
 	bag, err := s.loadBag(ctx, charID)
@@ -119,23 +120,21 @@ func (s *Service) Remove(ctx context.Context, charID, equGiid int64, slotIndex i
 		return nil, err
 	}
 
-	bag.addStone(stoneGiid, 1, 0)
+	bag.addStone(placed.Giid, 1, placed.SkillID)
 	delete(slots, slotIndex)
 	if len(slots) == 0 {
 		delete(inlay.Equip, equGiid)
 	}
 
-	if err := s.saveBag(ctx, charID, bag); err != nil {
+	if err := s.saveInlay(ctx, charID, inlay); err != nil {
 		return nil, err
 	}
-	if err := s.saveInlay(ctx, charID, inlay); err != nil {
+	if err := s.saveBag(ctx, charID, bag); err != nil {
 		return nil, err
 	}
 	return &SetResult{
 		BagData: bag.toArray(),
 		SlotID:  slotIndex,
-		NewID:   0,
-		SkillID: 0,
 		EquData: map[string]interface{}{},
 	}, nil
 }
@@ -145,19 +144,15 @@ func (s *Service) GetByEid(ctx context.Context, charID, equGiid int64) (interfac
 	if err != nil {
 		return nil, err
 	}
-	slots, ok := inlay.Equip[equGiid]
-	if !ok || len(slots) == 0 {
+	slots := inlay.Equip[equGiid]
+	if len(slots) == 0 && !s.isOwnedPetEquipment(ctx, charID, equGiid) {
 		return -1, nil
 	}
 	out := map[string]interface{}{}
-	for slot, stoneGiid := range slots {
-		if stoneGiid <= 0 {
-			continue
+	for slot, placed := range slots {
+		if placed.Giid > 0 {
+			out[strconv.Itoa(slot)] = []interface{}{placed.Giid, 0, placed.SkillID}
 		}
-		out[strconv.Itoa(slot)] = []interface{}{stoneGiid, 0, 0}
-	}
-	if len(out) == 0 {
-		return -1, nil
 	}
 	return out, nil
 }
@@ -170,6 +165,7 @@ type EnergyResult struct {
 }
 
 func (s *Service) ChangeEnergy(ctx context.Context, charID int64, energyBagSlot, skillType int) (*EnergyResult, error) {
+	defer s.lockCharacter(charID)()
 	if skillType != skillTypePassive && skillType != skillTypeSpecial {
 		return nil, ErrInvalidSkillType
 	}
@@ -209,7 +205,14 @@ func (s *Service) ChangeEnergy(ctx context.Context, charID int64, energyBagSlot,
 		return nil, err
 	}
 
-	entry.SkillID = skillID
+	slot := energyBagSlot
+	if entry.StackNum > 1 {
+		entry.StackNum--
+		slot = bag.freeSlot()
+		bag.Slots[slot] = &BagEntry{Giid: entry.Giid, StackNum: 1, SkillID: skillID}
+	} else {
+		entry.SkillID = skillID
+	}
 	if err := s.saveBag(ctx, charID, bag); err != nil {
 		s.logger.Error("petstone: energyStone deducted but bag save failed",
 			zap.Int64("char_id", charID), zap.Int("cost", cost), zap.Int("skill_id", skillID), zap.Error(err))
@@ -219,7 +222,7 @@ func (s *Service) ChangeEnergy(ctx context.Context, charID int64, energyBagSlot,
 		Sid:     energyBagSlot,
 		SkillID: skillID,
 		BagData: bag.toArray(),
-		NewSid:  energyBagSlot,
+		NewSid:  slot,
 	}, nil
 }
 
@@ -227,13 +230,10 @@ func (s *Service) drawEnergySkill(skillType int) (int, error) {
 	if s.gameData == nil {
 		return 0, ErrNoSkillPool
 	}
-	passive, special := s.gameData.PetStoneExSkillPool()
+	passive, special := s.gameData.PetStoneSkillPools()
 	pool := passive
 	if skillType == skillTypeSpecial {
 		pool = special
-	}
-	if !petStoneSkillDrawUniform {
-		return 0, ErrNoSkillPool
 	}
 	skillID := s.pick(pool)
 	if skillID <= 0 {

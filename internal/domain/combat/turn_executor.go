@@ -98,6 +98,7 @@ func (tp *TurnProcessor) executeAttack(actor *Participant, cmd *BattleCommand) [
 }
 
 func (tp *TurnProcessor) executeSkill(actor *Participant, cmd *BattleCommand) []*BattleAction {
+	cmd = tp.empoweredSkillCommand(actor, cmd)
 	info := tp.getSkillInfo(cmd.SkillID)
 	if info == nil || info.Kind == 2 {
 		return tp.executeAttack(actor, cmd)
