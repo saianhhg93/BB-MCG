@@ -30,7 +30,7 @@ This file is the single source of truth for AI coding assistants in this repo (C
 
 - The decompiled client is in `docs/client/` (read-only; `config/Language.as`, `system/CallBack.as`, `system/CallBackGlobal.as` are the entry points).
 - RPC method names, arg order and callback payload keys must match the client exactly (typos included, e.g. `chooseCharactor`). AMF0 numbers arrive as `float64`; `iconCode` / `resCode` / `imgCode` / `portraitCode` / `colorCode` must be `int64`.
-- Client tracing goes through the `flash-client-researcher` agent; end-to-end features go through the `feature-pipeline` skill.
+- Client tracing goes through the `flash-client-researcher` agent (offload large `.as` file scans via `ai-worker-hub` when possible); end-to-end features go through the `feature-pipeline` skill.
 
 ## Database & Migrations
 
@@ -85,14 +85,11 @@ This file is the single source of truth for AI coding assistants in this repo (C
 
 ## Subagents & Model Routing (Antigravity IDE Override)
 
-Spawn subagents to isolate context, parallelize independent work, or offload bulk mechanical tasks. Parent/Orchestrator (`Gemini 4 Neon High`) owns final output and cross-spawn synthesis.
+- **Prefer `ai-worker-hub` MCP server over native subagents:** Offload mechanical, scoped, and parallelizable subtasks (e.g., batch XML/JSON scanning, file diffing, asset syncing, log analysis, tracing `docs/client/*.as`, boilerplate/SQL drafting) to `ai-worker-hub` instead of spawning built-in subagents (Hydrogen/Carbon/etc.).
+- **Dynamic worker selection:** Do not hardcode worker model names. Call `list_available_workers()` when needed to inspect healthy models and roles, or omit `model` in `delegate_to_worker` / `delegate_batch` to use the configured default and automatic failover.
+- **File-based delegation:** Always pass `input_file` and `out_file` when working with files on disk to minimize orchestrator token usage; read `out_file` only when reviewing or integrating changes.
+- **Orchestrator role:** Parent/Orchestrator owns architectural planning, complex debugging (RTMPE/AMF0 protocol, DB schema design), final code integration, verification (`make test`, `make build`), and cross-task synthesis.
 
-Pick the optimal model tier on Antigravity IDE for each subtask:
-- **Gemini 4 Hydrogen (Medium)**: Bulk mechanical work, no heavy judgment (e.g., batch XML/JSON scanning, file diffing, asset syncing, boilerplate updates).
-- **Gemini 4 Carbon (Medium)**: Scoped research, code exploration, in-scope synthesis (e.g., tracing `docs/client/*.as`, writing standard RPC handlers, SQL function drafting).
-- **Gemini 4 Neon (Medium / High)**: Subtasks needing real architectural planning, complex debugging, or tradeoffs (e.g., RTMPE/AMF0 protocol fixes, database schema design, master planning).
-
-If a subagent realizes it needs a higher tier than itself, return to the parent orchestrator.
 
 ## Project Customization & Vietnamese Localization Rules (User Overrides)
 
