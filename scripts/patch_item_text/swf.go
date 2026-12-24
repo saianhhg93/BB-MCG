@@ -1,5 +1,8 @@
-// Replaces strings of the ActionScript constant pool inside a zlib-compressed SWF and repairs the three lengths that
-// depend on them: the string length, the DoABC tag length and the file length.
+// Reads and writes zlib-compressed SWF files, and patches the two that hold client texts.
+//
+// The main file is stored with every byte XORed with (position % 3), positions counted from 1, as DisplayLoader reads
+// it. A mount name there is one pushstring operand. The new name must already be in the constant pool, so only that
+// operand changes and no length or jump moves; other objects that share the old name keep it.
 package main
 
 import (
@@ -9,33 +12,108 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"strings"
+	"strconv"
 )
 
 const (
 	swfHeaderSize = 8
 	tagDoABC      = 82
 	longTagMarker = 0x3f
+	opPushString  = 0x2c
 )
 
-func patchSWF(file []byte, edits []textEdit) ([]byte, error) {
+type abcTag struct{ start, length int }
+
+func maskMainFile(data []byte) []byte {
+	out := make([]byte, len(data))
+	for i, b := range data {
+		out[i] = b ^ byte((i+1)%3)
+	}
+	return out
+}
+
+func patchTextSWF(file []byte) ([]byte, error) {
 	body, err := unpackSWF(file)
 	if err != nil {
 		return nil, err
 	}
-	changed := false
-	for _, edit := range edits {
-		next, err := patchPoolString(body, edit)
-		if err != nil {
-			return nil, fmt.Errorf("item %d: %w", edit.itemID, err)
-		}
-		changed = changed || !bytes.Equal(next, body)
-		body = next
+	tags, err := abcTags(body)
+	if err != nil {
+		return nil, err
 	}
-	if !changed {
+	if len(tags) != 1 {
+		return nil, fmt.Errorf("%d code tags, want 1", len(tags))
+	}
+	tag := tags[0]
+	code := body[tag.start : tag.start+tag.length]
+	pool, err := readStringPool(code)
+	if err != nil {
+		return nil, err
+	}
+	next, err := pool.replace(code, phrases)
+	if err != nil {
+		return nil, err
+	}
+	if bytes.Equal(next, code) {
 		return file, nil
 	}
-	return packSWF(file[3], body)
+	out := bytes.Join([][]byte{body[:tag.start], next, body[tag.start+tag.length:]}, nil)
+	binary.LittleEndian.PutUint32(out[tag.start-4:], uint32(len(next)))
+	return packSWF(file[3], out)
+}
+
+func patchMainSWF(stored []byte) ([]byte, error) {
+	file := maskMainFile(stored)
+	body, err := unpackSWF(file)
+	if err != nil {
+		return nil, err
+	}
+	tags, err := abcTags(body)
+	if err != nil {
+		return nil, err
+	}
+	original := bytes.Clone(body)
+	for _, name := range mountNames {
+		found := false
+		for _, tag := range tags {
+			ok, err := renameMount(body[tag.start:tag.start+tag.length], name)
+			if err != nil {
+				return nil, fmt.Errorf("mount %d: %w", name.id, err)
+			}
+			found = found || ok
+		}
+		if !found {
+			return nil, fmt.Errorf("mount %d not found", name.id)
+		}
+	}
+	if bytes.Equal(body, original) {
+		return stored, nil
+	}
+	packed, err := packSWF(file[3], body)
+	if err != nil {
+		return nil, err
+	}
+	return maskMainFile(packed), nil
+}
+
+func renameMount(code []byte, name mountName) (bool, error) {
+	pool, err := readStringPool(code)
+	if err != nil {
+		return false, err
+	}
+	before := pool.pushes("id", strconv.Itoa(name.id), "name", name.old, "description", "", "type", "1", "gold")
+	after := pool.pushes("id", strconv.Itoa(name.id), "name", name.new, "description", "", "type", "1", "gold")
+	if after != nil && bytes.Count(code, after) == 1 {
+		return true, nil
+	}
+	if before == nil || bytes.Count(code, before) == 0 {
+		return false, nil
+	}
+	if after == nil || len(after) != len(before) || bytes.Count(code, before) != 1 {
+		return false, errors.New("the name cannot be replaced in place")
+	}
+	copy(code[bytes.Index(code, before):], after)
+	return true, nil
 }
 
 func unpackSWF(file []byte) ([]byte, error) {
@@ -75,86 +153,24 @@ func packSWF(version byte, body []byte) ([]byte, error) {
 	return out.Bytes(), nil
 }
 
-func patchPoolString(body []byte, edit textEdit) ([]byte, error) {
-	start := bytes.Index(body, []byte(edit.anchor))
-	if start < 0 || bytes.Count(body, []byte(edit.anchor)) != 1 {
-		return nil, errors.New("the description is missing or not unique")
-	}
-	lengthAt, length, err := lengthBefore(body, start, len(edit.anchor))
-	if err != nil {
-		return nil, err
-	}
-	text := string(body[start : start+length])
-	replaced, err := applyPhrases(text, edit.phrases)
-	if err != nil || replaced == text {
-		return body, err
-	}
-	tagStart, tagLength, err := findABCTag(body, start)
-	if err != nil {
-		return nil, err
-	}
-	entry := append(encodeU30(len(replaced)), replaced...)
-	out := make([]byte, 0, len(body)+len(entry))
-	out = append(out, body[:lengthAt]...)
-	out = append(out, entry...)
-	out = append(out, body[start+length:]...)
-	binary.LittleEndian.PutUint32(out[tagStart-4:], uint32(tagLength+len(out)-len(body)))
-	return out, nil
-}
-
-func lengthBefore(body []byte, start, minimum int) (int, int, error) {
-	for size := 2; size <= 3; size++ {
-		at := start - size
-		if at < 0 {
-			break
-		}
-		value, used := decodeU30(body[at:start])
-		if used == size && value >= minimum && start+value <= len(body) && value < 1<<14 {
-			return at, value, nil
-		}
-	}
-	return 0, 0, errors.New("no string length before the description")
-}
-
-func findABCTag(body []byte, position int) (int, int, error) {
+func abcTags(body []byte) ([]abcTag, error) {
+	var tags []abcTag
 	at := (5+4*int(body[0]>>3)+7)/8 + 4
-	for at+6 <= len(body) {
+	for at+2 <= len(body) {
 		header := binary.LittleEndian.Uint16(body[at:])
 		at += 2
 		length := int(header & longTagMarker)
-		long := length == longTagMarker
-		if long {
+		if length == longTagMarker && at+4 <= len(body) {
 			length = int(binary.LittleEndian.Uint32(body[at:]))
 			at += 4
-		}
-		if position >= at && position < at+length {
-			if header>>6 != tagDoABC || !long {
-				return 0, 0, fmt.Errorf("the description is in tag %d", header>>6)
+			if header>>6 == tagDoABC {
+				tags = append(tags, abcTag{at, length})
 			}
-			return at, length, nil
 		}
 		at += length
 	}
-	return 0, 0, errors.New("no tag holds the description")
-}
-
-func applyPhrases(text string, phrases []phrase) (string, error) {
-	for _, p := range phrases {
-		switch {
-		case strings.Contains(text, p.old):
-			text = strings.ReplaceAll(text, p.old, p.new)
-		case !strings.Contains(text, p.new):
-			return "", fmt.Errorf("neither %q nor %q found", p.old, p.new)
-		}
+	if at != len(body) || len(tags) == 0 {
+		return nil, errors.New("broken tag list or no code tag")
 	}
-	return text, nil
-}
-
-func encodeU30(value int) []byte {
-	return binary.AppendUvarint(nil, uint64(value))
-}
-
-func decodeU30(data []byte) (int, int) {
-	value, used := binary.Uvarint(data)
-	return int(value), used
+	return tags, nil
 }

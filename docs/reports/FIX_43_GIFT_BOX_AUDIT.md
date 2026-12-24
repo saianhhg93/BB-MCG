@@ -212,18 +212,22 @@ Giá lấy từ "Cần dùng / Cần tiêu phí N Vàng để mở"; "giá gốc
 
 | ID | Túi | Khớp |
 |---:|---|---|
+| 6247 | Gói Quà Sinh Nhật | Túi Cánh Tím → Túi Quà Cánh Tím |
 | 6598 | Túi Quà Ngày Lễ Ẩm Thực | Truyền Thuyết Thất Tịch Hoành Chỉnh → Truyền Thuyết Thất Tịch - Hoàn Chỉnh |
 | 6768 | Túi Phúc Kim Cương | Túi Quà Cánh Pet Tím → Túi Quà Cánh Pet Tím【Tốn Phí】; Thiên Ngư Tinh Nghịch 30 Ngày → Thiên Ngưu Tinh Nghịch (30 Ngày) |
 | 6812 | Gói Lao Động Vinh Quang – Bạc | Túi Quà Thiên Phú Thạch Lam → Túi Thiên Phú Thạch Lam |
-| 6813 | Gói Lao Động Vinh Quang – Vàng | Túi Quà Thiên Phú Thạch Lam → Túi Thiên Phú Thạch Lam |
+| 6813 | Gói Lao Động Vinh Quang – Vàng | Túi Cánh Tím → Túi Quà Cánh Tím; Túi Quà Thiên Phú Thạch Lam → Túi Thiên Phú Thạch Lam |
 | 6826 | Túi Quà Thất Tịch Vàng | Túi Quà Tự Chọn Chân Hồn → Túi Tự Chọn Chân Hồn |
 | 6994 | Hộp Quà Đồng Tâm Vị Mẫn | Túi Quà Thiên Phú Thạch Lam → Túi Thiên Phú Thạch Lam |
+| 6999 | Gói Lễ Hội May Mắn | Túi Cánh Tím → Túi Quà Cánh Tím |
 | 7008 | Gói Kỳ Nghỉ Nhiệt Huyết | Túi Quà Thiên Phú Thạch Lam → Túi Thiên Phú Thạch Lam |
-| 7009 | Gói Kỳ Nghỉ Cuồng Nhiệt | Túi Quà Thiên Phú Thạch Lam → Túi Thiên Phú Thạch Lam |
+| 7009 | Gói Kỳ Nghỉ Cuồng Nhiệt | Túi Cánh Tím → Túi Quà Cánh Tím; Túi Quà Thiên Phú Thạch Lam → Túi Thiên Phú Thạch Lam |
 | 7016 | Rương Kỷ Niệm Vàng | Túi Quà Thiên Phú Thạch Lam → Túi Thiên Phú Thạch Lam |
-| 7017 | Rương Kỷ Niệm Bạch Kim | Túi Quà Thiên Phú Thạch Lam → Túi Thiên Phú Thạch Lam |
-| 7018 | Rương Kỷ Niệm Kim Cương | Túi Quà Thiên Phú Thạch Lam → Túi Thiên Phú Thạch Lam |
-| 7032 | Túi Quà Siêu May Mắn | Túi Quà Phi Hành Hi Hữu → Túi Quà Phi Hành Hy Hữu |
+| 7017 | Rương Kỷ Niệm Bạch Kim | Túi Cánh Tím → Túi Quà Cánh Tím; Túi Quà Thiên Phú Thạch Lam → Túi Thiên Phú Thạch Lam |
+| 7018 | Rương Kỷ Niệm Kim Cương | Túi Cánh Tím → Túi Quà Cánh Tím; Túi Quà Thiên Phú Thạch Lam → Túi Thiên Phú Thạch Lam |
+| 7032 | Túi Quà Siêu May Mắn | Túi Quà Phi Hành Hi Hữu → Túi Quà Phi Hành Hy Hữu; Túi Cánh Tím → Túi Quà Cánh Tím |
+| 7052 | Túi Thời Thượng | Túi Cánh Tím → Túi Quà Cánh Tím |
+| 7222 | Gói Lễ Hội May Mắn 2025 | Túi Cánh Tím → Túi Quà Cánh Tím |
 
 ## 7. Phần trong mô tả không có vật phẩm tương ứng, bị bỏ qua
 
@@ -250,7 +254,6 @@ Giá lấy từ "Cần dùng / Cần tiêu phí N Vàng để mở"; "giá gốc
 | 6213 | Túi Quà Tích Lũy VIII | Ấn Chương Chúng Thần; Sách Kỹ Năng Cao Cấp Kinh Điển |
 | 6214 | Túi Quà Tích Lũy IX | Sách Kỹ Năng Cao Cấp Kinh Điển; Ấn Chương Thống Soái |
 | 6215 | Túi Quà Cấp 100 | Tinh Linh Tuần Lộc Miya |
-| 6247 | Gói Quà Sinh Nhật | Túi Pet Cánh Tím |
 | 6513 | Túi Quà Băng Lửa | Hồng Liên Bôn Lôi; Hàn Sương Thiểm Điện |
 | 6582 | Túi Quà Jery | Cấp độ mang theo |
 | 6583 | Túi Quà Jery Tím | Cấp độ mang theo |
@@ -261,7 +264,7 @@ Giá lấy từ "Cần dùng / Cần tiêu phí N Vàng để mở"; "giá gốc
 | 6740 | Túi Quà Gặp Gỡ Cầu Ô Thước 2021 | Gói Vật Phẩm Bay Cốt Lôi Long |
 | 6767 | Túi Phúc Bạc | Thời Trang Ngưu Tử 30 Ngày |
 | 6811 | Gói Lao Động Vinh Quang – Đồng | Hộp Socola Tinh Xảo |
-| 6813 | Gói Lao Động Vinh Quang – Vàng | Túi Pet Cánh Tím; Hộp Socola Tinh Xảo |
+| 6813 | Gói Lao Động Vinh Quang – Vàng | Hộp Socola Tinh Xảo |
 | 6815 | Túi Quà Tiêu Phí Kình Hỉ 23 | Túi Quà Tân Huy Chương |
 | 6827 | Túi Quà Thất Tịch Bạc | Huy Chương Đấu Pet |
 | 6846 | Túi Phúc X12 Kim Cương | Huy Chương Đấu Pet; Túi Quà Phi Hành Băng Tuyết |
@@ -271,15 +274,11 @@ Giá lấy từ "Cần dùng / Cần tiêu phí N Vàng để mở"; "giá gốc
 | 6973 | Túi Quà Bạch Hổ Cuồng Nộ Tím | phẩm chất 1.9; cấp độ mang theo là |
 | 6974 | Túi Quà Bạch Hổ Cuồng Nộ | phẩm chất 1.5 |
 | 6994 | Hộp Quà Đồng Tâm Vị Mẫn | Mảnh Rương Ấn Thạch; Thời Trang Beita 30 Ngày |
-| 6999 | Gói Lễ Hội May Mắn | Túi Quà Tân Huy Chương; Túi Pet Cánh Tím |
+| 6999 | Gói Lễ Hội May Mắn | Túi Quà Tân Huy Chương |
 | 7008 | Gói Kỳ Nghỉ Nhiệt Huyết | Mảnh Rương Ấn Thạch |
-| 7009 | Gói Kỳ Nghỉ Cuồng Nhiệt | Túi Pet Cánh Tím |
 | 7016 | Rương Kỷ Niệm Vàng | Mảnh Rương Ấn Thạch |
-| 7017 | Rương Kỷ Niệm Bạch Kim | Túi Pet Cánh Tím |
-| 7018 | Rương Kỷ Niệm Kim Cương | Túi Pet Cánh Tím |
-| 7032 | Túi Quà Siêu May Mắn | Túi Quà Pet Cánh Tím |
-| 7052 | Túi Thời Thượng | Túi Quà Tân Huy Chương; Túi Pet Cánh Tím |
-| 7222 | Gói Lễ Hội May Mắn 2025 | Túi Quà Tân Huy Chương; Túi Pet Cánh Tím |
+| 7052 | Túi Thời Thượng | Túi Quà Tân Huy Chương |
+| 7222 | Gói Lễ Hội May Mắn 2025 | Túi Quà Tân Huy Chương |
 
 ## 8. Mô tả có nhắc nội dung nhưng không khớp vật phẩm nào, đang dùng nhóm 8
 
@@ -744,7 +743,7 @@ Gồm mệnh hồn, phù văn, điểm và các loại không có template trong
 | nội dung cũ đúng loại: bảo thạch | 3 | 1203, 1204, 1205 |
 | nội dung cũ đúng loại: linh vũ | 1 | 6068 |
 | nội dung cũ đúng loại: nội đơn / tẩy tủy đan | 2 | 2956, 3368 |
-| nội dung cũ đúng loại: pet | 2 | 6808, 7031 |
+| nội dung cũ đúng loại: pet | 1 | 6808 |
 | nội dung cũ đúng loại: sách kỹ năng | 7 | 846, 2958, 3012, 5306, 5704, 6070, 6670 |
 | nội dung cũ đúng loại: thời trang | 1 | 7326 |
 | nội dung cũ đúng loại: trang bị | 11 | 1429, 1430, 1431, 1432, 1433, 1434, 2048, 2049, 2050, 3378, 3571 |
@@ -753,7 +752,7 @@ Gồm mệnh hồn, phù văn, điểm và các loại không có template trong
 | túi cánh FIX_33 | 11 | 2829, 2840, 3000, 3376, 3377, 3502, 3846, 4085, 4606, 5032, 5033 |
 | túi tân thủ / trang bị (FIX_44) | 10 | 845, 996, 997, 1068, 1069, 1106, 1107, 1108, 1109, 1110 |
 | điểm thưởng / dũng khí (FIX_15) | 2 | 5269, 6065 |
-| đục lỗ, nguyên liệu, lễ hội, thú cưỡi, phi hành, pha lê, Cải Lão Hoàn Đồng (FIX_46) | 31 | 1186, 1187, 1188, 1206, 1207, 1208, 1209, 1210, 1211, 1308, 1327, 3712, 3713, 3714, 3715, 3716, 3717, 3718, 4084, 4793, 4803, 4804, 4805, 6492, 6632, 6635, 6636, 6719, 6995, 7292, 7298 |
+| đục lỗ, nguyên liệu, lễ hội, thú cưỡi, phi hành, pha lê, Cải Lão Hoàn Đồng, 11/11 (FIX_46) | 32 | 1186, 1187, 1188, 1206, 1207, 1208, 1209, 1210, 1211, 1308, 1327, 3712, 3713, 3714, 3715, 3716, 3717, 3718, 4084, 4793, 4803, 4804, 4805, 6492, 6632, 6635, 6636, 6719, 6995, 7031, 7292, 7298 |
 
 ## 10. Nội dung mới của từng túi (trừ nhóm 8)
 
@@ -1418,7 +1417,7 @@ Gồm mệnh hồn, phù văn, điểm và các loại không có template trong
 | 6213 | 4 | Túi Quà Tích Lũy VIII | mô tả | 10×Túi Quà Kinh Nghiệm Ấn Chương[29:5114]; 5×Túi Quà Cánh Tím[29:3377]; 3×Túi Bảo Thạch Cấp 4[29:1643]; 3×Ấn Chương Đấu Pet[29:4162]; 1×Túi Quà Thánh Thú Viễn Cổ[29:4965]; 1×Túi Quà Thời Trang Cool Ngầu[29:5944] |
 | 6214 | 4 | Túi Quà Tích Lũy IX | mô tả | 10×Túi Quà Kinh Nghiệm Ấn Chương[29:5114]; 5×Túi Quà Cánh Tím[29:3377]; 3×Túi Bảo Thạch Cấp 4[29:1643]; 3×Ấn Chương Đấu Pet[29:4162]; 1×Túi Quà Thánh Thú Viễn Cổ[29:4965]; 1×Túi Quà EXP Mệnh Hồn Cao Cấp[29:4857]; 1×Túi Quà Thời Trang Cool Ngầu[29:5944] |
 | 6215 | 3 | Túi Quà Cấp 100 | mô tả | 1×Thỏ Baby[12:903] q20; 1×Cà Rốt Thần Kỳ[29:2793] |
-| 6247 | 4 | Gói Quà Sinh Nhật | mô tả | 1×Thời trang Thệ Ước Lam Ảo[19:2433]; 1×Túi Quà Phi Hành Hy Hữu[29:4970]; 1×Pháo Kích[29:1885]; 1×Túi Quà Quái Thú Hủy Diệt[29:4788]; 1×Túi Quà Tân Huy Chương (30 Ngày)[29:4963] |
+| 6247 | 4 | Gói Quà Sinh Nhật | mô tả | 1×Thời trang Thệ Ước Lam Ảo[19:2433]; 1×Túi Quà Cánh Tím[29:3377]; 1×Túi Quà Phi Hành Hy Hữu[29:4970]; 1×Pháo Kích[29:1885]; 1×Túi Quà Quái Thú Hủy Diệt[29:4788]; 1×Túi Quà Tân Huy Chương (30 Ngày)[29:4963] |
 | 6248 | 4 | Kỳ Linh Thạch (500) | mô tả | 500×Kỳ Linh Thạch[29:5974] |
 | 6249 | 4 | Túi Phúc Niên | mô tả | rút 1×Tinh Hồn Chi Thực[29:3984]; rút 1×Quả Linh Tê[29:4029] |
 | 6253 | 4 | Kỳ Linh Thạch (100) | mô tả | 100×Kỳ Linh Thạch[29:5974] |
@@ -1539,7 +1538,7 @@ Gồm mệnh hồn, phù văn, điểm và các loại không có template trong
 | 6798 | 3 | Túi Quà Kim Tước Tím | mô tả | 1×Kim Tước[12:2279] q19; +5.00% 1×Ly Hỏa Chi Linh[29:6799] |
 | 6811 | 4 | Gói Lao Động Vinh Quang – Đồng | mô tả | 5×Bảo Rương Tụ Linh Thạch[29:6769]; 3×Bảo Rương Điêu Khắc[29:6524]; 2×Hoàng Kim Lễ (Lớn)[29:653] |
 | 6812 | 4 | Gói Lao Động Vinh Quang – Bạc | mô tả | 4×Nội Đơn Huyền Thú[29:408]; 4×Nội Đơn Chúc Phúc[29:2276]; 1×Túi Thiên Phú Thạch Lam[29:4595]; 12×Bảo Rương Tụ Linh Thạch[29:6769]; 2×Hoàng Kim Lễ (Lớn)[29:653]; 7×Bảo Rương Điêu Khắc[29:6524] |
-| 6813 | 4 | Gói Lao Động Vinh Quang – Vàng | mô tả | 9×Bảo Rương Điêu Khắc[29:6524]; 1×Ấn Chương Đấu Pet[29:4162]; 16×Bảo Rương Tụ Linh Thạch[29:6769]; 2×Túi Thiên Phú Thạch Lam[29:4595]; 3×Hoàng Kim Lễ (Lớn)[29:653]; 1×Huy Chương Xuân Nhật Hoa Khai (24 Ngày)[29:6883] |
+| 6813 | 4 | Gói Lao Động Vinh Quang – Vàng | mô tả | 9×Bảo Rương Điêu Khắc[29:6524]; 1×Ấn Chương Đấu Pet[29:4162]; 1×Túi Quà Cánh Tím[29:3377]; 16×Bảo Rương Tụ Linh Thạch[29:6769]; 2×Túi Thiên Phú Thạch Lam[29:4595]; 3×Hoàng Kim Lễ (Lớn)[29:653]; 1×Huy Chương Xuân Nhật Hoa Khai (24 Ngày)[29:6883] |
 | 6815 | 4 | Túi Quà Tiêu Phí Kình Hỉ 23 | mô tả | rút 1×Bảo Rương Tụ Linh Thạch[29:6769]; rút 1×Túi Quà Yếu Quyết Ma Thú Sơ Cấp[29:6831]; rút 1×Túi Quà Phi Hành Hy Hữu[29:4970]; rút 1×Pháo Kích[29:1885]; rút 1×Túi Quà Quái Thú Hủy Diệt[29:4788]; rút 1×Túi Quà Mộng Mơ[29:3836]; rút 1×Túi Quà Long Tiểu Thanh[29:6693]; rút 1×Túi Quà Jery[29:6582] |
 | 6816 | 1 | Túi Thời Trang Khu Rừng Cổ Tích (30 Ngày) | mô tả | 1×Thời Trang Khu Rừng Cổ Tích (30 Ngày)[19:2353] |
 | 6825 | 4 | Túi Thất Tịch Bạc | mô tả | 5×Bảo Rương Tụ Linh Thạch[29:6769]; 1×Túi Quà Chìa Khóa[29:3837]; 3×Chìa Khóa Vĩnh Hằng[29:5950]; 1×Hoàng Kim Lễ (Lớn)[29:653] |
@@ -1570,26 +1569,26 @@ Gồm mệnh hồn, phù văn, điểm và các loại không có template trong
 | 6996 | 1 | Thời Trang Cá Lượn Bên Sen (30 ngày) | mô tả | 1×Thời trang Cá Lượn Bên Sen (30 Ngày)[19:2401] |
 | 6997 | 4 | Hộp Nguyên Liệu Cấp 5 | mô tả | rút 1×Kim Loại[29:7] q16; rút 1×Gỗ[29:18] q16; rút 1×Gỗ Tốt[29:21] q16; rút 1×Ngọc[29:22] q16; rút 1×Pha Lê[29:23] q16; rút 1×Kim Loại Hiếm[29:24] q16; rút 1×Vải Thô[29:25] q16; rút 1×Gấm Vóc[29:26] q16; rút 1×Lông Thú[29:27] q16; rút 1×Da Thú[29:28] q16 |
 | 6998 | 4 | Hộp Bảo Thạch Tím | mô tả | rút 1×Thượng Hạng Mệnh Thạch[29:55]; rút 1×Thượng Hạng Trí Thạch[29:56]; rút 1×Thượng Hạng Lực Thạch[29:57]; rút 1×Thượng Hạng Thần Thạch[29:58]; rút 1×Thượng Hạng Xảo Thạch[29:59]; rút 1×Thượng Hạng Nguyệt Thạch[29:89]; rút 1×Thượng Hạng Hỗn Thạch[29:90]; rút 1×Thượng Hạng Mộng Thạch[29:91]; rút 1×Thượng Hạng Tê Thạch[29:92]; rút 1×Thượng Hạng Tỉnh Thạch[29:93]; rút 1×Thượng Hạng Hỏa Thạch[29:94]; rút 1×Thượng Hạng Bích Thạch[29:95]; … (14 dòng) |
-| 6999 | 3 | Gói Lễ Hội May Mắn | mô tả | rút 1×Bảo Rương Tụ Linh Thạch[29:6769]; rút 1×Túi Quà Yếu Quyết Ma Thú Sơ Cấp[29:6831]; rút 1×Túi Quà Phi Hành Hy Hữu[29:4970]; rút 1×Pháo Kích[29:1885]; rút 1×Túi Quà Quái Thú Hủy Diệt[29:4788]; rút 1×Túi Quà Long Tiểu Thanh[29:6693]; rút 1×Túi Quà Jery[29:6582]; rút 1×Bạch Hổ Cuồng Nộ[12:2290] q19 |
+| 6999 | 3 | Gói Lễ Hội May Mắn | mô tả | rút 1×Bảo Rương Tụ Linh Thạch[29:6769]; rút 1×Túi Quà Yếu Quyết Ma Thú Sơ Cấp[29:6831]; rút 1×Túi Quà Phi Hành Hy Hữu[29:4970]; rút 1×Pháo Kích[29:1885]; rút 1×Túi Quà Quái Thú Hủy Diệt[29:4788]; rút 1×Túi Quà Cánh Tím[29:3377]; rút 1×Túi Quà Long Tiểu Thanh[29:6693]; rút 1×Túi Quà Jery[29:6582]; rút 1×Bạch Hổ Cuồng Nộ[12:2290] q19 |
 | 7007 | 4 | Gói Kỳ Nghỉ Sắc Màu | mô tả | 5×Bảo Rương Tụ Linh Thạch[29:6769]; 1×Túi Quà Chìa Khóa[29:3837]; 6×Tinh Hồn Linh Giáp[29:2335]; 2×Hoàng Kim Lễ (Lớn)[29:653] |
 | 7008 | 4 | Gói Kỳ Nghỉ Nhiệt Huyết | mô tả | 16×Tinh Hồn Linh Giáp[29:2335]; 3×Nội Đơn Huyền Thú[29:408]; 3×Nội Đơn Chúc Phúc[29:2276]; 1×Túi Thiên Phú Thạch Lam[29:4595]; 12×Bảo Rương Tụ Linh Thạch[29:6769]; 1×Hoàng Kim Lễ (Lớn)[29:653]; 2×Thời trang Bãi Biển Mộng Mơ[19:2430] hạn 43200 phút |
-| 7009 | 4 | Gói Kỳ Nghỉ Cuồng Nhiệt | mô tả | 26×Tinh Hồn Linh Giáp[29:2335]; 1×Ấn Chương Đấu Pet[29:4162]; 16×Bảo Rương Tụ Linh Thạch[29:6769]; 2×Túi Thiên Phú Thạch Lam[29:4595]; 3×Hoàng Kim Lễ (Lớn)[29:653]; 1×Tinh Hồn Chi Thực[29:3984]; 2×Túi Tự Chọn Chân Hồn[29:6294] |
+| 7009 | 4 | Gói Kỳ Nghỉ Cuồng Nhiệt | mô tả | 26×Tinh Hồn Linh Giáp[29:2335]; 1×Ấn Chương Đấu Pet[29:4162]; 1×Túi Quà Cánh Tím[29:3377]; 16×Bảo Rương Tụ Linh Thạch[29:6769]; 2×Túi Thiên Phú Thạch Lam[29:4595]; 3×Hoàng Kim Lễ (Lớn)[29:653]; 1×Tinh Hồn Chi Thực[29:3984]; 2×Túi Tự Chọn Chân Hồn[29:6294] |
 | 7011 | 4 | Gói Độc Quyền | mô tả | 1×Radar Nhỏ (7 ngày)[29:1615]; 1×Túi Mỹ Thực Cuồng Chiến[29:2129]; 1×Hoàng Kim Lễ (Nhỏ)[29:642]; 1×Túi Nguyên Liệu Cấp 4[29:1642]; 1×Túi Bảo Thạch Cấp 4[29:1643]; 1×Túi Bổ Sung Sinh Mệnh Hoàn[29:2038]; 1×Túi Bổ Sung Pháp Lực Hoàn[29:2037]; 1×Linh Long Tinh[29:2255]; 1×Linh Long Túy[29:2260]; 1×Kết Tinh Thần Tu[29:2336] |
 | 7015 | 4 | Rương Kỷ Niệm Bạc | mô tả | 5×Bảo Rương Tụ Linh Thạch[29:6769]; 1×Sách Huấn Luyện Pet Cao Cấp[29:1367]; 6×Tinh Hồn Linh Giáp[29:2335]; 2×Hoàng Kim Lễ (Lớn)[29:653] |
 | 7016 | 4 | Rương Kỷ Niệm Vàng | mô tả | 2×Bảo Rương Tự Chọn Hắc Diệu Thạch[29:6575]; 4×Nội Đơn Huyền Thú[29:408]; 4×Nội Đơn Chúc Phúc[29:2276]; 1×Túi Thiên Phú Thạch Lam[29:4595]; 12×Bảo Rương Tụ Linh Thạch[29:6769]; 1×Hoàng Kim Lễ (Lớn)[29:653]; rút 1×Hồn Thỏ Peter[29:5304]; rút 1×Hồn Kagemusha[29:5305]; rút 1×Hồn Hồn Ngự Lâm Thiết Vệ[29:5342]; rút 1×Chân Hồn Cute Lạc Lối[29:6187]; rút 1×Himegami Aisa (15 Ngày)[29:6295] |
-| 7017 | 4 | Rương Kỷ Niệm Bạch Kim | mô tả | 26×Tinh Hồn Linh Giáp[29:2335]; 1×Ấn Chương Đấu Pet[29:4162]; 2×Túi Thiên Phú Thạch Lam[29:4595]; 16×Bảo Rương Tụ Linh Thạch[29:6769]; 1×Tinh Hồn Chi Thực[29:3984]; 3×Hoàng Kim Lễ (Lớn)[29:653]; 2×Huy Chương Xuân Nhật Hoa Khai (24 Ngày)[29:6883] |
-| 7018 | 4 | Rương Kỷ Niệm Kim Cương | mô tả | 6×Bảo Rương Tự Chọn Hắc Diệu Thạch[29:6575]; 40×Tinh Hồn Linh Giáp[29:2335]; 1×Túi Quà Sách Kỹ Năng Cấm[29:4787]; 2×Ấn Chương Đấu Pet[29:4162]; 4×Túi Thiên Phú Thạch Lam[29:4595]; 32×Bảo Rương Tụ Linh Thạch[29:6769]; 3×Tinh Hồn Chi Thực[29:3984]; 4×Hoàng Kim Lễ (Lớn)[29:653] |
+| 7017 | 4 | Rương Kỷ Niệm Bạch Kim | mô tả | 26×Tinh Hồn Linh Giáp[29:2335]; 1×Ấn Chương Đấu Pet[29:4162]; 1×Túi Quà Cánh Tím[29:3377]; 2×Túi Thiên Phú Thạch Lam[29:4595]; 16×Bảo Rương Tụ Linh Thạch[29:6769]; 1×Tinh Hồn Chi Thực[29:3984]; 3×Hoàng Kim Lễ (Lớn)[29:653]; 2×Huy Chương Xuân Nhật Hoa Khai (24 Ngày)[29:6883] |
+| 7018 | 4 | Rương Kỷ Niệm Kim Cương | mô tả | 6×Bảo Rương Tự Chọn Hắc Diệu Thạch[29:6575]; 40×Tinh Hồn Linh Giáp[29:2335]; 1×Túi Quà Sách Kỹ Năng Cấm[29:4787]; 2×Túi Quà Cánh Tím[29:3377]; 2×Ấn Chương Đấu Pet[29:4162]; 4×Túi Thiên Phú Thạch Lam[29:4595]; 32×Bảo Rương Tụ Linh Thạch[29:6769]; 3×Tinh Hồn Chi Thực[29:3984]; 4×Hoàng Kim Lễ (Lớn)[29:653] |
 | 7028 | 3 | Gói Thần Thú Sinh Nhật | mô tả | 3×Bạch Hổ Cuồng Nộ[12:2290] q15; 3×Kim Tước[12:2279] q15 |
 | 7029 | 4 | Túi Thẻ Đổi Tên | mô tả | 1×Thẻ Đổi Tên[29:2126] |
-| 7032 | 3 | Túi Quà Siêu May Mắn | mô tả | rút 1×Bảo Rương Tụ Linh Thạch[29:6769]; rút 1×Túi Quà Yếu Quyết Ma Thú Sơ Cấp[29:6831]; rút 1×Túi Quà Phi Hành Hy Hữu[29:4970]; rút 1×Pháo Kích[29:1885]; rút 1×Túi Quà Quái Thú Hủy Diệt[29:4788]; rút 1×Túi Quà Huy Chương[29:5899]; rút 1×Túi Quà Long Tiểu Thanh[29:6693]; rút 1×Túi Quà Jery[29:6582]; rút 1×Bạch Hổ Cuồng Nộ[12:2290] q19; rút 1×Huyền Minh Linh Vũ[12:2281] q19 |
+| 7032 | 3 | Túi Quà Siêu May Mắn | mô tả | rút 1×Bảo Rương Tụ Linh Thạch[29:6769]; rút 1×Túi Quà Yếu Quyết Ma Thú Sơ Cấp[29:6831]; rút 1×Túi Quà Phi Hành Hy Hữu[29:4970]; rút 1×Pháo Kích[29:1885]; rút 1×Túi Quà Quái Thú Hủy Diệt[29:4788]; rút 1×Túi Quà Huy Chương[29:5899]; rút 1×Túi Quà Cánh Tím[29:3377]; rút 1×Túi Quà Long Tiểu Thanh[29:6693]; rút 1×Túi Quà Jery[29:6582]; rút 1×Bạch Hổ Cuồng Nộ[12:2290] q19; rút 1×Huyền Minh Linh Vũ[12:2281] q19 |
 | 7033 | 1 | Thời trang Rừng Đêm Huyền Ảo (30 Ngày) | mô tả | 1×Thời trang Rừng Đêm Huyền Ảo (30 Ngày)[19:2403] |
 | 7035 | 3 | Túi Lôi Lân Ảnh Tím | mô tả | 1×Lôi Lân Ảnh[12:2292] q19 |
 | 7036 | 3 | Túi Lôi Lân Ảnh | mô tả | 1×Lôi Lân Ảnh[12:2292] q15 |
-| 7052 | 3 | Túi Thời Thượng | mô tả | rút 1×Bảo Rương Tụ Linh Thạch[29:6769]; rút 1×Túi Quà Yếu Quyết Ma Thú Sơ Cấp[29:6831]; rút 1×Túi Quà Phi Hành Hy Hữu[29:4970]; rút 1×Pháo Kích[29:1885]; rút 1×Túi Quà Quái Thú Hủy Diệt[29:4788]; rút 1×Túi Quà Long Tiểu Thanh[29:6693]; rút 1×Túi Quà Jery[29:6582]; rút 1×Bạch Hổ Cuồng Nộ[12:2290] q19 |
+| 7052 | 3 | Túi Thời Thượng | mô tả | rút 1×Bảo Rương Tụ Linh Thạch[29:6769]; rút 1×Túi Quà Yếu Quyết Ma Thú Sơ Cấp[29:6831]; rút 1×Túi Quà Phi Hành Hy Hữu[29:4970]; rút 1×Pháo Kích[29:1885]; rút 1×Túi Quà Quái Thú Hủy Diệt[29:4788]; rút 1×Túi Quà Cánh Tím[29:3377]; rút 1×Túi Quà Long Tiểu Thanh[29:6693]; rút 1×Túi Quà Jery[29:6582]; rút 1×Bạch Hổ Cuồng Nộ[12:2290] q19 |
 | 7053 | 1 | Thời trang Bông Tuyết Mềm Mại (30 Ngày) | mô tả | 1×Thời trang Bông Tuyết Mềm Mại (30 Ngày)[19:2420] |
 | 7218 | 3 | Gói Thú Thần 2025 | mô tả | 3×Jery[12:2273] q15; 3×Lôi Lân Ảnh[12:2292] q15 |
 | 7221 | 1 | Thời trang Màn Sao Bay Lượn (30 Ngày) | mô tả | 1×Thời trang Màn Sao Bay Lượn (30 Ngày)[19:2422] |
-| 7222 | 3 | Gói Lễ Hội May Mắn 2025 | mô tả | rút 1×Bảo Rương Tụ Linh Thạch[29:6769]; rút 1×Túi Quà Yếu Quyết Ma Thú Sơ Cấp[29:6831]; rút 1×Túi Quà Phi Hành Hy Hữu[29:4970]; rút 1×Pháo Kích[29:1885]; rút 1×Túi Quà Quái Thú Hủy Diệt[29:4788]; rút 1×Túi Quà Long Tiểu Thanh[29:6693]; rút 1×Túi Quà Jery[29:6582]; rút 1×Bạch Hổ Cuồng Nộ[12:2290] q19 |
+| 7222 | 3 | Gói Lễ Hội May Mắn 2025 | mô tả | rút 1×Bảo Rương Tụ Linh Thạch[29:6769]; rút 1×Túi Quà Yếu Quyết Ma Thú Sơ Cấp[29:6831]; rút 1×Túi Quà Phi Hành Hy Hữu[29:4970]; rút 1×Pháo Kích[29:1885]; rút 1×Túi Quà Quái Thú Hủy Diệt[29:4788]; rút 1×Túi Quà Cánh Tím[29:3377]; rút 1×Túi Quà Long Tiểu Thanh[29:6693]; rút 1×Túi Quà Jery[29:6582]; rút 1×Bạch Hổ Cuồng Nộ[12:2290] q19 |
 | 7232 | 1 | Thời trang Tiệc Kẹo Ngọt (7 Ngày) | mô tả | 1×Thời trang Tiệc Kẹo Ngọt (7 Ngày)[19:2424] |
 | 7233 | 1 | Thời trang Nhật Ký Nắng Vàng (7 Ngày) | mô tả | 1×Thời trang Nhật Ký Nắng Vàng (7 Ngày)[19:2426] |
 | 7244 | 3 | Túi Thần Thú Kỷ Niệm XVII | mô tả | 3×Jery[12:2273] q15; 3×Lôi Lân Ảnh[12:2292] q15 |

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<gamedata version="c981533f5453" built="2026-12-16T09:13:56Z">
+<gamedata version="eaebd0fdd577" built="2026-12-16T09:13:56Z">
 <t id="11" name="class" rows="6" bytes="14555" v="f97a8c4a5913"/>
 <t id="12" name="creature" rows="2045" bytes="1305952" v="4e2f7da42053"/>
 <t id="13" name="creature_loot" rows="1678" bytes="145239" v="b201467559b9"/>
 <t id="14" name="creature_skill" rows="1892" bytes="90682" v="5b7304780e43"/>
 <t id="19" name="equipt_template" rows="1891" bytes="1847378" v="0fa00bbb1466"/>
-<t id="29" name="item_template" rows="6568" bytes="3714438" v="1d877b1d98ee"/>
+<t id="29" name="item_template" rows="6568" bytes="3714393" v="d99c0fb2ce7c"/>
 <t id="33" name="map" rows="239" bytes="207028" v="cccd95d40cd6"/>
 <t id="34" name="map_creature" rows="1192" bytes="218647" v="8123a1da94bd"/>
 <t id="35" name="npc" rows="2015" bytes="925383" v="e52c18278c23"/>
@@ -45,7 +45,7 @@
 <t id="94" name="pet_soul" rows="840" bytes="171739" v="acc4e0103671"/>
 <t id="95" name="pm_right" rows="38" bytes="13239" v="4cdabbb715f1"/>
 <t id="96" name="mount" rows="33" bytes="10457" v="641ff66043d4"/>
-<t id="97" name="mount_dress" rows="18" bytes="6359" v="9362fedc242a"/>
+<t id="97" name="mount_dress" rows="18" bytes="6368" v="8f74acbd4a27"/>
 <t id="98" name="medal" rows="573" bytes="149893" v="0ee0f52d67e7"/>
 <t id="99" name="maze" rows="15" bytes="2391" v="e1b9d25e00ff"/>
 <t id="100" name="creature_handbook" rows="93" bytes="40366" v="be6aecca571b"/>

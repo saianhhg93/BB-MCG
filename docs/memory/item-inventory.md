@@ -262,12 +262,13 @@ Research: `docs/research/2026-04-08_01_USEITEM_HYBRID_ARCHITECTURE_RESEARCH.md`
 - Still wrong: 4591, 4592, 5307, 5907 and 4167-4171 promise Anh Linh points but give materials.
 
 ## FIX_46 Notes (2026-12-24)
-- 31 boxes (1186-1188, 1206-1211, 1308, 1327, 3712-3718, 4084, 4793, 4803-4805, 6492, 6632, 6635, 6636, 6719, 6995, 7292, 7298) are owned by `zzz_fix46_gift_boxes_specific_fixes.sql` (row ids 292000-292999) and locked in `scripts/gen_gift_box_awards/scope.go`.
+- 32 boxes (1186-1188, 1206-1211, 1308, 1327, 3712-3718, 4084, 4793, 4803-4805, 6492, 6632, 6635, 6636, 6719, 6995, 7031, 7292, 7298) are owned by `zzz_fix46_gift_boxes_specific_fixes.sql` (row ids 292000-292999) and locked in `scripts/gen_gift_box_awards/scope.go`.
 - Award type 97 = mount skin (`data_tbl_mount_dress` id). `payload.expire_minutes` is added to the time left; a permanently owned skin returns `ErrMountPermanent` and keeps the box. Client push: `onUpdateDressList(1, dressId, expiryMs)`.
 - `payload.group_weight` weighs a pool group (default 1, so older groups stay uniform). `payload.display_color` sets the 0-based colour of an equipment row without changing quality or stats; the Flash tooltip shows the template colour, so only templates with `color = 4` look orange.
 - Mount state: `dressData` carries the real expiry in ms (1 = permanent), expired skins are not owned, renewing extends the time left, and every load-save takes the per-character lock in `mount/dress_time.go`.
-- Mount dress 6 is 魔晶之主 (Ma Tinh Chi Vương); the local client names it "Bông Gòn".
+- Mount dress 6 is 魔晶之主, named "Ma Tinh Chi Vương" in the database and both clients (it was "Bông Gòn", still the name of a flight item and a fashion).
 - Inferred, not stated by any data: 4084 draws one of the 7 timed mounts; the small material boxes 1206 / 1209 give level 2.
-- Item descriptions live in the client files, not on the wire: change the database, then add the edit to `scripts/patch_item_text` (patches `ChFields.swf` = `frontend/s/res/73d7c51b...` and the H5 `item_template.xml`, `.gz` and `index.xml` hash). Flash files under `/s/res/` are cached for a year.
+- Item descriptions and mount names live in the client files, not on the wire: change the database, then add the edit to `scripts/patch_item_text` (patches `ChFields.swf` = `frontend/s/res/73d7c51b...`, the main Flash file `frontend/s/sv/6a41a5ba...`, the H5 tables, their `.gz` and the `index.xml` hash). `/s/res/` is cached for a year. Online servers get these files only through `bb-mcg-assets.zip` (`bbpublish -IncludeAssets`, `bbupdate -UpdateAssets`).
 - The user calls the purple wing box "Túi Cánh Tím" = 3377, and "Heo Nhỏ" = Burin (box 6492).
-- Still wrong: 6247, 6813, 6999, 7009, 7017, 7018, 7031, 7032, 7052, 7222 name "Túi Pet Cánh Tím" and do not give it; 3682 only gives the small item 1851, its text also names 1849.
+- `gen_gift_box_awards` reads pet names only when the text has a pet word; boxes without one go in `unmarkedPetBoxes` (6999, 7032, 7052, 7222).
+- Still wrong: 7031 offers 3 choices (pets 531, 797 and box 3377) while its text lists 14 paid boxes; 3682 only gives the small item 1851, its text also names 1849.

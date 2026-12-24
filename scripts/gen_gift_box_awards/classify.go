@@ -160,7 +160,7 @@ func (c *classifier) fromDescription(d *decision) bool {
 	text := descriptionBody(it.Description)
 	m := c.matcherFor(it, false)
 	desc := m.describe(text)
-	if petSignal.MatchString(leftover(m, text)) || c.isNamedPet(it) || petGrade.MatchString(text) {
+	if unmarkedPetBoxes[int(it.ID)] || petSignal.MatchString(leftover(m, text)) || c.isNamedPet(it) || petGrade.MatchString(text) {
 		desc = c.matcherFor(it, true).describe(text)
 	} else if len(desc.clauses) == 0 && givesSomething.MatchString(plainOf(text)) {
 		pets := c.matcherFor(it, true)

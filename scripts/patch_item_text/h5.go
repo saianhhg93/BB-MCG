@@ -1,4 +1,4 @@
-// Patches the H5 item table and its line in index.xml, whose "v" is the first 12 hex digits of the table's SHA-256.
+// Patches the H5 tables and their lines in index.xml, whose "v" is the first 12 hex digits of a table's SHA-256.
 package main
 
 import (
@@ -9,35 +9,49 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"sort"
 )
 
 var indexVersionPattern = regexp.MustCompile(`<gamedata version="[0-9a-f]{12}"`)
 
-func patchItemXML(content []byte, edits []textEdit) ([]byte, error) {
-	for _, edit := range edits {
-		start := bytes.Index(content, []byte(fmt.Sprintf(`<r id="%d" `, edit.itemID)))
-		if start < 0 {
-			return nil, fmt.Errorf("item %d not found", edit.itemID)
+func patchItemXML(content []byte) ([]byte, error) {
+	text := string(content)
+	if err := checkPhrases(text, phrases); err != nil {
+		return nil, err
+	}
+	return []byte(applyPhrases(text, phrases)), nil
+}
+
+func patchMountXML(content []byte) ([]byte, error) {
+	for _, name := range mountNames {
+		before := []byte(fmt.Sprintf(`<r id="%d" name="%s" `, name.id, name.old))
+		after := []byte(fmt.Sprintf(`<r id="%d" name="%s" `, name.id, name.new))
+		if bytes.Contains(content, after) {
+			continue
 		}
-		size := bytes.IndexByte(content[start:], '\n')
-		if size < 0 {
-			return nil, fmt.Errorf("item %d has no line end", edit.itemID)
+		if bytes.Count(content, before) != 1 {
+			return nil, fmt.Errorf("mount %d not found", name.id)
 		}
-		row, err := applyPhrases(string(content[start:start+size]), edit.phrases)
-		if err != nil {
-			return nil, fmt.Errorf("item %d: %w", edit.itemID, err)
-		}
-		content = bytes.Join([][]byte{content[:start], []byte(row), content[start+size:]}, nil)
+		content = bytes.Replace(content, before, after, 1)
 	}
 	return content, nil
 }
 
-func patchIndex(index []byte, table string, content []byte) ([]byte, error) {
-	pattern := regexp.MustCompile(`(name="` + table + `" rows="\d+" )bytes="\d+" v="[0-9a-f]+"`)
-	if !pattern.Match(index) || !indexVersionPattern.Match(index) {
-		return nil, fmt.Errorf("unexpected layout for table %s", table)
+func patchIndex(index []byte, tables map[string][]byte) ([]byte, error) {
+	names := make([]string, 0, len(tables))
+	for name := range tables {
+		names = append(names, name)
 	}
-	next := pattern.ReplaceAll(index, []byte(fmt.Sprintf(`${1}bytes="%d" v="%s"`, len(content), shortHash(content))))
+	sort.Strings(names)
+	next := index
+	for _, name := range names {
+		pattern := regexp.MustCompile(`(name="` + name + `" rows="\d+" )bytes="\d+" v="[0-9a-f]+"`)
+		if !pattern.Match(next) || !indexVersionPattern.Match(next) {
+			return nil, fmt.Errorf("unexpected layout for table %s", name)
+		}
+		content := tables[name]
+		next = pattern.ReplaceAll(next, []byte(fmt.Sprintf(`${1}bytes="%d" v="%s"`, len(content), shortHash(content))))
+	}
 	if bytes.Equal(next, index) {
 		return index, nil
 	}
@@ -49,13 +63,16 @@ func shortHash(content []byte) string {
 	return hex.EncodeToString(sum[:])[:12]
 }
 
-func writeWithGzip(path string, content []byte) error {
+func writeChanged(path string, content []byte, withGzip bool) error {
 	current, err := os.ReadFile(path)
 	if err != nil {
 		return err
 	}
 	if bytes.Equal(current, content) {
 		return nil
+	}
+	if err := os.WriteFile(path, content, 0o644); err != nil || !withGzip {
+		return err
 	}
 	var packed bytes.Buffer
 	writer, err := gzip.NewWriterLevel(&packed, gzip.BestCompression)
@@ -66,9 +83,6 @@ func writeWithGzip(path string, content []byte) error {
 		return err
 	}
 	if err := writer.Close(); err != nil {
-		return err
-	}
-	if err := os.WriteFile(path, content, 0o644); err != nil {
 		return err
 	}
 	return os.WriteFile(path+".gz", packed.Bytes(), 0o644)

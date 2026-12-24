@@ -1,5 +1,5 @@
-// Checks the committed client files (the new descriptions, matching lengths, gzip copies and index) and the patching
-// itself on a small SWF whose text gets shorter.
+// Checks the committed client files (patched, lengths valid, gzip copies and index up to date) and the patching itself
+// on small SWF files.
 package main
 
 import (
@@ -23,56 +23,67 @@ func repoFile(t *testing.T, name string) []byte {
 }
 
 func TestCommittedClientFilesArePatched(t *testing.T) {
-	swf, items, index := repoFile(t, flashTextFile), repoFile(t, h5ItemFile), repoFile(t, h5IndexFile)
-	if next, err := patchSWF(swf, edits); err != nil || !bytes.Equal(next, swf) {
-		t.Fatalf("flash text is not patched: %v", err)
-	}
-	if next, err := patchItemXML(items, edits); err != nil || !bytes.Equal(next, items) {
-		t.Fatalf("h5 text is not patched: %v", err)
-	}
-	if next, err := patchIndex(index, "item_template", items); err != nil || !bytes.Equal(next, index) {
-		t.Fatalf("h5 index is stale: %v", err)
-	}
-	for name, want := range map[string][]byte{h5ItemFile: items, h5IndexFile: index} {
-		reader, err := gzip.NewReader(bytes.NewReader(repoFile(t, name+".gz")))
+	for _, file := range clientFiles(make(map[string][]byte)) {
+		content := repoFile(t, file.name)
+		if next, err := file.patch(content); err != nil || !bytes.Equal(next, content) {
+			t.Fatalf("%s is not patched: %v", file.name, err)
+		}
+		if !file.gzip {
+			continue
+		}
+		reader, err := gzip.NewReader(bytes.NewReader(repoFile(t, file.name+".gz")))
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got, err := io.ReadAll(reader); err != nil || !bytes.Equal(got, want) {
-			t.Fatalf("%s.gz differs from its source: %v", name, err)
+		if got, err := io.ReadAll(reader); err != nil || !bytes.Equal(got, content) {
+			t.Fatalf("%s.gz differs from its source: %v", file.name, err)
 		}
-	}
-	body, err := unpackSWF(swf)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if bytes.Count(body, []byte("Túi Pet Cánh Tím")) != 9 {
-		t.Fatal("other descriptions changed")
 	}
 }
 
-func smallSWF(t *testing.T, text string) []byte {
+func smallSWF(t *testing.T, code string, values ...string) []byte {
 	t.Helper()
-	abc := append(append([]byte{1, 2, 3}, encodeU30(len(text))...), text+"tail"...)
-	body := []byte{0, 0, 0, 0, 0}
-	body = binary.LittleEndian.AppendUint16(body, tagDoABC<<6|longTagMarker)
+	abc := []byte{0, 0, 0, 0, 'f', 0, 16, 0, 46, 0, 2, 7, 0, 0, byte(len(values) + 1)}
+	for _, value := range values {
+		abc = append(binary.AppendUvarint(abc, uint64(len(value))), value...)
+	}
+	abc = append(abc, code...)
+	body := binary.LittleEndian.AppendUint16([]byte{0, 0, 0, 0, 0}, tagDoABC<<6|longTagMarker)
 	body = binary.LittleEndian.AppendUint32(body, uint32(len(abc)))
-	body = append(append(body, abc...), 0, 0)
-	file, err := packSWF(9, body)
+	file, err := packSWF(9, append(append(body, abc...), 0, 0))
 	if err != nil {
 		t.Fatal(err)
 	}
 	return file
 }
 
-func TestPatchSWFMatchesAFreshFile(t *testing.T) {
-	pad := strings.Repeat("x", 150)
-	edit := []textEdit{{itemID: 1, anchor: "Mo tui: ", phrases: []phrase{{"cu cu cu", "moi"}}}}
-	got, err := patchSWF(smallSWF(t, "Mo tui: cu cu cu"+pad), edit)
-	if err != nil || !bytes.Equal(got, smallSWF(t, "Mo tui: moi"+pad)) {
+func TestPatchTextSWFMatchesAFreshFile(t *testing.T) {
+	pad := strings.Repeat("x", 105)
+	burin := "Túi Quà Thú Cưỡi Burin"
+	got, err := patchTextSWF(smallSWF(t, "code", "a", "Túi Pet Cánh Tím"+pad, "Túi Quà Pet Cánh Tím", burin))
+	if err != nil || !bytes.Equal(got, smallSWF(t, "code", "a", "Túi Cánh Tím"+pad, "Túi Cánh Tím", burin)) {
 		t.Fatalf("patched file differs from a fresh one: %v", err)
 	}
-	if _, err := patchSWF(smallSWF(t, "Mo tui: khac"+pad), edit); err == nil {
-		t.Fatal("an unknown text must be refused")
+	if _, err := patchTextSWF(smallSWF(t, "code", "a", burin)); err == nil {
+		t.Fatal("a file with neither text must be refused")
+	}
+}
+
+func TestPatchMainSWFRenamesOnlyTheMount(t *testing.T) {
+	values := []string{"id", "6", "name", "Bông Gòn", "description", "type", "1", "gold", "Ma Tinh Chi Vương", "1991", ""}
+	const flight = "\x2c\x01\x2c\x0a\x2c\x03\x2c\x04"
+	mount := func(name string) string {
+		return "\x2c\x01\x2c\x02\x2c\x03\x2c" + name + "\x2c\x05\x2c\x0b\x2c\x06\x2c\x07\x2c\x08"
+	}
+	stored := maskMainFile(smallSWF(t, flight+mount("\x04"), values...))
+	got, err := patchMainSWF(stored)
+	if err != nil || !bytes.Equal(maskMainFile(got), smallSWF(t, flight+mount("\x09"), values...)) {
+		t.Fatalf("wrong rename: %v", err)
+	}
+	if again, err := patchMainSWF(got); err != nil || !bytes.Equal(again, got) {
+		t.Fatalf("second run changed the file: %v", err)
+	}
+	if _, err := patchMainSWF(maskMainFile(smallSWF(t, flight, values...))); err == nil {
+		t.Fatal("a file without the mount must be refused")
 	}
 }

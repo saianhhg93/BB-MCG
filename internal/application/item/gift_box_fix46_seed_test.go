@@ -3,6 +3,8 @@
 package item
 
 import (
+	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -13,7 +15,7 @@ import (
 var fix46RowsPerBox = map[int]int{
 	1186: 2, 1187: 3, 1188: 4, 1206: 5, 1207: 5, 1208: 5, 1209: 5, 1210: 5, 1211: 5, 1308: 31, 1327: 8,
 	3712: 1, 3713: 1, 3714: 1, 3715: 1, 3716: 1, 3717: 1, 3718: 1, 4084: 7, 4793: 1, 4803: 1, 4804: 1, 4805: 1,
-	6492: 1, 6632: 5, 6635: 1, 6636: 1, 6719: 11, 6995: 8, 7292: 1, 7298: 9,
+	6492: 1, 6632: 5, 6635: 1, 6636: 1, 6719: 11, 6995: 8, 7031: 3, 7292: 1, 7298: 9,
 }
 
 func TestFix46Seed_OwnsExactlyItsBoxes(t *testing.T) {
@@ -64,4 +66,41 @@ func TestFix46_UnweightedGroupsStayUniform(t *testing.T) {
 		}
 	}
 	assertShare(t, "group a", hits, rolls, 0.5)
+}
+
+func TestFix46_PurpleWingBoxIsInEveryBoxThatNamesIt(t *testing.T) {
+	want := map[int]int{6247: 1, 6813: 1, 6999: 1, 7009: 1, 7017: 1, 7018: 2, 7032: 1, 7052: 1, 7222: 1}
+	wantPets := map[int]string{6999: "2290 ", 7032: "2290 2281 ", 7052: "2290 ", 7222: "2290 "}
+	got, pets := make(map[int]int), make(map[int]string)
+	for _, row := range giftseed.Rows(t, giftseed.AutoMatch) {
+		box := int(row.ItemID)
+		if want[box] == 0 {
+			continue
+		}
+		if row.Type == 29 && row.AwardID == 3377 {
+			got[box] += int(row.Count)
+		}
+		if row.Type == 12 {
+			pets[box] += fmt.Sprint(row.AwardID, " ")
+		}
+	}
+	if !reflect.DeepEqual(got, want) || !reflect.DeepEqual(pets, wantPets) {
+		t.Fatalf("wing boxes %v, pets %v", got, pets)
+	}
+}
+
+func TestFix46_DiscountBoxOffersPurpleWingBox(t *testing.T) {
+	var offered []string
+	for _, row := range giftseed.Rows(t, giftseed.SpecificBox) {
+		if row.ItemID != 7031 {
+			continue
+		}
+		if row.Payload["choose"] != true {
+			t.Fatalf("row %d is not a choice", row.ID)
+		}
+		offered = append(offered, fmt.Sprintf("%v:%v", row.Type, row.AwardID))
+	}
+	if !reflect.DeepEqual(offered, []string{"12:531", "12:797", "29:3377"}) {
+		t.Fatalf("offered %v", offered)
+	}
 }

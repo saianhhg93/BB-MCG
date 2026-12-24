@@ -5,12 +5,15 @@
 -- 6635: "Ma Tinh Chi Vuong" is dress 6 (original name of dress 6 and of the box are the same).
 -- 7298: contents of the original item text, with the pet of box 6974 given directly at quality 1.5.
 -- 6995: the purple wing box is 3377 and the mount box is 6492 (Burin); its description names both.
+-- 7031: the two pets it already offered plus the purple wing box 3377.
+-- The purple wing box is called "Tui Canh Tim" in every description; the client files hold the same texts
+-- (scripts/patch_item_text).
 -- Row ids 292000..292999 are reserved for this seed. Safe to run repeatedly.
 
 begin;
 
 delete from data.data_tbl_item_award
-where item_id in (1186, 1187, 1188, 1206, 1207, 1208, 1209, 1210, 1211, 1308, 1327, 3712, 3713, 3714, 3715, 3716, 3717, 3718, 4084, 4793, 4803, 4804, 4805, 6492, 6632, 6635, 6636, 6719, 6995, 7292, 7298)
+where item_id in (1186, 1187, 1188, 1206, 1207, 1208, 1209, 1210, 1211, 1308, 1327, 3712, 3713, 3714, 3715, 3716, 3717, 3718, 4084, 4793, 4803, 4804, 4805, 6492, 6632, 6635, 6636, 6719, 6995, 7031, 7292, 7298)
    or id between 292000 and 292999;
 
 insert into data.data_tbl_item_award (id, item_id, award_id, type, count, rate, quality, payload, pre_name_type)
@@ -100,7 +103,7 @@ select v.id, v.item_id, v.award_id, v.type, v.count, v.rate, v.quality, v.payloa
     (292082,3716,4,30,300,100,0,'{"guaranteed":true,"notice":"Nhận được 300 Kim Phiếu."}'),
     (292083,3717,4,30,500,100,0,'{"guaranteed":true,"notice":"Nhận được 500 Kim Phiếu."}'),
     (292084,3718,4,30,1000,100,0,'{"guaranteed":true,"notice":"Nhận được 1000 Kim Phiếu."}'),
-    (292085,4084,6,97,1,100,0,'{"expire_minutes":43200,"notice":"Nhận được thú cưỡi Ma Tinh Chi Vương (thêm 30 ngày), bảng Thú Cưỡi hiện tên Bông Gòn."}'),
+    (292085,4084,6,97,1,100,0,'{"expire_minutes":43200,"notice":"Nhận được thú cưỡi Ma Tinh Chi Vương (thêm 30 ngày)."}'),
     (292086,4084,7,97,1,100,0,'{"expire_minutes":43200,"notice":"Nhận được thú cưỡi Viêm Lang (thêm 30 ngày)."}'),
     (292087,4084,8,97,1,100,0,'{"expire_minutes":43200,"notice":"Nhận được thú cưỡi Cửu Vĩ Hồ (thêm 30 ngày)."}'),
     (292088,4084,9,97,1,100,0,'{"expire_minutes":43200,"notice":"Nhận được thú cưỡi Hồng Liên Bôn Lôi (thêm 30 ngày)."}'),
@@ -117,7 +120,7 @@ select v.id, v.item_id, v.award_id, v.type, v.count, v.rate, v.quality, v.payloa
     (292099,6632,6492,29,1,100,0,'{"choose":true}'),
     (292100,6632,6635,29,1,100,0,'{"choose":true}'),
     (292101,6632,6636,29,1,100,0,'{"choose":true}'),
-    (292102,6635,6,97,1,100,0,'{"guaranteed":true,"expire_minutes":43200,"notice":"Nhận được thú cưỡi Ma Tinh Chi Vương (thêm 30 ngày), bảng Thú Cưỡi hiện tên Bông Gòn."}'),
+    (292102,6635,6,97,1,100,0,'{"guaranteed":true,"expire_minutes":43200,"notice":"Nhận được thú cưỡi Ma Tinh Chi Vương (thêm 30 ngày)."}'),
     (292103,6636,7,97,1,100,0,'{"guaranteed":true,"expire_minutes":43200,"notice":"Nhận được thú cưỡi Viêm Lang (thêm 30 ngày)."}'),
     (292104,6719,2297,19,1,100,0,'{"display_color":4,"expire_minutes":43200}'),
     (292105,6719,2311,19,1,100,0,'{"display_color":4,"expire_minutes":43200}'),
@@ -147,11 +150,21 @@ select v.id, v.item_id, v.award_id, v.type, v.count, v.rate, v.quality, v.payloa
     (292129,6995,6769,29,16,100,0,'{"guaranteed":true}'),
     (292130,6995,3984,29,1,100,0,'{"guaranteed":true}'),
     (292131,6995,653,29,3,100,0,'{"guaranteed":true}'),
-    (292132,6995,6492,29,2,100,0,'{"guaranteed":true}')
+    (292132,6995,6492,29,2,100,0,'{"guaranteed":true}'),
+    (292133,7031,531,12,1,100,25,'{"choose":true}'),
+    (292134,7031,797,12,1,100,25,'{"choose":true}'),
+    (292135,7031,3377,29,1,100,0,'{"choose":true}')
 ) as v(id, item_id, award_id, type, count, rate, quality, payload);
 
 update data.data_tbl_item_template
-set description = replace(replace(description, 'Túi Pet Cánh Tím', 'Túi Cánh Tím'), 'Túi Quà Thú Cưỡi Heo Nhỏ', 'Túi Quà Thú Cưỡi Burin')
-where id = 6995;
+set description = replace(replace(replace(description,
+        'Túi Quà Pet Cánh Tím', 'Túi Cánh Tím'),
+        'Túi Pet Cánh Tím', 'Túi Cánh Tím'),
+        'Túi Quà Thú Cưỡi Heo Nhỏ', 'Túi Quà Thú Cưỡi Burin')
+where id in (6247, 6813, 6995, 6999, 7009, 7017, 7018, 7031, 7032, 7052, 7222);
+
+update data.data_tbl_mount_dress
+set name = 'Ma Tinh Chi Vương'
+where id = 6;
 
 commit;

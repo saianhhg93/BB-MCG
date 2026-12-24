@@ -1,6 +1,6 @@
 # Báo Cáo Kỹ Thuật - FIX_46 (2026-12-24)
 
-Chuẩn hóa 31 túi quà thuộc 8 nhóm: đục lỗ, nguyên liệu, lễ hội, tình duyên, thú cưỡi, phi hành và tinh hồn, Bạch Hổ, pha lê. Áp dụng cho Flash và H5. Không đổi schema.
+Chuẩn hóa 41 túi quà thuộc 8 nhóm: đục lỗ, nguyên liệu, lễ hội, tình duyên, thú cưỡi, phi hành và tinh hồn, Bạch Hổ, pha lê. Áp dụng cho Flash và H5. Không đổi schema.
 
 **Phạm vi kiểm tra:** unit test, race test, seed chạy 2 lần trên database thật và khởi động container. Chưa mở túi trên client Flash/H5 thật.
 
@@ -74,7 +74,7 @@ Túi mở thẳng thú cưỡi trong bảng Thú Cưỡi. Thời hạn 30 ngày 
 | 4804 | Túi Quà Hàn Sương Thiểm Điện | 10 Hàn Sương Thiểm Điện |
 | 4805 | Túi Quà Viễn Cổ Chiến Hùng | 11 Viễn Cổ Chiến Hùng |
 | 6492 | Túi Quà Thú Cưỡi Burin | 20 Burin |
-| 6635 | Túi Quà Thú Cưỡi Ma Tinh Chi Vương | 6 (gốc 魔晶之主; bảng Thú Cưỡi hiện tên "Bông Gòn") |
+| 6635 | Túi Quà Thú Cưỡi Ma Tinh Chi Vương | 6 Ma Tinh Chi Vương (gốc 魔晶之主) |
 | 6636 | Túi Quà Thú Cưỡi Viêm Lang | 7 Viêm Lang |
 | 4084 | Túi Quà Tranh Bá Thú Cưỡi | ngẫu nhiên đều 1 trong 7 thú: 6, 7, 8 Cửu Vĩ Hồ, 9, 10, 11, 20 |
 | 6632 | Túi Quà Tự Chọn Thú Cưỡi | chọn 1 trong 5 túi: 4803, 4804, 6492, 6635, 6636 |
@@ -147,7 +147,7 @@ Kim Phiếu là tiền tệ loại 4 (`goldBind`). Tiền được lưu xuống 
 - `award_rules.go`: `group_weight` cho nhóm có tỷ lệ riêng. Nhóm không khai báo vẫn chia đều như cũ.
 - `mount/dress_time.go`: cộng dồn, hết hạn và khóa theo nhân vật.
 - `effect_award.go` và `use.go` vượt 350 dòng nên tách ra `effect_award_special.go` và `use_callbacks.go`, không đổi logic.
-- 31 túi do `zzz_fix46_gift_boxes_specific_fixes.sql` quản lý và bị khóa trong `scripts/gen_gift_box_awards`. Sinh lại seed FIX_43 chỉ bỏ đúng 31 túi này, các túi khác giữ nguyên nội dung.
+- 32 túi do `zzz_fix46_gift_boxes_specific_fixes.sql` quản lý và bị khóa trong `scripts/gen_gift_box_awards`. 9 túi còn lại (mục 13) do seed FIX_43 quản lý.
 - Túi chỉ bị trừ sau khi đủ ô trống; dùng chung `charLocks` sẵn có.
 
 ## 11. Kết quả kiểm tra
@@ -159,7 +159,7 @@ Kim Phiếu là tiền tệ loại 4 (`goldBind`). Tiền được lưu xuống 
 | Build `gameserver.exe`, `gen_gift_box_awards.exe` | Đạt |
 | `go test -p 4 -count=1 ./...` | 147 package đạt |
 | `go test -race -p 1` trên 5 package liên quan | 0 race |
-| Seed chạy 2 lần | Cùng 56.275 dòng, cùng mã băm |
+| Seed chạy 2 lần | Cùng 56.285 dòng, cùng mã băm |
 | `mcgame-server` | `Up`, log không có lỗi |
 
 `go vet ./...` và `go test ./...` vẫn trả mã lỗi vì `temp/cn_research/tools` có nhiều hàm `main` trong một package. Đây là thư mục nháp bị gitignore, không thuộc FIX_46. Log: `logs/build_test_fix46_20261223.log`.
@@ -189,7 +189,39 @@ Kim Phiếu là tiền tệ loại 4 (`goldBind`). Tiền được lưu xuống 
 - **1308:** "Kim Ngưu Cuồng Vũ" dùng 1304 Dã Thú Cuồng Vũ.
 - **6635 Ma Tinh Chi Vương:** giữ túi. Thú cưỡi có trong database: dòng 6 của `data_tbl_mount_dress`, bản gốc tên 魔晶之主, trùng tên trong tên gốc của túi 坐骑“魔晶之主”礼包.
 
-## 13. Còn sai, chưa sửa
+## 13. Đợt bổ sung thứ hai
+
+### Tên thú cưỡi
+
+Thú cưỡi số 6 đổi tên "Bông Gòn" thành "Ma Tinh Chi Vương" trong `data_tbl_mount_dress`, `mount_dress.xml` (H5) và file chính của Flash (`frontend/s/sv/6a41…`). Phi hành và thời trang tên "Bông Gòn" giữ nguyên.
+
+File Flash chỉ đổi 3 byte sau khi giải nén: tên mới đã có sẵn trong vùng chuỗi, nên chỉ cần trỏ lại. Bản cũ `frontend/s/6a41…` không được trang nào tải nên không sửa.
+
+### 10 túi ghi "Túi Pet Cánh Tím"
+
+Mô tả của cả 10 túi đổi thành "Túi Cánh Tím", và túi trả thêm 3377 Túi Quà Cánh Tím:
+
+| ID | Túi | Cách nhận | SL |
+|---|---|---|---|
+| 6247 | Gói Quà Sinh Nhật | chắc chắn | 1 |
+| 6813 | Gói Lao Động Vinh Quang – Vàng | chắc chắn | 1 |
+| 7009 | Gói Kỳ Nghỉ Cuồng Nhiệt | chắc chắn | 1 |
+| 7017 | Rương Kỷ Niệm Bạch Kim | chắc chắn | 1 |
+| 7018 | Rương Kỷ Niệm Kim Cương | chắc chắn | 2 |
+| 6999 | Gói Lễ Hội May Mắn | 1 trong 9 món | 1 |
+| 7032 | Túi Quà Siêu May Mắn | 1 trong 11 món | 1 |
+| 7052 | Túi Thời Thượng | 1 trong 9 món | 1 |
+| 7222 | Gói Lễ Hội May Mắn 2025 | 1 trong 9 món | 1 |
+| 7031 | Gói Tự Chọn 11/11 | thêm vào bảng chọn | 1 |
+
+- 7031 trước đây chỉ cho chọn 2 pet (531, 797). Bảng chọn nay có 3 lựa chọn. Mô tả ghi 14 loại túi trả phí, hạn 1 giờ; Túi Cánh Tím ở đây mở miễn phí và không có hạn.
+- Bộ sinh seed FIX_43 chỉ tìm pet khi mô tả có chữ "pet". Đổi tên làm mất chữ đó ở 6999, 7032, 7052, 7222, nên 4 túi này được khai báo riêng trong `unmarkedPetBoxes`. So với seed trước: thêm 9 dòng, không mất dòng nào.
+
+### Đưa lên server online
+
+`frontend/s/res`, `frontend/s/sv` và `frontend/h5/data` không nằm trong repo phát hành mà nằm trong `bb-mcg-assets.zip`. Muốn server online có tên và mô tả mới, cần chạy `bbpublish -IncludeAssets`, tải zip lên, rồi `bbupdate -UpdateAssets`. Phần thưởng đi theo seed, không cần bước này.
+
+## 14. Còn sai, chưa sửa
 
 - **3682 Túi Quà Bông Gòn (15 Ngày):** chỉ cho loại nhỏ (1851), trong khi mô tả ghi loại lớn (1849) hoặc nhỏ.
-- **"Túi Pet Cánh Tím"** còn trong mô tả của 6247, 6813, 6999, 7009, 7017, 7018, 7031, 7052, 7222 (7032 ghi "Túi Quà Pet Cánh Tím"). Các túi này chưa trả món đó.
+- **7031:** 13 loại túi còn lại trong mô tả chưa có trong bảng chọn (2 pet hiện có không nằm trong mô tả).
