@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"html"
 	"regexp"
+	"sort"
 	"strconv"
 )
 
@@ -167,9 +168,18 @@ func editTables(body []byte, plan func(pool *stringPool, code []byte) ([]splice,
 			return body, nil
 		}
 		next := bytes.Clone(code)
-		for _, edit := range edits {
-			if next, err = spliceMethod(next, pool.end, edit); err != nil {
+		sort.Slice(edits, func(i, j int) bool { return edits[i].at > edits[j].at })
+		for i, edit := range edits {
+			var lengthAt, headerDelta int
+			if next, lengthAt, headerDelta, err = spliceMethod(next, pool.end, edit); err != nil {
 				return nil, err
+			}
+			if headerDelta != 0 {
+				for j := i + 1; j < len(edits); j++ {
+					if lengthAt < edits[j].at {
+						edits[j].at += headerDelta
+					}
+				}
 			}
 		}
 		next = pool.withAdded(next)
@@ -180,7 +190,7 @@ func editTables(body []byte, plan func(pool *stringPool, code []byte) ([]splice,
 	return nil, errors.New("table row not found in the Flash file")
 }
 
-func spliceMethod(code []byte, from int, edit splice) ([]byte, error) {
+func spliceMethod(code []byte, from int, edit splice) ([]byte, int, int, error) {
 	lengthAt, size, length, matches := 0, 0, 0, 0
 	for at := from; at < edit.at; at++ {
 		value, used := binary.Uvarint(code[at:min(at+5, len(code))])
@@ -195,10 +205,11 @@ func spliceMethod(code []byte, from int, edit splice) ([]byte, error) {
 		matches++
 	}
 	if matches != 1 {
-		return nil, fmt.Errorf("%d methods could hold the row, want 1", matches)
+		return nil, 0, 0, fmt.Errorf("%d methods could hold the row, want 1", matches)
 	}
 	grown := binary.AppendUvarint(nil, uint64(length+len(edit.insert)-edit.remove))
-	return bytes.Join([][]byte{
+	next := bytes.Join([][]byte{
 		code[:lengthAt], grown, code[lengthAt+size : edit.at], edit.insert, code[edit.at+edit.remove:],
-	}, nil), nil
+	}, nil)
+	return next, lengthAt, len(grown) - size, nil
 }

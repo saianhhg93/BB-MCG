@@ -50,16 +50,22 @@ func patchTextSWF(file []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	originalBody := bytes.Clone(body)
 	next, err := pool.replace(code, phrases)
 	if err != nil {
 		return nil, err
 	}
-	if bytes.Equal(next, code) {
+	if !bytes.Equal(next, code) {
+		body = bytes.Join([][]byte{body[:tag.start], next, body[tag.start+tag.length:]}, nil)
+		binary.LittleEndian.PutUint32(body[tag.start-4:], uint32(len(next)))
+	}
+	if body, err = patchRuneBagDescriptions(body); err != nil {
+		return nil, err
+	}
+	if bytes.Equal(body, originalBody) {
 		return file, nil
 	}
-	out := bytes.Join([][]byte{body[:tag.start], next, body[tag.start+tag.length:]}, nil)
-	binary.LittleEndian.PutUint32(out[tag.start-4:], uint32(len(next)))
-	return packSWF(file[3], out)
+	return packSWF(file[3], body)
 }
 
 func patchMainSWF(stored, skillXML []byte) ([]byte, error) {
@@ -77,6 +83,9 @@ func patchMainSWF(stored, skillXML []byte) ([]byte, error) {
 			return nil, err
 		}
 		if body, err = setHandbookSkill(body); err != nil {
+			return nil, err
+		}
+		if body, err = patchRuneBagNames(body); err != nil {
 			return nil, err
 		}
 	}
