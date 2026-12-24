@@ -147,7 +147,7 @@ Kim Phiếu là tiền tệ loại 4 (`goldBind`). Tiền được lưu xuống 
 - `award_rules.go`: `group_weight` cho nhóm có tỷ lệ riêng. Nhóm không khai báo vẫn chia đều như cũ.
 - `mount/dress_time.go`: cộng dồn, hết hạn và khóa theo nhân vật.
 - `effect_award.go` và `use.go` vượt 350 dòng nên tách ra `effect_award_special.go` và `use_callbacks.go`, không đổi logic.
-- 32 túi do `zzz_fix46_gift_boxes_specific_fixes.sql` quản lý và bị khóa trong `scripts/gen_gift_box_awards`. 9 túi còn lại (mục 13) do seed FIX_43 quản lý.
+- 41 túi do `zzz_fix46_gift_boxes_specific_fixes.sql` quản lý và bị khóa trong `scripts/gen_gift_box_awards`.
 - Túi chỉ bị trừ sau khi đủ ô trống; dùng chung `charLocks` sẵn có.
 
 ## 11. Kết quả kiểm tra
@@ -159,7 +159,7 @@ Kim Phiếu là tiền tệ loại 4 (`goldBind`). Tiền được lưu xuống 
 | Build `gameserver.exe`, `gen_gift_box_awards.exe` | Đạt |
 | `go test -p 4 -count=1 ./...` | 147 package đạt |
 | `go test -race -p 1` trên 5 package liên quan | 0 race |
-| Seed chạy 2 lần | Cùng 56.285 dòng, cùng mã băm |
+| Seed chạy 2 lần | Cùng 56.296 dòng, cùng mã băm |
 | `mcgame-server` | `Up`, log không có lỗi |
 
 `go vet ./...` và `go test ./...` vẫn trả mã lỗi vì `temp/cn_research/tools` có nhiều hàm `main` trong một package. Đây là thư mục nháp bị gitignore, không thuộc FIX_46. Log: `logs/build_test_fix46_20261223.log`.
@@ -214,14 +214,37 @@ Mô tả của cả 10 túi đổi thành "Túi Cánh Tím", và túi trả thê
 | 7222 | Gói Lễ Hội May Mắn 2025 | 1 trong 9 món | 1 |
 | 7031 | Gói Tự Chọn 11/11 | thêm vào bảng chọn | 1 |
 
-- 7031 trước đây chỉ cho chọn 2 pet (531, 797). Bảng chọn nay có 3 lựa chọn. Mô tả ghi 14 loại túi trả phí, hạn 1 giờ; Túi Cánh Tím ở đây mở miễn phí và không có hạn.
-- Bộ sinh seed FIX_43 chỉ tìm pet khi mô tả có chữ "pet". Đổi tên làm mất chữ đó ở 6999, 7032, 7052, 7222, nên 4 túi này được khai báo riêng trong `unmarkedPetBoxes`. So với seed trước: thêm 9 dòng, không mất dòng nào.
+Nội dung 9 túi đầu nằm trong seed FIX_46, không nằm trong seed FIX_43. `bb-update` chỉ chạy mỗi file seed một lần, nên server đã chạy FIX_43 sẽ bỏ qua mọi sửa đổi sau đó trong file ấy. Đã mô phỏng server online (FIX_43 bản cũ, rồi 44, 45, 46): nội dung giống hệt khi chạy đủ từ đầu.
+
+### 7031 Gói Tự Chọn 11/11
+
+Bỏ 2 pet (531, 797). Bảng chọn có đủ 14 túi theo đúng thứ tự trong mô tả:
+
+| ID | Túi | Giá mở (Vàng) |
+|---|---|---|
+| 6778 | Túi Quà Tụ Linh Thạch【Có Phí】 | 499 |
+| 6779 | Túi Quà Tuần Lộc Tinh Không【Có Phí】 | 999 |
+| 6661 | Túi Quà Kỳ Linh Thạch Siêu Cấp | 3400 |
+| 6662 | Bảo Rương Phù Văn Hy Hữu Cam | 2970 |
+| 3377 | Túi Quà Cánh Tím | miễn phí |
+| 6664 | Túi Pet Ảo Hóa Cam Tự Chọn | 2540 |
+| 6665 | Túi Tân Mệnh Hồn Kinh Điển | 2120 |
+| 6666 | Bảo Rương Phù Văn Cam Tự Chọn | 2120 |
+| 6667 | Túi Thú Thạch Cam Tự Chọn | 1700 |
+| 6668 | Túi Chân Hồn Tự Chọn | 1090 |
+| 6669 | Túi Kỹ Năng Tinh Linh | 1700 |
+| 6670 | Túi Sách Kỹ Năng Hy Hữu | 3400 |
+| 6671 | Túi Thiên Phú Thạch Cam Cấp 4 | 3400 |
+| 6672 | Túi Lông Vũ Hiếm Tự Chọn Cấp 5 | 2550 |
+
+Đây là các bản【付费且限1小时】(trả phí, hạn 1 giờ) trong dữ liệu gốc. Bản trả phí của túi cánh tím là 6663 (2550 Vàng), chưa dùng ở đây.
 
 ### Đưa lên server online
 
-`frontend/s/res`, `frontend/s/sv` và `frontend/h5/data` không nằm trong repo phát hành mà nằm trong `bb-mcg-assets.zip`. Muốn server online có tên và mô tả mới, cần chạy `bbpublish -IncludeAssets`, tải zip lên, rồi `bbupdate -UpdateAssets`. Phần thưởng đi theo seed, không cần bước này.
+Assets (`frontend/s/res`, `frontend/s/sv`, `frontend/h5/data`) được git theo dõi, nên `bb-update` kéo về cùng code bằng `git pull`. Không cần đóng gói lại `bb-mcg-assets.zip`. Server không tự cập nhật; phải chạy `bb-update` (Windows) hoặc `scripts/update_server.sh` (Linux).
 
 ## 14. Còn sai, chưa sửa
 
 - **3682 Túi Quà Bông Gòn (15 Ngày):** chỉ cho loại nhỏ (1851), trong khi mô tả ghi loại lớn (1849) hoặc nhỏ.
-- **7031:** 13 loại túi còn lại trong mô tả chưa có trong bảng chọn (2 pet hiện có không nằm trong mô tả).
+- **Hạn 1 giờ của túi:** client hiện thời hạn, nhưng server chưa chặn mở túi đã quá hạn.
+- **6660 Túi Quà Giảm Giá Tự Chọn:** cho sẵn 3 túi và chọn thêm 1, trong khi tên ghi tự chọn; 2 lựa chọn (4720, 6028) là bản miễn phí thay vì bản trả phí 6665, 6667.

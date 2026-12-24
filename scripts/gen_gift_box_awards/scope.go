@@ -31,8 +31,8 @@ var (
 		1186: true, 1187: true, 1188: true, 1206: true, 1207: true, 1208: true, 1209: true, 1210: true, 1211: true, 1308: true,
 		1327: true, 3712: true, 3713: true, 3714: true, 3715: true, 3716: true, 3717: true, 3718: true, 4084: true, 4793: true,
 		4803: true, 4804: true, 4805: true, 6492: true, 6632: true, 6635: true, 6636: true, 6719: true, 6995: true, 7031: true, 7292: true, 7298: true,
+		6247: true, 6813: true, 6999: true, 7009: true, 7017: true, 7018: true, 7032: true, 7052: true, 7222: true,
 	}
-	unmarkedPetBoxes = map[int]bool{6999: true, 7032: true, 7052: true, 7222: true}
 	requestedDefault = map[int]bool{6: true, 194: true, 847: true}
 )
 
@@ -97,7 +97,7 @@ func (c *classifier) lockedReason(it *models.ItemTemplateTemplate) string {
 		return "túi tân thủ / trang bị (FIX_44)"
 	}
 	if fix46Boxes[int(it.ID)] {
-		return "đục lỗ, nguyên liệu, lễ hội, thú cưỡi, phi hành, pha lê, Cải Lão Hoàn Đồng, 11/11 (FIX_46)"
+		return "đục lỗ, nguyên liệu, lễ hội, thú cưỡi, phi hành, pha lê, Cải Lão Hoàn Đồng, 11/11, Túi Cánh Tím (FIX_46)"
 	}
 	rows := c.w.originalAwards(int(it.ID))
 	types := rowTypes(rows)
