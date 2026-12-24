@@ -134,6 +134,7 @@ func (h *Handler) buildOnChooseCharactorPayload(ctx context.Context, char *chara
 		appearance = h.itemService.BuildCharacterAppearance(ctx, charID, char.Gender)
 		effectiveInterfaceSettings := mergeInterfaceSettings(characterInterfaceSettings(char), persistedInterfaceSettings)
 		appearance = h.itemService.ApplyDressStateToAppearance(appearance, char.Gender, char.DressInfo, appitem.DressHiddenFromSettings(effectiveInterfaceSettings))
+		appearance = appitem.ApplyWingVisibilityToAppearance(appearance, appitem.WingHiddenFromSettings(effectiveInterfaceSettings))
 	}
 	if _, ok := char.ActivePMTransformResCode(time.Now()); ok {
 		appearance.DressResCode = 0

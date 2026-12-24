@@ -105,6 +105,7 @@ func (h *Handler) loadAppearanceContext(ctx context.Context, charID int64) (*dom
 	}
 	appearance := h.itemService.BuildCharacterAppearance(ctx, charID, char.Gender)
 	appearance = h.itemService.ApplyDressStateToAppearance(appearance, char.Gender, char.DressInfo, appitem.DressHiddenFromCharacter(char))
+	appearance = appitem.ApplyWingVisibilityToAppearance(appearance, appitem.WingHiddenFromCharacter(char))
 	return char, appearance, true
 }
 

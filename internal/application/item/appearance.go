@@ -123,7 +123,8 @@ func wingResCodeValue(raw interface{}) int64 {
 
 func (s *Service) ResolveBattleAppearance(ctx context.Context, char *domainchar.Character) CharacterAppearance {
 	appearance := s.BuildCharacterAppearance(ctx, char.ID, char.Gender)
-	return s.ApplyDressStateToAppearance(appearance, char.Gender, char.DressInfo, DressHiddenFromCharacter(char))
+	appearance = s.ApplyDressStateToAppearance(appearance, char.Gender, char.DressInfo, DressHiddenFromCharacter(char))
+	return ApplyWingVisibilityToAppearance(appearance, WingHiddenFromCharacter(char))
 }
 
 func (s *Service) BuildCharacterAppearance(ctx context.Context, charID int64, gender int) CharacterAppearance {
@@ -272,47 +273,7 @@ func DressHiddenFromCharacter(char *domainchar.Character) bool {
 }
 
 func DressHiddenFromSettings(settings map[string]interface{}) bool {
-	if len(settings) == 0 {
-		return false
-	}
-
-	value, ok := settings[interfaceSettingDressHide]
-	if !ok {
-		return false
-	}
-
-	switch typed := value.(type) {
-	case bool:
-		return typed
-	case int:
-		return typed != 0
-	case int8:
-		return typed != 0
-	case int16:
-		return typed != 0
-	case int32:
-		return typed != 0
-	case int64:
-		return typed != 0
-	case uint:
-		return typed != 0
-	case uint8:
-		return typed != 0
-	case uint16:
-		return typed != 0
-	case uint32:
-		return typed != 0
-	case uint64:
-		return typed != 0
-	case float32:
-		return typed != 0
-	case float64:
-		return typed != 0
-	case string:
-		return typed == "1" || typed == "true"
-	default:
-		return false
-	}
+	return interfaceSettingBool(settings, interfaceSettingDressHide)
 }
 
 func (s *Service) ResolveEquipmentResCode(templateID int, gender int) int64 {

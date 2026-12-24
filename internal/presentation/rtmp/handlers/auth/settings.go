@@ -29,6 +29,7 @@ func defaultInterfaceSettings() map[string]interface{} {
 		"p1":        0,
 		"maxView":   100,
 		"dressHide": 0,
+		"wingHide":  0,
 		"flyEffect": true,
 		"hpmf":      true,
 		"nlws":      true,

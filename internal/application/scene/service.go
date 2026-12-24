@@ -342,6 +342,7 @@ func (s *Service) GetCharacterForClient(char *character.Character) map[string]in
 	if s.appearanceRepo != nil {
 		appearance = s.appearanceRepo.BuildCharacterAppearance(context.Background(), char.ID, char.Gender)
 		appearance = s.appearanceRepo.ApplyDressStateToAppearance(appearance, char.Gender, char.DressInfo, appitem.DressHiddenFromCharacter(char))
+		appearance = appitem.ApplyWingVisibilityToAppearance(appearance, appitem.WingHiddenFromCharacter(char))
 	}
 	if _, ok := char.ActivePMTransformResCode(time.Now()); ok {
 		appearance.DressResCode = 0

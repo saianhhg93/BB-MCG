@@ -63,12 +63,28 @@ func (h *Handler) push(ctx *rtmp.RPCContext, charID int64, outcome *appwing.Outc
 			if outcome.PetFeathers {
 				h.pushPetRefresh(ctx, charID)
 			}
-			h.broadcastWingOn(ctx, charID, outcome.LookCode)
+			if !h.isWingHidden(ctx, charID, outcome) {
+				h.broadcastWingOn(ctx, charID, outcome.LookCode)
+			}
 		}
 	}
 	if outcome.Notice != "" {
 		_ = conn.SendCallback("onSystemMidMsg", outcome.Notice)
 	}
+}
+
+func (h *Handler) isWingHidden(ctx *rtmp.RPCContext, charID int64, outcome *appwing.Outcome) bool {
+	if outcome != nil && outcome.Char != nil {
+		return appitem.WingHiddenFromCharacter(outcome.Char)
+	}
+	if h.charService == nil || ctx == nil {
+		return false
+	}
+	char, err := h.charService.GetByID(ctx.Context, charID)
+	if err != nil || char == nil {
+		return false
+	}
+	return appitem.WingHiddenFromCharacter(char)
 }
 
 func (h *Handler) pushTempBag(ctx *rtmp.RPCContext, charID int64) {

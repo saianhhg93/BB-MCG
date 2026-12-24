@@ -224,6 +224,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("useMultiItem", h.UseMultiItem)
 	dispatcher.Register("itemToTarget", h.ItemToTarget)
 	dispatcher.Register("setDressHide", h.SetDressHide)
+	dispatcher.Register("setWingHide", h.SetWingHide)
 	dispatcher.Register("checkEquipEdit", h.CheckEquipEdit)
 	dispatcher.Register("checkLimitWingEffect", h.CheckLimitWingEffect)
 	dispatcher.Register("getTBag", h.GetTBag)

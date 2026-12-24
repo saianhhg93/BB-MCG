@@ -31,6 +31,7 @@ func (h *Handler) sendEquipAppearanceCallbacks(ctx *rtmp.RPCContext, char *chara
 
 	appearance := h.itemService.BuildCharacterAppearance(ctx.Context, char.ID, char.Gender)
 	appearance = h.itemService.ApplyDressStateToAppearance(appearance, char.Gender, char.DressInfo, appitem.DressHiddenFromCharacter(char))
+	appearance = appitem.ApplyWingVisibilityToAppearance(appearance, appitem.WingHiddenFromCharacter(char))
 
 	switch int(tpl.Position) {
 	case handlerEquipmentPositionWeapon:
@@ -95,6 +96,7 @@ func (h *Handler) sendUnequipAppearanceCallbacks(ctx *rtmp.RPCContext, char *cha
 	resCode := h.itemService.ResolveEquipmentResCode(unequippedItem.TemplateID, char.Gender)
 	appearance := h.itemService.BuildCharacterAppearance(ctx.Context, char.ID, char.Gender)
 	appearance = h.itemService.ApplyDressStateToAppearance(appearance, char.Gender, char.DressInfo, appitem.DressHiddenFromCharacter(char))
+	appearance = appitem.ApplyWingVisibilityToAppearance(appearance, appitem.WingHiddenFromCharacter(char))
 
 	switch int(tpl.Position) {
 	case handlerEquipmentPositionWeapon:
