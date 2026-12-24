@@ -5,8 +5,8 @@ File do `scripts/gen_gift_box_awards` sinh ra, không sửa tay. Chạy lại: `
 ## 1. Tổng quan
 
 - Túi, hộp, rương mở được: **2709**
-- Ghi lại nội dung: **2134**
-- Giữ nguyên: **575**
+- Ghi lại nội dung: **2133**
+- Giữ nguyên: **576**
 - Vật phẩm thường có bảng thưởng, không phải túi, không đụng tới: **651**
 - Dòng thưởng bị gỡ vì tạo vòng lặp: **0**
 
@@ -15,12 +15,12 @@ File do `scripts/gen_gift_box_awards` sinh ra, không sửa tay. Chạy lại: `
 | 1 | Thời trang / phi hành / cánh theo tên và thời hạn | 118 | 0 |
 | 2 | Chọn 1 trong nhiều món (MultiItemPanel) | 66 | 6 |
 | 3 | Túi pet (pet chính 100%, quà phụ quay riêng) | 116 | 0 |
-| 4 | Danh sách vật phẩm trong mô tả | 438 | 0 |
+| 4 | Danh sách vật phẩm trong mô tả | 437 | 0 |
 | 5 | Khớp theo tên túi | 20 | 6 |
 | 6 | Túi lồng túi | 28 | 0 |
 | 7 | Túi trả phí | 61 | 5 |
 | 8 | Không ghi vật phẩm: 1 trong 4 loại mặc định | 1287 | 0 |
-| – | Đã đúng từ các bản sửa trước, không xếp nhóm | 0 | 558 |
+| – | Đã đúng từ các bản sửa trước, không xếp nhóm | 0 | 559 |
 
 ## 2. ID thật của 4 loại mặc định (nhóm 8)
 
@@ -218,7 +218,6 @@ Giá lấy từ "Cần dùng / Cần tiêu phí N Vàng để mở"; "giá gốc
 | 6813 | Gói Lao Động Vinh Quang – Vàng | Túi Quà Thiên Phú Thạch Lam → Túi Thiên Phú Thạch Lam |
 | 6826 | Túi Quà Thất Tịch Vàng | Túi Quà Tự Chọn Chân Hồn → Túi Tự Chọn Chân Hồn |
 | 6994 | Hộp Quà Đồng Tâm Vị Mẫn | Túi Quà Thiên Phú Thạch Lam → Túi Thiên Phú Thạch Lam |
-| 6995 | Hộp Quà Cải Lão Hoàn Đồng | Túi Quà Thiên Phú Thạch Lam → Túi Thiên Phú Thạch Lam |
 | 7008 | Gói Kỳ Nghỉ Nhiệt Huyết | Túi Quà Thiên Phú Thạch Lam → Túi Thiên Phú Thạch Lam |
 | 7009 | Gói Kỳ Nghỉ Cuồng Nhiệt | Túi Quà Thiên Phú Thạch Lam → Túi Thiên Phú Thạch Lam |
 | 7016 | Rương Kỷ Niệm Vàng | Túi Quà Thiên Phú Thạch Lam → Túi Thiên Phú Thạch Lam |
@@ -272,7 +271,6 @@ Giá lấy từ "Cần dùng / Cần tiêu phí N Vàng để mở"; "giá gốc
 | 6973 | Túi Quà Bạch Hổ Cuồng Nộ Tím | phẩm chất 1.9; cấp độ mang theo là |
 | 6974 | Túi Quà Bạch Hổ Cuồng Nộ | phẩm chất 1.5 |
 | 6994 | Hộp Quà Đồng Tâm Vị Mẫn | Mảnh Rương Ấn Thạch; Thời Trang Beita 30 Ngày |
-| 6995 | Hộp Quà Cải Lão Hoàn Đồng | Túi Pet Cánh Tím; Túi Quà Thú Cưỡi Heo Nhỏ |
 | 6999 | Gói Lễ Hội May Mắn | Túi Quà Tân Huy Chương; Túi Pet Cánh Tím |
 | 7008 | Gói Kỳ Nghỉ Nhiệt Huyết | Mảnh Rương Ấn Thạch |
 | 7009 | Gói Kỳ Nghỉ Cuồng Nhiệt | Túi Pet Cánh Tím |
@@ -755,7 +753,7 @@ Gồm mệnh hồn, phù văn, điểm và các loại không có template trong
 | túi cánh FIX_33 | 11 | 2829, 2840, 3000, 3376, 3377, 3502, 3846, 4085, 4606, 5032, 5033 |
 | túi tân thủ / trang bị (FIX_44) | 10 | 845, 996, 997, 1068, 1069, 1106, 1107, 1108, 1109, 1110 |
 | điểm thưởng / dũng khí (FIX_15) | 2 | 5269, 6065 |
-| đục lỗ, nguyên liệu, lễ hội, thú cưỡi, phi hành, pha lê (FIX_46) | 30 | 1186, 1187, 1188, 1206, 1207, 1208, 1209, 1210, 1211, 1308, 1327, 3712, 3713, 3714, 3715, 3716, 3717, 3718, 4084, 4793, 4803, 4804, 4805, 6492, 6632, 6635, 6636, 6719, 7292, 7298 |
+| đục lỗ, nguyên liệu, lễ hội, thú cưỡi, phi hành, pha lê, Cải Lão Hoàn Đồng (FIX_46) | 31 | 1186, 1187, 1188, 1206, 1207, 1208, 1209, 1210, 1211, 1308, 1327, 3712, 3713, 3714, 3715, 3716, 3717, 3718, 4084, 4793, 4803, 4804, 4805, 6492, 6632, 6635, 6636, 6719, 6995, 7292, 7298 |
 
 ## 10. Nội dung mới của từng túi (trừ nhóm 8)
 
@@ -1569,7 +1567,6 @@ Gồm mệnh hồn, phù văn, điểm và các loại không có template trong
 | 6984 | 3 | Túi Thần Thú Mới | mô tả | 3×Jery[12:2273] q25; 3×Bạch Hổ Cuồng Nộ[12:2290] q25 |
 | 6993 | 4 | Hộp Quà Tuổi Thơ Không Giày | mô tả | 5×Bảo Rương Tụ Linh Thạch[29:6769]; 1×Bảo Rương Tự Chọn Hắc Diệu Thạch[29:6575]; 2×Hoàng Kim Lễ (Lớn)[29:653] |
 | 6994 | 4 | Hộp Quà Đồng Tâm Vị Mẫn | mô tả | 2×Bảo Rương Tự Chọn Hắc Diệu Thạch[29:6575]; 4×Nội Đơn Huyền Thú[29:408]; 4×Nội Đơn Chúc Phúc[29:2276]; 1×Túi Thiên Phú Thạch Lam[29:4595]; 12×Bảo Rương Tụ Linh Thạch[29:6769]; 1×Hoàng Kim Lễ (Lớn)[29:653] |
-| 6995 | 4 | Hộp Quà Cải Lão Hoàn Đồng | mô tả | 4×Bảo Rương Tự Chọn Hắc Diệu Thạch[29:6575]; 2×Ấn Chương Đấu Pet[29:4162]; 2×Túi Thiên Phú Thạch Lam[29:4595]; 16×Bảo Rương Tụ Linh Thạch[29:6769]; 1×Tinh Hồn Chi Thực[29:3984]; 3×Hoàng Kim Lễ (Lớn)[29:653] |
 | 6996 | 1 | Thời Trang Cá Lượn Bên Sen (30 ngày) | mô tả | 1×Thời trang Cá Lượn Bên Sen (30 Ngày)[19:2401] |
 | 6997 | 4 | Hộp Nguyên Liệu Cấp 5 | mô tả | rút 1×Kim Loại[29:7] q16; rút 1×Gỗ[29:18] q16; rút 1×Gỗ Tốt[29:21] q16; rút 1×Ngọc[29:22] q16; rút 1×Pha Lê[29:23] q16; rút 1×Kim Loại Hiếm[29:24] q16; rút 1×Vải Thô[29:25] q16; rút 1×Gấm Vóc[29:26] q16; rút 1×Lông Thú[29:27] q16; rút 1×Da Thú[29:28] q16 |
 | 6998 | 4 | Hộp Bảo Thạch Tím | mô tả | rút 1×Thượng Hạng Mệnh Thạch[29:55]; rút 1×Thượng Hạng Trí Thạch[29:56]; rút 1×Thượng Hạng Lực Thạch[29:57]; rút 1×Thượng Hạng Thần Thạch[29:58]; rút 1×Thượng Hạng Xảo Thạch[29:59]; rút 1×Thượng Hạng Nguyệt Thạch[29:89]; rút 1×Thượng Hạng Hỗn Thạch[29:90]; rút 1×Thượng Hạng Mộng Thạch[29:91]; rút 1×Thượng Hạng Tê Thạch[29:92]; rút 1×Thượng Hạng Tỉnh Thạch[29:93]; rút 1×Thượng Hạng Hỏa Thạch[29:94]; rút 1×Thượng Hạng Bích Thạch[29:95]; … (14 dòng) |

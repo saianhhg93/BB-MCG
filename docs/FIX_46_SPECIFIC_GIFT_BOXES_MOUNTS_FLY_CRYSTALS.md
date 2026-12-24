@@ -1,6 +1,6 @@
 # Báo Cáo Kỹ Thuật - FIX_46 (2026-12-24)
 
-Chuẩn hóa 30 túi quà thuộc 8 nhóm: đục lỗ, nguyên liệu, lễ hội, tình duyên, thú cưỡi, phi hành và tinh hồn, Bạch Hổ, pha lê. Áp dụng cho Flash và H5. Không đổi schema.
+Chuẩn hóa 31 túi quà thuộc 8 nhóm: đục lỗ, nguyên liệu, lễ hội, tình duyên, thú cưỡi, phi hành và tinh hồn, Bạch Hổ, pha lê. Áp dụng cho Flash và H5. Không đổi schema.
 
 **Phạm vi kiểm tra:** unit test, race test, seed chạy 2 lần trên database thật và khởi động container. Chưa mở túi trên client Flash/H5 thật.
 
@@ -135,7 +135,7 @@ Phẩm chất pet trước đây là 1.3; bản gốc ghi 白虎啸野1.5.
 
 Kim Phiếu là tiền tệ loại 4 (`goldBind`). Tiền được lưu xuống database và client nhận `onAddMoney`.
 
-## 9. Điểm suy luận, cần xác nhận
+## 9. Điểm suy luận
 
 - **4084:** mô tả chỉ ghi "các loại Thú Cưỡi", không nêu tên. Hiện cho ngẫu nhiên một thú có thời hạn.
 - **1206, 1209 (Nhỏ):** cấp 2 theo bậc thang của Trung và Lớn.
@@ -147,7 +147,7 @@ Kim Phiếu là tiền tệ loại 4 (`goldBind`). Tiền được lưu xuống 
 - `award_rules.go`: `group_weight` cho nhóm có tỷ lệ riêng. Nhóm không khai báo vẫn chia đều như cũ.
 - `mount/dress_time.go`: cộng dồn, hết hạn và khóa theo nhân vật.
 - `effect_award.go` và `use.go` vượt 350 dòng nên tách ra `effect_award_special.go` và `use_callbacks.go`, không đổi logic.
-- 30 túi do `zzz_fix46_gift_boxes_specific_fixes.sql` quản lý và bị khóa trong `scripts/gen_gift_box_awards`. Sinh lại seed FIX_43 chỉ bỏ đúng 30 túi này, các túi khác giữ nguyên nội dung.
+- 31 túi do `zzz_fix46_gift_boxes_specific_fixes.sql` quản lý và bị khóa trong `scripts/gen_gift_box_awards`. Sinh lại seed FIX_43 chỉ bỏ đúng 31 túi này, các túi khác giữ nguyên nội dung.
 - Túi chỉ bị trừ sau khi đủ ô trống; dùng chung `charLocks` sẵn có.
 
 ## 11. Kết quả kiểm tra
@@ -157,14 +157,39 @@ Kim Phiếu là tiền tệ loại 4 (`goldBind`). Tiền được lưu xuống 
 | Inline comment mới trong `.go` | 0 |
 | `go vet` | Sạch, trừ thư mục nháp bên dưới |
 | Build `gameserver.exe`, `gen_gift_box_awards.exe` | Đạt |
-| `go test -p 4 -count=1 ./...` | 146 package đạt |
+| `go test -p 4 -count=1 ./...` | 147 package đạt |
 | `go test -race -p 1` trên 5 package liên quan | 0 race |
-| Seed chạy 2 lần | Cùng 56.273 dòng, cùng mã băm |
+| Seed chạy 2 lần | Cùng 56.275 dòng, cùng mã băm |
 | `mcgame-server` | `Up`, log không có lỗi |
 
 `go vet ./...` và `go test ./...` vẫn trả mã lỗi vì `temp/cn_research/tools` có nhiều hàm `main` trong một package. Đây là thư mục nháp bị gitignore, không thuộc FIX_46. Log: `logs/build_test_fix46_20261223.log`.
 
-## 12. Còn sai, chưa sửa
+## 12. Bổ sung sau khi xác nhận
 
-- **6995 Hộp Quà Cải Lão Hoàn Đồng:** thiếu "Túi Quà Thú Cưỡi Heo Nhỏ" ×2 (là túi 6492) và "Túi Pet Cánh Tím".
+### 6995 Hộp Quà Cải Lão Hoàn Đồng
+
+| ID | Phần thưởng | SL |
+|---|---|---|
+| 6575 | Bảo Rương Tự Chọn Hắc Diệu Thạch | 4 |
+| 4162 | Ấn Chương Đấu Pet | 2 |
+| 3377 | Túi Quà Cánh Tím (**mới**) | 1 |
+| 4595 | Túi Thiên Phú Thạch Lam | 2 |
+| 6769 | Bảo Rương Tụ Linh Thạch | 16 |
+| 3984 | Tinh Hồn Chi Thực | 1 |
+| 653 | Hoàng Kim Lễ (Lớn) | 3 |
+| 6492 | Túi Quà Thú Cưỡi Burin (**mới**) | 2 |
+
+- Mô tả đổi "Túi Pet Cánh Tím" thành "Túi Cánh Tím" và "Túi Quà Thú Cưỡi Heo Nhỏ" thành "Túi Quà Thú Cưỡi Burin".
+- Client đọc mô tả từ file riêng, nên ngoài database còn sửa `ChFields.swf` (Flash) và `item_template.xml` (H5) bằng `scripts/patch_item_text`. Trong SWF chỉ đúng một chuỗi thay đổi.
+- nginx cho phép cache `/s/res/` một năm, nên máy đã cache phải xóa cache Flash mới thấy mô tả mới. Phần thưởng không phụ thuộc cache.
+
+### Các điểm đã xác nhận
+
+- **4084:** giữ ngẫu nhiên 1 trong 7 thú cưỡi.
+- **1308:** "Kim Ngưu Cuồng Vũ" dùng 1304 Dã Thú Cuồng Vũ.
+- **6635 Ma Tinh Chi Vương:** giữ túi. Thú cưỡi có trong database: dòng 6 của `data_tbl_mount_dress`, bản gốc tên 魔晶之主, trùng tên trong tên gốc của túi 坐骑“魔晶之主”礼包.
+
+## 13. Còn sai, chưa sửa
+
 - **3682 Túi Quà Bông Gòn (15 Ngày):** chỉ cho loại nhỏ (1851), trong khi mô tả ghi loại lớn (1849) hoặc nhỏ.
+- **"Túi Pet Cánh Tím"** còn trong mô tả của 6247, 6813, 6999, 7009, 7017, 7018, 7031, 7052, 7222 (7032 ghi "Túi Quà Pet Cánh Tím"). Các túi này chưa trả món đó.

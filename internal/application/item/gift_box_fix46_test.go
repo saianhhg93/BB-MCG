@@ -255,3 +255,16 @@ func TestFix46_StarSoulTigerAndCrystalBoxes(t *testing.T) {
 		}
 	}
 }
+
+func TestFix46_YouthBoxGivesPurpleWingAndBurinBoxes(t *testing.T) {
+	w, _ := newFix46World(t, 6995)
+	want := map[int]int{6575: 4, 4162: 2, 3377: 1, 4595: 2, 6769: 16, 3984: 1, 653: 3, 6492: 2}
+	if err := w.openWithFreeSlots(6995, len(want)-1); err == nil || w.repo.items[5000] == nil {
+		t.Fatalf("the box must stay when one slot is missing: %v", err)
+	}
+	w, _ = newFix46World(t, 6995)
+	w.open(6995)
+	if !reflect.DeepEqual(w.received(), want) {
+		t.Fatalf("got %v", w.received())
+	}
+}

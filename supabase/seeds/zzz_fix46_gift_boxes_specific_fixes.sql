@@ -4,12 +4,13 @@
 -- Award type 97 unlocks a mount skin (data_tbl_mount_dress id) for expire_minutes; type 30 id 4 = goldBind.
 -- 6635: "Ma Tinh Chi Vuong" is dress 6 (original name of dress 6 and of the box are the same).
 -- 7298: contents of the original item text, with the pet of box 6974 given directly at quality 1.5.
+-- 6995: the purple wing box is 3377 and the mount box is 6492 (Burin); its description names both.
 -- Row ids 292000..292999 are reserved for this seed. Safe to run repeatedly.
 
 begin;
 
 delete from data.data_tbl_item_award
-where item_id in (1186, 1187, 1188, 1206, 1207, 1208, 1209, 1210, 1211, 1308, 1327, 3712, 3713, 3714, 3715, 3716, 3717, 3718, 4084, 4793, 4803, 4804, 4805, 6492, 6632, 6635, 6636, 6719, 7292, 7298)
+where item_id in (1186, 1187, 1188, 1206, 1207, 1208, 1209, 1210, 1211, 1308, 1327, 3712, 3713, 3714, 3715, 3716, 3717, 3718, 4084, 4793, 4803, 4804, 4805, 6492, 6632, 6635, 6636, 6719, 6995, 7292, 7298)
    or id between 292000 and 292999;
 
 insert into data.data_tbl_item_award (id, item_id, award_id, type, count, rate, quality, payload, pre_name_type)
@@ -138,7 +139,19 @@ select v.id, v.item_id, v.award_id, v.type, v.count, v.rate, v.quality, v.payloa
     (292121,7298,325,29,1,100,0,'{"guaranteed":true}'),
     (292122,7298,326,29,1,100,0,'{"guaranteed":true}'),
     (292123,7298,1140,29,1,100,0,'{"guaranteed":true}'),
-    (292124,7298,5,29,50,100,0,'{"guaranteed":true}')
+    (292124,7298,5,29,50,100,0,'{"guaranteed":true}'),
+    (292125,6995,6575,29,4,100,0,'{"guaranteed":true}'),
+    (292126,6995,4162,29,2,100,0,'{"guaranteed":true}'),
+    (292127,6995,3377,29,1,100,0,'{"guaranteed":true}'),
+    (292128,6995,4595,29,2,100,0,'{"guaranteed":true}'),
+    (292129,6995,6769,29,16,100,0,'{"guaranteed":true}'),
+    (292130,6995,3984,29,1,100,0,'{"guaranteed":true}'),
+    (292131,6995,653,29,3,100,0,'{"guaranteed":true}'),
+    (292132,6995,6492,29,2,100,0,'{"guaranteed":true}')
 ) as v(id, item_id, award_id, type, count, rate, quality, payload);
+
+update data.data_tbl_item_template
+set description = replace(replace(description, 'Túi Pet Cánh Tím', 'Túi Cánh Tím'), 'Túi Quà Thú Cưỡi Heo Nhỏ', 'Túi Quà Thú Cưỡi Burin')
+where id = 6995;
 
 commit;

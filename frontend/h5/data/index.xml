@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<gamedata version="b33514556caf" built="2026-12-16T09:13:56Z">
+<gamedata version="c981533f5453" built="2026-12-16T09:13:56Z">
 <t id="11" name="class" rows="6" bytes="14555" v="f97a8c4a5913"/>
 <t id="12" name="creature" rows="2045" bytes="1305952" v="4e2f7da42053"/>
 <t id="13" name="creature_loot" rows="1678" bytes="145239" v="b201467559b9"/>
 <t id="14" name="creature_skill" rows="1892" bytes="90682" v="5b7304780e43"/>
 <t id="19" name="equipt_template" rows="1891" bytes="1847378" v="0fa00bbb1466"/>
-<t id="29" name="item_template" rows="6568" bytes="3714446" v="b219ca9e5e0e"/>
+<t id="29" name="item_template" rows="6568" bytes="3714438" v="1d877b1d98ee"/>
 <t id="33" name="map" rows="239" bytes="207028" v="cccd95d40cd6"/>
 <t id="34" name="map_creature" rows="1192" bytes="218647" v="8123a1da94bd"/>
 <t id="35" name="npc" rows="2015" bytes="925383" v="e52c18278c23"/>
