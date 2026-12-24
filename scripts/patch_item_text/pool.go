@@ -12,6 +12,7 @@ import (
 type stringPool struct {
 	countAt    int
 	start, end int
+	ints       []int64
 	values     []string
 	added      []string
 }
@@ -39,15 +40,27 @@ func readStringPool(code []byte) (*stringPool, error) {
 		at += used
 		return int(value)
 	}
-	for range 2 {
-		for count := next(); count > 1 && !failed; count-- {
-			next()
+	ints := []int64{0}
+	for count := next(); count > 1 && !failed; count-- {
+		if at < 0 || at >= len(code) {
+			failed = true
+			break
 		}
+		val, used := binary.Uvarint(code[at:])
+		if used <= 0 {
+			failed = true
+			break
+		}
+		at += used
+		ints = append(ints, int64(int32(val)))
+	}
+	for count := next(); count > 1 && !failed; count-- {
+		next()
 	}
 	at += 8 * max(next()-1, 0)
 	countAt := at
 	count := next()
-	pool := &stringPool{countAt: countAt, start: at, values: []string{""}}
+	pool := &stringPool{countAt: countAt, start: at, ints: ints, values: []string{""}}
 	for ; count > 1 && !failed; count-- {
 		length := next()
 		if failed || length > len(code)-at {
@@ -97,6 +110,21 @@ func (p *stringPool) pushes(texts ...string) []byte {
 		out = binary.AppendUvarint(append(out, opPushString), uint64(index))
 	}
 	return out
+}
+
+func (p *stringPool) pushID(id int) []byte {
+	if id >= 0 && id <= 127 {
+		return []byte{opPushByte, byte(id)}
+	}
+	if id >= 128 && id <= 32767 {
+		return binary.AppendUvarint([]byte{opPushShort}, uint64(id))
+	}
+	for i := 1; i < len(p.ints); i++ {
+		if p.ints[i] == int64(id) {
+			return binary.AppendUvarint([]byte{0x2d}, uint64(i))
+		}
+	}
+	return nil
 }
 
 func (p *stringPool) pushAll(texts ...string) []byte {

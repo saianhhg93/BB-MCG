@@ -26,3 +26,4 @@ apply zzz_fix46_gift_boxes_specific_fixes.sql
 apply zzz_fix47_pet_items_skills_equip_soul.sql
 apply zzz_fix48_attribute_gear_skills.sql
 apply zzz_fix49_special_pets_and_visual_effects.sql
+apply zzz_fix52_remaining_chinese_text.sql

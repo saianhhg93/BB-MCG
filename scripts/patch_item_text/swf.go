@@ -62,6 +62,9 @@ func patchTextSWF(file []byte) ([]byte, error) {
 	if body, err = patchRuneBagDescriptions(body); err != nil {
 		return nil, err
 	}
+	if body, err = patchChFieldsText(body); err != nil {
+		return nil, err
+	}
 	if bytes.Equal(body, originalBody) {
 		return file, nil
 	}
@@ -86,6 +89,9 @@ func patchMainSWF(stored, skillXML []byte) ([]byte, error) {
 			return nil, err
 		}
 		if body, err = patchRuneBagNames(body); err != nil {
+			return nil, err
+		}
+		if body, err = patchMainText(body); err != nil {
 			return nil, err
 		}
 	}

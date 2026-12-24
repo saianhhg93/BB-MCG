@@ -27,10 +27,12 @@ const (
 	flashMainFile = "frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027"
 	h5ItemFile    = "frontend/h5/data/item_template.xml"
 	h5MountFile   = "frontend/h5/data/mount_dress.xml"
-	h5SkillFile   = "frontend/h5/data/skill.xml"
-	h5BuffFile    = "frontend/h5/data/buff.xml"
+	h5SkillFile    = "frontend/h5/data/skill.xml"
+	h5BuffFile     = "frontend/h5/data/buff.xml"
+	h5QuestFile    = "frontend/h5/data/quest.xml"
+	h5NPCFile      = "frontend/h5/data/npc.xml"
 	h5HandbookFile = "frontend/h5/data/creature_handbook.xml"
-	h5IndexFile   = "frontend/h5/data/index.xml"
+	h5IndexFile    = "frontend/h5/data/index.xml"
 )
 
 type phrase struct{ old, new string }
@@ -69,13 +71,29 @@ func clientFiles(tables map[string][]byte, skillXML []byte) []clientFile {
 			return next, err
 		}
 	}
+	patchMarkAndFix := func(table string) func([]byte) ([]byte, error) {
+		return func(content []byte) ([]byte, error) {
+			next, err := patchMarkXML(content)
+			if err != nil {
+				return nil, err
+			}
+			return patchFix52XML(table, next)
+		}
+	}
+	patchTableFix := func(table string) func([]byte) ([]byte, error) {
+		return func(content []byte) ([]byte, error) {
+			return patchFix52XML(table, content)
+		}
+	}
 	return []clientFile{
 		{flashTextFile, patchTextSWF, false},
 		{flashMainFile, func(stored []byte) ([]byte, error) { return patchMainSWF(stored, skillXML) }, false},
 		{h5ItemFile, keep("item_template", patchItemXML), true},
 		{h5MountFile, keep("mount_dress", patchMountXML), true},
-		{h5SkillFile, keep("skill", patchMarkXML), true},
-		{h5BuffFile, keep("buff", patchMarkXML), true},
+		{h5SkillFile, keep("skill", patchMarkAndFix("skill")), true},
+		{h5BuffFile, keep("buff", patchMarkAndFix("buff")), true},
+		{h5QuestFile, keep("quest", patchTableFix("quest")), true},
+		{h5NPCFile, keep("npc", patchTableFix("npc")), true},
 		{h5HandbookFile, keep("creature_handbook", patchHandbookXML), true},
 		{h5IndexFile, func(content []byte) ([]byte, error) { return patchIndex(content, tables) }, true},
 	}

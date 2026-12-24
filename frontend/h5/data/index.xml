@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<gamedata version="93ef5277afbb" built="2026-12-16T09:13:56Z">
+<gamedata version="f1cf09d0bd42" built="2026-12-16T09:13:56Z">
 <t id="11" name="class" rows="6" bytes="14555" v="f97a8c4a5913"/>
 <t id="12" name="creature" rows="2045" bytes="1305952" v="4e2f7da42053"/>
 <t id="13" name="creature_loot" rows="1678" bytes="145239" v="b201467559b9"/>
@@ -8,17 +8,17 @@
 <t id="29" name="item_template" rows="6568" bytes="3714393" v="d99c0fb2ce7c"/>
 <t id="33" name="map" rows="239" bytes="207028" v="cccd95d40cd6"/>
 <t id="34" name="map_creature" rows="1192" bytes="218647" v="8123a1da94bd"/>
-<t id="35" name="npc" rows="2015" bytes="925383" v="e52c18278c23"/>
+<t id="35" name="npc" rows="2015" bytes="925456" v="4da0b0a10487"/>
 <t id="36" name="npc_creature" rows="2028" bytes="306264" v="0c2f41ce282c"/>
 <t id="38" name="npc_skill" rows="540" bytes="25937" v="c3780cec5303"/>
 <t id="42" name="plan" rows="32584" bytes="3273697" v="8fca92d60fc0"/>
-<t id="45" name="quest" rows="5532" bytes="3766727" v="b630bd4bfa6c"/>
+<t id="45" name="quest" rows="5532" bytes="3767870" v="9481190a8fc0"/>
 <t id="46" name="quest_award" rows="1444" bytes="112746" v="9dd67e251795"/>
 <t id="47" name="quest_require" rows="4777" bytes="348760" v="07cc2fe30507"/>
 <t id="49" name="sceneitem_instance" rows="1094" bytes="190704" v="a3467311c900"/>
 <t id="50" name="sceneitem_template" rows="399" bytes="73025" v="bdde153b2134"/>
 <t id="51" name="shop_slot" rows="2567" bytes="536517" v="0478ebcad3ec"/>
-<t id="52" name="skill" rows="4922" bytes="3778266" v="c0168e80188d"/>
+<t id="52" name="skill" rows="4922" bytes="3781312" v="17d7393c8194"/>
 <t id="53" name="shop" rows="121" bytes="7101" v="dd6a94742693"/>
 <t id="55" name="skill_kind" rows="4" bytes="217" v="41115fd58360"/>
 <t id="56" name="skill_pool" rows="315" bytes="10235" v="75504dd6fef6"/>
@@ -28,7 +28,7 @@
 <t id="60" name="map_cell" rows="1787" bytes="121621" v="462671287f69"/>
 <t id="61" name="answer" rows="3627" bytes="588058" v="f4f7b17414e8"/>
 <t id="64" name="quest_pre" rows="2017" bytes="134016" v="73b232ab5f05"/>
-<t id="66" name="buff" rows="3218" bytes="1359756" v="00b4832dbbd5"/>
+<t id="66" name="buff" rows="3218" bytes="1359984" v="647aceacfb63"/>
 <t id="67" name="feast" rows="32" bytes="19041" v="ea0bae293813"/>
 <t id="70" name="building" rows="18" bytes="10895" v="93ba2e62a1e6"/>
 <t id="71" name="extend_position" rows="11" bytes="1060" v="fafad0a670be"/>
