@@ -6,8 +6,8 @@ import (
 	"sync"
 	"testing"
 
-	rtmpmsg "mcgame-server/pkg/rtmp/message"
 	"go.uber.org/zap"
+	rtmpmsg "mcgame-server/pkg/rtmp/message"
 )
 
 type capturedResult struct {
@@ -55,6 +55,7 @@ func TestShouldSuppressWSResult_NotifyOnlyRPCs(t *testing.T) {
 		"sceneLogin", "sceneChange", "createChars", "createNpcs", "createBoss",
 		"chooseCharactor", "getShopConfig", "getAstrologicData", "initViewImC",
 		"getRepeatSysMsg", "useItem", "equipOn", "equipOff", "moveItem",
+		"us", "upMedal", "mazeLeave", "preySoul", "resetTalentSlot", "upTalentStone",
 	}
 	for _, method := range notifyRPCs {
 		if !shouldSuppressWSResult(wsSession, method) {
@@ -72,9 +73,9 @@ func TestShouldSuppressWSResult_PreservesCalledAndDualModeRPCs(t *testing.T) {
 		"sureChangeSoul", "sureChangeWingBind", "sureChangeWingPrefix",
 		"toSafe", "unlockMoney",
 		"getLineInfo", "getASIInfo", "bloodBagInfo", "gdc", "gdd",
-		"resetTalentSlot", "upTalentStone", "mazeLeave", "upTeacher",
+		"upTeacher",
 		"proposalToSomeOne", "buySystemItemMulti", "getPetGuardData",
-		"us", "upMedal", "buySystemItemClient",
+		"buySystemItemClient",
 	}
 	for _, method := range awaitedRPCs {
 		if shouldSuppressWSResult(wsSession, method) {
@@ -84,7 +85,10 @@ func TestShouldSuppressWSResult_PreservesCalledAndDualModeRPCs(t *testing.T) {
 }
 
 func TestShouldSuppressWSResult_PreservesFlashAndNilSessions(t *testing.T) {
-	methods := []string{"battleRoundReady", "battleUpdateCmd", "cbom", "sceneLogin"}
+	methods := []string{
+		"battleRoundReady", "battleUpdateCmd", "cbom", "sceneLogin",
+		"us", "upMedal", "mazeLeave", "preySoul", "resetTalentSlot", "upTalentStone",
+	}
 	sessions := []*SessionContext{
 		nil,
 		{},

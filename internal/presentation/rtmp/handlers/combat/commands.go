@@ -163,7 +163,7 @@ func (h *Handler) BattleUpdateCmd(ctx *rtmp.RPCContext, args []interface{}) (int
 		}
 		endAction := map[string]interface{}{
 			"end":    true,
-			"type":   0,
+			"type":   battle.EndMarkerType(battleResult),
 			"result": battleResult,
 		}
 		actionDTOs = append(actionDTOs, endAction)

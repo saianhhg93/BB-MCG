@@ -123,7 +123,7 @@ func (s *Service) finalizeTimedOutBattle(ctx context.Context, battle *combat.Bat
 func (s *Service) sendTimeoutBattlePlayList(conn ConnectionSender, battle *combat.Battle, result *combat.RoundResult) {
 	rounds := combat.BuildPlaybackRounds(result.Actions)
 	if result.BattleEnded {
-		rounds = append(rounds, endPlayback(battlePlaybackResult(result)))
+		rounds = append(rounds, endPlaybackForBattle(battle, battlePlaybackResult(result)))
 	}
 	s.attachWatchers(battle)
 	if result.BattleEnded {
@@ -189,4 +189,8 @@ func battlePlaybackResult(result *combat.RoundResult) int {
 
 func endPlayback(result int) []map[string]interface{} {
 	return []map[string]interface{}{{"end": true, "type": 0, "result": result}}
+}
+
+func endPlaybackForBattle(battle *combat.Battle, result int) []map[string]interface{} {
+	return []map[string]interface{}{{"end": true, "type": battle.EndMarkerType(result), "result": result}}
 }

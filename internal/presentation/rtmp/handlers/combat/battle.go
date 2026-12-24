@@ -366,36 +366,70 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 	}
 
 	var starInstanceResponse interface{}
-	if battle.BattleType == combatdomain.BattleTypeStarInstance && characterID != 0 && h.starInstanceService != nil {
+	battleResult := 0
+	if battle.Result != nil && battle.Result.WinnerSide == combatdomain.SidePlayer {
+		battleResult = 1
+	}
+	isStarWin := battle.EndMarkerType(battleResult) == 1
+	if battle.BattleType == combatdomain.BattleTypeStarInstance && characterID != 0 {
 		deaths := 0
 		for _, p := range battle.Participants {
 			if p.Side == combatdomain.SidePlayer && p.CurrentHP <= 0 {
 				deaths++
 			}
 		}
-		var elapsedSec int64
+		var elapsedMs int64
 		if battle.StartedAt != nil && !battle.StartedAt.IsZero() {
-			elapsedSec = int64(time.Since(*battle.StartedAt).Seconds())
-		}
-		win := battle.Result != nil && battle.Result.WinnerSide == combatdomain.SidePlayer
-		siResult, siErr := h.starInstanceService.OnBattleEnd(ctx.Context, characterID, battle.WarMapSid, battle.WarMapLevel, deaths, elapsedSec, win)
-		if siErr != nil {
-			h.logger.Error("StarInstance OnBattleEnd failed",
-				zap.Int64("char_id", characterID),
-				zap.Error(siErr))
-		} else {
-			_ = ctx.Connection.SendCallback("setStarPoint", siResult.NewStarPnt)
-			rVal := 0
-			if win {
-				rVal = 1
+			elapsedMs = int64(time.Since(*battle.StartedAt).Milliseconds())
+			if elapsedMs < 0 {
+				elapsedMs = 0
 			}
+		}
+		elapsedSec := elapsedMs / 1000
+		win := battleResult == 1
+		if h.starInstanceService != nil {
+			siResult, siErr := h.starInstanceService.OnBattleEnd(ctx.Context, characterID, battle.WarMapSid, battle.WarMapLevel, deaths, elapsedSec, win)
+			if siErr != nil {
+				h.logger.Error("StarInstance OnBattleEnd failed",
+					zap.Int64("char_id", characterID),
+					zap.Error(siErr))
+				if isStarWin {
+					starInstanceResponse = map[string]interface{}{
+						"r": 1,
+						"s": map[string]interface{}{
+							"id":    battle.WarMapSid,
+							"level": battle.WarMapLevel,
+							"score": 0,
+							"time":  int(elapsedMs),
+							"die":   deaths,
+						},
+					}
+				}
+			} else {
+				_ = ctx.Connection.SendCallback("setStarPoint", siResult.NewStarPnt)
+				rVal := 0
+				if win {
+					rVal = 1
+				}
+				starInstanceResponse = map[string]interface{}{
+					"r": rVal,
+					"s": map[string]interface{}{
+						"id":    battle.WarMapSid,
+						"level": battle.WarMapLevel,
+						"score": siResult.Score,
+						"time":  int(elapsedMs),
+						"die":   deaths,
+					},
+				}
+			}
+		} else if isStarWin {
 			starInstanceResponse = map[string]interface{}{
-				"r": rVal,
+				"r": 1,
 				"s": map[string]interface{}{
 					"id":    battle.WarMapSid,
 					"level": battle.WarMapLevel,
-					"score": siResult.Score,
-					"time":  int(elapsedSec),
+					"score": 0,
+					"time":  int(elapsedMs),
 					"die":   deaths,
 				},
 			}
@@ -492,6 +526,10 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 		zap.String("battle_id", battleID),
 		zap.Int64("exp_reward", result.ExpReward),
 		zap.Int64("money_reward", result.MoneyReward))
+
+	if ctx != nil && ctx.Connection != nil && ctx.Connection.IsWebSocket() && battle.EndMarkerType(battleResult) == 0 {
+		return nil, nil
+	}
 
 	if starInstanceResponse != nil {
 		return starInstanceResponse, nil

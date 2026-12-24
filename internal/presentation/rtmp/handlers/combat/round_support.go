@@ -81,8 +81,9 @@ func (h *Handler) releaseOrphanedBattleClient(ctx *rtmp.RPCContext) bool {
 	h.logger.Warn("battleUpdateCmd without a live battle, releasing the client",
 		zap.String("battle_id", battleID),
 		zap.String("character_id", ctx.CharacterID))
+	res := orphanedBattleResult(ended)
 	return ctx.Connection.SendCallback("onBattlePlayList", []interface{}{
-		[]map[string]interface{}{{"end": true, "type": 0, "result": orphanedBattleResult(ended)}},
+		[]map[string]interface{}{{"end": true, "type": ended.EndMarkerType(res), "result": res}},
 	}) == nil
 }
 
