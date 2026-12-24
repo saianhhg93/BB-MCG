@@ -23,7 +23,7 @@ func repoFile(t *testing.T, name string) []byte {
 }
 
 func TestCommittedClientFilesArePatched(t *testing.T) {
-	for _, file := range clientFiles(make(map[string][]byte)) {
+	for _, file := range clientFiles(make(map[string][]byte), repoFile(t, h5SkillFile)) {
 		content := repoFile(t, file.name)
 		if next, err := file.patch(content); err != nil || !bytes.Equal(next, content) {
 			t.Fatalf("%s is not patched: %v", file.name, err)
@@ -76,14 +76,14 @@ func TestPatchMainSWFRenamesOnlyTheMount(t *testing.T) {
 		return "\x2c\x01\x2c\x02\x2c\x03\x2c" + name + "\x2c\x05\x2c\x0b\x2c\x06\x2c\x07\x2c\x08"
 	}
 	stored := maskMainFile(smallSWF(t, flight+mount("\x04"), values...))
-	got, err := patchMainSWF(stored)
+	got, err := patchMainSWF(stored, nil)
 	if err != nil || !bytes.Equal(maskMainFile(got), smallSWF(t, flight+mount("\x09"), values...)) {
 		t.Fatalf("wrong rename: %v", err)
 	}
-	if again, err := patchMainSWF(got); err != nil || !bytes.Equal(again, got) {
+	if again, err := patchMainSWF(got, nil); err != nil || !bytes.Equal(again, got) {
 		t.Fatalf("second run changed the file: %v", err)
 	}
-	if _, err := patchMainSWF(maskMainFile(smallSWF(t, flight, values...))); err == nil {
+	if _, err := patchMainSWF(maskMainFile(smallSWF(t, flight, values...)), nil); err == nil {
 		t.Fatal("a file without the mount must be refused")
 	}
 }

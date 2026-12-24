@@ -3,6 +3,8 @@
 //
 //   - PetSkillProfile.MPCost and HPCost below 1 are a share of the caster's maximum, as the clients read them.
 //   - BuffSpec.Status is the client battle state; StatusNormal means the buff only changes numbers.
+//   - TurnProc is a passive skill that may put its buff on the pet itself each time the pet is about to act.
+//   - BuffSpec.PoolMPPct is a shield that takes that share of the bearer's maximum MP in damage, of one kind (PoolMagic).
 //   - BuffSpec.HasIcon is false for buffs the Flash client has no row for: sending those stops its playback.
 package combat
 
@@ -59,6 +61,13 @@ type BuffSpec struct {
 	Taunt           bool
 	Mark            bool
 	CleansePerTurn  float64
+	PoolMPPct       float64
+	PoolMagic       bool
+}
+
+type TurnProc struct {
+	Chance float64
+	Buff   *BuffSpec
 }
 
 func (s *BuffSpec) HasTick() bool {
@@ -68,7 +77,7 @@ func (s *BuffSpec) HasTick() bool {
 
 func (s *BuffSpec) HasGuard() bool {
 	return s.ReflectPhysical+s.ReflectMagic+s.MagicHealMPPct+s.CutPct+s.SharePct > 0 || s.ShieldHits > 0 ||
-		s.AbsorbPhysical || s.AbsorbMagic || s.NoHeal || s.CleansePerTurn > 0
+		s.AbsorbPhysical || s.AbsorbMagic || s.NoHeal || s.CleansePerTurn > 0 || s.PoolMPPct > 0
 }
 
 func (s *BuffSpec) Helpful() bool {

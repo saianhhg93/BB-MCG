@@ -88,6 +88,7 @@ type SkillInfo struct {
 	BuffRate     float64
 	BuffDuration int
 	Pet          *PetSkillProfile
+	TurnProc     *TurnProc
 }
 
 type SkillGetter interface {

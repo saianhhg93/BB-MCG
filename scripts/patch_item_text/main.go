@@ -6,6 +6,8 @@
 //   - ChFields.swf (Flash) and item_template.xml (H5) hold the descriptions; every phrase is replaced everywhere.
 //   - The main Flash file and mount_dress.xml (H5) hold the mount names.
 //   - The main Flash file, skill.xml and buff.xml (H5) hold the marks of enhanced pet skills, see marks.go.
+//   - The main Flash file gets the Thông Hiểu Vạn Vật skill rows it never had, see rows.go.
+//   - The handbook of both clients names Thiên Kim Nhất Trịch among the skills of Jery.
 //
 // Running it twice changes nothing. A text that is neither old nor new stops the tool before anything is written.
 //
@@ -27,6 +29,7 @@ const (
 	h5MountFile   = "frontend/h5/data/mount_dress.xml"
 	h5SkillFile   = "frontend/h5/data/skill.xml"
 	h5BuffFile    = "frontend/h5/data/buff.xml"
+	h5HandbookFile = "frontend/h5/data/creature_handbook.xml"
 	h5IndexFile   = "frontend/h5/data/index.xml"
 )
 
@@ -43,6 +46,13 @@ var phrases = []phrase{
 	{"Túi Quà Thú Cưỡi Heo Nhỏ", "Túi Quà Thú Cưỡi Burin"},
 }
 
+type handbookValue struct {
+	row              int
+	name, key, value string
+}
+
+var handbookSkill = handbookValue{87, "Jery", "skillId3", "6950"}
+
 var mountNames = []mountName{{6, "Bông Gòn", "Ma Tinh Chi Vương"}}
 
 type clientFile struct {
@@ -51,7 +61,7 @@ type clientFile struct {
 	gzip  bool
 }
 
-func clientFiles(tables map[string][]byte) []clientFile {
+func clientFiles(tables map[string][]byte, skillXML []byte) []clientFile {
 	keep := func(table string, patch func([]byte) ([]byte, error)) func([]byte) ([]byte, error) {
 		return func(content []byte) ([]byte, error) {
 			next, err := patch(content)
@@ -61,11 +71,12 @@ func clientFiles(tables map[string][]byte) []clientFile {
 	}
 	return []clientFile{
 		{flashTextFile, patchTextSWF, false},
-		{flashMainFile, patchMainSWF, false},
+		{flashMainFile, func(stored []byte) ([]byte, error) { return patchMainSWF(stored, skillXML) }, false},
 		{h5ItemFile, keep("item_template", patchItemXML), true},
 		{h5MountFile, keep("mount_dress", patchMountXML), true},
 		{h5SkillFile, keep("skill", patchMarkXML), true},
 		{h5BuffFile, keep("buff", patchMarkXML), true},
+		{h5HandbookFile, keep("creature_handbook", patchHandbookXML), true},
 		{h5IndexFile, func(content []byte) ([]byte, error) { return patchIndex(content, tables) }, true},
 	}
 }
@@ -79,7 +90,14 @@ func main() {
 }
 
 func run(root string) error {
-	files := clientFiles(make(map[string][]byte))
+	skillXML, err := os.ReadFile(filepath.Join(root, h5SkillFile))
+	if err != nil {
+		return err
+	}
+	if skillXML, err = patchMarkXML(skillXML); err != nil {
+		return err
+	}
+	files := clientFiles(make(map[string][]byte), skillXML)
 	results := make([][]byte, len(files))
 	for i, file := range files {
 		content, err := os.ReadFile(filepath.Join(root, file.name))

@@ -37,6 +37,19 @@ func patchMountXML(content []byte) ([]byte, error) {
 	return content, nil
 }
 
+func patchHandbookXML(content []byte) ([]byte, error) {
+	row := regexp.MustCompile(fmt.Sprintf(`<r id="%d" name="%s" [^>]*>`, handbookSkill.row, handbookSkill.name))
+	line := row.Find(content)
+	before, after := []byte(handbookSkill.key+`=""`), []byte(handbookSkill.key+`="`+handbookSkill.value+`"`)
+	if bytes.Contains(line, after) {
+		return content, nil
+	}
+	if !bytes.Contains(line, before) {
+		return nil, fmt.Errorf("handbook row %d not found or already set", handbookSkill.row)
+	}
+	return bytes.Replace(content, line, bytes.Replace(line, before, after, 1), 1), nil
+}
+
 func patchIndex(index []byte, tables map[string][]byte) ([]byte, error) {
 	names := make([]string, 0, len(tables))
 	for name := range tables {

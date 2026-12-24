@@ -62,7 +62,7 @@ func patchTextSWF(file []byte) ([]byte, error) {
 	return packSWF(file[3], out)
 }
 
-func patchMainSWF(stored []byte) ([]byte, error) {
+func patchMainSWF(stored, skillXML []byte) ([]byte, error) {
 	file := maskMainFile(stored)
 	body, err := unpackSWF(file)
 	if err != nil {
@@ -71,6 +71,14 @@ func patchMainSWF(stored []byte) ([]byte, error) {
 	original := bytes.Clone(body)
 	if body, err = patchMarkCode(body); err != nil {
 		return nil, err
+	}
+	if skillXML != nil {
+		if body, err = addSkillRows(body, skillXML); err != nil {
+			return nil, err
+		}
+		if body, err = setHandbookSkill(body); err != nil {
+			return nil, err
+		}
 	}
 	tags, err := abcTags(body)
 	if err != nil {

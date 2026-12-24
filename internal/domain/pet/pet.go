@@ -1213,18 +1213,9 @@ func (p *Pet) SetCreatureData(template *models.CreatureTemplate) {
 }
 
 var swfSkillCompatMap = map[int]int{
-	7059:  7038,
-	7060:  7039,
-	7061:  7040,
 	7065:  7050,
 	7066:  7051,
 	7067:  7052,
-	7068:  7041,
-	7069:  7042,
-	7070:  7043,
-	7071:  7044,
-	7072:  7045,
-	7073:  7046,
 	7074:  7054,
 	7075:  7055,
 	7076:  7056,
@@ -1242,7 +1233,7 @@ func SWFSafeSkillID(skillID int) int {
 	if mapped, ok := swfSkillCompatMap[skillID]; ok {
 		return mapped
 	}
-	if skillID >= 7057 && skillID <= 7099 {
+	if skillID == 7057 || skillID == 7058 || skillID >= 7062 && skillID <= 7064 || skillID >= 7081 && skillID <= 7099 {
 		return 7054
 	}
 	return skillID

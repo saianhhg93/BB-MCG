@@ -1,7 +1,8 @@
 // Reads the stat changes of buffs whose rows leave the prop columns empty.
 //
 // "Tăng N% x, giảm M% y" gives the numbers directly. Otherwise each clause gives a direction and an intensity word
-// (cao, rất cao, cực cao, tối đa). "Sát thương nhận" is the damage the holder receives, so it lowers its reductions.
+// (cao, rất cao, cực cao, tối đa). The translated words do not rise with the level of enhanced buffs, so those take 30
+// plus 10 per level and 5 per enhancement. "Sát thương nhận" is the damage the holder receives, so it lowers its reductions.
 package combat
 
 import (
@@ -89,6 +90,18 @@ func propsFromIntensity(text string) []combat.BuffProp {
 		}
 		if sign != 0 {
 			props = appendWordProps(props, clause, sign*value)
+		}
+	}
+	return props
+}
+
+func rankedProps(props []combat.BuffProp, text string, level, tier int) []combat.BuffProp {
+	if tier == 0 || strings.ContainsAny(text, "0123456789") {
+		return props
+	}
+	for i := range props {
+		if props[i].Value > 0 {
+			props[i].Value = float64(rankedBase + rankedPerLevel*(max(level, 1)-1) + rankedPerTier*tier)
 		}
 	}
 	return props

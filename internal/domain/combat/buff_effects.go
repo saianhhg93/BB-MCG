@@ -52,7 +52,7 @@ func newBuffEffect(spec *BuffSpec, rounds int, caster *Participant) *StatusEffec
 	effect.Buff = spec
 	effect.TickHP = int(spec.TickHP + spec.TickAttackMult*float64(caster.Attack) + spec.TickMagicMult*float64(caster.MagicAttack) + spec.TickSpiritMult*float64(caster.Spirit))
 	effect.ShieldHits = spec.ShieldHits
-	effect.ShieldPower = int(spec.ShieldMPPct * float64(caster.MaxMP) / 100)
+	effect.ShieldPower = int((spec.ShieldMPPct + spec.PoolMPPct) * float64(caster.MaxMP) / 100)
 	return effect
 }
 

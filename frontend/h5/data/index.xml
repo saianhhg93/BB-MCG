@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<gamedata version="deb251c3b84c" built="2026-12-16T09:13:56Z">
+<gamedata version="93ef5277afbb" built="2026-12-16T09:13:56Z">
 <t id="11" name="class" rows="6" bytes="14555" v="f97a8c4a5913"/>
 <t id="12" name="creature" rows="2045" bytes="1305952" v="4e2f7da42053"/>
 <t id="13" name="creature_loot" rows="1678" bytes="145239" v="b201467559b9"/>
@@ -48,7 +48,7 @@
 <t id="97" name="mount_dress" rows="18" bytes="6368" v="8f74acbd4a27"/>
 <t id="98" name="medal" rows="573" bytes="149893" v="0ee0f52d67e7"/>
 <t id="99" name="maze" rows="15" bytes="2391" v="e1b9d25e00ff"/>
-<t id="100" name="creature_handbook" rows="93" bytes="40366" v="be6aecca571b"/>
+<t id="100" name="creature_handbook" rows="93" bytes="40366" v="a12093bf5253"/>
 <t id="101" name="pet_talent" rows="1024" bytes="264376" v="f8e60a3b30ee"/>
 <t id="102" name="artifact" rows="300" bytes="32656" v="eab6663727a9"/>
 <t id="104" name="dress" rows="98" bytes="23886" v="e48624bf05e3"/>

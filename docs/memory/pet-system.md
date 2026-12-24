@@ -334,3 +334,9 @@ Open questions (combat-resolution stub):
 - Mệnh Hồn slots: `domain/pet/soul_slots.go` derives them from the level (80/100/120/140 -> 5/6/7/8); stored `openNum` only adds. Gem stats: `application/pet/soul_bonuses.go`.
 - Enhanced names use `◆`/`★`. `scripts/patch_item_text` rewrites them in both clients.
 - Real rows for tests: `internal/testsupport/petseed`.
+
+## FIX_48 Notes (2026-12-24)
+- 167 of the 238 Thuộc tính I/II sets name a skill (28 skills); the other 71 name none in any source. `attribute_gear_fix48_test.go` covers every piece.
+- Tịnh Hồn Sam / Tịnh Hồn Sam Ma are passives rolled before each turn: `application/combat/pet_turn_proc.go` pairs them with their kind 3 rows, `domain/combat/turn_procs.go` runs them.
+- `scripts/patch_item_text/rows.go` can add rows to the Flash tables (straight code, no jumps). Skills 7059-7061 and 7068-7073 are there now, so they left `swfSkillCompatMap`; 7065-7067 and 7074-7080 are still shown under other names.
+- A new pet's skills come from `data_tbl_creature_handbook` by `relate_id`, then `data_tbl_creature_skill`.

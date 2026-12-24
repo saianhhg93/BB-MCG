@@ -60,6 +60,9 @@ func (tp *TurnProcessor) buffedDamage(attacker, target *Participant, sk *skill.S
 				tp.endBuff(target, effect)
 			}
 		}
+		if spec.PoolMPPct > 0 && spec.PoolMagic == magic && damage > 0 {
+			damage = tp.drainPool(target, effect, damage)
+		}
 		if spec.SharePct > 0 && damage > 1 {
 			damage -= tp.shareDamage(target, effect, int(float64(damage)*spec.SharePct/100))
 		}

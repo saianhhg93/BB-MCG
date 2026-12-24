@@ -20,6 +20,9 @@ const (
 	shieldHitCount     = 3
 	guardOwnerSharePct = 50
 	unstatedGuardPct   = 30
+	rankedBase         = 30
+	rankedPerLevel     = 10
+	rankedPerTier      = 5
 )
 
 var (
@@ -119,7 +122,7 @@ func buildBuffSpec(row *gamedatamodels.BuffTemplate, level int) *combat.BuffSpec
 	readBuffTicks(spec, text)
 	readBuffGuards(spec, row, text)
 	if !control && len(spec.Props) == 0 && !spec.Taunt && !spec.Mark && !spec.HasTick() && !spec.HasGuard() {
-		spec.Props, spec.Percent = propsFromText(text), true
+		spec.Props, spec.Percent = rankedProps(propsFromText(text), text, level, enhancementTier(spec.Name)), true
 	}
 	if strings.Contains(text, "1 lượng hp nhất định") && spec.Status == combat.StatusNormal && strings.Contains(text, "phòng") || strings.HasSuffix(strings.Trim(strings.ToLower(row.Name), "ㄨ∮★◆ "), "tự nhiên thuẫn") {
 		readNatureShield(spec, text, level)

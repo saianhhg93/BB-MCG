@@ -10,8 +10,10 @@ import (
 )
 
 type stringPool struct {
+	countAt    int
 	start, end int
 	values     []string
+	added      []string
 }
 
 func readStringPool(code []byte) (*stringPool, error) {
@@ -43,8 +45,9 @@ func readStringPool(code []byte) (*stringPool, error) {
 		}
 	}
 	at += 8 * max(next()-1, 0)
+	countAt := at
 	count := next()
-	pool := &stringPool{start: at, values: []string{""}}
+	pool := &stringPool{countAt: countAt, start: at, values: []string{""}}
 	for ; count > 1 && !failed; count-- {
 		length := next()
 		if failed || length > len(code)-at {
@@ -94,6 +97,31 @@ func (p *stringPool) pushes(texts ...string) []byte {
 		out = binary.AppendUvarint(append(out, opPushString), uint64(index))
 	}
 	return out
+}
+
+func (p *stringPool) pushAll(texts ...string) []byte {
+	var out []byte
+	for _, text := range texts {
+		one := p.pushes(text)
+		if one == nil {
+			p.values = append(p.values, text)
+			p.added = append(p.added, text)
+			one = p.pushes(text)
+		}
+		out = append(out, one...)
+	}
+	return out
+}
+
+func (p *stringPool) withAdded(code []byte) []byte {
+	out := bytes.Clone(code[:p.countAt])
+	out = binary.AppendUvarint(out, uint64(len(p.values)))
+	out = append(out, code[p.start:p.end]...)
+	for _, value := range p.added {
+		out = binary.AppendUvarint(out, uint64(len(value)))
+		out = append(out, value...)
+	}
+	return append(out, code[p.end:]...)
 }
 
 func checkPhrases(text string, list []phrase) error {
