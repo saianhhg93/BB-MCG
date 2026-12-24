@@ -115,6 +115,10 @@ func (s *Service) consumeBagTemplate(ctx context.Context, charID int64, template
 	return uses, nil
 }
 
+func (s *Service) ItemDTO(it *domainitem.Item) map[string]interface{} {
+	return s.itemService.BuildClientItemDTO(it)
+}
+
 func (s *Service) ItemClientState(ctx context.Context, charID, itemID int64) (map[string]interface{}, PetMaterialUse, bool) {
 	if s == nil || s.itemRepo == nil || s.itemService == nil {
 		return nil, PetMaterialUse{}, false

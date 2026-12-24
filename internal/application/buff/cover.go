@@ -1,64 +1,75 @@
-// Long buff replacement helper for coverLongBuff RPC (removes overlapping CodeName/Kind buffs before upserting).
+// Explicit replacement of a buff group. CoverLongBuff is the server's own decision (world boss inspiration).
+// OfferCover and AcceptCover serve the selectCoverLongBuff prompt: a weaker buff only replaces a stronger one after the
+// player agrees, and only the buff the server offered can be accepted, never one named by the client.
 package buff
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	domainbuff "mcgame-server/internal/domain/buff"
 )
 
+const coverOfferLifetime = 2 * time.Minute
+
+var ErrNoCoverOffer = errors.New("buff: no pending cover offer")
+
+type PayFunc func(ctx context.Context) (refund func(ctx context.Context), err error)
+
+type coverOffer struct {
+	request AddRequest
+	pay     PayFunc
+	expires time.Time
+}
+
 func (s *Service) CoverLongBuff(ctx context.Context, characterID int64, bid int, req AddRequest) ([]int64, *domainbuff.Buff, error) {
 	if s == nil || s.repo == nil {
 		return nil, nil, ErrBuffNotFound
 	}
-	if bid <= 0 {
-		return nil, nil, ErrUnknownBuffID
-	}
+	defer s.lockCharacter(characterID)()
 	req.BuffID = bid
-	var targetCode string
-	var targetKind float64
-	if s.gameData != nil {
-		tpl := s.gameData.GetBuff(bid)
-		if tpl == nil {
-			return nil, nil, ErrUnknownBuffID
-		}
-		targetCode = tpl.CodeName
-		targetKind = tpl.Kind
-		if req.Duration <= 0 && tpl.EffectTime > 0 {
+	if req.Duration <= 0 && s.gameData != nil {
+		if tpl := s.gameData.GetBuff(bid); tpl != nil && tpl.EffectTime > 0 {
 			req.Duration = time.Duration(tpl.EffectTime) * time.Second
 		}
 	}
-
-	active, err := s.ListActive(ctx, characterID)
+	stored, err := s.store(ctx, characterID, req, true)
 	if err != nil {
 		return nil, nil, err
 	}
-	var removedIDs []int64
-	for _, b := range active {
-		if b == nil {
-			continue
-		}
-		sameGroup := b.BuffID == bid
-		if !sameGroup && s.gameData != nil {
-			if existingTpl := s.gameData.GetBuff(b.BuffID); existingTpl != nil {
-				if targetCode != "" && existingTpl.CodeName == targetCode {
-					sameGroup = true
-				} else if targetKind > 0 && existingTpl.Kind == targetKind {
-					sameGroup = true
-				}
-			}
-		}
-		if sameGroup {
-			if delErr := s.repo.Delete(ctx, b.ID); delErr == nil {
-				removedIDs = append(removedIDs, b.ID)
-			}
-		}
-	}
+	return stored.Replaced, stored, nil
+}
 
-	stored, err := s.AddOrRefresh(ctx, characterID, req)
-	if err != nil {
-		return removedIDs, nil, err
+func (s *Service) OfferCover(characterID int64, req AddRequest, pay PayFunc) map[string]interface{} {
+	s.offers.Store(characterID, &coverOffer{request: req, pay: pay, expires: time.Now().Add(coverOfferLifetime)})
+	return map[string]interface{}{
+		"0": map[string]interface{}{"bid": req.BuffID, "type": req.BuffType, "timeLeft": int(req.Duration / time.Second)},
 	}
-	return removedIDs, stored, nil
+}
+
+func (s *Service) AcceptCover(ctx context.Context, characterID int64, bid int) ([]int64, *domainbuff.Buff, error) {
+	if s == nil || s.repo == nil {
+		return nil, nil, ErrBuffNotFound
+	}
+	value, ok := s.offers.Load(characterID)
+	if !ok || value.(*coverOffer).request.BuffID != bid || !s.offers.CompareAndDelete(characterID, value) {
+		return nil, nil, ErrNoCoverOffer
+	}
+	offer := value.(*coverOffer)
+	if time.Now().After(offer.expires) {
+		return nil, nil, ErrNoCoverOffer
+	}
+	var refund func(ctx context.Context)
+	if offer.pay != nil {
+		var err error
+		if refund, err = offer.pay(ctx); err != nil {
+			return nil, nil, err
+		}
+	}
+	removed, stored, err := s.CoverLongBuff(ctx, characterID, bid, offer.request)
+	if err != nil && refund != nil {
+		refund(ctx)
+	}
+	return removed, stored, err
 }

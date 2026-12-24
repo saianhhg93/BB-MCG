@@ -7,6 +7,7 @@ import (
 	appitem "mcgame-server/internal/application/item"
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
 	"go.uber.org/zap"
 )
@@ -41,7 +42,7 @@ func (h *Handler) OnValidateSublime(ctx *rtmp.RPCContext, args []interface{}) (i
 func (h *Handler) execSublime(ctx *rtmp.RPCContext, charID, equID, dustID int64, autoBuy bool) (interface{}, error) {
 	res, err := h.itemService.SublimeEquip(ctx.Context, charID, equID, dustID, autoBuy)
 	if err != nil {
-		h.logger.Warn("sublimeEquip failed", zap.Int64("char_id", charID), zap.Int64("equ_id", equID), zap.Error(err))
+		h.refuseAdvanced(ctx, "sublimeEquip", ledgerOf(res), err)
 		return nil, nil
 	}
 	if res.NeedConfirm > 0 {
@@ -50,7 +51,7 @@ func (h *Handler) execSublime(ctx *rtmp.RPCContext, charID, equID, dustID int64,
 		}
 		return nil, nil
 	}
-	h.syncAdvancedEquipResult(ctx, res.Char, res.Equip, res.Consumed, res.GoldSpent)
+	h.pushAdvanced(ctx, charID, res.Ledger, res.Wallet, res.Equip)
 	out := map[string]interface{}{
 		"itemId":  float64(res.Equip.ID),
 		"flagStr": res.FlagStr,
@@ -92,7 +93,7 @@ func (h *Handler) OnValidateRestrain(ctx *rtmp.RPCContext, args []interface{}) (
 func (h *Handler) execRestrain(ctx *rtmp.RPCContext, charID, equID, dustID int64, elem int, autoBuy bool) (interface{}, error) {
 	res, err := h.itemService.RestrainEquip(ctx.Context, charID, equID, dustID, elem, autoBuy)
 	if err != nil {
-		h.logger.Warn("restrainEquip failed", zap.Int64("char_id", charID), zap.Int64("equ_id", equID), zap.Error(err))
+		h.refuseAdvanced(ctx, "restrainEquip", ledgerOf(res), err)
 		return nil, nil
 	}
 	if res.NeedConfirm > 0 {
@@ -101,7 +102,7 @@ func (h *Handler) execRestrain(ctx *rtmp.RPCContext, charID, equID, dustID int64
 		}
 		return nil, nil
 	}
-	h.syncAdvancedEquipResult(ctx, res.Char, res.Equip, res.Consumed, res.GoldSpent)
+	h.pushAdvanced(ctx, charID, res.Ledger, res.Wallet, res.Equip)
 	out := map[string]interface{}{
 		"itemId":  float64(res.Equip.ID),
 		"flagStr": res.FlagStr,
@@ -145,10 +146,10 @@ func (h *Handler) UpdateQiLingProp(ctx *rtmp.RPCContext, args []interface{}) (in
 	}
 	res, err := h.itemService.UpdateQiLingProp(ctx.Context, charID, equID, autoBuy)
 	if err != nil {
-		h.logger.Warn("updateQiLingProp failed", zap.Int64("char_id", charID), zap.Int64("equ_id", equID), zap.Error(err))
+		h.refuseAdvanced(ctx, "updateQiLingProp", qiLingLedgerOf(res), err)
 		return true, nil
 	}
-	h.syncAdvancedEquipResult(ctx, res.Char, res.Equip, res.Consumed, res.GoldSpent)
+	h.pushAdvanced(ctx, charID, res.Ledger, res.Wallet, res.Equip)
 	if ctx != nil && ctx.Connection != nil {
 		_ = h.sendCallback(ctx.Connection, "onQiLingRes", res.Props)
 	}
@@ -184,10 +185,10 @@ func (h *Handler) UpdateChongZhu(ctx *rtmp.RPCContext, args []interface{}) (inte
 	}
 	res, err := h.itemService.UpdateChongZhu(ctx.Context, charID, equID, locks, autoBuy)
 	if err != nil {
-		h.logger.Warn("updateChongZhu failed", zap.Int64("char_id", charID), zap.Int64("equ_id", equID), zap.Error(err))
+		h.refuseAdvanced(ctx, "updateChongZhu", qiLingLedgerOf(res), err)
 		return true, nil
 	}
-	h.syncAdvancedEquipResult(ctx, res.Char, res.Equip, res.Consumed, res.GoldSpent)
+	h.pushAdvanced(ctx, charID, res.Ledger, res.Wallet, res.Equip)
 	if ctx != nil && ctx.Connection != nil {
 		_ = h.sendCallback(ctx.Connection, "onChongZhuRes", map[string]interface{}{
 			"cz":  res.Props,
@@ -197,38 +198,36 @@ func (h *Handler) UpdateChongZhu(ctx *rtmp.RPCContext, args []interface{}) (inte
 	return true, nil
 }
 
-func (h *Handler) syncAdvancedEquipResult(
-	ctx *rtmp.RPCContext,
-	char interface{},
-	equip *domainitem.Item,
-	deltas []appitem.MaterialDelta,
-	goldSpent int64,
-) {
-	if ctx == nil || ctx.Connection == nil {
+func ledgerOf(res *appitem.SublimeResult) *appitem.Ledger {
+	if res == nil {
+		return nil
+	}
+	return res.Ledger
+}
+
+func qiLingLedgerOf(res *appitem.QiLingResult) *appitem.Ledger {
+	if res == nil {
+		return nil
+	}
+	return res.Ledger
+}
+
+func (h *Handler) refuseAdvanced(ctx *rtmp.RPCContext, method string, ledger *appitem.Ledger, err error) {
+	h.logger.Warn("Advanced equipment step refused", zap.String("method", method), zap.String("char_id", ctx.CharacterID), zap.Error(err))
+	if ledger != nil {
+		rtmputils.SendLedger(ctx.Connection, ledger, h.itemDTO)
+	}
+	h.notify(ctx, appitem.RefusalText(err, noticeCraftFailed))
+}
+
+func (h *Handler) pushAdvanced(ctx *rtmp.RPCContext, charID int64, ledger *appitem.Ledger, wallet map[string]interface{}, gear *domainitem.Item) {
+	if ctx.Connection == nil {
 		return
 	}
-	for _, d := range deltas {
-		if d.Item == nil {
-			continue
-		}
-		if d.Deleted {
-			_ = h.sendCallback(ctx.Connection, "onDelCharactorSlot", float64(d.Item.ID), float64(d.Item.CalculateSID()))
-		} else {
-			d.Item.StackCount = d.Remaining
-			_ = h.sendCallback(ctx.Connection, "onAddCharactorSlot", h.itemDTO(d.Item))
-		}
+	rtmputils.SendLedger(ctx.Connection, ledger, h.itemDTO)
+	if len(wallet) > 0 {
+		_ = h.sendCallback(ctx.Connection, "onUPP", wallet)
 	}
-	if equip != nil {
-		_ = h.sendCallback(ctx.Connection, "onAddCharactorSlot", h.itemDTO(equip))
-		if equip.IsEquipped() && h.charService != nil {
-			if c, err := h.charService.GetByID(ctx.Context, equip.CharacterID); err == nil && c != nil {
-				_ = h.sendCallback(ctx.Connection, "onInitViewProp", h.getCharacterViewProps(ctx.Context, c))
-			}
-		}
-	}
-	if goldSpent > 0 && equip != nil && h.charService != nil {
-		if c, err := h.charService.GetByID(ctx.Context, equip.CharacterID); err == nil && c != nil {
-			_ = h.sendCallback(ctx.Connection, "onUPP", map[string]interface{}{"gold": c.Gold})
-		}
-	}
+	_ = h.sendCallback(ctx.Connection, "onAddCharactorSlot", h.itemDTO(gear))
+	h.refreshWornGear(ctx, charID, gear)
 }

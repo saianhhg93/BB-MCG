@@ -1,60 +1,38 @@
 // Open-sourced by BaoLT
-
 package magicweapon
 
 import (
 	"mcgame-server/internal/infrastructure/rtmp"
-	"mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
-
-	"go.uber.org/zap"
 )
 
+const tableItemInstance = 28
+
 func (h *Handler) MagicWeaponResolve(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if len(args) < 2 {
+	charID, ids, ok := h.idArgs(ctx, args, 1)
+	if !ok || len(args) < 2 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-	itemID, ok := parseFlexibleInt64(args[0])
-	if !ok {
-		return nil, pkgerrors.ErrInvalidArgs
+	refused := map[string]interface{}{"succ": false}
+	if !h.passwordOK(ctx, args[1]) {
+		return refused, nil
 	}
-	passwordHash, _ := args[1].(string)
-	if passwordHash == "" {
-		return nil, pkgerrors.ErrInvalidArgs
+	pack := false
+	if len(args) >= 3 {
+		kind, _ := parseFlexibleInt64(args[2])
+		pack = kind == 1
 	}
-
-	charID, ok := h.characterID(ctx)
-	if !ok {
-		return nil, pkgerrors.ErrUnauthorized
-	}
-
-	if h.accountRepo != nil && ctx.AccountID != "" {
-		if err := utils.VerifySecondaryPassword(ctx.Context, h.accountRepo, ctx.AccountID, passwordHash); err != nil {
-			utils.NotifySecondaryPasswordFailure(ctx.Connection)
-			return map[string]interface{}{"succ": false}, nil
-		}
-		utils.CacheSecondaryPassword(ctx.Connection, passwordHash)
-	}
-
-	res, material, oldEquip, oldSID, err := h.mwService.ResolveMagicWeapon(ctx.Context, charID, itemID)
+	res, err := h.mwService.Resolve(ctx.Context, charID, ids[0], pack)
 	if err != nil {
-		h.logger.Warn("MW resolve failed", zap.Error(err))
-		return nil, err
+		h.refuse(ctx, "magicWeaponResolve", res.Outcome, err)
+		return refused, nil
 	}
-	if !res.Success {
-		return map[string]interface{}{"succ": false}, nil
-	}
-
-	if oldEquip != nil {
-		h.pushItemDelete(ctx, oldSID)
-	}
-	h.finalizeItemMutation(ctx, charID, material, res.WasEquipped)
-
+	h.push(ctx, res.Outcome)
 	return map[string]interface{}{
 		"succ":         true,
-		"type":         res.MaterialType,
-		"giid":         res.MaterialTID,
-		"stackNum":     res.StackNum,
-		"temp_quality": res.TempQuality,
+		"type":         tableItemInstance,
+		"giid":         res.TemplateID,
+		"stackNum":     res.Count,
+		"temp_quality": 0,
 	}, nil
 }

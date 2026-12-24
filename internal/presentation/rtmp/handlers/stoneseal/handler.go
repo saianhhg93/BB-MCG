@@ -12,6 +12,7 @@ import (
 
 	appstoneseal "mcgame-server/internal/application/stoneseal"
 	domainchar "mcgame-server/internal/domain/character"
+	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
@@ -22,9 +23,15 @@ type characterLoader interface {
 	GetByID(ctx context.Context, characterID int64) (*domainchar.Character, error)
 }
 
+type gemSource interface {
+	Gems(ctx context.Context, charID int64) (map[string]interface{}, error)
+}
+
 type Handler struct {
 	service     *appstoneseal.Service
 	itemService rtmputils.StatRefreshService
+	bags        rtmputils.TempBagSource
+	gems        gemSource
 	chars       characterLoader
 	logger      *zap.Logger
 }
@@ -38,6 +45,21 @@ func NewHandler(service *appstoneseal.Service, logger *zap.Logger) *Handler {
 
 func (h *Handler) SetItemService(svc rtmputils.StatRefreshService) {
 	h.itemService = svc
+}
+
+func (h *Handler) SetBagSource(source rtmputils.TempBagSource) {
+	h.bags = source
+}
+
+func (h *Handler) SetGemSource(source gemSource) {
+	h.gems = source
+}
+
+func (h *Handler) itemDTO(it *domainitem.Item) map[string]interface{} {
+	if h.bags != nil {
+		return h.bags.BuildClientItemDTO(it)
+	}
+	return it.ToDTO()
 }
 
 func (h *Handler) SetCharacterService(loader characterLoader) {
@@ -137,4 +159,21 @@ func int64Arg(args []interface{}, idx int) (int64, bool) {
 		return n, true
 	}
 	return 0, false
+}
+
+func boolArg(args []interface{}, idx int) bool {
+	if idx < 0 || idx >= len(args) {
+		return false
+	}
+	switch v := args[idx].(type) {
+	case bool:
+		return v
+	case float64:
+		return v != 0
+	case int:
+		return v != 0
+	case string:
+		return v == "true" || v == "1"
+	}
+	return false
 }

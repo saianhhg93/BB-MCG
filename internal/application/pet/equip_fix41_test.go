@@ -101,6 +101,7 @@ func TestFIX41_EquipGroupIsReusedAfterUnequip(t *testing.T) {
 func TestFIX41_ColourUpgradeAllTiers(t *testing.T) {
 	ctx := context.Background()
 	gear := fix41Gear(100, 5000, 0)
+	gear.IsBound = true
 	gear.Properties = map[string]interface{}{"color": "0", "mainProp1": 4, "mainPropNum1": 100, "mainProp2": 1, "mainPropNum2": 200}
 	env := newFix41Env(t, fix41Pet(), gear, fix41Stack(1, petEquModColorLowTID, 1, 7), fix41Stack(2, petEquModColorHighTID, 2, 8))
 	env.svc.SetRateProvider(fix41Rates{[4]int{100, 100, 100, 100}})
@@ -137,7 +138,9 @@ func TestFIX41_ColourUpgradeAllTiers(t *testing.T) {
 
 func TestFIX41_ColourFailureAndMissingMaterial(t *testing.T) {
 	ctx := context.Background()
-	env := newFix41Env(t, fix41Pet(), fix41Gear(100, 5000, 0), fix41Stack(1, petEquModColorLowTID, 1, 1))
+	gear := fix41Gear(100, 5000, 0)
+	gear.IsBound = true
+	env := newFix41Env(t, fix41Pet(), gear, fix41Stack(1, petEquModColorLowTID, 1, 1))
 	env.svc.SetRateProvider(fix41Rates{})
 	res, char, err := env.svc.PetEquModColor(ctx, 1, 100, 1)
 	if err != nil || res["flag"] != false || res["num"] != 1 || char == nil || env.items.items[100].ColorCode != 0 {

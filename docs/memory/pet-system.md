@@ -346,3 +346,7 @@ Open questions (combat-resolution stub):
 - Kim Lan Tinh Trạch (2331/2332) must keep the Lôi Lân Ảnh codes 059/060 and icon 500010 in the database: its own 061/062 and 500011 exist on H5 only, and Flash shows a bare shadow for them. `creature.xml` keeps the own codes on purpose.
 - An evolved pet granted directly takes its skills from the handbook row whose `evolution_id` is its template (`GetCreatureHandbookByEvolvedID`).
 - `isShowPSV` in the battle row affects H5 only.
+
+## FIX_51 Notes (2026-12-24)
+
+- All pet gear pages (`petEquLevelUp`, `petEquModColor`, `petEquModBind`, `petEquModPre`, `sublimePetEquip`, `restrainPetEquip`) need BOUND gear, run on `appitem.Bench` and refund on error. A level-up drops open bind/prefix previews.

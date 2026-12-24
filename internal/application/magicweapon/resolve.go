@@ -1,84 +1,74 @@
 // Open-sourced by BaoLT
-
+// "Phân giải": a main artifact gives back 40% of its spirit points and one Thâm Lam Tinh or Thâm Hồng Tinh, a sub artifact
+// one Thâm Lam Tinh; a whole stack of sub artifact packs gives one Thâm Lam Tinh per pack.
 package magicweapon
 
 import (
 	"context"
 
+	appitem "mcgame-server/internal/application/item"
 	domainitem "mcgame-server/internal/domain/item"
 	domainmw "mcgame-server/internal/domain/magicweapon"
 
 	"go.uber.org/zap"
 )
 
-func (s *Service) ResolveMagicWeapon(ctx context.Context, charID, equipItemID int64) (*ResolveResult, *domainitem.Item, *domainitem.Item, int, error) {
-	equip, err := s.loadOwnedItem(ctx, charID, equipItemID)
-	if err != nil {
-		return nil, nil, nil, 0, err
-	}
-	tpl := s.gameData.GetEquipment(equip.TemplateID)
-	if !domainmw.IsMWTemplate(tpl) {
-		return &ResolveResult{Success: false}, nil, nil, 0, nil
-	}
+type ResolveResult struct {
+	*Outcome
+	TemplateID int
+	Count      int
+}
 
-	wasEquipped := domainmw.IsEquipped(equip)
-	oldSID := equip.CalculateSID()
-	isMain := int(tpl.Type) == domainmw.ItemTypeMain
-
-	if isMain {
-		char, err := s.charRepo.FindByID(ctx, charID)
-		if err == nil && char != nil {
-			refund := s.estimateSpiritRefund(equip)
-			if refund > 0 {
-				s.SetSpirituality(char, s.GetSpirituality(char)+refund)
-				if err := s.persistChar(ctx, char); err != nil {
-					s.logger.Warn("MW resolve: failed to persist spirit refund", zap.Error(err))
+func (s *Service) Resolve(ctx context.Context, charID, itemID int64, pack bool) (*ResolveResult, error) {
+	res := &ResolveResult{TemplateID: domainmw.StoneRepair, Count: 1}
+	var gone *domainitem.Item
+	out, err := s.work(ctx, charID, func(bench *appitem.Bench) (*domainitem.Item, error) {
+		if pack {
+			it, err := s.itemService.GetItemByID(ctx, charID, itemID)
+			if err != nil || it.IsEquipment() || !domainmw.IsSubPack(it.TemplateID) {
+				return nil, refuseWrongItem
+			}
+			res.Count = it.StackCount
+		} else {
+			gear, tpl, err := s.artifact(ctx, bench, itemID)
+			if err != nil {
+				return nil, err
+			}
+			gone = gear
+			if domainmw.IsMainTemplate(tpl) {
+				if s.roll() < 0.5 {
+					res.TemplateID = domainmw.StoneSkill
+				}
+				if err := bench.AddSpirit(ctx, domainmw.ResolveRefund(gear.StarLevel)); err != nil {
+					return nil, err
 				}
 			}
 		}
-		if wasEquipped && s.skillGranter != nil {
-			if err := s.skillGranter.RevokeOnUnequip(ctx, charID, equip); err != nil {
-				s.logger.Warn("MW resolve: revoke skills failed", zap.Error(err))
-			}
+		if err := bench.Ledger.Take(ctx, itemID, res.Count); err != nil {
+			return nil, err
 		}
+		grant := appitem.BagGrant{TemplateID: res.TemplateID, ItemType: domainitem.ItemTypeConsumable, Count: res.Count, IsBound: bench.Ledger.UsedBound()}
+		if err := bench.Ledger.Room(ctx, grant); err != nil {
+			return nil, refuseNoRoom
+		}
+		_, err := bench.Ledger.Give(ctx, grant)
+		return nil, err
+	})
+	res.Outcome = out
+	if err == nil && gone != nil {
+		s.takenOff(ctx, charID, gone, out)
+		s.logger.Info("MW resolved", zap.Int64("char_id", charID), zap.Int64("item_id", itemID), zap.Int("level", gone.StarLevel))
 	}
-
-	materialTID := domainmw.StoneRepair
-	stackNum := 1
-
-	if err := s.itemRepo.Delete(ctx, equip.ID); err != nil {
-		return nil, nil, nil, 0, err
-	}
-
-	material, err := s.itemService.AddItem(ctx, charID, materialTID, domainitem.ItemTypeConsumable, stackNum)
-	if err != nil {
-		s.logger.Warn("MW resolve: failed to add material", zap.Error(err))
-	}
-
-	s.logger.Info("MW resolved",
-		zap.Int64("char_id", charID),
-		zap.Int64("item_id", equip.ID),
-		zap.Bool("is_main", isMain),
-		zap.Int("material_tid", materialTID),
-		zap.Int("stack_num", stackNum))
-
-	return &ResolveResult{
-		Success:      true,
-		MaterialType: 28,
-		MaterialTID:  materialTID,
-		StackNum:     stackNum,
-		TempQuality:  0,
-		WasEquipped:  wasEquipped,
-	}, material, equip, oldSID, nil
+	return res, err
 }
 
-func (s *Service) estimateSpiritRefund(equip *domainitem.Item) int64 {
-	if equip == nil || s.gameData == nil {
-		return 0
+func (s *Service) takenOff(ctx context.Context, charID int64, gone *domainitem.Item, out *Outcome) {
+	if !domainmw.IsEquipped(gone) {
+		return
 	}
-	if equip.StarLevel <= 0 {
-		return 0
+	out.Worn = true
+	if domainmw.IsMainEquipped(gone) && s.skillGranter != nil {
+		_ = s.skillGranter.RevokeOnUnequip(ctx, charID, gone)
+		out.SkillsChanged = true
 	}
-	totalSpent := s.gameData.ArtifactCumulativeSpirit(equip.TemplateID, equip.StarLevel)
-	return (totalSpent * 40) / 100
 }

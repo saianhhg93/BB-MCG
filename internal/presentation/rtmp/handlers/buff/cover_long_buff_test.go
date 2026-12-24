@@ -31,9 +31,16 @@ func (r *p5BuffRepo) GetByID(_ context.Context, id int64) (*domainbuff.Buff, err
 	return r.items[id], nil
 }
 func (r *p5BuffRepo) Upsert(_ context.Context, b *domainbuff.Buff) (*domainbuff.Buff, error) {
-	r.nextID++
 	cp := *b
-	cp.ID = r.nextID
+	for id, old := range r.items {
+		if old.CharacterID == b.CharacterID && old.BuffID == b.BuffID {
+			cp.ID = id
+		}
+	}
+	if cp.ID == 0 {
+		r.nextID++
+		cp.ID = r.nextID
+	}
 	r.items[cp.ID] = &cp
 	return &cp, nil
 }
@@ -56,12 +63,17 @@ func TestCoverLongBuffReplacesSameBuff(t *testing.T) {
 	conn.SetSceneInfo(9, 5)
 	ctx := &rtmp.RPCContext{Context: context.Background(), CharacterID: "5", Connection: conn}
 
+	forged := []interface{}{map[string]interface{}{"0": map[string]interface{}{"bid": float64(3309)}}}
+	if _, err := h.CoverLongBuff(ctx, forged); err != nil || len(repo.items) != 1 || repo.items[1] == nil {
+		t.Fatalf("a buff the server never offered was granted: %v", repo.items)
+	}
+	svc.OfferCover(5, appbuff.AddRequest{BuffID: 2435, BuffType: domainbuff.TypeTimed, Duration: 30 * time.Minute}, nil)
 	_, err := h.CoverLongBuff(ctx, []interface{}{map[string]interface{}{"0": map[string]interface{}{"bid": float64(2435), "timeLeft": float64(1800)}}})
 	if err != nil {
 		t.Fatalf("CoverLongBuff failed: %v", err)
 	}
-	if _, stillOld := repo.items[1]; stillOld {
-		t.Fatalf("expected old buff id=1 replaced")
+	if kept := repo.items[1]; kept == nil || kept.ExpiresAt == nil {
+		t.Fatalf("expected the buff to be renewed, got %+v", kept)
 	}
 	if len(repo.items) != 1 {
 		t.Fatalf("expected 1 active buff after cover, got %d", len(repo.items))

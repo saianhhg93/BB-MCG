@@ -29,3 +29,7 @@
 ## 3. Decorate (`5` RPCs) & Misc (`6` RPCs)
 - **`deco_hole.go` / `deco_show.go`**: Fixed `ActiveFlag` from non-strict JS literal `"{r:{},s:{}}"` to strict JSON `'{"r":[0,...,0],"s":{}}'` for H5 `JSON.parse()` compatibility; implemented `initDecoratePanel`, `activeDecoShow`, `updateActiveDecoShow`, `addDecoHoleLevelTenTimes`, `changeShowLvl`.
 - **Misc Group D (`6` RPCs)**: `magicWeaponAutoRepair`, `levelUpEMedalByGold` (plus `charge` preservation in `InitEMPanel`/`LevelUpEMedal`), `addPracticeExpBatch` (`amount = totalCurrency`), `transformExpInPanel` (single + color-filtered temp bag dissolve), `openMWSJEmpolyePanel`, `startEmployeProcess` (`employe_daily` feature state, cap `10/day`).
+
+## FIX_51 Notes (2026-12-24)
+- Player and pet gear share `Bench.SublimeStep` / `Bench.RestrainStep` (`application/item/equip_advanced.go`) on the workbench `application/item/bench.go`: character lock, refund on error, any dust stack, missing dust 5 unbound gold.
+- `sublimeEquip` needs bound, excellent orange gear, `reqLevel >= 50`, max level 50. Restraining with the current element is refused for free. Worn gear refreshes stats at once.

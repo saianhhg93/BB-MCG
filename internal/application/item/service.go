@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	appbuff "mcgame-server/internal/application/buff"
@@ -20,6 +21,7 @@ import (
 	domainbuff "mcgame-server/internal/domain/buff"
 	"mcgame-server/internal/domain/character"
 	domainelement "mcgame-server/internal/domain/element"
+	domainmw "mcgame-server/internal/domain/magicweapon"
 	"mcgame-server/internal/domain/item"
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/domain/quest"
@@ -63,6 +65,7 @@ type MonsterHeartGranter interface {
 
 type Service struct {
 	itemRepo              item.Repository
+	characterLocks        sync.Map
 	charRepo              character.Repository
 	questService          QuestService
 	petService            PetContractService
@@ -1775,6 +1778,9 @@ func (s *Service) populateEquipmentProperties(it *item.Item, equipTpl *models.Eq
 		"color":            fmt.Sprintf("%d", item.EquipmentDisplayColorFromColorCode(it.ColorCode)),
 		"timeStamp":        nil,
 	}
+	if domainmw.IsMainTemplate(equipTpl) {
+		s.rollMagicWeapon(it, equipTpl, 0)
+	}
 	if isWingTemplate(equipTpl) {
 		s.rollWingInstance(it, equipTpl, it.ColorCode)
 	}
@@ -2261,6 +2267,11 @@ func (s *Service) ApplyRandomizedEquipmentPropertyRolls(it *item.Item, equipTpl 
 	}
 	if isWingTemplate(equipTpl) {
 		s.rollWingInstance(it, equipTpl, it.ColorCode)
+		return
+	}
+
+	if domainmw.IsMWTemplate(equipTpl) {
+		s.rollMagicWeapon(it, equipTpl, quality)
 		return
 	}
 

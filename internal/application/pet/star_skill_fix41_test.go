@@ -70,7 +70,9 @@ func newFix41Env(t *testing.T, pet *domainpet.Pet, items ...*domainitem.Item) *f
 	env.svc = NewService(env.pets, zap.NewNop())
 	env.svc.SetItemRepository(env.items)
 	env.svc.SetCharacterRepository(env.chars)
-	env.svc.SetItemService(appitem.NewService(env.items, zap.NewNop()))
+	itemSvc := appitem.NewService(env.items, zap.NewNop())
+	itemSvc.SetCharacterRepository(env.chars)
+	env.svc.SetItemService(itemSvc)
 	env.svc.SetGameDataManager(mgr)
 	return env
 }

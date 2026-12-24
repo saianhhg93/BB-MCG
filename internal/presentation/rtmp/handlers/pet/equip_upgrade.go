@@ -2,6 +2,7 @@
 package pet
 
 import (
+	appitem "mcgame-server/internal/application/item"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
@@ -146,30 +147,33 @@ func (h *Handler) SublimePetEquip(ctx *rtmp.RPCContext, args []interface{}) (int
 		}
 	}
 	res, opErr := h.petService.SublimePetEquip(ctx.Context, charID, equID, dustID, autoBuy)
+	return h.finishPetSublime(ctx, charID, res, opErr, "validateSublimePet", func(gold int64) []interface{} {
+		return []interface{}{float64(equID), float64(dustID), gold}
+	})
+}
+
+func (h *Handler) finishPetSublime(ctx *rtmp.RPCContext, charID int64, res *appitem.SublimeResult, opErr error, confirm string, confirmArgs func(int64) []interface{}) (interface{}, error) {
+	if ctx.Connection == nil {
+		return nil, nil
+	}
+	if res != nil {
+		rtmputils.SendLedger(ctx.Connection, res.Ledger, h.petService.ItemDTO)
+	}
 	if opErr != nil {
-		h.logger.Warn("SublimePetEquip failed", zap.Int64("char_id", charID), zap.Error(opErr))
+		h.logger.Warn("Pet sublimation step refused", zap.Int64("char_id", charID), zap.String("confirm", confirm), zap.Error(opErr))
+		rtmputils.SendPetOperationFailure(ctx.Connection, opErr, appitem.RefusalText(opErr, "Thao tác thất bại, vật phẩm đã được hoàn lại!"))
 		return nil, nil
 	}
-	if res.NeedConfirmGold > 0 {
-		if ctx.Connection != nil {
-			_ = ctx.Connection.SendCallback("validateSublimePet", float64(equID), float64(dustID), res.NeedConfirmGold)
-		}
+	if res.NeedConfirm > 0 {
+		_ = ctx.Connection.SendCallback(confirm, confirmArgs(res.NeedConfirm)...)
 		return nil, nil
 	}
-	if ctx.Connection != nil {
-		if res.GoldSpent > 0 && res.Char != nil {
-			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"gold": res.Char.Gold})
-		}
-		if res.DustItemID > 0 {
-			if res.DustDeleted {
-				_ = ctx.Connection.SendCallback("onDelCharactorSlot", float64(res.DustItemID))
-			} else if res.DustRemaining != nil {
-				_ = ctx.Connection.SendCallback("onUpChaSlotStackNum", float64(res.DustItemID), *res.DustRemaining)
-			}
-		}
+	if len(res.Wallet) > 0 {
+		_ = ctx.Connection.SendCallback("onUPP", res.Wallet)
 	}
-	h.refreshPetByEquippedItem(ctx, charID, equID)
-	resp := map[string]interface{}{"itemId": res.ItemID, "flagStr": res.FlagStr}
+	h.pushItemInstance(ctx, charID, res.Equip.ID)
+	h.refreshPetByEquippedItem(ctx, charID, res.Equip.ID)
+	resp := map[string]interface{}{"itemId": res.Equip.ID, "flagStr": res.FlagStr}
 	if res.DustRemaining != nil {
 		resp["num"] = *res.DustRemaining
 	}
@@ -213,25 +217,9 @@ func (h *Handler) RestrainPetEquip(ctx *rtmp.RPCContext, args []interface{}) (in
 		}
 	}
 	res, opErr := h.petService.RestrainPetEquip(ctx.Context, charID, equID, dustID, element, autoBuy)
-	if opErr != nil {
-		h.logger.Warn("RestrainPetEquip failed", zap.Int64("char_id", charID), zap.Error(opErr))
-		return nil, nil
-	}
-	if res.NeedConfirmGold > 0 {
-		if ctx.Connection != nil {
-			_ = ctx.Connection.SendCallback("validateRestrainPet", float64(equID), element)
-		}
-		return nil, nil
-	}
-	if ctx.Connection != nil && res.GoldSpent > 0 && res.Char != nil {
-		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"gold": res.Char.Gold})
-	}
-	h.refreshPetByEquippedItem(ctx, charID, equID)
-	resp := map[string]interface{}{"itemId": res.ItemID, "flagStr": res.FlagStr}
-	if res.DustRemaining != nil {
-		resp["num"] = *res.DustRemaining
-	}
-	return resp, nil
+	return h.finishPetSublime(ctx, charID, res, opErr, "validateRestrainPet", func(int64) []interface{} {
+		return []interface{}{float64(equID), element}
+	})
 }
 
 func (h *Handler) OnValidateRestrainPet(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {

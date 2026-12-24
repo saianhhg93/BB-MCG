@@ -109,11 +109,12 @@ func TestPhase3PetOperations(t *testing.T) {
 		9003: {ID: 9003, CharacterID: 20, TemplateID: petEquModColorLowTID, ItemType: domainitem.ItemTypeMaterial, SlotType: domainitem.SlotTypeBag, SlotIndex: 1, StackCount: 15},
 		9004: {ID: 9004, CharacterID: 20, TemplateID: petEquModBindItemTID, ItemType: domainitem.ItemTypeMaterial, SlotType: domainitem.SlotTypeBag, SlotIndex: 2, StackCount: 15},
 		9005: {ID: 9005, CharacterID: 20, TemplateID: petEquModPreItemTID, ItemType: domainitem.ItemTypeMaterial, SlotType: domainitem.SlotTypeBag, SlotIndex: 3, StackCount: 20},
-		9006: {ID: 9006, CharacterID: 20, TemplateID: petSublimeDustTID, ItemType: domainitem.ItemTypeMaterial, SlotType: domainitem.SlotTypeBag, SlotIndex: 4, StackCount: 5},
-		9007: {ID: 9007, CharacterID: 20, TemplateID: petRestrainDustTID, ItemType: domainitem.ItemTypeMaterial, SlotType: domainitem.SlotTypeBag, SlotIndex: 5, StackCount: 3},
+		9006: {ID: 9006, CharacterID: 20, TemplateID: appitem.SublimeDustTID, ItemType: domainitem.ItemTypeMaterial, SlotType: domainitem.SlotTypeBag, SlotIndex: 4, StackCount: 5},
+		9007: {ID: 9007, CharacterID: 20, TemplateID: appitem.RestrainDustTID, ItemType: domainitem.ItemTypeMaterial, SlotType: domainitem.SlotTypeBag, SlotIndex: 5, StackCount: 3},
 	}
 	itemRepo := &petEquipmentItemRepo{items: items}
 	itemSvc := appitem.NewService(itemRepo, zap.NewNop())
+	itemSvc.SetCharacterRepository(charRepo)
 	today := time.Now().Format("2006-01-02")
 	featRepo := &p3FeatureRepo{
 		states: []*domainfeature.CharacterFeatureState{

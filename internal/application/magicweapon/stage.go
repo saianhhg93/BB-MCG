@@ -1,89 +1,89 @@
 // Open-sourced by BaoLT
-
+// "Tăng Vòng Thần Khí": a bound level 20 main artifact at the top of tier 7 is recharged step by step along
+// data_tbl_artifact (50 rows per piece: item_num, spirit_num, rate, new numbers); the 50th success makes it tier 8.
+// A failed step keeps the piece and raises the next chance, stored as flag {"stageAdd": percent} which the clients print.
+// The client files name no size for that raise; 5% is the step both sublimation tabs already use.
 package magicweapon
 
 import (
 	"context"
 
+	appitem "mcgame-server/internal/application/item"
 	domainitem "mcgame-server/internal/domain/item"
 	domainmw "mcgame-server/internal/domain/magicweapon"
-	pkgerrors "mcgame-server/pkg/errors"
-
-	"go.uber.org/zap"
+	"mcgame-server/internal/gamedata/models"
 )
 
-func (s *Service) StageMagicWeapon(ctx context.Context, charID, equipItemID, crystalItemID int64) (*StageResult, *domainitem.Item, error) {
-	equip, err := s.loadOwnedItem(ctx, charID, equipItemID)
-	if err != nil {
-		return nil, nil, err
-	}
-	tpl := s.gameData.GetEquipment(equip.TemplateID)
-	if !domainmw.IsMainTemplate(tpl) {
-		return &StageResult{Success: false, Message: "Không phải thần khí chính"}, nil, nil
-	}
+const (
+	stageFailBonus   = 5
+	refuseStageRule  = appitem.Refusal("Thần khí chính không đủ điều kiện tăng vòng")
+	refuseStageDone  = appitem.Refusal("Thần khí chính đã ở vòng 8")
+	refuseStageStone = appitem.Refusal("Không đủ Pha Lê Thần Giới")
+)
 
-	if equip.StarLevel < domainmw.StageEightLevel {
-		return &StageResult{Success: false, Message: "Thần khí chính không đủ điều kiện tăng vòng"}, nil, nil
+type StageResult struct {
+	*Outcome
+	Success bool
+	FlagStr string
+}
+
+func (s *Service) Stage(ctx context.Context, charID, itemID, stoneID int64) (*StageResult, error) {
+	res := &StageResult{}
+	out, err := s.work(ctx, charID, func(bench *appitem.Bench) (*domainitem.Item, error) {
+		gear, tpl, err := s.mainArtifact(ctx, bench, itemID)
+		if err != nil {
+			return nil, err
+		}
+		row, err := s.stageRow(gear, tpl)
+		if err != nil {
+			return nil, err
+		}
+		if err := bench.TakeStone(ctx, stoneID, domainmw.StoneStageEight, int(row.ItemNum), string(refuseStageStone)); err != nil {
+			return nil, err
+		}
+		if err := bench.AddSpirit(ctx, -int64(row.SpiritNum)); err != nil {
+			return nil, err
+		}
+		flag := domainmw.ParseMainFlag(domainmw.PropString(gear, domainmw.PropKeyFlag))
+		res.Success = s.roll()*100 < float64(row.Rate)+float64(flag.StageAdd)
+		if res.Success {
+			flag.StageAdd = 0
+			domainmw.SetPropInt(gear, domainmw.PropKeyMainPropNum1, int(row.PropNum1))
+			domainmw.SetPropInt(gear, domainmw.PropKeyMainPropNum2, int(row.PropNum2))
+		} else {
+			flag.StageAdd += stageFailBonus
+		}
+		if res.FlagStr, err = flag.Encode(); err != nil {
+			return nil, err
+		}
+		domainmw.SetPropString(gear, domainmw.PropKeyFlag, res.FlagStr)
+		return gear, bench.Save(ctx, gear)
+	})
+	res.Outcome = out
+	if err == nil {
+		out.StoneLeft = out.Ledger.Left(stoneID)
 	}
+	return res, err
+}
 
-	currentP1 := domainmw.PropFloat(equip, domainmw.PropKeyMainPropNum1)
-	threshold := tpl.MainPropNum1 * StageEightMin
-	if currentP1 < threshold {
-		return &StageResult{Success: false, Message: "Thần khí chính không đủ điều kiện tăng vòng"}, nil, nil
+func (s *Service) stageRow(gear *domainitem.Item, tpl *models.EquiptTemplateTemplate) (*models.ArtifactTemplate, error) {
+	hp, speed := domainmw.PropInt(gear, domainmw.PropKeyMainPropNum1), domainmw.PropInt(gear, domainmw.PropKeyMainPropNum2)
+	if !gear.IsBound || gear.StarLevel < domainmw.StageEightLevel ||
+		hp < domainmw.ScaledMainProp(tpl.MainPropNum1, domainmw.StageEightMin) || speed < domainmw.ScaledMainProp(tpl.MainPropNum2, domainmw.StageEightMin) {
+		return nil, refuseStageRule
 	}
-
-	currentVong := ComputeStageVong(currentP1, tpl.MainPropNum1)
-	if currentVong >= 8 {
-		return &StageResult{Success: false, Message: "Thần khí chính đã ở vòng 8"}, nil, nil
+	if hp >= int(tpl.MainPropNum1*domainmw.StageEightMax) || speed >= int(tpl.MainPropNum2*domainmw.StageEightMax) {
+		return nil, refuseStageDone
 	}
-
-	crystal, err := s.loadOwnedItem(ctx, charID, crystalItemID)
-	if err != nil {
-		return nil, nil, err
+	next := 1
+	for level := 1; level <= domainmw.StageMaxLevel; level++ {
+		if row := s.gameData.GetArtifactUpgrade(int(tpl.ID), level); row != nil && int(row.PropNum1) <= hp && int(row.PropNum2) <= speed {
+			next = level + 1
+		}
 	}
-	if crystal.TemplateID != domainmw.StoneStageEigh {
-		return nil, nil, pkgerrors.ErrInvalidArgs
+	row := s.gameData.GetArtifactUpgrade(int(tpl.ID), next)
+	if row == nil || row.ItemNum <= 0 {
+		return nil, refuseStageRule
 	}
-	if crystal.StackCount < 1 {
-		return nil, nil, pkgerrors.ErrInsufficientFunds
-	}
-
-	if _, _, err := s.itemService.ConsumeItemStackByID(ctx, charID, crystalItemID, 1); err != nil {
-		return nil, nil, err
-	}
-
-	newP1 := tpl.MainPropNum1 * StageEightMax
-	newP2 := tpl.MainPropNum2 * StageEightMax
-	domainmw.SetPropFloat(equip, domainmw.PropKeyMainPropNum1, newP1)
-	domainmw.SetPropFloat(equip, domainmw.PropKeyMainPropNum2, newP2)
-
-	mainFlag := domainmw.ParseMainFlag(domainmw.PropString(equip, domainmw.PropKeyFlag))
-	mainFlag.FlagStr = "stage8"
-	if encoded, err := mainFlag.Encode(); err == nil {
-		domainmw.SetPropString(equip, domainmw.PropKeyFlag, encoded)
-	}
-
-	if err := s.persistItem(ctx, equip); err != nil {
-		return nil, nil, err
-	}
-
-	flagStr, _ := mainFlag.Encode()
-	remaining := max(crystal.StackCount-1, 0)
-
-	s.logger.Info("MW stage promoted",
-		zap.Int64("char_id", charID),
-		zap.Int64("item_id", equip.ID),
-		zap.Float64("new_p1", newP1),
-		zap.Float64("new_p2", newP2))
-
-	return &StageResult{
-		Success:        true,
-		Message:        "Thăng vòng thành công",
-		ItemID:         equip.ID,
-		FlagStr:        flagStr,
-		NewPropNum1:    newP1,
-		NewPropNum2:    newP2,
-		StoneRemaining: remaining,
-		WasEquipped:    domainmw.IsMainEquipped(equip),
-	}, equip, nil
+	return row, nil
 }

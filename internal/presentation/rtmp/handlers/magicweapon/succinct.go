@@ -1,152 +1,149 @@
 // Open-sourced by BaoLT
-
+// Sub artifact refinement. The ten VIP rounds travel in the push showVipSuccinctPanel {eid, oldPro, resultArr:{vip0..vip9}};
+// saving one is onSureSuccinctMW(1, index) and that panel reads the answer only when it carries f.
 package magicweapon
 
 import (
+	"fmt"
+
+	appitem "mcgame-server/internal/application/item"
 	domainmw "mcgame-server/internal/domain/magicweapon"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
-
-	"go.uber.org/zap"
 )
 
 func (h *Handler) ShowMWInfo(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if len(args) < 1 {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-	itemID, ok := parseFlexibleInt64(args[0])
+	charID, ids, ok := h.idArgs(ctx, args, 1)
 	if !ok {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-	charID, ok := h.characterID(ctx)
-	if !ok {
-		return nil, pkgerrors.ErrUnauthorized
-	}
-	flag, err := h.mwService.ShowMWInfo(ctx.Context, charID, itemID)
+	flag, err := h.mwService.SubFlag(ctx.Context, charID, ids[0])
 	if err != nil {
-		return nil, err
+		return nil, nil
 	}
-	return map[string]interface{}{
-		"flag": flagToMap(flag),
-	}, nil
+	return map[string]interface{}{"flag": flagToMap(flag)}, nil
 }
 
 func (h *Handler) SucinctMW(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if len(args) < 2 {
+	charID, ids, ok := h.idArgs(ctx, args, 1)
+	if !ok || len(args) < 2 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-	itemID, ok := parseFlexibleInt64(args[0])
-	if !ok {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-	lockArr := parseLockArr(args[1])
-	autoBuy := false
-	if len(args) >= 3 {
-		if b, ok := args[2].(bool); ok {
-			autoBuy = b
-		}
-	}
-
-	charID, ok := h.characterID(ctx)
-	if !ok {
-		return nil, pkgerrors.ErrUnauthorized
-	}
-
-	res, err := h.mwService.SucinctMW(ctx.Context, charID, itemID, lockArr, autoBuy)
+	keep := parseLockArr(args[1])
+	res, err := h.mwService.Refine(ctx.Context, charID, ids[0], keep, boolArg(args, 2), false)
 	if err != nil {
-		h.logger.Warn("MW succinct failed", zap.Error(err))
-		return nil, err
-	}
-	return map[string]interface{}{
-		"newPro":  flagToMap(res.NewProp),
-		"lockArr": []interface{}{lockArr[0], lockArr[1], lockArr[2]},
-	}, nil
-}
-
-func (h *Handler) OnSureSuccinctMW(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if len(args) < 1 {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-	confirm, ok := parseFlexibleInt64(args[0])
-	if !ok {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-	charID, ok := h.characterID(ctx)
-	if !ok {
-		return nil, pkgerrors.ErrUnauthorized
-	}
-
-	res, item, err := h.mwService.OnSureSuccinctMW(ctx.Context, charID, int(confirm))
-	if err != nil {
-		h.logger.Warn("MW sure succinct failed", zap.Error(err))
-		return nil, err
-	}
-	if !res.HadPending {
+		h.refuse(ctx, "succinctMW", res.Outcome, err)
 		return nil, nil
 	}
-
-	h.finalizeItemMutation(ctx, charID, item, res.WasEquipped)
-
+	h.push(ctx, res.Outcome)
 	return map[string]interface{}{
-		"flag": flagToMap(res.Flag),
+		"newPro":  flagToMap(res.Rounds[0]),
+		"lockArr": []interface{}{keep[0], keep[1], keep[2]},
 	}, nil
 }
 
 func (h *Handler) SucinctMWByVip(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if len(args) < 2 {
+	charID, ids, ok := h.idArgs(ctx, args, 1)
+	if !ok || len(args) < 2 {
 		return nil, nil
 	}
-	itemID, ok := parseFlexibleInt64(args[0])
-	if !ok {
-		return nil, nil
-	}
-	lockArr := parseLockArr(args[1])
-	autoBuy := false
-	if len(args) >= 3 {
-		if b, ok := args[2].(bool); ok {
-			autoBuy = b
-		}
-	}
-	charID, ok := h.characterID(ctx)
-	if !ok {
-		return nil, nil
-	}
-	res, err := h.mwService.SucinctMW(ctx.Context, charID, itemID, lockArr, autoBuy)
+	res, err := h.mwService.Refine(ctx.Context, charID, ids[0], parseLockArr(args[1]), boolArg(args, 2), true)
 	if err != nil {
-		h.logger.Warn("MW vip succinct failed", zap.Error(err))
+		h.refuse(ctx, "succinctMWByVip", res.Outcome, err)
+		h.showVip(ctx, ids[0], res.Old, nil)
 		return nil, nil
 	}
-	ctx.Connection.SendCallback("onSureSuccinctMW", map[string]interface{}{
-		"flag": flagToMap(res.NewProp),
-	})
+	h.push(ctx, res.Outcome)
+	rounds := make(map[string]interface{}, len(res.Rounds))
+	for i, flag := range res.Rounds {
+		rounds[fmt.Sprintf("vip%d", i)] = flagToMap(flag)
+	}
+	h.showVip(ctx, ids[0], res.Old, rounds)
 	return nil, nil
 }
 
-func parseLockArr(arg interface{}) [3]bool {
-	var out [3]bool
-	if arr, ok := arg.([]interface{}); ok {
-		for i := 0; i < 3 && i < len(arr); i++ {
-			if b, ok := arr[i].(bool); ok {
-				out[i] = b
-			}
-		}
+func (h *Handler) showVip(ctx *rtmp.RPCContext, itemID int64, old *domainmw.SubFlag, rounds map[string]interface{}) {
+	if old == nil || ctx.Connection == nil {
+		return
 	}
-	return out
+	payload := map[string]interface{}{"eid": itemID, "oldPro": flagToMap(old), "resultArr": nil}
+	if rounds != nil {
+		payload["resultArr"] = rounds
+	}
+	_ = ctx.Connection.SendCallback("showVipSuccinctPanel", payload)
 }
 
-func flagToMap(f *domainmw.SubFlag) map[string]interface{} {
-	if f == nil {
-		return map[string]interface{}{}
+func (h *Handler) OnSureSuccinctMW(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	charID, ids, ok := h.idArgs(ctx, args, 1)
+	if !ok {
+		return nil, pkgerrors.ErrInvalidArgs
 	}
+	round := 0
+	if len(args) >= 2 {
+		picked, valid := parseFlexibleInt64(args[1])
+		if !valid {
+			return nil, pkgerrors.ErrInvalidArgs
+		}
+		round = int(picked)
+	}
+	flag, out, err := h.mwService.ConfirmRefine(ctx.Context, charID, ids[0] == 1, round)
+	if err != nil {
+		h.refuse(ctx, "onSureSuccinctMW", out, err)
+		return nil, nil
+	}
+	if flag == nil {
+		return nil, nil
+	}
+	h.push(ctx, out)
+	return map[string]interface{}{"f": true, "flag": flagToMap(flag)}, nil
+}
+
+func (h *Handler) ActivateMWPro(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	charID, ids, ok := h.idArgs(ctx, args, 2)
+	if !ok {
+		return nil, pkgerrors.ErrInvalidArgs
+	}
+	line, out, err := h.mwService.OpenLine(ctx.Context, charID, ids[0], int(ids[1]))
+	if err != nil {
+		if appitem.RefusalText(err, "") == "Cần kích hoạt 1 dòng thuộc tính" {
+			return map[string]interface{}{"f": true, "index": ids[1]}, nil
+		}
+		h.refuse(ctx, "activateMWPro", out, err)
+		return nil, nil
+	}
+	h.push(ctx, out)
+	return map[string]interface{}{"index": ids[1], "flag": lineToMap(line)}, nil
+}
+
+func boolArg(args []interface{}, index int) bool {
+	if index >= len(args) {
+		return false
+	}
+	value, _ := args[index].(bool)
+	return value
+}
+
+func parseLockArr(arg interface{}) [3]bool {
+	keep := [3]bool{true, true, true}
+	list, _ := arg.([]interface{})
+	for i := 0; i < len(keep) && i < len(list); i++ {
+		if value, ok := list[i].(bool); ok {
+			keep[i] = value
+		}
+	}
+	return keep
+}
+
+func lineToMap(line *domainmw.SuccinctSlot) map[string]interface{} {
+	return map[string]interface{}{"propType": line.PropType, "propVal": line.PropVal}
+}
+
+func flagToMap(flag *domainmw.SubFlag) map[string]interface{} {
 	out := make(map[string]interface{})
-	if f.Succ0 != nil {
-		out["succ0"] = map[string]interface{}{"propType": f.Succ0.PropType, "propVal": f.Succ0.PropVal}
-	}
-	if f.Succ1 != nil {
-		out["succ1"] = map[string]interface{}{"propType": f.Succ1.PropType, "propVal": f.Succ1.PropVal}
-	}
-	if f.Succ2 != nil {
-		out["succ2"] = map[string]interface{}{"propType": f.Succ2.PropType, "propVal": f.Succ2.PropVal}
+	for i := 0; flag != nil && i < domainmw.SuccinctSlots; i++ {
+		if line := flag.Get(i); line != nil {
+			out[fmt.Sprintf("succ%d", i)] = lineToMap(line)
+		}
 	}
 	return out
 }

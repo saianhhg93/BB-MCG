@@ -74,16 +74,19 @@ func TestFIX41_PetUpgradeContractsFlashAndH5(t *testing.T) {
 		}
 		items := &fix41ItemRepo{items: map[int64]*domainitem.Item{
 			1: stack(1, 408, 1), 2: stack(2, 2245, 1), 3: stack(3, 1367, 1), 4: stack(4, 2334, 5),
-			5: {ID: 5, CharacterID: 20, TemplateID: 5000, ItemType: domainitem.ItemTypeEquipment, SlotType: domainitem.SlotTypeBag, SlotIndex: 5, StackCount: 1},
+			5: {ID: 5, CharacterID: 20, TemplateID: 5000, ItemType: domainitem.ItemTypeEquipment, SlotType: domainitem.SlotTypeBag, SlotIndex: 5, StackCount: 1, IsBound: true},
 		}}
 		pets := &fix35MemPetRepo{pets: map[int64]*domainpet.Pet{601: {
 			ID: 601, CharacterID: 20, Level: 60, GrowRate: 2.2, AptStrength: 1500,
 			Property: map[string]interface{}{"skill1": 17}, CreatureData: map[string]interface{}{"id": 1, "qLevel": 3},
 		}}}
 		svc := apppet.NewService(pets, zap.NewNop())
-		svc.SetCharacterRepository(&petHBCharRepo{char: &domainchar.Character{ID: 20, Money: 100000}})
+		chars := &petHBCharRepo{char: &domainchar.Character{ID: 20, Money: 100000}}
+		itemSvc := appitem.NewService(items, zap.NewNop())
+		itemSvc.SetCharacterRepository(chars)
+		svc.SetCharacterRepository(chars)
 		svc.SetItemRepository(items)
-		svc.SetItemService(appitem.NewService(items, zap.NewNop()))
+		svc.SetItemService(itemSvc)
 		svc.SetGameDataManager(gd)
 		svc.SetRateProvider(fix41Rates{})
 

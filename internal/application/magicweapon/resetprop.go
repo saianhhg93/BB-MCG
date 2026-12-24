@@ -1,138 +1,95 @@
 // Open-sourced by BaoLT
-
+// "Tái lập thuộc tính": bound main artifact of level 5+, 5 Tinh Hồn Thạch and 40000 spirit points per roll. Each of the
+// two numbers lands on the top of a random tier 1..7 (GamePredef.ARTIFACT_QUALITY, 30%..90% of the template); tier 8 is
+// reached with "Tăng Vòng" only. The roll is paid at the preview and applied only when the player accepts it.
 package magicweapon
 
 import (
 	"context"
-	"math/rand"
 
+	appitem "mcgame-server/internal/application/item"
 	domainitem "mcgame-server/internal/domain/item"
 	domainmw "mcgame-server/internal/domain/magicweapon"
-	pkgerrors "mcgame-server/pkg/errors"
-
-	"go.uber.org/zap"
 )
 
-func (s *Service) QueryMWResetPropMax(ctx context.Context, charID, equipItemID int64) (*QueryResetMaxResult, error) {
-	equip, err := s.loadOwnedItem(ctx, charID, equipItemID)
-	if err != nil {
-		return nil, err
-	}
-	tpl := s.gameData.GetEquipment(equip.TemplateID)
-	if !domainmw.IsMWTemplate(tpl) {
-		return &QueryResetMaxResult{Success: false}, nil
-	}
-	return &QueryResetMaxResult{
-		Success:         true,
-		MaxMainPropNum1: tpl.MainPropNum1 * StageEightMax,
-		MaxMainPropNum2: tpl.MainPropNum2 * StageEightMax,
-	}, nil
+const (
+	refuseResetLevel = appitem.Refusal("Cấp độ thần khí thấp nhất là 5")
+	refuseResetStone = appitem.Refusal("Không đủ Tinh Hồn Thạch！")
+)
+
+type PropReset struct {
+	ItemID         int64
+	OldHP, NewHP   int
+	OldSpd, NewSpd int
 }
 
-func (s *Service) MagicWeaponResetProp(ctx context.Context, charID, equipItemID, stoneItemID int64) (*ResetPropPreviewResult, error) {
-	equip, err := s.loadOwnedItem(ctx, charID, equipItemID)
+func (s *Service) ResetPropMax(ctx context.Context, charID, itemID int64) (int, int, error) {
+	_, tpl, err := s.view(ctx, charID, itemID)
 	if err != nil {
-		return nil, err
+		return 0, 0, err
 	}
-	tpl := s.gameData.GetEquipment(equip.TemplateID)
 	if !domainmw.IsMainTemplate(tpl) {
-		return &ResetPropPreviewResult{Success: false}, nil
+		return 0, 0, refuseWrongItem
 	}
-	if !equip.IsBound {
-		return &ResetPropPreviewResult{Success: false}, nil
-	}
-	if equip.StarLevel < domainmw.MWResetLevelLimit {
-		return &ResetPropPreviewResult{Success: false}, nil
-	}
-
-	char, err := s.charRepo.FindByID(ctx, charID)
-	if err != nil || char == nil {
-		return nil, pkgerrors.ErrUnauthorized
-	}
-	if s.GetSpirituality(char) < domainmw.ResetSpiritualityNeed {
-		return &ResetPropPreviewResult{Success: false}, nil
-	}
-
-	stone, err := s.loadOwnedItem(ctx, charID, stoneItemID)
-	if err != nil {
-		return nil, err
-	}
-	if stone.TemplateID != domainmw.StoneProp {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-	if stone.StackCount < domainmw.ResetStoneNeed {
-		return &ResetPropPreviewResult{Success: false}, nil
-	}
-
-	if _, _, err := s.itemService.ConsumeItemStackByID(ctx, charID, stoneItemID, domainmw.ResetStoneNeed); err != nil {
-		return nil, err
-	}
-
-	maxP1 := tpl.MainPropNum1 * StageEightMax
-	maxP2 := tpl.MainPropNum2 * StageEightMax
-	newP1 := tpl.MainPropNum1 + rand.Float64()*(maxP1-tpl.MainPropNum1)
-	newP2 := tpl.MainPropNum2 + rand.Float64()*(maxP2-tpl.MainPropNum2)
-
-	preview := &PendingPropReset{
-		ItemID:          equip.ID,
-		NewMainPropNum1: newP1,
-		OldMainPropNum1: domainmw.PropFloat(equip, domainmw.PropKeyMainPropNum1),
-		NewMainPropNum2: newP2,
-		OldMainPropNum2: domainmw.PropFloat(equip, domainmw.PropKeyMainPropNum2),
-	}
-
-	s.pendingResetMu.Lock()
-	s.pendingReset[charID] = preview
-	s.pendingResetMu.Unlock()
-
-	remaining := max(stone.StackCount-domainmw.ResetStoneNeed, 0)
-
-	s.logger.Info("MW prop reset preview generated",
-		zap.Int64("char_id", charID),
-		zap.Int64("item_id", equip.ID),
-		zap.Float64("new_p1", newP1),
-		zap.Float64("new_p2", newP2))
-
-	return &ResetPropPreviewResult{
-		Success:        true,
-		StoneRemaining: remaining,
-		Preview:        preview,
-	}, nil
+	return domainmw.ScaledMainProp(tpl.MainPropNum1, domainmw.StageEightMin), domainmw.ScaledMainProp(tpl.MainPropNum2, domainmw.StageEightMin), nil
 }
 
-func (s *Service) ApplyMWResetProp(ctx context.Context, charID int64) (*ResetPropApplyResult, *domainitem.Item, error) {
-	s.pendingResetMu.Lock()
-	preview, ok := s.pendingReset[charID]
-	if !ok {
-		s.pendingResetMu.Unlock()
-		return &ResetPropApplyResult{Applied: false}, nil, nil
-	}
-	delete(s.pendingReset, charID)
-	s.pendingResetMu.Unlock()
-
-	equip, err := s.loadOwnedItem(ctx, charID, preview.ItemID)
+func (s *Service) ResetProp(ctx context.Context, charID, itemID, stoneID int64) (*PropReset, *Outcome, error) {
+	var preview *PropReset
+	out, err := s.work(ctx, charID, func(bench *appitem.Bench) (*domainitem.Item, error) {
+		gear, tpl, err := s.mainArtifact(ctx, bench, itemID)
+		if err != nil {
+			return nil, err
+		}
+		if !gear.IsBound {
+			return nil, refuseUnbound
+		}
+		if gear.StarLevel < domainmw.MWResetLevelLimit {
+			return nil, refuseResetLevel
+		}
+		if err := bench.TakeStone(ctx, stoneID, domainmw.StoneProp, domainmw.ResetStoneNeed, string(refuseResetStone)); err != nil {
+			return nil, err
+		}
+		if err := bench.AddSpirit(ctx, -domainmw.ResetSpiritualityNeed); err != nil {
+			return nil, err
+		}
+		roll := func(value float64) int {
+			_, ratio := domainmw.QualityRatioRange(1 + s.pick(domainmw.ResetTierCount))
+			return domainmw.ScaledMainProp(value, ratio)
+		}
+		preview = &PropReset{
+			ItemID: gear.ID,
+			OldHP:  domainmw.PropInt(gear, domainmw.PropKeyMainPropNum1), NewHP: roll(tpl.MainPropNum1),
+			OldSpd: domainmw.PropInt(gear, domainmw.PropKeyMainPropNum2), NewSpd: roll(tpl.MainPropNum2),
+		}
+		return nil, nil
+	})
 	if err != nil {
-		return nil, nil, err
+		return nil, out, err
 	}
-	domainmw.SetPropFloat(equip, domainmw.PropKeyMainPropNum1, preview.NewMainPropNum1)
-	domainmw.SetPropFloat(equip, domainmw.PropKeyMainPropNum2, preview.NewMainPropNum2)
-	if err := s.persistItem(ctx, equip); err != nil {
-		return nil, nil, err
-	}
-
-	s.logger.Info("MW prop reset applied",
-		zap.Int64("char_id", charID),
-		zap.Int64("item_id", equip.ID))
-
-	return &ResetPropApplyResult{
-		Applied:     true,
-		ItemID:      equip.ID,
-		WasEquipped: domainmw.IsMainEquipped(equip),
-	}, equip, nil
+	out.StoneLeft = out.Ledger.Left(stoneID)
+	s.mu.Lock()
+	s.resets[charID] = preview
+	s.mu.Unlock()
+	return preview, out, nil
 }
 
-func (s *Service) ClearPendingReset(charID int64) {
-	s.pendingResetMu.Lock()
-	delete(s.pendingReset, charID)
-	s.pendingResetMu.Unlock()
+func (s *Service) ApplyReset(ctx context.Context, charID int64) (*PropReset, *Outcome, error) {
+	s.mu.Lock()
+	preview := s.resets[charID]
+	delete(s.resets, charID)
+	s.mu.Unlock()
+	if preview == nil {
+		return nil, nil, nil
+	}
+	out, err := s.work(ctx, charID, func(bench *appitem.Bench) (*domainitem.Item, error) {
+		gear, _, err := s.mainArtifact(ctx, bench, preview.ItemID)
+		if err != nil {
+			return nil, err
+		}
+		domainmw.SetPropInt(gear, domainmw.PropKeyMainPropNum1, preview.NewHP)
+		domainmw.SetPropInt(gear, domainmw.PropKeyMainPropNum2, preview.NewSpd)
+		return gear, bench.Save(ctx, gear)
+	})
+	return preview, out, err
 }

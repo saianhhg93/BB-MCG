@@ -55,45 +55,40 @@ type IntimacyRelationshipPort interface {
 }
 
 type Handler struct {
-	itemService             *appitem.Service
-	sceneService            *appscene.Service
-	charService             *appchar.Service
-	groupService            *appgroup.Service
-	petService              *apppet.Service
-	questService            *appquest.Service
-	skillService            *appskill.Service
-	buffService             *appbuff.Service
-	mysteryTreasureService  *appmystre.Service
-	accountRepo             domainauth.AccountRepository
-	settingsRepo            character.InterfaceSettingsRepository
-	marriageRepo            domainmarriage.Repository
-	relationshipRepo        IntimacyRelationshipPort
-	sceneManager            *rtmp.SceneManager
-	rtmpServer              *rtmp.Server
-	presenceStore           *redisstore.SocialPresenceStore
-	gameData                *gamedata.Manager
-	configStore             *configstore.Store
-	logger                  *zap.Logger
-	broadcastToAllFn        func(method string, data interface{})
-	sendCallbackFn          func(conn *rtmp.Connection, method string, args ...interface{}) error
-	lookupConnFn            func(characterID string) *rtmp.Connection
-	pendingPrefixChanges    map[int64]*pendingChangePrefix
-	pendingPrefixChangesMu  sync.Mutex
-	pendingChangeSouls      map[int64]*pendingChangeSoul
-	pendingChangeSoulsMu    sync.Mutex
-	pendingChangeElements   map[int64]*pendingChangeElement
-	pendingChangeElementsMu sync.Mutex
-	pendingChangeBinds      map[int64]*pendingChangeBind
-	pendingChangeBindsMu    sync.Mutex
-	pendingGiftBoxes        map[int64]*pendingGiftBox
-	pendingGiftBoxesMu      sync.Mutex
-	charItemLocks           sync.Map
-	startSummonBattle       SummonBattleStarter
-	groupStateRefresher     func(ctx context.Context, groupID int64)
-	groupPersonalLeave      func(ctx context.Context, charID int64)
-	mwSkillGranter          MWSkillGranter
-	mwSkillUpdatePusher     func(ctx context.Context, conn *rtmp.Connection, charID int64)
-	eventBus                *appevents.Bus
+	itemService            *appitem.Service
+	sceneService           *appscene.Service
+	charService            *appchar.Service
+	groupService           *appgroup.Service
+	petService             *apppet.Service
+	questService           *appquest.Service
+	skillService           *appskill.Service
+	buffService            *appbuff.Service
+	mysteryTreasureService *appmystre.Service
+	accountRepo            domainauth.AccountRepository
+	settingsRepo           character.InterfaceSettingsRepository
+	marriageRepo           domainmarriage.Repository
+	relationshipRepo       IntimacyRelationshipPort
+	sceneManager           *rtmp.SceneManager
+	rtmpServer             *rtmp.Server
+	presenceStore          *redisstore.SocialPresenceStore
+	gameData               *gamedata.Manager
+	configStore            *configstore.Store
+	logger                 *zap.Logger
+	broadcastToAllFn       func(method string, data interface{})
+	sendCallbackFn         func(conn *rtmp.Connection, method string, args ...interface{}) error
+	lookupConnFn           func(characterID string) *rtmp.Connection
+	pendingPrefixes        pendingChanges[pendingPrefix]
+	pendingSouls           pendingChanges[pendingSoul]
+	pendingElements        pendingChanges[pendingElement]
+	pendingBinds           pendingChanges[pendingBind]
+	pendingGiftBoxes       map[int64]*pendingGiftBox
+	pendingGiftBoxesMu     sync.Mutex
+	startSummonBattle      SummonBattleStarter
+	groupStateRefresher    func(ctx context.Context, groupID int64)
+	groupPersonalLeave     func(ctx context.Context, charID int64)
+	mwSkillGranter         MWSkillGranter
+	mwSkillUpdatePusher    func(ctx context.Context, conn *rtmp.Connection, charID int64)
+	eventBus               *appevents.Bus
 }
 
 const flyerEquipmentPosition = 14
@@ -109,11 +104,7 @@ func NewHandler(itemService *appitem.Service, sceneService *appscene.Service, ch
 		sendCallbackFn: func(conn *rtmp.Connection, method string, args ...interface{}) error {
 			return conn.SendCallback(method, args...)
 		},
-		pendingPrefixChanges:  make(map[int64]*pendingChangePrefix),
-		pendingChangeSouls:    make(map[int64]*pendingChangeSoul),
-		pendingChangeElements: make(map[int64]*pendingChangeElement),
-		pendingChangeBinds:    make(map[int64]*pendingChangeBind),
-		pendingGiftBoxes:      make(map[int64]*pendingGiftBox),
+		pendingGiftBoxes: make(map[int64]*pendingGiftBox),
 	}
 }
 

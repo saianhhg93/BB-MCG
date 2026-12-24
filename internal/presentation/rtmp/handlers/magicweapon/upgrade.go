@@ -1,69 +1,48 @@
 // Open-sourced by BaoLT
-
 package magicweapon
 
 import (
+	appitem "mcgame-server/internal/application/item"
+	appmw "mcgame-server/internal/application/magicweapon"
+	domainitem "mcgame-server/internal/domain/item"
+	domainmw "mcgame-server/internal/domain/magicweapon"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
-
-	"go.uber.org/zap"
 )
 
 func (h *Handler) GetSpiritRequire(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if len(args) < 1 {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-	itemID, ok := parseFlexibleInt64(args[0])
+	charID, ids, ok := h.idArgs(ctx, args, 1)
 	if !ok {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-	charID, ok := h.characterID(ctx)
-	if !ok {
-		return nil, pkgerrors.ErrUnauthorized
-	}
-
-	val, err := h.mwService.GetSpiritRequire(ctx.Context, charID, itemID)
+	value, err := h.mwService.GetSpiritRequire(ctx.Context, charID, ids[0])
 	if err != nil {
-		return nil, err
+		return nil, nil
 	}
-	return map[string]interface{}{"value": val}, nil
+	return map[string]interface{}{"value": value}, nil
 }
 
 func (h *Handler) MWeaponUpgrade(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if len(args) < 1 {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-	itemID, ok := parseFlexibleInt64(args[0])
+	charID, ids, ok := h.idArgs(ctx, args, 1)
 	if !ok {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-	charID, ok := h.characterID(ctx)
-	if !ok {
-		return nil, pkgerrors.ErrUnauthorized
-	}
-
-	result, item, _, err := h.mwService.UpgradeMagicWeapon(ctx.Context, charID, itemID)
+	out, err := h.mwService.Upgrade(ctx.Context, charID, ids[0])
 	if err != nil {
-		h.logger.Warn("MW upgrade failed", zap.Error(err))
-		return nil, err
-	}
-	if !result.Success {
 		return map[string]interface{}{
 			"succ":     false,
-			"failType": result.FailType,
-			"msg":      result.Message,
+			"failType": appmw.UpgradeFailType(err),
+			"msg":      appitem.RefusalText(err, "Thăng cấp thất bại"),
 		}, nil
 	}
-
-	h.finalizeItemMutation(ctx, charID, item, item != nil && item.IsEquipped())
-
+	h.push(ctx, out)
 	resp := map[string]interface{}{
 		"succ":  true,
-		"level": result.NewLevel,
-		"color": result.ColorCode,
+		"level": out.Gear.StarLevel,
+		"color": domainitem.EquipmentDisplayColorFromColorCode(out.Gear.ColorCode),
 	}
-	if result.NextRequire > 0 {
-		resp["require"] = result.NextRequire
+	if next := domainmw.SpiritToNext(out.Gear.StarLevel); next > 0 {
+		resp["require"] = next
 	}
 	return resp, nil
 }

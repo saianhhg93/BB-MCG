@@ -130,6 +130,9 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		if pkgerrors.Is(err, pkgerrors.ErrInventoryFull) || pkgerrors.Is(err, appitem.ErrClassRequired) || pkgerrors.Is(err, appitem.ErrMountPermanent) {
 			h.notifyPackageError(ctx, err)
 		}
+		if h.offerWeakerBuff(ctx, characterID, it.ID, err) {
+			return nil, nil
+		}
 		if message, refused := appitem.PetItemRefusalMessage(err); refused {
 			h.notify(ctx, message)
 			return nil, nil

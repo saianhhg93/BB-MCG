@@ -1,20 +1,28 @@
 // Open-sourced by BaoLT
 
-// Equipment tier upgrade handler: changeLevel replaces equipment with its next-tier version.
+// "Thăng cấp" page: changeLevel({e, i1, i2, i3}) turns bound purple or better gear into the next tier with the full
+// recipe of that tier in materials of one level (4 to 6, orange gear needs 5 or 6) and reqLevel^2*10 silver.
+// Rules of EQUIPTFUNCPANEL_S[48]: level 4 costs one star, holes, gems and signature stay. The row keeps its ID, so worn
+// gear stays worn and anything that refers to the item keeps working.
 package item
 
 import (
 	"math"
 	"strconv"
 
-	domainitem "mcgame-server/internal/domain/item"
+	appitem "mcgame-server/internal/application/item"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
 )
 
-const changeLevelMoneyMultiplier int64 = 10
+const (
+	changeLevelMoneyMultiplier int64 = 10
+	changeLevelMaterialLevel         = 4
+	noticeLevelTop                   = "Trang bị này không thể thăng cấp thêm!"
+	noticeLevelMaterial              = "Thăng cấp trang bị cần nguyên liệu cấp 4 trở lên!"
+)
 
 type changeLevelRequest struct {
 	equipmentID int64
@@ -94,287 +102,70 @@ func parseFlexibleInt64Value(v interface{}) (int64, bool) {
 	}
 }
 
-func changeLevelMaterialColorCode(it *domainitem.Item) int {
-	if it == nil || it.Properties == nil {
-		return 0
-	}
-
-	quality := craftDisplayInt(it.Properties["q"])
-	if quality <= 0 {
-		quality = craftDisplayInt(it.Properties["quality"])
-	}
-	if quality > 0 {
-		return int(math.Ceil(float64(quality) / 5))
-	}
-
-	tier := domainitem.NormalizeEquipmentColorCode(it.ColorCode)
-	if tier > 0 {
-		return tier
-	}
-
-	tier = domainitem.NormalizeEquipmentColorCode(craftDisplayInt(it.Properties["color"]))
-	if tier > 0 {
-		return tier
-	}
-
-	return 0
-}
-
-func changeLevelEquipmentDisplayColor(it *domainitem.Item) int {
-	if it == nil {
-		return 0
-	}
-
-	if it.Properties != nil {
-		if color := craftDisplayInt(it.Properties["color"]); color >= 0 {
-			return color
-		}
-	}
-
-	return domainitem.EquipmentDisplayColorFromColorCode(it.ColorCode)
-}
-
 func (h *Handler) ChangeLevel(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if len(args) < 1 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-
-	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
-	if err != nil {
-		return nil, pkgerrors.ErrUnauthorized
-	}
-
 	request, ok := parseChangeLevelRequest(args[0])
 	if !ok {
-		h.logger.Warn("ChangeLevel: invalid args", zap.Any("args", args))
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-
-	equipment, err := h.itemService.GetItemByID(ctx.Context, characterID, request.equipmentID)
-	if err != nil || equipment == nil {
-		h.logger.Warn("ChangeLevel: equipment not found",
-			zap.Int64("char_id", characterID),
-			zap.Int64("equipment_id", request.equipmentID))
-		return map[string]interface{}{"f": false}, nil
-	}
-
-	if equipment.ItemType != domainitem.ItemTypeEquipment {
-		h.logger.Warn("ChangeLevel: item is not equipment",
-			zap.Int64("char_id", characterID),
-			zap.Int64("item_id", request.equipmentID))
-		return map[string]interface{}{"f": false}, nil
-	}
-
-	equipTemplate := h.gameData.GetEquipment(equipment.TemplateID)
-	if equipTemplate == nil {
-		h.logger.Warn("ChangeLevel: equipment template not found",
-			zap.Int64("char_id", characterID),
-			zap.Int("template_id", equipment.TemplateID))
-		return map[string]interface{}{"f": false}, nil
-	}
-
-	nextEquTid := int(equipTemplate.NextEquTid)
-	if nextEquTid <= 0 {
-		h.logger.Warn("ChangeLevel: equipment has no next tier",
-			zap.Int64("char_id", characterID),
-			zap.Int("template_id", equipment.TemplateID))
-		return map[string]interface{}{"f": false}, nil
-	}
-
-	nextTemplate := h.gameData.GetEquipment(nextEquTid)
-	if nextTemplate == nil {
-		h.logger.Warn("ChangeLevel: next tier template not found",
-			zap.Int64("char_id", characterID),
-			zap.Int("next_template_id", nextEquTid))
-		return map[string]interface{}{"f": false}, nil
-	}
-
-	requirements := buildCraftRequirements(nextTemplate)
-	if len(requirements) == 0 {
-		h.logger.Warn("ChangeLevel: next tier has no material requirements",
-			zap.Int64("char_id", characterID),
-			zap.Int("next_template_id", nextEquTid))
-		return map[string]interface{}{"f": false}, nil
-	}
-
-	selections := make([]craftMaterialSelection, 0, len(requirements))
-	for _, requirement := range requirements {
-		ref, ok := request.materials[requirement.slot]
-		if !ok {
-			h.logger.Warn("ChangeLevel: missing required material slot",
-				zap.Int64("char_id", characterID),
-				zap.Int("slot", requirement.slot),
-				zap.Int("required_template", requirement.templateID))
-			return map[string]interface{}{"f": false}, nil
-		}
-
-		it, err := h.getCraftMaterialItem(ctx, characterID, ref)
-		if err != nil || it == nil {
-			h.logger.Warn("ChangeLevel: material not found",
-				zap.Int64("char_id", characterID),
-				zap.Int("slot", requirement.slot),
-				zap.Int64("ref_idx", ref.idx),
-				zap.Bool("temp_bag", ref.tempBagFlag))
-			return map[string]interface{}{"f": false}, nil
-		}
-
-		if it.TemplateID != requirement.templateID {
-			h.logger.Warn("ChangeLevel: material template mismatch",
-				zap.Int64("char_id", characterID),
-				zap.Int("slot", requirement.slot),
-				zap.Int("required", requirement.templateID),
-				zap.Int("actual", it.TemplateID))
-			return map[string]interface{}{"f": false}, nil
-		}
-
-		if it.StackCount < requirement.requiredNum {
-			h.logger.Warn("ChangeLevel: insufficient material stack",
-				zap.Int64("char_id", characterID),
-				zap.Int("slot", requirement.slot),
-				zap.Int("required", requirement.requiredNum),
-				zap.Int("actual", it.StackCount))
-			return map[string]interface{}{"f": false}, nil
-		}
-
-		selections = append(selections, craftMaterialSelection{
-			requirement: requirement,
-			item:        it,
-		})
-	}
-
-	materialColor := -1
-	for _, selection := range selections {
-		color := changeLevelMaterialColorCode(selection.item)
-		if materialColor == -1 {
-			materialColor = color
-		} else if color != materialColor {
-			h.logger.Warn("ChangeLevel: material colors do not match",
-				zap.Int64("char_id", characterID))
-			return map[string]interface{}{"f": false}, nil
-		}
-	}
-
-	equipColor := changeLevelEquipmentDisplayColor(equipment)
-	if equipColor == 4 && materialColor < equipColor {
-		h.logger.Warn("ChangeLevel: orange equipment requires same-tier materials",
-			zap.Int64("char_id", characterID),
-			zap.Int("equip_color", equipColor),
-			zap.Int("material_color", materialColor))
-		return map[string]interface{}{"f": false}, nil
-	}
-
-	reqLevel := int64(nextTemplate.ReqLevel)
-	cost := reqLevel * reqLevel * changeLevelMoneyMultiplier
-
-	char, err := h.charService.GetByID(ctx.Context, characterID)
-	if err != nil || char == nil {
-		return map[string]interface{}{"f": false}, nil
-	}
-
-	if !charHasMoney(char, cost) {
-		h.logger.Warn("ChangeLevel: insufficient money",
-			zap.Int64("char_id", characterID),
-			zap.Int64("cost", cost))
-		return map[string]interface{}{"f": false}, nil
-	}
-
-	oldEquipmentID := equipment.ID
-	oldEquipmentSID := equipment.CalculateSID()
-	oldWasEquipped := equipment.IsEquipped()
-	oldIsBound := equipment.IsBound
-	oldSlotType := equipment.SlotType
-	oldSlotIndex := equipment.SlotIndex
-
-	for _, selection := range selections {
-		consumedItem, deleted, consumeErr := h.itemService.ConsumeItemStack(ctx.Context, characterID, selection.item.ID, selection.requirement.requiredNum)
-		if consumeErr != nil {
-			h.logger.Error("ChangeLevel: failed to consume material",
-				zap.Int64("char_id", characterID),
-				zap.Int64("material_id", selection.item.ID),
-				zap.Error(consumeErr))
-			return map[string]interface{}{"f": false}, nil
-		}
-		if deleted {
-			ctx.Connection.SendCallback("onDelCharactorSlot", float64(consumedItem.ID), float64(consumedItem.CalculateSID()))
-		} else {
-			ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(consumedItem))
-		}
-	}
-
-	_, err = h.itemService.DropItem(ctx.Context, characterID, oldEquipmentID)
+	table, err := h.openCraftTable(ctx)
 	if err != nil {
-		h.logger.Error("ChangeLevel: failed to delete old equipment",
-			zap.Int64("char_id", characterID),
-			zap.Int64("equipment_id", oldEquipmentID),
-			zap.Error(err))
-		return map[string]interface{}{"f": false}, nil
+		return nil, err
 	}
-	ctx.Connection.SendCallback("onDelCharactorSlot", float64(oldEquipmentID), float64(oldEquipmentSID))
+	defer table.release()
 
-	charDeductMoney(char, cost)
-	if err := h.charService.Update(ctx.Context, char); err != nil {
-		h.logger.Error("ChangeLevel: failed to deduct money",
-			zap.Int64("char_id", characterID),
-			zap.Error(err))
-		return map[string]interface{}{"f": false}, nil
-	}
-	ctx.Connection.SendCallback("onUPP", charMoneyUpdatePayload(char))
-
-	resultColorCode := materialColor
-	if resultColorCode <= 0 {
-		resultColorCode = domainitem.NormalizeEquipmentColorCode(int(nextTemplate.Color))
-	}
-
-	newEquipment, err := h.itemService.AddItemWithBindAndColorAtSlot(
-		ctx.Context, characterID, nextEquTid,
-		domainitem.ItemTypeEquipment, 1, oldIsBound, resultColorCode, oldSlotType, oldSlotIndex,
-	)
-	if err != nil {
-		h.logger.Error("ChangeLevel: failed to create upgraded equipment",
-			zap.Int64("char_id", characterID),
-			zap.Int("next_template_id", nextEquTid),
-			zap.Error(err))
-		return map[string]interface{}{"f": false}, nil
-	}
-
-	updatedEquipment, updateErr := h.itemService.AssignRandomEquipmentElement(ctx.Context, newEquipment.ID)
-	if updateErr != nil {
-		h.logger.Warn("ChangeLevel: failed to assign random element",
-			zap.Int64("char_id", characterID),
-			zap.Int64("item_id", newEquipment.ID),
-			zap.Error(updateErr))
-	} else {
-		newEquipment = updatedEquipment
-	}
-
-	ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(newEquipment))
-
-	if oldWasEquipped {
-		if updatedChar, charErr := h.charService.GetByID(ctx.Context, characterID); charErr == nil && updatedChar != nil {
-			h.syncHPMPAfterEquipChange(ctx.Context, ctx.Connection, updatedChar)
-			h.sendCharacterElementUpdate(ctx, updatedChar)
-			h.sendStatUpdate(ctx, updatedChar)
-			ctx.Connection.SendCallback("onEquipActiveList", h.itemService.BuildEquipActiveList(ctx.Context, characterID))
-			h.sendEquipAppearanceCallbacks(ctx, updatedChar, newEquipment)
+	refuse := func(notice string) (interface{}, error) {
+		if notice != "" {
+			h.notify(ctx, notice)
 		}
+		return map[string]interface{}{"f": false}, nil
+	}
+	gear, tpl, notice := table.boundGear(request.equipmentID, purpleColorCode)
+	if notice != "" {
+		return refuse(notice)
+	}
+	next := h.gameData.GetEquipment(int(tpl.NextEquTid))
+	if tpl.NextEquTid <= 0 || next == nil {
+		return refuse(noticeLevelTop)
+	}
+	selections, level, notice := table.recipeSelections(next, request.materials)
+	if notice != "" {
+		return refuse(notice)
+	}
+	if level < changeLevelMaterialLevel {
+		return refuse(noticeLevelMaterial)
+	}
+	quality, ok := appitem.RemodelQuality(level, changePrefixCurrentQuality(gear, changePrefixCurrentColorCode(gear)), changePrefixRandomPrefixType)
+	if !ok {
+		return refuse(noticeCraftOrangeGear)
+	}
+	cost := int64(next.ReqLevel) * int64(next.ReqLevel) * changeLevelMoneyMultiplier
+	if !table.takeSelections(selections) || !table.payMoney(cost) {
+		return refuse("")
 	}
 
-	h.broadcastOrangeEquipmentNotice(char.Name, newEquipment)
-
-	h.logger.Info("ChangeLevel: equipment upgraded",
-		zap.Int64("char_id", characterID),
-		zap.Int64("old_equipment_id", oldEquipmentID),
-		zap.Int64("new_equipment_id", newEquipment.ID),
-		zap.Int("old_template", equipment.TemplateID),
-		zap.Int("new_template", nextEquTid),
-		zap.Int("material_color", materialColor),
-		zap.Int64("cost", cost))
+	oldTemplate := gear.TemplateID
+	h.itemService.RaiseEquipment(gear, next)
+	h.remodelGear(gear, next, quality)
+	if level == changeLevelMaterialLevel {
+		appitem.SetGearStar(gear, gear.StarLevel-1)
+	}
+	if !table.save(gear) {
+		return refuse("")
+	}
+	h.dropPendingChanges(table.charID)
+	table.finish(gear)
+	h.broadcastOrangeEquipmentNotice(table.char.Name, gear)
+	h.logger.Info("ChangeLevel: equipment upgraded", zap.Int64("char_id", table.charID), zap.Int64("equip_id", gear.ID),
+		zap.Int("from", oldTemplate), zap.Int("to", gear.TemplateID), zap.Int("material_level", level), zap.Int("quality", quality))
 
 	return map[string]interface{}{
 		"f":   true,
-		"e":   float64(oldEquipmentID),
-		"i":   float64(newEquipment.ID),
-		"n":   h.itemDTO(newEquipment),
-		"sid": float64(oldEquipmentSID),
+		"e":   float64(gear.ID),
+		"i":   float64(gear.ID),
+		"n":   h.itemDTO(gear),
+		"sid": float64(gear.CalculateSID()),
 	}, nil
 }

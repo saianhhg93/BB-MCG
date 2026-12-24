@@ -1,114 +1,115 @@
 // Open-sourced by BaoLT
-
+// Divine artifact service: every operation runs on an item workbench (locked character, ledger, refund on failure) and
+// returns an Outcome that tells the handler what to push. Previews are kept in memory until confirmed or replaced.
 package magicweapon
 
 import (
 	"context"
-	"strconv"
+	"math/rand"
 	"sync"
 
 	appitem "mcgame-server/internal/application/item"
-	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
+	domainmw "mcgame-server/internal/domain/magicweapon"
 	"mcgame-server/internal/gamedata"
-	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/internal/gamedata/models"
 
 	"go.uber.org/zap"
 )
 
-type CharacterRepository interface {
-	FindByID(ctx context.Context, id int64) (*domainchar.Character, error)
-	Update(ctx context.Context, char *domainchar.Character) error
+const (
+	refuseWrongItem = appitem.Refusal("Vui lòng đặt vật phẩm chính xác")
+	refuseUnbound   = appitem.Refusal("Thần khí phải khóa!")
+	refuseSpirit    = appitem.Refusal("Điểm thần tu không đủ！")
+	refuseNoRoom    = appitem.Refusal("Túi đồ không đủ chỗ trống!")
+)
+
+type Outcome struct {
+	Gear          *domainitem.Item
+	Ledger        *appitem.Ledger
+	Wallet        map[string]interface{}
+	Worn          bool
+	SkillsChanged bool
+	StoneLeft     int
 }
 
 type Service struct {
-	itemService *appitem.Service
-	itemRepo    domainitem.Repository
-	charRepo    CharacterRepository
-	gameData    *gamedata.Manager
-	logger      *zap.Logger
-
+	itemService  *appitem.Service
+	gameData     *gamedata.Manager
+	logger       *zap.Logger
 	skillGranter *SkillGranter
 
-	pendingResetMu sync.Mutex
-	pendingReset   map[int64]*PendingPropReset
-
-	pendingSuccinctMu sync.Mutex
-	pendingSuccinct   map[int64]*PendingSuccinct
+	roll    func() float64
+	mu      sync.Mutex
+	resets  map[int64]*PropReset
+	refines map[int64]*refinePreview
 }
 
-func NewService(itemService *appitem.Service, itemRepo domainitem.Repository, charRepo CharacterRepository, gameData *gamedata.Manager, logger *zap.Logger) *Service {
+func NewService(itemService *appitem.Service, gameData *gamedata.Manager, logger *zap.Logger) *Service {
 	return &Service{
-		itemService:     itemService,
-		itemRepo:        itemRepo,
-		charRepo:        charRepo,
-		gameData:        gameData,
-		logger:          logger,
-		pendingReset:    make(map[int64]*PendingPropReset),
-		pendingSuccinct: make(map[int64]*PendingSuccinct),
+		itemService: itemService,
+		gameData:    gameData,
+		logger:      logger,
+		roll:        rand.Float64,
+		resets:      make(map[int64]*PropReset),
+		refines:     make(map[int64]*refinePreview),
 	}
 }
 
-func (s *Service) GameData() *gamedata.Manager {
-	return s.gameData
-}
+func (s *Service) SetSkillGranter(g *SkillGranter) { s.skillGranter = g }
 
-func (s *Service) SetSkillGranter(g *SkillGranter) {
-	s.skillGranter = g
-}
+func (s *Service) SetRoll(roll func() float64) { s.roll = roll }
 
 func (s *Service) ClearPending(charID int64) {
-	s.pendingResetMu.Lock()
-	delete(s.pendingReset, charID)
-	s.pendingResetMu.Unlock()
-	s.pendingSuccinctMu.Lock()
-	delete(s.pendingSuccinct, charID)
-	s.pendingSuccinctMu.Unlock()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.resets, charID)
+	delete(s.refines, charID)
 }
 
-func (s *Service) ItemService() *appitem.Service {
-	return s.itemService
-}
+func (s *Service) pick(n int) int { return min(int(s.roll()*float64(n)), n-1) }
 
-func (s *Service) GetSpirituality(char *domainchar.Character) int64 {
-	if char == nil {
-		return 0
-	}
-	v, err := strconv.ParseInt(char.Spirituality, 10, 64)
+func (s *Service) artifact(ctx context.Context, bench *appitem.Bench, itemID int64) (*domainitem.Item, *models.EquiptTemplateTemplate, error) {
+	gear, err := bench.Gear(ctx, itemID)
 	if err != nil {
-		return 0
+		return nil, nil, refuseWrongItem
 	}
-	return v
+	tpl := s.gameData.GetEquipment(gear.TemplateID)
+	if !domainmw.IsMWTemplate(tpl) {
+		return nil, nil, refuseWrongItem
+	}
+	return gear, tpl, nil
 }
 
-func (s *Service) SetSpirituality(char *domainchar.Character, value int64) {
-	if char == nil {
-		return
+func (s *Service) mainArtifact(ctx context.Context, bench *appitem.Bench, itemID int64) (*domainitem.Item, *models.EquiptTemplateTemplate, error) {
+	gear, tpl, err := s.artifact(ctx, bench, itemID)
+	if err == nil && !domainmw.IsMainTemplate(tpl) {
+		err = refuseWrongItem
 	}
-	if value < 0 {
-		value = 0
-	}
-	char.Spirituality = strconv.FormatInt(value, 10)
+	return gear, tpl, err
 }
 
-func (s *Service) loadOwnedItem(ctx context.Context, charID, itemID int64) (*domainitem.Item, error) {
-	if itemID <= 0 {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-	it, err := s.itemRepo.FindByID(ctx, itemID)
+func (s *Service) work(ctx context.Context, charID int64, step func(*appitem.Bench) (*domainitem.Item, error)) (*Outcome, error) {
+	bench, err := s.itemService.OpenBench(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
-	if it == nil || it.CharacterID != charID {
-		return nil, pkgerrors.ErrItemNotOwned
+	defer bench.Close()
+	gear, err := step(bench)
+	if err != nil {
+		return &Outcome{Ledger: bench.Ledger}, bench.Cancel(ctx, err)
 	}
-	return it, nil
+	return &Outcome{Gear: gear, Ledger: bench.Ledger, Wallet: bench.Wallet(), Worn: domainmw.IsEquipped(gear)}, nil
 }
 
-func (s *Service) persistItem(ctx context.Context, it *domainitem.Item) error {
-	return s.itemRepo.Update(ctx, it)
-}
-
-func (s *Service) persistChar(ctx context.Context, char *domainchar.Character) error {
-	return s.charRepo.Update(ctx, char)
+func (s *Service) view(ctx context.Context, charID, itemID int64) (*domainitem.Item, *models.EquiptTemplateTemplate, error) {
+	gear, err := s.itemService.GetItemByID(ctx, charID, itemID)
+	if err != nil {
+		return nil, nil, err
+	}
+	tpl := s.gameData.GetEquipment(gear.TemplateID)
+	if !gear.IsEquipment() || !domainmw.IsMWTemplate(tpl) {
+		return nil, nil, refuseWrongItem
+	}
+	return gear, tpl, nil
 }

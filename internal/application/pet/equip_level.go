@@ -14,12 +14,11 @@ import (
 
 func (s *Service) PetEquLevelUp(ctx context.Context, charID, equID, matID int64) (map[string]interface{}, *character.Character, error) {
 	failed := map[string]interface{}{"flag": false}
-	defer s.lockPetUpgrade(charID)()
-
-	equ, tpl, err := s.loadPetEquipment(ctx, charID, equID)
+	bench, equ, tpl, err := s.openPetBench(ctx, charID, equID)
 	if err != nil {
 		return failed, nil, err
 	}
+	defer bench.Close()
 	nextTpl := s.gameDataManager.GetEquipment(int(tpl.NextEquTid))
 	if tpl.NextEquTid <= 0 || nextTpl == nil {
 		return failed, nil, newPetOperationError("Trang bị đã đạt cấp cao nhất!", pkgerrors.ErrInvalidInput)
@@ -31,15 +30,19 @@ func (s *Service) PetEquLevelUp(ctx context.Context, charID, equID, matID int64)
 	}
 	reqCount := specPetEquReqCount(tpl, baseReq, true)
 	silver := int64(nextTpl.ReqLevel * nextTpl.ReqLevel * 10)
-	char, remStack, err := s.payPetEquipCost(ctx, charID, matID, petEquLevelUpItemTID, reqCount, silver)
+	remStack, err := s.payPetEquipCost(ctx, bench, matID, petEquLevelUpItemTID, reqCount, silver)
 	if err != nil {
 		return failed, nil, err
 	}
 
 	applyPetEquLevel(equ, tpl, nextTpl)
-	if err := s.savePetEquipment(ctx, charID, equ); err != nil {
-		return failed, char, err
+	if err := s.savePetEquipment(ctx, bench, equ); err != nil {
+		return failed, bench.Char, err
 	}
+	s.pendingEquipMu.Lock()
+	delete(s.pendingBindRolls, charID)
+	delete(s.pendingPreRolls, charID)
+	s.pendingEquipMu.Unlock()
 
 	nextNext := -1
 	if nextTpl.NextEquTid > 0 {
@@ -52,7 +55,7 @@ func (s *Service) PetEquLevelUp(ctx context.Context, charID, equID, matID int64)
 		"tid":  equ.TemplateID,
 		"sid":  equ.CalculateSID(),
 		"next": nextNext,
-	}, char, nil
+	}, bench.Char, nil
 }
 
 func applyPetEquLevel(equ *domainitem.Item, tpl, nextTpl *models.EquiptTemplateTemplate) {

@@ -7,7 +7,6 @@ package item
 import (
 	"fmt"
 	"strconv"
-	"sync"
 
 	appitem "mcgame-server/internal/application/item"
 	domainchar "mcgame-server/internal/domain/character"
@@ -19,10 +18,7 @@ import (
 )
 
 func (h *Handler) lockCharacterItems(charID int64) func() {
-	value, _ := h.charItemLocks.LoadOrStore(charID, &sync.Mutex{})
-	mu := value.(*sync.Mutex)
-	mu.Lock()
-	return mu.Unlock
+	return h.itemService.LockCharacter(charID)
 }
 
 func (h *Handler) packageCost(templateID int) int64 {

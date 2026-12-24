@@ -273,3 +273,8 @@ Research: `docs/research/2026-04-08_01_USEITEM_HYBRID_ARCHITECTURE_RESEARCH.md`
 - `bb-update` runs each seed file once and skips it when its checksum changed later. Never put new content into a seed that was already pushed; write a new seed file.
 - `gen_gift_box_awards` reads pet names only when the text has a pet word, so rewording a description can drop pets.
 - Still wrong: an expired one-hour box can still be opened; 6660 gives 3 boxes plus a choice although it is a choose-one box; 3682 only gives the small item 1851, its text also names 1849.
+
+## FIX_51 Notes (2026-12-24)
+
+- `application/item/ledger.go` (`OpenLedger`, `Take`, `Room`, `Give`, `Undo`) is the way to consume and grant items in one step; `utils/ledger_push.go` pushes its result with correct `sid`s. `Bench` adds money, gold and spirit points for application services.
+- In-memory repositories for tests: `internal/testsupport/memrepo` (`FailNext(n)` breaks the n-th write).

@@ -33,10 +33,7 @@ func (h *Handler) sendStructuredRewardCallbacks(ctx *rtmp.RPCContext, result map
 
 	if buffs, ok := result["granted_buffs"].([]*domainbuff.Buff); ok && h.buffService != nil {
 		for _, buff := range buffs {
-			if buff == nil {
-				continue
-			}
-			_ = ctx.Connection.SendCallback("upLongBuff", h.buffService.BuildLongBuffPayload(buff))
+			rtmputils.SendLongBuff(ctx.Connection, h.buffService, buff)
 		}
 	}
 

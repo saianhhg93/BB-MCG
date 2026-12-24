@@ -1,6 +1,12 @@
 // Open-sourced by BaoLT
+// Growth, quality and refinement tables of divine artifacts, copied from the client (GamePredef.as: MW_HP_GROW_MAP,
+// MW_SPEED_GROW_MAP, SUB_MW_*_GROW_MAP, ARTIFACT_QUALITY, SPIRITUALITY_COST, ACTIVATE_MW_PRO).
+// spiritTotal is read as the points spent to reach a level: "Hoán chuyển" shows 10% and "Phân giải" returns 40% of the
+// entry of the current level, so one step costs the difference of two entries.
 
 package magicweapon
+
+import "math"
 
 var mwHPGrowMap = []float64{
 	1, 1.4, 2.9, 4.8, 7.3, 11.2, 15.2, 19.7, 27.4, 34.1,
@@ -57,27 +63,61 @@ func SubGrowPercent(upgradeNum int) float64 {
 	return subMWGrowPercent[upgradeNum]
 }
 
-var artifactQualityArr = []float64{0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0}
-
 const (
-	StageEightMin    = 0.9
-	StageEightMax    = 2.0
-	StageEightItemID = 4758
+	StageEightMin  = 0.9
+	StageEightMax  = 2.0
+	StageMaxLevel  = 50
+	MaxUpgrade     = 20
+	ResetTierCount = 7
+	SuccinctSlots  = 3
+	SuccinctRounds = 10
 )
 
-func ComputeStageVong(instMainPropNum1, templateMainPropNum1 float64) int {
-	if templateMainPropNum1 <= 0 {
+var qualityRatio = [...][2]float64{{0.3, 0.3}, {0.3, 0.3}, {0.3, 0.4}, {0.4, 0.5}, {0.5, 0.6}, {0.6, 0.7}, {0.7, 0.8}, {0.8, 0.9}, {0.9, 1}}
+
+func QualityRatioRange(quality int) (float64, float64) {
+	quality = min(max(quality, 0), len(qualityRatio)-1)
+	return qualityRatio[quality][0], qualityRatio[quality][1]
+}
+
+func ScaledMainProp(templateValue, ratio float64) int {
+	return int(math.Floor(templateValue*ratio + 1e-9))
+}
+
+func Tier(value, templateValue float64) int {
+	if templateValue <= 0 || value <= 0 {
 		return 0
 	}
-	ratio := instMainPropNum1 / templateMainPropNum1
-	stage := 0
-	for i, threshold := range artifactQualityArr {
-		if ratio >= threshold {
-			stage = i + 1
+	if value >= templateValue*StageEightMax {
+		return 8
+	}
+	for tier := 1; tier < ResetTierCount; tier++ {
+		if _, top := QualityRatioRange(tier); value <= templateValue*top+1e-9 {
+			return tier
 		}
 	}
-	return stage
+	return ResetTierCount
 }
+
+var spiritTotal = [...]int64{
+	0, 400000, 792000, 1440000, 2470000, 4032000, 6300000, 9472000, 13770000, 19440000, 26752000,
+	36000000, 47502000, 61600000, 78660000, 99072000, 111360000, 124416000, 138240000, 152832000, 168192000,
+}
+
+func SpiritSpent(level int) int64 {
+	return spiritTotal[min(max(level, 0), MaxUpgrade)]
+}
+
+func SpiritToNext(level int) int64 {
+	if level < 0 || level >= MaxUpgrade {
+		return 0
+	}
+	return spiritTotal[level+1] - spiritTotal[level]
+}
+
+func TransferCost(targetLevel int) int64 { return SpiritSpent(targetLevel) / 10 }
+
+func ResolveRefund(level int) int64 { return SpiritSpent(level) * 40 / 100 }
 
 type ActivateMWProRange struct {
 	PropType int
@@ -108,10 +148,10 @@ func ActivatePropRange(propType int) (ActivateMWProRange, bool) {
 	return r, ok
 }
 
-func ActivatePropTypes() []int {
-	out := make([]int, 0, len(activateMWPro))
-	for t := range activateMWPro {
-		out = append(out, t)
-	}
-	return out
-}
+func (r ActivateMWProRange) Decimal() bool { return r.ValMax < 100 }
+
+func (r ActivateMWProRange) Maxed(value float64) bool { return value >= r.ValMax-1e-9 }
+
+var activatePropTypes = [...]int{1, 2, 4, 5, 6, 7, 8, 9, 11, 13, 27}
+
+func ActivatePropTypes() []int { return activatePropTypes[:] }

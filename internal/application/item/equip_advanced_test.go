@@ -64,7 +64,9 @@ func TestSublimeAndRestrainEquip(t *testing.T) {
 		SlotType:    domainitem.SlotTypeBag,
 		SlotIndex:   0,
 		StackCount:  1,
-		Properties:  map[string]interface{}{},
+		IsBound:     true,
+		ColorCode:   5,
+		Properties:  map[string]interface{}{"q": 25, "quality": 25, "preNameType": 5},
 	}
 	dust := &domainitem.Item{
 		ID:          102,

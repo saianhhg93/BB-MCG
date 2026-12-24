@@ -84,7 +84,7 @@ func TestSkillGem_OnFlag_Rollback_And_HasActiveGemSkill(t *testing.T) {
 	svc := NewService(featRepo, charRepo, itemSvc, stoneSealSvc, mgr, zap.NewNop())
 
 	featRepo.failSave = true
-	if _, _, err := svc.SetWithSlotUpdate(ctx, 40, 3, 4, false); err == nil {
+	if _, _, err := svc.Set(ctx, 40, 3, 4, false); err == nil {
 		t.Fatalf("expected save failure")
 	}
 	itAfterFail, _ := itemSvc.GetItemByID(ctx, 40, 4)
@@ -93,12 +93,12 @@ func TestSkillGem_OnFlag_Rollback_And_HasActiveGemSkill(t *testing.T) {
 	}
 
 	featRepo.failSave = false
-	res, slotUpd, err := svc.SetWithSlotUpdate(ctx, 40, 3, 4, false)
+	res, ledger, err := svc.Set(ctx, 40, 3, 4, false)
 	if err != nil {
 		t.Fatalf("SetWithSlotUpdate failed: %v", err)
 	}
-	if slotUpd == nil || slotUpd.Deleted || slotUpd.RemainingStack != 1 || slotUpd.SlotSID != 2102 {
-		t.Fatalf("unexpected slotUpdate: %+v", slotUpd)
+	if stacks := ledger.Drain().Stacks; len(stacks) != 1 || stacks[0].Deleted || stacks[0].Item.StackCount != 1 || stacks[0].Item.CalculateSID() != 2102 {
+		t.Fatalf("unexpected slot update: %+v", stacks)
 	}
 	gems := res["gems"].(map[string]interface{})
 	slot3 := gems["3"].(map[string]interface{})

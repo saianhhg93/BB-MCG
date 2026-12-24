@@ -1,4 +1,6 @@
-// Equipment Sublimation (sublimeEquip/onValidateSublime) and Restrain (restrainEquip/onValidateRestrain) service logic.
+// Equipment Sublimation (sublimeEquip/onValidateSublime) and Restrain (restrainEquip/onValidateRestrain). The player gear
+// and pet gear tabs share SublimeStep and RestrainStep: dust first, missing dust is bought with unbound gold after the
+// player agreed, a failed roll adds 5% to the next one, and any error gives dust and gold back.
 package item
 
 import (
@@ -6,10 +8,10 @@ import (
 	"encoding/json"
 	"errors"
 	"math/rand"
-	"sort"
 
 	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
+	"mcgame-server/internal/gamedata/models"
 )
 
 const (
@@ -18,6 +20,11 @@ const (
 	SublimeDustGoldPrice  = 5
 	RestrainDustGoldPrice = 5
 	MaxSublimeLevel       = 50
+	sublimeFailBonus      = 5
+
+	refuseSublimeGear = Refusal("Đặt trang bị đủ điều kiện")
+	refuseSublimeMax  = Refusal("Trang bị đã đạt cấp thăng hoa cao nhất")
+	refuseRestrain    = Refusal("Trang bị chưa thăng hoa hoặc đã khắc chế nguyên tố này!")
 )
 
 type MaterialDelta struct {
@@ -26,166 +33,154 @@ type MaterialDelta struct {
 	Remaining int
 }
 
+type GoldConfirm int64
+
+func (g GoldConfirm) Error() string { return "gold confirmation needed" }
+
 type SublimeResult struct {
 	Equip         *domainitem.Item
+	Ledger        *Ledger
+	Wallet        map[string]interface{}
 	FlagStr       string
 	DustRemaining *int
 	NeedConfirm   int64
 	Char          *character.Character
-	Consumed      []MaterialDelta
 	GoldSpent     int64
 }
 
-func (s *Service) SublimeEquip(ctx context.Context, charID, equipID, dustID int64, autoBuy bool) (*SublimeResult, error) {
-	if s.itemRepo == nil || s.charRepo == nil || s.gameDataRec == nil {
-		return nil, errors.New("item service dependencies not initialized")
-	}
-	equip, err := s.GetItemByID(ctx, charID, equipID)
-	if err != nil || equip == nil || equip.ItemType != domainitem.ItemTypeEquipment {
-		return nil, errors.New("equipment not found")
-	}
-	tpl := s.GetEquipmentTemplate(equip.TemplateID)
-	if tpl == nil || int(tpl.ReqLevel) < 50 {
-		return nil, errors.New("equipment not eligible for sublimation")
-	}
-	flagMap := parseFlagStringMap(equip.Properties["flag"])
-	curID := equipPropertyInt(flagMap, "sublimeId")
-	curAdd := equipPropertyInt(flagMap, "sublimeAdd")
-	curElem := equipPropertyInt(flagMap, "sublimeElement")
-	if curID >= MaxSublimeLevel {
-		return nil, errors.New("sublimation already at max level")
-	}
-	nextTier := s.gameDataRec.GetSublimation(curID + 1)
-	if nextTier == nil {
-		return nil, errors.New("sublimation tier not found")
-	}
-	needDust := int(nextTier.ItemNum2)
-	if isAttackEquipPosition(int(tpl.Position)) {
-		needDust = int(nextTier.ItemNum1)
-	}
-	if needDust <= 0 {
-		needDust = 1
-	}
-
-	availDust, dustItems := s.findMaterialsByTID(ctx, charID, SublimeDustTID, dustID)
-	missing := needDust - availDust
-	if missing > 0 && !autoBuy {
-		return &SublimeResult{NeedConfirm: int64(missing) * SublimeDustGoldPrice}, nil
-	}
-
-	char, err := s.charRepo.FindByID(ctx, charID)
-	if err != nil || char == nil {
-		return nil, errors.New("character not found")
-	}
-	goldCost := int64(0)
-	if missing > 0 {
-		goldCost = int64(missing) * SublimeDustGoldPrice
-		if _, err := char.DeductBasicCurrency(character.BasicCurrencyGold, goldCost); err != nil {
-			return nil, err
+func (r *SublimeResult) finish(ctx context.Context, bench *Bench, err error) (*SublimeResult, error) {
+	r.Ledger = bench.Ledger
+	if err != nil {
+		r.Equip = nil
+		err = bench.Cancel(ctx, err)
+		var confirm GoldConfirm
+		if errors.As(err, &confirm) {
+			r.NeedConfirm = int64(confirm)
+			return r, nil
 		}
+		return r, err
 	}
+	r.Wallet, r.Char = bench.Wallet(), bench.Char
+	return r, nil
+}
 
-	consumed, remainingFirst, err := s.consumeMaterialPool(ctx, charID, dustItems, minInt(needDust, availDust), dustID)
+func (b *Bench) takeDust(ctx context.Context, templateID int, preferID int64, need int, price int64, autoBuy bool, res *SublimeResult) error {
+	have, stacks, err := b.Stock(ctx, templateID, preferID)
+	if err != nil {
+		return err
+	}
+	missing := int64(max(need-have, 0))
+	if missing > 0 && !autoBuy {
+		return GoldConfirm(missing * price)
+	}
+	if err := b.PayUnboundGold(ctx, missing*price); err != nil {
+		return err
+	}
+	res.GoldSpent = missing * price
+	if err := b.TakeStacks(ctx, stacks, min(need, have)); err != nil {
+		return err
+	}
+	if len(stacks) > 0 {
+		left := b.Ledger.Left(stacks[0].ID)
+		res.DustRemaining = &left
+	}
+	return nil
+}
+
+func (b *Bench) SublimeStep(ctx context.Context, gear *domainitem.Item, dustID int64, tier func(int) (int, float64), autoBuy bool) (*SublimeResult, error) {
+	res := &SublimeResult{Equip: gear}
+	flag := parseFlagStringMap(gear.Properties["flag"])
+	level, bonus := equipPropertyInt(flag, "sublimeId"), equipPropertyInt(flag, "sublimeAdd")
+	if level >= MaxSublimeLevel {
+		return res.finish(ctx, b, refuseSublimeMax)
+	}
+	need, rate := tier(level + 1)
+	if need <= 0 {
+		return res.finish(ctx, b, refuseSublimeGear)
+	}
+	if err := b.takeDust(ctx, SublimeDustTID, dustID, need, SublimeDustGoldPrice, autoBuy, res); err != nil {
+		return res.finish(ctx, b, err)
+	}
+	if rand.Float64()*100 < rate+float64(bonus*sublimeFailBonus) {
+		flag["sublimeId"], flag["sublimeAdd"] = level+1, 0
+		if equipPropertyInt(flag, "sublimeElement") <= 0 {
+			flag["sublimeElement"] = 1
+		}
+	} else {
+		flag["sublimeAdd"] = bonus + 1
+	}
+	return b.saveFlag(ctx, res, flag)
+}
+
+func (b *Bench) RestrainStep(ctx context.Context, gear *domainitem.Item, dustID int64, element int, autoBuy bool) (*SublimeResult, error) {
+	res := &SublimeResult{Equip: gear}
+	flag := parseFlagStringMap(gear.Properties["flag"])
+	if element < 1 || element > 6 || equipPropertyInt(flag, "sublimeId") <= 0 || equipPropertyInt(flag, "sublimeElement") == element {
+		return res.finish(ctx, b, refuseRestrain)
+	}
+	if err := b.takeDust(ctx, RestrainDustTID, dustID, 1, RestrainDustGoldPrice, autoBuy, res); err != nil {
+		return res.finish(ctx, b, err)
+	}
+	flag["sublimeElement"] = element
+	return b.saveFlag(ctx, res, flag)
+}
+
+func (b *Bench) saveFlag(ctx context.Context, res *SublimeResult, flag map[string]interface{}) (*SublimeResult, error) {
+	raw, err := json.Marshal(flag)
+	if err == nil {
+		res.FlagStr = string(raw)
+		res.Equip.Properties["flag"] = res.FlagStr
+		err = b.Save(ctx, res.Equip)
+	}
+	return res.finish(ctx, b, err)
+}
+
+func isExcellentOrange(gear *domainitem.Item) bool {
+	return domainitem.EquipmentDisplayColorFromColorCode(gear.ColorCode) == 4 &&
+		domainitem.ResolveEquipmentPrefixType(gear.Properties["preNameType"], gear.ColorCode) == 5
+}
+
+func canSublime(gear *domainitem.Item, tpl *models.EquiptTemplateTemplate) bool {
+	return IsRemodelGear(tpl) && int(tpl.ReqLevel) >= 50 && gear.IsBound && isExcellentOrange(gear)
+}
+
+func (s *Service) SublimeEquip(ctx context.Context, charID, equipID, dustID int64, autoBuy bool) (*SublimeResult, error) {
+	bench, err := s.OpenBench(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
-	if goldCost > 0 {
-		if err := s.charRepo.Update(ctx, char); err != nil {
-			return nil, err
+	defer bench.Close()
+	gear, err := bench.Gear(ctx, equipID)
+	if err != nil {
+		return nil, refuseSublimeGear
+	}
+	tpl := s.GetEquipmentTemplate(gear.TemplateID)
+	if s.gameDataRec == nil || !canSublime(gear, tpl) {
+		return nil, refuseSublimeGear
+	}
+	return bench.SublimeStep(ctx, gear, dustID, func(level int) (int, float64) {
+		row := s.gameDataRec.GetSublimation(level)
+		if row == nil {
+			return 0, 0
 		}
-	}
-
-	chance := int(nextTier.Rate) + curAdd*5
-	if rand.Intn(100) < chance {
-		flagMap["sublimeId"] = curID + 1
-		flagMap["sublimeAdd"] = 0
-		if curElem <= 0 {
-			flagMap["sublimeElement"] = 1
+		if isAttackEquipPosition(int(tpl.Position)) {
+			return max(int(row.ItemNum1), 1), float64(row.Rate)
 		}
-	} else {
-		flagMap["sublimeAdd"] = curAdd + 1
-	}
-
-	rawFlag, _ := json.Marshal(flagMap)
-	flagStr := string(rawFlag)
-	if equip.Properties == nil {
-		equip.Properties = make(map[string]interface{})
-	}
-	equip.Properties["flag"] = flagStr
-	if err := s.itemRepo.Update(ctx, equip); err != nil {
-		return nil, err
-	}
-
-	return &SublimeResult{
-		Equip:         equip,
-		FlagStr:       flagStr,
-		DustRemaining: remainingFirst,
-		Char:          char,
-		Consumed:      consumed,
-		GoldSpent:     goldCost,
-	}, nil
+		return max(int(row.ItemNum2), 1), float64(row.Rate)
+	}, autoBuy)
 }
 
 func (s *Service) RestrainEquip(ctx context.Context, charID, equipID, dustID int64, element int, autoBuy bool) (*SublimeResult, error) {
-	if element < 1 || element > 6 {
-		return nil, errors.New("invalid element")
-	}
-	if s.itemRepo == nil || s.charRepo == nil {
-		return nil, errors.New("item service dependencies not initialized")
-	}
-	equip, err := s.GetItemByID(ctx, charID, equipID)
-	if err != nil || equip == nil || equip.ItemType != domainitem.ItemTypeEquipment {
-		return nil, errors.New("equipment not found")
-	}
-	flagMap := parseFlagStringMap(equip.Properties["flag"])
-	if equipPropertyInt(flagMap, "sublimeId") <= 0 || equipPropertyInt(flagMap, "sublimeElement") == element {
-		return nil, errors.New("equipment cannot change restrain element")
-	}
-
-	availDust, dustItems := s.findMaterialsByTID(ctx, charID, RestrainDustTID, dustID)
-	if availDust < 1 && !autoBuy {
-		return &SublimeResult{NeedConfirm: RestrainDustGoldPrice}, nil
-	}
-
-	char, err := s.charRepo.FindByID(ctx, charID)
-	if err != nil || char == nil {
-		return nil, errors.New("character not found")
-	}
-	goldCost := int64(0)
-	if availDust < 1 {
-		goldCost = RestrainDustGoldPrice
-		if _, err := char.DeductBasicCurrency(character.BasicCurrencyGold, goldCost); err != nil {
-			return nil, err
-		}
-		if err := s.charRepo.Update(ctx, char); err != nil {
-			return nil, err
-		}
-	}
-
-	consumed, remainingFirst, err := s.consumeMaterialPool(ctx, charID, dustItems, minInt(1, availDust), dustID)
+	bench, err := s.OpenBench(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
-
-	flagMap["sublimeElement"] = element
-	rawFlag, _ := json.Marshal(flagMap)
-	flagStr := string(rawFlag)
-	if equip.Properties == nil {
-		equip.Properties = make(map[string]interface{})
+	defer bench.Close()
+	gear, err := bench.Gear(ctx, equipID)
+	if err != nil || !IsRemodelGear(s.GetEquipmentTemplate(gear.TemplateID)) {
+		return nil, refuseSublimeGear
 	}
-	equip.Properties["flag"] = flagStr
-	if err := s.itemRepo.Update(ctx, equip); err != nil {
-		return nil, err
-	}
-
-	return &SublimeResult{
-		Equip:         equip,
-		FlagStr:       flagStr,
-		DustRemaining: remainingFirst,
-		Char:          char,
-		Consumed:      consumed,
-		GoldSpent:     goldCost,
-	}, nil
+	return bench.RestrainStep(ctx, gear, dustID, element, autoBuy)
 }
 
 func parseFlagStringMap(raw interface{}) map[string]interface{} {
@@ -196,63 +191,4 @@ func parseFlagStringMap(raw interface{}) map[string]interface{} {
 	}
 	_ = json.Unmarshal([]byte(str), &out)
 	return out
-}
-
-func (s *Service) findMaterialsByTID(ctx context.Context, charID int64, tid int, preferID int64) (int, []*domainitem.Item) {
-	items, err := s.GetAllItems(ctx, charID)
-	if err != nil {
-		return 0, nil
-	}
-	total := 0
-	var matched []*domainitem.Item
-	for _, it := range items {
-		if it != nil && it.SlotType == domainitem.SlotTypeBag && it.TemplateID == tid && it.StackCount > 0 {
-			total += it.StackCount
-			matched = append(matched, it)
-		}
-	}
-	sort.SliceStable(matched, func(i, j int) bool {
-		if matched[i].ID == preferID {
-			return true
-		}
-		if matched[j].ID == preferID {
-			return false
-		}
-		return matched[i].SlotIndex < matched[j].SlotIndex
-	})
-	return total, matched
-}
-
-func (s *Service) consumeMaterialPool(ctx context.Context, charID int64, pool []*domainitem.Item, need int, preferID int64) ([]MaterialDelta, *int, error) {
-	left := need
-	var deltas []MaterialDelta
-	var preferRem *int
-	for _, it := range pool {
-		if left <= 0 {
-			break
-		}
-		take := minInt(left, it.StackCount)
-		updated, deleted, err := s.ConsumeItemStackByID(ctx, charID, it.ID, take)
-		if err != nil {
-			return nil, nil, err
-		}
-		rem := 0
-		if !deleted && updated != nil {
-			rem = updated.StackCount
-		}
-		if it.ID == preferID {
-			v := rem
-			preferRem = &v
-		}
-		deltas = append(deltas, MaterialDelta{Item: it, Deleted: deleted, Remaining: rem})
-		left -= take
-	}
-	return deltas, preferRem, nil
-}
-
-func minInt(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
 }

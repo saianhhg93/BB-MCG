@@ -14,6 +14,7 @@ package buff
 import (
 	"context"
 	"errors"
+	"sync"
 	"time"
 
 	domainbuff "mcgame-server/internal/domain/buff"
@@ -35,6 +36,8 @@ type Service struct {
 	repo     domainbuff.Repository
 	gameData *gamedata.Manager
 	logger   *zap.Logger
+	locks    sync.Map
+	offers   sync.Map
 }
 
 func NewService(repo domainbuff.Repository, gameData *gamedata.Manager, logger *zap.Logger) *Service {
@@ -58,6 +61,11 @@ func (s *Service) AddOrRefresh(ctx context.Context, characterID int64, req AddRe
 	if s == nil || s.repo == nil {
 		return nil, errors.New("buff: service not initialised")
 	}
+	defer s.lockCharacter(characterID)()
+	return s.store(ctx, characterID, req, false)
+}
+
+func (s *Service) newBuff(characterID int64, req AddRequest) (*domainbuff.Buff, error) {
 	if req.BuffID <= 0 {
 		return nil, ErrUnknownBuffID
 	}
@@ -88,17 +96,18 @@ func (s *Service) AddOrRefresh(ctx context.Context, characterID int64, req AddRe
 		expiry := now.Add(req.Duration)
 		b.ExpiresAt = &expiry
 	}
-	stored, err := s.repo.Upsert(ctx, b)
-	if err != nil {
-		return nil, err
-	}
-	return stored, nil
+	return b, nil
 }
 
 func (s *Service) ListActive(ctx context.Context, characterID int64) ([]*domainbuff.Buff, error) {
 	if s == nil || s.repo == nil {
 		return nil, nil
 	}
+	defer s.lockCharacter(characterID)()
+	return s.listActive(ctx, characterID)
+}
+
+func (s *Service) listActive(ctx context.Context, characterID int64) ([]*domainbuff.Buff, error) {
 	now := time.Now()
 	if _, err := s.repo.DeleteExpired(ctx, characterID, now); err != nil {
 		s.logger.Warn("buff: failed to purge expired", zap.Int64("character_id", characterID), zap.Error(err))
@@ -107,17 +116,22 @@ func (s *Service) ListActive(ctx context.Context, characterID int64) ([]*domainb
 	if err != nil {
 		return nil, err
 	}
-	out := all[:0]
+	active := make([]*domainbuff.Buff, 0, len(all))
 	for _, b := range all {
-		if b.IsExpired(now) {
+		if b == nil || b.IsExpired(now) {
 			continue
 		}
 		if s.gameData != nil && s.gameData.GetBuff(b.BuffID) == nil {
 			continue
 		}
-		out = append(out, b)
+		active = append(active, b)
 	}
-	return out, nil
+	kept, covered := s.keepStrongest(active)
+	if len(covered) > 0 {
+		s.logger.Info("buff: removed covered buffs", zap.Int64("character_id", characterID), zap.Int("count", len(covered)))
+		s.removeCovered(ctx, characterID, covered)
+	}
+	return kept, nil
 }
 
 // RemoveByClient honors a delBuffClient(id) RPC. It enforces ownership and the
@@ -171,7 +185,7 @@ func (s *Service) AggregateCharacterStatBonuses(ctx context.Context, characterID
 		return bonuses
 	}
 	for _, b := range active {
-		if domainbuff.IsLevellingBookBuff(b.BuffID) {
+		if domainbuff.IsLevellingBookBuff(b.BuffID) || s.isBattleExpBuff(b.BuffID) {
 			continue
 		}
 		tpl := s.gameData.GetBuff(b.BuffID)

@@ -76,19 +76,18 @@ func petEquipPropInt(props map[string]interface{}, key string) int {
 }
 
 func (s *Service) PetEquModBind(ctx context.Context, charID, equID, matID int64) (map[string]interface{}, *character.Character, error) {
-	defer s.lockPetUpgrade(charID)()
-
-	equ, tpl, err := s.loadPetEquipment(ctx, charID, equID)
+	bench, equ, tpl, err := s.openPetBench(ctx, charID, equID)
 	if err != nil {
 		return map[string]interface{}{"f": false}, nil, err
 	}
+	defer bench.Close()
 	baseReq := petEquBindReqMap[int(tpl.ReqLevel)]
 	if baseReq <= 0 {
 		baseReq = 1
 	}
 	reqCount := specPetEquReqCount(tpl, baseReq, false)
 
-	char, remStack, err := s.payPetEquipCost(ctx, charID, matID, petEquModBindItemTID, reqCount, petEquSilverFixedFee)
+	remStack, err := s.payPetEquipCost(ctx, bench, matID, petEquModBindItemTID, reqCount, petEquSilverFixedFee)
 	if err != nil {
 		return map[string]interface{}{"f": false}, nil, err
 	}
@@ -117,7 +116,7 @@ func (s *Service) PetEquModBind(ctx context.Context, charID, equID, matID int64)
 		"b2":  b2,
 		"b11": b11,
 		"b12": b12,
-	}, char, nil
+	}, bench.Char, nil
 }
 
 func (s *Service) SurePetEquModBind(ctx context.Context, charID int64, decision int) (map[string]interface{}, *domainitem.Item, error) {
@@ -129,35 +128,47 @@ func (s *Service) SurePetEquModBind(ctx context.Context, charID int64, decision 
 	if decision != 1 || pending == nil {
 		return map[string]interface{}{"f": ""}, nil, nil
 	}
-	equ, err := s.itemRepo.FindByID(ctx, pending.EquipID)
-	if err != nil || equ == nil || equ.CharacterID != charID {
-		return map[string]interface{}{"f": ""}, nil, pkgerrors.ErrItemNotFound
-	}
-	if equ.Properties == nil {
-		equ.Properties = make(map[string]interface{})
-	}
-	equ.Properties["bindMainPropNum1"] = pending.B11
-	equ.Properties["bindMainPropNum2"] = pending.B12
-	if err := s.itemRepo.Update(ctx, equ); err != nil {
+	equ, err := s.applyPetPreview(ctx, charID, pending.EquipID, map[string]interface{}{"bindMainPropNum1": pending.B11, "bindMainPropNum2": pending.B12})
+	if err != nil {
 		return map[string]interface{}{"f": ""}, nil, err
 	}
-	if equ.SlotType == domainitem.SlotTypePetEquipped {
-		s.syncPetByEquippedItem(ctx, charID, equ.ID)
+	return map[string]interface{}{"f": "sure", "b1": pending.B11, "b2": pending.B12}, equ, nil
+}
+
+func (s *Service) SurePetEquModPre(ctx context.Context, charID int64, decision int) (map[string]interface{}, *domainitem.Item, error) {
+	s.pendingEquipMu.Lock()
+	pending := s.pendingPreRolls[charID]
+	delete(s.pendingPreRolls, charID)
+	s.pendingEquipMu.Unlock()
+
+	if decision != 1 || pending == nil {
+		return map[string]interface{}{"f": ""}, nil, nil
 	}
-	return map[string]interface{}{
-		"f":  "sure",
-		"b1": pending.B11,
-		"b2": pending.B12,
-	}, equ, nil
+	equ, err := s.applyPetPreview(ctx, charID, pending.EquipID, pending.NewProps)
+	if err != nil {
+		return map[string]interface{}{"f": ""}, nil, err
+	}
+	return map[string]interface{}{"f": "sure", "n": s.itemService.BuildClientItemDTO(equ)}, equ, nil
+}
+
+func (s *Service) applyPetPreview(ctx context.Context, charID, equID int64, props map[string]interface{}) (*domainitem.Item, error) {
+	bench, equ, _, err := s.openPetBench(ctx, charID, equID)
+	if err != nil {
+		return nil, err
+	}
+	defer bench.Close()
+	for key, value := range props {
+		equ.Properties[key] = value
+	}
+	return equ, s.savePetEquipment(ctx, bench, equ)
 }
 
 func (s *Service) PetEquModPre(ctx context.Context, charID, equID, matID int64) (map[string]interface{}, *character.Character, error) {
-	defer s.lockPetUpgrade(charID)()
-
-	equ, tpl, err := s.loadPetEquipment(ctx, charID, equID)
+	bench, equ, tpl, err := s.openPetBench(ctx, charID, equID)
 	if err != nil {
 		return map[string]interface{}{"f": false}, nil, err
 	}
+	defer bench.Close()
 	display := petEquDisplayColor(equ)
 	if display < 3 {
 		return map[string]interface{}{"f": false}, nil, newPetOperationError("Trang bị chưa đủ phẩm chất!", pkgerrors.ErrInvalidInput)
@@ -168,7 +179,7 @@ func (s *Service) PetEquModPre(ctx context.Context, charID, equID, matID int64) 
 	}
 	reqCount := specPetEquReqCount(tpl, baseReq, false)
 
-	char, remStack, err := s.payPetEquipCost(ctx, charID, matID, petEquModPreItemTID, reqCount, petEquSilverFixedFee)
+	remStack, err := s.payPetEquipCost(ctx, bench, matID, petEquModPreItemTID, reqCount, petEquSilverFixedFee)
 	if err != nil {
 		return map[string]interface{}{"f": false}, nil, err
 	}
@@ -212,7 +223,7 @@ func (s *Service) PetEquModPre(ctx context.Context, charID, equID, matID int64) 
 		"n":      remStack,
 		"oldIns": oldIns,
 		"newIns": newProps,
-	}, char, nil
+	}, bench.Char, nil
 }
 
 func rollPetEquStat(base, display int) int {

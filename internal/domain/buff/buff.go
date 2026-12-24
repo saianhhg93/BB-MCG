@@ -2,6 +2,7 @@
 
 // Long buff entity persisted in player.character_buffs.
 // Mirrors the runtime buff sent to the Flash long-buff bar.
+// Replaced is not stored: it lists the buffs of the same group this one just took over, for the delBuff callback.
 package buff
 
 import "time"
@@ -25,6 +26,7 @@ type Buff struct {
 	BattlesLeft   *int
 	StackCount    int
 	CreatedAt     time.Time
+	Replaced      []int64
 }
 
 func (b *Buff) IsExpired(now time.Time) bool {

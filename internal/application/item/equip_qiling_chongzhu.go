@@ -8,7 +8,6 @@ import (
 	"math"
 	"math/rand"
 
-	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 )
 
@@ -18,11 +17,10 @@ const (
 )
 
 type QiLingResult struct {
-	Equip     *domainitem.Item
-	Props     map[string]interface{}
-	Char      *character.Character
-	Consumed  []MaterialDelta
-	GoldSpent int64
+	Equip  *domainitem.Item
+	Props  map[string]interface{}
+	Ledger *Ledger
+	Wallet map[string]interface{}
 }
 
 type qiLingPoolEntry struct {
@@ -82,11 +80,13 @@ func (s *Service) UpdateChongZhu(ctx context.Context, charID, equipID int64, loc
 }
 
 func (s *Service) rollQiLingSlots(ctx context.Context, charID, equipID int64, locks [3]bool, requireExisting, autoBuy bool) (*QiLingResult, error) {
-	if s.itemRepo == nil || s.charRepo == nil {
-		return nil, errors.New("item service dependencies not initialized")
+	bench, err := s.OpenBench(ctx, charID)
+	if err != nil {
+		return nil, err
 	}
-	equip, err := s.GetItemByID(ctx, charID, equipID)
-	if err != nil || equip == nil || equip.ItemType != domainitem.ItemTypeEquipment {
+	defer bench.Close()
+	equip, err := bench.Gear(ctx, equipID)
+	if err != nil {
 		return nil, errors.New("equipment not found")
 	}
 	tpl := s.GetEquipmentTemplate(equip.TemplateID)
@@ -110,49 +110,32 @@ func (s *Service) rollQiLingSlots(ctx context.Context, charID, equipID int64, lo
 		stoneCost = 6 + lockedCount*5
 	}
 
-	avail, stones := s.findMaterialsByTID(ctx, charID, QiLingStoneTID, 0)
-	missing := stoneCost - avail
-	if missing > 0 && !autoBuy {
-		return nil, errors.New("insufficient qiling stones")
-	}
-
-	char, err := s.charRepo.FindByID(ctx, charID)
-	if err != nil || char == nil {
-		return nil, errors.New("character not found")
-	}
-	goldCost := int64(0)
-	if missing > 0 {
-		goldCost = int64(missing) * QiLingStoneGoldPrice
-		if _, err := char.DeductBasicCurrency(character.BasicCurrencyGold, goldCost); err != nil {
-			return nil, err
-		}
-		if err := s.charRepo.Update(ctx, char); err != nil {
-			return nil, err
-		}
-	}
-
-	consumed, _, err := s.consumeMaterialPool(ctx, charID, stones, minInt(stoneCost, avail), 0)
+	res := &QiLingResult{Ledger: bench.Ledger}
+	have, stacks, err := bench.Stock(ctx, QiLingStoneTID, 0)
 	if err != nil {
 		return nil, err
 	}
-
-	nextProps := buildRolledQiLingProps(existing, locks)
-	rawFlag2, _ := json.Marshal(nextProps)
-	if equip.Properties == nil {
-		equip.Properties = make(map[string]interface{})
+	missing := max(stoneCost-have, 0)
+	if missing > 0 && !autoBuy {
+		return nil, errors.New("insufficient qiling stones")
 	}
-	equip.Properties["flag2"] = string(rawFlag2)
-	if err := s.itemRepo.Update(ctx, equip); err != nil {
-		return nil, err
+	if err := bench.PayUnboundGold(ctx, int64(missing)*QiLingStoneGoldPrice); err != nil {
+		return nil, bench.Cancel(ctx, err)
 	}
-
-	return &QiLingResult{
-		Equip:     equip,
-		Props:     nextProps,
-		Char:      char,
-		Consumed:  consumed,
-		GoldSpent: goldCost,
-	}, nil
+	if err := bench.TakeStacks(ctx, stacks, min(stoneCost, have)); err != nil {
+		return res, bench.Cancel(ctx, err)
+	}
+	next := buildRolledQiLingProps(existing, locks)
+	raw, err := json.Marshal(next)
+	if err == nil {
+		equip.Properties["flag2"] = string(raw)
+		err = bench.Save(ctx, equip)
+	}
+	if err != nil {
+		return res, bench.Cancel(ctx, err)
+	}
+	res.Equip, res.Props, res.Wallet = equip, next, bench.Wallet()
+	return res, nil
 }
 
 func buildRolledQiLingProps(existing map[string]interface{}, locks [3]bool) map[string]interface{} {

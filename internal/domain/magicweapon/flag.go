@@ -61,16 +61,13 @@ func (f *SubFlag) Encode() (string, error) {
 }
 
 type MainFlag struct {
-	FlagStr string `json:"flagStr,omitempty"`
+	StageAdd int `json:"stageAdd"`
 }
 
 func ParseMainFlag(raw string) *MainFlag {
-	if raw == "" {
-		return &MainFlag{}
-	}
 	var f MainFlag
-	if err := json.Unmarshal([]byte(raw), &f); err != nil {
-		return &MainFlag{FlagStr: raw}
+	if raw == "" || json.Unmarshal([]byte(raw), &f) != nil {
+		return &MainFlag{}
 	}
 	return &f
 }
@@ -80,8 +77,19 @@ func (f *MainFlag) Encode() (string, error) {
 		return "", nil
 	}
 	b, err := json.Marshal(f)
-	if err != nil {
-		return "", err
+	return string(b), err
+}
+
+func (f *SubFlag) MaxedSlots() int {
+	count := 0
+	for i := 0; i < SuccinctSlots; i++ {
+		slot := f.Get(i)
+		if slot == nil {
+			continue
+		}
+		if r, ok := ActivatePropRange(slot.PropType); ok && r.Maxed(slot.PropVal) {
+			count++
+		}
 	}
-	return string(b), nil
+	return count
 }

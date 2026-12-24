@@ -1,46 +1,34 @@
 // Open-sourced by BaoLT
-
 package magicweapon
 
 import (
+	domainmw "mcgame-server/internal/domain/magicweapon"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
-
-	"go.uber.org/zap"
 )
 
 func (h *Handler) MagicWeaponStage(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if len(args) < 2 {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-	equipID, ok1 := parseFlexibleInt64(args[0])
-	crystalID, ok2 := parseFlexibleInt64(args[1])
-	if !ok1 || !ok2 {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-	charID, ok := h.characterID(ctx)
+	charID, ids, ok := h.idArgs(ctx, args, 2)
 	if !ok {
-		return nil, pkgerrors.ErrUnauthorized
+		return nil, pkgerrors.ErrInvalidArgs
 	}
-
-	result, item, err := h.mwService.StageMagicWeapon(ctx.Context, charID, equipID, crystalID)
+	res, err := h.mwService.Stage(ctx.Context, charID, ids[0], ids[1])
 	if err != nil {
-		h.logger.Warn("MW stage failed", zap.Error(err))
-		return nil, err
+		h.refuse(ctx, "magicWeaponStage", res.Outcome, err)
+		return nil, nil
 	}
-	if !result.Success {
-		return map[string]interface{}{"msg": result.Message}, nil
+	h.push(ctx, res.Outcome)
+	text := "Bổ sung năng lượng thất bại, tỉ lệ thành công lần sau tăng lên!"
+	if res.Success {
+		text = "Bổ sung năng lượng thành công!"
 	}
-
-	h.finalizeItemMutation(ctx, charID, item, result.WasEquipped)
-
 	return map[string]interface{}{
-		"msg":      result.Message,
+		"msg":      text,
 		"update":   true,
-		"itemId":   result.ItemID,
-		"flagStr":  result.FlagStr,
-		"propNum1": result.NewPropNum1,
-		"propNum2": result.NewPropNum2,
-		"num":      result.StoneRemaining,
+		"itemId":   res.Gear.ID,
+		"flagStr":  res.FlagStr,
+		"propNum1": domainmw.PropInt(res.Gear, domainmw.PropKeyMainPropNum1),
+		"propNum2": domainmw.PropInt(res.Gear, domainmw.PropKeyMainPropNum2),
+		"num":      res.StoneLeft,
 	}, nil
 }

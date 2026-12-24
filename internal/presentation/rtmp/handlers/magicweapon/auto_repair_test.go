@@ -132,7 +132,7 @@ func TestMagicWeaponAutoRepair(t *testing.T) {
 		json.RawMessage(`{"id":8001,"name":"TestMW","kind":8,"position":13,"req_level":50}`),
 	})
 	_ = mgr.GetCache().LoadTable("TBL_ITEM_TEMPLATE", []json.RawMessage{
-		json.RawMessage(`{"id":510,"name":"RepairStone","kind":5}`),
+		json.RawMessage(`{"id":2330,"name":"RepairStone","kind":5}`),
 	})
 
 	dur := 40
@@ -168,8 +168,9 @@ func TestMagicWeaponAutoRepair(t *testing.T) {
 	charRepo := &mwTestCharRepo{char: char}
 
 	itemSvc := appitem.NewService(itemRepo, zap.NewNop())
+	itemSvc.SetCharacterRepository(charRepo)
 	charSvc := appchar.NewService(charRepo, zap.NewNop())
-	mwSvc := appmw.NewService(itemSvc, itemRepo, charRepo, mgr, zap.NewNop())
+	mwSvc := appmw.NewService(itemSvc, mgr, zap.NewNop())
 
 	h := NewHandler(mwSvc, itemSvc, charSvc, mgr, zap.NewNop())
 	rpcCtx := &rtmp.RPCContext{

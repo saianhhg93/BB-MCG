@@ -1,14 +1,16 @@
 // Open-sourced by BaoLT
 
-// Equipment quality change handlers preserve the Flash changePrefix preview and confirm flow.
+// "Đổi chất lượng" page: changePrefix({e, i1, i2, i3}) takes the full recipe in level 5 or level 6 materials plus
+// reqLevel^2*10 silver and answers with a preview, sureChangePrefix(1 or -1) applies exactly that preview or drops it.
+// Rules of EQUIPTFUNCPANEL_S[73]: level 5 costs one star, holes and gems stay. The price is paid for the preview, like
+// on the element, soul and bound pages, so previews can not be repeated for free.
 package item
 
 import (
 	"math/rand"
 	"strconv"
-	"time"
 
-	"mcgame-server/internal/domain/character"
+	appitem "mcgame-server/internal/application/item"
 	domainitem "mcgame-server/internal/domain/item"
 	gamedatamodels "mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -17,82 +19,31 @@ import (
 	"go.uber.org/zap"
 )
 
-const changePrefixMoneyFactor int64 = 10
+const (
+	changePrefixMoneyFactor   int64 = 10
+	changePrefixMaterialLevel       = 5
+	noticePrefixLevel               = "Để đổi thuộc tính cần sử dụng nguyên liệu cấp 5 trở lên！"
+)
 
 var changePrefixPrefixWeights = [...]int{22, 22, 22, 22, 12}
+
+var remodelRolledKeys = []string{
+	"q", "quality", "color", "preNameType", "element",
+	"mainProp1", "mainPropNum1", "mainProp2", "mainPropNum2", "prop1", "propNum1", "prop2", "propNum2",
+	"bindMainPropNum1", "bindMainPropNum2", "activeProp", "activePropNum",
+}
 
 type changePrefixRequest struct {
 	equipmentID int64
 	materials   [3]craftMaterialRef
 }
 
-type pendingChangePrefix struct {
-	request   changePrefixRequest
-	quality   int
-	element   int
-	starLevel int
-}
-
-type changePrefixSelection struct {
-	item          *domainitem.Item
-	requiredCount int
-	reference     craftMaterialRef
-}
-
-type changePrefixResolved struct {
-	equipment         *domainitem.Item
-	equipmentTemplate *gamedatamodels.EquiptTemplateTemplate
-	selections        []changePrefixSelection
-	materialLevel     int
-	currentQuality    int
-	currentColorCode  int
-	currentPrefixType int
-	cost              int64
-}
-
-type changePrefixSelectionKey struct {
-	itemID      int64
-	tempBagFlag bool
-}
-
-func parseFlexibleBool(arg interface{}) (bool, bool) {
-	switch v := arg.(type) {
-	case bool:
-		return v, true
-	case float64:
-		return v != 0, true
-	case float32:
-		return v != 0, true
-	case int:
-		return v != 0, true
-	case int8:
-		return v != 0, true
-	case int16:
-		return v != 0, true
-	case int32:
-		return v != 0, true
-	case int64:
-		return v != 0, true
-	case uint:
-		return v != 0, true
-	case uint8:
-		return v != 0, true
-	case uint16:
-		return v != 0, true
-	case uint32:
-		return v != 0, true
-	case uint64:
-		return v != 0, true
-	case string:
-		if v == "true" || v == "1" {
-			return true, true
-		}
-		if v == "false" || v == "0" {
-			return false, true
-		}
-	}
-
-	return false, false
+type pendingPrefix struct {
+	equipmentID int64
+	templateID  int
+	colorCode   int
+	starLoss    int
+	rolled      map[string]interface{}
 }
 
 func parseChangePrefixRequest(arg interface{}) (changePrefixRequest, bool) {
@@ -148,421 +99,137 @@ func changePrefixCost(equipTemplate *gamedatamodels.EquiptTemplateTemplate) int6
 	return int64(reqLevel*reqLevel) * changePrefixMoneyFactor
 }
 
-func (h *Handler) getPendingChangePrefix(characterID int64) (*pendingChangePrefix, bool) {
-	h.pendingPrefixChangesMu.Lock()
-	defer h.pendingPrefixChangesMu.Unlock()
-
-	pending, ok := h.pendingPrefixChanges[characterID]
-	if !ok {
-		return nil, false
-	}
-
-	copyPending := *pending
-	return &copyPending, true
-}
-
-func (h *Handler) setPendingChangePrefix(characterID int64, pending *pendingChangePrefix) {
-	h.pendingPrefixChangesMu.Lock()
-	defer h.pendingPrefixChangesMu.Unlock()
-
-	if pending == nil {
-		delete(h.pendingPrefixChanges, characterID)
-		return
-	}
-
-	copyPending := *pending
-	h.pendingPrefixChanges[characterID] = &copyPending
-}
-
-func (h *Handler) clearPendingChangePrefix(characterID int64) {
-	h.setPendingChangePrefix(characterID, nil)
-}
-
-func changePrefixSeededRNG(char *character.Character) *rand.Rand {
-	seed := time.Now().UnixNano()
-	if char != nil {
-		seed ^= int64(char.PosX)*31 + int64(char.PosY)*97 + int64(char.MapID)*1009
-	}
-	return rand.New(rand.NewSource(seed))
-}
-
-func changePrefixRandomPrefixType(rng *rand.Rand) int {
+func changePrefixRandomPrefixType() int {
 	total := 0
 	for _, w := range changePrefixPrefixWeights {
 		total += w
 	}
-	roll := rng.Intn(total)
-	cumulative := 0
+	roll := rand.Intn(total)
 	for idx, w := range changePrefixPrefixWeights {
-		cumulative += w
-		if roll < cumulative {
+		if roll < w {
 			return idx + 1
 		}
+		roll -= w
 	}
 	return len(changePrefixPrefixWeights)
 }
 
-func changePrefixCurrentColorCode(it *domainitem.Item) int {
-	if it == nil {
-		return 0
+func (h *Handler) remodelGear(gear *domainitem.Item, tpl *gamedatamodels.EquiptTemplateTemplate, quality int) {
+	soul, _ := changeSoulReadCurrentProp(gear)
+	h.itemService.RefitEquipment(gear, tpl, quality)
+	appitem.SetGearBound(gear)
+	if soul > 0 {
+		rolled := changeSoulRollPropType(int(tpl.Position))
+		gear.Properties["activeProp"] = rolled
+		gear.Properties["activePropNum"] = changeSoulRollPropNum(rolled, int(tpl.ActivePropNum))
 	}
-
-	if colorCode := domainitem.NormalizeEquipmentColorCode(it.ColorCode); colorCode > 0 {
-		return colorCode
-	}
-
-	if it.Properties != nil {
-		if quality := craftDisplayInt(it.Properties["q"]); quality > 0 {
-			return domainitem.EquipmentColorCodeFromQuality(quality)
-		}
-		if quality := craftDisplayInt(it.Properties["quality"]); quality > 0 {
-			return domainitem.EquipmentColorCodeFromQuality(quality)
-		}
-		if colorCode := domainitem.EquipmentColorCodeFromDisplayColor(craftDisplayInt(it.Properties["color"])); colorCode > 0 {
-			return colorCode
-		}
-		if colorCode := domainitem.NormalizeEquipmentColorCode(craftDisplayInt(it.Properties["colorCode"])); colorCode > 0 {
-			return colorCode
-		}
-	}
-
-	return 0
-}
-
-func changePrefixCurrentQuality(it *domainitem.Item, colorCode int) int {
-	if it == nil {
-		return 0
-	}
-
-	if it.Properties != nil {
-		if quality := craftDisplayInt(it.Properties["q"]); quality > 0 {
-			return quality
-		}
-		if quality := craftDisplayInt(it.Properties["quality"]); quality > 0 {
-			return quality
-		}
-	}
-
-	prefixType := domainitem.ResolveEquipmentPrefixType(nil, colorCode)
-	if it.Properties != nil {
-		prefixType = domainitem.ResolveEquipmentPrefixType(it.Properties["preNameType"], colorCode)
-	}
-	if prefixType <= 0 {
-		prefixType = 1
-	}
-
-	return ((colorCode - 1) * 5) + prefixType
-}
-
-func changePrefixPreviewQuality(rng *rand.Rand, currentQuality int, currentColorCode int, currentPrefixType int, materialLevel int) (int, int) {
-	currentStarDelta := 0
-
-	switch materialLevel {
-	case 4:
-		return ((4 - 1) * 5) + changePrefixRandomPrefixType(rng), -1
-	case 5:
-		if currentColorCode == 5 {
-			return currentQuality, currentStarDelta
-		}
-		return 20, currentStarDelta
-	case 6:
-		if currentColorCode == 5 && currentPrefixType == 5 {
-			return 25, currentStarDelta
-		}
-		return ((5 - 1) * 5) + changePrefixRandomPrefixType(rng), currentStarDelta
-	default:
-		return currentQuality, currentStarDelta
-	}
-}
-
-func changePrefixPreviewElement(rng *rand.Rand) int {
-	return rng.Intn(6) + 1
-}
-
-func cloneChangePrefixProperties(properties map[string]interface{}) map[string]interface{} {
-	if len(properties) == 0 {
-		return make(map[string]interface{})
-	}
-
-	cloned := make(map[string]interface{}, len(properties))
-	for key, value := range properties {
-		cloned[key] = value
-	}
-	return cloned
-}
-
-func buildChangePrefixPreviewItem(equipment *domainitem.Item, quality int, element int, starLevel int) *domainitem.Item {
-	if equipment == nil {
-		return nil
-	}
-
-	preview := *equipment
-	preview.IsBound = true
-	preview.Properties = cloneChangePrefixProperties(equipment.Properties)
-	preview.ColorCode = domainitem.EquipmentColorCodeFromQuality(quality)
-	preview.StarLevel = starLevel
-	if preview.Properties == nil {
-		preview.Properties = make(map[string]interface{})
-	}
-	preview.Properties["binded"] = "1"
-	preview.Properties["q"] = quality
-	preview.Properties["quality"] = quality
-	preview.Properties["color"] = strconv.Itoa(domainitem.EquipmentDisplayColorFromColorCode(preview.ColorCode))
-	preview.Properties["preNameType"] = domainitem.EquipmentPrefixTypeFromQuality(quality)
-	preview.Properties["element"] = element
-	preview.Properties["upgradeNum"] = starLevel
-
-	return &preview
-}
-
-func (h *Handler) resolveChangePrefix(ctx *rtmp.RPCContext, characterID int64, request changePrefixRequest, logPrefix string) (*changePrefixResolved, bool) {
-	equipment, err := h.itemService.GetItemByID(ctx.Context, characterID, request.equipmentID)
-	if err != nil || equipment == nil || !equipment.IsEquipment() {
-		h.logger.Warn(logPrefix+": equipment not found",
-			zap.Int64("character_id", characterID),
-			zap.Int64("equipment_id", request.equipmentID),
-			zap.Error(err))
-		return nil, false
-	}
-
-	equipmentTemplate := h.itemService.GetEquipmentTemplate(equipment.TemplateID)
-	if equipmentTemplate == nil {
-		return nil, false
-	}
-
-	currentColorCode := changePrefixCurrentColorCode(equipment)
-	if currentColorCode < 4 {
-		return nil, false
-	}
-
-	requirements := buildCraftRequirements(equipmentTemplate)
-	if len(requirements) < 3 {
-		return nil, false
-	}
-
-	resolved := &changePrefixResolved{
-		equipment:         equipment,
-		equipmentTemplate: equipmentTemplate,
-		currentColorCode:  currentColorCode,
-		currentQuality:    changePrefixCurrentQuality(equipment, currentColorCode),
-		currentPrefixType: domainitem.ResolveEquipmentPrefixType(equipment.Properties["preNameType"], currentColorCode),
-		cost:              changePrefixCost(equipmentTemplate),
-	}
-
-	selectionIndexByKey := make(map[changePrefixSelectionKey]int)
-	for idx, requirement := range requirements[:3] {
-		ref := request.materials[idx]
-		if ref.idx <= 0 {
-			return nil, false
-		}
-
-		material, err := h.getCraftMaterialItem(ctx, characterID, ref)
-		if err != nil || material == nil {
-			return nil, false
-		}
-		if material.TemplateID != requirement.templateID || material.StackCount < requirement.requiredNum {
-			return nil, false
-		}
-
-		materialLevel := craftMaterialLevel(h.gameData, material)
-		if materialLevel < 4 || materialLevel > 6 {
-			return nil, false
-		}
-		if resolved.materialLevel == 0 {
-			resolved.materialLevel = materialLevel
-		} else if resolved.materialLevel != materialLevel {
-			return nil, false
-		}
-
-		key := changePrefixSelectionKey{itemID: material.ID, tempBagFlag: ref.tempBagFlag}
-		selectionIndex, exists := selectionIndexByKey[key]
-		if !exists {
-			selectionIndexByKey[key] = len(resolved.selections)
-			resolved.selections = append(resolved.selections, changePrefixSelection{
-				item:          material,
-				requiredCount: requirement.requiredNum,
-				reference:     ref,
-			})
-			continue
-		}
-		resolved.selections[selectionIndex].requiredCount += requirement.requiredNum
-	}
-
-	if resolved.materialLevel == 0 {
-		return nil, false
-	}
-	if resolved.currentColorCode == 5 && resolved.materialLevel < 5 {
-		return nil, false
-	}
-
-	return resolved, true
 }
 
 func (h *Handler) ChangePrefix(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if len(args) < 1 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-
 	request, ok := parseChangePrefixRequest(args[0])
 	if !ok {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-
-	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
+	table, err := h.openCraftTable(ctx)
 	if err != nil {
-		return nil, pkgerrors.ErrUnauthorized
+		return nil, err
 	}
+	defer table.release()
 
-	resolved, ok := h.resolveChangePrefix(ctx, characterID, request, "ChangePrefix")
+	refuse := func(notice string) (interface{}, error) {
+		if notice != "" {
+			h.notify(ctx, notice)
+		}
+		return map[string]interface{}{"f": false}, nil
+	}
+	gear, tpl := table.gear(request.equipmentID)
+	if gear == nil || !appitem.IsRemodelGear(tpl) {
+		return refuse(noticeCraftWrongItems)
+	}
+	color := changePrefixCurrentColorCode(gear)
+	if color < purpleColorCode {
+		return refuse(noticeCraftNeedPurple)
+	}
+	refs := map[int]craftMaterialRef{1: request.materials[0], 2: request.materials[1], 3: request.materials[2]}
+	selections, level, notice := table.recipeSelections(tpl, refs)
+	if notice != "" {
+		return refuse(notice)
+	}
+	if level < changePrefixMaterialLevel {
+		return refuse(noticePrefixLevel)
+	}
+	quality, ok := appitem.RemodelQuality(level, changePrefixCurrentQuality(gear, color), changePrefixRandomPrefixType)
 	if !ok {
-		h.clearPendingChangePrefix(characterID)
-		return map[string]interface{}{"f": false}, nil
+		return refuse(noticeCraftWrongItems)
+	}
+	if !table.takeSelections(selections) || !table.payMoney(changePrefixCost(tpl)) {
+		return refuse("")
 	}
 
-	char, err := h.charService.GetByID(ctx.Context, characterID)
-	if err != nil || char == nil || !charHasMoney(char, resolved.cost) {
-		h.clearPendingChangePrefix(characterID)
-		return map[string]interface{}{"f": false}, nil
+	preview := gear.Clone()
+	h.remodelGear(preview, tpl, quality)
+	pending := pendingPrefix{equipmentID: gear.ID, templateID: gear.TemplateID, colorCode: preview.ColorCode, rolled: make(map[string]interface{})}
+	if level == changePrefixMaterialLevel {
+		pending.starLoss = 1
 	}
-
-	rng := changePrefixSeededRNG(char)
-	previewQuality, starDelta := changePrefixPreviewQuality(rng, resolved.currentQuality, resolved.currentColorCode, resolved.currentPrefixType, resolved.materialLevel)
-	previewStarLevel := resolved.equipment.StarLevel + starDelta
-	if previewStarLevel < 0 {
-		previewStarLevel = 0
+	appitem.SetGearStar(preview, gear.StarLevel-pending.starLoss)
+	for _, key := range remodelRolledKeys {
+		if value, exists := preview.Properties[key]; exists {
+			pending.rolled[key] = value
+		}
 	}
-	previewElement := changePrefixPreviewElement(rng)
-	previewItem := buildChangePrefixPreviewItem(resolved.equipment, previewQuality, previewElement, previewStarLevel)
-	if previewItem == nil {
-		return map[string]interface{}{"f": false}, nil
-	}
-	h.itemService.ApplyRandomizedEquipmentPropertyRolls(previewItem, resolved.equipmentTemplate, previewQuality)
-
-	h.setPendingChangePrefix(characterID, &pendingChangePrefix{
-		request:   request,
-		quality:   previewQuality,
-		element:   previewElement,
-		starLevel: previewStarLevel,
-	})
-
-	h.logger.Info("ChangePrefix: generated preview",
-		zap.Uint32("conn_id", ctx.ConnID),
-		zap.Int64("character_id", characterID),
-		zap.Int64("equipment_id", resolved.equipment.ID),
-		zap.Int("material_level", resolved.materialLevel),
-		zap.Int("preview_quality", previewQuality),
-		zap.Int("preview_element", previewElement),
-		zap.Int("preview_star_level", previewStarLevel))
+	h.pendingPrefixes.put(table.charID, pending)
+	table.finish(nil)
+	h.logger.Info("ChangePrefix: preview", zap.Int64("char_id", table.charID), zap.Int64("equip_id", gear.ID), zap.Int("material_level", level), zap.Int("quality", quality))
 
 	return map[string]interface{}{
 		"f":         true,
-		"equIns":    h.itemDTO(previewItem),
-		"oldEquIns": h.itemDTO(resolved.equipment),
-		"sid":       float64(resolved.equipment.CalculateSID()),
-		"i":         float64(resolved.equipment.ID),
+		"equIns":    h.itemDTO(preview),
+		"oldEquIns": h.itemDTO(gear),
+		"sid":       float64(gear.CalculateSID()),
+		"i":         float64(gear.ID),
 	}, nil
 }
 
 func (h *Handler) SureChangePrefix(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if len(args) < 1 {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-
-	decision, ok := parseFlexibleInt64(args[0])
-	if !ok {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-
-	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
+	charID, accepted, err := sureDecision(ctx, args)
 	if err != nil {
-		return nil, pkgerrors.ErrUnauthorized
+		return nil, err
 	}
-
-	pending, ok := h.getPendingChangePrefix(characterID)
-	if !ok {
-		return map[string]interface{}{"f": false}, nil
+	refused := map[string]interface{}{"f": false}
+	pending, ok := h.pendingPrefixes.take(charID)
+	if !ok || !accepted {
+		return refused, nil
 	}
-
-	if decision <= 0 {
-		h.clearPendingChangePrefix(characterID)
-		return map[string]interface{}{"f": false}, nil
-	}
-
-	resolved, ok := h.resolveChangePrefix(ctx, characterID, pending.request, "SureChangePrefix")
-	if !ok {
-		h.clearPendingChangePrefix(characterID)
-		return map[string]interface{}{"f": false}, nil
-	}
-
-	char, err := h.charService.GetByID(ctx.Context, characterID)
-	if err != nil || char == nil || !charHasMoney(char, resolved.cost) {
-		h.clearPendingChangePrefix(characterID)
-		return map[string]interface{}{"f": false}, nil
-	}
-
-	updatedEquipment, err := h.itemService.UpdateEquipmentQuality(ctx.Context, resolved.equipment.ID, pending.quality)
+	table, err := h.openCraftTable(ctx)
 	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
+		return nil, err
 	}
-	updatedEquipment, err = h.itemService.UpdateEquipmentElement(ctx.Context, updatedEquipment.ID, pending.element)
-	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
-	}
-	updatedEquipment, err = h.itemService.UpdateEquipmentStarLevel(ctx.Context, updatedEquipment.ID, pending.starLevel)
-	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
-	}
-	if err := h.itemService.BindItem(ctx.Context, characterID, updatedEquipment.ID); err != nil {
-		return rtmp.ErrorToResponse(err), nil
-	}
-	updatedEquipment, err = h.itemService.GetItemByID(ctx.Context, characterID, updatedEquipment.ID)
-	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
-	}
+	defer table.release()
 
-	for _, selection := range resolved.selections {
-		consumedItem, deleted, consumeErr := h.itemService.ConsumeItemStack(ctx.Context, characterID, selection.item.ID, selection.requiredCount)
-		if consumeErr != nil {
-			return rtmp.ErrorToResponse(consumeErr), nil
-		}
-		if deleted {
-			ctx.Connection.SendCallback("onDelCharactorSlot", float64(consumedItem.ID), float64(consumedItem.CalculateSID()))
-		} else {
-			ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(consumedItem))
-		}
+	gear, _ := table.gear(pending.equipmentID)
+	if gear == nil || gear.TemplateID != pending.templateID {
+		return refused, nil
 	}
-
-	charDeductMoney(char, resolved.cost)
-	if err := h.charService.Update(ctx.Context, char); err != nil {
-		return rtmp.ErrorToResponse(err), nil
+	for key, value := range pending.rolled {
+		gear.Properties[key] = value
 	}
-
-	h.clearPendingChangePrefix(characterID)
-
-	ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(updatedEquipment))
-	ctx.Connection.SendCallback("onUPP", charMoneyUpdatePayload(char))
-	if updatedEquipment.IsEquipped() {
-		if updatedChar, charErr := h.charService.GetByID(ctx.Context, characterID); charErr == nil && updatedChar != nil {
-			h.itemService.ApplyCharacterElementState(ctx.Context, updatedChar)
-			h.sendCharacterElementUpdate(ctx, updatedChar)
-		}
+	gear.ColorCode = pending.colorCode
+	appitem.SetGearBound(gear)
+	appitem.SetGearStar(gear, gear.StarLevel-pending.starLoss)
+	if !table.save(gear) {
+		return refused, nil
 	}
-	h.broadcastOrangeEquipmentNotice(char.Name, updatedEquipment)
-
-	h.logger.Info("SureChangePrefix: applied preview",
-		zap.Uint32("conn_id", ctx.ConnID),
-		zap.Int64("character_id", characterID),
-		zap.Int64("equipment_id", updatedEquipment.ID),
-		zap.Int("quality", pending.quality),
-		zap.Int("element", pending.element),
-		zap.Int("star_level", pending.starLevel),
-		zap.Bool("is_bound", updatedEquipment.IsBound),
-		zap.Int64("remaining_money", char.MoneyBind))
+	table.finish(gear)
+	h.broadcastOrangeEquipmentNotice(table.char.Name, gear)
 
 	return map[string]interface{}{
 		"f": true,
-		"e": float64(updatedEquipment.ID),
-		"i": float64(updatedEquipment.ID),
-		"n": h.itemDTO(updatedEquipment),
+		"e": float64(gear.ID),
+		"i": float64(gear.ID),
+		"n": h.itemDTO(gear),
 	}, nil
 }

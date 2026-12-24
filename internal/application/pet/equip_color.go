@@ -5,16 +5,16 @@ package pet
 
 import (
 	"context"
+	"errors"
 	"math"
 	"math/rand"
 	"strconv"
 
+	appitem "mcgame-server/internal/application/item"
 	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata/models"
 	pkgerrors "mcgame-server/pkg/errors"
-
-	"go.uber.org/zap"
 )
 
 const petEquMaxDisplayColor = 4
@@ -88,70 +88,64 @@ func applyPetEquColor(equ *domainitem.Item, tpl *models.EquiptTemplateTemplate, 
 	}
 }
 
-func (s *Service) loadPetEquipment(ctx context.Context, charID, equID int64) (*domainitem.Item, *models.EquiptTemplateTemplate, error) {
-	if s.itemRepo == nil || s.charRepo == nil || s.gameDataManager == nil {
-		return nil, nil, pkgerrors.ErrSystemError
+func (s *Service) openPetBench(ctx context.Context, charID, equID int64) (*appitem.Bench, *domainitem.Item, *models.EquiptTemplateTemplate, error) {
+	if s.itemService == nil || s.gameDataManager == nil {
+		return nil, nil, nil, pkgerrors.ErrSystemError
 	}
-	equ, err := s.itemRepo.FindByID(ctx, equID)
-	if err != nil || equ == nil || equ.CharacterID != charID {
-		return nil, nil, newPetOperationError("Không tìm thấy trang bị pet!", pkgerrors.ErrItemNotFound)
+	bench, err := s.itemService.OpenBench(ctx, charID)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	equ, err := bench.Gear(ctx, equID)
+	if err != nil {
+		bench.Close()
+		return nil, nil, nil, newPetOperationError("Không tìm thấy trang bị pet!", pkgerrors.ErrItemNotFound)
 	}
 	tpl := s.gameDataManager.GetEquipment(equ.TemplateID)
 	if !isPetEquipmentTemplate(tpl) {
-		return nil, nil, newPetOperationError("Đây không phải trang bị pet!", pkgerrors.ErrInvalidInput)
+		bench.Close()
+		return nil, nil, nil, newPetOperationError("Đây không phải trang bị pet!", pkgerrors.ErrInvalidInput)
 	}
-	return equ, tpl, nil
+	if !equ.IsBound {
+		bench.Close()
+		return nil, nil, nil, newPetOperationError("Phải là trang bị pet đã khóa!", pkgerrors.ErrInvalidInput)
+	}
+	return bench, equ, tpl, nil
 }
 
-func (s *Service) payPetEquipCost(ctx context.Context, charID, matID int64, needTID, reqCount int, silver int64) (*character.Character, int, error) {
-	if s.itemService == nil || reqCount <= 0 {
-		return nil, 0, pkgerrors.ErrInvalidInput
+func (s *Service) payPetEquipCost(ctx context.Context, bench *appitem.Bench, matID int64, needTID, count int, silver int64) (int, error) {
+	if err := bench.TakeStone(ctx, matID, needTID, count, "Không đủ nguyên liệu!"); err != nil {
+		return 0, newPetOperationError("Không đủ nguyên liệu!", errors.Join(pkgerrors.ErrInsufficientItems, bench.Cancel(ctx, err)))
 	}
-	mat, err := s.findOwnedBagItem(ctx, charID, matID)
-	if err != nil || mat.TemplateID != needTID || mat.StackCount < reqCount {
-		return nil, 0, newPetOperationError("Không đủ nguyên liệu!", pkgerrors.ErrInsufficientItems)
-	}
-	char, err := s.charRepo.FindByID(ctx, charID)
-	if err != nil || char == nil {
-		return nil, 0, pkgerrors.ErrNotFound
-	}
-	money, moneyBind := char.Money, char.MoneyBind
-	if err := deductSilverAuto(char, silver); err != nil {
-		return nil, 0, newPetOperationError("Không đủ bạc!", err)
-	}
-	if err := s.charRepo.Update(ctx, char); err != nil {
-		char.Money, char.MoneyBind = money, moneyBind
-		return nil, 0, err
-	}
-	use, err := s.consumeBagStack(ctx, mat, reqCount)
-	if err != nil {
-		char.Money, char.MoneyBind = money, moneyBind
-		if refundErr := s.charRepo.Update(ctx, char); refundErr != nil {
-			s.logger.Error("Failed to refund pet equipment fee", zap.Int64("character_id", charID), zap.Error(refundErr))
+	err := bench.Charge(ctx, func(char *character.Character) error {
+		if err := deductSilverAuto(char, silver); err != nil {
+			return newPetOperationError("Không đủ bạc!", err)
 		}
-		return nil, 0, err
+		return nil
+	})
+	if err != nil {
+		return 0, bench.Cancel(ctx, err)
 	}
-	return char, use.Remaining, nil
+	return bench.Ledger.Left(matID), nil
 }
 
-func (s *Service) savePetEquipment(ctx context.Context, charID int64, equ *domainitem.Item) error {
-	if err := s.itemRepo.Update(ctx, equ); err != nil {
-		return err
+func (s *Service) savePetEquipment(ctx context.Context, bench *appitem.Bench, equ *domainitem.Item) error {
+	if err := bench.Save(ctx, equ); err != nil {
+		return bench.Cancel(ctx, err)
 	}
 	if equ.SlotType == domainitem.SlotTypePetEquipped {
-		s.syncPetByEquippedItem(ctx, charID, equ.ID)
+		s.syncPetByEquippedItem(ctx, equ.CharacterID, equ.ID)
 	}
 	return nil
 }
 
 func (s *Service) PetEquModColor(ctx context.Context, charID, equID, matID int64) (map[string]interface{}, *character.Character, error) {
 	failed := map[string]interface{}{"flag": false, "num": 0}
-	defer s.lockPetUpgrade(charID)()
-
-	equ, tpl, err := s.loadPetEquipment(ctx, charID, equID)
+	bench, equ, tpl, err := s.openPetBench(ctx, charID, equID)
 	if err != nil {
 		return failed, nil, err
 	}
+	defer bench.Close()
 	display := petEquDisplayColor(equ)
 	if display >= petEquMaxDisplayColor {
 		return failed, nil, newPetOperationError("Trang bị đã đạt màu cao nhất!", pkgerrors.ErrInvalidInput)
@@ -162,7 +156,7 @@ func (s *Service) PetEquModColor(ctx context.Context, charID, equID, matID int64
 		needTID = petEquModColorHighTID
 	}
 	reqCount := specPetEquReqCount(tpl, petEquColorReq[display], false)
-	char, _, err := s.payPetEquipCost(ctx, charID, matID, needTID, reqCount, int64(tpl.ReqLevel*tpl.ReqLevel*10))
+	_, err = s.payPetEquipCost(ctx, bench, matID, needTID, reqCount, int64(tpl.ReqLevel*tpl.ReqLevel*10))
 	if err != nil {
 		return failed, nil, err
 	}
@@ -173,12 +167,12 @@ func (s *Service) PetEquModColor(ctx context.Context, charID, equID, matID int64
 		rate = s.rateProvider.PetEquColorRates()[display]
 	}
 	if rand.Intn(100) >= rate {
-		return failed, char, nil
+		return failed, bench.Char, nil
 	}
 
 	applyPetEquColor(equ, tpl, display+1)
-	if err := s.savePetEquipment(ctx, charID, equ); err != nil {
-		return failed, char, err
+	if err := s.savePetEquipment(ctx, bench, equ); err != nil {
+		return failed, bench.Char, err
 	}
 	return map[string]interface{}{
 		"flag": true,
@@ -186,5 +180,5 @@ func (s *Service) PetEquModColor(ctx context.Context, charID, equID, matID int64
 		"sid":  equ.CalculateSID(),
 		"c":    display + 1,
 		"num":  reqCount,
-	}, char, nil
+	}, bench.Char, nil
 }

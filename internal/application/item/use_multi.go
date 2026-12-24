@@ -121,6 +121,9 @@ func (s *Service) applyMany(ctx context.Context, uctx *UseContext, char *charact
 		}
 		total.merge(effect)
 		if len(effect.GrantedBuffs) > 0 {
+			for _, old := range buffs {
+				effect.GrantedBuffs[0].Replaced = append(effect.GrantedBuffs[0].Replaced, old.Replaced...)
+			}
 			buffs = effect.GrantedBuffs
 		}
 		if !effect.ConsumeItem || effect.GiftBox != nil {

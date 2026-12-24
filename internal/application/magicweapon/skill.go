@@ -1,112 +1,70 @@
 // Open-sourced by BaoLT
-
+// "Tái thiết kỹ năng": one Thâm Hồng Tinh replaces a grown skill of a main artifact with a random level 1 skill the piece
+// does not have yet. The template's own skill and empty positions cannot be reset.
 package magicweapon
 
 import (
 	"context"
-	"math/rand"
+	"slices"
 
+	appitem "mcgame-server/internal/application/item"
 	domainitem "mcgame-server/internal/domain/item"
 	domainmw "mcgame-server/internal/domain/magicweapon"
-	pkgerrors "mcgame-server/pkg/errors"
-
-	"go.uber.org/zap"
 )
 
 const SkillUseEnvMW = 5
 
-func (s *Service) GetMWSkills(ctx context.Context, charID, equipItemID int64) (map[string]int, error) {
-	it, err := s.loadOwnedItem(ctx, charID, equipItemID)
+func (s *Service) Skills(ctx context.Context, charID, itemID int64) (map[string]int, error) {
+	gear, tpl, err := s.view(ctx, charID, itemID)
 	if err != nil {
 		return nil, err
 	}
-	tpl := s.gameData.GetEquipment(it.TemplateID)
-	if !domainmw.IsMWTemplate(tpl) {
-		return map[string]int{}, nil
-	}
-	if int(tpl.Type) != domainmw.ItemTypeMain {
-		return map[string]int{}, nil
-	}
-	return domainmw.TSlotMap(it), nil
-}
-
-func (s *Service) ResetMagicWeaponSkill(ctx context.Context, charID, equipItemID, stoneItemID int64, skillPosition int) (*SkillResetResult, *domainitem.Item, error) {
-	if skillPosition < 1 || skillPosition > 10 {
-		return nil, nil, pkgerrors.ErrInvalidArgs
-	}
-	equip, err := s.loadOwnedItem(ctx, charID, equipItemID)
-	if err != nil {
-		return nil, nil, err
-	}
-	tpl := s.gameData.GetEquipment(equip.TemplateID)
 	if !domainmw.IsMainTemplate(tpl) {
-		return &SkillResetResult{Success: false}, nil, nil
+		return map[string]int{}, nil
 	}
-
-	stone, err := s.loadOwnedItem(ctx, charID, stoneItemID)
-	if err != nil {
-		return nil, nil, err
-	}
-	if stone.TemplateID != domainmw.StoneSkill {
-		return nil, nil, pkgerrors.ErrInvalidArgs
-	}
-	if stone.StackCount < 1 {
-		return nil, nil, pkgerrors.ErrInsufficientFunds
-	}
-
-	pool := s.collectMWSkillPool()
-	if len(pool) == 0 {
-		return &SkillResetResult{Success: false}, nil, nil
-	}
-
-	currentSID := domainmw.TSlotValue(equip, skillPosition)
-	candidates := make([]int, 0, len(pool))
-	for _, sid := range pool {
-		if sid != currentSID {
-			candidates = append(candidates, sid)
-		}
-	}
-	if len(candidates) == 0 {
-		candidates = pool
-	}
-	newSID := candidates[rand.Intn(len(candidates))]
-
-	if _, _, err := s.itemService.ConsumeItemStackByID(ctx, charID, stoneItemID, 1); err != nil {
-		return nil, nil, err
-	}
-
-	oldSID := domainmw.TSlotValue(equip, skillPosition)
-	domainmw.SetTSlot(equip, skillPosition, newSID)
-	if err := s.persistItem(ctx, equip); err != nil {
-		return nil, nil, err
-	}
-
-	if domainmw.IsMainEquipped(equip) && s.skillGranter != nil {
-		if oldSID > 0 {
-			_ = s.skillGranter.RevokeSkillByID(ctx, charID, oldSID)
-		}
-		_ = s.skillGranter.GrantSkillByID(ctx, charID, newSID)
-	}
-
-	remaining := max(stone.StackCount-1, 0)
-
-	s.logger.Info("MW skill reset",
-		zap.Int64("char_id", charID),
-		zap.Int64("item_id", equip.ID),
-		zap.Int("position", skillPosition),
-		zap.Int("new_sid", newSID))
-
-	return &SkillResetResult{
-		Success:        true,
-		StoneRemaining: remaining,
-		NewSkillID:     newSID,
-		WasEquipped:    domainmw.IsMainEquipped(equip),
-	}, equip, nil
+	return domainmw.TSlotMap(gear), nil
 }
 
-func (s *Service) collectMWSkillPool() []int {
-	if s.gameData == nil {
-		return nil
+func (s *Service) ResetSkill(ctx context.Context, charID, itemID, stoneID int64, position int) (int, *Outcome, error) {
+	oldSkill, newSkill := 0, 0
+	out, err := s.work(ctx, charID, func(bench *appitem.Bench) (*domainitem.Item, error) {
+		gear, tpl, err := s.mainArtifact(ctx, bench, itemID)
+		if err != nil {
+			return nil, err
+		}
+		if oldSkill = domainmw.TSlotValue(gear, position); oldSkill <= 0 {
+			return nil, appitem.Refusal("Chọn kỹ năng thiết lập lại")
+		}
+		pool := s.newSkills(collectMWSkillIDs(gear, tpl))
+		if len(pool) == 0 {
+			return nil, refuseWrongItem
+		}
+		if err := bench.TakeStone(ctx, stoneID, domainmw.StoneSkill, 1, string(refuseWrongItem)); err != nil {
+			return nil, err
+		}
+		newSkill = pool[s.pick(len(pool))]
+		domainmw.SetTSlot(gear, position, newSkill)
+		return gear, bench.Save(ctx, gear)
+	})
+	if err != nil {
+		return 0, out, err
 	}
-	return s.gameData.GetSkillIDsByUseEnv(SkillUseEnvMW)
+	out.StoneLeft = out.Ledger.Left(stoneID)
+	if domainmw.IsMainEquipped(out.Gear) && s.skillGranter != nil {
+		_ = s.skillGranter.RevokeSkillByID(ctx, charID, oldSkill)
+		_ = s.skillGranter.GrantSkillByID(ctx, charID, newSkill)
+		out.SkillsChanged = true
+	}
+	return newSkill, out, nil
+}
+
+func (s *Service) newSkills(known []int) []int {
+	pool := make([]int, 0, 64)
+	for _, id := range s.gameData.GetSkillIDsByUseEnv(SkillUseEnvMW) {
+		if tpl := s.gameData.GetSkill(id); tpl != nil && int(tpl.Level) == 1 && !slices.Contains(known, id) {
+			pool = append(pool, id)
+		}
+	}
+	slices.Sort(pool)
+	return pool
 }

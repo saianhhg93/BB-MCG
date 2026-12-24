@@ -1,59 +1,25 @@
 // Open-sourced by BaoLT
-
+// MWTrans(target, source, stone, password): both clients put "Thần khí mục tiêu" (slot MWTransFrom) first.
 package magicweapon
 
 import (
 	"mcgame-server/internal/infrastructure/rtmp"
-	"mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
-
-	"go.uber.org/zap"
 )
 
 func (h *Handler) MWTrans(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if len(args) < 4 {
+	charID, ids, ok := h.idArgs(ctx, args, 3)
+	if !ok || len(args) < 4 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-	srcID, ok1 := parseFlexibleInt64(args[0])
-	tgtID, ok2 := parseFlexibleInt64(args[1])
-	stoneID, ok3 := parseFlexibleInt64(args[2])
-	if !ok1 || !ok2 || !ok3 {
-		return nil, pkgerrors.ErrInvalidArgs
+	if !h.passwordOK(ctx, args[3]) {
+		return map[string]interface{}{"succ": false}, nil
 	}
-	passwordHash, _ := args[3].(string)
-	if passwordHash == "" {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-
-	charID, ok := h.characterID(ctx)
-	if !ok {
-		return nil, pkgerrors.ErrUnauthorized
-	}
-	if h.accountRepo != nil && ctx.AccountID != "" {
-		if err := utils.VerifySecondaryPassword(ctx.Context, h.accountRepo, ctx.AccountID, passwordHash); err != nil {
-			utils.NotifySecondaryPasswordFailure(ctx.Connection)
-			return map[string]interface{}{"succ": false}, nil
-		}
-		utils.CacheSecondaryPassword(ctx.Connection, passwordHash)
-	}
-
-	res, tgt, src, srcSID, err := h.mwService.TransMagicWeapon(ctx.Context, charID, srcID, tgtID, stoneID)
+	out, err := h.mwService.Transfer(ctx.Context, charID, ids[0], ids[1], ids[2])
 	if err != nil {
-		h.logger.Warn("MW trans failed", zap.Error(err))
-		return nil, err
+		h.refuse(ctx, "MWTrans", out, err)
+		return map[string]interface{}{"succ": false}, nil
 	}
-	if !res.Success {
-		return map[string]interface{}{"succ": false, "msg": res.Message}, nil
-	}
-
-	if src != nil {
-		h.pushItemDelete(ctx, srcSID)
-	}
-	h.finalizeItemMutation(ctx, charID, tgt, res.WasEquipped)
-
-	return map[string]interface{}{
-		"succ": true,
-		"msg":  res.Message,
-		"num":  res.StoneRemaining,
-	}, nil
+	h.push(ctx, out)
+	return map[string]interface{}{"succ": true, "msg": "Hoán chuyển thành công", "num": out.StoneLeft}, nil
 }

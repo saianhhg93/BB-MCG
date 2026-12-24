@@ -133,7 +133,7 @@ func buildStoneSealInfoJSON(
 	if len(state) == 0 {
 		return `{"stone":{}}`
 	}
-	stone := cloneMap(stateValueAsMap(state, "stone"))
+	stone := domainfeature.NormalizeStoneMap(stateValueAsMap(state, "stone"))
 	obj := map[string]interface{}{"stone": stone}
 	if addBlock := computeStoneSealAddBlock(state, equippedByEquipSid, accessor); addBlock != nil {
 		obj["add"] = addBlock

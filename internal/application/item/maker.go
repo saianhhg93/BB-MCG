@@ -5,23 +5,11 @@ package item
 
 import (
 	"context"
-	"fmt"
 	"strconv"
 
 	domainitem "mcgame-server/internal/domain/item"
 	pkgerrors "mcgame-server/pkg/errors"
 )
-
-const equipmentMakerSilverCost int64 = 10000
-
-type ChangeEquipmentMakerResult struct {
-	Equipment              *domainitem.Item
-	ConsumedItem           *domainitem.Item
-	ConsumedItemDeleted    bool
-	RemainingMaterialCount int
-	MaterialResponseID     int64
-	NewMoney               int64
-}
 
 func (s *Service) UpdateEquipmentMaker(ctx context.Context, itemID int64, maker string) (*domainitem.Item, error) {
 	it, err := s.itemRepo.FindByID(ctx, itemID)
@@ -111,91 +99,4 @@ func (s *Service) equipmentMakerColorCode(it *domainitem.Item) int {
 	}
 
 	return s.resolveItemColorCode(it.TemplateID, it.ItemType, it.ColorCode)
-}
-
-func (s *Service) ChangeEquipmentMaker(ctx context.Context, charID, equipmentID, materialRef int64, tempBagFlag bool) (*ChangeEquipmentMakerResult, error) {
-	if s.charRepo == nil {
-		return nil, fmt.Errorf("character repository not initialized")
-	}
-
-	char, err := s.charRepo.FindByID(ctx, charID)
-	if err != nil {
-		return nil, err
-	}
-
-	equipment, err := s.GetItemByID(ctx, charID, equipmentID)
-	if err != nil {
-		return nil, err
-	}
-	if !equipment.IsEquipment() {
-		return nil, pkgerrors.ErrInvalidInput
-	}
-	if !equipment.IsBound {
-		return nil, pkgerrors.ErrInvalidInput
-	}
-	if s.equipmentMakerColorCode(equipment) < 4 {
-		return nil, pkgerrors.ErrInvalidInput
-	}
-
-	equipTpl := s.GetEquipmentTemplate(equipment.TemplateID)
-	if equipTpl == nil {
-		return nil, pkgerrors.ErrInvalidInput
-	}
-	requiredMaterialID := int(equipTpl.RequireItem3)
-	if requiredMaterialID <= 0 {
-		return nil, pkgerrors.ErrInvalidInput
-	}
-
-	var material *domainitem.Item
-	if tempBagFlag {
-		material, err = s.GetItemInSlot(ctx, charID, domainitem.SlotTypeTempBag, int(materialRef))
-	} else {
-		material, err = s.GetItemByID(ctx, charID, materialRef)
-	}
-	if err != nil {
-		return nil, err
-	}
-	if material.TemplateID != requiredMaterialID || material.StackCount <= 0 {
-		return nil, pkgerrors.ErrInvalidInput
-	}
-	if char.Money < equipmentMakerSilverCost {
-		return nil, pkgerrors.ErrInvalidInput
-	}
-
-	if equipment.Properties == nil {
-		equipment.Properties = make(map[string]interface{})
-	}
-	equipment, err = s.UpdateEquipmentMaker(ctx, equipment.ID, char.Name)
-	if err != nil {
-		return nil, err
-	}
-
-	remaining := material.StackCount - 1
-	deleted := false
-	if remaining <= 0 {
-		if err := s.itemRepo.Delete(ctx, material.ID); err != nil {
-			return nil, err
-		}
-		material.StackCount = 0
-		deleted = true
-	} else {
-		material.StackCount = remaining
-		if err := s.itemRepo.UpdateStack(ctx, material.ID, remaining); err != nil {
-			return nil, err
-		}
-	}
-
-	char.Money -= equipmentMakerSilverCost
-	if err := s.charRepo.Update(ctx, char); err != nil {
-		return nil, err
-	}
-
-	return &ChangeEquipmentMakerResult{
-		Equipment:              equipment,
-		ConsumedItem:           material,
-		ConsumedItemDeleted:    deleted,
-		RemainingMaterialCount: material.StackCount,
-		MaterialResponseID:     materialRef,
-		NewMoney:               char.Money,
-	}, nil
 }

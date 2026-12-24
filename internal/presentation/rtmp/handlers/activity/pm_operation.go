@@ -199,6 +199,10 @@ func (h *Handler) applyPMOperationReward(ctx *rtmp.RPCContext, characterID int64
 			BuffType: domainbuff.TypePermanent,
 			Source:   "pm_daily",
 		})
+		var weaker *appbuff.WeakerBuffError
+		if errors.As(err, &weaker) {
+			buff, err = weaker.Current, nil
+		}
 		if err != nil {
 			return err
 		}
@@ -394,9 +398,7 @@ func (h *Handler) sendPMDailyBuffCallbacks(ctx *rtmp.RPCContext, characterID int
 	if err != nil {
 		return err
 	}
-	if h.buffService != nil && buff != nil {
-		_ = ctx.Connection.SendCallback("upLongBuff", h.buffService.BuildLongBuffPayload(buff))
-	}
+	rtmputils.SendLongBuff(ctx.Connection, h.buffService, buff)
 
 	var payload map[string]interface{}
 	if h.itemService != nil {

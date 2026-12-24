@@ -1,15 +1,15 @@
-// Buff overlap confirmation RPC handler (coverLongBuff).
+// Buff overlap confirmation RPC handler (coverLongBuff). The client echoes the offered payload; only its buff id is
+// read, and only an offer the server made can be accepted.
 package buff
 
 import (
 	"strconv"
-	"time"
 
-	appbuff "mcgame-server/internal/application/buff"
-	domainbuff "mcgame-server/internal/domain/buff"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
+
+	"go.uber.org/zap"
 )
 
 func (h *Handler) CoverLongBuff(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -20,23 +20,13 @@ func (h *Handler) CoverLongBuff(ctx *rtmp.RPCContext, args []interface{}) (inter
 	if err != nil {
 		return nil, err
 	}
-	bid, durSec, buffType := extractCoverBuffParams(args)
+	bid := extractCoverBuffID(args)
 	if bid <= 0 {
 		return nil, pkgerrors.ErrInvalidInput
 	}
-	if buffType <= 0 {
-		buffType = domainbuff.TypePermanent
-	}
-	req := appbuff.AddRequest{
-		BuffID:   bid,
-		BuffType: buffType,
-		Source:   "coverLongBuff",
-	}
-	if durSec > 0 {
-		req.Duration = time.Duration(durSec) * time.Second
-	}
-	removedIDs, stored, err := h.buffService.CoverLongBuff(ctx.Context, charID, bid, req)
+	removedIDs, stored, err := h.buffService.AcceptCover(ctx.Context, charID, bid)
 	if err != nil {
+		h.logger.Info("coverLongBuff refused", zap.Int64("character_id", charID), zap.Int("buff_id", bid), zap.Error(err))
 		return nil, nil
 	}
 	for _, rid := range removedIDs {
@@ -53,24 +43,13 @@ func (h *Handler) CoverLongBuff(ctx *rtmp.RPCContext, args []interface{}) (inter
 	return nil, nil
 }
 
-func extractCoverBuffParams(args []interface{}) (int, int, int) {
+func extractCoverBuffID(args []interface{}) int {
 	if len(args) == 0 || args[0] == nil {
-		return 0, 0, 0
+		return 0
 	}
 	first := unwrapCoverBuffEntry(args[0])
-	if first == nil {
-		return 0, 0, 0
-	}
 	bid, _ := parseCoverBuffInt(first["bid"])
-	if bid <= 0 {
-		bid, _ = parseCoverBuffInt(first["buffId"])
-	}
-	dur, _ := parseCoverBuffInt(first["timeLeft"])
-	if dur <= 0 {
-		dur, _ = parseCoverBuffInt(first["timeAll"])
-	}
-	bt, _ := parseCoverBuffInt(first["type"])
-	return bid, dur, bt
+	return bid
 }
 
 func unwrapCoverBuffEntry(raw interface{}) map[string]interface{} {

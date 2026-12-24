@@ -82,7 +82,7 @@ func ApplyEquipmentDisplayContract(recordData map[string]interface{}, templateDa
 	}
 
 	if isMWTemplateData(templateData) {
-		recordData["q"] = mwVongFromUpgradeNum(displayContractInt(recordData["upgradeNum"]))
+		recordData["q"] = magicWeaponTier(recordData, float64(displayContractInt(templateData["mainPropNum1"])))
 	} else {
 		prefixType := equipmentContractPrefixType(recordData, colorCode)
 		if prefixType > 0 {
@@ -126,7 +126,7 @@ func applyEquipmentDTOContract(dto map[string]interface{}, it *domainitem.Item, 
 	}
 
 	if domainmw.IsMWTemplate(equipTpl) {
-		dto["q"] = mwVongFromUpgradeNum(it.StarLevel)
+		dto["q"] = magicWeaponTier(it.Properties, equipTpl.MainPropNum1)
 	} else {
 		prefixType := equipmentContractPrefixType(dto, colorCode)
 		if prefixType > 0 {
@@ -136,16 +136,6 @@ func applyEquipmentDTOContract(dto map[string]interface{}, it *domainitem.Item, 
 
 	dto["binded"] = equipmentContractBindFlag(it.IsBound)
 	applyEquipmentDTODefaults(dto, it, equipTpl)
-}
-
-func mwVongFromUpgradeNum(upgradeNum int) int {
-	if upgradeNum <= 0 {
-		return 0
-	}
-	if upgradeNum > 8 {
-		return 8
-	}
-	return upgradeNum
 }
 
 func isMWTemplateData(templateData map[string]interface{}) bool {

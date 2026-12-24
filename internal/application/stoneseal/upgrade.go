@@ -1,16 +1,11 @@
-// Open-sourced by BaoLT
-
-// Stone Seal upgrade operations: stoneSealBore (open a new hole) and
-// stoneSealSuccinct (raise the seal level). Both support the two client pay modes
-// with cost tables copied from StoneSealBoreCanvas.as:
+// Stone Seal upgrades: stoneSealBore opens a hole, stoneSealSuccinct raises the seal level. Pay modes and prices are
+// those of StoneSealBoreCanvas.as:
 //
-//	bore  payMode 1 = gold (boreGoldCost),  payMode 2 = dust + 1 diamond (boreDustCost)
+//	bore  payMode 1 = gold (boreGoldCost),     payMode 2 = dust + 1 diamond (boreDustCost, boreDiamondColor)
 //	succ. payMode 1 = gold (succinctGoldCost), payMode 3 = dust (succinctDustCost)
 //
-// Bore cost is indexed by the count of FILLED holes (client getHoleNumber), seal
-// level cost by the current level. The diamond color requirement (per hole) is
-// enforced client-side; the server consumes the passed material and only verifies
-// it is a diamond.
+// Bore prices are indexed by the number of bored holes, level prices by the current level. Everything is checked
+// before anything is taken.
 package stoneseal
 
 import (
@@ -18,15 +13,14 @@ import (
 	"fmt"
 
 	domainchar "mcgame-server/internal/domain/character"
+	domainitem "mcgame-server/internal/domain/item"
 )
 
-func (s *Service) Bore(ctx context.Context, charID int64, equipSid, sealIndex, payMode int, materialItemID int64) (map[string]interface{}, error) {
-	if err := validateEquip(equipSid); err != nil {
+func (s *Service) Bore(ctx context.Context, charID int64, equipSid, sealIndex, payMode int, materialItemID int64) (*Result, error) {
+	if err := validate(equipSid, sealIndex); err != nil {
 		return nil, err
 	}
-	if err := validateSeal(sealIndex); err != nil {
-		return nil, err
-	}
+	defer s.lockCharacter(charID)()
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return nil, err
@@ -35,81 +29,79 @@ func (s *Service) Bore(ctx context.Context, charID int64, equipSid, sealIndex, p
 	if _, bored := entry.Data[sealIndex]; bored {
 		return nil, ErrHoleAlreadyBored
 	}
-	if len(entry.Data) >= MaxSealIndex {
-		return nil, ErrAllHolesBored
-	}
-
-	holeNum := entry.filledHoleCount()
-	char, err := s.loadChar(ctx, charID)
-	if err != nil {
-		return nil, err
-	}
-
+	bored := len(entry.Data)
+	entry.put(sealIndex, EmptyHole, false)
 	switch payMode {
 	case PayModeGold:
-		if err := deductGold(char, costAt(boreGoldCost, holeNum)); err != nil {
-			return nil, err
-		}
+		return s.payAndCommit(ctx, charID, state, costAt(boreGoldCost, bored), 0, 0)
 	case PayModeBoreDust:
-		if err := s.consumeDiamond(ctx, charID, materialItemID); err != nil {
+		diamond, err := s.findDiamond(ctx, charID, materialItemID, costAt(boreDiamondColor, bored))
+		if err != nil {
 			return nil, err
 		}
-		if err := deductDust(char, costAt(boreDustCost, holeNum)); err != nil {
-			return nil, err
-		}
+		return s.payAndCommit(ctx, charID, state, 0, costAt(boreDustCost, bored), diamond.ID)
 	default:
 		return nil, fmt.Errorf("stoneseal: bore payMode %d không hỗ trợ", payMode)
 	}
-
-	if err := s.charRepo.Update(ctx, char); err != nil {
-		return nil, fmt.Errorf("stoneseal: deduct bore cost: %w", err)
-	}
-	entry.Data[sealIndex] = EmptyHole
-	if err := s.saveState(ctx, charID, state); err != nil {
-		return nil, err
-	}
-	return state.toStone(), nil
 }
 
-func (s *Service) Succinct(ctx context.Context, charID int64, equipSid, payMode int) (map[string]interface{}, error) {
-	if err := validateEquip(equipSid); err != nil {
+func (s *Service) Succinct(ctx context.Context, charID int64, equipSid, payMode int) (*Result, error) {
+	if err := validate(equipSid, MinSealIndex); err != nil {
 		return nil, err
 	}
+	defer s.lockCharacter(charID)()
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
 	entry := state.entry(equipSid)
-	if entry.Lvl >= MaxSealLevel {
+	level := entry.Lvl
+	if level >= MaxSealLevel {
 		return nil, ErrMaxSealLevel
 	}
+	entry.Lvl++
+	switch payMode {
+	case PayModeGold:
+		return s.payAndCommit(ctx, charID, state, costAt(succinctGoldCost, level), 0, 0)
+	case PayModeSuccDust:
+		return s.payAndCommit(ctx, charID, state, 0, costAt(succinctDustCost, level), 0)
+	default:
+		return nil, fmt.Errorf("stoneseal: succinct payMode %d không hỗ trợ", payMode)
+	}
+}
 
+func (s *Service) payAndCommit(ctx context.Context, charID int64, state *State, gold, dust int, diamondID int64) (*Result, error) {
 	char, err := s.loadChar(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
-
-	switch payMode {
-	case PayModeGold:
-		if err := deductGold(char, costAt(succinctGoldCost, entry.Lvl)); err != nil {
-			return nil, err
-		}
-	case PayModeSuccDust:
-		if err := deductDust(char, costAt(succinctDustCost, entry.Lvl)); err != nil {
-			return nil, err
-		}
-	default:
-		return nil, fmt.Errorf("stoneseal: succinct payMode %d không hỗ trợ", payMode)
+	if char.Gold < int64(gold) {
+		return nil, ErrInsufficientGold
 	}
-
+	if char.StoneSealPoint < dust {
+		return nil, ErrInsufficientDust
+	}
+	ledger := s.items.OpenLedger(charID)
+	if diamondID > 0 {
+		if err := ledger.Take(ctx, diamondID, 1); err != nil {
+			return nil, fmt.Errorf("stoneseal: consume diamond: %w", err)
+		}
+	}
+	char.Gold -= int64(gold)
+	char.StoneSealPoint -= dust
 	if err := s.charRepo.Update(ctx, char); err != nil {
-		return nil, fmt.Errorf("stoneseal: deduct succinct cost: %w", err)
+		s.undo(ctx, charID, ledger)
+		return &Result{Ledger: ledger}, fmt.Errorf("stoneseal: pay: %w", err)
 	}
-	entry.Lvl++
-	if err := s.saveState(ctx, charID, state); err != nil {
-		return nil, err
+	result, err := s.commit(ctx, charID, state, ledger)
+	if err != nil {
+		char.Gold += int64(gold)
+		char.StoneSealPoint += dust
+		if refundErr := s.charRepo.Update(ctx, char); refundErr != nil {
+			err = fmt.Errorf("%w; refund: %w", err, refundErr)
+		}
 	}
-	return state.toStone(), nil
+	return result, err
 }
 
 func (s *Service) loadChar(ctx context.Context, charID int64) (*domainchar.Character, error) {
@@ -123,41 +115,13 @@ func (s *Service) loadChar(ctx context.Context, charID int64) (*domainchar.Chara
 	return char, nil
 }
 
-func (s *Service) consumeDiamond(ctx context.Context, charID int64, materialItemID int64) error {
-	item, err := s.items.GetItemByID(ctx, charID, materialItemID)
-	if err != nil {
-		return fmt.Errorf("stoneseal: lookup diamond: %w", err)
+func (s *Service) findDiamond(ctx context.Context, charID, itemID int64, color int) (*domainitem.Item, error) {
+	diamond, err := s.items.GetItemByID(ctx, charID, itemID)
+	if err != nil || diamond == nil || diamond.SlotType != domainitem.SlotTypeBag {
+		return nil, ErrItemNotFound
 	}
-	if item == nil {
-		return ErrItemNotFound
+	if diamond.TemplateID != boreDiamondTemplate || diamond.ColorCode != color {
+		return nil, ErrNotDiamond
 	}
-	if !s.items.IsDiamondItem(item.TemplateID) {
-		return ErrNotDiamond
-	}
-	if _, _, err := s.items.ConsumeItemStackByID(ctx, charID, materialItemID, 1); err != nil {
-		return fmt.Errorf("stoneseal: consume diamond: %w", err)
-	}
-	return nil
-}
-
-func deductGold(char *domainchar.Character, amount int) error {
-	if amount <= 0 {
-		return nil
-	}
-	if char.Gold < int64(amount) {
-		return ErrInsufficientGold
-	}
-	char.Gold -= int64(amount)
-	return nil
-}
-
-func deductDust(char *domainchar.Character, amount int) error {
-	if amount <= 0 {
-		return nil
-	}
-	if char.StoneSealPoint < amount {
-		return ErrInsufficientDust
-	}
-	char.StoneSealPoint -= amount
-	return nil
+	return diamond, nil
 }

@@ -56,6 +56,9 @@ func (h *Handler) UseMultiItem(ctx *rtmp.RPCContext, args []interface{}) (interf
 
 	result, err := h.itemService.UseMultiItem(ctx.Context, char, slotID, num, targetType, petID)
 	if err != nil {
+		if h.offerWeakerBuff(ctx, charID, slotID, err) {
+			return nil, nil
+		}
 		if message, refused := appitem.PetItemRefusalMessage(err); refused {
 			h.notify(ctx, message)
 			return nil, nil

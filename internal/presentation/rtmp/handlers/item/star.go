@@ -1,14 +1,16 @@
 // Open-sourced by BaoLT
 
-// Equipment star upgrade handlers (starOne, starAll, getStarNum).
-// Uses Thăng Tinh Thạch (Star Stones, template ID 5) to increase star level 0-10.
+// "Thăng tinh" page for character and pet gear: getStarNum, starOne(basic, equSlotId, stoneSlotId) and
+// starAll(basic, equSlotId, maxStar, stoneSlotId). Every type 504 stone works, a bound stone binds the gear
+// (EQUIPTFUNCPANEL_S[37]). Rates are read at star+1 like the label of both clients, buff 3263 switches to the better
+// table. A failed step from 8 stars up drops the gear to 0 stars.
 package item
 
 import (
-	"math/rand"
+	"context"
 	"strconv"
 
-	domainitem "mcgame-server/internal/domain/item"
+	appitem "mcgame-server/internal/application/item"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
 
@@ -16,61 +18,50 @@ import (
 )
 
 const (
-	starLevelMax     = 10
-	starStoneItemTID = 5
+	starLevelMax      = 10
+	starStoneItemType = 504
+	starStoneMaxUse   = 5
+	starResetFrom     = 8
+	starRateBuffID    = 3263
+	noticeStarMaxed   = "Trang bị đã đạt số sao tối đa!"
 )
 
 var starSuccessRates = [11]int{100, 100, 100, 90, 80, 70, 60, 50, 30, 30, 30}
+var starBuffedRates = [11]int{100, 100, 100, 100, 100, 95, 80, 70, 45, 45, 45}
 
-func (h *Handler) starSuccessRateForLevel(currentStar int, stoneCount int) int {
-	if currentStar < 0 || currentStar >= starLevelMax {
-		return 0
+func (h *Handler) starRates(ctx context.Context, charID int64) [11]int {
+	if h.buffService != nil && h.buffService.HasActiveBuff(ctx, charID, starRateBuffID) {
+		return starBuffedRates
 	}
-	rates := starSuccessRates
-	if h != nil && h.configStore != nil {
-		rates = h.configStore.RateTuning().EquipStarRates
+	if h.configStore != nil {
+		return h.configStore.RateTuning().EquipStarRates
 	}
-	rate := rates[currentStar] * stoneCount / 5
-	if rate > 100 {
-		rate = 100
-	}
-	if rate < 0 {
-		rate = 0
-	}
-	return rate
+	return starSuccessRates
 }
 
-func starCalcSuccessRate(currentStar int, stoneCount int) int {
+func starSuccessRate(rates [11]int, currentStar int, stoneCount int) int {
 	if currentStar < 0 || currentStar >= starLevelMax {
 		return 0
 	}
-	rate := starSuccessRates[currentStar] * stoneCount / 5
-	if rate > 100 {
-		rate = 100
-	}
-	return rate
+	return min(100, max(0, rates[currentStar+1]*stoneCount/starStoneMaxUse))
 }
 
 func (h *Handler) GetStarNum(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if len(args) < 1 {
 		return 0, nil
 	}
-
 	equipmentID, ok := parseFlexibleInt64(args[0])
 	if !ok {
 		return 0, nil
 	}
-
 	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
 	if err != nil {
 		return 0, nil
 	}
-
 	equipment, err := h.itemService.GetItemByID(ctx.Context, characterID, equipmentID)
 	if err != nil || equipment == nil {
 		return 0, nil
 	}
-
 	return equipment.StarLevel, nil
 }
 
@@ -78,205 +69,95 @@ func (h *Handler) StarOne(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 	if len(args) < 3 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-
-	stoneCount, ok := parseFlexibleInt64(args[0])
-	if !ok || stoneCount < 1 || stoneCount > 5 {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-	equipmentID, ok := parseFlexibleInt64(args[1])
-	if !ok {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-	stoneItemID, ok := parseFlexibleInt64(args[2])
-	if !ok {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-
-	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
-	if err != nil {
-		return nil, pkgerrors.ErrUnauthorized
-	}
-
-	equipment, err := h.itemService.GetItemByID(ctx.Context, characterID, equipmentID)
-	if err != nil || equipment == nil || equipment.ItemType != domainitem.ItemTypeEquipment {
-		return nil, nil
-	}
-
-	if equipment.StarLevel >= starLevelMax {
-		return nil, nil
-	}
-
-	stoneItem, err := h.itemService.GetItemByID(ctx.Context, characterID, stoneItemID)
-	if err != nil || stoneItem == nil {
-		return nil, nil
-	}
-	if stoneItem.TemplateID != starStoneItemTID {
-		return nil, nil
-	}
-	if stoneItem.StackCount < int(stoneCount) {
-		return nil, nil
-	}
-
-	consumedStone, deleted, consumeErr := h.itemService.ConsumeItemStack(ctx.Context, characterID, stoneItemID, int(stoneCount))
-	if consumeErr != nil {
-		return rtmp.ErrorToResponse(consumeErr), nil
-	}
-	if deleted {
-		ctx.Connection.SendCallback("onDelCharactorSlot", float64(consumedStone.ID), float64(consumedStone.CalculateSID()))
-	} else {
-		ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(consumedStone))
-	}
-
-	remainingStack := 0
-	if !deleted {
-		remainingStack = consumedStone.StackCount
-	}
-
-	rate := h.starSuccessRateForLevel(equipment.StarLevel, int(stoneCount))
-	success := rand.Intn(100) < rate
-
-	newStarLevel := equipment.StarLevel
-	if success {
-		newStarLevel++
-	} else if equipment.StarLevel >= 8 {
-		newStarLevel = 0
-	}
-
-	if newStarLevel != equipment.StarLevel {
-		updatedEquip, updateErr := h.itemService.UpdateEquipmentStarLevel(ctx.Context, equipmentID, newStarLevel)
-		if updateErr != nil {
-			h.logger.Error("StarOne: failed to update star level", zap.Error(updateErr))
-			return nil, nil
-		}
-		ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(updatedEquip))
-		if success && h.eventBus != nil {
-			h.eventBus.EmitGearStrengthened(ctx.Context, characterID, equipment.SlotIndex, newStarLevel)
-		}
-	}
-
-	h.logger.Info("StarOne: attempt",
-		zap.Uint32("conn_id", ctx.ConnID),
-		zap.Int64("character_id", characterID),
-		zap.Int64("equipment_id", equipmentID),
-		zap.Int("old_star", equipment.StarLevel),
-		zap.Int("new_star", newStarLevel),
-		zap.Int("rate", rate),
-		zap.Bool("success", success))
-
-	return map[string]interface{}{
-		"equSlotId":  float64(equipmentID),
-		"starSlotId": float64(stoneItemID),
-		"num":        float64(remainingStack),
-		"starNum":    newStarLevel,
-		"flag":       success,
-	}, nil
+	return h.raiseStars(ctx, args[0], args[1], nil, args[2])
 }
 
 func (h *Handler) StarAll(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if len(args) < 4 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
+	target, ok := parseFlexibleInt64(args[2])
+	if !ok || target < 1 || target > starLevelMax {
+		return nil, pkgerrors.ErrInvalidArgs
+	}
+	limit := int(target)
+	return h.raiseStars(ctx, args[0], args[1], &limit, args[3])
+}
 
-	stoneCount, ok := parseFlexibleInt64(args[0])
-	if !ok || stoneCount < 1 || stoneCount > 5 {
+func (h *Handler) raiseStars(ctx *rtmp.RPCContext, rawCount, rawEquip interface{}, target *int, rawStone interface{}) (interface{}, error) {
+	count, okCount := parseFlexibleInt64(rawCount)
+	equipID, okEquip := parseFlexibleInt64(rawEquip)
+	stoneID, okStone := parseFlexibleInt64(rawStone)
+	if !okCount || !okEquip || !okStone || count < 1 || count > starStoneMaxUse {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-	equipmentID, ok := parseFlexibleInt64(args[1])
-	if !ok {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-	maxTarget, ok := parseFlexibleInt64(args[2])
-	if !ok || maxTarget < 1 || maxTarget > starLevelMax {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-	stoneItemID, ok := parseFlexibleInt64(args[3])
-	if !ok {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-
-	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
+	table, err := h.openCraftTable(ctx)
 	if err != nil {
-		return nil, pkgerrors.ErrUnauthorized
+		return nil, err
 	}
+	defer table.release()
 
-	equipment, err := h.itemService.GetItemByID(ctx.Context, characterID, equipmentID)
-	if err != nil || equipment == nil || equipment.ItemType != domainitem.ItemTypeEquipment {
+	gear, tpl := table.gear(equipID)
+	stone := table.material(craftMaterialRef{idx: stoneID})
+	if gear == nil || stone == nil || !appitem.IsStarGear(tpl) || !h.isStarStone(stone.TemplateID) {
+		h.notify(ctx, noticeCraftWrongItems)
 		return nil, nil
 	}
-
-	stoneItem, err := h.itemService.GetItemByID(ctx.Context, characterID, stoneItemID)
-	if err != nil || stoneItem == nil || stoneItem.TemplateID != starStoneItemTID {
-		return nil, nil
+	idle := map[string]interface{}{
+		"equSlotId": float64(equipID), "starSlotId": float64(stoneID), "num": float64(stone.StackCount), "starNum": gear.StarLevel, "flag": false,
+	}
+	if gear.StarLevel >= starLevelMax {
+		h.notify(ctx, noticeStarMaxed)
+		return idle, nil
 	}
 
-	startStar := equipment.StarLevel
-	currentStar := startStar
-	remainingStones := stoneItem.StackCount
-	lastSuccess := false
-
-	for currentStar < int(maxTarget) && currentStar < starLevelMax && remainingStones >= int(stoneCount) {
-		consumedStone, deleted, consumeErr := h.itemService.ConsumeItemStack(ctx.Context, characterID, stoneItemID, int(stoneCount))
-		if consumeErr != nil {
+	rates := h.starRates(ctx.Context, table.charID)
+	start, star, left := gear.StarLevel, gear.StarLevel, stone.StackCount
+	spent, success := 0, false
+	for left >= int(count) && star < starLevelMax {
+		if target != nil && star >= *target {
 			break
 		}
-		if deleted {
-			remainingStones = 0
-		} else {
-			remainingStones = consumedStone.StackCount
+		left -= int(count)
+		spent += int(count)
+		success = craftRoll()*100 < float64(starSuccessRate(rates, star, int(count)))
+		dropped := !success && star >= starResetFrom
+		if success {
+			star++
+		} else if dropped {
+			star = 0
 		}
-
-		rate := h.starSuccessRateForLevel(currentStar, int(stoneCount))
-		lastSuccess = rand.Intn(100) < rate
-
-		if lastSuccess {
-			currentStar++
-		} else if currentStar >= 8 {
-			currentStar = 0
-		}
-
-		if currentStar != equipment.StarLevel {
-			_, updateErr := h.itemService.UpdateEquipmentStarLevel(ctx.Context, equipmentID, currentStar)
-			if updateErr != nil {
-				h.logger.Error("StarAll: failed to update star level", zap.Error(updateErr))
-				break
-			}
-			equipment.StarLevel = currentStar
-		}
-
-		if !lastSuccess && currentStar == 0 {
+		if target == nil || dropped {
 			break
 		}
 	}
-
-	updatedEquip, _ := h.itemService.GetItemByID(ctx.Context, characterID, equipmentID)
-	if updatedEquip != nil {
-		ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(updatedEquip))
+	if spent == 0 || !table.take(stone.ID, spent) {
+		return idle, nil
 	}
-
-	updatedStone, _ := h.itemService.GetItemByID(ctx.Context, characterID, stoneItemID)
-	if updatedStone != nil && updatedStone.StackCount > 0 {
-		ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(updatedStone))
-	} else if remainingStones <= 0 {
-		ctx.Connection.SendCallback("onDelCharactorSlot", float64(stoneItemID), float64(stoneItem.CalculateSID()))
+	appitem.SetGearStar(gear, star)
+	if stone.IsBound {
+		appitem.SetGearBound(gear)
 	}
-	if currentStar > startStar && h.eventBus != nil {
-		h.eventBus.EmitGearStrengthened(ctx.Context, characterID, equipment.SlotIndex, currentStar)
+	if !table.save(gear) {
+		return idle, nil
 	}
-
-	h.logger.Info("StarAll: completed",
-		zap.Uint32("conn_id", ctx.ConnID),
-		zap.Int64("character_id", characterID),
-		zap.Int64("equipment_id", equipmentID),
-		zap.Int("start_star", equipment.StarLevel),
-		zap.Int("end_star", currentStar),
-		zap.Int("target", int(maxTarget)),
-		zap.Int("remaining_stones", remainingStones))
+	table.finish(gear)
+	if star > start && h.eventBus != nil {
+		h.eventBus.EmitGearStrengthened(ctx.Context, table.charID, gear.SlotIndex, star)
+	}
+	h.logger.Info("Star upgrade finished",
+		zap.Int64("char_id", table.charID), zap.Int64("equip_id", equipID), zap.Int("from", start), zap.Int("to", star), zap.Int("stones", spent))
 
 	return map[string]interface{}{
-		"equSlotId":  float64(equipmentID),
-		"starSlotId": float64(stoneItemID),
-		"num":        float64(remainingStones),
-		"starNum":    currentStar,
-		"flag":       lastSuccess,
+		"equSlotId":  float64(equipID),
+		"starSlotId": float64(stoneID),
+		"num":        float64(left),
+		"starNum":    star,
+		"flag":       success,
 	}, nil
+}
+
+func (h *Handler) isStarStone(templateID int) bool {
+	tpl := h.gameData.GetItem(templateID)
+	return tpl != nil && int(tpl.Type) == starStoneItemType
 }

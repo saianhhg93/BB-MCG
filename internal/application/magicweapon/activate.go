@@ -1,90 +1,37 @@
 // Open-sourced by BaoLT
-
+// "Kích hoạt": opens the next refinement line of a sub artifact for 20 gold. An open preview is dropped, as the client warns.
 package magicweapon
 
 import (
 	"context"
 
+	appitem "mcgame-server/internal/application/item"
 	domainitem "mcgame-server/internal/domain/item"
 	domainmw "mcgame-server/internal/domain/magicweapon"
-	pkgerrors "mcgame-server/pkg/errors"
-
-	"go.uber.org/zap"
 )
 
-func (s *Service) ActivateMWPro(ctx context.Context, charID, equipItemID int64, propIndex int) (*ActivateResult, *domainitem.Item, error) {
-	if propIndex < 0 || propIndex > 2 {
-		return nil, nil, pkgerrors.ErrInvalidArgs
-	}
-	equip, err := s.loadOwnedItem(ctx, charID, equipItemID)
-	if err != nil {
-		return nil, nil, err
-	}
-	tpl := s.gameData.GetEquipment(equip.TemplateID)
-	if !domainmw.IsSubTemplate(tpl) {
-		return &ActivateResult{Failed: true}, nil, nil
-	}
-
-	char, err := s.charRepo.FindByID(ctx, charID)
-	if err != nil || char == nil {
-		return nil, nil, pkgerrors.ErrUnauthorized
-	}
-	if char.Level < domainmw.UnlockPlayerLevel {
-		return &ActivateResult{Failed: true}, nil, nil
-	}
-
-	current := domainmw.ParseSubFlag(domainmw.PropString(equip, domainmw.PropKeyFlag))
-	if propIndex > 0 && current.Get(propIndex-1) == nil {
-		return &ActivateResult{Failed: true, Index: propIndex}, nil, nil
-	}
-	if current.Get(propIndex) != nil {
-		return &ActivateResult{Failed: true, Index: propIndex}, nil, nil
-	}
-
-	cost := int64(domainmw.ActivateGoldCost)
-	useUnbound := char.SelectedGoldType == 4
-	if useUnbound && char.Gold < cost {
-		return &ActivateResult{Failed: true}, nil, nil
-	}
-	if !useUnbound && char.GoldBind < cost {
-		return &ActivateResult{Failed: true}, nil, nil
-	}
-	if useUnbound {
-		char.Gold -= cost
-	} else {
-		char.GoldBind -= cost
-	}
-	if err := s.persistChar(ctx, char); err != nil {
-		return nil, nil, err
-	}
-
-	slot := randomSucceedSlot()
-	if slot == nil {
-		return &ActivateResult{Failed: true}, nil, nil
-	}
-	current.Set(propIndex, slot)
-	encoded, err := current.Encode()
+func (s *Service) OpenLine(ctx context.Context, charID, itemID int64, index int) (*domainmw.SuccinctSlot, *Outcome, error) {
+	var line *domainmw.SuccinctSlot
+	out, err := s.work(ctx, charID, func(bench *appitem.Bench) (*domainitem.Item, error) {
+		gear, err := s.subArtifact(ctx, bench, itemID)
+		if err != nil {
+			return nil, err
+		}
+		flag := domainmw.ParseSubFlag(domainmw.PropString(gear, domainmw.PropKeyFlag))
+		if index < 0 || index >= domainmw.SuccinctSlots || flag.Get(index) != nil || index > 0 && flag.Get(index-1) == nil {
+			return nil, refuseOpenLine
+		}
+		if err := bench.PayGold(ctx, domainmw.ActivateGoldCost); err != nil {
+			return nil, err
+		}
+		line = s.rollLine()
+		flag.Set(index, line)
+		return gear, s.saveLines(ctx, bench, gear, flag)
+	})
 	if err == nil {
-		domainmw.SetPropString(equip, domainmw.PropKeyFlag, encoded)
+		s.mu.Lock()
+		delete(s.refines, charID)
+		s.mu.Unlock()
 	}
-	if err := s.persistItem(ctx, equip); err != nil {
-		return nil, nil, err
-	}
-
-	s.logger.Info("MW activate slot",
-		zap.Int64("char_id", charID),
-		zap.Int64("item_id", equip.ID),
-		zap.Int("index", propIndex),
-		zap.Int("prop_type", slot.PropType),
-		zap.Float64("prop_val", slot.PropVal))
-
-	return &ActivateResult{
-		Failed:      false,
-		Index:       propIndex,
-		Slot:        slot,
-		WasEquipped: domainmw.IsSubEquipped(equip),
-		Gold:        char.Gold,
-		GoldBind:    char.GoldBind,
-		UsedBound:   !useUnbound,
-	}, equip, nil
+	return line, out, err
 }

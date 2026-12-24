@@ -13,7 +13,7 @@ All RTMP handlers are organized by feature domain under `internal/presentation/r
 | gamedata | handler.go, config.go, package_client.go, helpers.go |
 | group | handler.go, requests.go, membership.go, leadership.go, broadcast.go, helpers.go |
 | guild | handler.go, panel.go, membership.go, updates.go, helpers.go |
-| item | handler.go, equip.go, bag.go, bag_manage.go, tempbag.go, use.go, craft.go, maker.go, mix.go, jewel.go, gem.go, hole.go, appearance.go, change_soul.go, change_element.go, change_prefix.go, change_bind.go, change_level.go, resolve.go, star.go, recover.go, notice.go, misc.go |
+| item | handler.go, equip.go, bag.go, bag_manage.go, tempbag.go, use.go, craft.go, craft_table.go, craft_{rates,roll,levels,materials}.go, change_name.go, combine.go (mix + gems), pending_change.go, gem.go, hole.go, appearance.go, change_soul.go, change_element.go, change_prefix.go, change_bind.go, change_level.go, resolve.go, star.go, recover.go, notice.go, misc.go |
 | magiccrystal | handler.go, init.go, actions.go, helpers.go |
 | marriage | handler.go, panel.go, requests.go, helpers.go |
 | npc | handler.go, npc_click.go, npc_interaction.go, npc_script.go, npc_func_other.go |

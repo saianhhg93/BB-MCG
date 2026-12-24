@@ -1,23 +1,29 @@
 // Open-sourced by BaoLT
 
-// Equipment soul activation change handlers implement the changeSoul preview-confirm flow.
-// Mode 1 (full change): re-rolls both attribute type and value, requires confirmation.
-// Mode 2 (partial change): keeps attribute type, re-rolls value only, auto-applied.
+// "Đổi hồn" page: changeSoul(equSlotId, stoneSlotId, mode) for bound excellent purple or better gear that has a soul.
+// Mode 1 costs one stone and 50000 silver, rolls type and value and waits for sureChangeSoul(1 or -1). Mode 2 costs twice
+// that, keeps the type and never lowers the value (EQUIPTFUNCPANEL_S[72]). In a mode 2 reply "apro" is the rolled value
+// and "apropnum" the old one, that is how the client draws "old -> new".
 package item
 
 import (
 	"math/rand"
 	"strconv"
 
+	appitem "mcgame-server/internal/application/item"
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/infrastructure/rtmp"
-	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
 )
 
-const changeSoulMoneyCost int64 = 50000
+const (
+	changeSoulMoneyCost   int64 = 50000
+	changeSoulMinQuality        = 20
+	noticeSoulNeedQuality       = "Phải là trang bị trác việt tím trở lên đã khóa và có linh hồn!"
+	noticeSoulNeedStone         = "Số lượng nguyên liệu không đủ!"
+)
 
 var changeSoulMaterialByLevel = [...]struct{ maxLevel, templateID int }{
 	{60, 1659},
@@ -26,7 +32,7 @@ var changeSoulMaterialByLevel = [...]struct{ maxLevel, templateID int }{
 	{999, 1662},
 }
 
-type pendingChangeSoul struct {
+type pendingSoul struct {
 	equipmentID   int64
 	activeProp    int
 	activePropNum int
@@ -117,258 +123,105 @@ func changeSoulRollPropNum(propType, templateCap int) int {
 	return minVal + rand.Intn(maxVal-minVal+1)
 }
 
-func (h *Handler) getPendingChangeSoul(characterID int64) (*pendingChangeSoul, bool) {
-	h.pendingChangeSoulsMu.Lock()
-	defer h.pendingChangeSoulsMu.Unlock()
-
-	pending, ok := h.pendingChangeSouls[characterID]
-	if !ok {
-		return nil, false
-	}
-
-	copy := *pending
-	return &copy, true
-}
-
-func (h *Handler) setPendingChangeSoul(characterID int64, pending *pendingChangeSoul) {
-	h.pendingChangeSoulsMu.Lock()
-	defer h.pendingChangeSoulsMu.Unlock()
-
-	if pending == nil {
-		delete(h.pendingChangeSouls, characterID)
-		return
-	}
-
-	copy := *pending
-	h.pendingChangeSouls[characterID] = &copy
-}
-
-func (h *Handler) clearPendingChangeSoul(characterID int64) {
-	h.setPendingChangeSoul(characterID, nil)
-}
-
 func (h *Handler) ChangeSoul(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if len(args) < 3 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-
-	equipmentID, ok := parseFlexibleInt64(args[0])
-	if !ok {
+	equipID, okEquip := parseFlexibleInt64(args[0])
+	stoneID, okStone := parseFlexibleInt64(args[1])
+	mode, okMode := parseFlexibleInt64(args[2])
+	if !okEquip || !okStone || !okMode || (mode != 1 && mode != 2) {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-	materialItemID, ok := parseFlexibleInt64(args[1])
-	if !ok {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-	changeMode, ok := parseFlexibleInt64(args[2])
-	if !ok || (changeMode != 1 && changeMode != 2) {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-
-	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
+	table, err := h.openCraftTable(ctx)
 	if err != nil {
-		return nil, pkgerrors.ErrUnauthorized
+		return nil, err
 	}
+	defer table.release()
 
-	fail := map[string]interface{}{"f": false}
-
-	char, err := h.charService.GetByID(ctx.Context, characterID)
-	if err != nil || char == nil {
-		return fail, nil
-	}
-
-	totalCost := changeSoulMoneyCost * changeMode
-	if !charHasMoney(char, totalCost) {
-		return fail, nil
-	}
-
-	equipment, err := h.itemService.GetItemByID(ctx.Context, characterID, equipmentID)
-	if err != nil || equipment == nil || equipment.ItemType != domainitem.ItemTypeEquipment {
-		return fail, nil
-	}
-
-	equipTpl := h.itemService.GetEquipmentTemplate(equipment.TemplateID)
-	if equipTpl == nil {
-		return fail, nil
-	}
-
-	requiredMaterialTID := changeSoulRequiredMaterial(int(equipTpl.ReqLevel))
-
-	materialItem, err := h.itemService.GetItemByID(ctx.Context, characterID, materialItemID)
-	if err != nil || materialItem == nil {
-		return fail, nil
-	}
-	if materialItem.TemplateID != requiredMaterialTID {
-		return fail, nil
-	}
-	if materialItem.StackCount < int(changeMode) {
-		return fail, nil
-	}
-
-	currentPropType, currentPropNum := changeSoulReadCurrentProp(equipment)
-	equipPosition := int(equipTpl.Position)
-	templateCap := int(equipTpl.ActivePropNum)
-
-	consumedItem, deleted, consumeErr := h.itemService.ConsumeItemStack(ctx.Context, characterID, materialItemID, int(changeMode))
-	if consumeErr != nil {
-		return rtmp.ErrorToResponse(consumeErr), nil
-	}
-	if deleted {
-		if sid := consumedItem.CalculateSID(); sid > 0 {
-			ctx.Connection.SendCallback("onDelCharactorSlot", float64(consumedItem.ID), float64(sid))
+	refuse := func(notice string) (interface{}, error) {
+		if notice != "" {
+			h.notify(ctx, notice)
 		}
-	} else {
-		ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(consumedItem))
+		return map[string]interface{}{"f": false}, nil
+	}
+	gear, tpl := table.gear(equipID)
+	if gear == nil || !appitem.IsRemodelGear(tpl) {
+		return refuse(noticeCraftWrongItems)
+	}
+	soul, value := changeSoulReadCurrentProp(gear)
+	if !gear.IsBound || soul <= 0 || changePrefixCurrentQuality(gear, changePrefixCurrentColorCode(gear)) < changeSoulMinQuality {
+		return refuse(noticeSoulNeedQuality)
+	}
+	stone := table.recipeMaterial(craftMaterialRef{idx: stoneID}, changeSoulRequiredMaterial(int(tpl.ReqLevel)), 0)
+	if stone == nil {
+		return refuse(noticeCraftWrongItems)
+	}
+	if stone.StackCount < int(mode) {
+		return refuse(noticeSoulNeedStone)
 	}
 
-	charDeductMoney(char, totalCost)
-	if err := h.charService.Update(ctx.Context, char); err != nil {
-		return rtmp.ErrorToResponse(err), nil
+	rolledType := soul
+	if mode == 1 {
+		rolledType = changeSoulRollPropType(int(tpl.Position))
 	}
-	ctx.Connection.SendCallback("onUPP", charMoneyUpdatePayload(char))
-
-	remainingStack := 0
-	if !deleted {
-		remainingStack = consumedItem.StackCount
+	rolled := changeSoulRollPropNum(rolledType, int(tpl.ActivePropNum))
+	if !table.take(stone.ID, int(mode)) || !table.payMoney(changeSoulMoneyCost*mode) {
+		return refuse("")
 	}
-
-	if changeMode == 2 && currentPropType > 0 {
-		return h.changeSoulPartial(ctx, characterID, equipmentID, materialItemID, currentPropType, currentPropNum, templateCap, remainingStack)
+	reply := map[string]interface{}{
+		"f":    true,
+		"type": strconv.FormatInt(mode, 10),
+		"ii":   float64(stoneID),
+		"n":    float64(table.ledger.Left(stone.ID)),
+		"ap":   soul,
+		"apn":  value,
 	}
+	h.logger.Info("ChangeSoul: rolled", zap.Int64("char_id", table.charID), zap.Int64("equip_id", equipID),
+		zap.Int64("mode", mode), zap.Int("old_type", soul), zap.Int("old_value", value), zap.Int("new_type", rolledType), zap.Int("new_value", rolled))
 
-	return h.changeSoulFull(ctx, characterID, equipmentID, materialItemID, equipPosition, currentPropType, currentPropNum, templateCap, remainingStack)
-}
-
-func (h *Handler) changeSoulFull(
-	ctx *rtmp.RPCContext,
-	characterID, equipmentID, materialItemID int64,
-	equipPosition, currentPropType, currentPropNum, templateCap, remainingStack int,
-) (interface{}, error) {
-	newPropType := changeSoulRollPropType(equipPosition)
-	newPropNum := changeSoulRollPropNum(newPropType, templateCap)
-
-	h.setPendingChangeSoul(characterID, &pendingChangeSoul{
-		equipmentID:   equipmentID,
-		activeProp:    newPropType,
-		activePropNum: newPropNum,
-	})
-
-	h.logger.Info("ChangeSoul: full change preview (type 1)",
-		zap.Uint32("conn_id", ctx.ConnID),
-		zap.Int64("character_id", characterID),
-		zap.Int64("equipment_id", equipmentID),
-		zap.Int("old_prop_type", currentPropType),
-		zap.Int("old_prop_num", currentPropNum),
-		zap.Int("new_prop_type", newPropType),
-		zap.Int("new_prop_num", newPropNum))
-
-	return map[string]interface{}{
-		"f":        true,
-		"type":     "1",
-		"ii":       float64(materialItemID),
-		"n":        float64(remainingStack),
-		"ap":       currentPropType,
-		"apn":      currentPropNum,
-		"apro":     newPropType,
-		"apropnum": newPropNum,
-	}, nil
-}
-
-func (h *Handler) changeSoulPartial(
-	ctx *rtmp.RPCContext,
-	characterID, equipmentID, materialItemID int64,
-	currentPropType, currentPropNum, templateCap, remainingStack int,
-) (interface{}, error) {
-	newPropNum := changeSoulRollPropNum(currentPropType, templateCap)
-
-	updatedEquipment, updateErr := h.itemService.UpdateEquipmentActiveProp(ctx.Context, equipmentID, currentPropType, newPropNum)
-	if updateErr != nil {
-		return rtmp.ErrorToResponse(updateErr), nil
+	if mode == 1 {
+		h.pendingSouls.put(table.charID, pendingSoul{equipmentID: gear.ID, activeProp: rolledType, activePropNum: rolled})
+		table.finish(nil)
+		reply["apro"], reply["apropnum"] = rolledType, rolled
+		return reply, nil
 	}
-
-	ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(updatedEquipment))
-	if updatedEquipment.IsEquipped() {
-		ctx.Connection.SendCallback("onEquipActiveList", h.itemService.BuildEquipActiveList(ctx.Context, characterID))
-		if ch, chErr := h.charService.GetByID(ctx.Context, characterID); chErr == nil && ch != nil {
-			rtmputils.SendStatRefreshUPP(ctx, h.itemService, ch)
-			ctx.Connection.SendCallback("onInitViewProp", h.getCharacterViewProps(ctx.Context, ch))
+	if rolled > value {
+		gear.Properties["activePropNum"] = rolled
+		if !table.save(gear) {
+			return refuse("")
 		}
 	}
-
-	h.logger.Info("ChangeSoul: partial change applied (type 2)",
-		zap.Uint32("conn_id", ctx.ConnID),
-		zap.Int64("character_id", characterID),
-		zap.Int64("equipment_id", equipmentID),
-		zap.Int("prop_type", currentPropType),
-		zap.Int("old_prop_num", currentPropNum),
-		zap.Int("new_prop_num", newPropNum))
-
-	return map[string]interface{}{
-		"f":        true,
-		"type":     "2",
-		"ii":       float64(materialItemID),
-		"n":        float64(remainingStack),
-		"ap":       currentPropType,
-		"apn":      currentPropNum,
-		"apro":     currentPropType,
-		"apropnum": newPropNum,
-	}, nil
+	table.finish(gear)
+	reply["apro"], reply["apropnum"] = rolled, value
+	return reply, nil
 }
 
 func (h *Handler) SureChangeSoul(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if len(args) < 1 {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-
-	decision, ok := parseFlexibleInt64(args[0])
-	if !ok {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-
-	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
+	charID, accepted, err := sureDecision(ctx, args)
 	if err != nil {
-		return nil, pkgerrors.ErrUnauthorized
+		return nil, err
 	}
-
-	pending, ok := h.getPendingChangeSoul(characterID)
-	if !ok {
-		return map[string]interface{}{"f": "false"}, nil
+	refused := map[string]interface{}{"f": "false"}
+	pending, ok := h.pendingSouls.take(charID)
+	if !ok || !accepted {
+		return refused, nil
 	}
-
-	h.clearPendingChangeSoul(characterID)
-
-	if decision <= 0 {
-		h.logger.Info("SureChangeSoul: rejected",
-			zap.Uint32("conn_id", ctx.ConnID),
-			zap.Int64("character_id", characterID),
-			zap.Int64("equipment_id", pending.equipmentID))
-		return map[string]interface{}{"f": "false"}, nil
+	table, err := h.openCraftTable(ctx)
+	if err != nil {
+		return nil, err
 	}
+	defer table.release()
 
-	updatedEquipment, updateErr := h.itemService.UpdateEquipmentActiveProp(ctx.Context, pending.equipmentID, pending.activeProp, pending.activePropNum)
-	if updateErr != nil {
-		return map[string]interface{}{"f": "false"}, nil
+	gear, _ := table.gear(pending.equipmentID)
+	if gear == nil {
+		return refused, nil
 	}
-
-	ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(updatedEquipment))
-	if updatedEquipment.IsEquipped() {
-		ctx.Connection.SendCallback("onEquipActiveList", h.itemService.BuildEquipActiveList(ctx.Context, characterID))
-		if ch, chErr := h.charService.GetByID(ctx.Context, characterID); chErr == nil && ch != nil {
-			rtmputils.SendStatRefreshUPP(ctx, h.itemService, ch)
-			ctx.Connection.SendCallback("onInitViewProp", h.getCharacterViewProps(ctx.Context, ch))
-		}
+	gear.Properties["activeProp"] = pending.activeProp
+	gear.Properties["activePropNum"] = pending.activePropNum
+	if !table.save(gear) {
+		return refused, nil
 	}
-
-	h.logger.Info("SureChangeSoul: accepted",
-		zap.Uint32("conn_id", ctx.ConnID),
-		zap.Int64("character_id", characterID),
-		zap.Int64("equipment_id", pending.equipmentID),
-		zap.Int("active_prop", pending.activeProp),
-		zap.Int("active_prop_num", pending.activePropNum))
-
-	return map[string]interface{}{
-		"f":             "true",
-		"activeProp":    pending.activeProp,
-		"activePropNum": pending.activePropNum,
-	}, nil
+	table.finish(gear)
+	return map[string]interface{}{"f": "true", "activeProp": pending.activeProp, "activePropNum": pending.activePropNum}, nil
 }

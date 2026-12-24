@@ -1,8 +1,10 @@
-// Grants the award rows that never enter the bag: titles, skills, buffs, currency and medals.
+// Grants the award rows that never enter the bag: titles, skills, buffs, currency and medals. A buff weaker than the
+// active one of its group leaves the active one in place.
 package item
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -89,7 +91,12 @@ func (h *awardEffectHandler) grantBuffAward(ctx context.Context, charID int64, b
 		request.Duration = time.Duration(durationSeconds) * time.Second
 	}
 
-	return h.itemService.buffService.AddOrRefresh(ctx, charID, request)
+	stored, err := h.itemService.buffService.AddOrRefresh(ctx, charID, request)
+	var weaker *appbuff.WeakerBuffError
+	if errors.As(err, &weaker) {
+		return weaker.Current, nil
+	}
+	return stored, err
 }
 
 func (h *awardEffectHandler) grantGameCurrencyAward(char *character.Character, currencyType int, amount int) error {

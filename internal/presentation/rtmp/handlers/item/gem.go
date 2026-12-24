@@ -1,9 +1,13 @@
 // Open-sourced by BaoLT
 
+// "Khảm nạm" page: getJewelData, jewelSet(equSlotId, {hole: {idx, tempBagFlag}}) and jewelDel(equSlotId, hole).
+// A bound gem binds the gear. Taking a gem out costs 20% of its gold price (EQUIPTFUNCPANEL_S[39] and [66]) and gives
+// the gem back; nothing is charged when the bag has no room for it.
 package item
 
 import (
 	"math"
+	"sort"
 	"strconv"
 
 	appitem "mcgame-server/internal/application/item"
@@ -14,29 +18,54 @@ import (
 	"go.uber.org/zap"
 )
 
-const jewelItemType = 503
-const jewelRemovalCostRate = 0.2
+const (
+	jewelItemType        = 503
+	jewelRemovalCostRate = 0.2
+)
+
+type jewelPlacement struct {
+	hole int
+	ref  craftMaterialRef
+}
+
+func parseJewelPlacements(raw map[string]interface{}) []jewelPlacement {
+	placements := make([]jewelPlacement, 0, len(raw))
+	for key, value := range raw {
+		hole, err := strconv.Atoi(key)
+		if err != nil || hole < 1 || hole > appitem.MaxHoles {
+			continue
+		}
+		entry, ok := value.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		idx, ok := parseFlexibleInt64(entry["idx"])
+		if !ok {
+			continue
+		}
+		tempBag, _ := parseFlexibleBool(entry["tempBagFlag"])
+		placements = append(placements, jewelPlacement{hole: hole, ref: craftMaterialRef{idx: idx, tempBagFlag: tempBag}})
+	}
+	sort.Slice(placements, func(i, j int) bool { return placements[i].hole < placements[j].hole })
+	return placements
+}
 
 func (h *Handler) GetJewelData(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if len(args) < 1 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-
 	equSlotID, ok := parseFlexibleInt64(args[0])
 	if !ok {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-
 	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
 	if err != nil {
 		return nil, pkgerrors.ErrUnauthorized
 	}
-
 	it, err := h.itemService.GetItemByID(ctx.Context, characterID, equSlotID)
 	if err != nil || it == nil || !it.IsEquipment() {
 		return map[string]interface{}{"holeNum": 0}, nil
 	}
-
 	return appitem.BuildJewelDataResponse(it.Properties), nil
 }
 
@@ -44,174 +73,100 @@ func (h *Handler) JewelSet(ctx *rtmp.RPCContext, args []interface{}) (interface{
 	if len(args) < 2 {
 		return 0, pkgerrors.ErrInvalidArgs
 	}
-
-	equSlotID, ok := parseFlexibleInt64(args[0])
+	equipID, ok := parseFlexibleInt64(args[0])
 	if !ok {
 		return 0, pkgerrors.ErrInvalidArgs
 	}
-
-	jewelMap, ok := args[1].(map[string]interface{})
+	raw, ok := args[1].(map[string]interface{})
 	if !ok {
 		return 0, pkgerrors.ErrInvalidArgs
 	}
-
-	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
+	table, err := h.openCraftTable(ctx)
 	if err != nil {
-		return 0, pkgerrors.ErrUnauthorized
+		return 0, err
 	}
+	defer table.release()
 
-	equipItem, err := h.itemService.GetItemByID(ctx.Context, characterID, equSlotID)
-	if err != nil || equipItem == nil || !equipItem.IsEquipment() {
+	gear, tpl := table.gear(equipID)
+	if gear == nil || !appitem.IsRemodelGear(tpl) {
+		h.notify(ctx, noticeCraftWrongItems)
 		return 0, nil
 	}
-
-	successCount := 0
-	gemsToSet := make(map[int]int)
-
-	for slotKey, entry := range jewelMap {
-		slotIndex, err := strconv.Atoi(slotKey)
-		if err != nil || slotIndex < 1 || slotIndex > appitem.MaxHoles {
+	placed := 0
+	for _, placement := range parseJewelPlacements(raw) {
+		if appitem.GetHoleGemTemplateID(gear.Properties, placement.hole) != 0 {
 			continue
 		}
-
-		entryMap, ok := entry.(map[string]interface{})
-		if !ok {
+		gem := table.material(placement.ref)
+		if gem == nil {
 			continue
 		}
-
-		gemRefID, ok := parseFlexibleInt64(entryMap["idx"])
-		if !ok {
-			continue
-		}
-
-		tempBagFlag := false
-		if v, ok := entryMap["tempBagFlag"].(bool); ok {
-			tempBagFlag = v
-		}
-
-		gemVal := appitem.GetHoleGemTemplateID(equipItem.Properties, slotIndex)
-		if gemVal != 0 {
-			continue
-		}
-
-		var gemItem *domainitem.Item
-		if tempBagFlag {
-			gemItem, err = h.itemService.GetItemInSlot(ctx.Context, characterID, domainitem.SlotTypeTempBag, int(gemRefID))
-		} else {
-			gemItem, err = h.itemService.GetItemByID(ctx.Context, characterID, gemRefID)
-		}
-		if err != nil || gemItem == nil {
-			continue
-		}
-
-		gemTpl := h.gameData.GetItem(gemItem.TemplateID)
+		gemTpl := h.gameData.GetItem(gem.TemplateID)
 		if gemTpl == nil || int(gemTpl.Type) != jewelItemType {
 			continue
 		}
-
-		oldSID := gemItem.CalculateSID()
-		consumedItem, deleted, consumeErr := h.itemService.ConsumeItemStack(ctx.Context, characterID, gemItem.ID, 1)
-		if consumeErr != nil {
-			h.logger.Error("JewelSet: failed to consume gem",
-				zap.Int64("gem_id", gemItem.ID),
-				zap.Error(consumeErr))
-			continue
+		if !table.take(gem.ID, 1) {
+			return 0, nil
 		}
-
-		if deleted {
-			ctx.Connection.SendCallback("onDelCharactorSlot", float64(consumedItem.ID), float64(oldSID))
-		} else {
-			ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(consumedItem))
-		}
-
-		gemsToSet[slotIndex] = gemItem.TemplateID
-		successCount++
+		gear.Properties["t"+strconv.Itoa(placement.hole)] = gem.TemplateID
+		placed++
 	}
-
-	if successCount > 0 {
-		updatedEquip, setErr := h.itemService.BulkSetHoleGems(ctx.Context, characterID, equipItem.ID, gemsToSet)
-		if setErr != nil {
-			h.logger.Error("JewelSet: failed to persist equipment properties", zap.Error(setErr))
-		} else {
-			equipItem = updatedEquip
-		}
-		ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(equipItem))
+	if placed == 0 {
+		return 0, nil
 	}
-
-	return successCount, nil
+	if table.ledger.UsedBound() {
+		appitem.SetGearBound(gear)
+	}
+	if !table.save(gear) {
+		return 0, nil
+	}
+	table.finish(gear)
+	h.logger.Info("JewelSet: gems placed", zap.Int64("char_id", table.charID), zap.Int64("equip_id", equipID), zap.Int("count", placed))
+	return placed, nil
 }
 
 func (h *Handler) JewelDel(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if len(args) < 2 {
 		return false, pkgerrors.ErrInvalidArgs
 	}
-
-	equSlotID, ok := parseFlexibleInt64(args[0])
+	equipID, ok := parseFlexibleInt64(args[0])
 	if !ok {
 		return false, pkgerrors.ErrInvalidArgs
 	}
-
-	slotIndex, ok := parseFlexibleInt64(args[1])
-	if !ok || slotIndex < 1 || slotIndex > int64(appitem.MaxHoles) {
+	hole, ok := parseFlexibleInt64(args[1])
+	if !ok || hole < 1 || hole > int64(appitem.MaxHoles) {
 		return false, pkgerrors.ErrInvalidArgs
 	}
-
-	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
+	table, err := h.openCraftTable(ctx)
 	if err != nil {
-		return false, pkgerrors.ErrUnauthorized
+		return false, err
 	}
+	defer table.release()
 
-	equipItem, err := h.itemService.GetItemByID(ctx.Context, characterID, equSlotID)
-	if err != nil || equipItem == nil || !equipItem.IsEquipment() {
+	gear, _ := table.gear(equipID)
+	if gear == nil {
 		return false, nil
 	}
-
-	gemTemplateID := appitem.GetHoleGemTemplateID(equipItem.Properties, int(slotIndex))
-	if gemTemplateID <= 0 {
+	gemID := appitem.GetHoleGemTemplateID(gear.Properties, int(hole))
+	if gemID <= 0 {
 		return false, nil
 	}
-
-	gemTpl := h.gameData.GetItem(gemTemplateID)
+	gemTpl := h.gameData.GetItem(gemID)
 	if gemTpl == nil {
 		return false, nil
 	}
-
-	removalCost := int64(math.Round(float64(gemTpl.Gold) * jewelRemovalCostRate))
-
-	if removalCost > 0 {
-		char, err := h.charService.GetByID(ctx.Context, characterID)
-		if err != nil || char == nil {
-			return false, nil
-		}
-
-		if !charHasMoney(char, removalCost) {
-			return false, nil
-		}
-
-		charDeductMoney(char, removalCost)
-		if err := h.charService.Update(ctx.Context, char); err != nil {
-			h.logger.Error("JewelDel: failed to update character money", zap.Error(err))
-			return false, nil
-		}
-		ctx.Connection.SendCallback("onUPP", charMoneyUpdatePayload(char))
-	}
-
-	updatedEquip, err := h.itemService.SetHoleGem(ctx.Context, characterID, equipItem.ID, int(slotIndex), 0)
-	if err != nil {
-		h.logger.Error("JewelDel: failed to clear gem slot", zap.Error(err))
+	if !table.payGold(int64(math.Round(gemTpl.Gold * jewelRemovalCostRate))) {
 		return false, nil
 	}
-
-	returnedGem, err := h.itemService.AddItemWithBindAndColor(ctx.Context, characterID, gemTemplateID, domainitem.ItemTypeMaterial, 1, equipItem.IsBound, 0)
-	if err != nil {
-		h.logger.Error("JewelDel: failed to return gem to inventory", zap.Error(err))
-	} else {
-		ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(returnedGem))
+	grant := appitem.BagGrant{TemplateID: gemID, ItemType: domainitem.ItemTypeConsumable, Count: 1, IsBound: gear.IsBound}
+	if _, ok := table.give(grant); !ok {
+		return false, nil
 	}
-
-	ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(updatedEquip))
-
-	h.checkBagCapacityWarning(ctx, characterID)
-
+	gear.Properties["t"+strconv.Itoa(int(hole))] = 0
+	if !table.save(gear) {
+		return false, nil
+	}
+	table.finish(gear)
+	h.checkBagCapacityWarning(ctx, table.charID)
 	return true, nil
 }

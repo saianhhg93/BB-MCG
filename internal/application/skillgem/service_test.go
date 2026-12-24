@@ -121,9 +121,12 @@ func (r *sgItemRepo) Delete(_ context.Context, id int64) error {
 }
 func (r *sgItemRepo) DeleteByCharacterID(context.Context, int64) error                     { return nil }
 func (r *sgItemRepo) MoveItem(context.Context, int64, domainitem.SlotType, int) error      { return nil }
-func (r *sgItemRepo) UpdateStack(context.Context, int64, int) error                        { return nil }
+func (r *sgItemRepo) UpdateStack(_ context.Context, id int64, stack int) error {
+	r.items[id].StackCount = stack
+	return nil
+}
 func (r *sgItemRepo) FindFirstEmptySlot(context.Context, int64, domainitem.SlotType, int) (int, error) {
-	return 0, nil
+	return 5, nil
 }
 func (r *sgItemRepo) CountBySlotType(context.Context, int64, domainitem.SlotType) (int, error) {
 	return 0, nil
@@ -148,7 +151,7 @@ func TestSkillGemInitSetRemove(t *testing.T) {
 	)
 	load("TBL_ITEM_TEMPLATE",
 		`{"id":9101,"name":"Sách Kỹ Năng - Slash","type":505,"skillId":301,"level":5}`,
-		`{"id":9102,"name":"Sách Kỹ Năng - Fireball","type":505,"skillId":401,"level":5}`,
+		`{"id":9102,"name":"Sách Kỹ Năng - Fireball","type":505,"skillId":401,"level":5,"stackMax":99}`,
 	)
 
 	char := domainchar.NewCharacter(uuid.New(), "sg_hero", 1, 0)
@@ -202,17 +205,17 @@ func TestSkillGemInitSetRemove(t *testing.T) {
 		t.Fatalf("Init books = %#v, want 2 BookEntry items", initRes["books"])
 	}
 
-	ownFail, err := svc.Set(ctx, 40, 3, 3, false)
+	ownFail, _, err := svc.Set(ctx, 40, 3, 3, false)
 	if err != nil || ownFail["flag"] != false || ownFail["type"] != 5 {
 		t.Fatalf("expected own class book rejected with type=5, got %+v err=%v", ownFail, err)
 	}
 
-	lockFail, err := svc.Set(ctx, 40, 7, 4, false)
+	lockFail, _, err := svc.Set(ctx, 40, 7, 4, false)
 	if err != nil || lockFail["flag"] != false || lockFail["type"] != 2 {
 		t.Fatalf("expected locked slot 7 rejected with type=2, got %+v err=%v", lockFail, err)
 	}
 
-	setOK, err := svc.Set(ctx, 40, 3, 4, false)
+	setOK, _, err := svc.Set(ctx, 40, 3, 4, false)
 	if err != nil || setOK["flag"] != true || setOK["data"] == nil {
 		t.Fatalf("expected Set success with non-nil data, got %+v err=%v", setOK, err)
 	}
@@ -221,9 +224,12 @@ func TestSkillGemInitSetRemove(t *testing.T) {
 		t.Fatalf("expected slot 3 gem saved in %+v", gemsMap)
 	}
 
-	remOK, err := svc.Remove(ctx, 40, 3)
+	remOK, _, err := svc.Remove(ctx, 40, 3)
 	if err != nil || remOK["flag"] != true || remOK["data"] == nil {
 		t.Fatalf("expected Remove success with non-nil data, got %+v err=%v", remOK, err)
+	}
+	if items[4].StackCount != 2 {
+		t.Fatalf("the book did not come back: %+v", items[4])
 	}
 	if len(remOK["gems"].(map[string]interface{})) != 0 {
 		t.Fatalf("expected gems empty after Remove, got %+v", remOK["gems"])

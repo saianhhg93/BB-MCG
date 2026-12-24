@@ -18,6 +18,7 @@ import (
 
 	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
+	domainmw "mcgame-server/internal/domain/magicweapon"
 
 	"go.uber.org/zap"
 )
@@ -96,6 +97,10 @@ func equipStarMultiplier(starLevel int) float64 {
 
 func (s *Service) aggregateEquipBaseStats(eq *domainitem.Item, bonuses *character.EquipmentStatBonuses) {
 	tpl := s.GetEquipmentTemplate(eq.TemplateID)
+	if domainmw.IsMWTemplate(tpl) {
+		aggregateMagicWeaponStats(eq, tpl, bonuses)
+		return
+	}
 	starMult := equipStarMultiplier(eq.StarLevel)
 
 	mainProp1 := equipPropertyInt(eq.Properties, "mainProp1")

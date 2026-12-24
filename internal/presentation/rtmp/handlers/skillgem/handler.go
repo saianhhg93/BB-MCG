@@ -2,18 +2,54 @@
 package skillgem
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 
+	appchar "mcgame-server/internal/application/character"
+	appitem "mcgame-server/internal/application/item"
 	appskillgem "mcgame-server/internal/application/skillgem"
+	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
+	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
 )
 
 type Handler struct {
 	service *appskillgem.Service
+	chars   *appchar.Service
+	items   *appitem.Service
 	log     *zap.Logger
+}
+
+func (h *Handler) SetPushDeps(chars *appchar.Service, items *appitem.Service) {
+	h.chars = chars
+	h.items = items
+}
+
+func (h *Handler) finish(ctx *rtmp.RPCContext, charID int64, response map[string]interface{}, ledger *appitem.Ledger, err error) map[string]interface{} {
+	if ledger != nil {
+		dto := (*domainitem.Item).ToDTO
+		if h.items != nil {
+			dto = h.items.BuildClientItemDTO
+		}
+		changes := rtmputils.SendLedger(ctx.Connection, ledger, dto)
+		if changes.TempBag && h.chars != nil && h.items != nil {
+			if char, loadErr := h.chars.GetByID(ctx.Context, charID); loadErr == nil {
+				rtmputils.SendTempBag(ctx, h.items, char)
+			}
+		}
+	}
+	if err != nil {
+		h.log.Warn("skill gem operation failed", zap.Int64("char_id", charID), zap.Error(err))
+		if errors.Is(err, pkgerrors.ErrInventoryFull) {
+			_ = ctx.Connection.SendCallback("onSystemMidMsgOrNote", "Túi đồ không đủ chỗ trống!")
+		}
+		return map[string]interface{}{"flag": false, "type": 1}
+	}
+	return response
 }
 
 func NewHandler(service *appskillgem.Service, log *zap.Logger) *Handler {
@@ -105,18 +141,8 @@ func (h *Handler) SkillGemSet(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	if len(args) >= 3 {
 		isTempBag = parseBoolArg(args[2])
 	}
-	res, slotUpdate, opErr := h.service.SetWithSlotUpdate(ctx.Context, charID, int(equipSid64), rowID, isTempBag)
-	if opErr != nil {
-		return map[string]interface{}{"flag": false, "type": 1}, nil
-	}
-	if slotUpdate != nil && !slotUpdate.IsTempBag {
-		if slotUpdate.Deleted {
-			_ = ctx.Connection.SendCallback("onDelCharactorSlot", float64(slotUpdate.ItemID), slotUpdate.SlotSID)
-		} else {
-			_ = ctx.Connection.SendCallback("onUpChaSlotStackNum", float64(slotUpdate.ItemID), float64(slotUpdate.RemainingStack), slotUpdate.SlotSID)
-		}
-	}
-	return res, nil
+	res, ledger, opErr := h.service.Set(ctx.Context, charID, int(equipSid64), rowID, isTempBag)
+	return h.finish(ctx, charID, res, ledger, opErr), nil
 }
 
 func (h *Handler) SkillGemRemove(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -128,9 +154,6 @@ func (h *Handler) SkillGemRemove(ctx *rtmp.RPCContext, args []interface{}) (inte
 	if !ok {
 		return map[string]interface{}{"flag": false, "type": 1}, nil
 	}
-	res, opErr := h.service.Remove(ctx.Context, charID, int(equipSid64))
-	if opErr != nil {
-		return map[string]interface{}{"flag": false, "type": 1}, nil
-	}
-	return res, nil
+	res, ledger, opErr := h.service.Remove(ctx.Context, charID, int(equipSid64))
+	return h.finish(ctx, charID, res, ledger, opErr), nil
 }

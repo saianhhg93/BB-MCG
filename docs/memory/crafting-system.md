@@ -28,7 +28,7 @@ Equipment crafting supports custom probability model based on material levels (2
 | 5 | makePer3=95, makePer4=5 (95% purple, 5% orange) |
 | 6 | makePer4=100 (100% orange) |
 
-Mixed-level selections use lowest supported material level as cap profile. Level 6 materials only accepted for equipment with required level >= 60. Materials outside levels 2-6 fall back to recipe-plan/template behavior. Material levels resolved from item-template `level`/`itemLevel`; when `0`, derives from color band (colorCode 1..5 => levels 2..6).
+Mixed-level selections use lowest supported material level as cap profile. Level 6 materials only accepted for equipment with required level >= 61. Materials outside levels 2-6 fall back to recipe-plan/template behavior. Material levels resolved from item-template `level`/`itemLevel`; when `0`, derives from color band (colorCode 1..5 => levels 2..6).
 
 Craft Result Quality Ranges: makePer1=green q6..10, makePer2=blue q11..15, makePer3=purple q16..20, makePer4=orange q21..25.
 
@@ -56,14 +56,13 @@ Crafted equipment from `newMake` and quest reward equipment get random non-neutr
 
 Eligibility: Purple-or-higher quality equipment. Three template-specific material slots. All materials must resolve to same level.
 
-Material Level Restrictions: Purple equipment accepts levels 4, 5, 6. Orange equipment accepts levels 5, 6.
+Material Level Restrictions: Levels 5 and 6 only (FIX_51, `EQUIPTFUNCPANEL_S[73]`). Paid at the preview.
 
 Silver Cost: `reqLevel * reqLevel * 10`.
 
 Result by Material Level:
 
-- Level 4: Rerolls into purple band, reduces star level by 1.
-- Level 5: Keeps orange at current quality; non-orange becomes "Trac Viet tim" (purple Trac Viet).
+- Level 5: Reduces star level by 1. Keeps orange at current quality; non-orange becomes "Trac Viet tim" (purple Trac Viet).
 - Level 6: Keeps "Trac Viet cam" (orange Trac Viet) unchanged; otherwise rerolls inside orange band.
 - Both preview and confirm reroll element. Sockets unchanged.
 
@@ -72,3 +71,10 @@ Pending preview stored per character between `changePrefix` and `sureChangePrefi
 ## Orange Equipment System Notice
 
 Broadcasts `onSystemSay` when crafting (`newMake`) or change-prefix (`sureChangePrefix`) produces orange-quality equipment. `changePrefix` preview DTO forced to `binded = "1"`. `sureChangePrefix` persists `IsBound = true`.
+
+## FIX_51 Notes (2026-12-24)
+
+- Every crafting page runs on `craftTable` (`handlers/item/craft_table.go`): character lock, item ledger, refund of materials/silver/gold on any error, bag room checked BEFORE the roll, gear changed as a clone and saved last.
+- `newMake`/`getMakeColor` only accept `makable = 1` templates. Class and level are list filters in the client, not conditions.
+- `materialMix*` and `jewelUpdate*` share `combine.go`: 20% per item, 6% per item from colour 4 to 5.
+- `changeName` needs a level 4+ material.

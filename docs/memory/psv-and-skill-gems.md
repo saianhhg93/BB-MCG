@@ -24,3 +24,6 @@
 
 ## FIX_22 Update (2026-12-18)
 - **FIX_22 PSV Hardening (`application/pet/psv.go`, `handlers/pet/psv.go`):** `ActivatePSV` validates `petTid == p.TemplateID`, enforces `len(state.PSVData) < psvMaxUnlock`, and refunds consumed `7329` cards on DB save failure; `ChangePSVVisible` rejects client `petTid` mismatches; `handlers/pet/psv.go` passes `CalculateSID()` to `onDelCharactorSlot` and `onUpChaSlotStackNum`.
+
+## FIX_51 Update (2026-12-24)
+- `skillGemSet` / `skillGemRemove` go through the item ledger: gem and book are returned on a storage error, stats are pushed in the same call, the `"data"` key stays in every reply. Files: `application/skillgem/{service,books,socket}.go`.

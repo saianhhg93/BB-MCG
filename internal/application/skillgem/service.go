@@ -1,11 +1,11 @@
-// Skill Gems application service handling catalog loading, unlocking checks, socketing, and removal.
+// Skill Gems application service: stored gems, unlocking checks and the skills they lend. See books.go for the catalog
+// and socket.go for setting and removing a gem.
 package skillgem
 
 import (
 	"context"
-	"sort"
 	"strconv"
-	"strings"
+	"sync"
 
 	appitem "mcgame-server/internal/application/item"
 	appstoneseal "mcgame-server/internal/application/stoneseal"
@@ -13,21 +13,10 @@ import (
 	domainitem "mcgame-server/internal/domain/item"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
-	"mcgame-server/internal/gamedata/models"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
 )
-
-const skillBookItemType = 505
-
-type BookEntry struct {
-	Tid   int `json:"tid"`
-	Sid   int `json:"sid"`
-	Level int `json:"level"`
-	Cls   int `json:"cls"`
-	Shop  int `json:"shop"`
-}
 
 type Service struct {
 	featureRepo      domainfeature.Repository
@@ -36,6 +25,7 @@ type Service struct {
 	stoneSealService *appstoneseal.Service
 	gameData         *gamedata.Manager
 	log              *zap.Logger
+	locks            sync.Map
 }
 
 func NewService(
@@ -57,99 +47,6 @@ func NewService(
 		gameData:         gameData,
 		log:              log,
 	}
-}
-
-func parseReqClass(raw string) int {
-	trimmed := strings.Trim(strings.TrimSpace(raw), "|")
-	if trimmed == "" {
-		return 0
-	}
-	parts := strings.Split(trimmed, "|")
-	for _, p := range parts {
-		if v, err := strconv.Atoi(strings.TrimSpace(p)); err == nil && v >= 1 && v <= 6 {
-			return v
-		}
-	}
-	return 0
-}
-
-func stripBookPrefix(name string) string {
-	trimmed := strings.TrimSpace(name)
-	for _, prefix := range []string{
-		"Sách Kỹ Năng - ",
-		"Sách Kỹ Năng- ",
-		"Sách kỹ năng - ",
-		"Sách kỹ năng- ",
-		"Sách Kỹ Năng -",
-		"Sách Kỹ Năng-",
-	} {
-		if strings.HasPrefix(trimmed, prefix) {
-			return strings.TrimSpace(strings.TrimPrefix(trimmed, prefix))
-		}
-	}
-	return trimmed
-}
-
-func (s *Service) buildBooks() ([]BookEntry, map[int]BookEntry) {
-	books := make([]BookEntry, 0)
-	byTid := make(map[int]BookEntry)
-	if s.gameData == nil {
-		return books, byTid
-	}
-	allSkills := s.gameData.GetAllSkills()
-	skillByID := make(map[int]*models.SkillTemplate, len(allSkills))
-	skillByName := make(map[string]*models.SkillTemplate, len(allSkills))
-	for _, sk := range allSkills {
-		if sk == nil {
-			continue
-		}
-		skillByID[int(sk.ID)] = sk
-		key := strings.ToLower(strings.TrimSpace(sk.Name))
-		if existing, exists := skillByName[key]; !exists || int(sk.Level) < int(existing.Level) {
-			skillByName[key] = sk
-		}
-	}
-	for _, tpl := range s.gameData.GetAllItemTemplates() {
-		if tpl == nil || int(tpl.Type) != skillBookItemType {
-			continue
-		}
-		var matched *models.SkillTemplate
-		if tpl.SkillID > 0 {
-			matched = skillByID[int(tpl.SkillID)]
-		}
-		if matched == nil {
-			cleanName := strings.ToLower(stripBookPrefix(tpl.Name))
-			matched = skillByName[cleanName]
-		}
-		sid := int(tpl.SkillID)
-		lvl := int(tpl.Level)
-		if lvl <= 0 {
-			lvl = 1
-		}
-		cls := parseReqClass(tpl.ReqClass)
-		if matched != nil {
-			sid = int(matched.ID)
-			if matched.Level > 0 {
-				lvl = int(matched.Level)
-			}
-			if parsedCls := parseReqClass(matched.ReqClass); parsedCls > 0 {
-				cls = parsedCls
-			}
-		}
-		entry := BookEntry{
-			Tid:   int(tpl.ID),
-			Sid:   sid,
-			Level: lvl,
-			Cls:   cls,
-			Shop:  0,
-		}
-		books = append(books, entry)
-		byTid[entry.Tid] = entry
-	}
-	sort.Slice(books, func(i, j int) bool {
-		return books[i].Tid < books[j].Tid
-	})
-	return books, byTid
 }
 
 func (s *Service) loadGemsState(ctx context.Context, charID int64) (map[string]interface{}, error) {
@@ -244,28 +141,6 @@ func (s *Service) hasValidEquippedTarget(ctx context.Context, charID int64, equi
 	return false
 }
 
-func (s *Service) resolveBookItem(ctx context.Context, charID, rowID int64, isTempBag bool) (*domainitem.Item, error) {
-	if s.itemService == nil {
-		return nil, pkgerrors.ErrSystemError
-	}
-	if !isTempBag {
-		return s.itemService.GetItemByID(ctx, charID, rowID)
-	}
-	allItems, err := s.itemService.GetAllItems(ctx, charID)
-	if err != nil {
-		return nil, err
-	}
-	for _, it := range allItems {
-		if it == nil || it.SlotType != domainitem.SlotTypeTempBag {
-			continue
-		}
-		if it.SlotIndex == int(rowID) || it.CalculateSID() == int(rowID) || it.ID == rowID {
-			return it, nil
-		}
-	}
-	return nil, pkgerrors.ErrItemNotFound
-}
-
 func (s *Service) Init(ctx context.Context, charID int64) (map[string]interface{}, error) {
 	books, _ := s.buildBooks()
 	gems, err := s.loadGemsState(ctx, charID)
@@ -281,14 +156,6 @@ func (s *Service) Init(ctx context.Context, charID int64) (map[string]interface{
 		"books": books,
 		"gems":  gems,
 	}, nil
-}
-
-type SetSlotUpdate struct {
-	ItemID         int64
-	SlotSID        int
-	RemainingStack int
-	Deleted        bool
-	IsTempBag      bool
 }
 
 func (s *Service) annotateGemEntries(ctx context.Context, charID int64, gems map[string]interface{}, stoneSealData map[string]interface{}) {
@@ -328,129 +195,15 @@ func (s *Service) HasActiveGemSkill(ctx context.Context, charID int64, skillID i
 	return false, nil
 }
 
-func (s *Service) Set(ctx context.Context, charID int64, equipSid int, rowID int64, isTempBag bool) (map[string]interface{}, error) {
-	res, _, err := s.SetWithSlotUpdate(ctx, charID, equipSid, rowID, isTempBag)
-	return res, err
-}
-
-func (s *Service) SetWithSlotUpdate(ctx context.Context, charID int64, equipSid int, rowID int64, isTempBag bool) (map[string]interface{}, *SetSlotUpdate, error) {
-	if equipSid != 3 && equipSid != 7 {
-		return map[string]interface{}{"flag": false, "type": 1}, nil, nil
-	}
-	if s.stoneSealService == nil || s.charRepo == nil || s.itemService == nil {
-		return nil, nil, pkgerrors.ErrSystemError
-	}
-	stoneSealData, err := s.stoneSealService.GetData(ctx, charID)
-	if err != nil {
-		return nil, nil, err
-	}
-	if !isStoneSealUnlocked(stoneSealData, equipSid) {
-		return map[string]interface{}{"flag": false, "type": 2}, nil, nil
-	}
-	if !s.hasValidEquippedTarget(ctx, charID, equipSid) {
-		return map[string]interface{}{"flag": false, "type": 3}, nil, nil
-	}
-	bookItem, err := s.resolveBookItem(ctx, charID, rowID, isTempBag)
-	if err != nil || bookItem == nil || bookItem.StackCount < 1 {
-		return map[string]interface{}{"flag": false, "type": 4}, nil, nil
-	}
-	_, byTid := s.buildBooks()
-	book, exists := byTid[bookItem.TemplateID]
-	if !exists {
-		return map[string]interface{}{"flag": false, "type": 4}, nil, nil
-	}
-	char, err := s.charRepo.FindByID(ctx, charID)
-	if err != nil || char == nil {
-		return nil, nil, pkgerrors.ErrNotFound
-	}
-	if book.Cls > 0 && book.Cls == char.ClassID {
-		return map[string]interface{}{"flag": false, "type": 5}, nil, nil
-	}
+func (s *Service) Gems(ctx context.Context, charID int64) (map[string]interface{}, error) {
 	gems, err := s.loadGemsState(ctx, charID)
 	if err != nil {
-		return nil, nil, err
-	}
-	otherKey := "7"
-	if equipSid == 7 {
-		otherKey = "3"
-	}
-	if otherMap, ok := gems[otherKey].(map[string]interface{}); ok && otherMap != nil {
-		if toIntVal(otherMap["tid"]) == book.Tid {
-			return map[string]interface{}{"flag": false, "type": 6}, nil, nil
-		}
-	}
-	bookID := bookItem.ID
-	bookSlotSID := bookItem.CalculateSID()
-	bookTplID := bookItem.TemplateID
-	bookType := bookItem.ItemType
-	bookBound := bookItem.IsBound
-	bookColor := bookItem.ColorCode
-	bookSlotType := bookItem.SlotType
-	bookSlotIdx := bookItem.SlotIndex
-	updatedItem, deleted, consErr := s.itemService.ConsumeItemStackByID(ctx, charID, bookItem.ID, 1)
-	if consErr != nil {
-		return map[string]interface{}{"flag": false, "type": 4}, nil, nil
-	}
-	gems[strconv.Itoa(equipSid)] = map[string]interface{}{
-		"tid":   book.Tid,
-		"sid":   book.Sid,
-		"level": book.Level,
-		"on":    true,
-	}
-	s.annotateGemEntries(ctx, charID, gems, stoneSealData)
-	if err := s.saveGemsState(ctx, charID, gems); err != nil {
-		if deleted {
-			_, _ = s.itemService.AddItemWithBindAndColorAtSlot(ctx, charID, bookTplID, bookType, 1, bookBound, bookColor, bookSlotType, bookSlotIdx)
-		} else {
-			_, _ = s.itemService.AddItemWithBindAndColor(ctx, charID, bookTplID, bookType, 1, bookBound, bookColor)
-		}
-		return nil, nil, err
-	}
-	remStack := 0
-	if !deleted && updatedItem != nil {
-		remStack = updatedItem.StackCount
-	}
-	slotUpdate := &SetSlotUpdate{
-		ItemID:         bookID,
-		SlotSID:        bookSlotSID,
-		RemainingStack: remStack,
-		Deleted:        deleted,
-		IsTempBag:      isTempBag,
-	}
-	return map[string]interface{}{
-		"flag": true,
-		"gems": gems,
-		"data": stoneSealData,
-	}, slotUpdate, nil
-}
-
-func (s *Service) Remove(ctx context.Context, charID int64, equipSid int) (map[string]interface{}, error) {
-	if equipSid != 3 && equipSid != 7 {
-		return map[string]interface{}{"flag": false, "type": 1}, nil
-	}
-	if s.stoneSealService == nil {
-		return nil, pkgerrors.ErrSystemError
+		return nil, err
 	}
 	stoneSealData, err := s.stoneSealService.GetData(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
-	gems, err := s.loadGemsState(ctx, charID)
-	if err != nil {
-		return nil, err
-	}
-	slotKey := strconv.Itoa(equipSid)
-	if _, exists := gems[slotKey]; !exists {
-		return map[string]interface{}{"flag": false, "type": 2}, nil
-	}
-	delete(gems, slotKey)
 	s.annotateGemEntries(ctx, charID, gems, stoneSealData)
-	if err := s.saveGemsState(ctx, charID, gems); err != nil {
-		return nil, err
-	}
-	return map[string]interface{}{
-		"flag": true,
-		"gems": gems,
-		"data": stoneSealData,
-	}, nil
+	return gems, nil
 }

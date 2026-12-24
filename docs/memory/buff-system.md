@@ -18,3 +18,8 @@ References:
 
 - Research: `docs/research/2026-04-19_08_BUFF_SYSTEM_RESEARCH.md`
 - Plan: `docs/plans/2026-04-19_07_BUFF_SYSTEM_AND_PM_RIGHT_3_PLAN.md`
+
+## Cover groups (FIX_51, 2026-12-24)
+
+- Group = `TBL_BUFF.codeName` (fallback `#id`), as in `LongBuffCanvas.upLongBuff`. NEVER group by `kind`. One buff per group: highest level, then longer lasting, then newer. `ListActive` cleans old duplicates.
+- A weaker buff returns `WeakerBuffError`: H5 gets a single-use `selectCoverLongBuff` offer (2 minutes), Flash a notice; the item is used only when the player accepts. Code: `application/buff/cover_group.go`, `handlers/item/buff_cover.go`.

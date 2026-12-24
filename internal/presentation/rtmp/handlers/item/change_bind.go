@@ -1,26 +1,28 @@
 // Open-sourced by BaoLT
 
-// Equipment bind attribute change handlers implement the changeBind preview-confirm flow.
-// Re-rolls bindMainPropNum1 and bindMainPropNum2 on locked equipment.
+// "Đổi khóa" page: changeBind(equSlotId, materialRef, tempBagFlag) pays one level 5 or better material and 30000 silver
+// for new bound stats, sureChangeBind(1 or -1) applies or drops them (EQUIPTFUNCPANEL_S[57]).
 package item
 
 import (
 	"math/rand"
 	"strconv"
 
-	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
 )
 
-const changeBindMoneyCost int64 = 30000
+const (
+	changeBindMoneyCost     int64 = 30000
+	changeBindMaterialLevel       = 5
+)
 
-type pendingChangeBind struct {
+type pendingBind struct {
 	equipmentID int64
-	newBindNum1 int
-	newBindNum2 int
+	bind1       int
+	bind2       int
 }
 
 func changeBindRollValue(maxVal int) int {
@@ -30,199 +32,93 @@ func changeBindRollValue(maxVal int) int {
 	return rand.Intn(maxVal) + 1
 }
 
-func (h *Handler) getPendingChangeBind(characterID int64) (*pendingChangeBind, bool) {
-	h.pendingChangeBindsMu.Lock()
-	defer h.pendingChangeBindsMu.Unlock()
-
-	pending, ok := h.pendingChangeBinds[characterID]
+func sureDecision(ctx *rtmp.RPCContext, args []interface{}) (charID int64, accepted bool, err error) {
+	if len(args) < 1 {
+		return 0, false, pkgerrors.ErrInvalidArgs
+	}
+	decision, ok := parseFlexibleInt64(args[0])
 	if !ok {
-		return nil, false
+		return 0, false, pkgerrors.ErrInvalidArgs
 	}
-
-	copy := *pending
-	return &copy, true
-}
-
-func (h *Handler) setPendingChangeBind(characterID int64, pending *pendingChangeBind) {
-	h.pendingChangeBindsMu.Lock()
-	defer h.pendingChangeBindsMu.Unlock()
-
-	if pending == nil {
-		delete(h.pendingChangeBinds, characterID)
-		return
+	charID, err = strconv.ParseInt(ctx.CharacterID, 10, 64)
+	if err != nil {
+		return 0, false, pkgerrors.ErrUnauthorized
 	}
-
-	copy := *pending
-	h.pendingChangeBinds[characterID] = &copy
-}
-
-func (h *Handler) clearPendingChangeBind(characterID int64) {
-	h.setPendingChangeBind(characterID, nil)
+	return charID, decision > 0, nil
 }
 
 func (h *Handler) ChangeBind(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if len(args) < 3 {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-
-	equipmentID, ok := parseFlexibleInt64(args[0])
+	request, ok := parseChangeRequest(args)
 	if !ok {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-	materialIdx, ok := parseFlexibleInt64(args[1])
-	if !ok {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-	tempBagFlag, _ := parseFlexibleBool(args[2])
-
-	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
+	table, err := h.openCraftTable(ctx)
 	if err != nil {
-		return nil, pkgerrors.ErrUnauthorized
+		return nil, err
 	}
+	defer table.release()
 
 	fail := map[string]interface{}{"f": false}
-
-	char, err := h.charService.GetByID(ctx.Context, characterID)
-	if err != nil || char == nil {
+	gear, tpl, notice := table.boundGear(request.equipID, 0)
+	if notice != "" {
+		h.notify(ctx, notice)
 		return fail, nil
 	}
-	if !charHasMoney(char, changeBindMoneyCost) {
+	material := table.recipeMaterial(request.ref, int(tpl.RequireItem2), changeBindMaterialLevel)
+	if material == nil || tpl.BindPropNum < 1 {
+		h.notify(ctx, noticeCraftWrongItems)
 		return fail, nil
 	}
-
-	equipment, err := h.itemService.GetItemByID(ctx.Context, characterID, equipmentID)
-	if err != nil || equipment == nil || equipment.ItemType != domainitem.ItemTypeEquipment {
+	if !table.take(material.ID, 1) || !table.payMoney(changeBindMoneyCost) {
 		return fail, nil
 	}
-
-	equipTpl := h.itemService.GetEquipmentTemplate(equipment.TemplateID)
-	if equipTpl == nil {
-		return fail, nil
+	rolled := pendingBind{
+		equipmentID: gear.ID,
+		bind1:       changeBindRollValue(int(tpl.BindPropNum)),
+		bind2:       changeBindRollValue(int(tpl.BindPropNum)),
 	}
-
-	requiredMaterialTID := int(equipTpl.RequireItem2)
-	if requiredMaterialTID <= 0 {
-		return fail, nil
-	}
-
-	materialRef := craftMaterialRef{idx: materialIdx, tempBagFlag: tempBagFlag}
-	materialItem, err := h.getCraftMaterialItem(ctx, characterID, materialRef)
-	if err != nil || materialItem == nil {
-		return fail, nil
-	}
-	if materialItem.TemplateID != requiredMaterialTID {
-		return fail, nil
-	}
-
-	currentBind1 := changeSoulPropertyInt(equipment.Properties["bindMainPropNum1"])
-	currentBind2 := changeSoulPropertyInt(equipment.Properties["bindMainPropNum2"])
-
-	bindMax := int(equipTpl.BindPropNum)
-	newBind1 := changeBindRollValue(bindMax)
-	newBind2 := changeBindRollValue(bindMax)
-
-	consumedItem, deleted, consumeErr := h.itemService.ConsumeItemStack(ctx.Context, characterID, materialItem.ID, 1)
-	if consumeErr != nil {
-		return rtmp.ErrorToResponse(consumeErr), nil
-	}
-	if deleted {
-		ctx.Connection.SendCallback("onDelCharactorSlot", float64(consumedItem.ID), float64(consumedItem.CalculateSID()))
-	} else {
-		ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(consumedItem))
-	}
-
-	charDeductMoney(char, changeBindMoneyCost)
-	if err := h.charService.Update(ctx.Context, char); err != nil {
-		return rtmp.ErrorToResponse(err), nil
-	}
-	ctx.Connection.SendCallback("onUPP", charMoneyUpdatePayload(char))
-
-	h.setPendingChangeBind(characterID, &pendingChangeBind{
-		equipmentID: equipmentID,
-		newBindNum1: newBind1,
-		newBindNum2: newBind2,
-	})
-
-	remainingStack := 0
-	if !deleted {
-		remainingStack = consumedItem.StackCount
-	}
-
-	h.logger.Info("ChangeBind: preview generated",
-		zap.Uint32("conn_id", ctx.ConnID),
-		zap.Int64("character_id", characterID),
-		zap.Int64("equipment_id", equipmentID),
-		zap.Int("old_bind1", currentBind1),
-		zap.Int("old_bind2", currentBind2),
-		zap.Int("new_bind1", newBind1),
-		zap.Int("new_bind2", newBind2))
+	h.pendingBinds.put(table.charID, rolled)
+	table.finish(nil)
+	h.logger.Info("ChangeBind: preview", zap.Int64("char_id", table.charID), zap.Int64("equip_id", gear.ID), zap.Int("bind1", rolled.bind1), zap.Int("bind2", rolled.bind2))
 
 	return map[string]interface{}{
 		"f":         true,
-		"ii":        float64(materialItem.ID),
-		"n":         float64(remainingStack),
-		"b1":        currentBind1,
-		"b11":       newBind1,
-		"b2":        currentBind2,
-		"b12":       newBind2,
-		"mainProp1": int(equipTpl.MainProp1),
-		"mainProp2": int(equipTpl.MainProp2),
+		"ii":        float64(request.ref.idx),
+		"n":         float64(table.ledger.Left(material.ID)),
+		"b1":        changeSoulPropertyInt(gear.Properties["bindMainPropNum1"]),
+		"b11":       rolled.bind1,
+		"b2":        changeSoulPropertyInt(gear.Properties["bindMainPropNum2"]),
+		"b12":       rolled.bind2,
+		"mainProp1": int(tpl.MainProp1),
+		"mainProp2": int(tpl.MainProp2),
 	}, nil
 }
 
 func (h *Handler) SureChangeBind(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if len(args) < 1 {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-
-	decision, ok := parseFlexibleInt64(args[0])
-	if !ok {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-
-	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
+	charID, accepted, err := sureDecision(ctx, args)
 	if err != nil {
-		return nil, pkgerrors.ErrUnauthorized
+		return nil, err
 	}
-
-	pending, ok := h.getPendingChangeBind(characterID)
-	if !ok {
-		return map[string]interface{}{"f": "false"}, nil
+	refused := map[string]interface{}{"f": "false"}
+	pending, ok := h.pendingBinds.take(charID)
+	if !ok || !accepted {
+		return refused, nil
 	}
-
-	h.clearPendingChangeBind(characterID)
-
-	if decision <= 0 {
-		h.logger.Info("SureChangeBind: rejected",
-			zap.Uint32("conn_id", ctx.ConnID),
-			zap.Int64("character_id", characterID),
-			zap.Int64("equipment_id", pending.equipmentID))
-		return map[string]interface{}{"f": "false"}, nil
+	table, err := h.openCraftTable(ctx)
+	if err != nil {
+		return nil, err
 	}
+	defer table.release()
 
-	updatedEquipment, updateErr := h.itemService.UpdateEquipmentBindProps(ctx.Context, pending.equipmentID, pending.newBindNum1, pending.newBindNum2)
-	if updateErr != nil {
-		return map[string]interface{}{"f": "false"}, nil
+	gear, _ := table.gear(pending.equipmentID)
+	if gear == nil {
+		return refused, nil
 	}
-
-	ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(updatedEquipment))
-	if updatedEquipment.IsEquipped() {
-		ctx.Connection.SendCallback("onEquipActiveList", h.itemService.BuildEquipActiveList(ctx.Context, characterID))
-		if ch, chErr := h.charService.GetByID(ctx.Context, characterID); chErr == nil && ch != nil {
-			ctx.Connection.SendCallback("onInitViewProp", h.getCharacterViewProps(ctx.Context, ch))
-		}
+	gear.Properties["bindMainPropNum1"] = pending.bind1
+	gear.Properties["bindMainPropNum2"] = pending.bind2
+	if !table.save(gear) {
+		return refused, nil
 	}
-
-	h.logger.Info("SureChangeBind: accepted",
-		zap.Uint32("conn_id", ctx.ConnID),
-		zap.Int64("character_id", characterID),
-		zap.Int64("equipment_id", pending.equipmentID),
-		zap.Int("bind_num1", pending.newBindNum1),
-		zap.Int("bind_num2", pending.newBindNum2))
-
-	return map[string]interface{}{
-		"f":  "sure",
-		"b1": pending.newBindNum1,
-		"b2": pending.newBindNum2,
-	}, nil
+	table.finish(gear)
+	return map[string]interface{}{"f": "sure", "b1": pending.bind1, "b2": pending.bind2}, nil
 }

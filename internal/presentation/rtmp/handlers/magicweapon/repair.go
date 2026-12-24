@@ -1,108 +1,49 @@
 // Open-sourced by BaoLT
-
 package magicweapon
 
 import (
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
-
-	"go.uber.org/zap"
 )
 
 func (h *Handler) MagicWeaponRepair(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if len(args) < 2 {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-	equipID, ok1 := parseFlexibleInt64(args[0])
-	stoneID, ok2 := parseFlexibleInt64(args[1])
-	if !ok1 || !ok2 {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-	charID, ok := h.characterID(ctx)
+	charID, ids, ok := h.idArgs(ctx, args, 2)
 	if !ok {
-		return nil, pkgerrors.ErrUnauthorized
+		return nil, pkgerrors.ErrInvalidArgs
 	}
-
-	result, item, err := h.mwService.RepairMagicWeapon(ctx.Context, charID, equipID, stoneID)
+	out, err := h.mwService.Repair(ctx.Context, charID, ids[0], ids[1])
 	if err != nil {
-		h.logger.Warn("MW repair failed", zap.Error(err))
-		return nil, err
+		h.refuse(ctx, "magicWeaponRepair", out, err)
+		return nil, nil
 	}
-	if !result.Success {
-		return map[string]interface{}{"succ": false}, nil
-	}
-
-	h.finalizeItemMutation(ctx, charID, item, result.WasEquipped)
-
-	return map[string]interface{}{
-		"succ": true,
-		"num":  result.StoneRemaining,
-	}, nil
+	h.push(ctx, out)
+	return map[string]interface{}{"succ": true, "num": out.StoneLeft}, nil
 }
 
 func (h *Handler) MagicWeaponAllRepair(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	charID, ok := h.characterID(ctx)
-	if !ok {
-		return nil, pkgerrors.ErrUnauthorized
-	}
-	if len(args) < 2 {
+	if !ok || len(args) < 2 {
 		return nil, nil
 	}
-	equipIDs := unwrapInt64Array(args[0])
-	stoneIDs := unwrapInt64Array(args[1])
-	if len(equipIDs) == 0 {
-		return nil, nil
-	}
-
-	repaired, _, anyEquipped, err := h.mwService.AllRepairMagicWeapon(ctx.Context, charID, equipIDs, stoneIDs)
-	if err != nil {
-		h.logger.Warn("MW all-repair failed", zap.Error(err))
-		return nil, err
-	}
-
-	for _, it := range repaired {
-		h.pushItemUpdate(ctx, it)
-	}
-	if anyEquipped {
-		if char := h.reloadChar(ctx.Context, charID); char != nil {
-			h.refreshStats(ctx, char)
-		}
+	for _, out := range h.mwService.RepairAll(ctx.Context, charID, unwrapInt64Array(args[0]), unwrapInt64Array(args[1])) {
+		h.push(ctx, out)
 	}
 	return nil, nil
 }
 
 func (h *Handler) MagicWeaponAutoRepair(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if len(args) < 2 {
-		return nil, nil
-	}
-	equipID, ok1 := parseFlexibleInt64(args[0])
-	stoneID, ok2 := parseFlexibleInt64(args[1])
-	if !ok1 || !ok2 {
-		return nil, nil
-	}
-	charID, ok := h.characterID(ctx)
+	charID, ids, ok := h.idArgs(ctx, args, 2)
 	if !ok {
 		return nil, nil
 	}
-	result, item, err := h.mwService.RepairMagicWeapon(ctx.Context, charID, equipID, stoneID)
-	if err != nil || !result.Success {
+	out, err := h.mwService.Repair(ctx.Context, charID, ids[0], ids[1])
+	if err != nil {
 		return nil, nil
 	}
-	if ctx != nil && ctx.Connection != nil && item != nil {
-		dto := h.itemDTO(item)
-		_ = ctx.Connection.SendCallback("onChangeEquiptInst", dto)
-		_ = ctx.Connection.SendCallback("onAddCharactorSlot", dto)
-		if result.StoneRemaining > 0 {
-			_ = ctx.Connection.SendCallback("onUpChaSlotStackNum", float64(stoneID), result.StoneRemaining)
-		} else {
-			_ = ctx.Connection.SendCallback("onDelCharactorSlot", float64(stoneID))
-		}
+	if ctx.Connection != nil {
+		_ = ctx.Connection.SendCallback("onChangeEquiptInst", h.itemDTO(out.Gear))
 	}
-	if result.WasEquipped {
-		if char := h.reloadChar(ctx.Context, charID); char != nil {
-			h.refreshStats(ctx, char)
-		}
-	}
+	h.push(ctx, out)
 	return nil, nil
 }
 

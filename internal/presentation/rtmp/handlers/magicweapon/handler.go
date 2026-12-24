@@ -3,7 +3,6 @@
 package magicweapon
 
 import (
-	"context"
 	"math"
 	"strconv"
 
@@ -123,37 +122,79 @@ func (h *Handler) refreshStats(ctx *rtmp.RPCContext, char *character.Character) 
 	utils.SendStatRefreshUPP(ctx, h.itemService, char)
 }
 
-func (h *Handler) reloadChar(ctx context.Context, charID int64) *character.Character {
-	if h.charService == nil {
-		return nil
+func (h *Handler) refuse(ctx *rtmp.RPCContext, method string, out *appmw.Outcome, err error) {
+	if out != nil {
+		h.push(ctx, out)
 	}
-	c, _ := h.charService.GetByID(ctx, charID)
-	return c
+	text := appitem.RefusalText(err, "")
+	if text == "" {
+		h.logger.Warn("Divine artifact step cancelled", zap.String("method", method), zap.String("char_id", ctx.CharacterID), zap.Error(err))
+		text = "Thao tác thất bại, vật phẩm đã được hoàn lại!"
+	}
+	h.notify(ctx, text)
 }
 
-func (h *Handler) pushItemUpdate(ctx *rtmp.RPCContext, it *domainitem.Item) {
-	if it == nil || ctx == nil || ctx.Connection == nil {
+func (h *Handler) notify(ctx *rtmp.RPCContext, text string) {
+	if ctx.Connection != nil {
+		_ = ctx.Connection.SendCallback("onSystemMidMsgOrNote", text)
+	}
+}
+
+func (h *Handler) push(ctx *rtmp.RPCContext, out *appmw.Outcome) {
+	if ctx.Connection == nil || out == nil {
 		return
 	}
-	ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(it))
-}
-
-func (h *Handler) pushItemDelete(ctx *rtmp.RPCContext, sid int) {
-	if ctx == nil || ctx.Connection == nil {
-		return
+	charID, _ := h.characterID(ctx)
+	if out.Ledger != nil {
+		if changes := utils.SendLedger(ctx.Connection, out.Ledger, h.itemDTO); changes.TempBag {
+			char, _ := h.charService.GetByID(ctx.Context, charID)
+			utils.SendTempBag(ctx, h.itemService, char)
+		}
 	}
-	ctx.Connection.SendCallback("onDelCharactorSlot", float64(sid))
-}
-
-func (h *Handler) finalizeItemMutation(ctx *rtmp.RPCContext, charID int64, item *domainitem.Item, wasEquipped bool) {
-	if item != nil {
-		h.pushItemUpdate(ctx, item)
+	if len(out.Wallet) > 0 {
+		_ = ctx.Connection.SendCallback("onUPP", out.Wallet)
 	}
-	if wasEquipped {
-		if char := h.reloadChar(ctx.Context, charID); char != nil {
+	if out.Gear != nil {
+		_ = ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(out.Gear))
+	}
+	if out.SkillsChanged {
+		h.pushMWSkillUpdate(ctx, charID)
+	}
+	if out.Worn {
+		if char, err := h.charService.GetByID(ctx.Context, charID); err == nil {
 			h.refreshStats(ctx, char)
 		}
 	}
+}
+
+func (h *Handler) idArgs(ctx *rtmp.RPCContext, args []interface{}, count int) (int64, []int64, bool) {
+	charID, ok := h.characterID(ctx)
+	if !ok || len(args) < count {
+		return 0, nil, false
+	}
+	ids := make([]int64, count)
+	for i := range ids {
+		if ids[i], ok = parseFlexibleInt64(args[i]); !ok {
+			return 0, nil, false
+		}
+	}
+	return charID, ids, true
+}
+
+func (h *Handler) passwordOK(ctx *rtmp.RPCContext, arg interface{}) bool {
+	hash, _ := arg.(string)
+	if hash == "" {
+		return false
+	}
+	if h.accountRepo == nil || ctx.AccountID == "" {
+		return true
+	}
+	if err := utils.VerifySecondaryPassword(ctx.Context, h.accountRepo, ctx.AccountID, hash); err != nil {
+		utils.NotifySecondaryPasswordFailure(ctx.Connection)
+		return false
+	}
+	utils.CacheSecondaryPassword(ctx.Connection, hash)
+	return true
 }
 
 func (h *Handler) pushMWSkillUpdate(ctx *rtmp.RPCContext, charID int64) {
