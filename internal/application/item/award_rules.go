@@ -4,6 +4,7 @@
 //	choose          the row is one line of the client's choose-one panel
 //	chance          independent roll in basis points (500 = 5%); it never replaces the other rewards
 //	group           pool rows are split by group: one group is drawn uniformly, then one row inside it
+//	group_weight    weight of the row's group in that draw; a group without it weighs 1
 //	min / max       the granted count is drawn in [min, max] instead of the fixed count column
 //	expire_minutes  instance expiry for equipment, counted from the moment the box is opened
 //
@@ -23,6 +24,7 @@ import (
 const (
 	awardPayloadChance        = "chance"
 	awardPayloadGroup         = "group"
+	awardPayloadGroupWeight   = "group_weight"
 	awardPayloadMin           = "min"
 	awardPayloadMax           = "max"
 	awardPayloadExpireMinutes = "expire_minutes"
@@ -83,7 +85,29 @@ func (p *awardPicker) narrowToGroup(pool []*models.ItemAwardTemplate) []*models.
 		names = append(names, name)
 	}
 	sort.Strings(names)
-	return byGroup[names[p.rngOrMin(0, len(names)-1)]]
+	total := 0
+	for _, name := range names {
+		total += awardGroupWeight(byGroup[name])
+	}
+	roll := p.rngOrMin(1, total)
+	for _, name := range names {
+		weight := awardGroupWeight(byGroup[name])
+		if roll <= weight {
+			return byGroup[name]
+		}
+		roll -= weight
+	}
+	return byGroup[names[len(names)-1]]
+}
+
+func awardGroupWeight(rows []*models.ItemAwardTemplate) int {
+	weight := 1
+	for _, a := range rows {
+		if value, ok := awardPayloadInt(a.Payload, awardPayloadGroupWeight); ok && value > weight {
+			weight = value
+		}
+	}
+	return weight
 }
 
 func normalizePetAwardQuality(quality float64) float64 {

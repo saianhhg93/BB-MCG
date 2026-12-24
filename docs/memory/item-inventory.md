@@ -260,3 +260,12 @@ Research: `docs/research/2026-04-08_01_USEITEM_HYBRID_ARCHITECTURE_RESEARCH.md`
 - 4059 Triệu Hồn Thạch starts a battle with creature 591 (`handlers/item/summon_stone.go`). The id is inferred from the name "Quái Vật Thần Bí"; no data names it.
 - `ErrCannotUseItem` and `ErrInBattle` answer 400 with a text, not an internal error.
 - Still wrong: 4591, 4592, 5307, 5907 and 4167-4171 promise Anh Linh points but give materials.
+
+## FIX_46 Notes (2026-12-24)
+- 30 boxes (1186-1188, 1206-1211, 1308, 1327, 3712-3718, 4084, 4793, 4803-4805, 6492, 6632, 6635, 6636, 6719, 7292, 7298) are owned by `zzz_fix46_gift_boxes_specific_fixes.sql` (row ids 292000-292999) and locked in `scripts/gen_gift_box_awards/scope.go`.
+- Award type 97 = mount skin (`data_tbl_mount_dress` id). `payload.expire_minutes` is added to the time left; a permanently owned skin returns `ErrMountPermanent` and keeps the box. Client push: `onUpdateDressList(1, dressId, expiryMs)`.
+- `payload.group_weight` weighs a pool group (default 1, so older groups stay uniform). `payload.display_color` sets the 0-based colour of an equipment row without changing quality or stats; the Flash tooltip shows the template colour, so only templates with `color = 4` look orange.
+- Mount state: `dressData` carries the real expiry in ms (1 = permanent), expired skins are not owned, renewing extends the time left, and every load-save takes the per-character lock in `mount/dress_time.go`.
+- Mount dress 6 is 魔晶之主 (Ma Tinh Chi Vương); the local client names it "Bông Gòn".
+- Inferred, not stated by any data: 4084 draws one of the 7 timed mounts; the small material boxes 1206 / 1209 give level 2.
+- Still wrong: 6995 lacks 6492 x2 and "Túi Pet Cánh Tím"; 3682 only gives the small item 1851, its text also names 1849.

@@ -27,6 +27,11 @@ var (
 	contentPhrases   = []string{"chua ", "mo nhan", "mo chon", "chon nhan", "su dung nhan", "mo ra nhan", "mo co the nhan", "mo ngau nhien nhan", "tu chon nhan"}
 	fixedWingBoxes   = map[int]string{2829: "FIX_33", 2840: "FIX_33", 3000: "FIX_33", 3376: "FIX_33", 3377: "FIX_33", 3502: "FIX_33", 3846: "FIX_33", 4085: "FIX_33", 4606: "FIX_33", 5032: "FIX_33", 5033: "FIX_33", 3859: "FIX_32"}
 	fix44Boxes       = map[int]bool{845: true, 996: true, 997: true, 1068: true, 1069: true, 1106: true, 1107: true, 1108: true, 1109: true, 1110: true}
+	fix46Boxes       = map[int]bool{
+		1186: true, 1187: true, 1188: true, 1206: true, 1207: true, 1208: true, 1209: true, 1210: true, 1211: true, 1308: true,
+		1327: true, 3712: true, 3713: true, 3714: true, 3715: true, 3716: true, 3717: true, 3718: true, 4084: true, 4793: true,
+		4803: true, 4804: true, 4805: true, 6492: true, 6632: true, 6635: true, 6636: true, 6719: true, 7292: true, 7298: true,
+	}
 	requestedDefault = map[int]bool{6: true, 194: true, 847: true}
 )
 
@@ -89,6 +94,9 @@ func (c *classifier) lockedReason(it *models.ItemTemplateTemplate) string {
 	}
 	if fix44Boxes[int(it.ID)] {
 		return "túi tân thủ / trang bị (FIX_44)"
+	}
+	if fix46Boxes[int(it.ID)] {
+		return "đục lỗ, nguyên liệu, lễ hội, thú cưỡi, phi hành, pha lê (FIX_46)"
 	}
 	rows := c.w.originalAwards(int(it.ID))
 	types := rowTypes(rows)

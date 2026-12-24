@@ -1,0 +1,170 @@
+# Báo Cáo Kỹ Thuật - FIX_46 (2026-12-24)
+
+Chuẩn hóa 30 túi quà thuộc 8 nhóm: đục lỗ, nguyên liệu, lễ hội, tình duyên, thú cưỡi, phi hành và tinh hồn, Bạch Hổ, pha lê. Áp dụng cho Flash và H5. Không đổi schema.
+
+**Phạm vi kiểm tra:** unit test, race test, seed chạy 2 lần trên database thật và khởi động container. Chưa mở túi trên client Flash/H5 thật.
+
+ID lấy từ `supabase-db`. Chỗ mô tả tiếng Việt thiếu hoặc mơ hồ thì đối chiếu dữ liệu gốc tiếng Trung có trong repo. Các điểm phải suy luận nằm ở mục 9.
+
+## 1. Quy ước
+
+- Cấp nguyên liệu và Kim Cương nằm ở cột `quality`: `0` = cấp 1, `1` = cấp 2, `6` = cấp 3, `11` = cấp 4.
+- `type` của dòng thưởng: 12 pet, 19 trang bị, 29 vật phẩm, 30 tiền tệ (`4` = Kim Phiếu), **97 thú cưỡi (mới)**.
+- Dòng thưởng của FIX_46 dùng id 292000-292999.
+
+## 2. Túi Đục Lỗ
+
+| ID | Túi | Phần thưởng (Kim Cương, ID 16) |
+|---|---|---|
+| 1186 | Túi Đục Lỗ Sơ Cấp | cấp 1 ×10, cấp 2 ×10 |
+| 1187 | Túi Đục Lỗ Trung Cấp | cấp 1, 2, 3, mỗi cấp ×10 |
+| 1188 | Túi Đục Lỗ Cao Cấp | cấp 1, 2, 3, 4, mỗi cấp ×10 |
+
+## 3. Túi Nguyên Liệu
+
+Mỗi túi cho đủ 5 loại, mỗi loại ×10.
+
+- **Thường:** Kim Loại (7), Gỗ (18), Ngọc (22), Vải Thô (25), Lông Thú (27).
+- **Hiếm:** Gỗ Tốt (21), Pha Lê (23), Kim Loại Hiếm (24), Gấm Vóc (26), Da Thú (28).
+
+| Thường | Hiếm | Cỡ | Cấp nguyên liệu |
+|---|---|---|---|
+| 1206 | 1209 | Nhỏ | 2 |
+| 1207 | 1210 | Trung | 3 |
+| 1208 | 1211 | Lớn (Cao Cấp) | 4 |
+
+Túi (Nhỏ) là cấp 2 vì Trung là 3 và Lớn là 4, mỗi cỡ hơn nhau một cấp.
+
+## 4. Túi lễ hội
+
+### 1308 Túi Quà Tết Nguyên Tiêu: nhận 1 món
+
+| Nhóm | Tỷ lệ | Vật phẩm (chia đều trong nhóm) |
+|---|---|---|
+| Bánh trôi | 22,5% | 1297 Thịt, 1298 Đậu Đỏ, 1299 Sữa, 1300 Nấm, 1301 Hải Sản |
+| Chìa khóa | 22,5% | 1309 Chìa Khóa Nguyên Tiêu |
+| Nguyên liệu cấp 4 | 22,5% | 7, 18, 21, 22, 23, 24, 25, 26, 27, 28 |
+| Bảo thạch cấp 4 (Thượng Hạng) | 22,5% | 55, 56, 57, 58, 59, 89, 90, 91, 92, 93, 94, 95, 96, 2251 |
+| Sách | **10%** | 1304 Dã Thú Cuồng Vũ |
+
+"Kim Ngưu Cuồng Vũ" không tồn tại trong database. Bản gốc gọi 1304 bằng cả hai tên 兽之狂舞 và 金牛狂舞, nên đây là cùng một cuốn sách. Mô phỏng 40.000 lần mở cho sách khoảng 10%, bốn nhóm còn lại từ 22,2% đến 23,0%.
+
+### 1327 Túi Quà Tình Duyên: nhận đủ 8 món
+
+| ID | Vật phẩm | SL |
+|---|---|---|
+| 1303 | Hoa Hồng | 9 |
+| 1033 | Thiên Nhãn Phù | 1 |
+| 721 | Hình Nhân | 1 |
+| 1036 | Tiêu Diêu Phù | 1 |
+| 719 | Loa | 5 |
+| 731 | Đông Huyền Lệnh Kỳ | 1 |
+| 718 | Ma Huyễn Bảo Rương | 1 |
+| 1325 | Chìa Khóa Tình Duyên | 1 |
+
+Trước đây túi trả nhầm 1977 "Đóa Hoa Hồng" (hạn 3 giờ, không xếp chồng, chiếm 9 ô).
+
+## 5. Túi thú cưỡi
+
+Túi mở thẳng thú cưỡi trong bảng Thú Cưỡi. Thời hạn 30 ngày (`effective_time` = 720 giờ trong `data_tbl_mount_dress`).
+
+| ID | Túi | Thú cưỡi (id trong `data_tbl_mount_dress`) |
+|---|---|---|
+| 4803 | Túi Quà Hồng Liên Bôn Lôi | 9 Hồng Liên Bôn Lôi |
+| 4804 | Túi Quà Hàn Sương Thiểm Điện | 10 Hàn Sương Thiểm Điện |
+| 4805 | Túi Quà Viễn Cổ Chiến Hùng | 11 Viễn Cổ Chiến Hùng |
+| 6492 | Túi Quà Thú Cưỡi Burin | 20 Burin |
+| 6635 | Túi Quà Thú Cưỡi Ma Tinh Chi Vương | 6 (gốc 魔晶之主; bảng Thú Cưỡi hiện tên "Bông Gòn") |
+| 6636 | Túi Quà Thú Cưỡi Viêm Lang | 7 Viêm Lang |
+| 4084 | Túi Quà Tranh Bá Thú Cưỡi | ngẫu nhiên đều 1 trong 7 thú: 6, 7, 8 Cửu Vĩ Hồ, 9, 10, 11, 20 |
+| 6632 | Túi Quà Tự Chọn Thú Cưỡi | chọn 1 trong 5 túi: 4803, 4804, 6492, 6635, 6636 |
+
+- Mở nhiều túi cùng loại thì **cộng dồn** thời gian, đúng câu gốc 同种坐骑的时间可累计.
+- Đã sở hữu vĩnh viễn thì túi được giữ lại, kèm thông báo.
+- Hạn dùng gửi cho client là mốc thời gian thật. Trước đây lúc đăng nhập luôn gửi `1`, nghĩa là vĩnh viễn.
+- Thú cưỡi hết hạn không còn được tính là sở hữu và không còn hiện là đang cưỡi.
+- Gia hạn thú cưỡi cộng vào thời gian còn lại, không đặt lại từ hôm nay.
+- Mọi thay đổi trạng thái thú cưỡi dùng khóa theo nhân vật, nên mở song song không mất ngày.
+
+## 6. Phi hành và Tinh Hồn Thạch
+
+| ID | Túi | Phần thưởng |
+|---|---|---|
+| 6719 | Túi Quà Phi Hành Sang Trọng | ngẫu nhiên đều 1 trong 11 phi hành cam, 30 ngày: 2297, 2311, 2315, 2316, 2317, 2319, 2320, 2325, 2355, 2385, 2436 |
+| 7292 | Túi Quà Phi Hành Tinh Hải Phiêu Du | 2436 Phi Hành Tinh Hải Phiêu Du, màu cam, 30 ngày |
+| 4793 | Túi Quà Tinh Hồn Thạch | 3228 Tinh Hồn Thạch ×100 |
+
+11 mẫu này là các phi hành có `color = 4` và hạn 30 ngày. Tooltip Flash lấy màu từ mẫu, nên mẫu khác sẽ không hiện màu cam.
+
+| ID | Phi hành | ID | Phi hành |
+|---|---|---|---|
+| 2297 | Tuần Lộc Tinh Không | 2320 | Bán Nguyệt |
+| 2311 | Thiên Ngưu Tinh Nghịch | 2325 | Pha Lê Băng Tuyết |
+| 2315 | Rái Cá Ma Thuật | 2355 | Nguyệt Quế Dạ Ảnh |
+| 2316 | Linh Vũ | 2385 | Tốc Thố |
+| 2317 | Tuturan | 2436 | Tinh Hải Phiêu Du |
+| 2319 | Bóng Ma Đưa Đón | | |
+
+## 7. 7298 Gói Như Hổ Thêm Cánh
+
+| ID | Phần thưởng | SL |
+|---|---|---|
+| 2290 | Pet Bạch Hổ Cuồng Nộ, phẩm chất 1.5 | 1 |
+| 6972 | Bạch Ngọc | 1 |
+| 1870 | Phẩm Chất Hồi Đơn | 1 |
+| 1335 | Đông Huyền Lệnh Kỳ (Cam) | 1 |
+| 427 | Cao Cấp Thủy Dược | 5 |
+| 325 | Sách Mở Rộng Túi Đồ | 1 |
+| 326 | Sách Mở Rộng Túi Đựng Pet | 1 |
+| 1140 | Sách Tăng 3 Lần EXP (1 Giờ) | 1 |
+| 5 | Thăng Tinh Thạch | 50 |
+
+Phẩm chất pet trước đây là 1.3; bản gốc ghi 白虎啸野1.5.
+
+## 8. Túi Quà Pha Lê
+
+| ID | Túi | Kim Phiếu |
+|---|---|---|
+| 3712 | Trắng | 10 |
+| 3713 | Lục | 50 |
+| 3714 | Lam | 100 |
+| 3715 | Tím | 200 |
+| 3716 | Cam | 300 |
+| 3717 | Vàng | 500 |
+| 3718 | Đỏ | 1000 |
+
+Kim Phiếu là tiền tệ loại 4 (`goldBind`). Tiền được lưu xuống database và client nhận `onAddMoney`.
+
+## 9. Điểm suy luận, cần xác nhận
+
+- **4084:** mô tả chỉ ghi "các loại Thú Cưỡi", không nêu tên. Hiện cho ngẫu nhiên một thú có thời hạn.
+- **1206, 1209 (Nhỏ):** cấp 2 theo bậc thang của Trung và Lớn.
+- **1327:** bản gốc cho ×5 ở vài món; ở đây theo mô tả tiếng Việt.
+
+## 10. Thay đổi kỹ thuật
+
+- `award_mount.go`: loại thưởng 97 và màu hiển thị `display_color`.
+- `award_rules.go`: `group_weight` cho nhóm có tỷ lệ riêng. Nhóm không khai báo vẫn chia đều như cũ.
+- `mount/dress_time.go`: cộng dồn, hết hạn và khóa theo nhân vật.
+- `effect_award.go` và `use.go` vượt 350 dòng nên tách ra `effect_award_special.go` và `use_callbacks.go`, không đổi logic.
+- 30 túi do `zzz_fix46_gift_boxes_specific_fixes.sql` quản lý và bị khóa trong `scripts/gen_gift_box_awards`. Sinh lại seed FIX_43 chỉ bỏ đúng 30 túi này, các túi khác giữ nguyên nội dung.
+- Túi chỉ bị trừ sau khi đủ ô trống; dùng chung `charLocks` sẵn có.
+
+## 11. Kết quả kiểm tra
+
+| Hạng mục | Kết quả |
+|---|---|
+| Inline comment mới trong `.go` | 0 |
+| `go vet` | Sạch, trừ thư mục nháp bên dưới |
+| Build `gameserver.exe`, `gen_gift_box_awards.exe` | Đạt |
+| `go test -p 4 -count=1 ./...` | 146 package đạt |
+| `go test -race -p 1` trên 5 package liên quan | 0 race |
+| Seed chạy 2 lần | Cùng 56.273 dòng, cùng mã băm |
+| `mcgame-server` | `Up`, log không có lỗi |
+
+`go vet ./...` và `go test ./...` vẫn trả mã lỗi vì `temp/cn_research/tools` có nhiều hàm `main` trong một package. Đây là thư mục nháp bị gitignore, không thuộc FIX_46. Log: `logs/build_test_fix46_20261223.log`.
+
+## 12. Còn sai, chưa sửa
+
+- **6995 Hộp Quà Cải Lão Hoàn Đồng:** thiếu "Túi Quà Thú Cưỡi Heo Nhỏ" ×2 (là túi 6492) và "Túi Pet Cánh Tím".
+- **3682 Túi Quà Bông Gòn (15 Ngày):** chỉ cho loại nhỏ (1851), trong khi mô tả ghi loại lớn (1849) hoặc nhỏ.

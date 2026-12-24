@@ -71,6 +71,7 @@ func (s *Service) BeginMountDress(ctx context.Context, charID int64, dressID int
 	if !dressIDInRange(dressID) {
 		return 0, false, nil
 	}
+	defer s.lockState(charID)()
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return 0, false, err
@@ -87,6 +88,7 @@ func (s *Service) BeginMountDress(ctx context.Context, charID int64, dressID int
 }
 
 func (s *Service) StopMountDress(ctx context.Context, charID int64) (bool, error) {
+	defer s.lockState(charID)()
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return false, err
@@ -105,6 +107,7 @@ func (s *Service) GrantDress(ctx context.Context, charID int64, dressID int, exp
 	if !dressIDInRange(dressID) {
 		return nil
 	}
+	defer s.lockState(charID)()
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return err
@@ -120,6 +123,7 @@ func (s *Service) ExpireDress(ctx context.Context, charID int64, dressID int) (c
 	if !dressIDInRange(dressID) {
 		return false, nil
 	}
+	defer s.lockState(charID)()
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return false, err

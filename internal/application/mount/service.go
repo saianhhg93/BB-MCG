@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"sort"
 	"strconv"
+	"sync"
 	"time"
 
 	appitem "mcgame-server/internal/application/item"
@@ -52,6 +53,7 @@ type Service struct {
 	rateProvider RateProvider
 	nowFunc      func() time.Time
 	logger       *zap.Logger
+	stateLocks   sync.Map
 }
 
 func NewService(featureRepo domainfeature.Repository, charRepo domainchar.Repository, gameData *gamedata.Manager, logger *zap.Logger) *Service {
@@ -116,9 +118,11 @@ func (s *Service) ownedDresses(state *MountState) map[int]int64 {
 		}
 	}
 	for id, expiry := range state.ExtraDresses {
-		if n, err := strconv.Atoi(id); err == nil {
-			owned[n] = expiry
+		n, err := strconv.Atoi(id)
+		if err != nil || owned[n] == permanentExpiry || s.dressExpired(expiry) {
+			continue
 		}
+		owned[n] = expiry
 	}
 	return owned
 }
@@ -147,8 +151,8 @@ func (s *Service) mountInfoJSON(state *MountState) string {
 		state = defaultMountState()
 	}
 	dressData := map[string]any{}
-	for did := range s.ownedDresses(state) {
-		dressData[strconv.Itoa(did)] = 1
+	for did, expiry := range s.ownedDresses(state) {
+		dressData[strconv.Itoa(did)] = expiry
 	}
 	obj := map[string]any{
 		"addRate":    state.AddRate,
@@ -158,7 +162,7 @@ func (s *Service) mountInfoJSON(state *MountState) string {
 		"getDate":    state.GetDate,
 		"lv":         state.Lv,
 		"upLv":       state.UpLv,
-		"useDress":   state.UseDress,
+		"useDress":   s.wornDress(state),
 	}
 	b, err := json.Marshal(obj)
 	if err != nil {
@@ -188,7 +192,7 @@ func (s *Service) GetMountList(ctx context.Context, charID int64) (map[string]an
 	return map[string]any{
 		"mountList":        mountList,
 		"mountOverdueList": overdue,
-		"useDress":         state.UseDress,
+		"useDress":         s.wornDress(state),
 		"exp":              state.Exp,
 		"addRate":          state.AddRate,
 		"lev":              state.Lv,
@@ -215,6 +219,7 @@ func (s *Service) RenewMount(ctx context.Context, charID int64, dressID int) (in
 	if dress == nil {
 		return 0, ErrDressNotOwned
 	}
+	defer s.lockState(charID)()
 	char, err := s.charRepo.FindByID(ctx, charID)
 	if err != nil {
 		return 0, err
@@ -235,7 +240,7 @@ func (s *Service) RenewMount(ctx context.Context, charID int64, dressID int) (in
 	if err != nil {
 		return 0, err
 	}
-	expiry := s.nowFunc().Add(30 * 24 * time.Hour).UnixMilli()
+	expiry := s.extendExpiry(state.ExtraDresses[strconv.Itoa(dressID)], 30*24*time.Hour)
 	state.ExtraDresses[strconv.Itoa(dressID)] = expiry
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return 0, err

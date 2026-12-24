@@ -62,6 +62,7 @@ func feedCount(mode int) int {
 
 func (s *Service) AddMountExp(ctx context.Context, charID int64, count int) (map[string]any, error) {
 	count = feedCount(count)
+	defer s.lockState(charID)()
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return nil, err
@@ -100,6 +101,7 @@ func (s *Service) AddMountExp(ctx context.Context, charID int64, count int) (map
 }
 
 func (s *Service) AddMountUpExp(ctx context.Context, charID int64) (map[string]any, error) {
+	defer s.lockState(charID)()
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return nil, err

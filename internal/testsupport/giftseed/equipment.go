@@ -11,7 +11,10 @@ import (
 	"mcgame-server/internal/gamedata/models"
 )
 
-const equipmentSeed = "data_tbl_equipt_template.sql"
+const (
+	equipmentSeed     = "data_tbl_equipt_template.sql"
+	equipmentSyncSeed = "z_vietnamese_deep_sync.sql"
+)
 
 func Equipment(t testing.TB, rows []models.ItemAwardTemplate) []models.EquiptTemplateTemplate {
 	t.Helper()
@@ -21,24 +24,37 @@ func Equipment(t testing.TB, rows []models.ItemAwardTemplate) []models.EquiptTem
 			wanted[strconv.Itoa(int(row.AwardID))] = true
 		}
 	}
-	var out []models.EquiptTemplateTemplate
-	for _, chunk := range strings.Split(Read(t, equipmentSeed), `INSERT INTO "data"."data_tbl_equipt_template" (`)[1:] {
+	found := make(map[string]models.EquiptTemplateTemplate)
+	for _, source := range []struct{ file, insert string }{
+		{equipmentSeed, `INSERT INTO "data"."data_tbl_equipt_template" (`},
+		{equipmentSyncSeed, `INSERT INTO data.data_tbl_equipt_template (`},
+	} {
+		collectEquipment(t, Read(t, source.file), source.insert, wanted, found)
+	}
+	out := make([]models.EquiptTemplateTemplate, 0, len(found))
+	for _, tpl := range found {
+		out = append(out, tpl)
+	}
+	if len(out) != len(wanted) {
+		t.Fatalf("found %d of %d equipment templates", len(out), len(wanted))
+	}
+	return out
+}
+
+func collectEquipment(t testing.TB, text, insert string, wanted map[string]bool, found map[string]models.EquiptTemplateTemplate) {
+	t.Helper()
+	for _, chunk := range strings.Split(text, insert)[1:] {
 		head, body, ok := strings.Cut(chunk, ") VALUES")
 		if !ok {
 			t.Fatal("equipment seed has an unexpected layout")
 		}
 		columns := strings.Split(strings.ReplaceAll(head, `"`, ""), ", ")
 		for _, fields := range tuples(body) {
-			if !wanted[fields[0]] {
-				continue
+			if wanted[fields[0]] {
+				found[fields[0]] = equipmentFrom(t, columns, fields)
 			}
-			out = append(out, equipmentFrom(t, columns, fields))
 		}
 	}
-	if len(out) != len(wanted) {
-		t.Fatalf("found %d of %d equipment templates", len(out), len(wanted))
-	}
-	return out
 }
 
 func equipmentFrom(t testing.TB, columns, fields []string) models.EquiptTemplateTemplate {

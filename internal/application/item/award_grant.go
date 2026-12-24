@@ -1,4 +1,4 @@
-// Grants one resolved award row (pet, currency, buff, title, skill, medal, fairy or bag item) to a character.
+// Grants one resolved award row (pet, currency, buff, title, skill, medal, fairy, mount or bag item) to a character.
 package item
 
 import (
@@ -143,7 +143,27 @@ func (h *awardEffectHandler) grantResolvedAward(ctx context.Context, char *chara
 				result.Message = "Nhận được Tinh Linh mới."
 			}
 		}
+	case awardTypeMount:
+		if h.itemService == nil || h.itemService.mountGranter == nil {
+			return pkgerrors.ErrSystemError
+		}
+		mount, err := h.grantMountAward(ctx, char.ID, award)
+		if err != nil {
+			return err
+		}
+		result.GrantedMounts = append(result.GrantedMounts, mount)
+		if result.Message == "" {
+			result.Message = awardPayloadString(award.Payload, awardPayloadNotice, "Nhận được thú cưỡi mới.")
+		}
 	default:
+		if award.AwardType == 19 && hasDisplayColor(award) {
+			pieces, err := h.grantColoredEquipment(ctx, char.ID, award)
+			if err != nil {
+				return err
+			}
+			result.GrantedItems = append(result.GrantedItems, pieces...)
+			return nil
+		}
 		if award.AwardType == 19 && award.Tier > 0 {
 			pieces, err := h.grantTierEquipment(ctx, char.ID, award.AwardID, award.Count, award.Tier)
 			if err != nil {

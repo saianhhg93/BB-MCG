@@ -15,6 +15,8 @@ import (
 	"go.uber.org/zap"
 )
 
+const mountDressListAdd = 1
+
 func (h *Handler) sendStructuredRewardCallbacks(ctx *rtmp.RPCContext, result map[string]interface{}, char *domainchar.Character) {
 	if h == nil || ctx == nil || ctx.Connection == nil || result == nil || char == nil {
 		return
@@ -84,6 +86,12 @@ func (h *Handler) sendStructuredRewardCallbacks(ctx *rtmp.RPCContext, result map
 	if fairies, ok := result["granted_fairies"].([]map[string]interface{}); ok {
 		for _, fairyDTO := range fairies {
 			_ = ctx.Connection.SendCallback("onAddFairy", fairyDTO)
+		}
+	}
+
+	if mounts, ok := result["granted_mounts"].([]appitem.GrantedMountResult); ok {
+		for _, mount := range mounts {
+			_ = ctx.Connection.SendCallback("onUpdateDressList", mountDressListAdd, mount.DressID, float64(mount.ExpiryMs))
 		}
 	}
 

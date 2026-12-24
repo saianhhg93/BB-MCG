@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"testing"
+	"time"
 
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
@@ -181,6 +182,7 @@ func TestExpireDress_ClearsWornDress(t *testing.T) {
 	svc, _ := newDressTestService(t)
 	ctx := context.Background()
 	const charID = int64(13)
+	svc.SetNowFunc(func() time.Time { return time.UnixMilli(1690000000000) })
 
 	if err := svc.GrantDress(ctx, charID, 20, 1700000000000); err != nil {
 		t.Fatalf("GrantDress error = %v", err)

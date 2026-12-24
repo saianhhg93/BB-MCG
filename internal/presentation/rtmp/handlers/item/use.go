@@ -4,10 +4,8 @@ package item
 
 import (
 	"strconv"
-	"time"
 
 	appitem "mcgame-server/internal/application/item"
-	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -129,7 +127,7 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 	usedItem, result, err := h.itemService.UseItem(ctx.Context, char, it.ID, uctx)
 	if err != nil {
 		h.rollbackBookUse(ctx.Context, characterID, pendingBookUse)
-		if pkgerrors.Is(err, pkgerrors.ErrInventoryFull) || pkgerrors.Is(err, appitem.ErrClassRequired) {
+		if pkgerrors.Is(err, pkgerrors.ErrInventoryFull) || pkgerrors.Is(err, appitem.ErrClassRequired) || pkgerrors.Is(err, appitem.ErrMountPermanent) {
 			h.notifyPackageError(ctx, err)
 		}
 		if pkgerrors.Is(err, pkgerrors.ErrInsufficientLevel) {
@@ -306,56 +304,4 @@ var groupTransportTemplateIDs = map[int]struct{}{
 func isGroupTransportItem(templateID int) bool {
 	_, ok := groupTransportTemplateIDs[templateID]
 	return ok
-}
-
-func (h *Handler) sendEffectCallbacks(ctx *rtmp.RPCContext, result map[string]interface{}, char *character.Character) {
-	if result == nil {
-		return
-	}
-
-	if msg, ok := result["message"].(string); ok && msg != "" {
-		ctx.Connection.SendCallback("onSystemMidMsgOrNote", msg)
-	}
-	if sysSay, ok := result["system_say"].(string); ok && sysSay != "" {
-		ctx.Connection.SendCallback("onSystemSay", sysSay)
-	}
-	if grantedItems, ok := result["granted_items"].([]*appitem.GrantedItemResult); ok {
-		for _, gi := range grantedItems {
-			if gi.Item != nil {
-				ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(gi.Item))
-			}
-		}
-	}
-	if pets, ok := result["pets"].([]map[string]interface{}); ok {
-		for _, petDTO := range pets {
-			sendOnAddPetSafe(ctx.Connection, petDTO)
-		}
-	}
-	if updatedPets, ok := result["updated_pets"].([]*domainpet.Pet); ok && len(updatedPets) > 0 {
-		sendUpdatedPetCallbacks(ctx.Connection, updatedPets)
-	}
-	if delta, ok := result["talent_stone_delta"].(map[string]interface{}); ok {
-		ctx.Connection.SendCallback("onAddTalentStoneInBag", delta)
-	}
-	if bag, ok := result["pet_stone_bag"].([]interface{}); ok {
-		ctx.Connection.SendCallback("updatePetStoneBagData", bag)
-	}
-	if tempItems, ok := result["temp_bag_items"].([]*appitem.TempBagItemData); ok && len(tempItems) > 0 {
-		items := make([]map[string]interface{}, 0, len(tempItems))
-		for _, ti := range tempItems {
-			items = append(items, map[string]interface{}{
-				"itemType": ti.ItemType,
-				"itemId":   ti.ItemID,
-				"stackNum": ti.StackNum,
-				"quality":  ti.Quality,
-				"binded":   ti.Binded,
-			})
-		}
-		ctx.Connection.SendCallback("warnTemporaryBag", items)
-	}
-	h.sendStructuredRewardCallbacks(ctx, result, char)
-}
-
-func sendOnAddPetSafe(conn *rtmp.Connection, petDTO map[string]interface{}) {
-	_ = rtmp.SendOnAddPet(conn, petDTO, 0, "", 400*time.Millisecond)
 }
