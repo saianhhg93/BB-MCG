@@ -64,12 +64,15 @@ func (h *Handler) BeginStarLvUp(ctx *rtmp.RPCContext, args []interface{}) (inter
 		return errResponse("invalid character id"), nil
 	}
 
-	state, err := h.service.Begin(ctx.Context, charID, nextID)
+	res, err := h.service.BeginWithReceipt(ctx.Context, charID, nextID)
 	if err != nil {
 		h.logServiceError("beginStarLvUp", ctx, err)
 		return false, nil
 	}
-	return appstar.StateToWire(state), nil
+	if res.Spent > 0 && ctx.Connection != nil {
+		_ = ctx.Connection.SendCallback("onMinusMoney", float64(charID), res.CurrencyKey, float64(res.Spent), float64(res.NewBalance))
+	}
+	return appstar.StateToWire(res.State), nil
 }
 
 func (h *Handler) FinishStarLvUp(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -216,6 +219,7 @@ var starErrorMessages = []struct {
 	{appstar.ErrPlayerLevelTooLow, "Cấp nhân vật chưa đủ"},
 	{appstar.ErrTotalStarLevelTooLow, "Tổng cấp sao chưa đủ"},
 	{appstar.ErrInsufficientGold, "Không đủ vàng"},
+	{appstar.ErrInsufficientSilver, "Không đủ bạc"},
 	{appstar.ErrAnotherStarInProgress, "Đang nâng cấp một sao khác"},
 	{appstar.ErrNoUpgradeInProgress, "Không có sao nào đang nâng cấp"},
 	{appstar.ErrUpgradeNotYetComplete, "Sao chưa nâng cấp xong"},

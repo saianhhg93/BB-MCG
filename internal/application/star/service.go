@@ -33,6 +33,7 @@ var (
 	ErrPlayerLevelTooLow       = errors.New("player level below star template requirement")
 	ErrTotalStarLevelTooLow    = errors.New("total star level below template requirement")
 	ErrInsufficientGold        = errors.New("insufficient gold for star upgrade")
+	ErrInsufficientSilver      = errors.New("insufficient silver for star upgrade")
 	ErrAnotherStarInProgress   = errors.New("another star is already upgrading")
 	ErrNoUpgradeInProgress     = errors.New("no upgrade in progress for this star type")
 	ErrUpgradeNotYetComplete   = errors.New("star upgrade timer has not elapsed")
@@ -119,7 +120,22 @@ func (s *Service) Load(ctx context.Context, charID int64) (StarsState, error) {
 	return defaultState(), nil
 }
 
+type BeginResult struct {
+	State       StarsState
+	Spent       int64
+	CurrencyKey string
+	NewBalance  int64
+}
+
 func (s *Service) Begin(ctx context.Context, charID int64, nextTemplateID int) (StarsState, error) {
+	res, err := s.BeginWithReceipt(ctx, charID, nextTemplateID)
+	if err != nil {
+		return nil, err
+	}
+	return res.State, nil
+}
+
+func (s *Service) BeginWithReceipt(ctx context.Context, charID int64, nextTemplateID int) (*BeginResult, error) {
 	if s == nil || s.gameDataManager == nil {
 		return nil, fmt.Errorf("star service not configured")
 	}
@@ -178,13 +194,25 @@ func (s *Service) Begin(ctx context.Context, charID int64, nextTemplateID int) (
 		return nil, ErrTotalStarLevelTooLow
 	}
 	cost := int64(tpl.ReqMoney)
-	if char.Gold < cost {
-		return nil, ErrInsufficientGold
+	var currencyKey string
+	var newBalance int64
+	if char.SelectedMoneyType == 2 {
+		currencyKey = "money"
+		if char.Money < cost {
+			return nil, ErrInsufficientSilver
+		}
+		char.Money -= cost
+		newBalance = char.Money
+	} else {
+		currencyKey = "moneyBind"
+		if char.MoneyBind < cost {
+			return nil, ErrInsufficientSilver
+		}
+		char.MoneyBind -= cost
+		newBalance = char.MoneyBind
 	}
-
-	char.Gold -= cost
 	if err := s.charRepo.Update(ctx, char); err != nil {
-		return nil, fmt.Errorf("star: deduct gold: %w", err)
+		return nil, fmt.Errorf("star: deduct silver: %w", err)
 	}
 
 	finishMs := s.now().Add(time.Duration(tpl.ReqSeconds) * time.Second).UnixMilli()
@@ -193,7 +221,12 @@ func (s *Service) Begin(ctx context.Context, charID int64, nextTemplateID int) (
 	if err := s.save(ctx, charID, state); err != nil {
 		return nil, err
 	}
-	return state, nil
+	return &BeginResult{
+		State:       state,
+		Spent:       cost,
+		CurrencyKey: currencyKey,
+		NewBalance:  newBalance,
+	}, nil
 }
 
 const starFinishToleranceMs = int64(2000)

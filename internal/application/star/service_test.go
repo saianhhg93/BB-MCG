@@ -122,7 +122,7 @@ func TestStarBeginFinishLifecycle(t *testing.T) {
 		"req_level": 80, "req_money": 300, "req_seconds": 30, "req_star_level": 0,
 	}
 	mgr := loadStarManager(t, []map[string]interface{}{tplLevel1})
-	char := &domainchar.Character{ID: 42, Level: 80, Gold: 1000}
+	char := &domainchar.Character{ID: 42, Level: 80, MoneyBind: 1000, Gold: 1000}
 	repo := newFakeFeatureRepo()
 	charRepo := newFakeCharRepo(char)
 
@@ -141,8 +141,11 @@ func TestStarBeginFinishLifecycle(t *testing.T) {
 	if slot.FinishDate != wantFinish {
 		t.Fatalf("FinishDate = %d, want %d", slot.FinishDate, wantFinish)
 	}
-	if char.Gold != 700 {
-		t.Fatalf("Gold = %d, want 700", char.Gold)
+	if char.MoneyBind != 700 {
+		t.Fatalf("MoneyBind = %d, want 700", char.MoneyBind)
+	}
+	if char.Gold != 1000 {
+		t.Fatalf("Gold = %d, want unchanged 1000", char.Gold)
 	}
 
 	if _, err := svc.Finish(context.Background(), 42, 1); err == nil {
