@@ -42,4 +42,7 @@
 - **Level panel (`onShowNewWingPro`):** `eid, num1, num2, level, curExp, nextExp, curAdd, nextAdd, basicPro, arr, curRescode`. The add objects are percentages; `basicPro` is the stat without the level bonus. Always send all of them: Flash reads them without a null check.
 - **Forms:** `domain/item/wing_looks.go` (`WingLevelForms`), level 5 and 10, orange only. Level 10 codes of 1675/1676/1677 (`060003`, `041003`, `035003`) are inferred from the asset sets, not named by a client. `res_code_male2` / `res_code_female2` override them. A level up applies the new form unless the special dye `033003` is worn; `arr[3]` offers that dye on H5.
 - **Client rules:** `featherUpdate` arg 4 is a Boolean (`true` = once). `featherDel` is priced by feather colour. Senior fusion uses `WING_ADVANCED_JOIN_RATE`. Bound star stones or feathers bind the wing; upgraded or mixed feathers are bound only through a bound input.
-- **Open:** Light wing should need less exp, but no client gives the number. `setWingHide` has no server handler.
+- **Open:** Light wing should need less exp, but no client gives the number.
+
+## FIX_52 Notes (2026-12-24)
+- **`setWingHide` implemented:** `internal/application/item/wing_visibility.go` (`WingHiddenFromCharacter`, `WingHiddenFromSettings`, `ApplyWingVisibilityToAppearance`) and `internal/presentation/rtmp/handlers/item/wing_hide.go` (rate limit `400ms` in `dispatcher.go`). Persists `wingHide` in `interfaceData` and applies visibility across `ResolveBattleAppearance`, scene entry, login payload, equip/unequip, wing upgrade/dye (`wing/outcome.go`), and `dress/fake.go` without changing stats.
