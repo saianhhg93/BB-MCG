@@ -1,23 +1,21 @@
-// Wing evolution (newWingAdvanced/showNewWingPro), form switching, and dye recoloring.
+// Wing look: the forms unlocked by level, the normal dye and the special dye. The look is saved as curRescode in the
+// flag of the wing, which every appearance payload (map, battle, login) reads.
 package wing
 
 import (
 	"context"
 	"errors"
-	"math"
-	"math/rand"
 
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata/models"
-	pkgerrors "mcgame-server/pkg/errors"
 )
 
 const (
-	wingFeatherFeedTID = 3627
-	wingCritCharmTID   = 3628
 	wingDyeNormalTID   = 3677
 	wingDyeRMBAwardTID = 3762
+	wingDyeNormalCount = 5
 	wingRMBDyeResCode  = int64(2070390033003)
+	specialDyeForm     = 3
 )
 
 var ErrWingNoDye = errors.New("Cánh này chỉ có một màu, không thể nhuộm thường.")
@@ -27,241 +25,131 @@ func buildWingResStages(tpl *models.EquiptTemplateTemplate) []int64 {
 		return []int64{0, 0, 0}
 	}
 	base := int64(tpl.ResCode)
-	lv5 := int64(tpl.ResCodeMale2)
-	if lv5 <= 0 {
-		lv5 = base
+	level5, level10 := domainitem.WingLevelForms(base)
+	if configured := int64(tpl.ResCodeMale2); configured > 0 {
+		level5 = configured
 	}
-	lv10 := int64(tpl.ResCodeFemale2)
-	if lv10 <= 0 {
-		lv10 = lv5
+	if configured := int64(tpl.ResCodeFemale2); configured > 0 {
+		level10 = configured
 	}
-	return []int64{base, lv5, lv10}
+	return []int64{base, level5, level10}
 }
 
-func (s *Service) buildNewWingProPayload(ctx context.Context, charID int64, wing *domainitem.Item, tpl *models.EquiptTemplateTemplate) map[string]interface{} {
-	flagMap := parseWingFlag(wing.Properties["flag"])
-	lvl := wingPropInt(flagMap, "level")
-	curExp := wingPropInt(flagMap, "curExp")
-	curRes := wingPropInt64(flagMap, "curRescode")
-	if curRes <= 0 && tpl != nil {
-		curRes = int64(tpl.ResCode)
+func wingFormList(tpl *models.EquiptTemplateTemplate, flag map[string]interface{}) []int64 {
+	forms := buildWingResStages(tpl)
+	if wingPropInt64(flag, "dyeRescode") == wingRMBDyeResCode {
+		forms = append(forms, wingRMBDyeResCode)
 	}
-	nextExp := 0
-	addPercent := 0
-	if lvl > 0 && lvl <= len(wingProTotalAdd) {
-		addPercent = wingProTotalAdd[lvl-1]
-	}
-	if lvl >= 0 && lvl < wingMaxAdvanceLvl {
-		nextExp = wingEvolutionExpReq[lvl]
-	}
-	return map[string]interface{}{
-		"flag":       true,
-		"level":      lvl,
-		"curExp":     curExp,
-		"nextExp":    nextExp,
-		"addPercent": addPercent,
-		"curRescode": curRes,
-		"itemNum1":   s.countBagItemByTID(ctx, charID, wingFeatherFeedTID),
-		"itemNum2":   s.countBagItemByTID(ctx, charID, wingCritCharmTID),
-		"arr":        buildWingResStages(tpl),
-	}
+	return forms
 }
 
-func (s *Service) ShowNewWingPro(ctx context.Context, charID int64) (map[string]interface{}, error) {
-	wing, tpl, err := s.findEquippedWing(ctx, charID)
-	if err != nil {
-		return map[string]interface{}{"flag": false}, nil
-	}
-	return s.buildNewWingProPayload(ctx, charID, wing, tpl), nil
+func wingFormOpen(formIndex, level int) bool {
+	return formIndex >= 0 && (formIndex != 1 || level >= domainitem.WingFormLevel1) && (formIndex != 2 || level >= domainitem.WingFormLevel2)
 }
 
-func (s *Service) NewWingAdvanced(ctx context.Context, charID int64, useCrit bool, mode int) (map[string]interface{}, error) {
-	wing, tpl, err := s.findEquippedWing(ctx, charID)
-	if err != nil || !wing.IsBound || wing.ColorCode < 3 {
-		return map[string]interface{}{"flag": false}, nil
-	}
-	flagMap := parseWingFlag(wing.Properties["flag"])
-	lvl := wingPropInt(flagMap, "level")
-	curExp := wingPropInt(flagMap, "curExp")
-	if lvl >= wingMaxAdvanceLvl {
-		return s.buildNewWingProPayload(ctx, charID, wing, tpl), nil
-	}
-	startLvl := lvl
-	for lvl < wingMaxAdvanceLvl {
-		if _, _, cErr := s.consumeBagItemByTID(ctx, charID, wingFeatherFeedTID, 1, 0); cErr != nil {
-			break
-		}
-		gain := 10
-		if useCrit {
-			critX5Rate := 20
-			if s.rateProvider != nil {
-				critX5Rate = s.rateProvider.WingEvoCritX5Rate()
-			}
-			if _, _, critErr := s.consumeBagItemByTID(ctx, charID, wingCritCharmTID, 1, 0); critErr == nil {
-				if rand.Intn(100) < critX5Rate {
-					gain *= 5
-				} else {
-					gain *= 2
-				}
-			}
-		}
-		curExp += gain
-		for lvl < wingMaxAdvanceLvl && curExp >= wingEvolutionExpReq[lvl] {
-			curExp -= wingEvolutionExpReq[lvl]
-			lvl++
-		}
-		if mode != 2 || lvl > startLvl {
-			break
-		}
-	}
-	if lvl >= wingMaxAdvanceLvl {
-		curExp = 0
-	}
-	if wing.Properties == nil {
-		wing.Properties = make(map[string]interface{})
-	}
-	if lvl > startLvl {
-		oldMult := wingAdvanceMultiplier(startLvl)
-		newMult := wingAdvanceMultiplier(lvl)
-		ratio := newMult / oldMult
-		scaleKey := func(key string, fallback int) {
-			cur := wingPropInt(wing.Properties, key)
-			if cur <= 0 && fallback > 0 {
-				minM, _ := wingQualityMultiplierRange(wing.ColorCode)
-				cur = int(math.Round(float64(fallback) * minM * oldMult))
-			}
-			if cur > 0 {
-				wing.Properties[key] = int(math.Round(float64(cur) * ratio))
-			}
-		}
-		var fbM1, fbM2, fbP1, fbP2 int
-		if tpl != nil {
-			fbM1 = int(tpl.MainPropNum1)
-			fbM2 = int(tpl.MainPropNum2)
-			fbP1 = int(tpl.PropNum1)
-			fbP2 = int(tpl.PropNum2)
-		}
-		scaleKey("mainPropNum1", fbM1)
-		scaleKey("mainPropNum2", fbM2)
-		scaleKey("propNum1", fbP1)
-		scaleKey("propNum2", fbP2)
-	}
-	flagMap["level"] = lvl
-	flagMap["curExp"] = curExp
-	if wingPropInt64(flagMap, "curRescode") <= 0 && tpl != nil {
-		flagMap["curRescode"] = int64(tpl.ResCode)
-	}
-	wing.Properties["flag"] = marshalWingFlag(flagMap)
-	if err := s.itemRepo.Update(ctx, wing); err != nil {
-		return nil, err
-	}
-	return s.buildNewWingProPayload(ctx, charID, wing, tpl), nil
-}
-
-func (s *Service) ChangeWingRes(ctx context.Context, charID int64, formIndex int) (map[string]interface{}, int64, error) {
-	wing, tpl, err := s.findEquippedWing(ctx, charID)
-	if err != nil || wing.ColorCode < 4 || formIndex < 0 || formIndex > 3 {
-		return map[string]interface{}{"flag": false}, 0, nil
-	}
-	flagMap := parseWingFlag(wing.Properties["flag"])
-	lvl := wingPropInt(flagMap, "level")
-	if (formIndex == 1 && lvl < 5) || (formIndex == 2 && lvl < 10) {
-		return map[string]interface{}{"flag": false}, 0, nil
+func unlockedWingForm(wing *domainitem.Item, tpl *models.EquiptTemplateTemplate, flag map[string]interface{}, from, to int) int64 {
+	if wing.ColorCode < wingFormMinColor || wingPropInt64(flag, "curRescode") == wingRMBDyeResCode {
+		return 0
 	}
 	stages := buildWingResStages(tpl)
-	var newRes int64
-	if formIndex < len(stages) {
-		newRes = stages[formIndex]
-	} else {
-		newRes = wingPropInt64(flagMap, "dyeRescode")
-		if newRes <= 0 {
-			newRes = stages[0]
+	for index := 2; index >= 1; index-- {
+		if wingFormOpen(index, to) && !wingFormOpen(index, from) && stages[index] != stages[0] {
+			return stages[index]
 		}
 	}
-	flagMap["curRescode"] = newRes
-	if wing.Properties == nil {
-		wing.Properties = make(map[string]interface{})
-	}
-	wing.Properties["flag"] = marshalWingFlag(flagMap)
-	if err := s.itemRepo.Update(ctx, wing); err != nil {
-		return nil, 0, err
-	}
-	return map[string]interface{}{
-		"flag":       true,
-		"newResCode": newRes,
-	}, newRes, nil
+	return 0
 }
 
-func (s *Service) ChangeWingColor(ctx context.Context, charID int64, _ int) ([]WingDyePick, error) {
-	_, tpl, err := s.findEquippedWing(ctx, charID)
+func (s *Service) saveWingLook(ctx context.Context, wing *domainitem.Item, flag map[string]interface{}, look int64) (*Outcome, error) {
+	flag["curRescode"] = look
+	wing.Properties["flag"] = marshalWingFlag(flag)
+	if err := s.itemRepo.Update(ctx, wing); err != nil {
+		return nil, err
+	}
+	return &Outcome{Wing: wing, LookCode: look}, nil
+}
+
+func (s *Service) ChangeWingRes(ctx context.Context, charID int64, formIndex int) (*Outcome, error) {
+	defer s.lockCharacter(charID)()
+	refused := map[string]interface{}{"flag": false}
+	wing, tpl, err := s.findEquippedWing(ctx, charID)
+	if err != nil {
+		return rejected(refused, "")
+	}
+	if wing.ColorCode < wingFormMinColor {
+		return rejected(refused, "Chỉ có cánh cam mới có thể đổi hình dạng!")
+	}
+	flag := parseWingFlag(wing.Properties["flag"])
+	if !wingFormOpen(formIndex, wingPropInt(flag, "level")) {
+		return rejected(refused, "Cánh không đủ cấp đổi hình dạng")
+	}
+	forms := wingFormList(tpl, flag)
+	if formIndex >= len(forms) || forms[formIndex] <= 0 {
+		return rejected(refused, "")
+	}
+	outcome, err := s.saveWingLook(ctx, wing, flag, forms[formIndex])
 	if err != nil {
 		return nil, err
 	}
-	if tpl == nil {
-		return nil, ErrWingNoDye
-	}
-	red, gold := int64(tpl.ResCode)+1, int64(tpl.ResCode)+2
-	if !domainitem.WingLookExists(red) || !domainitem.WingLookExists(gold) {
-		return nil, ErrWingNoDye
-	}
-	if _, _, err := s.consumeBagItemByTID(ctx, charID, wingDyeNormalTID, 5, 0); err != nil {
-		return nil, err
-	}
-	picks := []WingDyePick{{Color: "red", Res: red}, {Color: "gold", Res: gold}}
-	s.mu.Lock()
-	s.pendingDye[charID] = picks
-	s.mu.Unlock()
-	return picks, nil
+	outcome.Response = map[string]interface{}{"flag": true, "newResCode": forms[formIndex]}
+	return outcome, nil
 }
 
-func (s *Service) ChangeRMBWingColor(ctx context.Context, charID int64) ([]WingDyePick, error) {
-	if _, _, err := s.findEquippedWing(ctx, charID); err != nil {
-		return nil, err
-	}
-	if _, _, err := s.consumeBagItemByTID(ctx, charID, wingDyeRMBAwardTID, 1, 0); err != nil {
-		return nil, err
-	}
-	picks := []WingDyePick{
-		{Color: "rmb", Res: wingRMBDyeResCode},
-		{Color: "", Res: 0},
+func (s *Service) offerDye(ctx context.Context, charID int64, wing *domainitem.Item, tid, count int, picks []WingDyePick) ([]WingDyePick, *Outcome, error) {
+	op := s.begin(charID)
+	if err := op.takeTemplate(ctx, tid, count, 0); err != nil {
+		outcome, undoErr := op.undo(ctx, nil, err)
+		return nil, outcome, undoErr
 	}
 	s.mu.Lock()
-	s.pendingDye[charID] = picks
+	s.pendingDye[charID] = pendingWingDye{WingID: wing.ID, Picks: picks}
 	s.mu.Unlock()
-	return picks, nil
+	return picks, op.finish(nil, nil), nil
 }
 
-func (s *Service) OnSureChangeWingColor(ctx context.Context, charID int64, colorStr string) (bool, int64, error) {
+func (s *Service) ChangeWingColor(ctx context.Context, charID int64, _ int) ([]WingDyePick, *Outcome, error) {
+	defer s.lockCharacter(charID)()
+	wing, tpl, err := s.findEquippedWing(ctx, charID)
+	if err != nil {
+		return nil, nil, err
+	}
+	red, gold, ok := domainitem.WingDyeLooks(int64(tpl.ResCode))
+	if !ok {
+		return nil, nil, ErrWingNoDye
+	}
+	return s.offerDye(ctx, charID, wing, wingDyeNormalTID, wingDyeNormalCount, []WingDyePick{{Color: "red", Res: red}, {Color: "gold", Res: gold}})
+}
+
+func (s *Service) ChangeRMBWingColor(ctx context.Context, charID int64) ([]WingDyePick, *Outcome, error) {
+	defer s.lockCharacter(charID)()
+	wing, _, err := s.findEquippedWing(ctx, charID)
+	if err != nil {
+		return nil, nil, err
+	}
+	return s.offerDye(ctx, charID, wing, wingDyeRMBAwardTID, 1, []WingDyePick{{Color: "rmb", Res: wingRMBDyeResCode}, {Color: "", Res: 0}})
+}
+
+func (s *Service) OnSureChangeWingColor(ctx context.Context, charID int64, color string) (*Outcome, error) {
+	defer s.lockCharacter(charID)()
 	s.mu.Lock()
-	picks := s.pendingDye[charID]
+	pending := s.pendingDye[charID]
 	delete(s.pendingDye, charID)
 	s.mu.Unlock()
-	if len(picks) == 0 {
-		return false, 0, nil
+	if len(pending.Picks) == 0 {
+		return &Outcome{}, nil
 	}
-	chosenRes := picks[0].Res
-	chosenColor := picks[0].Color
-	for _, p := range picks {
-		if p.Color == colorStr && p.Res > 0 {
-			chosenRes = p.Res
-			chosenColor = p.Color
+	chosen := pending.Picks[0]
+	for _, pick := range pending.Picks {
+		if pick.Color == color && pick.Res > 0 {
+			chosen = pick
 			break
 		}
 	}
 	wing, _, err := s.findEquippedWing(ctx, charID)
-	if err != nil {
-		return false, 0, pkgerrors.ErrItemNotFound
+	if err != nil || wing.ID != pending.WingID {
+		return &Outcome{}, err
 	}
-	flagMap := parseWingFlag(wing.Properties["flag"])
-	flagMap["curRescode"] = chosenRes
-	flagMap["dyeRescode"] = chosenRes
-	flagMap["wingColor"] = chosenColor
-	if wing.Properties == nil {
-		wing.Properties = make(map[string]interface{})
-	}
-	wing.Properties["flag"] = marshalWingFlag(flagMap)
-	if err := s.itemRepo.Update(ctx, wing); err != nil {
-		return false, 0, err
-	}
-	return true, chosenRes, nil
+	flag := parseWingFlag(wing.Properties["flag"])
+	flag["dyeRescode"], flag["wingColor"] = chosen.Res, chosen.Color
+	return s.saveWingLook(ctx, wing, flag, chosen.Res)
 }

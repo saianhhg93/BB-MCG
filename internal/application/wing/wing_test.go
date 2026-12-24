@@ -143,7 +143,7 @@ func loadWingTestGameData(t *testing.T) *gamedata.Manager {
 		`{"id":8501,"name":"RedFeather1","kind":14,"type":1401,"color":0,"i1":4,"n1":20,"nextJewelTid":8502}`,
 		`{"id":8502,"name":"RedFeather2","kind":14,"type":1401,"color":1,"i1":4,"n1":40,"nextJewelTid":0}`,
 		`{"id":8511,"name":"BlueFeather1","kind":14,"type":1402,"color":0,"i1":6,"n1":25}`,
-		`{"id":8601,"name":"MixFormula","kind":3,"type":1400,"i1":8501,"i2":8511,"nextJewelTid":8502}`,
+		`{"id":8601,"name":"MixFormula","kind":14,"type":1400,"i1":8501,"i2":8511,"nextJewelTid":8502}`,
 		`{"id":3017,"name":"MixLuck","kind":3}`,
 		`{"id":2937,"name":"PrefixStone","kind":3}`,
 		`{"id":2843,"name":"BindStone","kind":3}`,
@@ -207,33 +207,33 @@ func TestWingAllCoreOperations(t *testing.T) {
 		t.Fatalf("WingSeniorJoin got %+v err=%v", srRes, err)
 	}
 
-	if preRes, _, err := svc.ChangeWingPrefix(ctx, 30, 3, 10); err != nil || preRes["f"] != true {
+	if preRes, err := svc.ChangeWingPrefix(ctx, 30, 3, 10); err != nil || preRes.Response["f"] != true {
 		t.Fatalf("ChangeWingPrefix got %+v err=%v", preRes, err)
 	}
-	if surePre, err := svc.SureChangeWingPrefix(ctx, 30, 1); err != nil || surePre["f"] != "sure" {
+	if surePre, err := svc.SureChangeWingPrefix(ctx, 30, 1); err != nil || surePre.Response["f"] != "sure" {
 		t.Fatalf("SureChangeWingPrefix got %+v err=%v", surePre, err)
 	}
 
-	if bindRes, _, err := svc.ChangeWingBind(ctx, 30, 3, 11); err != nil || bindRes["f"] != true {
+	if bindRes, err := svc.ChangeWingBind(ctx, 30, 3, 11); err != nil || bindRes.Response["f"] != true {
 		t.Fatalf("ChangeWingBind got %+v err=%v", bindRes, err)
 	}
-	if sureBind, err := svc.SureChangeWingBind(ctx, 30, 1); err != nil || sureBind["f"] != "sure" {
+	if sureBind, err := svc.SureChangeWingBind(ctx, 30, 1); err != nil || sureBind.Response["f"] != "sure" {
 		t.Fatalf("SureChangeWingBind got %+v err=%v", sureBind, err)
 	}
 
-	if hole1, _, err := svc.AddWingHole(ctx, 30, 3, 12); err != nil || hole1["h"] != 10 {
+	if hole1, err := svc.AddWingHole(ctx, 30, 3, 12); err != nil || hole1.Response["h"] != 10 {
 		t.Fatalf("AddWingHole step1 got %+v err=%v", hole1, err)
 	}
-	if hole2, _, err := svc.AddWingHole(ctx, 30, 3, 12); err != nil || hole2["h"] != 11 {
+	if hole2, err := svc.AddWingHole(ctx, 30, 3, 12); err != nil || hole2.Response["h"] != 11 {
 		t.Fatalf("AddWingHole step2 got %+v err=%v", hole2, err)
 	}
 
 	starRes, err := svc.AddWingStar(ctx, 30, 5, 3, 13, 1)
-	if err != nil || starRes["flag"] != true || starRes["upgradeNum"] != 1 {
+	if err != nil || starRes.Response["flag"] != true || starRes.Response["upgradeNum"] != 1 {
 		t.Fatalf("AddWingStar got %+v err=%v", starRes, err)
 	}
 
-	sockCount, err := svc.AddWingFeather(ctx, 30, 3, map[int]FeatherSlotRef{
+	sockCount, _, err := svc.AddWingFeather(ctx, 30, 3, map[int]FeatherSlotRef{
 		1: {Idx: 14, Flag: false},
 		2: {Idx: 15, Flag: false},
 	})
@@ -247,15 +247,15 @@ func TestWingAllCoreOperations(t *testing.T) {
 		t.Fatalf("FeatherDel got %v err=%v", delOk, err)
 	}
 
-	updRes, err := svc.FeatherUpdate(ctx, 30, 14, 0, 0, 0, false)
-	if err != nil || updRes["flag"] != true || updRes["finalNum"] != 1 {
+	updRes, err := svc.FeatherUpdate(ctx, 30, 14, 0, 0, true, false)
+	if err != nil || updRes.Response["flag"] != true || updRes.Response["finalNum"] != 1 {
 		t.Fatalf("FeatherUpdate got %+v err=%v", updRes, err)
 	}
 
 	items[14] = &domainitem.Item{ID: 14, CharacterID: 30, TemplateID: 8501, ItemType: domainitem.ItemTypeMaterial, SlotType: domainitem.SlotTypeBag, SlotIndex: 6, StackCount: 1}
 	items[15] = &domainitem.Item{ID: 15, CharacterID: 30, TemplateID: 8511, ItemType: domainitem.ItemTypeMaterial, SlotType: domainitem.SlotTypeBag, SlotIndex: 7, StackCount: 1}
-	mixRes, err := svc.FeatherMix(ctx, 30, FeatherSlotRef{Idx: 16}, map[string]FeatherSlotRef{"1": {Idx: 14}, "2": {Idx: 15}}, 17, 4, true)
-	if err != nil || mixRes["f"] != true {
+	mixRes, err := svc.FeatherMix(ctx, 30, FeatherSlotRef{Idx: 16}, map[string]FeatherSlotRef{"1": {Idx: 14}, "2": {Idx: 15}}, 17, 4)
+	if err != nil || mixRes.Response["f"] != true {
 		t.Fatalf("FeatherMix got %+v err=%v", mixRes, err)
 	}
 
@@ -263,22 +263,22 @@ func TestWingAllCoreOperations(t *testing.T) {
 	if err != nil || proRes["flag"] != true {
 		t.Fatalf("ShowNewWingPro got %+v err=%v", proRes, err)
 	}
-	if advRes, err := svc.NewWingAdvanced(ctx, 30, false, 1); err != nil || advRes["curExp"] != 10 {
+	if advRes, err := svc.NewWingAdvanced(ctx, 30, false, 1); err != nil || advRes.Response["curExp"] != 10 {
 		t.Fatalf("NewWingAdvanced got %+v err=%v", advRes, err)
 	}
-	if resSw, newRes, err := svc.ChangeWingRes(ctx, 30, 0); err != nil || resSw["flag"] != true || newRes <= 0 {
-		t.Fatalf("ChangeWingRes got %+v res=%d err=%v", resSw, newRes, err)
+	if resSw, err := svc.ChangeWingRes(ctx, 30, 0); err != nil || resSw.Response["flag"] != true || resSw.LookCode <= 0 {
+		t.Fatalf("ChangeWingRes got %+v err=%v", resSw, err)
 	}
-	if picks, err := svc.ChangeWingColor(ctx, 30, 1); err != nil || len(picks) != 2 {
+	if picks, _, err := svc.ChangeWingColor(ctx, 30, 1); err != nil || len(picks) != 2 {
 		t.Fatalf("ChangeWingColor got %+v err=%v", picks, err)
 	}
-	if applied, _, err := svc.OnSureChangeWingColor(ctx, 30, "red"); err != nil || !applied {
+	if applied, err := svc.OnSureChangeWingColor(ctx, 30, "red"); err != nil || applied.LookCode <= 0 {
 		t.Fatalf("OnSureChangeWingColor(red) got %v err=%v", applied, err)
 	}
-	if picks, err := svc.ChangeRMBWingColor(ctx, 30); err != nil || len(picks) != 2 || picks[0].Res != wingRMBDyeResCode {
+	if picks, _, err := svc.ChangeRMBWingColor(ctx, 30); err != nil || len(picks) != 2 || picks[0].Res != wingRMBDyeResCode {
 		t.Fatalf("ChangeRMBWingColor got %+v err=%v", picks, err)
 	}
-	if applied, newRes, err := svc.OnSureChangeWingColor(ctx, 30, "rmb"); err != nil || !applied || newRes != wingRMBDyeResCode {
-		t.Fatalf("OnSureChangeWingColor(rmb) got %v res=%d err=%v", applied, newRes, err)
+	if applied, err := svc.OnSureChangeWingColor(ctx, 30, "rmb"); err != nil || applied.LookCode != wingRMBDyeResCode {
+		t.Fatalf("OnSureChangeWingColor(rmb) got %+v err=%v", applied, err)
 	}
 }

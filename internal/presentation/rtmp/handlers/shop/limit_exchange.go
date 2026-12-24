@@ -109,6 +109,10 @@ func (h *Handler) BuyCritItem(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	if ctx != nil && ctx.Connection != nil {
 		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"gold": res.NewMoney})
 		sendPurchaseSlotUpdates(ctx, res)
+		if h.wingItems != nil {
+			feed, crit := h.wingItems.WingGrowthItemNums(ctx.Context, charID)
+			_ = ctx.Connection.SendCallback("updateCritItemNum", map[string]interface{}{"num1": feed, "num2": crit})
+		}
 	}
 	return true, nil
 }

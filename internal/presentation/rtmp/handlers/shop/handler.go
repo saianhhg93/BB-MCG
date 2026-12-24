@@ -4,6 +4,8 @@
 package shop
 
 import (
+	"context"
+
 	appquest "mcgame-server/internal/application/quest"
 	appshop "mcgame-server/internal/application/shop"
 	domainauth "mcgame-server/internal/domain/auth"
@@ -21,6 +23,15 @@ type Handler struct {
 	questNotify  *questhandler.QuestNotifyHelper
 	accountRepo  domainauth.AccountRepository
 	gameData     *gamedata.Manager
+	wingItems    WingGrowthCounter
+}
+
+type WingGrowthCounter interface {
+	WingGrowthItemNums(ctx context.Context, charID int64) (int, int)
+}
+
+func (h *Handler) SetWingGrowthCounter(counter WingGrowthCounter) {
+	h.wingItems = counter
 }
 
 func NewHandler(logger *zap.Logger, shopService appshop.ShopService) *Handler {

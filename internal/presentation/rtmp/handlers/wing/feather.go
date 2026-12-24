@@ -45,13 +45,8 @@ func (h *Handler) AddWingFeather(ctx *rtmp.RPCContext, args []interface{}) (inte
 		}
 		sets[holeIdx] = parseSlotRefMap(v)
 	}
-	count, opErr := h.wingService.AddWingFeather(ctx.Context, charID, wingID, sets)
-	if opErr != nil {
-		return 0, nil
-	}
-	if count > 0 {
-		h.pushWingStatRefresh(ctx, charID)
-	}
+	count, outcome, opErr := h.wingService.AddWingFeather(ctx.Context, charID, wingID, sets)
+	h.finish(ctx, charID, outcome, opErr, nil)
 	return count, nil
 }
 
@@ -65,15 +60,9 @@ func (h *Handler) FeatherDel(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	if !ok1 || !ok2 {
 		return false, nil
 	}
-	ok, char, opErr := h.wingService.FeatherDel(ctx.Context, charID, wingID, holeIdx)
-	if opErr != nil {
-		return false, nil
-	}
-	if ok {
-		emitSilverUPP(ctx, char)
-		h.pushWingStatRefresh(ctx, charID)
-	}
-	return ok, nil
+	removed, outcome, opErr := h.wingService.FeatherDel(ctx.Context, charID, wingID, holeIdx)
+	h.finish(ctx, charID, outcome, opErr, nil)
+	return removed, nil
 }
 
 func (h *Handler) FeatherUpdate(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -87,16 +76,13 @@ func (h *Handler) FeatherUpdate(ctx *rtmp.RPCContext, args []interface{}) (inter
 	}
 	luckID, _ := toInt64Arg(args[1])
 	luckBasic, _ := toIntArg(args[2])
-	starOnce, _ := toIntArg(args[3])
+	once := toBoolArg(args[3])
 	tempBagFlag := false
 	if len(args) >= 5 {
 		tempBagFlag = toBoolArg(args[4])
 	}
-	res, opErr := h.wingService.FeatherUpdate(ctx.Context, charID, featherID, luckID, luckBasic, starOnce, tempBagFlag)
-	if opErr != nil {
-		return map[string]interface{}{"flag": false, "finalNum": 0}, nil
-	}
-	return res, nil
+	outcome, opErr := h.wingService.FeatherUpdate(ctx.Context, charID, featherID, luckID, luckBasic, once, tempBagFlag)
+	return h.finish(ctx, charID, outcome, opErr, map[string]interface{}{"flag": false, "finalNum": 0}), nil
 }
 
 func (h *Handler) FeatherMix(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -112,19 +98,12 @@ func (h *Handler) FeatherMix(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	}
 	var luckyID int64
 	var luckyNum int
-	var luckyBinded bool
 	if len(args) >= 3 {
 		luckyID, _ = toInt64Arg(args[2])
 	}
 	if len(args) >= 4 {
 		luckyNum, _ = toIntArg(args[3])
 	}
-	if len(args) >= 5 {
-		luckyBinded = toBoolArg(args[4])
-	}
-	res, opErr := h.wingService.FeatherMix(ctx.Context, charID, formulaRef, featherRefs, luckyID, luckyNum, luckyBinded)
-	if opErr != nil {
-		return map[string]interface{}{"f": false, "fid": -1}, nil
-	}
-	return res, nil
+	outcome, opErr := h.wingService.FeatherMix(ctx.Context, charID, formulaRef, featherRefs, luckyID, luckyNum)
+	return h.finish(ctx, charID, outcome, opErr, map[string]interface{}{"f": false, "fid": -1}), nil
 }

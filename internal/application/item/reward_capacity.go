@@ -135,3 +135,7 @@ func (s *Service) rewardMaxStack(templateID int, itemType domainitem.ItemType) i
 
 	return 1
 }
+
+func (s *Service) EnsureBagRoom(ctx context.Context, charID int64, templateID int, itemType domainitem.ItemType, count int, isBound bool) error {
+	return s.ensureBagCapacityForRewards(ctx, charID, []bagRewardSpec{{TemplateID: templateID, ItemType: itemType, Count: count, IsBound: isBound}})
+}

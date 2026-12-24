@@ -19,12 +19,8 @@ func (h *Handler) ChangeWingPrefix(ctx *rtmp.RPCContext, args []interface{}) (in
 	if !ok1 || !ok2 {
 		return map[string]interface{}{"f": false}, nil
 	}
-	res, char, opErr := h.wingService.ChangeWingPrefix(ctx.Context, charID, wingID, matID)
-	if opErr != nil {
-		return map[string]interface{}{"f": false}, nil
-	}
-	emitSilverUPP(ctx, char)
-	return res, nil
+	outcome, opErr := h.wingService.ChangeWingPrefix(ctx.Context, charID, wingID, matID)
+	return h.finish(ctx, charID, outcome, opErr, map[string]interface{}{"f": false}), nil
 }
 
 func (h *Handler) SureChangeWingPrefix(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -33,14 +29,8 @@ func (h *Handler) SureChangeWingPrefix(ctx *rtmp.RPCContext, args []interface{})
 		return map[string]interface{}{"f": "cancel"}, nil
 	}
 	decision, _ := toIntArg(args[0])
-	res, opErr := h.wingService.SureChangeWingPrefix(ctx.Context, charID, decision)
-	if opErr != nil {
-		return map[string]interface{}{"f": "cancel"}, nil
-	}
-	if decision == 1 {
-		h.pushWingStatRefresh(ctx, charID)
-	}
-	return res, nil
+	outcome, opErr := h.wingService.SureChangeWingPrefix(ctx.Context, charID, decision)
+	return h.finish(ctx, charID, outcome, opErr, map[string]interface{}{"f": "cancel"}), nil
 }
 
 func (h *Handler) ChangeWingBind(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -53,12 +43,8 @@ func (h *Handler) ChangeWingBind(ctx *rtmp.RPCContext, args []interface{}) (inte
 	if !ok1 || !ok2 {
 		return map[string]interface{}{"f": false}, nil
 	}
-	res, char, opErr := h.wingService.ChangeWingBind(ctx.Context, charID, wingID, matID)
-	if opErr != nil {
-		return map[string]interface{}{"f": false}, nil
-	}
-	emitSilverUPP(ctx, char)
-	return res, nil
+	outcome, opErr := h.wingService.ChangeWingBind(ctx.Context, charID, wingID, matID)
+	return h.finish(ctx, charID, outcome, opErr, map[string]interface{}{"f": false}), nil
 }
 
 func (h *Handler) SureChangeWingBind(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -67,14 +53,8 @@ func (h *Handler) SureChangeWingBind(ctx *rtmp.RPCContext, args []interface{}) (
 		return map[string]interface{}{"f": "cancel"}, nil
 	}
 	decision, _ := toIntArg(args[0])
-	res, opErr := h.wingService.SureChangeWingBind(ctx.Context, charID, decision)
-	if opErr != nil {
-		return map[string]interface{}{"f": "cancel"}, nil
-	}
-	if decision == 1 {
-		h.pushWingStatRefresh(ctx, charID)
-	}
-	return res, nil
+	outcome, opErr := h.wingService.SureChangeWingBind(ctx.Context, charID, decision)
+	return h.finish(ctx, charID, outcome, opErr, map[string]interface{}{"f": "cancel"}), nil
 }
 
 func (h *Handler) AddWingHole(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -87,12 +67,8 @@ func (h *Handler) AddWingHole(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	if !ok1 || !ok2 {
 		return map[string]interface{}{"f": false}, nil
 	}
-	res, char, opErr := h.wingService.AddWingHole(ctx.Context, charID, wingID, matID)
-	if opErr != nil {
-		return map[string]interface{}{"f": false}, nil
-	}
-	emitSilverUPP(ctx, char)
-	return res, nil
+	outcome, opErr := h.wingService.AddWingHole(ctx.Context, charID, wingID, matID)
+	return h.finish(ctx, charID, outcome, opErr, map[string]interface{}{"f": false}), nil
 }
 
 func (h *Handler) AddWingStar(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -110,9 +86,6 @@ func (h *Handler) AddWingStar(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	if len(args) >= 4 {
 		upToNum, _ = toIntArg(args[3])
 	}
-	res, opErr := h.wingService.AddWingStar(ctx.Context, charID, stonePerTry, wingID, matID, upToNum)
-	if opErr != nil {
-		return map[string]interface{}{"flag": false}, nil
-	}
-	return res, nil
+	outcome, opErr := h.wingService.AddWingStar(ctx.Context, charID, stonePerTry, wingID, matID, upToNum)
+	return h.finish(ctx, charID, outcome, opErr, map[string]interface{}{"flag": false}), nil
 }

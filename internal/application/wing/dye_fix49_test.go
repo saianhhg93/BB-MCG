@@ -19,8 +19,8 @@ import (
 
 func TestFix49_NormalDyeOffersOnlyPublishedColours(t *testing.T) {
 	for base, dyes := range map[int64]bool{
-		2070380200001: true, 2070390001001: true, 2070390002001: true, 2070390003001: true, 2070390004001: true, 2070390063003: true,
-		2070390005003: false, 2070390033003: false, 2070390061003: false, 2070390062003: false,
+		2070380200001: true, 2070390001001: true, 2070390002001: true, 2070390003001: true, 2070390004001: true,
+		2070390005003: false, 2070390033003: false, 2070390061003: false, 2070390062003: false, 2070390063003: false,
 	} {
 		data := gamedata.NewManager(nil, zap.NewNop())
 		row := fmt.Sprintf(`{"id":1675,"name":"Wing","kind":13,"position":22,"res_code":%d}`, base)
@@ -34,7 +34,7 @@ func TestFix49_NormalDyeOffersOnlyPublishedColours(t *testing.T) {
 		}}
 		items := appitem.NewService(repo, zap.NewNop())
 		items.SetGameDataManager(data)
-		picks, err := NewService(repo, nil, items, data, zap.NewNop()).ChangeWingColor(context.Background(), 1, 1)
+		picks, _, err := NewService(repo, nil, items, data, zap.NewNop()).ChangeWingColor(context.Background(), 1, 1)
 		if !dyes {
 			if !errors.Is(err, ErrWingNoDye) || picks != nil || feathers.StackCount != 5 || repo.items[2] == nil {
 				t.Fatalf("wing %d: picks %v err %v feathers %d", base, picks, err, feathers.StackCount)

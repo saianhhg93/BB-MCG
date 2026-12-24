@@ -6,7 +6,7 @@
 ## Core Data Model & Wire Contracts
 - **Wing Equipment:** `TBL_EQUIPT_TEMPLATE.kind = 13`, `position = 22` (equipped `sid = 22`), max `StarLevel = 10`, color tiers `0..4`.
 - **Two-digit `holeNum` encoding:** `Properties["holeNum"] = charHoles*10 + petHoles` (alternating `0 -> 10 -> 11 -> 21 -> 22 -> 32 -> 33 -> 43 -> 44 -> 54 -> 55`, capped at `22` for `color <= 2`, `33` for `color == 3`, `55` for `color == 4`). `internal/application/item/display_contract.go` explicitly preserves raw `holeNum` for `kind == 13` wings instead of overwriting with `GetDrilledHoleCount`.
-- **Appearance (`curRescode`):** Evolution and dyeing store `curRescode` inside `Properties["flag"]` JSON. `internal/application/item/appearance.go` (`resolveWingAppearanceResCode`) prefers `flag.curRescode` over template `ResCode`, and `changeWingRes`/`onSureChangeWingColor` broadcast `onWingOn {cid, resCode}` to self and scene.
+- **Appearance (`curRescode`):** Evolution and dyeing store `curRescode` inside `Properties["flag"]` JSON. `internal/application/item/appearance.go` (`WingAppearanceResCode`) prefers `flag.curRescode` over template `ResCode`, and `changeWingRes`/`onSureChangeWingColor` broadcast `onWingOn {cid, resCode}` to self and scene.
 - **Silver deduction:** Auto-deducts `MoneyBind` first, then `Money` (emitting `onUPP`).
 
 ## RPC Contracts & Pitfalls
@@ -32,6 +32,14 @@
 - Client pushes: `onDelCharactorSlot(id, sid)` per sub wing, `onChangeEquiptInst(dto)` for the main wing. `onUpdateItem` does not exist in either client.
 
 ## FIX_49 Notes (2026-12-24)
-- `domain/item/wing_looks.go` lists the 23 wing models both clients have. Families 005, 033, 061 and 062 have one colour: normal dye refuses them (`ErrWingNoDye`) before spending feathers.
+- Normal dye only exists for the four base wings and 1674; other wings are refused (`ErrWingNoDye`) before spending feathers. The model list was replaced in FIX_50.
 - `curRescode` may be stored as a string; read it through `wingResCodeValue` and send `int64`. A code without a model falls back to the template look.
 - `wingStar` and `hideWing` exist in neither client.
+
+## FIX_50 Notes (2026-12-24)
+- **Operation pattern:** `application/wing/operation.go` records what is spent (`take`, `takeTemplate`, `pay`, `grant`); `undo` gives it back on a storage error and `finish` builds the `Outcome`. Every RPC that changes something holds `lockCharacter`. `resolveWingItem` returns a copy.
+- **Pushes:** `handlers/wing/outcome.go` sends silver, spent stacks, new items, `onChangeEquiptInst`, stats, `onRefreshPetProp` (even holes), then `onWingOn`. `handlers/item/wing_pet_refresh.go` refreshes the pet when a wing is put on or off.
+- **Level panel (`onShowNewWingPro`):** `eid, num1, num2, level, curExp, nextExp, curAdd, nextAdd, basicPro, arr, curRescode`. The add objects are percentages; `basicPro` is the stat without the level bonus. Always send all of them: Flash reads them without a null check.
+- **Forms:** `domain/item/wing_looks.go` (`WingLevelForms`), level 5 and 10, orange only. Level 10 codes of 1675/1676/1677 (`060003`, `041003`, `035003`) are inferred from the asset sets, not named by a client. `res_code_male2` / `res_code_female2` override them. A level up applies the new form unless the special dye `033003` is worn; `arr[3]` offers that dye on H5.
+- **Client rules:** `featherUpdate` arg 4 is a Boolean (`true` = once). `featherDel` is priced by feather colour. Senior fusion uses `WING_ADVANCED_JOIN_RATE`. Bound star stones or feathers bind the wing; upgraded or mixed feathers are bound only through a bound input.
+- **Open:** Light wing should need less exp, but no client gives the number. `setWingHide` has no server handler.

@@ -71,6 +71,7 @@ func (h *Handler) sendEquipAppearanceCallbacks(ctx *rtmp.RPCContext, char *chara
 			"dressFlag": true,
 		})
 	case handlerEquipmentPositionWing:
+		h.refreshPetWearingWingFeathers(ctx, char.ID)
 		if appearance.WingResCode <= 0 {
 			return
 		}
@@ -118,6 +119,7 @@ func (h *Handler) sendUnequipAppearanceCallbacks(ctx *rtmp.RPCContext, char *cha
 		h.sendAppearanceCallbackToSelfAndScene(ctx, "onWingOff", map[string]interface{}{
 			"cid": char.ID,
 		})
+		h.refreshPetWearingWingFeathers(ctx, char.ID)
 	}
 }
 

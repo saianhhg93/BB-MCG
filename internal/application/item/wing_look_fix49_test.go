@@ -26,7 +26,7 @@ func TestFix49_WingLookFallsBackToAnExistingModel(t *testing.T) {
 	} {
 		t.Run(fmt.Sprint(tc.wing, tc.saved), func(t *testing.T) {
 			tpl := &models.EquiptTemplateTemplate{ResCode: own[tc.wing]}
-			if got := resolveWingAppearanceResCode(map[string]interface{}{"flag": tc.saved}, tpl); got != tc.want {
+			if got := WingAppearanceResCode(map[string]interface{}{"flag": tc.saved}, tpl); got != tc.want {
 				t.Fatalf("wing shows %d, want %d", got, tc.want)
 			}
 		})

@@ -1,6 +1,7 @@
 // Wing fusion and senior fusion. The whole operation runs under a per-character lock: the inputs are
 // validated first, the sub wings are deleted for both outcomes, and any storage error puts every
-// deleted sub wing and the main wing back, so a fusion never loses items without an outcome.
+// deleted sub wing and the main wing back, so a fusion never loses items without an outcome. The senior rates
+// are the table the clients show (WING_ADVANCED_JOIN_RATE: colour, then number of sub wings).
 package wing
 
 import (
@@ -18,12 +19,14 @@ import (
 
 const (
 	wingJoinSubCount       = 4
-	wingSeniorMinSubs      = 4
-	wingSeniorMaxBlueSubs  = 10
-	wingSeniorMaxPinkSubs  = 16
 	wingJoinMismatchCost   = 5
 	wingJoinMinSuccessRate = 5
 )
+
+var seniorFusionRates = map[int]map[int]int{
+	2: {4: 50, 5: 53, 6: 58, 7: 65, 8: 74, 9: 85, 10: 100},
+	3: {4: 30, 5: 33, 6: 36, 7: 40, 8: 44, 9: 49, 10: 54, 11: 60, 12: 66, 13: 73, 14: 81, 15: 90, 16: 100},
+}
 
 var (
 	ErrWingFusionMain = errors.New("Cánh chính không thể dung hợp.")
@@ -86,10 +89,8 @@ func (s *Service) WingSeniorJoin(ctx context.Context, charID, mainID int64, subI
 }
 
 func seniorFusionRate(color, subs int) (int, bool) {
-	if color == 2 {
-		return 50 + (subs-wingSeniorMinSubs)*50/6, subs >= wingSeniorMinSubs && subs <= wingSeniorMaxBlueSubs
-	}
-	return 30 + (subs-wingSeniorMinSubs)*70/12, subs >= wingSeniorMinSubs && subs <= wingSeniorMaxPinkSubs
+	rate, ok := seniorFusionRates[color][subs]
+	return rate, ok
 }
 
 func (s *Service) validateSubWings(ctx context.Context, charID int64, mainWing *domainitem.Item, subIDs []int64, requireSameTID bool) ([]*domainitem.Item, int, error) {

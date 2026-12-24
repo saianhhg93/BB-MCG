@@ -81,7 +81,7 @@ func (a CharacterAppearance) Apply(target map[string]interface{}) map[string]int
 	return target
 }
 
-func resolveWingAppearanceResCode(props map[string]interface{}, tpl *models.EquiptTemplateTemplate) int64 {
+func WingAppearanceResCode(props map[string]interface{}, tpl *models.EquiptTemplateTemplate) int64 {
 	if rawFlag, ok := props["flag"].(string); ok && rawFlag != "" {
 		var parsed map[string]interface{}
 		if err := json.Unmarshal([]byte(rawFlag), &parsed); err == nil {
@@ -163,7 +163,7 @@ func (s *Service) BuildCharacterAppearance(ctx context.Context, charID int64, ge
 				appearance.Star = equippedItem.StarLevel
 			}
 		case equipmentPositionWing:
-			appearance.WingResCode = resolveWingAppearanceResCode(equippedItem.Properties, tpl)
+			appearance.WingResCode = WingAppearanceResCode(equippedItem.Properties, tpl)
 		}
 	}
 
