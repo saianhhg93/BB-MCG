@@ -6,7 +6,6 @@ package item
 import (
 	"strconv"
 
-	appitem "mcgame-server/internal/application/item"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
 
@@ -172,12 +171,7 @@ func (h *Handler) SetDressHide(ctx *rtmp.RPCContext, args []interface{}) (interf
 		}
 	}
 
-	appearance := appitem.CharacterAppearance{}
-	if h.itemService != nil {
-		appearance = h.itemService.BuildCharacterAppearance(ctx.Context, char.ID, char.Gender)
-		appearance = h.itemService.ApplyDressStateToAppearance(appearance, char.Gender, char.DressInfo, isSelected)
-	}
-	h.sendResolvedDressAppearance(ctx, char, appearance)
+	h.pushDressState(ctx, char, 0)
 
 	h.logger.Info("SetDressHide: dress visibility updated",
 		zap.Uint32("conn_id", ctx.ConnID),

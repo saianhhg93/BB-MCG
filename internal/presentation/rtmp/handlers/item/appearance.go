@@ -7,7 +7,6 @@ package item
 import (
 	appitem "mcgame-server/internal/application/item"
 	"mcgame-server/internal/domain/character"
-	domaindress "mcgame-server/internal/domain/dress"
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/infrastructure/rtmp"
 )
@@ -59,18 +58,7 @@ func (h *Handler) sendEquipAppearanceCallbacks(ctx *rtmp.RPCContext, char *chara
 		}
 		h.sendAppearanceCallbackToSelfAndScene(ctx, "onFlyerOn", payload)
 	case handlerEquipmentPositionDress:
-		if itemDressNeedsResolvedRefresh(char) {
-			h.sendResolvedDressAppearance(ctx, char, appearance)
-			return
-		}
-		h.sendAppearanceCallbackToSelfAndScene(ctx, "onEquipOn", map[string]interface{}{
-			"cid":       char.ID,
-			"resCode":   appearance.DressResCode,
-			"ee":        char.Ee,
-			"ef":        char.Ef,
-			"star":      equippedItem.StarLevel,
-			"dressFlag": true,
-		})
+		h.pushDressState(ctx, char, 0)
 	case handlerEquipmentPositionWing:
 		h.refreshPetWearingWingFeathers(ctx, char.ID)
 		if appearance.WingResCode <= 0 {
@@ -107,54 +95,13 @@ func (h *Handler) sendUnequipAppearanceCallbacks(ctx *rtmp.RPCContext, char *cha
 			"resCode":   resCode,
 		})
 	case handlerEquipmentPositionDress:
-		if itemDressNeedsResolvedRefresh(char) {
-			h.sendResolvedDressAppearance(ctx, char, appearance)
-			return
-		}
-		h.sendAppearanceCallbackToSelfAndScene(ctx, "onEquipOff", map[string]interface{}{
-			"dressFlag": true,
-			"colorCode": unequippedItem.ColorCode,
-			"cid":       char.ID,
-			"resCode":   resCode,
-		})
+		h.pushDressState(ctx, char, resCode)
 	case handlerEquipmentPositionWing:
 		h.sendAppearanceCallbackToSelfAndScene(ctx, "onWingOff", map[string]interface{}{
 			"cid": char.ID,
 		})
 		h.refreshPetWearingWingFeathers(ctx, char.ID)
 	}
-}
-
-func itemDressNeedsResolvedRefresh(char *character.Character) bool {
-	if appitem.DressHiddenFromCharacter(char) {
-		return true
-	}
-
-	if char == nil {
-		return false
-	}
-
-	info, err := domaindress.Decode(char.DressInfo)
-	if err != nil || info == nil {
-		return false
-	}
-
-	return info.FakeDressID > 0
-}
-
-func (h *Handler) sendResolvedDressAppearance(ctx *rtmp.RPCContext, char *character.Character, appearance appitem.CharacterAppearance) {
-	if h == nil || h.itemService == nil || ctx == nil || ctx.Connection == nil || char == nil {
-		return
-	}
-
-	resCode := h.itemService.ResolveCharacterResCode(ctx.Context, char)
-	if resCode <= 0 {
-		return
-	}
-	h.sendAppearanceCallbackToSelfAndScene(ctx, "onSetRes", map[string]interface{}{
-		"id":  char.ID,
-		"res": resCode,
-	})
 }
 
 func (h *Handler) sendAppearanceCallbackToSelfAndScene(ctx *rtmp.RPCContext, method string, payload map[string]interface{}) {

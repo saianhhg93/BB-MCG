@@ -25,6 +25,7 @@ func (c *Connection) SendCallback(method string, args ...interface{}) error {
 	}
 	args = normalizeTextCallbackArgs(method, args, c.chatLinkResolver)
 	args = adaptActivityCallbackArgs(method, args, c.IsWebSocket())
+	args = adaptAppearanceCallbackArgsForWS(method, args, c.IsWebSocket())
 	t := c.GetTransport()
 	if t == nil {
 		return fmt.Errorf("transport not initialized")
@@ -40,6 +41,7 @@ func (c *Connection) SendCallbackSync(method string, args ...interface{}) error 
 	}
 	args = normalizeTextCallbackArgs(method, args, c.chatLinkResolver)
 	args = adaptActivityCallbackArgs(method, args, c.IsWebSocket())
+	args = adaptAppearanceCallbackArgsForWS(method, args, c.IsWebSocket())
 	t := c.GetTransport()
 	if t == nil {
 		return fmt.Errorf("transport not initialized")

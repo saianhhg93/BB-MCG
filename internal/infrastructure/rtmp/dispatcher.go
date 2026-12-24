@@ -140,8 +140,8 @@ func (d *RPCDispatcher) setDefaultRateLimits() {
 	d.rateLimits["getVipShopCharConfig"] = 1100 * time.Millisecond
 	d.rateLimits["buyVipShopItem"] = 1100 * time.Millisecond
 	d.rateLimits["repair"] = 1100 * time.Millisecond
-	d.rateLimits["setDressHide"] = 1100 * time.Millisecond
-	d.rateLimits["setWingHide"] = 400 * time.Millisecond
+	d.rateLimits["setDressHide"] = 50 * time.Millisecond
+	d.rateLimits["setWingHide"] = 50 * time.Millisecond
 	d.rateLimits["moveItem"] = 1100 * time.Millisecond
 	d.rateLimits["moveItemNum"] = 1100 * time.Millisecond
 	d.rateLimits["dropItem"] = 1100 * time.Millisecond

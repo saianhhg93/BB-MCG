@@ -32,8 +32,11 @@ func (h *Handler) UpdateSettings(ctx *rtmp.RPCContext, args []interface{}) (inte
 	}
 
 	changes := normalizeSettingsMap(args[0])
-	if len(changes) == 0 {
+	if changes == nil {
 		return nil, pkgerrors.ErrInvalidArgs
+	}
+	if len(changes) == 0 {
+		return map[string]interface{}{"success": true}, nil
 	}
 
 	if err := h.updateCharacterSettings(ctx.Context, charID, changes); err != nil {
@@ -244,6 +247,17 @@ func (h *Handler) buildInterfaceData(ctx context.Context, char *domainchar.Chara
 }
 
 func (h *Handler) updateCharacterSettings(ctx context.Context, charID int64, changes map[string]interface{}) error {
+	filtered := make(map[string]interface{}, len(changes))
+	for key, value := range changes {
+		if key == "dressHide" || key == "wingHide" {
+			continue
+		}
+		filtered[key] = value
+	}
+	if len(filtered) == 0 {
+		return nil
+	}
+
 	if h.charService == nil {
 		return pkgerrors.ErrNotFound
 	}
@@ -254,7 +268,7 @@ func (h *Handler) updateCharacterSettings(ctx context.Context, charID int64, cha
 	}
 
 	settings := characterInterfaceSettings(char)
-	for key, value := range changes {
+	for key, value := range filtered {
 		switch key {
 		case "defaultMoney":
 			if asInt(value) == 2 {

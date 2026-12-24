@@ -1,4 +1,4 @@
-// Regression test ensuring setWingHide is not suppressed on WebSocket sessions and uses 400ms rate limit.
+// Regression test ensuring setWingHide and setDressHide are not suppressed on WS and use 50ms rate limit.
 package rtmp
 
 import (
@@ -6,13 +6,23 @@ import (
 	"time"
 )
 
-func TestSetWingHideWSAndRateLimit(t *testing.T) {
+func TestSetWingAndDressHideWSAndRateLimit(t *testing.T) {
 	wsSession := &SessionContext{Protocol: "ws"}
-	if shouldSuppressWSResult(wsSession, "setWingHide") {
-		t.Fatal("setWingHide must NOT be in wsNotifyOnlyRPCList")
-	}
 	d := NewRPCDispatcher(nil)
-	if got := d.rateLimits["setWingHide"]; got != 400*time.Millisecond {
-		t.Fatalf("setWingHide rate limit = %v, want 400ms", got)
+	for _, method := range []string{"setWingHide", "setDressHide"} {
+		if shouldSuppressWSResult(wsSession, method) {
+			t.Fatalf("%s must NOT be in wsNotifyOnlyRPCList", method)
+		}
+		if got := d.rateLimits[method]; got != 50*time.Millisecond {
+			t.Fatalf("%s rate limit = %v, want 50ms", method, got)
+		}
+		conn := &Connection{ID: 1, session: &SessionContext{RateLimits: map[string]time.Time{}}}
+		if err := d.checkRateLimit(conn, method); err != nil {
+			t.Fatalf("%s first call rejected: %v", method, err)
+		}
+		time.Sleep(60 * time.Millisecond)
+		if err := d.checkRateLimit(conn, method); err != nil {
+			t.Fatalf("%s second call after 60ms rejected: %v", method, err)
+		}
 	}
 }
