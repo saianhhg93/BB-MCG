@@ -258,44 +258,17 @@ func (tp *TurnProcessor) ProcessRound() *RoundResult {
 			continue
 		}
 
-		turnResult := tp.statusManager.ProcessTurnStart(currentActor.ID, currentActor)
-		tp.accuracyModifiers[currentActor.ID] = turnResult.AccuracyModifier
-
-		if turnResult.DamageTaken > 0 {
-			currentActor.TakeDamage(turnResult.DamageTaken)
-			dotAction := &BattleAction{
-				Round:         tp.battle.CurrentRound,
-				ActorID:       currentActor.ID,
-				ActorPosition: currentActor.Position,
-				ActionType:    ActionTypeAuto,
-				TargetID:      currentActor.ID,
-				Damage:        turnResult.DamageTaken,
-				Effects:       []string{"dot"},
+		startActions, canAct := tp.beginActorTurn(currentActor)
+		result.Actions = append(result.Actions, startActions...)
+		if !currentActor.IsAlive {
+			if ended, winner := tp.battle.CheckVictory(); ended {
+				result.BattleEnded = true
+				result.Winner = winner
+				break
 			}
-			result.Actions = append(result.Actions, dotAction)
-			tp.battle.AddAction(dotAction)
-
-			if !currentActor.IsAlive {
-				if ended, winner := tp.battle.CheckVictory(); ended {
-					result.BattleEnded = true
-					result.Winner = winner
-					return result
-				}
-				continue
-			}
+			continue
 		}
-
-		if !turnResult.CanAct {
-			skipAction := &BattleAction{
-				Round:          tp.battle.CurrentRound,
-				ActorID:        currentActor.ID,
-				ActorPosition:  currentActor.Position,
-				TargetID:       currentActor.ID,
-				TargetPosition: currentActor.Position,
-				ActionType:     ActionTypeAuto,
-				Effects:        []string{GetStatusEffectName(turnResult.BlockingEffect)},
-			}
-			result.Actions = append(result.Actions, skipAction)
+		if !canAct {
 			continue
 		}
 
@@ -343,6 +316,7 @@ func (tp *TurnProcessor) ProcessRound() *RoundResult {
 		zap.Bool("player_fled", result.PlayerFled))
 
 	result.PetStateOwners = tp.petStateOwnerList()
+	tp.battle.MarkRoundProcessed()
 	tp.commands = make(map[string]*BattleCommand)
 	tp.defendingIDs = make(map[string]bool)
 	tp.petStateOwners = make(map[int64]struct{})
@@ -415,45 +389,18 @@ func (tp *TurnProcessor) ProcessNextActor() *RoundResult {
 			zap.String("name", currentActor.Name),
 			zap.Int("side", int(currentActor.Side)))
 
-		turnResult := tp.statusManager.ProcessTurnStart(currentActor.ID, currentActor)
-		tp.accuracyModifiers[currentActor.ID] = turnResult.AccuracyModifier
-
-		if turnResult.DamageTaken > 0 {
-			currentActor.TakeDamage(turnResult.DamageTaken)
-			dotAction := &BattleAction{
-				Round:         tp.battle.CurrentRound,
-				ActorID:       currentActor.ID,
-				ActorPosition: currentActor.Position,
-				ActionType:    ActionTypeAuto,
-				TargetID:      currentActor.ID,
-				Damage:        turnResult.DamageTaken,
-				Effects:       []string{"dot"},
+		startActions, canAct := tp.beginActorTurn(currentActor)
+		result.Actions = append(result.Actions, startActions...)
+		if !currentActor.IsAlive {
+			if ended, winner := tp.battle.CheckVictory(); ended {
+				result.BattleEnded = true
+				result.Winner = winner
+				tp.finishRound()
+				return result
 			}
-			result.Actions = append(result.Actions, dotAction)
-			tp.battle.AddAction(dotAction)
-
-			if !currentActor.IsAlive {
-				if ended, winner := tp.battle.CheckVictory(); ended {
-					result.BattleEnded = true
-					result.Winner = winner
-					tp.finishRound()
-					return result
-				}
-				continue
-			}
+			continue
 		}
-
-		if !turnResult.CanAct {
-			skipAction := &BattleAction{
-				Round:          tp.battle.CurrentRound,
-				ActorID:        currentActor.ID,
-				ActorPosition:  currentActor.Position,
-				TargetID:       currentActor.ID,
-				TargetPosition: currentActor.Position,
-				ActionType:     ActionTypeAuto,
-				Effects:        []string{GetStatusEffectName(turnResult.BlockingEffect)},
-			}
-			result.Actions = append(result.Actions, skipAction)
+		if !canAct {
 			continue
 		}
 

@@ -810,8 +810,11 @@ func TestParseCommandsRejectsUnknownSkillForPlayer(t *testing.T) {
 			"id":     float64(9999),
 		},
 	}, 42, battle)
-	if len(rejected) != 0 {
-		t.Fatalf("parseCommands() len = %d, want 0 for unknown skill", len(rejected))
+	if len(rejected) != 1 {
+		t.Fatalf("parseCommands() len = %d, want 1 basic attack for unknown skill", len(rejected))
+	}
+	if rejected[0].ActionType != combatdomain.ClientActionAttack || rejected[0].SkillID != 0 || rejected[0].TargetID != "1" {
+		t.Fatalf("unknown skill command = %+v, want basic attack on target 1", rejected[0])
 	}
 
 	accepted := handler.parseCommands(context.Background(), []interface{}{

@@ -9,7 +9,6 @@ package lotto
 
 import (
 	"errors"
-	"fmt"
 	"strconv"
 
 	applotto "mcgame-server/internal/application/lotto"
@@ -97,9 +96,8 @@ func (h *Handler) lottoByClient(ctx *rtmp.RPCContext, args []interface{}) (inter
 	if res.GoldUpdated {
 		_ = ctx.Connection.SendCallback("upp", map[string]interface{}{"gold": float64(res.RemainingGold)})
 	}
-	if len(res.Drawn) > 0 {
-		msg := fmt.Sprintf("Ước nguyện thành công, nhận được %d phần thưởng trong Kho ước nguyện.", len(res.Drawn))
-		_ = ctx.Connection.SendCallback("lottoBlueMsg", msg)
+	for _, notice := range applotto.BlueMsgPayloads(res.Drawn) {
+		_ = ctx.Connection.SendCallback("lottoBlueMsg", notice)
 	}
 	return true, nil
 }

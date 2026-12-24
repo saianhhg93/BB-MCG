@@ -171,8 +171,8 @@ func TestFix43_OrangeWingPanel(t *testing.T) {
 			t.Fatalf("received %v, boxes left %d", got, b.boxLeft())
 		}
 		for id, it := range b.repo.items {
-			if id != fix43BoxItemID && (it.Properties["color"] != "4" || it.Properties["q"] != 16) {
-				t.Fatalf("wing colour %v quality %v, want orange 4 / 16", it.Properties["color"], it.Properties["q"])
+			if id != fix43BoxItemID && (it.Properties["color"] != "4" || it.Properties["q"] != nil) {
+				t.Fatalf("wing colour %v quality %v, want orange 4 without a quality range", it.Properties["color"], it.Properties["q"])
 			}
 		}
 	})

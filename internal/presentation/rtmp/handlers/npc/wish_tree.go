@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	applotto "mcgame-server/internal/application/lotto"
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
@@ -80,7 +81,9 @@ func (h *Handler) handleWishTreeScript(ctx *rtmp.RPCContext, characterID int64, 
 	if res.UsedFree {
 		msg = fmt.Sprintf("Ước nguyện miễn phí thành công (%d/5 hôm nay)! Đã nhận %d phần thưởng trong Túi ước nguyện.", res.FreeUsed, len(res.Drawn))
 	}
-	_ = ctx.Connection.SendCallback("lottoBlueMsg", msg)
+	for _, notice := range applotto.BlueMsgPayloads(res.Drawn) {
+		_ = ctx.Connection.SendCallback("lottoBlueMsg", notice)
+	}
 	_ = ctx.Connection.SendCallback("onBlueMsg", msg)
 	_ = ctx.Connection.SendCallback("onSystemMidMsgOrNote", msg)
 	return true, nil

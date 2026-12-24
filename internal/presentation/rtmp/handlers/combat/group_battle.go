@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"time"
 
-	appbattle "mcgame-server/internal/application/battle"
 	combatdomain "mcgame-server/internal/domain/combat"
 )
 
@@ -97,28 +96,6 @@ func (h *Handler) registerBattleParticipantWatchers(battle *combatdomain.Battle)
 	}
 }
 
-func (h *Handler) setBattleRoundDeadlines(battle *combatdomain.Battle) {
-	if h.battleService == nil || battle == nil || h.rtmpServer == nil {
-		return
-	}
-
-	h.battleService.ClearBattleDeadlines(battle.ID)
-	for _, participant := range h.battlePlayerCharacters(battle) {
-		if !participant.IsAlive {
-			continue
-		}
-		conn := h.rtmpServer.GetConnectionByCharacterID(participant.ID)
-		if conn == nil {
-			continue
-		}
-		if battle.BattleType == combatdomain.BattleTypePVP {
-			h.battleService.SetTurnDeadlineWithDuration(battle.ID, participant.ID, appbattle.DefaultPVPTurnTimeout, conn)
-		} else {
-			h.battleService.SetTurnDeadline(battle.ID, participant.ID, conn)
-		}
-	}
-}
-
 func (h *Handler) notifyBattleStarted(battle *combatdomain.Battle) map[string]interface{} {
 	battleData := h.buildBattleStartData(battle)
 	if battle == nil || h.rtmpServer == nil {
@@ -139,7 +116,9 @@ func (h *Handler) notifyBattleStarted(battle *combatdomain.Battle) map[string]in
 		h.broadcastSceneCharState(conn, participant.ID, clientCharStateBattle)
 		conn.SendCallback("onBattleStart", battleData)
 	}
-	h.setBattleRoundDeadlines(battle)
+	if h.battleService != nil {
+		h.battleService.ArmRound(battle, 0, nil)
+	}
 
 	return battleData
 }

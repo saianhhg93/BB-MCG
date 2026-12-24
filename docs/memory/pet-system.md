@@ -322,3 +322,6 @@ Open questions (combat-resolution stub):
 - **Gear repair**: `repairPetEqu` / `repairPetEquAll` live in `application/item/pet_repair.go`. Combat does not reduce durability yet.
 - The `FIX_27` arena notes above are superseded by [Pet Arena](pet-arena.md).
 - Details: [`FIX_42`](../FIX_42_FULL_PET_SYSTEMS_AUDIT.md)
+
+## FIX_45 Notes (2026-12-24)
+- Dị Tướng (`activatePSV`, `changePSVVisible`) runs under `lockPetUpgrade` and explains failures with `onSystemMidMsgOrNote`. The panel exists only in H5; card 7329 is spent there, 5 at a time.

@@ -43,10 +43,8 @@ func (r *InMemoryBattleRepository) GetByParticipant(participantID string) (*comb
 	defer r.mu.RUnlock()
 
 	for _, battle := range r.battles {
-		for _, p := range battle.Participants {
-			if p.ID == participantID {
-				return battle, nil
-			}
+		if battle.GetParticipant(participantID) != nil {
+			return battle, nil
 		}
 	}
 	return nil, pkgerrors.ErrNotFound

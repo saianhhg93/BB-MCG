@@ -183,6 +183,9 @@ func TestWingAllCoreOperations(t *testing.T) {
 	for id := int64(201); id <= 210; id++ {
 		items[id] = &domainitem.Item{ID: id, CharacterID: 30, TemplateID: 8001, ItemType: domainitem.ItemTypeEquipment, SlotType: domainitem.SlotTypeBag, SlotIndex: int(id - 180), ColorCode: 2}
 	}
+	for id := int64(4); id <= 6; id++ {
+		items[id] = &domainitem.Item{ID: id, CharacterID: 30, TemplateID: 8001, ItemType: domainitem.ItemTypeEquipment, SlotType: domainitem.SlotTypeBag, SlotIndex: int(id + 50), ColorCode: 0}
+	}
 	items[200] = &domainitem.Item{ID: 200, CharacterID: 30, TemplateID: 8001, ItemType: domainitem.ItemTypeEquipment, SlotType: domainitem.SlotTypeBag, SlotIndex: 40, ColorCode: 2}
 
 	itemRepo := &wingTestItemRepo{nextID: 500, items: items}
@@ -191,8 +194,8 @@ func TestWingAllCoreOperations(t *testing.T) {
 	itemSvc.SetGameDataManager(mgr)
 	svc := NewService(itemRepo, charRepo, itemSvc, mgr, zap.NewNop())
 
-	joinRes, err := svc.WingJoin(ctx, 30, 1, []int64{2})
-	if err != nil || joinRes["f"] != true || items[1].ColorCode != 1 {
+	joinRes, err := svc.WingJoin(ctx, 30, 1, []int64{2, 4, 5, 6})
+	if err != nil || joinRes.Response["f"] != true || items[1].ColorCode != 1 {
 		t.Fatalf("WingJoin got %+v err=%v", joinRes, err)
 	}
 	seniorSubs := make([]int64, 0, 10)
@@ -200,7 +203,7 @@ func TestWingAllCoreOperations(t *testing.T) {
 		seniorSubs = append(seniorSubs, id)
 	}
 	srRes, err := svc.WingSeniorJoin(ctx, 30, 200, seniorSubs)
-	if err != nil || srRes["f"] != true || items[200].ColorCode != 3 {
+	if err != nil || srRes.Response["f"] != true || items[200].ColorCode != 3 {
 		t.Fatalf("WingSeniorJoin got %+v err=%v", srRes, err)
 	}
 

@@ -2,7 +2,8 @@
 
 // TurnTimeoutHandler processes battles when players fail to submit commands in time.
 // Submits a timeout action and processes the round automatically.
-// Returns the RoundResult so callers can send battle callbacks.
+// Commands other group members already sent keep their item and catch handlers through the
+// configurator, and the after-round hook syncs pet summon or recall state like a normal round.
 package battle
 
 import (
@@ -14,9 +15,15 @@ import (
 	"go.uber.org/zap"
 )
 
+type ProcessorConfigurator func(ctx context.Context, battle *combat.Battle, processor *combat.TurnProcessor)
+
+type AfterRoundHook func(ctx context.Context, battle *combat.Battle, result *combat.RoundResult)
+
 type TimeoutHandler struct {
-	skillGetter combat.SkillGetter
-	logger      *zap.Logger
+	skillGetter  combat.SkillGetter
+	configurator ProcessorConfigurator
+	afterRound   AfterRoundHook
+	logger       *zap.Logger
 }
 
 func NewTimeoutHandler(logger *zap.Logger) *TimeoutHandler {
@@ -25,6 +32,11 @@ func NewTimeoutHandler(logger *zap.Logger) *TimeoutHandler {
 
 func (h *TimeoutHandler) SetSkillGetter(sg combat.SkillGetter) {
 	h.skillGetter = sg
+}
+
+func (h *TimeoutHandler) SetRoundHooks(configurator ProcessorConfigurator, afterRound AfterRoundHook) {
+	h.configurator = configurator
+	h.afterRound = afterRound
 }
 
 func (h *TimeoutHandler) HandleTurnTimeout(
@@ -40,12 +52,14 @@ func (h *TimeoutHandler) HandleTurnTimeout(
 	}
 
 	processor := combat.NewTurnProcessor(battle, h.skillGetter)
-	for _, command := range battle.GetPendingCommands() {
+	if h.configurator != nil {
+		h.configurator(ctx, battle, processor)
+	}
+	pending := battle.GetPendingCommands()
+	for _, command := range pending {
 		processor.SetCommand(command)
 	}
-
-	missingActors := battle.MissingPlayerCommandActors(battle.GetPendingCommands())
-	for _, actorID := range missingActors {
+	for _, actorID := range battle.MissingPlayerCommandActors(pending) {
 		processor.SetCommand(&combat.BattleCommand{
 			ActorID:    actorID,
 			ActionType: combat.ClientActionTimeout,
@@ -54,6 +68,9 @@ func (h *TimeoutHandler) HandleTurnTimeout(
 
 	battle.ClearPendingCommands()
 	result := processor.ProcessRound()
+	if h.afterRound != nil {
+		h.afterRound(ctx, battle, result)
+	}
 
 	h.logger.Info("Turn timeout processed",
 		zap.String("battle_id", battle.ID),

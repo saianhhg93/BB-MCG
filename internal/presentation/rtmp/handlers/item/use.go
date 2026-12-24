@@ -91,6 +91,10 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		}
 	}
 
+	if response, handled := h.useSummonStone(ctx, characterID, it); handled {
+		return response, nil
+	}
+
 	petEquipTarget := int64(0)
 	if targetType == int(recoverTargetPet) {
 		petEquipTarget = targetID

@@ -1,43 +1,9 @@
-// Wing fusion, prefix/bind washing, hole drilling, and star upgrading RTMP handlers.
+// Wing prefix/bind washing, hole drilling, and star upgrading RTMP handlers.
 package wing
 
 import (
 	"mcgame-server/internal/infrastructure/rtmp"
 )
-
-func (h *Handler) WingJoin(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	charID, err := currentCharID(ctx)
-	if err != nil || len(args) < 2 {
-		return map[string]interface{}{"f": false}, nil
-	}
-	mainID, ok := toInt64Arg(args[0])
-	if !ok {
-		return map[string]interface{}{"f": false}, nil
-	}
-	subIDs := parseIDListArg(args[1])
-	res, opErr := h.wingService.WingJoin(ctx.Context, charID, mainID, subIDs)
-	if opErr != nil {
-		return map[string]interface{}{"f": false}, nil
-	}
-	return res, nil
-}
-
-func (h *Handler) WingSeniorJoin(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	charID, err := currentCharID(ctx)
-	if err != nil || len(args) < 2 {
-		return map[string]interface{}{"f": false}, nil
-	}
-	mainID, ok := toInt64Arg(args[0])
-	if !ok {
-		return map[string]interface{}{"f": false}, nil
-	}
-	subIDs := parseIDListArg(args[1])
-	res, opErr := h.wingService.WingSeniorJoin(ctx.Context, charID, mainID, subIDs)
-	if opErr != nil {
-		return map[string]interface{}{"f": false}, nil
-	}
-	return res, nil
-}
 
 func (h *Handler) ChangeWingPrefix(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	charID, err := currentCharID(ctx)

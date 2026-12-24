@@ -2,10 +2,17 @@
 package pet
 
 import (
+	apppet "mcgame-server/internal/application/pet"
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
 )
+
+func notifyPSVFailure(ctx *rtmp.RPCContext, err error, fallback string) {
+	if ctx.Connection != nil {
+		_ = ctx.Connection.SendCallback("onSystemMidMsgOrNote", apppet.PetOperationMessage(err, fallback))
+	}
+}
 
 func (h *Handler) ActivatePSV(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	characterID, err := currentCharacterID(ctx)
@@ -21,6 +28,7 @@ func (h *Handler) ActivatePSV(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	res, err := h.petService.ActivatePSV(ctx.Context, characterID, petID, petTid)
 	if err != nil {
 		h.logger.Warn("ActivatePSV failed", zap.Int64("char_id", characterID), zap.Int64("pet_id", petID), zap.Error(err))
+		notifyPSVFailure(ctx, err, "Không thể kích hoạt dị tướng!")
 		return nil, nil
 	}
 
@@ -62,6 +70,7 @@ func (h *Handler) ChangePSVVisible(ctx *rtmp.RPCContext, args []interface{}) (in
 	res, err := h.petService.ChangePSVVisible(ctx.Context, characterID, petID, petTid)
 	if err != nil {
 		h.logger.Warn("ChangePSVVisible failed", zap.Int64("char_id", characterID), zap.Int64("pet_id", petID), zap.Error(err))
+		notifyPSVFailure(ctx, err, "Không thể đổi hiển thị dị tướng!")
 		return nil, nil
 	}
 

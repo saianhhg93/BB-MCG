@@ -340,7 +340,11 @@ func (s *Service) AckBattleCleanup(battleID string, characterID int64) {
 }
 
 func (s *Service) resolveDefeatedPlayerBattle(ctx context.Context, charID int64, battle *combat.Battle) bool {
-	if battle == nil || !battle.IsActive() {
+	if battle == nil {
+		return false
+	}
+	defer battle.LockRound()()
+	if !battle.IsActive() {
 		return false
 	}
 
@@ -367,7 +371,11 @@ func (s *Service) HandleCharacterDisconnect(ctx context.Context, charID int64) (
 		return "", false, err
 	}
 
-	if battle == nil || !battle.IsActive() {
+	if battle == nil {
+		return "", false, nil
+	}
+	defer battle.LockRound()()
+	if !battle.IsActive() {
 		return "", false, nil
 	}
 

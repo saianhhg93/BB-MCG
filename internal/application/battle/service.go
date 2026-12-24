@@ -64,8 +64,11 @@ func DefaultConfig() Config {
 	}
 }
 
+type ConnectionResolver func(characterID string) ConnectionSender
+
 type deadlineEntry struct {
 	deadline time.Time
+	armedAt  time.Time
 	conn     ConnectionSender
 }
 
@@ -83,6 +86,10 @@ type Service struct {
 
 	turnDeadlines map[string]deadlineEntry
 	deadlineMu    sync.RWMutex
+
+	connResolver  ConnectionResolver
+	roundFailures map[string]int
+	failureMu     sync.Mutex
 }
 
 func NewService(
@@ -98,11 +105,16 @@ func NewService(
 		stopChan:       make(chan struct{}),
 		logger:         logger,
 		turnDeadlines:  make(map[string]deadlineEntry),
+		roundFailures:  make(map[string]int),
 	}
 }
 
 func (s *Service) SetBattleFinisher(finisher BattleFinisher) {
 	s.battleFinisher = finisher
+}
+
+func (s *Service) SetConnectionResolver(resolver ConnectionResolver) {
+	s.connResolver = resolver
 }
 
 func (s *Service) Start(ctx context.Context) {
@@ -117,6 +129,7 @@ func (s *Service) Start(ctx context.Context) {
 			select {
 			case <-checkTicker.C:
 				s.checkTurnTimeouts(ctx)
+				s.recoverStuckBattles(ctx)
 			case <-cleanupTicker.C:
 				s.cleanupStaleBattles(ctx)
 			case <-s.stopChan:
@@ -139,281 +152,6 @@ func (s *Service) Stop() {
 	s.stopOnce.Do(func() {
 		close(s.stopChan)
 	})
-}
-
-func (s *Service) SetTurnDeadline(battleID string, participantID string, conn ...ConnectionSender) {
-	s.SetTurnDeadlineWithDuration(battleID, participantID, s.config.TurnTimeout, conn...)
-}
-
-func (s *Service) SetTurnDeadlineWithDuration(battleID string, participantID string, duration time.Duration, conn ...ConnectionSender) {
-	s.deadlineMu.Lock()
-	defer s.deadlineMu.Unlock()
-
-	key := battleID + ":" + participantID
-	entry := deadlineEntry{deadline: time.Now().Add(duration)}
-	if len(conn) > 0 {
-		entry.conn = conn[0]
-	}
-	s.turnDeadlines[key] = entry
-}
-
-func (s *Service) ClearTurnDeadline(battleID string, participantID string) {
-	s.deadlineMu.Lock()
-	defer s.deadlineMu.Unlock()
-
-	key := battleID + ":" + participantID
-	delete(s.turnDeadlines, key)
-}
-
-func (s *Service) ClearBattleDeadlines(battleID string) {
-	s.deadlineMu.Lock()
-	defer s.deadlineMu.Unlock()
-
-	for key := range s.turnDeadlines {
-		if len(key) > len(battleID) && key[:len(battleID)+1] == battleID+":" {
-			delete(s.turnDeadlines, key)
-		}
-	}
-}
-
-func (s *Service) GetRemainingTime(battleID string, participantID string) time.Duration {
-	s.deadlineMu.RLock()
-	defer s.deadlineMu.RUnlock()
-
-	key := battleID + ":" + participantID
-	entry, exists := s.turnDeadlines[key]
-	if !exists {
-		return 0
-	}
-
-	remaining := time.Until(entry.deadline)
-	if remaining < 0 {
-		return 0
-	}
-	return remaining
-}
-
-func (s *Service) checkTurnTimeouts(ctx context.Context) {
-	s.deadlineMu.Lock()
-	now := time.Now()
-	timedOut := make(map[string]struct {
-		battleID      string
-		participantID string
-		conn          ConnectionSender
-	})
-
-	for key, entry := range s.turnDeadlines {
-		if now.After(entry.deadline) {
-			parts := splitKey(key)
-			if len(parts) == 2 {
-				if _, exists := timedOut[parts[0]]; !exists {
-					timedOut[parts[0]] = struct {
-						battleID      string
-						participantID string
-						conn          ConnectionSender
-					}{parts[0], parts[1], entry.conn}
-				}
-			}
-			delete(s.turnDeadlines, key)
-		}
-	}
-	s.deadlineMu.Unlock()
-
-	for _, t := range timedOut {
-		battle, err := s.battleRepo.GetByID(t.battleID)
-		if err != nil {
-			continue
-		}
-
-		if !battle.IsActive() {
-			continue
-		}
-
-		if s.timeoutHandler != nil {
-			result, err := s.timeoutHandler.HandleTurnTimeout(ctx, battle, t.participantID)
-			if err != nil {
-				s.logger.Warn("Failed to handle turn timeout",
-					zap.String("battle_id", t.battleID),
-					zap.String("participant_id", t.participantID),
-					zap.Error(err))
-				continue
-			}
-
-			s.incrementTimeoutCount()
-			s.logger.Debug("Turn timeout handled",
-				zap.String("battle_id", t.battleID),
-				zap.String("participant_id", t.participantID))
-
-			if result != nil {
-				if result.BattleEnded {
-					s.finalizeTimedOutBattle(ctx, battle, result)
-				} else if battle.IsActive() {
-					s.rearmAlivePlayerDeadlines(battle, t.conn)
-					s.OnRoundProcessed()
-				}
-				s.sendTimeoutBattlePlayList(t.conn, battle, result)
-			}
-		}
-	}
-}
-
-func (s *Service) ProcessPendingRound(ctx context.Context, battle *combat.Battle, participantID string) error {
-	if battle == nil || !battle.IsActive() || s.timeoutHandler == nil {
-		return nil
-	}
-
-	result, err := s.timeoutHandler.HandleTurnTimeout(ctx, battle, participantID)
-	if err != nil {
-		return err
-	}
-	if result == nil {
-		return nil
-	}
-
-	if result.BattleEnded {
-		s.finalizeTimedOutBattle(ctx, battle, result)
-	} else if battle.IsActive() {
-		s.rearmAlivePlayerDeadlines(battle, nil)
-		s.OnRoundProcessed()
-	}
-
-	s.sendTimeoutBattlePlayList(nil, battle, result)
-	return nil
-}
-
-func (s *Service) rearmAlivePlayerDeadlines(battle *combat.Battle, fallbackConn ConnectionSender) {
-	if battle == nil {
-		return
-	}
-	duration := s.config.TurnTimeout
-	if battle.BattleType == combat.BattleTypePVP {
-		duration = DefaultPVPTurnTimeout
-	}
-	for _, p := range battle.GetParticipantsBySide(combat.SidePlayer) {
-		if p == nil || !p.IsAlive || p.EntityType != combat.ParticipantTypeCharacter {
-			continue
-		}
-		if fallbackConn != nil {
-			s.SetTurnDeadlineWithDuration(battle.ID, p.ID, duration, fallbackConn)
-		} else {
-			s.SetTurnDeadlineWithDuration(battle.ID, p.ID, duration)
-		}
-	}
-}
-
-func (s *Service) finalizeTimedOutBattle(ctx context.Context, battle *combat.Battle, result *combat.RoundResult) {
-	if battle == nil || result == nil || !result.BattleEnded {
-		return
-	}
-
-	if s.battleFinisher != nil {
-		s.battleFinisher.EndBattle(ctx, battle, result.Winner)
-	} else if battle.Result == nil {
-		battle.End(&combat.BattleResult{
-			WinnerSide:       result.Winner,
-			ItemRewards:      []combat.ItemDrop{},
-			PetRewards:       []combat.PetReward{},
-			CharacterRewards: map[int64]*combat.CharacterReward{},
-		})
-	}
-
-	battle.SetRoundComplete()
-	s.ClearBattleDeadlines(battle.ID)
-}
-
-func (s *Service) sendTimeoutBattlePlayList(conn ConnectionSender, battle *combat.Battle, result *combat.RoundResult) {
-	playbackRounds := combat.BuildPlaybackRounds(result.Actions)
-	hasWatchers := battle.WatcherCount() > 0
-
-	if result.BattleEnded {
-		battleResult := 0
-		if result.PlayerFled {
-			battleResult = 2
-		} else if result.Winner == combat.SidePlayer {
-			battleResult = 1
-		}
-		playbackRounds = append(playbackRounds, []map[string]interface{}{{
-			"end":    true,
-			"type":   0,
-			"result": battleResult,
-		}})
-
-		if hasWatchers {
-			for _, p := range battle.GetParticipantsBySide(combat.SidePlayer) {
-				if p == nil || p.EntityType != combat.ParticipantTypeCharacter {
-					continue
-				}
-				battle.BroadcastToWatchers("onSetCharState", map[string]interface{}{"cid": p.ID, "state": 1})
-			}
-		} else if conn != nil {
-			for _, p := range battle.GetParticipantsBySide(combat.SidePlayer) {
-				if p == nil || p.EntityType != combat.ParticipantTypeCharacter {
-					continue
-				}
-				if err := conn.SendCallback("onSetCharState", map[string]interface{}{"cid": p.ID, "state": 1}); err != nil {
-					s.logger.Warn("Failed to send onSetCharState after timeout battle end",
-						zap.String("battle_id", battle.ID),
-						zap.String("cid", p.ID),
-						zap.Error(err))
-				}
-				break
-			}
-		}
-	}
-
-	nestedActions := make([]interface{}, 0, len(playbackRounds))
-	for _, round := range playbackRounds {
-		nestedActions = append(nestedActions, round)
-	}
-
-	if hasWatchers {
-		battle.BroadcastToWatchers("onBattlePlayList", nestedActions)
-	} else if conn != nil {
-		if err := conn.SendCallback("onBattlePlayList", nestedActions); err != nil {
-			s.logger.Error("Failed to send onBattlePlayList after timeout",
-				zap.String("battle_id", battle.ID),
-				zap.Error(err))
-		}
-	}
-
-	s.logger.Info("Sent onBattlePlayList after timeout",
-		zap.String("battle_id", battle.ID),
-		zap.Int("actions", len(nestedActions)))
-}
-
-func (s *Service) cleanupStaleBattles(ctx context.Context) {
-	battles := s.battleRepo.GetAllActive()
-	now := time.Now()
-	cleanedUp := 0
-
-	for _, battle := range battles {
-		if battle.StartedAt == nil {
-			continue
-		}
-
-		if now.Sub(*battle.StartedAt) > s.config.StaleTimeout {
-			battle.Cancel()
-			if err := s.battleRepo.Remove(battle.ID); err != nil {
-				s.logger.Warn("Failed to remove stale battle",
-					zap.String("battle_id", battle.ID),
-					zap.Error(err))
-				continue
-			}
-
-			s.ClearBattleDeadlines(battle.ID)
-			cleanedUp++
-
-			s.logger.Info("Stale battle cleaned up",
-				zap.String("battle_id", battle.ID),
-				zap.Int("round", battle.CurrentRound))
-		}
-	}
-
-	if cleanedUp > 0 {
-		s.mu.Lock()
-		s.stats.CleanedUpCount += cleanedUp
-		s.mu.Unlock()
-	}
 }
 
 func (s *Service) incrementTimeoutCount() {
@@ -439,13 +177,4 @@ func (s *Service) OnRoundProcessed() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.stats.ProcessedRounds++
-}
-
-func splitKey(key string) []string {
-	for i := len(key) - 1; i >= 0; i-- {
-		if key[i] == ':' {
-			return []string{key[:i], key[i+1:]}
-		}
-	}
-	return []string{key}
 }

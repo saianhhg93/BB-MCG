@@ -75,6 +75,7 @@ func ApplyEquipmentDisplayContract(recordData map[string]interface{}, templateDa
 		}
 		recordData["colorCode"] = wingColor
 		recordData["color"] = wingColor
+		domainitem.StripWingQualityKeys(recordData)
 	} else if colorCode > 0 {
 		recordData["colorCode"] = colorCode
 		recordData["color"] = domainitem.EquipmentDisplayColorFromColorCode(colorCode)
@@ -113,6 +114,7 @@ func applyEquipmentDTOContract(dto map[string]interface{}, it *domainitem.Item, 
 		}
 		dto["colorCode"] = wingColor
 		dto["color"] = wingColor
+		domainitem.StripWingQualityKeys(dto)
 	} else {
 		if colorCode <= 0 {
 			colorCode = equipmentContractColorCode(dto, equipmentTemplateContractData(equipTpl))

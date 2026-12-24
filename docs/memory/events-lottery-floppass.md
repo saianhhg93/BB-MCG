@@ -52,3 +52,6 @@
 - **Dead slots (`enable=false`):** `ID 3, 4, 6, 7, 8, 10, 11` không có `case` trong `ActivityCanvas.as::activityClick` (`ManagePlan` thuộc `ID 1`, Boss Thế Giới thật là `ID 15`).
 - **`ExtractCard` (`ID 37`):** `ExtractCardActivityGetData` trả `{date, day, left, freeTime: 1, config, rule (1..18), flag, award (0..3)}`; lượt đầu miễn phí mỗi ngày ICT, trả `gid` `1..18` khớp `rule`; `ExtractCardActivityGetAward` chấp nhận `lvl 0..3`, chặn `drawn < lvl` (`type: 0`) & vượt `limit`.
 - **`TreasureBowl` (`ID 36`):** Gỡ push thừa `onFreshCharTreasureBowl` khỏi `InitTreasureBowl`.
+
+## FIX_45 Notes (2026-12-24)
+- `lottoBlueMsg` takes one object per reward (`ti, ii, cl, q, n`), built by `lotto.BlueMsgPayloads`. A string raises `#1069` in Flash.

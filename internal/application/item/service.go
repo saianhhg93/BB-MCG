@@ -1196,6 +1196,10 @@ func (s *Service) applyItemEffect(ctx context.Context, uctx *UseContext, char *c
 		return NewEffectResult(), nil
 	}
 
+	if result, handled := usageHintResult(tpl); handled {
+		return result, nil
+	}
+
 	if int(tpl.UseType) == 4 {
 		return nil, pkgerrors.ErrCannotUseItem
 	}
@@ -1859,6 +1863,9 @@ func (s *Service) populateEquipmentProperties(it *item.Item, equipTpl *models.Eq
 		"color":            fmt.Sprintf("%d", item.EquipmentDisplayColorFromColorCode(it.ColorCode)),
 		"timeStamp":        nil,
 	}
+	if isWingTemplate(equipTpl) {
+		s.rollWingInstance(it, equipTpl, it.ColorCode)
+	}
 }
 
 func (s *Service) resolveItemColorCode(templateID int, itemType item.ItemType, colorCode int) int {
@@ -2245,6 +2252,12 @@ func (s *Service) UpdateColorCode(ctx context.Context, itemID int64, colorCode i
 	}
 
 	resolvedColorCode := s.resolveItemColorCode(it.TemplateID, it.ItemType, colorCode)
+	if tpl := s.GetEquipmentTemplate(it.TemplateID); it.ItemType == item.ItemTypeEquipment && isWingTemplate(tpl) {
+		if color := item.ClampWingColor(colorCode); color != it.ColorCode {
+			s.rollWingInstance(it, tpl, color)
+		}
+		return s.itemRepo.Update(ctx, it)
+	}
 	it.ColorCode = resolvedColorCode
 	if it.ItemType == item.ItemTypeEquipment {
 		if it.Properties == nil {
@@ -2285,6 +2298,9 @@ func (s *Service) updateEquipmentQuality(ctx context.Context, itemID int64, qual
 	if it.ItemType != item.ItemTypeEquipment {
 		return it, nil
 	}
+	if tpl := s.GetEquipmentTemplate(it.TemplateID); isWingTemplate(tpl) {
+		return s.updateWingQuality(ctx, it, tpl, quality, overridePrefixType)
+	}
 
 	colorCode := requestedColorCode
 	if colorCode <= 0 {
@@ -2310,17 +2326,7 @@ func (s *Service) updateEquipmentQuality(ctx context.Context, itemID int64, qual
 		holeCount := RollCraftedHoleCount()
 		ApplyCraftedHoles(it.Properties, holeCount)
 	}
-	displayColor := item.EquipmentDisplayColorFromColorCode(colorCode)
-	if equipTpl := s.GetEquipmentTemplate(it.TemplateID); equipTpl != nil && int(equipTpl.Kind) == 13 {
-		displayColor = colorCode
-		if displayColor < 0 {
-			displayColor = 0
-		}
-		if displayColor > 4 {
-			displayColor = 4
-		}
-	}
-	it.Properties["color"] = fmt.Sprintf("%d", displayColor)
+	it.Properties["color"] = fmt.Sprintf("%d", item.EquipmentDisplayColorFromColorCode(colorCode))
 	it.Properties["q"] = quality
 	it.Properties["quality"] = quality
 	if prefixType > 0 {
@@ -2340,6 +2346,10 @@ func (s *Service) ApplyRandomizedEquipmentPropertyRolls(it *item.Item, equipTpl 
 	}
 	if it.Properties == nil {
 		it.Properties = make(map[string]interface{})
+	}
+	if isWingTemplate(equipTpl) {
+		s.rollWingInstance(it, equipTpl, it.ColorCode)
+		return
 	}
 
 	minMultiplier, maxMultiplier := item.EquipmentQualityMultiplierRange(quality)

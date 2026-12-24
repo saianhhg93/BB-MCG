@@ -132,14 +132,15 @@ func (tp *TurnProcessor) executeSkill(actor *Participant, cmd *BattleCommand) []
 	if len(targets) == 0 {
 		actions := []*BattleAction{
 			{
-				Round:         tp.battle.CurrentRound,
-				ActorID:       actor.ID,
-				ActorPosition: actor.Position,
-				ActionType:    ActionTypeSkill,
-				SkillID:       cmd.SkillID,
-				SkillType:     skillTypeOfTemplate(sk),
-				SkillName:     sk.Name,
-				IsMiss:        true,
+				Round:          tp.battle.CurrentRound,
+				ActorID:        actor.ID,
+				ActorPosition:  actor.Position,
+				TargetPosition: -1,
+				ActionType:     ActionTypeSkill,
+				SkillID:        cmd.SkillID,
+				SkillType:      skillTypeOfTemplate(sk),
+				SkillName:      sk.Name,
+				IsMiss:         true,
 			},
 		}
 		if shouldTurnBackAfterStationarySkill(sk, false) {
@@ -210,14 +211,15 @@ func (tp *TurnProcessor) executeBuffOrDebuffSkill(actor *Participant, cmd *Battl
 	if len(targets) == 0 {
 		actions := []*BattleAction{
 			{
-				Round:         tp.battle.CurrentRound,
-				ActorID:       actor.ID,
-				ActorPosition: actor.Position,
-				ActionType:    ActionTypeSkill,
-				SkillID:       cmd.SkillID,
-				SkillType:     skillTypeOfTemplate(sk),
-				SkillName:     sk.Name,
-				IsMiss:        true,
+				Round:          tp.battle.CurrentRound,
+				ActorID:        actor.ID,
+				ActorPosition:  actor.Position,
+				TargetPosition: -1,
+				ActionType:     ActionTypeSkill,
+				SkillID:        cmd.SkillID,
+				SkillType:      skillTypeOfTemplate(sk),
+				SkillName:      sk.Name,
+				IsMiss:         true,
 			},
 		}
 		if shouldTurnBackAfterStationarySkill(sk, false) {
@@ -445,11 +447,12 @@ func (tp *TurnProcessor) executeCatch(actor *Participant, cmd *BattleCommand) []
 	if target == nil || !target.IsNPC {
 		return []*BattleAction{
 			{
-				Round:         tp.battle.CurrentRound,
-				ActorID:       actor.ID,
-				ActorPosition: actor.Position,
-				ActionType:    ActionTypeSkill,
-				IsMiss:        true,
+				Round:          tp.battle.CurrentRound,
+				ActorID:        actor.ID,
+				ActorPosition:  actor.Position,
+				TargetPosition: -1,
+				ActionType:     ActionTypeSkill,
+				IsMiss:         true,
 			},
 		}
 	}

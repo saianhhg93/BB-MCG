@@ -644,6 +644,13 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	combatHandler.SetConfigStore(configStore)
 	combatHandler.SetEventBus(eventBus)
 	combatHandler.RegisterHandlers(dispatcher)
+	timeoutHandler.SetRoundHooks(combatHandler.ConfigureTurnProcessor, combatHandler.SyncRoundPetStates)
+	battleService.SetConnectionResolver(func(characterID string) appbattle.ConnectionSender {
+		if conn := rtmpServer.GetConnectionByCharacterID(characterID); conn != nil {
+			return conn
+		}
+		return nil
+	})
 
 	npcHandler := npchandler.NewHandler(sceneService, charService, questService, rtmpServer.GetSceneManager(), accountRepo, log)
 	npcHandler.SetGameDataManager(gameDataManager)
@@ -871,6 +878,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	lottoService.SetCharRepository(characterRepo)
 	authHandler.SetLottoService(lottoService)
 	npcHandler.SetLottoService(lottoService)
+	itemHandler.SetSummonBattleStarter(npcHandler.StartSummonBattle)
 	lottoHandler := lottohandler.NewHandler(lottoService, log)
 	lottoHandler.RegisterHandlers(dispatcher)
 

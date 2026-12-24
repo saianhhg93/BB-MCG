@@ -253,3 +253,10 @@ Research: `docs/research/2026-04-08_01_USEITEM_HYBRID_ARCHITECTURE_RESEARCH.md`
 - Kim Phiếu = `goldBind` = award type 30, award_id 4.
 - A "level N set" is the ten-level tier (belt x5 ... weapon x0), 12 pieces, positions 1-12, `makable = 1`, `t = -1`. Shared jewellery: `main_prop1 = 4` for classes 1, 5, 6 and `5` for classes 2, 3, 4.
 - Books 1140 / 329 / 2056 start buffs 762 / 314 / 1365 for one hour (`effect_levelling_book.go`); time stacks. Buff props 24/25 are battle experience, not HP/MP, so `IsLevellingBookBuff` keeps them out of stat aggregation. Sibling books of other durations still do nothing.
+
+## FIX_45 Notes (2026-12-24)
+- Skill book keys 1578 (plant, 5 books) and 1564 (dragon, 17 books) and shard 4724 (100 Anh Linh = `pvePoint`, award type 35, id 238) are owned by `zzz_fix45_skill_keys_and_spirit_shard.sql` (row ids 291000-291999).
+- `usage_hint.go`: items that only explain themselves and are never consumed (7329, 7280, and 4059 when no battle starter is wired).
+- 4059 Triệu Hồn Thạch starts a battle with creature 591 (`handlers/item/summon_stone.go`). The id is inferred from the name "Quái Vật Thần Bí"; no data names it.
+- `ErrCannotUseItem` and `ErrInBattle` answer 400 with a text, not an internal error.
+- Still wrong: 4591, 4592, 5307, 5907 and 4167-4171 promise Anh Linh points but give materials.

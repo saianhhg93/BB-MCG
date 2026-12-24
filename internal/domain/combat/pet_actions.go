@@ -118,17 +118,7 @@ func buildSwitchPetActions(round int, actor *Participant, currentPet *Participan
 }
 
 func buildPetNoopAction(round int, actor *Participant) []*BattleAction {
-	return []*BattleAction{
-		{
-			Round:          round,
-			ActorID:        actor.ID,
-			ActorPosition:  actor.Position,
-			TargetID:       actor.ID,
-			TargetPosition: actor.Position,
-			ActionType:     ActionTypeIdle,
-			BehaviorID:     11500,
-		},
-	}
+	return []*BattleAction{selfAction(round, actor, ActionTypeIdle)}
 }
 
 func cloneParticipant(p *Participant) *Participant {

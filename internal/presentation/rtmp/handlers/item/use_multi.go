@@ -34,6 +34,9 @@ func (h *Handler) UseMultiItem(ctx *rtmp.RPCContext, args []interface{}) (interf
 	}
 
 	if box := h.findPackageItem(ctx, charID, slotID); box != nil {
+		if response, handled := h.useSummonStone(ctx, charID, box); handled {
+			return response, nil
+		}
 		return h.openPackageBatch(ctx, char, box, num)
 	}
 

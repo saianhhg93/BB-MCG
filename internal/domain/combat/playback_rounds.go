@@ -223,7 +223,7 @@ func buildProjectilePlaybackDTO(opener *BattleAction) (map[string]interface{}, b
 }
 
 func shouldPairPlaybackActions(current *BattleAction, next *BattleAction) bool {
-	if current == nil || next == nil {
+	if current == nil || next == nil || isDamageOverTimeAction(next) {
 		return false
 	}
 

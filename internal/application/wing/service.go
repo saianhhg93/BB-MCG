@@ -4,7 +4,7 @@ package wing
 import (
 	"context"
 	"encoding/json"
-	"math"
+	"math/rand"
 	"sync"
 
 	appitem "mcgame-server/internal/application/item"
@@ -31,18 +31,7 @@ var wingEvolutionExpReq = [wingMaxAdvanceLvl]int{100, 200, 300, 400, 500, 600, 7
 var wingProTotalAdd = [wingMaxAdvanceLvl]int{3, 8, 15, 24, 34, 45, 57, 70, 84, 99}
 
 func wingQualityMultiplierRange(colorCode int) (float64, float64) {
-	switch {
-	case colorCode >= 4:
-		return 2.3, 3.5
-	case colorCode == 3:
-		return 1.6, 2.1
-	case colorCode == 2:
-		return 1.3, 1.5
-	case colorCode == 1:
-		return 1.05, 1.25
-	default:
-		return 1.0, 1.0
-	}
+	return domainitem.WingQualityMultiplierRange(colorCode)
 }
 
 func wingAdvanceMultiplier(level int) float64 {
@@ -56,19 +45,11 @@ func wingAdvanceMultiplier(level int) float64 {
 }
 
 func wingMaxBindPercentForColor(tpl *models.EquiptTemplateTemplate, colorCode int) int {
-	base := 6
-	if tpl != nil && tpl.BindPropNum > 0 {
+	base := 0
+	if tpl != nil {
 		base = int(tpl.BindPropNum)
 	}
-	_, maxMult := wingQualityMultiplierRange(colorCode)
-	maxPct := int(math.Round(float64(base) * maxMult))
-	if maxPct > wingMaxBindPercent {
-		maxPct = wingMaxBindPercent
-	}
-	if maxPct < 1 {
-		maxPct = 1
-	}
-	return maxPct
+	return domainitem.WingBindMax(base, colorCode)
 }
 
 type pendingWingPrefix struct {
@@ -104,6 +85,8 @@ type Service struct {
 	rateProvider  RateProvider
 	log           *zap.Logger
 	mu            sync.Mutex
+	charLocks     sync.Map
+	rollPercent   func() int
 	pendingPrefix map[int64]*pendingWingPrefix
 	pendingBind   map[int64]*pendingWingBind
 	pendingDye    map[int64][]WingDyePick
@@ -125,6 +108,7 @@ func NewService(
 		itemService:   itemService,
 		gameData:      gameData,
 		log:           log,
+		rollPercent:   func() int { return rand.Intn(100) },
 		pendingPrefix: make(map[int64]*pendingWingPrefix),
 		pendingBind:   make(map[int64]*pendingWingBind),
 		pendingDye:    make(map[int64][]WingDyePick),
@@ -384,13 +368,6 @@ func (s *Service) buildWingDTO(it *domainitem.Item) map[string]interface{} {
 	return s.itemService.BuildClientItemDTO(it)
 }
 
-func scaleWingStat(val int, factor float64) int {
-	if val <= 0 {
-		return 0
-	}
-	res := int(math.Round(float64(val) * factor))
-	if res < val+1 {
-		res = val + 1
-	}
-	return res
+func (s *Service) ClientDTO(it *domainitem.Item) map[string]interface{} {
+	return s.buildWingDTO(it)
 }

@@ -3,6 +3,7 @@ package pet
 
 import (
 	"context"
+	"fmt"
 	"sort"
 	"strconv"
 
@@ -13,7 +14,7 @@ import (
 )
 
 const (
-	psvCardItemTID = 7329
+	psvCardItemTID = appitem.PetSpecialViewCardID
 	psvCardReqNum  = 5
 	psvStateShown  = 1
 	psvStateHidden = 2
@@ -79,6 +80,7 @@ func (s *Service) ActivatePSV(ctx context.Context, charID, petID int64, petTid i
 	if s.petRepo == nil || s.itemService == nil {
 		return nil, pkgerrors.ErrSystemError
 	}
+	defer s.lockPetUpgrade(charID)()
 
 	p, err := s.getPetAndValidate(ctx, charID, petID)
 	if err != nil {
@@ -89,7 +91,7 @@ func (s *Service) ActivatePSV(ctx context.Context, charID, petID int64, petTid i
 	}
 	resCode, ok := psvResCodeByTid[p.TemplateID]
 	if !ok {
-		return nil, pkgerrors.ErrInvalidInput
+		return nil, newPetOperationError("Pet này không có dị tướng!", pkgerrors.ErrInvalidInput)
 	}
 
 	char, state, err := s.loadPetGuardCharacterState(ctx, charID)
@@ -97,8 +99,11 @@ func (s *Service) ActivatePSV(ctx context.Context, charID, petID int64, petTid i
 		return nil, err
 	}
 	petKey := strconv.FormatInt(petID, 10)
-	if state.PSVData[petKey] > 0 || len(state.PSVData) >= psvMaxUnlock {
-		return nil, pkgerrors.ErrInvalidInput
+	if state.PSVData[petKey] > 0 {
+		return nil, newPetOperationError("Pet này đã kích hoạt dị tướng!", pkgerrors.ErrInvalidInput)
+	}
+	if len(state.PSVData) >= psvMaxUnlock {
+		return nil, newPetOperationError(fmt.Sprintf("Chỉ kích hoạt được tối đa %d dị tướng!", psvMaxUnlock), pkgerrors.ErrInvalidInput)
 	}
 
 	bagItems, err := s.itemService.GetAllItems(ctx, charID)
@@ -114,7 +119,7 @@ func (s *Service) ActivatePSV(ctx context.Context, charID, petID int64, petTid i
 		}
 	}
 	if total < psvCardReqNum {
-		return nil, pkgerrors.ErrInsufficientFunds
+		return nil, newPetOperationError(fmt.Sprintf("Cần %d Thẻ Kích Hoạt Dị Tướng, hiện có %d!", psvCardReqNum, total), pkgerrors.ErrInsufficientFunds)
 	}
 	sort.SliceStable(matching, func(i, j int) bool { return matching[i].SlotIndex < matching[j].SlotIndex })
 
@@ -188,6 +193,7 @@ func (s *Service) ChangePSVVisible(ctx context.Context, charID, petID int64, pet
 	if s.petRepo == nil {
 		return nil, pkgerrors.ErrSystemError
 	}
+	defer s.lockPetUpgrade(charID)()
 	p, err := s.getPetAndValidate(ctx, charID, petID)
 	if err != nil {
 		return nil, err

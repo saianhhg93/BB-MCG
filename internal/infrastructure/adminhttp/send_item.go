@@ -646,6 +646,9 @@ func buildAdminSendItemInstance(
 	instance.ColorCode = colorCode
 
 	if templateData.ItemType == item.ItemTypeEquipment {
+		if templateData.Kind == item.WingKind {
+			instance.ColorCode = item.ClampWingColor(colorCode)
+		}
 		strengthenLevel := maxOptionInt(optionsValue(options, func(o *adminSendItemOptions) *int { return o.StrengthenLevel }))
 		resolvedEndureMax := templateData.EndureMax
 		if value := optionsValue(options, func(o *adminSendItemOptions) *int { return o.EndureMax }); value != nil {
@@ -738,6 +741,10 @@ func buildAdminEquipmentProperties(
 		}
 	}
 
+	if templateData.Kind == item.WingKind {
+		applyAdminWingRolls(properties, templateData, colorCode)
+	}
+
 	if options != nil {
 		for _, line := range options.PropLines {
 			switch line.Slot {
@@ -813,6 +820,11 @@ func buildAdminEquipmentProperties(
 	properties["binded"] = boolToFlagString(isBound)
 	properties["colorCode"] = colorCode
 	properties["color"] = item.EquipmentDisplayColorFromColorCode(colorCode)
+	if templateData.Kind == item.WingKind {
+		properties["colorCode"] = item.ClampWingColor(colorCode)
+		properties["color"] = item.ClampWingColor(colorCode)
+		item.StripWingQualityKeys(properties)
+	}
 	properties["endureLeft"] = strconv.Itoa(endureLeft)
 	properties["endureMax"] = strconv.Itoa(endureMax)
 	properties["t"] = normalizeAdminItemExpiry(properties["t"], templateData.TemplateT)

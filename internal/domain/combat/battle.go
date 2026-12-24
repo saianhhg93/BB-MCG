@@ -76,32 +76,32 @@ const (
 )
 
 type Participant struct {
-	ID           string
-	Name         string
-	Side         Side
-	IsNPC        bool
-	Level        int
-	MaxHP        int
-	CurrentHP    int
-	MaxMP        int
-	CurrentMP    int
-	MaxSP        int
-	CurrentSP    int
-	Attack       int
-	Defense      int
-	MagicAttack  int
-	MagicDefense int
-	Speed        int
-	Hit          int
-	Dodge        int
-	Critical     int
-	CriticalDmg  int
-	Counter      int
-	Combo        int
-	PraDef       int
-	PraMagDef    int
-	ReduceHurt1  int
-	ReduceHurt2  int
+	ID              string
+	Name            string
+	Side            Side
+	IsNPC           bool
+	Level           int
+	MaxHP           int
+	CurrentHP       int
+	MaxMP           int
+	CurrentMP       int
+	MaxSP           int
+	CurrentSP       int
+	Attack          int
+	Defense         int
+	MagicAttack     int
+	MagicDefense    int
+	Speed           int
+	Hit             int
+	Dodge           int
+	Critical        int
+	CriticalDmg     int
+	Counter         int
+	Combo           int
+	PraDef          int
+	PraMagDef       int
+	ReduceHurt1     int
+	ReduceHurt2     int
 	ResiCritical    int
 	ResiDefy        int
 	EnhPhyHurt      int
@@ -116,17 +116,17 @@ type Participant struct {
 	BreakRebornPct  float64
 	RebornPct       float64
 	IsAlive         bool
-	Position     int
-	EntityType   ParticipantType
-	EntityID     int64
-	ResCode      int
-	IconCode     int
-	ColorCode    int
-	BossFlag     int
-	WithCloud    int
-	Element      int
-	ExpReward    int
-	OwnerID      int64
+	Position        int
+	EntityType      ParticipantType
+	EntityID        int64
+	ResCode         int
+	IconCode        int
+	ColorCode       int
+	BossFlag        int
+	WithCloud       int
+	Element         int
+	ExpReward       int
+	OwnerID         int64
 
 	Star          int
 	WeaponResCode int64
@@ -138,7 +138,7 @@ type Participant struct {
 	SkillOverrides map[int]int
 
 	DeathImmuneUsed bool
-	EffStats         stats.EffectiveStats
+	EffStats        stats.EffectiveStats
 }
 
 func NewParticipant(id, name string, side Side, isNPC bool) *Participant {
@@ -625,6 +625,9 @@ type Battle struct {
 	PendingPetRewards        []PetReward
 	BossCtx                  *BossContext
 	mu                       sync.RWMutex
+	roundMu                  sync.Mutex
+	roundProcessedAt         time.Time
+	lastActivityAt           time.Time
 }
 
 type BossContext struct {
@@ -897,6 +900,7 @@ func (b *Battle) SetPendingCommands(commands map[string]*BattleCommand) {
 	defer b.mu.Unlock()
 
 	b.PendingCommands = commands
+	b.lastActivityAt = time.Now()
 	b.ProcessedActors = make(map[string]bool)
 	b.RoundComplete = false
 }

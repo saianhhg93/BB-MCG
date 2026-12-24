@@ -321,13 +321,7 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 		}, nil
 	}
 
-	if battle.IsActive() {
-		ended, winner := battle.CheckVictory()
-		if !ended {
-			winner = combatdomain.SideEnemy
-		}
-		h.combatService.EndBattle(ctx.Context, battle, winner)
-	}
+	h.closeActiveBattle(ctx.Context, battle)
 
 	characterID, parseErr := strconv.ParseInt(ctx.CharacterID, 10, 64)
 	if parseErr == nil {

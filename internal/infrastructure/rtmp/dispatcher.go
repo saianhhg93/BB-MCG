@@ -358,6 +358,10 @@ func ErrorToResponse(err error) *RPCResponse {
 		return NewErrorResponse(400, "Invalid input")
 	case pkgerrors.Is(err, pkgerrors.ErrInventoryFull):
 		return NewErrorResponse(400, "Không đủ ô trống.")
+	case pkgerrors.Is(err, pkgerrors.ErrCannotUseItem):
+		return NewErrorResponse(400, "Vật phẩm này không thể sử dụng trực tiếp.")
+	case pkgerrors.Is(err, pkgerrors.ErrInBattle):
+		return NewErrorResponse(400, "Đang trong trận chiến.")
 	case pkgerrors.Is(err, pkgerrors.ErrRateLimited):
 		return NewErrorResponse(429, "Rate limited")
 	case pkgerrors.Is(err, pkgerrors.ErrMethodNotFound):

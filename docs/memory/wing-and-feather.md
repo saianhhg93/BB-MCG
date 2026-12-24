@@ -25,3 +25,8 @@
 ## FIX_39 Updates (2026-12-21)
 - **Wing Base Stats & Quality Formula:** `Cánh Ánh Sáng` (`1675`) normalized to `270/990/2070/2070` (`-10%` vs `1676..1678, 1911` `300/1100/2300/2300`, `bind_prop_num=6`) via `supabase/seeds/zzz_fix39_wing_light_base_stats.sql` (classified `apply` in `auto_apply_seeds.txt`). `promoteWingColor` and `ChangeWingPrefix` now roll within `EQUIPT_QUALITY` (`[2.3, 3.5]` for Orange) × `wingAdvanceMultiplier(lvl)`. `NewWingAdvanced` scales `mainPropNum1/2` and `propNum1/2` by `wingAdvanceMultiplier(lvl)/wingAdvanceMultiplier(startLvl)`. `ChangeWingBind` rolls percentage `[0, maxBind]` (max `21%` for Orange) and `item/equip_stats.go` applies bound wing `bindMainPropNum1/2` as `%`.
 - **Feathers Stat Pipeline:** Character feathers (`t1, t3, t5, t7, t9`) are aggregated in `internal/application/item/wing_feather_stats.go`; Pet feathers (`t2, t4, t6, t8, t10`) are aggregated in `internal/application/statfeature/pet_wing_feather.go`. `handlers/wing` pushes `onUPP` + `onInitViewProp` via `pushWingStatRefresh` (wired in `cmd/gameserver/main.go`).
+
+## FIX_45 Notes (2026-12-24)
+- Wings never store or send `q`/`quality`: with either key the client prints a range instead of a number. `domain/item/wing_stats.go` (`RollWingStats`) is the only roller, for boxes, shop, craft, GM send, fusion and prefix wash.
+- `application/wing/fusion.go`: both outcomes delete every sub wing under a per-character lock; storage errors restore them. Normal fusion takes exactly 4 subs; senior takes 4-10 (blue) or 4-16 (purple).
+- Client pushes: `onDelCharactorSlot(id, sid)` per sub wing, `onChangeEquiptInst(dto)` for the main wing. `onUpdateItem` does not exist in either client.
