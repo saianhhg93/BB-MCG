@@ -77,9 +77,9 @@ Party resolution: `groupService.GetGroupByMember(ctx, leaderID)` — requires `S
 
 ```
 getWarMap → {d:{level:{sid:score},...}, s:{smax:int, snum:int}}
-clickWarMap → {c:1} | {c:-2, d:{id, name}} | {c:-3, d:{id, name}} | {c:0}
+clickWarMap → {c:1} | {c:-2, d:{id, name}} | {c:-3, d:{id, name}} | {c:-5, d:{id, name}} | {c:0}
 addWarMapTime → 0 | newSmax (int, not object)
-battlePlayEnd (star) → {r:1, s:{id,level,score,time,die}} | {r:0}
+battlePlayEnd (star) → {r:1, s:{id,level,score,time,die}} | {r:0} (WS loss returns nil)
 server push updateWarMapStatus → {smax:int} or {snum:int}
 server push setStarPoint → int
 ```
@@ -127,3 +127,8 @@ d.rateLimits["addWarMapTime"] = 500 * time.Millisecond
 
 ## FIX_22 Update (2026-12-18)
 - `handlers/starinstance/click.go` populates `updateWarMapStatus` with real `DailyUsed` and launches PVE battle (`BattleTypeStarInstance`, using `NPCTemplateData.ID`/`Life`) via `SetCombatDependencies` wired in `cmd/gameserver/main.go`.
+
+## FIX_54 Update (2026-12-24)
+- `battlePlayEnd` sends `s.time` in **milliseconds** (`elapsed.Milliseconds()`); `ComputeScore` still uses seconds.
+- `clickWarMap` codes: `-2` (low star level), `-3` (reserved by client; not enforced server-side yet), `-5` (out of daily attempts), `0` (missing character or battle creation failure).
+- `ClickWarMap` calls `starService.SettleExpired` before checking cultivation level, starts the battle **before** emitting `updateWarMapStatus`, and calls `RefundWarMapAttempts` returning `{c: 0}` if battle creation fails.

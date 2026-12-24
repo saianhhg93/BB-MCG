@@ -31,3 +31,7 @@ Provides compatibility shell verification after migrating all active `mch5.beyon
   - `ws_notify_rpcs.go`: Đã rà soát toàn bộ `~440` RPC đối chiếu H5 bundle (`0` Responder/Dual-mode bị chặn nhầm) và gỡ mục `"hp"` chết không còn handler.
   - `onShopTables` chỉ gửi qua `IsWebSocket()` ở `ChooseCharacter` (`auth/login_callbacks.go`) và `GetShopConfig` (`shop/config.go`), không gửi trên Flash RTMP.
   - `DXDGetIn` (`sunken/handler.go`) ủy quyền `SunkenEnter` chuyển map thật + đẩy `onChangeScene`/`onSunkenState`; `DotaGetPanelData` (`bloodybattle/handler.go`) đẩy `onDataGetPanelData` (giữ nguyên typo chuẩn H5); `BossDailyFinishByCard` (`activity/boss_daily.go`) đẩy `onOpenBossDailyPanel` sau khi xong; `clickShop` giữ notify-only vì H5 chờ `onOpenShop`.
+- **`FIX_54` WS Notify & Dual-Mode `battlePlayEnd` (2026-12-24):**
+  - Added 6 RPCs to `ws_notify_rpcs.go`: `us`, `upMedal`, `mazeLeave`, `preySoul`, `resetTalentSlot`, `upTalentStone` (no `_result` sent on WS; RTMP unaffected).
+  - `battlePlayEnd` is intentionally excluded from `ws_notify_rpcs.go` because it is dual-mode: on WS, normal battles and StarInstance losses return `nil`, while StarInstance wins return `{r: 1, s}`.
+  - Note: `UpMedal` (`handlers/medal/actions.go`) pushes `pushStatRefresh` and returns `opResultWire(res)` via `_result` rather than `onUpMedal`; flagged as a suspect H5 UI gap.

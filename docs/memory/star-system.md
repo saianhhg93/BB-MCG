@@ -23,7 +23,7 @@ JSONB shape under `player.character_stat_features`:
   "2": {...}, ..., "12": {...} }
 ```
 
-`tid` is the catalog row id at the slot's current level. `finishDate` is unix-ms; `0`/absent means no upgrade in progress. `addition` is `float64` (was `int`; legacy 0 values are coerced to 1.0 on decode).
+`tid` is the catalog row id at the slot's **current** level (`0` when `level == 0`, even while upgrading). In DB JSONB, `finishDate` is unix-ms with `0`/absent meaning no upgrade in progress; on the wire (`SlotToWire`, `StateToWire`, `StarFlagLoginJSON`, `onAddStarAddition`), idle slots send `finishDate: -1`. `addition` is `float64` (was `int`; legacy 0 values are coerced to 1.0 on decode).
 
 ## StarPnt Currency
 
@@ -57,10 +57,11 @@ colorTier derivation: `for i, threshold in STAR_ADDITION_COLOR: if addition <= t
 
 `internal/application/star/`:
 
-- `service.go` — `Service` with `Load`, `Begin`, `Finish`, `Cancel`. Now includes `itemService *appitem.Service`, `rng *rand.Rand`. `SetItemService(svc)` setter. `StarSlot.Addition` is now `float64`.
-- `encoding.go` — JSONB ↔ `StarsState` codec. `defaultState()` uses `Addition: 1.0`. Decodes with legacy fallback: `if addition <= 0 { addition = 1.0 }`. Has `float64From()` helper.
+- `service.go` — `Service` with `Load`, `Begin`/`BeginWithReceipt`, `Finish`, `Cancel`. `BeginWithReceipt` deducts **silver** by `char.SelectedMoneyType` (`2` → `char.Money` / `"money"`, else `char.MoneyBind` / `"moneyBind"`), never `Gold`, returns `ErrInsufficientSilver` when short, and handler emits `onMinusMoney`. `Finish` allows `2000ms` tolerance and is idempotent when already finished.
+- `settle.go` — `SettleExpiredSlots` / `SettleExpired`: auto-completes expired slots on login (before `AggregateEquipmentStats`), `Begin`, and `ClickWarMap`.
+- `encoding.go` — JSONB ↔ `StarsState` codec (`finishDate: 0` in DB, `-1` on wire when idle). `defaultState()` uses `Addition: 1.0`. Decodes with legacy fallback: `if addition <= 0 { addition = 1.0 }`. Has `float64From()` helper.
 - `predef.go` — star constants from GamePredef.as: `starAdditionSuccessRates`, `starAdditionColorThresholds`, `starAdditionBasicMoney` (by star type 1–12), `starSpeedUpItemIDs`, `colorTierFromAddition()`.
-- `speedup.go` — `SpeedUp(ctx, charID, starType, itemID)`: consumes speed-up item (by itemID if >0 else by template), sets slot.FinishDate = now-1ms.
+- `speedup.go` — `SpeedUp(ctx, charID, starType, useItem, num, itemID)`: each validated star-specific item reduces remaining time by **5 minutes**, clamped at `now + 2s`. Validates owner + `templateID`; already-expired slots consume `0` items and return `n = 0`.
 - `addition.go` — `AddAddition(ctx, charID, starType, quantity, itemID)`: consumes `quantity` add-items by instance ID, charges silver = `round(BASIC_MONEY[starType] × 20 × rate × addition)`, rolls one Bernoulli trial vs `rate = min(BASIC_SUCCESS[tier] × quantity + ADD_SUCCESS[tier], 1.0)` (`computeAdditionRate` in `predef.go`). Quantity is clamped to `StarAdditionMaxQuantity = 9999`. On success `slot.Addition += 0.05`, capped at 5.0. Returns `*AddAdditionResult{Consumed, Rate, MoneyCost, …}`. Mirrors `StarAdditionPanel.as:651-700`.
 - `exchange.go` — `Exchange(ctx, charID, sourceItemID, targetTemplateID, num)`: consumes `num` of source item, awards `num` of target speed-up item (ItemTypeConsumable). Returns `*ExchangeResult`.
 
@@ -133,5 +134,6 @@ Both call sites (dev `runMonolithServer` and prod `runLineServer`) updated.
 - Research: `docs/research/2026-05-05_02_STAR_SUBSYSTEM_RESEARCH.md`
 
 
-## FIX_22 Update (2026-12-18)
-- `application/star/service.go`: added `50%` `starPnt` refund on `Cancel` and state rollback on `Begin` error; `handlers/star/handler.go` triggers `pushStatRefresh` on upgrade completion.
+## FIX_22 / FIX_54 Update (2026-12-24)
+- `handlers/star/handler.go` triggers `pushStatRefresh` on upgrade completion. (Note: removed stale `FIX_22` claim that `Cancel` refunds 50% `starPnt` — `Cancel` performs no refund in code.)
+- `FIX_54`: wire `finishDate: -1` for idle slots (DB keeps `0`), `tid` = current level (`0` at lv 0 even while upgrading), `SpeedUp` = 5 min/item clamped at `now + 2s` with owner/template validation and `n = 0` when expired, `Finish` has `2s` tolerance and is idempotent, `SettleExpired` runs on login/`Begin`/`ClickWarMap`, and `Begin` deducts silver (`SelectedMoneyType == 2` → `Money`, else `MoneyBind`, never `Gold`) emitting `onMinusMoney`.

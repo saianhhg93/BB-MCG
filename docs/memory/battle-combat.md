@@ -40,7 +40,7 @@ Turn: Client sends `battleUpdateCmd`. Server accumulates live player-side comman
 
 Timeout turns must finalize through the same combat end path as manual rounds. If timeout processing produces a dead-all-players or dead-all-enemies state, the server must recheck `CheckVictory()`, persist `EndBattle(...)`, clear battle deadlines, and send the same `{end, type, result}` semantics as the normal `battleUpdateCmd` handler. Leaving timeout results as playback-only causes battles to stay active until disconnect even when the character is already dead.
 
-End: When all enemies or all players dead. Server adds `{end: true, type: winner, result: 1}` (`type=1` for player win as truthy, `type=0` for enemy win as falsy), sends `onEndBattle`. After battle ends, the follow-up `onUPP` must use the same equipment/stat-feature bonus pipeline as normal character refreshes; rebuilding the payload from base stats makes boosted HP snap down to the unbuffed max after `battlePlayEnd`.
+End: When all enemies or all players dead. Server adds `{end: true, type: endMarkerType, result: 1|0|2}` via `combat.EndMarkerType(battle, winner)` (`type=1` **only** for `BattleTypeStarInstance` win; `type=0` for StarInstance loss/escape, normal wins/losses/escapes, and `nil`), sends `onEndBattle`. After battle ends, the follow-up `onUPP` must use the same equipment/stat-feature bonus pipeline as normal character refreshes; rebuilding the payload from base stats makes boosted HP snap down to the unbuffed max after `battlePlayEnd`.
 
 Participant (cList) fields: `id`, `type` (2=character, 12=creature, 39=pet), `name`, `side` (0=player, 1=enemy), `level`, `hpMax`, `hp`, `mpMax`, `mp`, `spMax`, `sp`, `battleId` (position 0-19), `resCode`, `attack`, `defense`, `speed`, `isAlive`.
 
@@ -198,6 +198,10 @@ Files changed: internal/domain/combat/battle.go, turn_builder.go, turn_executor.
 - Pet active skills run from a `PetSkillProfile` (`application/combat/pet_skill_profile.go` builds it from the row, buff and Vietnamese description; `domain/combat/pet_skill_executor.go` runs it). Only `req_class` `|100|` skills cast by pets use it; monsters keep the old path.
 - `handlers/combat/pet_skill_command.go` maps the id the client shows to the skill the pet really casts.
 - `BuffSpec.HasIcon` false means Flash has no row for the buff: never send it, playback stops.
+
+## FIX_54 Notes (2026-12-24)
+- `combat.EndMarkerType(battle, winner)` (`internal/domain/combat/star_end_marker.go`) returns `1` only for `BattleTypeStarInstance` wins and `0` otherwise across command, round-support, and timeout battle end paths (`endPlaybackForBattle`; `watchdog.go` stays on `endPlayback` → `type: 0`).
+- `battlePlayEnd` is dual-mode on WebSocket (H5): normal battles and StarInstance losses return `nil` (still emitting EXP/money/item/`onSetCharState` callbacks for normal battles), while StarInstance wins return `{r: 1, s}` (with non-nil fallback if `OnBattleEnd` errors). RTMP (Flash) keeps `{success, rewards}` for normal battles and `{r: 1, s}` for StarInstance wins.
 - Battle items act on the chosen ally and spend from the bag of the player behind the actor (`domain/combat/item_executor.go`).
 - Skill 3191 has no data at all; 3984, 3990 and 4894 have a buff without numbers. Buff props 41 and 42 are not applied.
 
