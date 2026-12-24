@@ -57,8 +57,8 @@ type fix52SkillSnapshot struct {
 }
 
 type fix52BuffSnapshot struct {
-	ID    int                   `json:"id"`
-	Level int                   `json:"level"`
+	ID    int                    `json:"id"`
+	Level int                    `json:"level"`
 	Spec  *domaincombat.BuffSpec `json:"spec"`
 }
 

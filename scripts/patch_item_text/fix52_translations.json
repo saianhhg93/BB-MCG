@@ -119,9 +119,9 @@
     "old_db": "Giảm 50% HP và MP của bản thân để hồi sinh \r người yêu và khôi phục 1 lượng HP cho người \r đó, hiệu quả thay đổi tùy thuộc vào điểm thân \r mật giữa 2 người (tối đa có thể khôi phục 50% \r HP của mục tiêu), có thể thăng cấp kỹ năng \r bằng cách lập nhóm瓳Ỵ瓴",
     "old_flash": "Giảm 50% HP và MP của bản thân để hồi sinh \n người yêu và khôi phục 1 lượng HP cho người \n đó, hiệu quả thay đổi tùy thuộc vào điểm thân \n mật giữa 2 người (tối đa có thể khôi phục 50% \n HP của mục tiêu), có thể thăng cấp kỹ năng \n bằng cách lập nhóm瓳Ỵ瓴",
     "old_h5": "Giảm 50% HP và MP của bản thân để hồi sinh \r người yêu và khôi phục 1 lượng HP cho người \r đó, hiệu quả thay đổi tùy thuộc vào điểm thân \r mật giữa 2 người (tối đa có thể khôi phục 50% \r HP của mục tiêu), có thể thăng cấp kỹ năng \r bằng cách lập nhóm瓳Ỵ瓴",
-    "new_db": "Giảm 50% HP và MP của bản thân để hồi sinh \r người yêu và khôi phục 1 lượng HP cho người \r đó, hiệu quả thay đổi tùy thuộc vào điểm thân \r mật giữa 2 người (tối đa có thể khôi phục 50% \r HP của mục tiêu), có thể thăng cấp kỹ năng \r bằng cách lập nhóm với người yêu đến chỗ Thần Tình Yêu Cupid tại Anh Vũ Tiên Cảnh.",
-    "new_flash": "Giảm 50% HP và MP của bản thân để hồi sinh \n người yêu và khôi phục 1 lượng HP cho người \n đó, hiệu quả thay đổi tùy thuộc vào điểm thân \n mật giữa 2 người (tối đa có thể khôi phục 50% \n HP của mục tiêu), có thể thăng cấp kỹ năng \n bằng cách lập nhóm với người yêu đến chỗ Thần Tình Yêu Cupid tại Anh Vũ Tiên Cảnh.",
-    "new_h5": "Giảm 50% HP và MP của bản thân để hồi sinh \r người yêu và khôi phục 1 lượng HP cho người \r đó, hiệu quả thay đổi tùy thuộc vào điểm thân \r mật giữa 2 người (tối đa có thể khôi phục 50% \r HP của mục tiêu), có thể thăng cấp kỹ năng \r bằng cách lập nhóm với người yêu đến chỗ Thần Tình Yêu Cupid tại Anh Vũ Tiên Cảnh.",
+    "new_db": "Giảm 50% HP và MP của bản thân để hồi sinh \r người yêu và khôi phục 1 lượng HP cho người \r đó, hiệu quả thay đổi tùy thuộc vào điểm thân \r mật giữa 2 người (tối đa có thể khôi phục 50% \r HP của mục tiêu), có thể thăng cấp kỹ năng \r bằng cách lập nhóm với người yêu đến chỗ Thần Tình Yêu Cupid tại Anh Vũ Cảnh.",
+    "new_flash": "Giảm 50% HP và MP của bản thân để hồi sinh \n người yêu và khôi phục 1 lượng HP cho người \n đó, hiệu quả thay đổi tùy thuộc vào điểm thân \n mật giữa 2 người (tối đa có thể khôi phục 50% \n HP của mục tiêu), có thể thăng cấp kỹ năng \n bằng cách lập nhóm với người yêu đến chỗ Thần Tình Yêu Cupid tại Anh Vũ Cảnh.",
+    "new_h5": "Giảm 50% HP và MP của bản thân để hồi sinh \r người yêu và khôi phục 1 lượng HP cho người \r đó, hiệu quả thay đổi tùy thuộc vào điểm thân \r mật giữa 2 người (tối đa có thể khôi phục 50% \r HP của mục tiêu), có thể thăng cấp kỹ năng \r bằng cách lập nhóm với người yêu đến chỗ Thần Tình Yêu Cupid tại Anh Vũ Cảnh.",
     "flash_target": "chfields",
     "source": "SELF",
     "source_ref": "lezi_chfields:fields[52][3774]",
@@ -514,9 +514,9 @@
     "old_db": "提升速度与攻击，并有几率给敌方附加增伤buff",
     "old_flash": "提升速度与攻击，并有几率给敌方附加增伤buff",
     "old_h5": "提升速度与攻击，并有几率给敌方附加增伤buff",
-    "new_db": "Tăng tốc độ và tấn công, có xác suất gắn buff tăng sát thương lên kẻ địch.",
-    "new_flash": "Tăng tốc độ và tấn công, có xác suất gắn buff tăng sát thương lên kẻ địch.",
-    "new_h5": "Tăng tốc độ và tấn công, có xác suất gắn buff tăng sát thương lên kẻ địch.",
+    "new_db": "Tăng tốc độ và tấn công, có xác suất khiến kẻ địch chịu thêm sát thương.",
+    "new_flash": "Tăng tốc độ và tấn công, có xác suất khiến kẻ địch chịu thêm sát thương.",
+    "new_h5": "Tăng tốc độ và tấn công, có xác suất khiến kẻ địch chịu thêm sát thương.",
     "flash_target": "chfields",
     "source": "SELF"
   },
@@ -878,9 +878,9 @@
     "old_db": "群体魔法伤害6*80%",
     "old_flash": "群体魔法伤害6*80%",
     "old_h5": "群体魔法伤害6*80%",
-    "new_db": "Gây sát thương ma pháp quần thể 6*80%.",
-    "new_flash": "Gây sát thương ma pháp quần thể 6*80%.",
-    "new_h5": "Gây sát thương ma pháp quần thể 6*80%.",
+    "new_db": "Gây 6 đòn sát thương ma pháp quần thể, mỗi đòn 80%.",
+    "new_flash": "Gây 6 đòn sát thương ma pháp quần thể, mỗi đòn 80%.",
+    "new_h5": "Gây 6 đòn sát thương ma pháp quần thể, mỗi đòn 80%.",
     "flash_target": "chfields",
     "source": "SELF"
   },
@@ -998,12 +998,12 @@
     "old_db": "肉麻的话只能在情侣之间悄悄诉说，\r要是在大庭广众之下说出来，会让听\r到的人非死即伤.",
     "old_flash": "肉麻的话只能在情侣之间悄悄诉说，\r要是在大庭广众之下说出来，会让听\r到的人非死即伤.",
     "old_h5": "肉麻的话只能在情侣之间悄悄诉说，\r要是在大庭广众之下说出来，会让听\r到的人非死即伤.",
-    "new_db": "Lời tình tứ chỉ nên thì thầm giữa các cặp đôi,\rnếu nói ra giữa chốn đông người sẽ khiến người nghe không chết cũng bị thương.",
-    "new_flash": "Lời tình tứ chỉ nên thì thầm giữa các cặp đôi,\rnếu nói ra giữa chốn đông người sẽ khiến người nghe không chết cũng bị thương.",
-    "new_h5": "Lời tình tứ chỉ nên thì thầm giữa các cặp đôi,\rnếu nói ra giữa chốn đông người sẽ khiến người nghe không chết cũng bị thương.",
+    "new_db": "Kỹ năng đặc biệt dùng trong chiến trường công thành.",
+    "new_flash": "Kỹ năng đặc biệt dùng trong chiến trường công thành.",
+    "new_h5": "Kỹ năng đặc biệt dùng trong chiến trường công thành.",
     "flash_target": "chfields",
     "source": "SELF",
-    "note": "CÂU LẠC ĐỀ (dịch sát nghĩa nguyên văn từ bản gốc, cần người dùng duyệt lại)"
+    "note": "Câu thay thế do người dùng duyệt cho kỹ năng lạc đề (không có trong nguồn chính thức)"
   },
   {
     "table": "skill",
@@ -1013,12 +1013,12 @@
     "old_db": "肉麻的话只能在情侣之间悄悄诉说，\r要是在大庭广众之下说出来，会让听\r到的人非死即伤.",
     "old_flash": "肉麻的话只能在情侣之间悄悄诉说，\r要是在大庭广众之下说出来，会让听\r到的人非死即伤.",
     "old_h5": "肉麻的话只能在情侣之间悄悄诉说，\r要是在大庭广众之下说出来，会让听\r到的人非死即伤.",
-    "new_db": "Lời tình tứ chỉ nên thì thầm giữa các cặp đôi,\rnếu nói ra giữa chốn đông người sẽ khiến người nghe không chết cũng bị thương.",
-    "new_flash": "Lời tình tứ chỉ nên thì thầm giữa các cặp đôi,\rnếu nói ra giữa chốn đông người sẽ khiến người nghe không chết cũng bị thương.",
-    "new_h5": "Lời tình tứ chỉ nên thì thầm giữa các cặp đôi,\rnếu nói ra giữa chốn đông người sẽ khiến người nghe không chết cũng bị thương.",
+    "new_db": "Kỹ năng đặc biệt dùng trong chiến trường công thành.",
+    "new_flash": "Kỹ năng đặc biệt dùng trong chiến trường công thành.",
+    "new_h5": "Kỹ năng đặc biệt dùng trong chiến trường công thành.",
     "flash_target": "chfields",
     "source": "SELF",
-    "note": "CÂU LẠC ĐỀ (dịch sát nghĩa nguyên văn từ bản gốc, cần người dùng duyệt lại)"
+    "note": "Câu thay thế do người dùng duyệt cho kỹ năng lạc đề (không có trong nguồn chính thức)"
   },
   {
     "table": "skill",
@@ -1028,12 +1028,12 @@
     "old_db": "肉麻的话只能在情侣之间悄悄诉说，\r要是在大庭广众之下说出来，会让听\r到的人非死即伤.",
     "old_flash": "肉麻的话只能在情侣之间悄悄诉说，\r要是在大庭广众之下说出来，会让听\r到的人非死即伤.",
     "old_h5": "肉麻的话只能在情侣之间悄悄诉说，\r要是在大庭广众之下说出来，会让听\r到的人非死即伤.",
-    "new_db": "Lời tình tứ chỉ nên thì thầm giữa các cặp đôi,\rnếu nói ra giữa chốn đông người sẽ khiến người nghe không chết cũng bị thương.",
-    "new_flash": "Lời tình tứ chỉ nên thì thầm giữa các cặp đôi,\rnếu nói ra giữa chốn đông người sẽ khiến người nghe không chết cũng bị thương.",
-    "new_h5": "Lời tình tứ chỉ nên thì thầm giữa các cặp đôi,\rnếu nói ra giữa chốn đông người sẽ khiến người nghe không chết cũng bị thương.",
+    "new_db": "Kỹ năng đặc biệt dùng trong chiến trường công thành.",
+    "new_flash": "Kỹ năng đặc biệt dùng trong chiến trường công thành.",
+    "new_h5": "Kỹ năng đặc biệt dùng trong chiến trường công thành.",
     "flash_target": "chfields",
     "source": "SELF",
-    "note": "CÂU LẠC ĐỀ (dịch sát nghĩa nguyên văn từ bản gốc, cần người dùng duyệt lại)"
+    "note": "Câu thay thế do người dùng duyệt cho kỹ năng lạc đề (không có trong nguồn chính thức)"
   },
   {
     "table": "skill",
@@ -1043,12 +1043,12 @@
     "old_db": "肉麻的话只能在情侣之间悄悄诉说，\r要是在大庭广众之下说出来，会让听\r到的人非死即伤.",
     "old_flash": "肉麻的话只能在情侣之间悄悄诉说，\r要是在大庭广众之下说出来，会让听\r到的人非死即伤.",
     "old_h5": "肉麻的话只能在情侣之间悄悄诉说，\r要是在大庭广众之下说出来，会让听\r到的人非死即伤.",
-    "new_db": "Lời tình tứ chỉ nên thì thầm giữa các cặp đôi,\rnếu nói ra giữa chốn đông người sẽ khiến người nghe không chết cũng bị thương.",
-    "new_flash": "Lời tình tứ chỉ nên thì thầm giữa các cặp đôi,\rnếu nói ra giữa chốn đông người sẽ khiến người nghe không chết cũng bị thương.",
-    "new_h5": "Lời tình tứ chỉ nên thì thầm giữa các cặp đôi,\rnếu nói ra giữa chốn đông người sẽ khiến người nghe không chết cũng bị thương.",
+    "new_db": "Kỹ năng đặc biệt dùng trong chiến trường công thành.",
+    "new_flash": "Kỹ năng đặc biệt dùng trong chiến trường công thành.",
+    "new_h5": "Kỹ năng đặc biệt dùng trong chiến trường công thành.",
     "flash_target": "chfields",
     "source": "SELF",
-    "note": "CÂU LẠC ĐỀ (dịch sát nghĩa nguyên văn từ bản gốc, cần người dùng duyệt lại)"
+    "note": "Câu thay thế do người dùng duyệt cho kỹ năng lạc đề (không có trong nguồn chính thức)"
   },
   {
     "table": "skill",
@@ -1072,12 +1072,12 @@
     "old_db": "肉麻的话只能在情侣之间悄悄诉说，\r要是在大庭广众之下说出来，会让听\r到的人非死即伤.",
     "old_flash": "肉麻的话只能在情侣之间悄悄诉说，\r要是在大庭广众之下说出来，会让听\r到的人非死即伤.",
     "old_h5": "肉麻的话只能在情侣之间悄悄诉说，\r要是在大庭广众之下说出来，会让听\r到的人非死即伤.",
-    "new_db": "Lời tình tứ chỉ nên thì thầm giữa các cặp đôi,\rnếu nói ra giữa chốn đông người sẽ khiến người nghe không chết cũng bị thương.",
-    "new_flash": "Lời tình tứ chỉ nên thì thầm giữa các cặp đôi,\rnếu nói ra giữa chốn đông người sẽ khiến người nghe không chết cũng bị thương.",
-    "new_h5": "Lời tình tứ chỉ nên thì thầm giữa các cặp đôi,\rnếu nói ra giữa chốn đông người sẽ khiến người nghe không chết cũng bị thương.",
+    "new_db": "Kỹ năng đặc biệt dùng trong chiến trường công thành.",
+    "new_flash": "Kỹ năng đặc biệt dùng trong chiến trường công thành.",
+    "new_h5": "Kỹ năng đặc biệt dùng trong chiến trường công thành.",
     "flash_target": "chfields",
     "source": "SELF",
-    "note": "CÂU LẠC ĐỀ (dịch sát nghĩa nguyên văn từ bản gốc, cần người dùng duyệt lại)"
+    "note": "Câu thay thế do người dùng duyệt cho kỹ năng lạc đề (không có trong nguồn chính thức)"
   },
   {
     "table": "skill",
@@ -1087,12 +1087,12 @@
     "old_db": "肉麻的话只能在情侣之间悄悄诉说，\r要是在大庭广众之下说出来，会让听\r到的人非死即伤.",
     "old_flash": "肉麻的话只能在情侣之间悄悄诉说，\r要是在大庭广众之下说出来，会让听\r到的人非死即伤.",
     "old_h5": "肉麻的话只能在情侣之间悄悄诉说，\r要是在大庭广众之下说出来，会让听\r到的人非死即伤.",
-    "new_db": "Lời tình tứ chỉ nên thì thầm giữa các cặp đôi,\rnếu nói ra giữa chốn đông người sẽ khiến người nghe không chết cũng bị thương.",
-    "new_flash": "Lời tình tứ chỉ nên thì thầm giữa các cặp đôi,\rnếu nói ra giữa chốn đông người sẽ khiến người nghe không chết cũng bị thương.",
-    "new_h5": "Lời tình tứ chỉ nên thì thầm giữa các cặp đôi,\rnếu nói ra giữa chốn đông người sẽ khiến người nghe không chết cũng bị thương.",
+    "new_db": "Kỹ năng đặc biệt dùng trong chiến trường công thành.",
+    "new_flash": "Kỹ năng đặc biệt dùng trong chiến trường công thành.",
+    "new_h5": "Kỹ năng đặc biệt dùng trong chiến trường công thành.",
     "flash_target": "chfields",
     "source": "SELF",
-    "note": "CÂU LẠC ĐỀ (dịch sát nghĩa nguyên văn từ bản gốc, cần người dùng duyệt lại)"
+    "note": "Câu thay thế do người dùng duyệt cho kỹ năng lạc đề (không có trong nguồn chính thức)"
   },
   {
     "table": "skill",
@@ -1102,12 +1102,12 @@
     "old_db": "肉麻的话只能在情侣之间悄悄诉说，\r要是在大庭广众之下说出来，会让听\r到的人非死即伤.",
     "old_flash": "肉麻的话只能在情侣之间悄悄诉说，\r要是在大庭广众之下说出来，会让听\r到的人非死即伤.",
     "old_h5": "肉麻的话只能在情侣之间悄悄诉说，\r要是在大庭广众之下说出来，会让听\r到的人非死即伤.",
-    "new_db": "Lời tình tứ chỉ nên thì thầm giữa các cặp đôi,\rnếu nói ra giữa chốn đông người sẽ khiến người nghe không chết cũng bị thương.",
-    "new_flash": "Lời tình tứ chỉ nên thì thầm giữa các cặp đôi,\rnếu nói ra giữa chốn đông người sẽ khiến người nghe không chết cũng bị thương.",
-    "new_h5": "Lời tình tứ chỉ nên thì thầm giữa các cặp đôi,\rnếu nói ra giữa chốn đông người sẽ khiến người nghe không chết cũng bị thương.",
+    "new_db": "Kỹ năng đặc biệt dùng trong chiến trường công thành.",
+    "new_flash": "Kỹ năng đặc biệt dùng trong chiến trường công thành.",
+    "new_h5": "Kỹ năng đặc biệt dùng trong chiến trường công thành.",
     "flash_target": "chfields",
     "source": "SELF",
-    "note": "CÂU LẠC ĐỀ (dịch sát nghĩa nguyên văn từ bản gốc, cần người dùng duyệt lại)"
+    "note": "Câu thay thế do người dùng duyệt cho kỹ năng lạc đề (không có trong nguồn chính thức)"
   },
   {
     "table": "skill",
@@ -1447,12 +1447,12 @@
     "old_db": "一级鱼群分布在【黎阳湖北】，可钓到【虾虎鱼】和【泥鳅】\r二级鱼群分布在【黎阳湖北】，可钓到【红鲶鱼】和【鳗鱼】\r三级鱼群分布在【黎阳湖北】，可钓到【马头鱼】和【小口鲽】\r四级鱼群分布在【黎阳湖北】，可钓到【香鱼】和【金鳟】",
     "old_flash": "一级鱼群分布在【黎阳湖北】，可钓到【虾虎鱼】和【泥鳅】\r二级鱼群分布在【黎阳湖北】，可钓到【红鲶鱼】和【鳗鱼】\r三级鱼群分布在【黎阳湖北】，可钓到【马头鱼】和【小口鲽】\r四级鱼群分布在【黎阳湖北】，可钓到【香鱼】和【金鳟】",
     "old_h5": "一级鱼群分布在【黎阳湖北】，可钓到【虾虎鱼】和【泥鳅】\r二级鱼群分布在【黎阳湖北】，可钓到【红鲶鱼】和【鳗鱼】\r三级鱼群分布在【黎阳湖北】，可钓到【马头鱼】和【小口鲽】\r四级鱼群分布在【黎阳湖北】，可钓到【香鱼】和【金鳟】",
-    "new_db": "Đàn cá cấp 1 phân bố ở [Hồ Lê Dương Bắc], có thể câu [Cá bống tượng] và [Chạch]\rĐàn cá cấp 2 phân bố ở [Hồ Lê Dương Bắc], có thể câu [Cá nheo đỏ] và [Lươn]\rĐàn cá cấp 3 phân bố ở [Hồ Lê Dương Bắc], có thể câu [Cá đầu ngựa] và [Cá bơn miệng nhỏ]\rĐàn cá cấp 4 phân bố ở [Hồ Lê Dương Bắc], có thể câu [Cá hương] và [Cá hồi vàng]",
-    "new_flash": "Đàn cá cấp 1 phân bố ở [Hồ Lê Dương Bắc], có thể câu [Cá bống tượng] và [Chạch]\rĐàn cá cấp 2 phân bố ở [Hồ Lê Dương Bắc], có thể câu [Cá nheo đỏ] và [Lươn]\rĐàn cá cấp 3 phân bố ở [Hồ Lê Dương Bắc], có thể câu [Cá đầu ngựa] và [Cá bơn miệng nhỏ]\rĐàn cá cấp 4 phân bố ở [Hồ Lê Dương Bắc], có thể câu [Cá hương] và [Cá hồi vàng]",
-    "new_h5": "Đàn cá cấp 1 phân bố ở [Hồ Lê Dương Bắc], có thể câu [Cá bống tượng] và [Chạch]\rĐàn cá cấp 2 phân bố ở [Hồ Lê Dương Bắc], có thể câu [Cá nheo đỏ] và [Lươn]\rĐàn cá cấp 3 phân bố ở [Hồ Lê Dương Bắc], có thể câu [Cá đầu ngựa] và [Cá bơn miệng nhỏ]\rĐàn cá cấp 4 phân bố ở [Hồ Lê Dương Bắc], có thể câu [Cá hương] và [Cá hồi vàng]",
+    "new_db": "Đàn cá cấp 1 phân bố ở [Lê Dương Bắc], có thể câu [Cá Bống] và [Cá Chạch]\rĐàn cá cấp 2 phân bố ở [Lê Dương Bắc], có thể câu [Cá Trê] và [Lươn]\rĐàn cá cấp 3 phân bố ở [Lê Dương Bắc], có thể câu [Cá Đổng Quéo] và [Cá Bơn]\rĐàn cá cấp 4 phân bố ở [Lê Dương Bắc], có thể câu [Cá Trích] và [Cá Hồi]",
+    "new_flash": "Đàn cá cấp 1 phân bố ở [Lê Dương Bắc], có thể câu [Cá Bống] và [Cá Chạch]\rĐàn cá cấp 2 phân bố ở [Lê Dương Bắc], có thể câu [Cá Trê] và [Lươn]\rĐàn cá cấp 3 phân bố ở [Lê Dương Bắc], có thể câu [Cá Đổng Quéo] và [Cá Bơn]\rĐàn cá cấp 4 phân bố ở [Lê Dương Bắc], có thể câu [Cá Trích] và [Cá Hồi]",
+    "new_h5": "Đàn cá cấp 1 phân bố ở [Lê Dương Bắc], có thể câu [Cá Bống] và [Cá Chạch]\rĐàn cá cấp 2 phân bố ở [Lê Dương Bắc], có thể câu [Cá Trê] và [Lươn]\rĐàn cá cấp 3 phân bố ở [Lê Dương Bắc], có thể câu [Cá Đổng Quéo] và [Cá Bơn]\rĐàn cá cấp 4 phân bố ở [Lê Dương Bắc], có thể câu [Cá Trích] và [Cá Hồi]",
     "flash_target": "main",
     "source": "SELF",
-    "note": "Tên riêng hồ và cá dịch sát nghĩa, cần duyệt lại"
+    "note": "Đã chuẩn hóa tên địa danh và loài cá khớp dữ liệu game sau nghiệm thu"
   },
   {
     "table": "buff",
@@ -1588,12 +1588,12 @@
     "old_db": "魔力好声音",
     "old_flash": "魔力好声音",
     "old_h5": "魔力好声音",
-    "new_db": "Giọng Hát Hay VPT",
-    "new_flash": "Giọng Hát Hay VPT",
-    "new_h5": "Giọng Hát Hay VPT",
+    "new_db": "Ma Lực Âm Nhạc",
+    "new_flash": "Ma Lực Âm Nhạc",
+    "new_h5": "Ma Lực Âm Nhạc",
     "flash_target": "main",
     "source": "SELF",
-    "note": "Bản gốc CN là 魔力好声音 (Giọng Hát Hay Ma Lực / The Voice)"
+    "note": "Bản gốc CN là 魔力好声音; đã chỉnh tên khớp dữ liệu game sau nghiệm thu"
   },
   {
     "table": "buff",
@@ -1645,9 +1645,9 @@
     "old_db": "增加人物5%的双防",
     "old_flash": "增加人物5%的双防",
     "old_h5": "增加人物5%的双防",
-    "new_db": "Tăng 5% song phòng cho nhân vật.",
-    "new_flash": "Tăng 5% song phòng cho nhân vật.",
-    "new_h5": "Tăng 5% song phòng cho nhân vật.",
+    "new_db": "Tăng 5% phòng thủ vật lý và phòng thủ ma pháp cho nhân vật.",
+    "new_flash": "Tăng 5% phòng thủ vật lý và phòng thủ ma pháp cho nhân vật.",
+    "new_h5": "Tăng 5% phòng thủ vật lý và phòng thủ ma pháp cho nhân vật.",
     "flash_target": "chfields",
     "source": "SELF"
   },
@@ -1659,9 +1659,9 @@
     "old_db": "增加人物7%的双防",
     "old_flash": "增加人物7%的双防",
     "old_h5": "增加人物7%的双防",
-    "new_db": "Tăng 7% song phòng cho nhân vật.",
-    "new_flash": "Tăng 7% song phòng cho nhân vật.",
-    "new_h5": "Tăng 7% song phòng cho nhân vật.",
+    "new_db": "Tăng 7% phòng thủ vật lý và phòng thủ ma pháp cho nhân vật.",
+    "new_flash": "Tăng 7% phòng thủ vật lý và phòng thủ ma pháp cho nhân vật.",
+    "new_h5": "Tăng 7% phòng thủ vật lý và phòng thủ ma pháp cho nhân vật.",
     "flash_target": "chfields",
     "source": "SELF"
   },
@@ -1673,9 +1673,9 @@
     "old_db": "增加人物10%的双防",
     "old_flash": "增加人物10%的双防",
     "old_h5": "增加人物10%的双防",
-    "new_db": "Tăng 10% song phòng cho nhân vật.",
-    "new_flash": "Tăng 10% song phòng cho nhân vật.",
-    "new_h5": "Tăng 10% song phòng cho nhân vật.",
+    "new_db": "Tăng 10% phòng thủ vật lý và phòng thủ ma pháp cho nhân vật.",
+    "new_flash": "Tăng 10% phòng thủ vật lý và phòng thủ ma pháp cho nhân vật.",
+    "new_h5": "Tăng 10% phòng thủ vật lý và phòng thủ ma pháp cho nhân vật.",
     "flash_target": "chfields",
     "source": "SELF"
   },
@@ -1863,12 +1863,12 @@
     "old_db": "由于斗宠排行榜数据出现异常给各位玩家带来不便，深感抱歉，每个等级大于等于35级的玩家可以在我这里领取600金票、斗宠印章*1、灵甲精魂*20、荣誉之玉*10、元素果实*10 作为补偿！",
     "old_flash": "由于斗宠排行榜数据出现异常给各位玩家带来不便，深感抱歉，每个等级大于等于35级的玩家可以在我这里领取600金票、斗宠印章*1、灵甲精魂*20、荣誉之玉*10、元素果实*10 作为补偿！",
     "old_h5": "由于斗宠排行榜数据出现异常给各位玩家带来不便，深感抱歉，每个等级大于等于35级的玩家可以在我这里领取600金票、斗宠印章*1、灵甲精魂*20、荣誉之玉*10、元素果实*10 作为补偿！",
-    "new_db": "Do dữ liệu bảng xếp hạng Đấu Pet gặp sự cố gây bất tiện cho quý người chơi, chúng tôi thành thật xin lỗi! Mỗi người chơi từ cấp 35 trở lên có thể đến đây nhận 600 Kim Phiếu, Ấn Chương Đấu Pet*1, Tinh Hồn Linh Giáp*20, Ngọc Vinh Dự*10, Quả Nguyên Tố*10 làm quà bồi thường!",
-    "new_flash": "Do dữ liệu bảng xếp hạng Đấu Pet gặp sự cố gây bất tiện cho quý người chơi, chúng tôi thành thật xin lỗi! Mỗi người chơi từ cấp 35 trở lên có thể đến đây nhận 600 Kim Phiếu, Ấn Chương Đấu Pet*1, Tinh Hồn Linh Giáp*20, Ngọc Vinh Dự*10, Quả Nguyên Tố*10 làm quà bồi thường!",
-    "new_h5": "Do dữ liệu bảng xếp hạng Đấu Pet gặp sự cố gây bất tiện cho quý người chơi, chúng tôi thành thật xin lỗi! Mỗi người chơi từ cấp 35 trở lên có thể đến đây nhận 600 Kim Phiếu, Ấn Chương Đấu Pet*1, Tinh Hồn Linh Giáp*20, Ngọc Vinh Dự*10, Quả Nguyên Tố*10 làm quà bồi thường!",
+    "new_db": "Do dữ liệu bảng xếp hạng Đấu Pet gặp sự cố gây bất tiện cho quý người chơi, chúng tôi thành thật xin lỗi! Mỗi người chơi từ cấp 35 trở lên có thể đến đây nhận 600 Kim Phiếu, Ấn Chương Đấu Pet*1, Tinh Hồn Linh Giáp*20, Ngọc Vinh Quang*10, Nguyên Tố Quả Thực*10 làm quà bồi thường!",
+    "new_flash": "Do dữ liệu bảng xếp hạng Đấu Pet gặp sự cố gây bất tiện cho quý người chơi, chúng tôi thành thật xin lỗi! Mỗi người chơi từ cấp 35 trở lên có thể đến đây nhận 600 Kim Phiếu, Ấn Chương Đấu Pet*1, Tinh Hồn Linh Giáp*20, Ngọc Vinh Quang*10, Nguyên Tố Quả Thực*10 làm quà bồi thường!",
+    "new_h5": "Do dữ liệu bảng xếp hạng Đấu Pet gặp sự cố gây bất tiện cho quý người chơi, chúng tôi thành thật xin lỗi! Mỗi người chơi từ cấp 35 trở lên có thể đến đây nhận 600 Kim Phiếu, Ấn Chương Đấu Pet*1, Tinh Hồn Linh Giáp*20, Ngọc Vinh Quang*10, Nguyên Tố Quả Thực*10 làm quà bồi thường!",
     "flash_target": "main",
     "source": "SELF",
-    "note": "Tên vật phẩm bồi thường dịch sát nghĩa, cần đối chiếu nếu có trong DB"
+    "note": "Đã chuẩn hóa tên vật phẩm bồi thường khớp dữ liệu game sau nghiệm thu"
   },
   {
     "table": "quest",
@@ -1878,12 +1878,12 @@
     "old_db": "由于维护后服务器出现异常，导致无法登陆给各位玩家带来不便，深感抱歉，每个等级大于等于50级的玩家可以在我这里领取600金票、钥匙礼包*3、精力药水*5、神修结晶*4、灵甲精魂*20、契约钥匙*2、玄兽内丹*1、祝福之羽*2 作为补偿！",
     "old_flash": "由于维护后服务器出现异常，导致无法登陆给各位玩家带来不便，深感抱歉，每个等级大于等于50级的玩家可以在我这里领取600金票、钥匙礼包*3、精力药水*5、神修结晶*4、灵甲精魂*20、契约钥匙*2、玄兽内丹*1、祝福之羽*2 作为补偿！",
     "old_h5": "由于维护后服务器出现异常，导致无法登陆给各位玩家带来不便，深感抱歉，每个等级大于等于50级的玩家可以在我这里领取600金票、钥匙礼包*3、精力药水*5、神修结晶*4、灵甲精魂*20、契约钥匙*2、玄兽内丹*1、祝福之羽*2 作为补偿！",
-    "new_db": "Do máy chủ gặp sự cố sau bảo trì dẫn đến không thể đăng nhập, gây bất tiện cho quý người chơi, chúng tôi thành thật xin lỗi! Mỗi người chơi từ cấp 50 trở lên có thể đến đây nhận 600 Kim Phiếu, Túi Chìa Khóa*3, Thuốc Tinh Lực*5, Kết Tinh Thần Tu*4, Tinh Hồn Linh Giáp*20, Chìa Khóa Khế Ước*2, Nội Đan Huyền Thú*1, Lông Chúc Phúc*2 làm quà bồi thường!",
-    "new_flash": "Do máy chủ gặp sự cố sau bảo trì dẫn đến không thể đăng nhập, gây bất tiện cho quý người chơi, chúng tôi thành thật xin lỗi! Mỗi người chơi từ cấp 50 trở lên có thể đến đây nhận 600 Kim Phiếu, Túi Chìa Khóa*3, Thuốc Tinh Lực*5, Kết Tinh Thần Tu*4, Tinh Hồn Linh Giáp*20, Chìa Khóa Khế Ước*2, Nội Đan Huyền Thú*1, Lông Chúc Phúc*2 làm quà bồi thường!",
-    "new_h5": "Do máy chủ gặp sự cố sau bảo trì dẫn đến không thể đăng nhập, gây bất tiện cho quý người chơi, chúng tôi thành thật xin lỗi! Mỗi người chơi từ cấp 50 trở lên có thể đến đây nhận 600 Kim Phiếu, Túi Chìa Khóa*3, Thuốc Tinh Lực*5, Kết Tinh Thần Tu*4, Tinh Hồn Linh Giáp*20, Chìa Khóa Khế Ước*2, Nội Đan Huyền Thú*1, Lông Chúc Phúc*2 làm quà bồi thường!",
+    "new_db": "Do máy chủ gặp sự cố sau bảo trì dẫn đến không thể đăng nhập, gây bất tiện cho quý người chơi, chúng tôi thành thật xin lỗi! Mỗi người chơi từ cấp 50 trở lên có thể đến đây nhận 600 Kim Phiếu, Túi Quà Chìa Khóa*3, Dược Thủy Sức Sống*5, Kết Tinh Thần Tu*4, Tinh Hồn Linh Giáp*20, Chìa Khóa Khế Ước*2, Nội Đơn Huyền Thú*1, Lông Vũ Chúc Phúc*2 làm quà bồi thường!",
+    "new_flash": "Do máy chủ gặp sự cố sau bảo trì dẫn đến không thể đăng nhập, gây bất tiện cho quý người chơi, chúng tôi thành thật xin lỗi! Mỗi người chơi từ cấp 50 trở lên có thể đến đây nhận 600 Kim Phiếu, Túi Quà Chìa Khóa*3, Dược Thủy Sức Sống*5, Kết Tinh Thần Tu*4, Tinh Hồn Linh Giáp*20, Chìa Khóa Khế Ước*2, Nội Đơn Huyền Thú*1, Lông Vũ Chúc Phúc*2 làm quà bồi thường!",
+    "new_h5": "Do máy chủ gặp sự cố sau bảo trì dẫn đến không thể đăng nhập, gây bất tiện cho quý người chơi, chúng tôi thành thật xin lỗi! Mỗi người chơi từ cấp 50 trở lên có thể đến đây nhận 600 Kim Phiếu, Túi Quà Chìa Khóa*3, Dược Thủy Sức Sống*5, Kết Tinh Thần Tu*4, Tinh Hồn Linh Giáp*20, Chìa Khóa Khế Ước*2, Nội Đơn Huyền Thú*1, Lông Vũ Chúc Phúc*2 làm quà bồi thường!",
     "flash_target": "main",
     "source": "SELF",
-    "note": "Tên vật phẩm bồi thường dịch sát nghĩa, cần đối chiếu nếu có trong DB"
+    "note": "Đã chuẩn hóa tên vật phẩm bồi thường khớp dữ liệu game sau nghiệm thu"
   },
   {
     "table": "quest",
@@ -2081,9 +2081,9 @@
     "old_db": "活动期间，打怪将可以掉落“魔、力、学、堂、春、节、快、乐”八个字。拥有这些字就可以去找活动使者兑换各种礼物。一次性兑换的不同的字越多可以获得越高的奖励。",
     "old_flash": "活动期间，打怪将可以掉落“魔、力、学、堂、春、节、快、乐”八个字。拥有这些字就可以去找活动使者兑换各种礼物。一次性兑换的不同的字越多可以获得越高的奖励。",
     "old_h5": "活动期间，打怪将可以掉落“魔、力、学、堂、春、节、快、乐”八个字。拥有这些字就可以去找活动使者兑换各种礼物。一次性兑换的不同的字越多可以获得越高的奖励。",
-    "new_db": "Trong thời gian sự kiện, đánh quái có thể rơi 8 chữ \"Chúc, Mừng, Năm, Mới, Xuân, Tiết, Như, Ý\". Khi sở hữu các chữ này có thể đến gặp Sứ Giả Sự Kiện đổi nhiều phần quà. Đổi cùng lúc càng nhiều chữ khác nhau thì phần thưởng càng lớn.",
-    "new_flash": "Trong thời gian sự kiện, đánh quái có thể rơi 8 chữ \"Chúc, Mừng, Năm, Mới, Xuân, Tiết, Như, Ý\". Khi sở hữu các chữ này có thể đến gặp Sứ Giả Sự Kiện đổi nhiều phần quà. Đổi cùng lúc càng nhiều chữ khác nhau thì phần thưởng càng lớn.",
-    "new_h5": "Trong thời gian sự kiện, đánh quái có thể rơi 8 chữ \"Chúc, Mừng, Năm, Mới, Xuân, Tiết, Như, Ý\". Khi sở hữu các chữ này có thể đến gặp Sứ Giả Sự Kiện đổi nhiều phần quà. Đổi cùng lúc càng nhiều chữ khác nhau thì phần thưởng càng lớn.",
+    "new_db": "Trong thời gian sự kiện, đánh quái có thể rơi 8 chữ \"Chúc, Mừng, Năm, Mới, Xuân, Tiết, Như, Ý\". Khi sở hữu các chữ này có thể đến gặp Sứ Giả Sự Kiện Tết đổi nhiều phần quà. Đổi cùng lúc càng nhiều chữ khác nhau thì phần thưởng càng lớn.",
+    "new_flash": "Trong thời gian sự kiện, đánh quái có thể rơi 8 chữ \"Chúc, Mừng, Năm, Mới, Xuân, Tiết, Như, Ý\". Khi sở hữu các chữ này có thể đến gặp Sứ Giả Sự Kiện Tết đổi nhiều phần quà. Đổi cùng lúc càng nhiều chữ khác nhau thì phần thưởng càng lớn.",
+    "new_h5": "Trong thời gian sự kiện, đánh quái có thể rơi 8 chữ \"Chúc, Mừng, Năm, Mới, Xuân, Tiết, Như, Ý\". Khi sở hữu các chữ này có thể đến gặp Sứ Giả Sự Kiện Tết đổi nhiều phần quà. Đổi cùng lúc càng nhiều chữ khác nhau thì phần thưởng càng lớn.",
     "flash_target": "chfields",
     "source": "SELF",
     "note": "Khớp vật phẩm yêu cầu DB"
@@ -2096,9 +2096,9 @@
     "old_db": "活动期间，打怪将可以掉落“魔、力、学、堂、春、节、快、乐”八个字。拥有这些字就可以去找活动使者兑换各种礼物。一次性兑换的不同的字越多可以获得越高的奖励。",
     "old_flash": "活动期间，打怪将可以掉落“魔、力、学、堂、春、节、快、乐”八个字。拥有这些字就可以去找活动使者兑换各种礼物。一次性兑换的不同的字越多可以获得越高的奖励。",
     "old_h5": "活动期间，打怪将可以掉落“魔、力、学、堂、春、节、快、乐”八个字。拥有这些字就可以去找活动使者兑换各种礼物。一次性兑换的不同的字越多可以获得越高的奖励。",
-    "new_db": "Trong thời gian sự kiện, đánh quái có thể rơi 8 chữ \"Chúc, Mừng, Năm, Mới, Xuân, Tiết, Như, Ý\". Khi sở hữu các chữ này có thể đến gặp Sứ Giả Sự Kiện đổi nhiều phần quà. Đổi cùng lúc càng nhiều chữ khác nhau thì phần thưởng càng lớn.",
-    "new_flash": "Trong thời gian sự kiện, đánh quái có thể rơi 8 chữ \"Chúc, Mừng, Năm, Mới, Xuân, Tiết, Như, Ý\". Khi sở hữu các chữ này có thể đến gặp Sứ Giả Sự Kiện đổi nhiều phần quà. Đổi cùng lúc càng nhiều chữ khác nhau thì phần thưởng càng lớn.",
-    "new_h5": "Trong thời gian sự kiện, đánh quái có thể rơi 8 chữ \"Chúc, Mừng, Năm, Mới, Xuân, Tiết, Như, Ý\". Khi sở hữu các chữ này có thể đến gặp Sứ Giả Sự Kiện đổi nhiều phần quà. Đổi cùng lúc càng nhiều chữ khác nhau thì phần thưởng càng lớn.",
+    "new_db": "Trong thời gian sự kiện, đánh quái có thể rơi 8 chữ \"Chúc, Mừng, Năm, Mới, Xuân, Tiết, Như, Ý\". Khi sở hữu các chữ này có thể đến gặp Sứ Giả Sự Kiện Tết đổi nhiều phần quà. Đổi cùng lúc càng nhiều chữ khác nhau thì phần thưởng càng lớn.",
+    "new_flash": "Trong thời gian sự kiện, đánh quái có thể rơi 8 chữ \"Chúc, Mừng, Năm, Mới, Xuân, Tiết, Như, Ý\". Khi sở hữu các chữ này có thể đến gặp Sứ Giả Sự Kiện Tết đổi nhiều phần quà. Đổi cùng lúc càng nhiều chữ khác nhau thì phần thưởng càng lớn.",
+    "new_h5": "Trong thời gian sự kiện, đánh quái có thể rơi 8 chữ \"Chúc, Mừng, Năm, Mới, Xuân, Tiết, Như, Ý\". Khi sở hữu các chữ này có thể đến gặp Sứ Giả Sự Kiện Tết đổi nhiều phần quà. Đổi cùng lúc càng nhiều chữ khác nhau thì phần thưởng càng lớn.",
     "flash_target": "chfields",
     "source": "SELF",
     "note": "Khớp vật phẩm yêu cầu DB"
@@ -2111,12 +2111,12 @@
     "old_db": "活动期间，打怪将可以掉落“魔、力、学、堂、新、年、快、乐”八个字。拥有这些字就可以去找春节活动使者兑换各种礼物。一次性兑换的不同的字越多可以获得越高的奖励。",
     "old_flash": "活动期间，打怪将可以掉落“魔、力、学、堂、新、年、快、乐”八个字。拥有这些字就可以去找春节活动使者兑换各种礼物。一次性兑换的不同的字越多可以获得越高的奖励。",
     "old_h5": "活动期间，打怪将可以掉落“魔、力、学、堂、新、年、快、乐”八个字。拥有这些字就可以去找春节活动使者兑换各种礼物。一次性兑换的不同的字越多可以获得越高的奖励。",
-    "new_db": "Trong thời gian sự kiện, đánh quái có thể rơi 8 chữ \"Chúc, Mừng, Năm, Mới, Xuân, Tiết, Như, Ý\". Khi sở hữu các chữ này có thể đến gặp Sứ Giả Sự Kiện Tết đổi nhiều phần quà. Đổi cùng lúc càng nhiều chữ khác nhau thì phần thưởng càng lớn.",
-    "new_flash": "Trong thời gian sự kiện, đánh quái có thể rơi 8 chữ \"Chúc, Mừng, Năm, Mới, Xuân, Tiết, Như, Ý\". Khi sở hữu các chữ này có thể đến gặp Sứ Giả Sự Kiện Tết đổi nhiều phần quà. Đổi cùng lúc càng nhiều chữ khác nhau thì phần thưởng càng lớn.",
-    "new_h5": "Trong thời gian sự kiện, đánh quái có thể rơi 8 chữ \"Chúc, Mừng, Năm, Mới, Xuân, Tiết, Như, Ý\". Khi sở hữu các chữ này có thể đến gặp Sứ Giả Sự Kiện Tết đổi nhiều phần quà. Đổi cùng lúc càng nhiều chữ khác nhau thì phần thưởng càng lớn.",
+    "new_db": "Trong thời gian sự kiện, đánh quái có thể rơi 8 chữ \"Chúc, Mừng, Năm, Mới, Vạn, Sự, Như, Ý\". Khi sở hữu các chữ này có thể đến gặp Sứ Giả Sự Kiện Tết đổi nhiều phần quà. Đổi cùng lúc càng nhiều chữ khác nhau thì phần thưởng càng lớn.",
+    "new_flash": "Trong thời gian sự kiện, đánh quái có thể rơi 8 chữ \"Chúc, Mừng, Năm, Mới, Vạn, Sự, Như, Ý\". Khi sở hữu các chữ này có thể đến gặp Sứ Giả Sự Kiện Tết đổi nhiều phần quà. Đổi cùng lúc càng nhiều chữ khác nhau thì phần thưởng càng lớn.",
+    "new_h5": "Trong thời gian sự kiện, đánh quái có thể rơi 8 chữ \"Chúc, Mừng, Năm, Mới, Vạn, Sự, Như, Ý\". Khi sở hữu các chữ này có thể đến gặp Sứ Giả Sự Kiện Tết đổi nhiều phần quà. Đổi cùng lúc càng nhiều chữ khác nhau thì phần thưởng càng lớn.",
     "flash_target": "chfields",
     "source": "SELF",
-    "note": "Khớp vật phẩm yêu cầu DB (sự kiện Tết gốc)"
+    "note": "Khớp bộ chữ sự kiện Tết DB (Chúc, Mừng, Năm, Mới, Vạn(2065), Sự(1854), Như(2066), Ý(2067))"
   },
   {
     "table": "quest",
@@ -2126,12 +2126,12 @@
     "old_db": "活动期间，打怪将可以掉落“魔、力、学、堂、新、年、快、乐”八个字。拥有这些字就可以去找春节活动使者兑换各种礼物。一次性兑换的不同的字越多可以获得越高的奖励。",
     "old_flash": "活动期间，打怪将可以掉落“魔、力、学、堂、新、年、快、乐”八个字。拥有这些字就可以去找春节活动使者兑换各种礼物。一次性兑换的不同的字越多可以获得越高的奖励。",
     "old_h5": "活动期间，打怪将可以掉落“魔、力、学、堂、新、年、快、乐”八个字。拥有这些字就可以去找春节活动使者兑换各种礼物。一次性兑换的不同的字越多可以获得越高的奖励。",
-    "new_db": "Trong thời gian sự kiện, đánh quái có thể rơi 8 chữ \"Chúc, Mừng, Năm, Mới, Xuân, Tiết, Như, Ý\". Khi sở hữu các chữ này có thể đến gặp Sứ Giả Sự Kiện Tết đổi nhiều phần quà. Đổi cùng lúc càng nhiều chữ khác nhau thì phần thưởng càng lớn.",
-    "new_flash": "Trong thời gian sự kiện, đánh quái có thể rơi 8 chữ \"Chúc, Mừng, Năm, Mới, Xuân, Tiết, Như, Ý\". Khi sở hữu các chữ này có thể đến gặp Sứ Giả Sự Kiện Tết đổi nhiều phần quà. Đổi cùng lúc càng nhiều chữ khác nhau thì phần thưởng càng lớn.",
-    "new_h5": "Trong thời gian sự kiện, đánh quái có thể rơi 8 chữ \"Chúc, Mừng, Năm, Mới, Xuân, Tiết, Như, Ý\". Khi sở hữu các chữ này có thể đến gặp Sứ Giả Sự Kiện Tết đổi nhiều phần quà. Đổi cùng lúc càng nhiều chữ khác nhau thì phần thưởng càng lớn.",
+    "new_db": "Trong thời gian sự kiện, đánh quái có thể rơi 8 chữ \"Chúc, Mừng, Năm, Mới, Vạn, Sự, Như, Ý\". Khi sở hữu các chữ này có thể đến gặp Sứ Giả Sự Kiện Tết đổi nhiều phần quà. Đổi cùng lúc càng nhiều chữ khác nhau thì phần thưởng càng lớn.",
+    "new_flash": "Trong thời gian sự kiện, đánh quái có thể rơi 8 chữ \"Chúc, Mừng, Năm, Mới, Vạn, Sự, Như, Ý\". Khi sở hữu các chữ này có thể đến gặp Sứ Giả Sự Kiện Tết đổi nhiều phần quà. Đổi cùng lúc càng nhiều chữ khác nhau thì phần thưởng càng lớn.",
+    "new_h5": "Trong thời gian sự kiện, đánh quái có thể rơi 8 chữ \"Chúc, Mừng, Năm, Mới, Vạn, Sự, Như, Ý\". Khi sở hữu các chữ này có thể đến gặp Sứ Giả Sự Kiện Tết đổi nhiều phần quà. Đổi cùng lúc càng nhiều chữ khác nhau thì phần thưởng càng lớn.",
     "flash_target": "chfields",
     "source": "SELF",
-    "note": "Khớp vật phẩm yêu cầu DB (sự kiện Tết gốc)"
+    "note": "Khớp bộ chữ sự kiện Tết DB (Chúc, Mừng, Năm, Mới, Vạn(2065), Sự(1854), Như(2066), Ý(2067))"
   },
   {
     "table": "quest",
@@ -2171,9 +2171,9 @@
     "old_db": "Chuyển lời đến cho 新手指导员",
     "old_flash": "Chuyển lời đến cho 新手指导员",
     "old_h5": "Chuyển lời đến cho 新手指导员",
-    "new_db": "Chuyển lời đến cho Hướng Dẫn Tân Thủ",
-    "new_flash": "Chuyển lời đến cho Hướng Dẫn Tân Thủ",
-    "new_h5": "Chuyển lời đến cho Hướng Dẫn Tân Thủ",
+    "new_db": "Chuyển lời đến cho Tân Thủ Sứ",
+    "new_flash": "Chuyển lời đến cho Tân Thủ Sứ",
+    "new_h5": "Chuyển lời đến cho Tân Thủ Sứ",
     "flash_target": "chfields",
     "source": "SELF"
   },

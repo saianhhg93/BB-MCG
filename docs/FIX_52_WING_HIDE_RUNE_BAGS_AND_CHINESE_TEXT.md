@@ -36,8 +36,9 @@
 - **Đối chiếu nguồn:**
   - Bản VPT VN chính thức (`vpt_tables` + `vpt_chfields/scripts/ChFields.as`) cũng chứa đúng nguyên văn chữ Trung/mojibake ở cả 163 ID này (`VPT_CLEAN=0`, `DONOR_HIT=0`).
   - Với các dòng bị cắt lỗi font (`2360, 2361, 2379, 3696, 3701, 3706, 3774, 3820-3822, 4019, 4029, 4030, 10201-10210, 5399, 5404`), đã khôi phục phần đuôi theo bản gốc `lezi_chfields/scripts/ChFields.as`.
-  - Với 4 nhiệm vụ đổi chữ (`4596, 4597, 5094, 5095`), đã đối chiếu `data_tbl_quest_require` (`1848 Chúc`, `1849 Mừng`, `1850 Năm`, `1851 Mới`, `2090 Chữ (Xuân)`, `2091 Chữ (Tiết)`, `2066 Như`, `2067 Ý`).
-  - Với 7 skill (`6432–6435, 6437–6439`) có câu mô tả lạc đề (lời tình tứ), dịch sát nghĩa nguyên văn và gắn cờ chờ người dùng duyệt trong `.handoff/RESULT.md`.
+  - Với 4 nhiệm vụ đổi chữ (`4596, 4597, 5094, 5095`), đã đối chiếu `data_tbl_quest_require` (`1848 Chúc`, `1849 Mừng`, `1850 Năm`, `1851 Mới`, `2090 Chữ (Xuân)`, `2091 Chữ (Tiết)`, `2065 Vạn`, `1854 Sự`, `2066 Như`, `2067 Ý`).
+  - Với 7 skill (`6432–6435, 6437–6439`) có câu mô tả lạc đề (lời tình tứ), sau nghiệm thu đã thay bằng câu được người dùng duyệt: `"Kỹ năng đặc biệt dùng trong chiến trường công thành."` (không có trong nguồn chính thức; không làm lệch combat).
+  - Sau nghiệm thu (`2026-12-24`), đã chỉnh **22 trường** (10 trường chuẩn hóa tên vật phẩm/NPC/địa danh/bộ chữ, 7 skill công thành, 5 cải thiện câu chữ `buff.2332–2334`, `skill.6398`, `skill.6424`); tất cả đều giữ `diffs=0` trong `TestFix52CombatInvariance` nên đã cập nhật đồng bộ cả DB lẫn Flash/H5.
 - **Bảo vệ công thức Combat (`internal/application/combat/text_translation_snapshot_test.go`):**
   - Chụp toàn bộ `4,934` skill và `3,218 × 2 = 6,436` buff spec trước và sau khi áp bản dịch.
   - Phát hiện **14 skill** (`3696, 3701, 6379, 6401, 6406, 6408, 6409, 6410, 6417, 6423, 6425, 6426, 6428, 6429`) làm thay đổi trường tính toán combat (ví dụ: `3696/3701` `KillHealLostPct: 0 -> 30`, `6428` `multiplier: 1 -> 3`, `6429` `multiplier: 1 -> 2`).

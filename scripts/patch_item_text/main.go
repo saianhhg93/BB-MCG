@@ -23,10 +23,10 @@ import (
 )
 
 const (
-	flashTextFile = "frontend/s/res/73d7c51b6d3b9dd6252ba98408212f90"
-	flashMainFile = "frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027"
-	h5ItemFile    = "frontend/h5/data/item_template.xml"
-	h5MountFile   = "frontend/h5/data/mount_dress.xml"
+	flashTextFile  = "frontend/s/res/73d7c51b6d3b9dd6252ba98408212f90"
+	flashMainFile  = "frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027"
+	h5ItemFile     = "frontend/h5/data/item_template.xml"
+	h5MountFile    = "frontend/h5/data/mount_dress.xml"
 	h5SkillFile    = "frontend/h5/data/skill.xml"
 	h5BuffFile     = "frontend/h5/data/buff.xml"
 	h5QuestFile    = "frontend/h5/data/quest.xml"
