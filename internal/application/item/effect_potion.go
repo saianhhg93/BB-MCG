@@ -9,17 +9,10 @@ import (
 
 	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
-	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/gamedata/models"
 )
 
 const potionTargetPet = 2
-
-type petPotionHealService interface {
-	GetPetDetail(ctx context.Context, charID int64, petID int64) (*domainpet.Pet, error)
-	GetActivePetForRecovery(ctx context.Context, charID int64) (*domainpet.Pet, error)
-	Save(ctx context.Context, pet *domainpet.Pet) error
-}
 
 type potionEffectHandler struct {
 	itemService *Service
@@ -34,55 +27,22 @@ func (h *potionEffectHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool {
 }
 
 func (h *potionEffectHandler) Apply(ctx context.Context, uctx *UseContext, char *character.Character, it *domainitem.Item, tpl *models.ItemTemplateTemplate) (*ItemEffectResult, error) {
-	result := NewEffectResult()
-
-	hpAmount := int(tpl.I1)
-	mpAmount := int(tpl.I2)
-
-	if hpAmount == 0 && mpAmount == 0 {
-		if amount, kind, ok := GetPotionHealAmount(int(tpl.ID)); ok {
-			switch kind {
-			case PotionHealHP:
-				hpAmount = amount
-			case PotionHealMP:
-				mpAmount = amount
-			}
-		}
+	if uctx.targetsPet() {
+		return h.itemService.applyPetConsumable(ctx, uctx, char, tpl)
+	}
+	if int(tpl.UseType) == 2 {
+		return nil, refusePetItem("Vật phẩm này chỉ dùng cho pet, hãy chọn pet cần dùng!")
 	}
 
-	if uctx != nil && uctx.TargetType == potionTargetPet {
-		if pet, ok := h.resolveTargetPet(ctx, char.ID, uctx); ok && pet != nil {
-			if pet.CurrentHP < 1 && pet.MaxHP > 0 {
-				pet.CurrentHP = 1
-			}
-			if hpAmount > 0 && pet.MaxHP > 0 {
-				missing := pet.MaxHP - pet.CurrentHP
-				if hpAmount > missing {
-					hpAmount = missing
-				}
-				if hpAmount > 0 {
-					pet.CurrentHP += hpAmount
-					result.HPHealed = hpAmount
-				}
-			}
-			if mpAmount > 0 && pet.MaxMP > 0 {
-				missing := pet.MaxMP - pet.CurrentMP
-				if mpAmount > missing {
-					mpAmount = missing
-				}
-				if mpAmount > 0 {
-					pet.CurrentMP += mpAmount
-					result.MPRestored = mpAmount
-				}
-			}
-			if healer := h.petHealer(); healer != nil {
-				if err := healer.Save(ctx, pet); err != nil {
-					return nil, err
-				}
-			}
-			result.UpdatedPets = []*domainpet.Pet{pet}
-			return result, nil
-		}
+	result := NewEffectResult()
+	maxHPForAmount, maxMPForAmount := char.MaxHP, char.MaxMP
+	if uctx != nil {
+		maxHPForAmount = max(maxHPForAmount, uctx.EffectiveMaxHP)
+		maxMPForAmount = max(maxMPForAmount, uctx.EffectiveMaxMP)
+	}
+	hpAmount, mpAmount, known := PotionAmounts(int(tpl.ID), char.Level, maxHPForAmount, maxMPForAmount)
+	if !known {
+		hpAmount, mpAmount = int(tpl.I1), int(tpl.I2)
 	}
 
 	if hpAmount > 0 {
@@ -116,32 +76,4 @@ func (h *potionEffectHandler) Apply(ctx context.Context, uctx *UseContext, char 
 	}
 
 	return result, nil
-}
-
-func (h *potionEffectHandler) petHealer() petPotionHealService {
-	if h == nil || h.itemService == nil || h.itemService.petService == nil {
-		return nil
-	}
-	healer, _ := h.itemService.petService.(petPotionHealService)
-	return healer
-}
-
-func (h *potionEffectHandler) resolveTargetPet(ctx context.Context, charID int64, uctx *UseContext) (*domainpet.Pet, bool) {
-	healer := h.petHealer()
-	if healer == nil {
-		return nil, false
-	}
-	petID := uctx.PetID
-	if petID <= 0 {
-		petID = uctx.TargetID
-	}
-	if petID > 0 {
-		if pet, err := healer.GetPetDetail(ctx, charID, petID); err == nil && pet != nil {
-			return pet, true
-		}
-	}
-	if pet, err := healer.GetActivePetForRecovery(ctx, charID); err == nil && pet != nil {
-		return pet, true
-	}
-	return nil, false
 }

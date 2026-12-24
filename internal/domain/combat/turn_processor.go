@@ -70,6 +70,7 @@ type TurnProcessor struct {
 	skillCooldowns    map[string]map[int]int
 	statusManager     *StatusEffectManager
 	petStateOwners    map[int64]struct{}
+	reactions         []*BattleAction
 	orderedActors     []*Participant
 	currentActorIdx   int
 	roundStarted      bool
@@ -86,15 +87,12 @@ type SkillInfo struct {
 	BuffEffect   StatusEffectType
 	BuffRate     float64
 	BuffDuration int
+	Pet          *PetSkillProfile
 }
 
 type SkillGetter interface {
 	GetSkillInfo(skillID int) *SkillInfo
 	GetCreatureSkillIDs(creatureTemplateID int) []int
-}
-
-type ItemHandler interface {
-	ExecuteItemUse(actorID string, itemID int) (hpRestored int, mpRestored int, consumed bool)
 }
 
 func NewTurnProcessor(battle *Battle, skillGetter SkillGetter) *TurnProcessor {
@@ -473,8 +471,8 @@ func (tp *TurnProcessor) getOrderedActors() []*Participant {
 	}
 
 	sort.Slice(actors, func(i, j int) bool {
-		si := float64(actors[i].Speed) * tp.statusManager.GetSpeedModifier(actors[i].ID)
-		sj := float64(actors[j].Speed) * tp.statusManager.GetSpeedModifier(actors[j].ID)
+		si := tp.effectiveSpeed(actors[i])
+		sj := tp.effectiveSpeed(actors[j])
 		return si > sj
 	})
 

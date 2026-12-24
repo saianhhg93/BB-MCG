@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	domainpet "mcgame-server/internal/domain/pet"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 )
 
 type questPetRewardSender interface {
@@ -20,6 +21,7 @@ func sendQuestPetRewardCallbacks(sender questPetRewardSender, pet *domainpet.Pet
 	_ = sender.SendCallback("onUpdatePet", float64(pet.ID), "exp", strconv.FormatInt(pet.ClientExperience(), 10))
 	if leveledUp {
 		_ = sender.SendCallback("onUpdatePet", float64(pet.ID), "level", strconv.Itoa(pet.Level))
+		rtmputils.SendPetSoulSlots(sender, pet)
 	}
 
 	petDTO := pet.ToDTO()

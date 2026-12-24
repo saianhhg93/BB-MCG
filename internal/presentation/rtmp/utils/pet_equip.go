@@ -37,6 +37,7 @@ func SendPetEquipOn(conn *rtmp.Connection, result *apppet.PetEquipOnResult) {
 	for _, move := range result.Moves {
 		_ = conn.SendCallback("onMoveItem", float64(move.FromSID), float64(move.ToSID), float64(move.ItemID))
 	}
+	SendPetSkillSlots(conn, result.Pet, result.Slot)
 	SendPetPropRefresh(conn, result.Pet)
 	_ = conn.SendCallback("onPetEquipOn", map[string]interface{}{
 		"pid":    result.Pet.ID,

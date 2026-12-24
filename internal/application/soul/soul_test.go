@@ -111,6 +111,7 @@ func newTestService(t *testing.T, char *domainchar.Character) (*Service, *fakeCh
 	rows := []string{
 		`{"id":94,"type":1,"level":1,"up_exp":500,"chip":3}`,
 		`{"id":95,"type":1,"level":2,"up_exp":1200,"chip":7}`,
+		`{"id":96,"type":1,"level":3,"up_exp":2400,"chip":9}`,
 	}
 	raw := make([]json.RawMessage, 0, len(rows))
 	for _, r := range rows {

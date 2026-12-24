@@ -61,6 +61,7 @@ type Pet struct {
 	skillBonuses     SkillStatBonuses
 	equipmentBonuses EquipmentStatBonuses
 	stoneSkills      map[int]int
+	equipSkills      map[int]int
 
 	CreatedAt time.Time
 	UpdatedAt time.Time
@@ -500,7 +501,7 @@ func (p *Pet) ToDTO() map[string]interface{} {
 		key := fmt.Sprintf("skill%d", i)
 		if val, ok := p.Property[key]; ok {
 			if sid, parsed := parsePetSkillInt(val); parsed && sid > 0 {
-				dto[key] = SWFSafeSkillID(sid)
+				dto[key] = p.DisplaySkillID(sid)
 			} else {
 				dto[key] = val
 			}
@@ -518,7 +519,7 @@ func (p *Pet) ToDTO() map[string]interface{} {
 	for k, v := range p.Property {
 		if isPetSkillSlotKey(k) {
 			if sid, parsed := parsePetSkillInt(v); parsed && sid > 0 {
-				prop[k] = SWFSafeSkillID(sid)
+				prop[k] = p.DisplaySkillID(sid)
 				continue
 			}
 		}
@@ -571,16 +572,14 @@ func (p *Pet) ToDTO() map[string]interface{} {
 		if soulInfo["data"] == nil {
 			soulInfo["data"] = make(map[string]interface{})
 		}
-		if _, ok := soulInfo["openNum"]; !ok {
-			soulInfo["openNum"] = 0
-		}
+		soulInfo["openNum"] = p.SoulOpenSlots()
 		if _, ok := soulInfo["openNum2"]; !ok {
 			soulInfo["openNum2"] = 0
 		}
 	} else {
 		soulInfo = map[string]interface{}{
 			"data":     make(map[string]interface{}),
-			"openNum":  0,
+			"openNum":  p.SoulOpenSlots(),
 			"openNum2": 0,
 		}
 	}
@@ -758,7 +757,7 @@ func (p *Pet) ToDetailDTO() map[string]interface{} {
 	skillDTOs := make([]map[string]interface{}, len(skills))
 	for i, s := range skills {
 		skillDTOs[i] = map[string]interface{}{
-			"id":    SWFSafeSkillID(s.ID),
+			"id":    p.DisplaySkillID(s.ID),
 			"level": s.Level,
 			"slot":  s.Slot,
 		}
@@ -1214,15 +1213,15 @@ func (p *Pet) SetCreatureData(template *models.CreatureTemplate) {
 }
 
 var swfSkillCompatMap = map[int]int{
-	7059:  7044,
-	7060:  7045,
-	7061:  7046,
+	7059:  7038,
+	7060:  7039,
+	7061:  7040,
 	7065:  7050,
 	7066:  7051,
 	7067:  7052,
-	7068:  7044,
-	7069:  7045,
-	7070:  7046,
+	7068:  7041,
+	7069:  7042,
+	7070:  7043,
 	7071:  7044,
 	7072:  7045,
 	7073:  7046,

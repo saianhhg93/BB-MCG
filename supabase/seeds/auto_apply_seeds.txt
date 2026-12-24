@@ -23,3 +23,4 @@ apply zzz_fix43_gift_boxes_auto_match.sql
 apply zzz_fix44_newbie_and_equip_gift_boxes.sql
 apply zzz_fix45_skill_keys_and_spirit_shard.sql
 apply zzz_fix46_gift_boxes_specific_fixes.sql
+apply zzz_fix47_pet_items_skills_equip_soul.sql

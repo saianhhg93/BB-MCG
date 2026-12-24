@@ -52,6 +52,7 @@ type ItemEffectResult struct {
 	PetStoneBag          []interface{}
 	Message              string
 	ConsumeItem          bool
+	ConsumedCount        int
 	RefreshCharacterView bool
 }
 

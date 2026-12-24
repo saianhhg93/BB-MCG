@@ -98,7 +98,7 @@ func petDuelStart(battle *domaincombat.Battle, duelID string) map[string]interfa
 func petDuelSkills(getter domaincombat.SkillGetter, p *domainpet.Pet) []int {
 	skills := make([]int, 0, domainpet.TotalPetSkillSlots)
 	for slot := 1; slot <= domainpet.TotalPetSkillSlots; slot++ {
-		if id := p.SkillSlotValue(slot); id > 0 && petDuelCastable(getter, id) != nil {
+		if id := p.EffectiveSkillID(p.SkillSlotValue(slot)); id > 0 && petDuelCastable(getter, id) != nil {
 			skills = append(skills, id)
 		}
 	}
@@ -125,6 +125,9 @@ func petDuelCommand(battle *domaincombat.Battle, getter domaincombat.SkillGetter
 	targetSide := domaincombat.SideEnemy
 	if actor.participant.Side == domaincombat.SideEnemy {
 		targetSide = domaincombat.SidePlayer
+	}
+	if effective := actor.participant.PetSkills[order.SkillID]; effective > 0 {
+		order.SkillID = effective
 	}
 	switch order.Action {
 	case domaincombat.ClientActionDefend:
@@ -160,6 +163,9 @@ func containsPetDuelSkill(skills []int, id int) bool {
 }
 
 func petDuelHelpsOwnTeam(info *domaincombat.SkillInfo) bool {
+	if info.Pet != nil {
+		return info.Pet.Target != domaincombat.TargetEnemy && info.Pet.Class != domaincombat.PetSkillDamage
+	}
 	switch info.CombatTarget {
 	case domaincombat.TargetSelf, domaincombat.TargetTeam, domaincombat.TargetAllTeam, domaincombat.TargetDeadTeam,
 		domaincombat.TargetRandomTeam, domaincombat.TargetSelfPet, domaincombat.TargetTeamPet:

@@ -5,6 +5,7 @@
 //
 //   - ChFields.swf (Flash) and item_template.xml (H5) hold the descriptions; every phrase is replaced everywhere.
 //   - The main Flash file and mount_dress.xml (H5) hold the mount names.
+//   - The main Flash file, skill.xml and buff.xml (H5) hold the marks of enhanced pet skills, see marks.go.
 //
 // Running it twice changes nothing. A text that is neither old nor new stops the tool before anything is written.
 //
@@ -24,6 +25,8 @@ const (
 	flashMainFile = "frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027"
 	h5ItemFile    = "frontend/h5/data/item_template.xml"
 	h5MountFile   = "frontend/h5/data/mount_dress.xml"
+	h5SkillFile   = "frontend/h5/data/skill.xml"
+	h5BuffFile    = "frontend/h5/data/buff.xml"
 	h5IndexFile   = "frontend/h5/data/index.xml"
 )
 
@@ -61,6 +64,8 @@ func clientFiles(tables map[string][]byte) []clientFile {
 		{flashMainFile, patchMainSWF, false},
 		{h5ItemFile, keep("item_template", patchItemXML), true},
 		{h5MountFile, keep("mount_dress", patchMountXML), true},
+		{h5SkillFile, keep("skill", patchMarkXML), true},
+		{h5BuffFile, keep("buff", patchMarkXML), true},
 		{h5IndexFile, func(content []byte) ([]byte, error) { return patchIndex(content, tables) }, true},
 	}
 }

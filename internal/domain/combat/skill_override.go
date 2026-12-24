@@ -10,10 +10,17 @@ func (tp *TurnProcessor) empoweredSkillCommand(actor *Participant, cmd *BattleCo
 		return cmd
 	}
 	info := tp.getSkillInfo(empoweredID)
-	if info == nil || info.Template == nil || info.Kind == 2 || info.Template.MPCost > actor.CurrentMP {
+	if info == nil || info.Template == nil || info.Kind == 2 || !canPaySkill(actor, info) {
 		return cmd
 	}
 	empowered := *cmd
 	empowered.SkillID = empoweredID
 	return &empowered
+}
+
+func canPaySkill(actor *Participant, info *SkillInfo) bool {
+	if info.Pet != nil {
+		return info.Pet.canPay(actor)
+	}
+	return actor.CurrentMP >= info.Template.MPCost
 }

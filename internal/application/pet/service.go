@@ -712,6 +712,8 @@ func (s *Service) enrichPet(ctx context.Context, p *domainpet.Pet) {
 	}
 	ensurePetSkillSlots(p)
 	s.syncPetEquipmentBonuses(ctx, p)
+	s.syncPetEquipSkills(ctx, p)
+	p.SetEquipmentBonuses(mergePetEquipmentBonuses(pEquipmentBonuses(p), s.petSoulBonuses(p)))
 	if s.charPetBonusProvider != nil && p.CharacterID > 0 {
 		charPetBonuses := s.charPetBonusProvider.AggregateCharacterPetBonuses(ctx, p.CharacterID, p)
 		p.SetEquipmentBonuses(mergePetEquipmentBonuses(pEquipmentBonuses(p), charPetBonuses))

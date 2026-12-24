@@ -58,6 +58,7 @@ func (a *GamedataSkillAdapter) GetSkillInfo(skillID int) *combat.SkillInfo {
 
 	info := buildSkillInfoFromGamedata(tpl)
 	info.BuffEffect = resolveBuffStatusEffect(a.manager, int(tpl.BuffID), tpl.Name, tpl.Description)
+	attachPetProfile(a.manager, info, tpl)
 	return info
 }
 

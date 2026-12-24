@@ -64,33 +64,22 @@ func (h *Handler) parseCommands(ctx context.Context, cmdArray []interface{}, cha
 		}
 
 		if action, ok := cmdMap["action"]; ok {
-			switch v := action.(type) {
-			case float64:
+			if v, ok := commandNumber(action); ok {
 				command.ActionType = int(v)
-			case int:
-				command.ActionType = v
 			}
 		}
 
 		if id, ok := cmdMap["id"]; ok {
-			switch v := id.(type) {
-			case float64:
+			if v, ok := commandNumber(id); ok {
 				command.SkillID = int(v)
 				command.ItemSlot = int(v)
-				command.SelectedPetID = int64(v)
-			case int:
-				command.SkillID = v
-				command.ItemSlot = v
-				command.SelectedPetID = int64(v)
+				command.SelectedPetID = v
 			}
 		}
 
 		if level, ok := cmdMap["level"]; ok {
-			switch v := level.(type) {
-			case float64:
+			if v, ok := commandNumber(level); ok {
 				command.SkillLevel = int(v)
-			case int:
-				command.SkillLevel = v
 			}
 		}
 
@@ -137,6 +126,7 @@ func (h *Handler) parseCommands(ctx context.Context, cmdArray []interface{}, cha
 			}
 		}
 
+		h.resolvePetSkillCommand(battle, command)
 		commands = append(commands, command)
 	}
 

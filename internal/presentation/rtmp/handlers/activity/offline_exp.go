@@ -11,6 +11,7 @@ import (
 	appactivity "mcgame-server/internal/application/activity"
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 )
 
 func (h *Handler) GetOfflineExp(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -151,6 +152,7 @@ func (h *Handler) sendOfflinePetRefresh(ctx *rtmp.RPCContext, pet *domainpet.Pet
 	_ = ctx.Connection.SendCallback("onUpdatePet", float64(pet.ID), "exp", fmt.Sprintf("%d", pet.ClientExperience()))
 	if leveledUp {
 		_ = ctx.Connection.SendCallback("onUpdatePet", float64(pet.ID), "level", fmt.Sprintf("%d", pet.Level))
+		rtmputils.SendPetSoulSlots(ctx.Connection, pet)
 	}
 
 	petDTO := pet.ToDTO()

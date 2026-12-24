@@ -190,7 +190,7 @@ func (s *Service) syncPetSkillBonuses(p *domainpet.Pet) {
 		if skillID <= 0 || p.StoneSkill(skillID) > 0 {
 			continue
 		}
-		skill := s.gameDataManager.GetSkill(skillID)
+		skill := s.gameDataManager.GetSkill(p.EffectiveSkillID(skillID))
 		if skill == nil || int(skill.Kind) != 2 || int(skill.BuffID) <= 0 {
 			continue
 		}
@@ -237,6 +237,10 @@ func applyPetBuffPropBonus(bonuses *domainpet.SkillStatBonuses, propID int, valu
 		bonuses.AddDirect(propID, value)
 	case 10, 12, 13, 14, 15, 16, 17, 18, 19, 25, 34:
 		bonuses.AddDirect(propID, value)
+	default:
+		if domainpet.IsSkillFinalProp(propID) {
+			bonuses.AddDirect(propID, value)
+		}
 	}
 }
 

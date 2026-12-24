@@ -27,11 +27,15 @@ const (
 )
 
 type StatusEffect struct {
-	Type       StatusEffectType
-	Duration   int
-	Power      int
-	SourceID   string
-	StackCount int
+	Type        StatusEffectType
+	Duration    int
+	Power       int
+	SourceID    string
+	StackCount  int
+	Buff        *BuffSpec
+	TickHP      int
+	ShieldHits  int
+	ShieldPower int
 }
 
 func NewStatusEffect(effectType StatusEffectType, duration int, power int, sourceID string) *StatusEffect {
@@ -72,6 +76,9 @@ func (e *StatusEffect) CanUseSkill() bool {
 }
 
 func (e *StatusEffect) GetDamageOverTime(maxHP int) int {
+	if e.Buff != nil {
+		return 0
+	}
 	switch e.Type {
 	case StatusPoison:
 		return maxHP * 5 / 100
@@ -123,7 +130,8 @@ func (m *StatusEffectManager) AddEffect(participantID string, effect *StatusEffe
 	existing := m.effects[participantID]
 
 	for _, e := range existing {
-		if e.Type == effect.Type {
+		if e.sameKind(effect) {
+			e.refresh(effect)
 			if effect.Duration > e.Duration {
 				e.Duration = effect.Duration
 			}
@@ -230,7 +238,13 @@ func (m *StatusEffectManager) ProcessTurnStart(participantID string, p *Particip
 		result.SpeedModifier *= e.GetSpeedModifier()
 		result.AccuracyModifier *= e.GetAccuracyModifier()
 
-		if !e.Tick() {
+		result.HPChange += e.hpTick(p)
+		result.MPChange += e.mpTick(p)
+		result.Cleanse = result.Cleanse || (e.Buff != nil && rand.Float64()*100 < e.Buff.CleansePerTurn)
+
+		if e.endsAfterTick() {
+			result.Ended = append(result.Ended, e)
+		} else {
 			remaining = append(remaining, e)
 		}
 	}
@@ -257,43 +271,6 @@ func (m *StatusEffectManager) OnDamageTaken(participantID string, damage int) bo
 	return wokeUp
 }
 
-func (m *StatusEffectManager) GetConfusionTarget(battle *Battle, actorID string, intendedTargetID string) string {
-	if !m.HasEffect(actorID, StatusConfusion) {
-		return intendedTargetID
-	}
-
-	if rand.Float64() < 0.5 {
-		actor := battle.GetParticipant(actorID)
-		if actor != nil {
-			allies := battle.GetAliveParticipants(actor.Side)
-			if len(allies) > 0 {
-				return allies[rand.Intn(len(allies))].ID
-			}
-		}
-	}
-
-	return intendedTargetID
-}
-
-func (m *StatusEffectManager) GetRebellionTarget(battle *Battle, actorID string, intendedTargetID string) string {
-	if !m.HasEffect(actorID, StatusRebellion) {
-		return intendedTargetID
-	}
-
-	allAlive := make([]*Participant, 0)
-	for _, p := range battle.Participants {
-		if p.IsAlive && p.ID != actorID {
-			allAlive = append(allAlive, p)
-		}
-	}
-
-	if len(allAlive) > 0 {
-		return allAlive[rand.Intn(len(allAlive))].ID
-	}
-
-	return intendedTargetID
-}
-
 func (m *StatusEffectManager) GetAllEffectsDTO() map[string][]map[string]interface{} {
 	result := make(map[string][]map[string]interface{})
 
@@ -316,6 +293,10 @@ type TurnStartResult struct {
 	BlockingEffect   StatusEffectType
 	SpeedModifier    float64
 	AccuracyModifier float64
+	HPChange         int
+	MPChange         int
+	Cleanse          bool
+	Ended            []*StatusEffect
 }
 
 func NewTurnStartResult() *TurnStartResult {

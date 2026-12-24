@@ -68,11 +68,14 @@ func patchMainSWF(stored []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	original := bytes.Clone(body)
+	if body, err = patchMarkCode(body); err != nil {
+		return nil, err
+	}
 	tags, err := abcTags(body)
 	if err != nil {
 		return nil, err
 	}
-	original := bytes.Clone(body)
 	for _, name := range mountNames {
 		found := false
 		for _, tag := range tags {

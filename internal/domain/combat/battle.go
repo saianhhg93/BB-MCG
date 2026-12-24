@@ -136,6 +136,8 @@ type Participant struct {
 	PetColor      int
 
 	SkillOverrides map[int]int
+	PetSkills      map[int]int
+	Spirit         int
 
 	DeathImmuneUsed bool
 	EffStats        stats.EffectiveStats

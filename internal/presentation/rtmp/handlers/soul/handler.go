@@ -21,6 +21,7 @@ import (
 
 type Handler struct {
 	service        *appsoul.Service
+	pets           petStatService
 	logger         *zap.Logger
 	sendCallbackFn func(conn *rtmp.Connection, method string, args ...interface{}) error
 }
@@ -60,9 +61,9 @@ func (h *Handler) OpenBag(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 	}
 	index, err := h.service.OpenBag(ctx.Context, charID)
 	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
+		return h.fail(ctx, err)
 	}
-	_ = ctx.Connection.SendCallback("onOpenBag", map[string]interface{}{"index": index})
+	_ = h.sendCallback(ctx.Connection, "onOpenBag", map[string]interface{}{"index": index})
 	return nil, nil
 }
 
@@ -80,9 +81,9 @@ func (h *Handler) LockSoul(ctx *rtmp.RPCContext, args []interface{}) (interface{
 	}
 	locked, err := h.service.LockSoul(ctx.Context, charID, slot)
 	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
+		return h.fail(ctx, err)
 	}
-	_ = ctx.Connection.SendCallback("onLockSoul", map[string]interface{}{"index": slot, "lock": locked})
+	_ = h.sendCallback(ctx.Connection, "onLockSoul", map[string]interface{}{"index": slot, "lock": locked})
 	return nil, nil
 }
 
@@ -101,20 +102,21 @@ func (h *Handler) SoulLevelUp(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	if petID, isPet := petIDArg(args); isPet {
 		soulData, soulExp, levErr := h.service.SoulLevelUpPet(ctx.Context, charID, petID, slot)
 		if levErr != nil {
-			return rtmp.ErrorToResponse(levErr), nil
+			return h.fail(ctx, levErr)
 		}
-		_ = ctx.Connection.SendCallback("onSoulLevelUp", map[string]interface{}{
+		_ = h.sendCallback(ctx.Connection, "onSoulLevelUp", map[string]interface{}{
 			"soulData": soulData,
 			"soulExp":  soulExp,
 			"pid":      petID,
 		})
+		h.refreshPet(ctx, charID, petID)
 		return nil, nil
 	}
 	soulData, soulExp, levErr := h.service.SoulLevelUp(ctx.Context, charID, slot)
 	if levErr != nil {
-		return rtmp.ErrorToResponse(levErr), nil
+		return h.fail(ctx, levErr)
 	}
-	_ = ctx.Connection.SendCallback("onSoulLevelUp", map[string]interface{}{
+	_ = h.sendCallback(ctx.Connection, "onSoulLevelUp", map[string]interface{}{
 		"soulData": soulData,
 		"soulExp":  soulExp,
 	})
@@ -133,15 +135,15 @@ func (h *Handler) PutInToExp(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	if err != nil {
 		return nil, nil
 	}
-	amount, err := parseInt64Arg(args[1])
+	ratio, err := parseFloatArg(args[1])
 	if err != nil {
 		return nil, nil
 	}
-	soulData, soulExp, opErr := h.service.PutInToExp(ctx.Context, charID, slot, amount)
+	soulData, soulExp, opErr := h.service.PutInToExp(ctx.Context, charID, slot, ratio)
 	if opErr != nil {
-		return rtmp.ErrorToResponse(opErr), nil
+		return h.fail(ctx, opErr)
 	}
-	_ = ctx.Connection.SendCallback("onPutInToExp", map[string]interface{}{
+	_ = h.sendCallback(ctx.Connection, "onPutInToExp", map[string]interface{}{
 		"soulData": soulData,
 		"soulExp":  soulExp,
 	})
@@ -157,11 +159,15 @@ func (h *Handler) TransformExp(ctx *rtmp.RPCContext, args []interface{}) (interf
 		return nil, nil
 	}
 	if boolArg(args, 1) {
-		payload, err := h.service.TransformAllExp(ctx.Context, charID)
+		threshold, err := parseIntArg(args[0])
 		if err != nil {
-			return rtmp.ErrorToResponse(err), nil
+			threshold = 1
 		}
-		_ = ctx.Connection.SendCallback("onTransAllExp", payload)
+		payload, err := h.service.TransformAllExp(ctx.Context, charID, threshold)
+		if err != nil {
+			return h.fail(ctx, err)
+		}
+		_ = h.sendCallback(ctx.Connection, "onTransAllExp", payload)
 		return nil, nil
 	}
 	slot, err := parseIntArg(args[0])
@@ -170,9 +176,9 @@ func (h *Handler) TransformExp(ctx *rtmp.RPCContext, args []interface{}) (interf
 	}
 	payload, err := h.service.TransformExp(ctx.Context, charID, slot)
 	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
+		return h.fail(ctx, err)
 	}
-	_ = ctx.Connection.SendCallback("onTransformExp", payload)
+	_ = h.sendCallback(ctx.Connection, "onTransformExp", payload)
 	return nil, nil
 }
 

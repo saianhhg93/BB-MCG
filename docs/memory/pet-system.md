@@ -325,3 +325,12 @@ Open questions (combat-resolution stub):
 
 ## FIX_45 Notes (2026-12-24)
 - Dị Tướng (`activatePSV`, `changePSVVisible`) runs under `lockPetUpgrade` and explains failures with `onSystemMidMsgOrNote`. The panel exists only in H5; card 7329 is spent there, 5 at a time.
+
+## FIX_47 Notes (2026-12-24)
+- Items on a pet: `application/item/pet_consumable.go`. A refusal is a `PetItemRefusal` (shown to the player, nothing spent). The level card 7250 has package type 550, so `useMultiItem` must check `IsPetConsumable` before the package path.
+- Growth cap: owner level + 5, at most 160. Loyalty is always 100, so loyalty water is refused.
+- Secret books: `application/pet/skill_book_secret.go` holds the prerequisite table. Books find their skill through `TBL_SKILL_POOL` (`prop_type` = `pi`). Thánh Thú books have no prerequisites in any source.
+- Gear enhancement: `application/pet/equip_skills.go`. The pet stores the base skill; `EffectiveSkillID` / `BattleSkillIDs` give the enhanced one. Send skill ids with `utils.PetSkillWireID` (Flash needs the SWF-safe id).
+- Mệnh Hồn slots: `domain/pet/soul_slots.go` derives them from the level (80/100/120/140 -> 5/6/7/8); stored `openNum` only adds. Gem stats: `application/pet/soul_bonuses.go`.
+- Enhanced names use `◆`/`★`. `scripts/patch_item_text` rewrites them in both clients.
+- Real rows for tests: `internal/testsupport/petseed`.

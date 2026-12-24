@@ -362,18 +362,14 @@ func (r *TargetResolver) crossTargets(center *Participant, predicate targetPredi
 }
 
 func (r *TargetResolver) randomAreaTargets(center *Participant, predicate targetPredicate) []*Participant {
-	targets := make([]*Participant, 0)
+	others := make([]*Participant, 0)
 	for _, p := range r.battle.Participants {
-		if p.ID == center.ID {
-			continue
+		if p.ID != center.ID && predicate(p) && p.IsAlive == center.IsAlive {
+			others = append(others, p)
 		}
-		if !predicate(p) {
-			continue
-		}
-		targets = append(targets, p)
 	}
-	targets = append(targets, center)
-	return targets
+	rand.Shuffle(len(others), func(i, j int) { others[i], others[j] = others[j], others[i] })
+	return append([]*Participant{center}, others...)
 }
 
 func (r *TargetResolver) participantAtCoord(x, y int, predicate targetPredicate, excludedID string) *Participant {

@@ -7,6 +7,7 @@ import (
 
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
@@ -136,6 +137,7 @@ func (h *Handler) refreshPetByEquippedItem(ctx *rtmp.RPCContext, charID, equID i
 		}
 		for slot := 1; slot <= domainpet.TotalPetEquipmentSlots; slot++ {
 			if p.EquipmentItemID(slot) == equID {
+				rtmputils.SendPetSkillSlots(ctx.Connection, p, slot)
 				sendPetPropRefresh(ctx, p)
 				return
 			}

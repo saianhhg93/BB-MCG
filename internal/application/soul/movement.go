@@ -92,7 +92,7 @@ func (s *Service) SeedPetOpenNum(ctx context.Context, petID int64, openNum int) 
 }
 
 func (s *Service) OpenPetSoulBag(ctx context.Context, charID, petID int64) (map[string]any, error) {
-	state, err := s.loadPetState(ctx, petID)
+	state, err := s.ownedPetState(ctx, charID, petID)
 	if err != nil {
 		return nil, err
 	}

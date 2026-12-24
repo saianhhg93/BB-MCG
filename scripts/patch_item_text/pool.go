@@ -65,13 +65,17 @@ func (p *stringPool) replace(code []byte, list []phrase) ([]byte, error) {
 	if err := checkPhrases(all, list); err != nil {
 		return nil, err
 	}
+	return p.rewrite(code, func(value string) string { return applyPhrases(value, list) }), nil
+}
+
+func (p *stringPool) rewrite(code []byte, change func(string) string) []byte {
 	out := bytes.Clone(code[:p.start])
 	for _, value := range p.values[1:] {
-		value = applyPhrases(value, list)
+		value = change(value)
 		out = binary.AppendUvarint(out, uint64(len(value)))
 		out = append(out, value...)
 	}
-	return append(out, code[p.end:]...), nil
+	return append(out, code[p.end:]...)
 }
 
 func (p *stringPool) pushes(texts ...string) []byte {

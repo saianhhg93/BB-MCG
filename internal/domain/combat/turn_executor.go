@@ -13,6 +13,11 @@ import (
 )
 
 func (tp *TurnProcessor) executeCommand(actor *Participant, cmd *BattleCommand) []*BattleAction {
+	actions := tp.runCommand(actor, tp.tauntedCommand(actor, cmd))
+	return append(actions, tp.takeReactions()...)
+}
+
+func (tp *TurnProcessor) runCommand(actor *Participant, cmd *BattleCommand) []*BattleAction {
 	switch cmd.ActionType {
 	case ClientActionAttack:
 		return tp.executeAttack(actor, cmd)
@@ -103,6 +108,9 @@ func (tp *TurnProcessor) executeSkill(actor *Participant, cmd *BattleCommand) []
 	if info == nil || info.Kind == 2 {
 		return tp.executeAttack(actor, cmd)
 	}
+	if info.Pet != nil && actor.EntityType == ParticipantTypePet {
+		return tp.executePetSkill(actor, cmd, info)
+	}
 
 	sk := info.Template
 	if tp.isSkillOnCooldown(actor.ID, cmd.SkillID) {
@@ -178,8 +186,7 @@ func (tp *TurnProcessor) executeHealSkill(actor *Participant, cmd *BattleCommand
 
 	actions := make([]*BattleAction, 0, len(targets))
 	for _, target := range targets {
-		heal := CalculateHealing(actor, sk)
-		target.Heal(heal)
+		heal := tp.heal(target, CalculateHealing(tp.effective(actor), sk))
 		actions = append(actions, &BattleAction{
 			Round:          tp.battle.CurrentRound,
 			ActorID:        actor.ID,
@@ -364,44 +371,6 @@ func (tp *TurnProcessor) executeEscape(actor *Participant, queuedLeave bool) []*
 	actor.IsAlive = false
 
 	return actions
-}
-
-func (tp *TurnProcessor) executeItem(actor *Participant, cmd *BattleCommand) []*BattleAction {
-	hpRestored, mpRestored, consumed := 0, 0, false
-	if tp.itemHandler != nil {
-		hpRestored, mpRestored, consumed = tp.itemHandler.ExecuteItemUse(actor.ID, cmd.ItemSlot)
-	}
-
-	if consumed {
-		actor.Heal(hpRestored)
-		actor.CurrentMP += mpRestored
-		if actor.CurrentMP > actor.MaxMP {
-			actor.CurrentMP = actor.MaxMP
-		}
-		tp.logger.Debug("Item used",
-			zap.String("actor_id", actor.ID),
-			zap.Int("item_id", cmd.ItemSlot),
-			zap.Int("hp_restored", hpRestored),
-			zap.Int("mp_restored", mpRestored))
-	}
-
-	action := &BattleAction{
-		Round:          tp.battle.CurrentRound,
-		ActorID:        actor.ID,
-		ActorPosition:  actor.Position,
-		TargetID:       actor.ID,
-		TargetPosition: actor.Position,
-		ActionType:     ActionTypeItem,
-		SkillID:        cmd.ItemSlot,
-	}
-
-	if consumed {
-		action.TargetNewHP = actor.CurrentHP
-		action.TargetNewMP = actor.CurrentMP
-		action.Damage = -hpRestored
-	}
-
-	return []*BattleAction{action}
 }
 
 func (tp *TurnProcessor) executeTimeout(actor *Participant) []*BattleAction {

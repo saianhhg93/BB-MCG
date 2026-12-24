@@ -14,7 +14,6 @@
 //     onPutAllSoulToBag.
 //   - openPetSoulBag(petId)                   Responder → return onOpenSoulBag map.
 //   - moveSoul(sid, newSid, petId)            null responder → push onUpdateSoulSlot.
-//     INBOUND VERB UNCONFIRMED (see internal/application/soul/swap.go).
 package soul
 
 import (
@@ -38,7 +37,7 @@ func (h *Handler) PreySoul(ctx *rtmp.RPCContext, args []interface{}) (interface{
 	moneyFlag := boolArg(args, 2)
 	payload, opErr := h.service.PreySoul(ctx.Context, charID, index, moneyFlag, nil)
 	if opErr != nil {
-		return rtmp.ErrorToResponse(opErr), nil
+		return h.fail(ctx, opErr)
 	}
 	spent, _ := payload["spent"].(int64)
 	if spent > 0 {
@@ -64,7 +63,7 @@ func (h *Handler) ExchangeSoul(ctx *rtmp.RPCContext, args []interface{}) (interf
 	}
 	payload, opErr := h.service.ExchangeSoul(ctx.Context, charID, soulID)
 	if opErr != nil {
-		return rtmp.ErrorToResponse(opErr), nil
+		return h.fail(ctx, opErr)
 	}
 	return payload, nil
 }
@@ -84,14 +83,14 @@ func (h *Handler) PutSoulToBag(ctx *rtmp.RPCContext, args []interface{}) (interf
 	if tempIndex < 0 && boolArg(args, 1) {
 		payload, opErr := h.service.PutAllSoulToBag(ctx.Context, charID)
 		if opErr != nil {
-			return rtmp.ErrorToResponse(opErr), nil
+			return h.fail(ctx, opErr)
 		}
 		_ = h.sendCallback(ctx.Connection, "onPutAllSoulToBag", payload)
 		return nil, nil
 	}
 	payload, opErr := h.service.PutSoulToBag(ctx.Context, charID, tempIndex)
 	if opErr != nil {
-		return rtmp.ErrorToResponse(opErr), nil
+		return h.fail(ctx, opErr)
 	}
 	_ = h.sendCallback(ctx.Connection, "onPutSoulToBag", payload)
 	return nil, nil
@@ -111,7 +110,7 @@ func (h *Handler) OpenPetSoulBag(ctx *rtmp.RPCContext, args []interface{}) (inte
 	}
 	payload, opErr := h.service.OpenPetSoulBag(ctx.Context, charID, petID)
 	if opErr != nil {
-		return rtmp.ErrorToResponse(opErr), nil
+		return h.fail(ctx, opErr)
 	}
 	return payload, nil
 }
@@ -140,8 +139,11 @@ func (h *Handler) MoveSoul(ctx *rtmp.RPCContext, args []interface{}) (interface{
 	}
 	payload, opErr := h.service.MoveSoul(ctx.Context, charID, petID, sid, newSid)
 	if opErr != nil {
-		return rtmp.ErrorToResponse(opErr), nil
+		return h.fail(ctx, opErr)
 	}
 	_ = h.sendCallback(ctx.Connection, "onUpdateSoulSlot", payload)
+	if moved, _ := payload["type"].(int); moved == 3 || moved == 4 {
+		h.refreshPet(ctx, charID, petID)
+	}
 	return nil, nil
 }

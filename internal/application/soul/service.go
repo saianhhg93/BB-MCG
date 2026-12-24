@@ -57,6 +57,7 @@ type Service struct {
 	charRepo    domainchar.Repository
 	gameData    *gamedata.Manager
 	logger      *zap.Logger
+	pets        PetLookup
 }
 
 func NewService(featureRepo domainfeature.Repository, charRepo domainchar.Repository, gameData *gamedata.Manager, logger *zap.Logger) *Service {

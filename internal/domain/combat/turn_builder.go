@@ -94,7 +94,8 @@ func (tp *TurnProcessor) buildDamageActions(
 			}
 		}
 
-		result := CalculateDamageWithPosition(actor, target, sk, accMod)
+		result := CalculateDamageWithPosition(tp.effective(actor), tp.effective(target), sk, accMod)
+		result.Damage = tp.buffedDamage(actor, target, sk, result.Damage)
 		if tp.defendingIDs[target.ID] {
 			result.Damage = result.Damage / 2
 			result.IsBlocked = true
@@ -189,14 +190,14 @@ func (tp *TurnProcessor) buildDamageActions(
 		})
 	}
 
-	if successfulHit && allowCombo && target.IsAlive && CheckCombo(actor) {
+	if successfulHit && allowCombo && target.IsAlive && CheckCombo(tp.effective(actor)) {
 		tp.logger.Debug("Combo triggered",
 			zap.String("actor_id", actor.ID))
 		comboActions := tp.buildComboActions(actor, target, sk, actionType, skillID, actorNewMP)
 		actions = append(actions, comboActions...)
 	}
 
-	if successfulHit && allowCounter && target.IsAlive && actor.IsAlive && CheckCounter(target) {
+	if successfulHit && allowCounter && target.IsAlive && actor.IsAlive && CheckCounter(tp.effective(target)) {
 		tp.logger.Debug("Counter triggered",
 			zap.String("target_id", target.ID))
 		counterActions := tp.buildCounterActions(target, actor)
@@ -319,7 +320,8 @@ func (tp *TurnProcessor) buildComboActions(
 		Multiplier:  sk.Multiplier * ComboDamageMulti,
 	}
 
-	comboResult := CalculateDamage(actor, target, comboSk)
+	comboResult := CalculateDamage(tp.effective(actor), tp.effective(target), comboSk)
+	comboResult.Damage = tp.buffedDamage(actor, target, comboSk, comboResult.Damage)
 	if tp.defendingIDs[target.ID] {
 		comboResult.Damage = comboResult.Damage / 2
 	}
@@ -393,7 +395,8 @@ func (tp *TurnProcessor) buildComboActions(
 }
 
 func (tp *TurnProcessor) buildCounterActions(counterAttacker, originalAttacker *Participant) []*BattleAction {
-	counterResult := CalculateCounterDamage(counterAttacker, originalAttacker)
+	counterResult := CalculateCounterDamage(tp.effective(counterAttacker), tp.effective(originalAttacker))
+	counterResult.Damage = tp.buffedDamage(counterAttacker, originalAttacker, nil, counterResult.Damage)
 
 	tp.logger.Debug("Counter damage calculated",
 		zap.Int("damage", counterResult.Damage),

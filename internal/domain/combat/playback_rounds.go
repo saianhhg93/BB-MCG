@@ -158,6 +158,9 @@ func buildMultiTargetSkillRounds(segments []multiTargetSkillSegment) [][]map[str
 	hurtRound := make([]map[string]interface{}, 0, len(segments))
 	for _, segment := range segments {
 		if segment.hurt == nil {
+			if settled := settledTargetDTO(segment.opener); settled != nil {
+				hurtRound = append(hurtRound, settled)
+			}
 			continue
 		}
 
@@ -265,4 +268,19 @@ func cloneStateMap(raw interface{}) map[string]interface{} {
 		cloned[key] = value
 	}
 	return cloned
+}
+
+func settledTargetDTO(opener *BattleAction) map[string]interface{} {
+	dto, ok := playbackDTO(opener)
+	if !ok {
+		return nil
+	}
+	state := extractHurtPlaybackState(dto)
+	if len(state) == 0 {
+		return nil
+	}
+	return map[string]interface{}{
+		"sid": opener.TargetPosition, "tid": opener.TargetPosition, "bid": 0,
+		"sSObj": state, "tSObj": map[string]interface{}{}, "delay": 0,
+	}
 }

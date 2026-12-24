@@ -928,6 +928,12 @@ func (c *Cache) GetNpcCreaturesByNid(nid int) []*models.NpcCreatureTemplate {
 	return result
 }
 
+func (c *Cache) GetEquiptSuit(id int) *models.EquiptSuitTemplate {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.equipSuits[id]
+}
+
 func (c *Cache) GetSkillPoolByPI(pi int) []*models.SkillPoolTemplate {
 	c.mu.RLock()
 	defer c.mu.RUnlock()

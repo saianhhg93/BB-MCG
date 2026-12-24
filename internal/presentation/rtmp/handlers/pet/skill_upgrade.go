@@ -2,7 +2,6 @@
 package pet
 
 import (
-	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
@@ -29,10 +28,7 @@ func (h *Handler) PetUpSkill(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	for _, use := range result.Books {
 		sendMaterialUse(ctx, use)
 	}
-	skillID := result.SkillID
-	if !ctx.Connection.IsWebSocket() {
-		skillID = domainpet.SWFSafeSkillID(skillID)
-	}
+	skillID := rtmputils.PetSkillWireID(ctx.Connection, result.Pet, result.SkillID)
 	_ = ctx.Connection.SendCallback("onUpdatePet", float64(result.Pet.ID), result.SlotKey, float64(skillID))
 	sendPetPropRefresh(ctx, result.Pet)
 	_ = ctx.Connection.SendCallback("onSystemMidMsg", "Thăng cấp kỹ năng pet thành công!")

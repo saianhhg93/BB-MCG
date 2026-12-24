@@ -434,6 +434,10 @@ func (m *Manager) GetNpcCreaturesByNid(nid int) []*models.NpcCreatureTemplate {
 	return m.cache.Load().GetNpcCreaturesByNid(nid)
 }
 
+func (m *Manager) GetEquiptSuit(id int) *models.EquiptSuitTemplate {
+	return m.cache.Load().GetEquiptSuit(id)
+}
+
 func (m *Manager) GetSkillPoolByPI(pi int) []*models.SkillPoolTemplate {
 	return m.cache.Load().GetSkillPoolByPI(pi)
 }

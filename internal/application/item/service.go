@@ -1134,7 +1134,7 @@ func (s *Service) UseItem(ctx context.Context, char *character.Character, itemID
 	} else {
 		// strict check based on template
 		// Check Level Requirement
-		if char.Level < int(tpl.ReqLevel) {
+		if !(uctx.targetsPet() && IsPetConsumable(tpl)) && char.Level < int(tpl.ReqLevel) {
 			return nil, nil, pkgerrors.ErrInsufficientLevel
 		}
 	}
@@ -1203,6 +1203,10 @@ func (s *Service) applyItemEffect(ctx context.Context, uctx *UseContext, char *c
 
 	if int(tpl.UseType) == 4 {
 		return nil, pkgerrors.ErrCannotUseItem
+	}
+
+	if uctx.targetsPet() && IsPetConsumable(tpl) {
+		return s.applyPetConsumable(ctx, uctx, char, tpl)
 	}
 
 	itemType := int(tpl.Type)
@@ -1295,102 +1299,6 @@ func (s *Service) effectResultToMap(r *ItemEffectResult) map[string]interface{} 
 		result["refresh_character_view"] = true
 	}
 	return result
-}
-
-// UseMultiItem uses multiple instances of a stackable item
-func (s *Service) UseMultiItem(ctx context.Context, char *character.Character, slotID int64, count int, targetType int, petID int64) (map[string]interface{}, error) {
-	// Find item by slot ID (could be item ID or slot index)
-	it, err := s.itemRepo.FindByID(ctx, slotID)
-	if err != nil {
-		// Try finding by slot index in bag
-		items, err := s.itemRepo.FindByCharacterAndSlotType(ctx, char.ID, item.SlotTypeBag)
-		if err != nil {
-			return nil, err
-		}
-		for _, item := range items {
-			if item.SlotIndex == int(slotID) {
-				it = item
-				break
-			}
-		}
-		if it == nil {
-			return nil, pkgerrors.ErrItemNotFound
-		}
-	}
-
-	if it.CharacterID != char.ID {
-		return nil, pkgerrors.ErrItemNotOwned
-	}
-
-	if !it.IsConsumable() {
-		return nil, pkgerrors.ErrCannotUseItem
-	}
-
-	if it.StackCount < count {
-		return nil, pkgerrors.ErrInsufficientItems
-	}
-
-	// Get template for item effects
-	var tpl *models.ItemTemplateTemplate
-	if s.gameDataRec != nil {
-		tpl = s.gameDataRec.GetItem(it.TemplateID)
-	}
-
-	totalHPHealed := 0
-	totalMPRestored := 0
-	var grantedBuffs []*domainbuff.Buff
-
-	for i := 0; i < count; i++ {
-		if tpl != nil {
-			effectResult, err := s.applyItemEffect(ctx, nil, char, it, tpl)
-			if err != nil {
-				return nil, err
-			}
-			totalHPHealed += effectResult.HPHealed
-			totalMPRestored += effectResult.MPRestored
-			if len(effectResult.GrantedBuffs) > 0 {
-				grantedBuffs = effectResult.GrantedBuffs
-			}
-		}
-	}
-
-	// Update stack count
-	it.StackCount -= count
-	if it.StackCount <= 0 {
-		if err := s.itemRepo.Delete(ctx, it.ID); err != nil {
-			return nil, err
-		}
-	} else {
-		if err := s.itemRepo.UpdateStack(ctx, it.ID, it.StackCount); err != nil {
-			return nil, err
-		}
-	}
-
-	s.logger.Info("Multi item used",
-		zap.Int64("character_id", char.ID),
-		zap.Int64("item_id", it.ID),
-		zap.Int("template_id", it.TemplateID),
-		zap.Int("count", count),
-		zap.Int("hp_healed", totalHPHealed),
-		zap.Int("mp_restored", totalMPRestored))
-
-	result := map[string]interface{}{
-		"consumed":  count,
-		"remaining": it.StackCount,
-		"item_id":   it.ID,
-	}
-
-	if len(grantedBuffs) > 0 {
-		result["granted_buffs"] = grantedBuffs
-	}
-	if totalHPHealed > 0 {
-		result["hp_healed"] = totalHPHealed
-	}
-	if totalMPRestored > 0 {
-		result["mp_restored"] = totalMPRestored
-	}
-
-	return result, nil
 }
 
 // UseItemOnTarget uses an item on a specific target (e.g., identification scroll on equipment)

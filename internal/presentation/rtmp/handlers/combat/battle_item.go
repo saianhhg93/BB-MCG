@@ -1,18 +1,21 @@
 // Open-sourced by BaoLT
 
 // Battle item handler bridges the combat domain ItemHandler interface
-// with the application item service for in-battle item usage.
+// with the application item service for in-battle item usage. The seedless
+// melon restores half as much in battle, as its text says.
 package combat
 
 import (
 	"context"
-	"strconv"
 
 	appitem "mcgame-server/internal/application/item"
+	combatdomain "mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/gamedata"
 
 	"go.uber.org/zap"
 )
+
+const seedlessMelonID = 3829
 
 type battleItemHandler struct {
 	ctx         context.Context
@@ -38,11 +41,9 @@ func newBattleItemHandler(
 	}
 }
 
-func (h *battleItemHandler) ExecuteItemUse(actorID string, itemID int) (int, int, bool) {
-	ownerID := h.resolveOwnerID(actorID)
-	if ownerID <= 0 {
+func (h *battleItemHandler) ExecuteItemUse(ownerID int64, target *combatdomain.Participant, itemID int) (int, int, bool) {
+	if ownerID <= 0 || target == nil {
 		h.logger.Warn("Battle item use: could not resolve owner",
-			zap.String("actor_id", actorID),
 			zap.Int("item_id", itemID))
 		return 0, 0, false
 	}
@@ -63,7 +64,7 @@ func (h *battleItemHandler) ExecuteItemUse(actorID string, itemID int) (int, int
 		return 0, 0, false
 	}
 
-	hpAmount, mpAmount := h.resolveHealAmounts(it.TemplateID)
+	hpAmount, mpAmount := h.resolveHealAmounts(it.TemplateID, target)
 	if hpAmount == 0 && mpAmount == 0 {
 		h.logger.Debug("Battle item use: no heal effect",
 			zap.Int("item_id", itemID),
@@ -79,7 +80,8 @@ func (h *battleItemHandler) ExecuteItemUse(actorID string, itemID int) (int, int
 	}
 
 	h.logger.Info("Battle item used",
-		zap.String("actor_id", actorID),
+		zap.Int64("owner_id", ownerID),
+		zap.String("target_id", target.ID),
 		zap.Int("item_id", itemID),
 		zap.Int("hp_amount", hpAmount),
 		zap.Int("mp_amount", mpAmount))
@@ -87,42 +89,15 @@ func (h *battleItemHandler) ExecuteItemUse(actorID string, itemID int) (int, int
 	return hpAmount, mpAmount, true
 }
 
-func (h *battleItemHandler) resolveOwnerID(actorID string) int64 {
-	clean := actorID
-	for i := 0; i < len(actorID); i++ {
-		if actorID[i] == '_' {
-			clean = actorID[:i]
-			break
+func (h *battleItemHandler) resolveHealAmounts(templateID int, target *combatdomain.Participant) (int, int) {
+	hpAmount, mpAmount, ok := appitem.PotionAmounts(templateID, target.Level, target.MaxHP, target.MaxMP)
+	if !ok && h.gameData != nil {
+		if tpl := h.gameData.GetItem(templateID); tpl != nil {
+			return int(tpl.I1), int(tpl.I2)
 		}
 	}
-	id, err := strconv.ParseInt(clean, 10, 64)
-	if err != nil {
-		return 0
+	if templateID == seedlessMelonID {
+		return hpAmount / 2, mpAmount / 2
 	}
-	return id
-}
-
-func (h *battleItemHandler) resolveHealAmounts(templateID int) (int, int) {
-	if h.gameData != nil {
-		tpl := h.gameData.GetItem(templateID)
-		if tpl != nil {
-			hpAmount := int(tpl.I1)
-			mpAmount := int(tpl.I2)
-			if hpAmount > 0 || mpAmount > 0 {
-				return hpAmount, mpAmount
-			}
-		}
-	}
-
-	amount, kind, ok := appitem.GetPotionHealAmount(templateID)
-	if !ok {
-		return 0, 0
-	}
-	switch kind {
-	case appitem.PotionHealHP:
-		return amount, 0
-	case appitem.PotionHealMP:
-		return 0, amount
-	}
-	return 0, 0
+	return hpAmount, mpAmount
 }

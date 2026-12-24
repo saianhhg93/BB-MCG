@@ -91,6 +91,8 @@ func (p *Pet) applySkillBonuses() {
 	p.Property["finalResiSleep"] = roundedIntValue(petStatNumberValue(p.Property["finalResiSleep"]) + p.skillBonuses.Direct[19])
 	p.Property["finalRebornRate"] = roundedIntValue(petStatNumberValue(p.Property["finalRebornRate"]) + p.skillBonuses.Direct[34])
 
+	p.applySkillFinalBonuses()
+
 	if expBonus := p.skillBonuses.Direct[25]; expBonus != 0 {
 		p.Property["petBattleExpPct"] = roundedIntValue(expBonus)
 	} else {

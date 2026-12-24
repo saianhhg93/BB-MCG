@@ -195,6 +195,9 @@ func CalculateDamageWithPosition(attacker, defender *Participant, sk *skill.Skil
 	if len(accuracyModifier) > 0 && accuracyModifier[0] > 0 {
 		accMod = accuracyModifier[0]
 	}
+	if sk != nil && sk.FixedDamage {
+		return &DamageResult{Damage: max(sk.TrueDamage, 1), PositionModifier: 1}
+	}
 
 	result := CalculateDamageWithAccuracy(attacker, defender, sk, accMod)
 
@@ -205,6 +208,9 @@ func CalculateDamageWithPosition(attacker, defender *Participant, sk *skill.Skil
 	posModifier := getPositionModifier(attacker, defender, sk)
 	result.PositionModifier = posModifier
 	result.Damage = int(float64(result.Damage) * posModifier)
+	if sk != nil {
+		result.Damage += sk.TrueDamage
+	}
 
 	if result.Damage < 1 {
 		result.Damage = 1

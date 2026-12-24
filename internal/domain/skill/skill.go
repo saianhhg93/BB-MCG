@@ -58,6 +58,8 @@ type SkillTemplate struct {
 	RequiredClass int
 	MaxLevel      int
 	Description   string
+	FixedDamage   bool
+	TrueDamage    int
 }
 
 type CharacterSkill struct {

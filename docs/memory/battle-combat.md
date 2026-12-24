@@ -193,3 +193,10 @@ Files changed: internal/domain/combat/battle.go, turn_builder.go, turn_executor.
 - Every round runs under `Battle.LockRound()`. Re-arm deadlines only through `ArmRound` (`application/battle/deadlines.go`), also for the guest side in PvP.
 - `application/battle/watchdog.go` recovers battles whose deadline was lost, and aborts with an end marker after 3 failed rounds. Stale cleanup uses last activity, not start time.
 - `handlers/combat/round_support.go` holds the hooks shared by normal, group and timed-out rounds.
+
+## FIX_47 Notes (2026-12-24)
+- Pet active skills run from a `PetSkillProfile` (`application/combat/pet_skill_profile.go` builds it from the row, buff and Vietnamese description; `domain/combat/pet_skill_executor.go` runs it). Only `req_class` `|100|` skills cast by pets use it; monsters keep the old path.
+- `handlers/combat/pet_skill_command.go` maps the id the client shows to the skill the pet really casts.
+- `BuffSpec.HasIcon` false means Flash has no row for the buff: never send it, playback stops.
+- Battle items act on the chosen ally and spend from the bag of the player behind the actor (`domain/combat/item_executor.go`).
+- Skill 3191 has no data at all; 3984, 3990 and 4894 have a buff without numbers. Buff props 41 and 42 are not applied.

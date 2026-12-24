@@ -1,0 +1,156 @@
+// What active buffs do when their bearer is hit: shields, immunity, damage sharing and reflection.
+// The numbers change at once; the actions that show them are queued and played after the attacker's own actions, because
+// both clients play one attack as an unbroken group.
+package combat
+
+import "mcgame-server/internal/domain/skill"
+
+const maxSharedTargets = 3
+
+var shareStateKeys = [maxSharedTargets]string{"hSh", "hSh2", "hSh3"}
+
+func (tp *TurnProcessor) queueReaction(actions ...*BattleAction) {
+	tp.reactions = append(tp.reactions, actions...)
+}
+
+func (tp *TurnProcessor) takeReactions() []*BattleAction {
+	queued := tp.reactions
+	tp.reactions = nil
+	return queued
+}
+
+func (tp *TurnProcessor) stateAction(p *Participant, state map[string]interface{}) *BattleAction {
+	action := selfAction(tp.battle.CurrentRound, p, ActionTypeIdle)
+	action.SourceState = state
+	return action
+}
+
+func (tp *TurnProcessor) buffedDamage(attacker, target *Participant, sk *skill.SkillTemplate, damage int) int {
+	active := tp.statusManager.buffs(target.ID)
+	if len(active) == 0 || damage <= 0 {
+		return damage
+	}
+	magic := sk != nil && sk.SkillType == skill.SkillTypeMagic
+	reduceProp, reflected := propReducePhysical, 0
+	if magic {
+		reduceProp = propReduceMagic
+	}
+	original := damage
+	if tp.statusManager.propTotal(target.ID, reduceProp) >= immuneReducePct {
+		damage = 1
+	}
+	if raise := tp.statusManager.propTotal(target.ID, propMaxHP); raise > 0 {
+		damage = int(float64(damage) * 100 / (100 + raise))
+	}
+	for _, effect := range active {
+		spec := effect.Buff
+		if (magic && spec.AbsorbMagic) || (!magic && spec.AbsorbPhysical) {
+			damage = 0
+		}
+		if effect.Type == StatusSleep && damage > 0 {
+			tp.endBuff(target, effect)
+		}
+		if spec.CutPct > 0 {
+			damage = int(float64(damage) * max(100-spec.CutPct, 0) / 100)
+		}
+		if spec.ShieldHits > 0 && effect.ShieldHits > 0 && damage > 0 {
+			damage = max(damage-effect.ShieldPower, 0)
+			effect.ShieldHits--
+			if effect.ShieldHits == 0 {
+				tp.endBuff(target, effect)
+			}
+		}
+		if spec.SharePct > 0 && damage > 1 {
+			damage -= tp.shareDamage(target, effect, int(float64(damage)*spec.SharePct/100))
+		}
+		if magic && spec.MagicHealMPPct > 0 {
+			if healed := tp.heal(target, int(spec.MagicHealMPPct*float64(target.MaxMP)/100)); healed > 0 {
+				tp.queueReaction(tp.stateAction(target, map[string]interface{}{"rHp": target.CurrentHP}))
+			}
+		}
+		reflect := spec.ReflectPhysical
+		if magic {
+			reflect = spec.ReflectMagic
+		}
+		reflected += int(float64(original) * reflect / 100)
+	}
+	tp.reflectDamage(attacker, target, reflected)
+	return damage
+}
+
+func (tp *TurnProcessor) reflectDamage(attacker, target *Participant, amount int) {
+	if amount <= 0 || attacker == nil || !attacker.IsAlive || attacker.Side == target.Side {
+		return
+	}
+	shown := attacker.CurrentHP - amount
+	attacker.TakeDamage(amount)
+	hurt := selfAction(tp.battle.CurrentRound, attacker, ActionTypeHurt)
+	hurt.Damage = amount
+	hurt.Effects = []string{"dot"}
+	hurt.SourceState = map[string]interface{}{"hHp": shown}
+	tp.queueReaction(hurt, tp.afterHurt(attacker))
+}
+
+func (tp *TurnProcessor) afterHurt(p *Participant) *BattleAction {
+	if p.IsAlive {
+		return selfAction(tp.battle.CurrentRound, p, ActionTypeIdle)
+	}
+	die := selfAction(tp.battle.CurrentRound, p, ActionTypeDie)
+	die.IsNPC = p.IsNPC
+	return die
+}
+
+func (tp *TurnProcessor) shareDamage(target *Participant, link *StatusEffect, amount int) int {
+	linked := make([]*Participant, 0, maxSharedTargets)
+	for _, ally := range tp.battle.GetAliveParticipants(target.Side) {
+		if ally.ID != target.ID && ally.CurrentHP > 1 && len(linked) < maxSharedTargets && tp.hasBuff(ally, link.Buff.ID) {
+			linked = append(linked, ally)
+		}
+	}
+	if len(linked) == 0 || amount < len(linked) {
+		return 0
+	}
+	part, taken := amount/len(linked), 0
+	state := map[string]interface{}{}
+	for i, ally := range linked {
+		loss := min(part, ally.CurrentHP-1)
+		ally.TakeDamage(loss)
+		taken += loss
+		state[shareStateKeys[i]] = map[string]interface{}{"sid": ally.Position, "hp": ally.CurrentHP}
+	}
+	tp.queueReaction(tp.stateAction(target, state))
+	return taken
+}
+
+func (tp *TurnProcessor) hasBuff(p *Participant, buffID int) bool {
+	for _, effect := range tp.statusManager.buffs(p.ID) {
+		if effect.Buff.ID == buffID {
+			return true
+		}
+	}
+	return false
+}
+
+func (tp *TurnProcessor) endBuff(p *Participant, effect *StatusEffect) {
+	removed := tp.statusManager.removeWhere(p.ID, 1, func(e *StatusEffect) bool { return e == effect })
+	if state := buffRemovalState(removed); state != nil {
+		tp.queueReaction(tp.stateAction(p, state))
+	}
+}
+
+func buffRemovalState(removed []*StatusEffect) map[string]interface{} {
+	ids := make([]interface{}, 0, len(removed))
+	for _, effect := range removed {
+		if effect.Buff != nil && effect.Buff.HasIcon {
+			ids = append(ids, effect.Buff.ID)
+		}
+	}
+	switch len(ids) {
+	case 0:
+		return nil
+	case 1:
+		return map[string]interface{}{"buffDel": ids[0]}
+	default:
+		return map[string]interface{}{"buffDel": ids}
+	}
+}

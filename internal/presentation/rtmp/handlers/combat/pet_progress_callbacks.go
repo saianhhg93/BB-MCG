@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	domainpet "mcgame-server/internal/domain/pet"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 )
 
 func sendBattlePetProgressCallbacks(sender battleRewardCallbackSender, pet *domainpet.Pet, leveledUp bool) {
@@ -22,6 +23,7 @@ func sendBattlePetProgressCallbacks(sender battleRewardCallbackSender, pet *doma
 	_ = sender.SendCallback("onUpdatePet", float64(pet.ID), "life", strconv.Itoa(pet.Life))
 	if leveledUp {
 		_ = sender.SendCallback("onUpdatePet", float64(pet.ID), "level", strconv.Itoa(pet.Level))
+		rtmputils.SendPetSoulSlots(sender, pet)
 	}
 
 	petDTO := pet.ToDTO()

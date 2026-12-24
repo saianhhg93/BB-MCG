@@ -87,3 +87,19 @@ func TestPatchMainSWFRenamesOnlyTheMount(t *testing.T) {
 		t.Fatal("a file without the mount must be refused")
 	}
 }
+
+func TestMarksOfEnhancedSkills(t *testing.T) {
+	for old, want := range map[string]string{
+		"∮Trảm Linh∮": "◆Trảm Linh◆", " ㄨ Trảm Linh ㄨ": "★Trảm Linh★", "Bảo Thạch*Tấn Công∮": "Bảo Thạch*Tấn Công◆",
+		"0xFF0000|ㄨ|ㄨ": "0xFF0000|ㄨ|ㄨ", "Trảm Linh": "Trảm Linh",
+	} {
+		if got := strings.TrimSpace(markText(old)); got != want || markText(got) != got {
+			t.Errorf("markText(%q) = %q, want %q", old, got, want)
+		}
+	}
+	for _, name := range []string{"frontend/h5/data/skill.xml", "frontend/h5/data/buff.xml"} {
+		if xmlName.Match(repoFile(t, name)) {
+			t.Errorf("%s still holds an old mark", name)
+		}
+	}
+}

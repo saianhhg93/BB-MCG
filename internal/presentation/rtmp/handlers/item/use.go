@@ -130,6 +130,10 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		if pkgerrors.Is(err, pkgerrors.ErrInventoryFull) || pkgerrors.Is(err, appitem.ErrClassRequired) || pkgerrors.Is(err, appitem.ErrMountPermanent) {
 			h.notifyPackageError(ctx, err)
 		}
+		if message, refused := appitem.PetItemRefusalMessage(err); refused {
+			h.notify(ctx, message)
+			return nil, nil
+		}
 		if pkgerrors.Is(err, pkgerrors.ErrInsufficientLevel) {
 			ctx.Connection.SendCallback("onSystemMidMsgOrNote", "Cấp độ không đủ!")
 			return nil, nil
@@ -166,15 +170,10 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 			return map[string]interface{}{"success": true}, nil
 		}
 
-		updatedPets, updatedPetHeal := result["updated_pets"].([]*domainpet.Pet)
+		_, updatedPetHeal := result["updated_pets"].([]*domainpet.Pet)
 		_, hasHPHeal := result["hp_healed"]
 		hasMPHeal := result["mp_restored"] != nil
-		if updatedPetHeal && (hasHPHeal || hasMPHeal) {
-			for _, pet := range updatedPets {
-				sendRecoverPetCallbacks(ctx, pet)
-			}
-			delete(result, "updated_pets")
-		} else if !updatedPetHeal && (hasHPHeal || hasMPHeal) {
+		if !updatedPetHeal && (hasHPHeal || hasMPHeal) {
 			ctx.Connection.SendCallback("onUPP", map[string]interface{}{
 				"money":     char.Money,
 				"currentHp": char.CurrentHP,

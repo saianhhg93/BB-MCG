@@ -166,6 +166,8 @@ func (s *Service) buildPetParticipantFromPet(battlePet *domainpet.Pet, charID in
 	petParticipant.Position = position
 	petParticipant.OwnerID = charID
 	petParticipant.SkillOverrides = battlePet.StoneSkills()
+	petParticipant.PetSkills = battlePet.BattleSkillIDs()
+	petParticipant.Spirit = int(math.Round(petPropFloat(battlePet.Property, "finalEnergy")))
 
 	if battlePet.CreatureData != nil {
 		petParticipant.ResCode = creatureDataInt(battlePet.CreatureData["resCode"])

@@ -70,6 +70,7 @@ func (h *Handler) PetEquipOff(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	slotKey := fmt.Sprintf("equ%d", result.Slot)
 	_ = ctx.Connection.SendCallback("onMoveItem", float64(result.Move.FromSID), float64(result.Move.ToSID), float64(result.Move.ItemID))
 	_ = ctx.Connection.SendCallback("onUpdatePet", float64(result.Pet.ID), slotKey, float64(0))
+	rtmputils.SendPetSkillSlots(ctx.Connection, result.Pet, result.Slot)
 	sendPetPropRefresh(ctx, result.Pet)
 	_ = ctx.Connection.SendCallback("onPetEquipOff", map[string]interface{}{
 		"pid": result.Pet.ID,

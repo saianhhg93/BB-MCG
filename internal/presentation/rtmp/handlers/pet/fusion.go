@@ -7,7 +7,6 @@ import (
 	"fmt"
 
 	apppet "mcgame-server/internal/application/pet"
-	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
@@ -190,17 +189,11 @@ func (h *Handler) PetBook(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 
 	if len(result.UpdatedSlots) > 0 {
 		for _, upd := range result.UpdatedSlots {
-			wireSkillID := upd.SkillID
-			if wireSkillID > 0 && !ctx.Connection.IsWebSocket() {
-				wireSkillID = domainpet.SWFSafeSkillID(wireSkillID)
-			}
+			wireSkillID := rtmputils.PetSkillWireID(ctx.Connection, result.Pet, upd.SkillID)
 			_ = ctx.Connection.SendCallback("onUpdatePet", float64(result.Pet.ID), upd.Key, float64(wireSkillID))
 		}
 	} else {
-		wireSkillID := result.SkillID
-		if !ctx.Connection.IsWebSocket() {
-			wireSkillID = domainpet.SWFSafeSkillID(result.SkillID)
-		}
+		wireSkillID := rtmputils.PetSkillWireID(ctx.Connection, result.Pet, result.SkillID)
 		_ = ctx.Connection.SendCallback("onUpdatePet", float64(result.Pet.ID), result.SlotKey, float64(wireSkillID))
 	}
 	sendPetPropRefresh(ctx, result.Pet)

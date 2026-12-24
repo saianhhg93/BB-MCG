@@ -153,6 +153,9 @@ func (s *Service) checkSuperSkillPrerequisites(p *domainpet.Pet, learnedSkill *m
 	if p == nil || learnedSkill == nil || s.gameDataManager == nil {
 		return nil, ""
 	}
+	if slots, message := s.checkSecretBookPrerequisites(p, learnedSkill); len(slots) > 0 || message != "" {
+		return slots, message
+	}
 	baseName, tier := skillTierInfo(learnedSkill.Name)
 	familySlots := findPetOwnedFamilyTiers(p, s.gameDataManager, baseName)
 

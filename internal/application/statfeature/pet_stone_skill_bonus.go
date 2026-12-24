@@ -1,6 +1,6 @@
 // Refined energy-stone skills: two or more stones with the same skill across a pet's equipment activate it.
 // A stone passive (60901-60938) adds its buff to the pet. An attribute skill swaps the pet's own base skill for
-// the ex_stone_sid version: active skills through Pet.StoneSkills in battle, passive ones by adding their buff here.
+// the ex_stone_sid version (of the gear-enhanced skill when gear enhances it): active skills through Pet.StoneSkills in battle, passive ones by adding their buff here.
 package statfeature
 
 import (
@@ -38,6 +38,10 @@ func (s *Service) applyPetStoneSkills(bonuses *domainpet.EquipmentStatBonuses, p
 			continue
 		}
 		target := int(tpl.ExStoneSid)
+		effectiveID := p.EffectiveSkillID(skillID)
+		if enhanced := s.gameDataManager.GetSkill(effectiveID); enhanced != nil && int(enhanced.ExStoneSid) > 0 {
+			target = int(enhanced.ExStoneSid)
+		}
 		if target <= 0 {
 			s.applyPetStoneBuff(bonuses, tpl)
 			continue
@@ -52,6 +56,7 @@ func (s *Service) applyPetStoneSkills(bonuses *domainpet.EquipmentStatBonuses, p
 			}
 		}
 		empowered[skillID] = target
+		empowered[effectiveID] = target
 	}
 	p.SetStoneSkills(empowered)
 }
