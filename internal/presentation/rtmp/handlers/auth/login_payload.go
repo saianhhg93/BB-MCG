@@ -111,6 +111,16 @@ func (h *Handler) buildOnChooseCharactorPayload(ctx context.Context, char *chara
 		resCode = transformedResCode
 	}
 
+	var starsState appstar.StarsState
+	if h.starService != nil {
+		if settled, err := h.starService.SettleExpired(ctx, charID); err == nil {
+			starsState = settled
+		} else {
+			h.logger.Warn("buildChooseCharacterPayload: failed to settle stars state",
+				zap.Int64("character_id", charID), zap.Error(err))
+		}
+	}
+
 	cProp := map[string]interface{}{}
 	if h.charService != nil {
 		if h.itemService != nil {
@@ -147,25 +157,18 @@ func (h *Handler) buildOnChooseCharactorPayload(ctx context.Context, char *chara
 
 	mCrystalInfo := h.buildMCrystalInfoJSON(ctx, charID)
 
-	var starsState appstar.StarsState
 	starFlagJSON := `{"stars":{},"warMap":{}}`
-	if h.starService != nil {
-		if state, err := h.starService.Load(ctx, charID); err == nil {
-			starsState = state
-			var warMapGrid map[string]interface{}
-			if h.starInstanceService != nil {
-				if grid, werr := h.starInstanceService.WarMapLoginGrid(ctx, charID); werr == nil {
-					warMapGrid = grid
-				} else {
-					h.logger.Warn("buildChooseCharacterPayload: failed to load warMap grid",
-						zap.Int64("character_id", charID), zap.Error(werr))
-				}
+	if h.starService != nil && starsState != nil {
+		var warMapGrid map[string]interface{}
+		if h.starInstanceService != nil {
+			if grid, werr := h.starInstanceService.WarMapLoginGrid(ctx, charID); werr == nil {
+				warMapGrid = grid
+			} else {
+				h.logger.Warn("buildChooseCharacterPayload: failed to load warMap grid",
+					zap.Int64("character_id", charID), zap.Error(werr))
 			}
-			starFlagJSON = appstar.StarFlagLoginJSON(state, warMapGrid)
-		} else {
-			h.logger.Warn("buildChooseCharacterPayload: failed to load stars state",
-				zap.Int64("character_id", charID), zap.Error(err))
 		}
+		starFlagJSON = appstar.StarFlagLoginJSON(starsState, warMapGrid)
 	}
 
 	loginBlobs := h.buildLoginBlobs(ctx, charID, allItems)

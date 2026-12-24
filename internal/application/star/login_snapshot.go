@@ -13,11 +13,9 @@ func StarFlagLoginJSON(state StarsState, warMap map[string]interface{}) string {
 		if slot == nil {
 			continue
 		}
-		stars[strconv.Itoa(t)] = map[string]interface{}{
-			"tid":        strconv.Itoa(slot.Tid),
-			"finishDate": slot.FinishDate,
-			"addition":   slot.Addition,
-		}
+		rec := SlotToWire(slot, true)
+		delete(rec, "level")
+		stars[strconv.Itoa(t)] = rec
 	}
 	if warMap == nil {
 		warMap = map[string]interface{}{}

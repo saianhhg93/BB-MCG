@@ -57,11 +57,9 @@ func (h *Handler) AddStarAddition(ctx *rtmp.RPCContext, args []interface{}) (int
 	var slotRecord interface{}
 	if result.Success {
 		if slot := result.State[result.StarType]; slot != nil {
-			slotRecord = map[string]interface{}{
-				"tid":        slot.Tid,
-				"finishDate": slot.FinishDate,
-				"addition":   slot.Addition,
-			}
+			rec := appstar.SlotToWire(slot, false)
+			delete(rec, "level")
+			slotRecord = rec
 		}
 	}
 	payload := map[string]interface{}{

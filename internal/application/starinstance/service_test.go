@@ -262,8 +262,8 @@ func TestClickWarMap_OutOfAttempts(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ClickWarMap: %v", err)
 	}
-	if result.Code != -3 {
-		t.Errorf("Code: got %d, want -3 (out of attempts)", result.Code)
+	if result.Code != -5 {
+		t.Errorf("Code: got %d, want -5 (out of attempts)", result.Code)
 	}
 }
 

@@ -103,7 +103,18 @@ func (s *Service) Load(ctx context.Context, charID int64) (StarsState, error) {
 		if st == nil || st.FeatureKey != domainfeature.FeatureStars {
 			continue
 		}
-		return decodeState(st.State), nil
+		decoded := decodeState(st.State)
+		for _, slot := range decoded {
+			if slot == nil {
+				continue
+			}
+			if slot.Level <= 0 {
+				slot.Tid = 0
+			} else if tid := templateIDForLevel(s.gameDataManager, slot.Type, slot.Level); tid > 0 {
+				slot.Tid = tid
+			}
+		}
+		return decoded, nil
 	}
 	return defaultState(), nil
 }
@@ -126,19 +137,7 @@ func (s *Service) Begin(ctx context.Context, charID int64, nextTemplateID int) (
 		return nil, err
 	}
 
-	nowMs := s.now().UnixMilli()
-	stateDirty := false
-	for _, slot := range state {
-		if slot == nil || slot.FinishDate <= 0 {
-			continue
-		}
-		if slot.FinishDate <= nowMs {
-			slot.Level++
-			slot.FinishDate = 0
-			stateDirty = true
-		}
-	}
-	if stateDirty {
+	if SettleExpiredSlots(state, s.gameDataManager, s.now().UnixMilli()) {
 		if err := s.save(ctx, charID, state); err != nil {
 			return nil, err
 		}
@@ -189,7 +188,6 @@ func (s *Service) Begin(ctx context.Context, charID int64, nextTemplateID int) (
 	}
 
 	finishMs := s.now().Add(time.Duration(tpl.ReqSeconds) * time.Second).UnixMilli()
-	slot.Tid = int(tpl.ID)
 	slot.FinishDate = finishMs
 
 	if err := s.save(ctx, charID, state); err != nil {
@@ -197,6 +195,8 @@ func (s *Service) Begin(ctx context.Context, charID int64, nextTemplateID int) (
 	}
 	return state, nil
 }
+
+const starFinishToleranceMs = int64(2000)
 
 func (s *Service) Finish(ctx context.Context, charID int64, starType int) (StarsState, error) {
 	if !validStarType(starType) {
@@ -207,15 +207,24 @@ func (s *Service) Finish(ctx context.Context, charID int64, starType int) (Stars
 		return nil, err
 	}
 	slot := state[starType]
-	if slot == nil || slot.FinishDate <= 0 {
+	if slot == nil {
 		return nil, ErrNoUpgradeInProgress
 	}
-	if s.now().UnixMilli() < slot.FinishDate {
+	if slot.FinishDate <= 0 {
+		if slot.Level > 0 {
+			return state, nil
+		}
+		return nil, ErrNoUpgradeInProgress
+	}
+	if s.now().UnixMilli()+starFinishToleranceMs < slot.FinishDate {
 		return nil, ErrUpgradeNotYetComplete
 	}
 
 	slot.Level++
 	slot.FinishDate = 0
+	if tid := templateIDForLevel(s.gameDataManager, starType, slot.Level); tid > 0 {
+		slot.Tid = tid
+	}
 
 	if err := s.save(ctx, charID, state); err != nil {
 		return nil, err

@@ -35,18 +35,28 @@ func (h *Handler) SpeedUpStarLvUp(ctx *rtmp.RPCContext, args []interface{}) (int
 		return errResponse("invalid character id"), nil
 	}
 
+	var useItem bool
+	if len(args) >= 2 {
+		useItem = parseBoolArg(args[1])
+	}
+	var num int
+	if len(args) >= 3 {
+		if parsed, parseErr := parseIntArg(args[2]); parseErr == nil {
+			num = parsed
+		}
+	}
 	var itemID int64
 	if len(args) >= 4 {
 		itemID = parseInt64Arg(args[3])
 	}
 
-	state, err := h.service.SpeedUp(ctx.Context, charID, starType, itemID)
+	state, consumed, err := h.service.SpeedUp(ctx.Context, charID, starType, useItem, num, itemID)
 	if err != nil {
 		h.logServiceError("speedUpStarLvUp", ctx, err)
 		return false, nil
 	}
 	return map[string]interface{}{
 		"d": appstar.StateToWire(state),
-		"n": 1,
+		"n": consumed,
 	}, nil
 }

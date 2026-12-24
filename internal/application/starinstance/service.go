@@ -197,11 +197,11 @@ func (s *Service) ClickWarMap(ctx context.Context, leaderID int64, partyIDs []in
 			return nil, err
 		}
 		if char == nil {
-			return &ClickResult{Code: -5, OffenderID: charID, OffenderName: ""}, nil
+			return &ClickResult{Code: 0, OffenderID: charID, OffenderName: ""}, nil
 		}
 
 		if s.starService != nil {
-			starsState, err := s.starService.Load(ctx, charID)
+			starsState, err := s.starService.SettleExpired(ctx, charID)
 			if err != nil {
 				return nil, err
 			}
@@ -218,7 +218,7 @@ func (s *Service) ClickWarMap(ctx context.Context, leaderID int64, partyIDs []in
 		wmState.MaybeResetForCycle(cycle)
 
 		if wmState.DailyUsed >= wmState.DailyMax {
-			return &ClickResult{Code: -3, OffenderID: charID, OffenderName: char.Name}, nil
+			return &ClickResult{Code: -5, OffenderID: charID, OffenderName: char.Name}, nil
 		}
 
 		loaded = append(loaded, memberState{charID: charID, name: char.Name, state: wmState, char: char})
@@ -239,6 +239,21 @@ func (s *Service) ClickWarMap(ctx context.Context, leaderID int64, partyIDs []in
 	}
 
 	return &ClickResult{Code: 1, DailyUsed: leaderUsed}, nil
+}
+
+func (s *Service) RefundWarMapAttempts(ctx context.Context, leaderID int64, partyIDs []int64) {
+	cycle := s.currentCycle()
+	for _, charID := range buildMemberList(leaderID, partyIDs) {
+		wmState, err := s.loadState(ctx, charID)
+		if err != nil || wmState == nil {
+			continue
+		}
+		wmState.MaybeResetForCycle(cycle)
+		if wmState.DailyUsed > 0 {
+			wmState.DailyUsed--
+			_ = s.saveState(ctx, charID, wmState)
+		}
+	}
 }
 
 func (s *Service) OnBattleEnd(ctx context.Context, charID int64, sid, level, deaths int, elapsedSec int64, win bool) (*BattleEndResult, error) {

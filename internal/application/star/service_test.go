@@ -134,7 +134,7 @@ func TestStarBeginFinishLifecycle(t *testing.T) {
 		t.Fatalf("Begin: %v", err)
 	}
 	slot := state[1]
-	if slot == nil || slot.Tid != 1 || slot.Level != 0 {
+	if slot == nil || slot.Tid != 0 || slot.Level != 0 {
 		t.Fatalf("unexpected slot after Begin: %+v", slot)
 	}
 	wantFinish := now.Add(30 * time.Second).UnixMilli()

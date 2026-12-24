@@ -46,6 +46,10 @@ func (h *Handler) ClickWarMap(ctx *rtmp.RPCContext, args []any) (any, error) {
 		return map[string]any{"c": 0}, nil
 	}
 
+	if result.Code == 0 {
+		return map[string]any{"c": 0}, nil
+	}
+
 	if result.Code != 1 {
 		resp := map[string]any{
 			"c": result.Code,
@@ -60,16 +64,6 @@ func (h *Handler) ClickWarMap(ctx *rtmp.RPCContext, args []any) (any, error) {
 			zap.Int64("offender_id", result.OffenderID),
 			zap.String("offender_name", result.OffenderName))
 		return resp, nil
-	}
-
-	if ctx.Connection != nil {
-		snum := result.DailyUsed
-		if snum <= 0 {
-			snum = 1
-		}
-		_ = ctx.Connection.SendCallback("updateWarMapStatus", map[string]any{
-			"snum": snum,
-		})
 	}
 
 	if h.combatService != nil {
@@ -91,33 +85,52 @@ func (h *Handler) ClickWarMap(ctx *rtmp.RPCContext, args []any) (any, error) {
 			BossFlag:    1,
 		}}
 		battle, bErr := h.combatService.StartPVEBattleWithMultipleEnemies(ctx.Context, charID, 0, channelID, enemies, playerInFront)
-		if bErr == nil && battle != nil {
-			battle.BattleType = combatdomain.BattleTypeStarInstance
-			battle.WarMapSid = sid
-			battle.WarMapLevel = level
-			if ctx.Connection != nil {
-				battle.AddWatcher(ctx.Connection)
-				ctx.Connection.SetBattleID(battle.ID)
-			}
-			if h.battleService != nil {
-				h.battleService.SetTurnDeadline(battle.ID, fmt.Sprintf("%d", charID), ctx.Connection)
-			}
-			battleDTO := battle.ToDTO()
-			if ctx.Connection != nil {
-				_ = ctx.Connection.SendCallback("onBattleStart", map[string]any{
-					"battleFieldId": battle.BattleFieldID,
-					"cList":         battleDTO["cList"],
-					"guest":         false,
-					"sneakFlag":     0,
-					"bossFlag":      true,
-					"airBattle":     false,
-				})
-			}
-		} else if bErr != nil {
-			h.logger.Warn("ClickWarMap: failed to start StarInstance battle",
+		if bErr != nil || battle == nil {
+			h.service.RefundWarMapAttempts(ctx.Context, charID, partyIDs)
+			h.logger.Warn("ClickWarMap: failed to start StarInstance battle, refunded attempts",
 				zap.Int64("char_id", charID),
 				zap.Error(bErr))
+			return map[string]any{"c": 0}, nil
 		}
+		battle.BattleType = combatdomain.BattleTypeStarInstance
+		battle.WarMapSid = sid
+		battle.WarMapLevel = level
+		if ctx.Connection != nil {
+			battle.AddWatcher(ctx.Connection)
+			ctx.Connection.SetBattleID(battle.ID)
+		}
+		if h.battleService != nil {
+			h.battleService.SetTurnDeadline(battle.ID, fmt.Sprintf("%d", charID), ctx.Connection)
+		}
+		if ctx.Connection != nil {
+			snum := result.DailyUsed
+			if snum <= 0 {
+				snum = 1
+			}
+			_ = ctx.Connection.SendCallback("updateWarMapStatus", map[string]any{
+				"snum": snum,
+			})
+			battleDTO := battle.ToDTO()
+			_ = ctx.Connection.SendCallback("onBattleStart", map[string]any{
+				"battleFieldId": battle.BattleFieldID,
+				"cList":         battleDTO["cList"],
+				"guest":         false,
+				"sneakFlag":     0,
+				"bossFlag":      true,
+				"airBattle":     false,
+			})
+		}
+		return map[string]any{"c": 1}, nil
+	}
+
+	if ctx.Connection != nil {
+		snum := result.DailyUsed
+		if snum <= 0 {
+			snum = 1
+		}
+		_ = ctx.Connection.SendCallback("updateWarMapStatus", map[string]any{
+			"snum": snum,
+		})
 	}
 
 	return map[string]any{"c": 1}, nil

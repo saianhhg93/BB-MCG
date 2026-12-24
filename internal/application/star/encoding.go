@@ -54,8 +54,32 @@ func encodeState(state StarsState) map[string]interface{} {
 	return out
 }
 
+func SlotToWire(slot *StarSlot, tidAsString bool) map[string]interface{} {
+	finishDate := slot.FinishDate
+	if finishDate <= 0 {
+		finishDate = -1
+	}
+	var tidVal interface{} = slot.Tid
+	if tidAsString {
+		tidVal = strconv.Itoa(slot.Tid)
+	}
+	return map[string]interface{}{
+		"tid":        tidVal,
+		"level":      slot.Level,
+		"addition":   slot.Addition,
+		"finishDate": finishDate,
+	}
+}
+
 func StateToWire(state StarsState) map[string]interface{} {
-	return encodeState(state)
+	out := make(map[string]interface{}, len(state))
+	for t, slot := range state {
+		if slot == nil {
+			continue
+		}
+		out[strconv.Itoa(t)] = SlotToWire(slot, false)
+	}
+	return out
 }
 
 func intFrom(v interface{}) int {
