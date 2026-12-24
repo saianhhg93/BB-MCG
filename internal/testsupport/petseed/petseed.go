@@ -4,7 +4,8 @@
 //
 // data/rows.txt holds one "table json" row per line, exported from the compose database after seed fix47. data/gear.txt
 // (after seed fix48) adds every pet gear piece of Thuộc tính I and II with its set, the skills those sets enhance in all
-// levels and versions, and where the pets that wear them get these skills.
+// levels and versions, and where the pets that wear them get these skills. data/special.txt (after seed fix49) has the five
+// special pets and their evolved forms with their handbook rows, skills and buffs.
 package petseed
 
 import (
@@ -24,6 +25,24 @@ var rows string
 
 //go:embed data/gear.txt
 var gear string
+
+//go:embed data/special.txt
+var special string
+
+var SpecialPetIDs = []int{2279, 2280, 2281, 2282, 2290, 2291, 2292, 2293, 2331, 2332}
+
+func SpecialPets(t testing.TB) *gamedata.Manager {
+	t.Helper()
+	manager := gamedata.NewManager(nil, zap.NewNop())
+	for _, name := range []string{
+		models.TableCreature, models.TableCreatureHandbook, models.TableCreatureSkill, models.TableSkill, models.TableBuff,
+	} {
+		if err := manager.GetCache().LoadTable(name, table(special, name)); err != nil {
+			t.Fatalf("load %s: %v", name, err)
+		}
+	}
+	return manager
+}
 
 func table(rows, name string) []json.RawMessage {
 	var out []json.RawMessage

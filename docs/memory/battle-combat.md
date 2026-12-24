@@ -200,3 +200,10 @@ Files changed: internal/domain/combat/battle.go, turn_builder.go, turn_executor.
 - `BuffSpec.HasIcon` false means Flash has no row for the buff: never send it, playback stops.
 - Battle items act on the chosen ally and spend from the bag of the player behind the actor (`domain/combat/item_executor.go`).
 - Skill 3191 has no data at all; 3984, 3990 and 4894 have a buff without numbers. Buff props 41 and 42 are not applied.
+
+## FIX_49 Notes (2026-12-24)
+- Clients draw a buff icon only from `sSObj.buffAdd{id}` of an action whose `sid` is the bearer; `buffDel` is processed first. `domain/combat/skill_buffs.go` builds both for character skills.
+- `application/combat/battle_appearance.go` fills `gender`, `wingResCode`, `dressResCode`, `prsUseId` and `decoInfo` of the battle row. Neither client draws Hồn Khí in battle.
+- `gender` 1 is female; the res and icon codes in `encounter.go` follow that.
+- All 4,934 skills have 0 for every effect code and no source of the original ids is known. Do not invent any.
+- `StatusDefence` from a character skill shows an icon but does not reduce damage yet.

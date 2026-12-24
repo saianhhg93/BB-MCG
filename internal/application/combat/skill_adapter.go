@@ -58,6 +58,9 @@ func (a *GamedataSkillAdapter) GetSkillInfo(skillID int) *combat.SkillInfo {
 
 	info := buildSkillInfoFromGamedata(tpl)
 	info.BuffEffect = resolveBuffStatusEffect(a.manager, int(tpl.BuffID), tpl.Name, tpl.Description)
+	if a.manager.GetBuff(info.BuffID) != nil && clientsKnowBuff(info.BuffID) {
+		info.BuffIconID = info.BuffID
+	}
 	attachPetProfile(a.manager, info, tpl)
 	info.TurnProc = petTurnProc(a.manager, tpl)
 	return info

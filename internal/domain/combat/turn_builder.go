@@ -431,6 +431,7 @@ func (tp *TurnProcessor) buildCounterActions(counterAttacker, originalAttacker *
 		TargetPosition: originalAttacker.Position,
 		ActionType:     ActionTypeAttack,
 		SkillID:        1001,
+		AttackEffID:    resolveActionAttackEffect(ActionTypeAttack, nil),
 		Damage:         counterResult.Damage,
 		IsCritical:     counterResult.IsCritical,
 		IsMiss:         counterResult.IsMiss,

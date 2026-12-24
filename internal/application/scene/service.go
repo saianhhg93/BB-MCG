@@ -30,6 +30,7 @@ type Service struct {
 		ApplyDressStateToAppearance(appearance appitem.CharacterAppearance, gender int, dressInfo string, dressHidden bool) appitem.CharacterAppearance
 		ApplyCharacterElementState(ctx context.Context, char *character.Character)
 	}
+	visualStates    VisualStateProvider
 	gameDataManager *gamedata.Manager
 	logger          *zap.Logger
 }
@@ -351,6 +352,8 @@ func (s *Service) GetCharacterForClient(char *character.Character) map[string]in
 		dressResCode = appearance.DressResCode
 	}
 
+	decoInfo, prsUseID := s.visualState(char.ID)
+
 	result := map[string]interface{}{
 		"id":                char.ID,
 		"name":              char.Name,
@@ -379,11 +382,11 @@ func (s *Service) GetCharacterForClient(char *character.Character) map[string]in
 		"doubleFly":         false,
 		"broT":              "",
 		"ct":                "",
-		"decoInfo":          map[string]interface{}{},
+		"decoInfo":          decoInfo,
 		"fairy":             nil,
 		"inGroup":           false,
 		"leagueIcon":        nil,
-		"prsUseId":          0,
+		"prsUseId":          prsUseID,
 		"showPetId":         int64(-1),
 		"showPetObj":        nil,
 		"wp":                "0",
@@ -391,7 +394,7 @@ func (s *Service) GetCharacterForClient(char *character.Character) map[string]in
 		"dressResCode":      dressResCode,
 		"flyerResCode":      "0",
 		"flyerFrontResCode": "0",
-		"wingResCode":       0,
+		"wingResCode":       int64(0),
 		"mountResCode":      0,
 	}
 
@@ -405,7 +408,7 @@ func (s *Service) GetCharacterForClient(char *character.Character) map[string]in
 		result["flyerFrontResCode"] = strconv.FormatInt(appearance.FlyerFrontResCode, 10)
 	}
 	if appearance.WingResCode > 0 {
-		result["wingResCode"] = int(appearance.WingResCode)
+		result["wingResCode"] = appearance.WingResCode
 	}
 	if appearance.EquiptList != nil {
 		result["equiptList"] = appearance.EquiptList

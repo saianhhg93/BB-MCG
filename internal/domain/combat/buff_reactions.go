@@ -144,8 +144,8 @@ func (tp *TurnProcessor) endBuff(p *Participant, effect *StatusEffect) {
 func buffRemovalState(removed []*StatusEffect) map[string]interface{} {
 	ids := make([]interface{}, 0, len(removed))
 	for _, effect := range removed {
-		if effect.Buff != nil && effect.Buff.HasIcon {
-			ids = append(ids, effect.Buff.ID)
+		if icon := effect.icon(); icon > 0 {
+			ids = append(ids, icon)
 		}
 	}
 	switch len(ids) {

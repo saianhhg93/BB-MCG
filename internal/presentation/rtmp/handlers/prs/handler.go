@@ -25,7 +25,27 @@ type PetRefresher interface {
 type Handler struct {
 	service    *appprs.Service
 	petService PetRefresher
+	scene      SceneBroadcaster
 	logger     *zap.Logger
+}
+
+type SceneBroadcaster interface {
+	BroadcastToScene(channelID int, sceneID int, excludeConnID uint32, method string, args ...interface{})
+}
+
+func (h *Handler) SetSceneBroadcaster(scene SceneBroadcaster) {
+	h.scene = scene
+}
+
+func (h *Handler) announceForm(ctx *rtmp.RPCContext, charID int64, prsUseID int) {
+	payload := map[string]interface{}{"cid": charID, "prsUseId": prsUseID}
+	h.push(ctx, "onReplacePRSShow", payload)
+	if h.scene == nil || ctx == nil || ctx.Connection == nil {
+		return
+	}
+	if roomID, _ := ctx.Connection.GetSceneInfo(); roomID > 0 {
+		h.scene.BroadcastToScene(ctx.Connection.GetChannelID(), roomID, ctx.ConnID, "onReplacePRSShow", payload)
+	}
 }
 
 func NewHandler(service *appprs.Service, logger *zap.Logger) *Handler {

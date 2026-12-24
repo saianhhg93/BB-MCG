@@ -30,3 +30,8 @@
 - Wings never store or send `q`/`quality`: with either key the client prints a range instead of a number. `domain/item/wing_stats.go` (`RollWingStats`) is the only roller, for boxes, shop, craft, GM send, fusion and prefix wash.
 - `application/wing/fusion.go`: both outcomes delete every sub wing under a per-character lock; storage errors restore them. Normal fusion takes exactly 4 subs; senior takes 4-10 (blue) or 4-16 (purple).
 - Client pushes: `onDelCharactorSlot(id, sid)` per sub wing, `onChangeEquiptInst(dto)` for the main wing. `onUpdateItem` does not exist in either client.
+
+## FIX_49 Notes (2026-12-24)
+- `domain/item/wing_looks.go` lists the 23 wing models both clients have. Families 005, 033, 061 and 062 have one colour: normal dye refuses them (`ErrWingNoDye`) before spending feathers.
+- `curRescode` may be stored as a string; read it through `wingResCodeValue` and send `int64`. A code without a model falls back to the template look.
+- `wingStar` and `hideWing` exist in neither client.

@@ -3,6 +3,7 @@ package wing
 
 import (
 	"context"
+	"errors"
 	"math"
 	"math/rand"
 
@@ -18,6 +19,8 @@ const (
 	wingDyeRMBAwardTID = 3762
 	wingRMBDyeResCode  = int64(2070390033003)
 )
+
+var ErrWingNoDye = errors.New("Cánh này chỉ có một màu, không thể nhuộm thường.")
 
 func buildWingResStages(tpl *models.EquiptTemplateTemplate) []int64 {
 	if tpl == nil {
@@ -194,17 +197,17 @@ func (s *Service) ChangeWingColor(ctx context.Context, charID int64, _ int) ([]W
 	if err != nil {
 		return nil, err
 	}
+	if tpl == nil {
+		return nil, ErrWingNoDye
+	}
+	red, gold := int64(tpl.ResCode)+1, int64(tpl.ResCode)+2
+	if !domainitem.WingLookExists(red) || !domainitem.WingLookExists(gold) {
+		return nil, ErrWingNoDye
+	}
 	if _, _, err := s.consumeBagItemByTID(ctx, charID, wingDyeNormalTID, 5, 0); err != nil {
 		return nil, err
 	}
-	baseRes := int64(0)
-	if tpl != nil {
-		baseRes = int64(tpl.ResCode)
-	}
-	picks := []WingDyePick{
-		{Color: "red", Res: baseRes + 1},
-		{Color: "gold", Res: baseRes + 2},
-	}
+	picks := []WingDyePick{{Color: "red", Res: red}, {Color: "gold", Res: gold}}
 	s.mu.Lock()
 	s.pendingDye[charID] = picks
 	s.mu.Unlock()

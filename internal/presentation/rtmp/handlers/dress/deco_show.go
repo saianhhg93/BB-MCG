@@ -65,7 +65,9 @@ func (h *Handler) EquipOffDecoShow(ctx *rtmp.RPCContext, args []interface{}) (in
 		return nil, nil
 	}
 	wire := appdress.DecoHoleStateToWire(charID, state)
-	h.broadcastDecoToggle(ctx, charID, int(pos), false, wire)
+	if hole := state.Positions[int(pos)]; hole != nil && hole.Did == 0 {
+		h.broadcastDecoToggle(ctx, charID, int(pos), false, wire)
+	}
 	h.pushStatRefresh(ctx, charID)
 	return wire, nil
 }
@@ -129,7 +131,11 @@ func (h *Handler) ActiveDecoShow(ctx *rtmp.RPCContext, args []interface{}) (inte
 		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"gold": res.GoldAfter})
 	}
 	h.pushStatRefresh(ctx, charID)
-	return appdress.DecoHoleStateToWire(charID, res.State), nil
+	wire := appdress.DecoHoleStateToWire(charID, res.State)
+	if hole := res.State.Positions[int(pos)]; hole.Visible() && hole.Did == showID {
+		h.broadcastDecoToggle(ctx, charID, int(pos), true, wire)
+	}
+	return wire, nil
 }
 
 func (h *Handler) UpdateActiveDecoShow(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -185,7 +191,15 @@ func (h *Handler) AddDecoHoleLevelTenTimes(ctx *rtmp.RPCContext, args []interfac
 		_ = ctx.Connection.SendCallback("onAddMoney", float64(charID), "decoSilver", float64(-res.SpentDecoSilver), float64(res.DecoSilverAfter))
 	}
 	h.pushStatRefresh(ctx, charID)
-	return appdress.DecoHoleStateToWire(charID, res.State), nil
+	return h.broadcastUpgradedDeco(ctx, charID, int(pos), res.State), nil
+}
+
+func (h *Handler) broadcastUpgradedDeco(ctx *rtmp.RPCContext, charID int64, pos int, state *appdress.DecoHoleState) map[string]interface{} {
+	wire := appdress.DecoHoleStateToWire(charID, state)
+	if state != nil && state.Positions[pos].Visible() {
+		h.broadcastDecoToggle(ctx, charID, pos, true, wire)
+	}
+	return wire
 }
 
 func (h *Handler) ChangeShowLvl(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {

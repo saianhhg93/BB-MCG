@@ -60,7 +60,7 @@ func (h *Handler) ReplaceShow(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		h.pushError(ctx, err)
 		return nil, nil
 	}
-	h.push(ctx, "onReplacePRSShow", map[string]interface{}{"cid": charID, "prsUseId": prsUseID})
+	h.announceForm(ctx, charID, prsUseID)
 	h.push(ctx, "updatePRSPanel", state.Wire())
 	return nil, nil
 }
@@ -76,7 +76,7 @@ func (h *Handler) CancelShow(ctx *rtmp.RPCContext, args []interface{}) (interfac
 		h.pushError(ctx, err)
 		return nil, nil
 	}
-	h.push(ctx, "onReplacePRSShow", map[string]interface{}{"cid": charID, "prsUseId": prsUseID})
+	h.announceForm(ctx, charID, prsUseID)
 	h.push(ctx, "updatePRSPanel", state.Wire())
 	return nil, nil
 }

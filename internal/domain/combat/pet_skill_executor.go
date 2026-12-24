@@ -281,10 +281,7 @@ func (tp *TurnProcessor) addPetBuffs(cast *petSkillCast, target *Participant, st
 		if !tp.landsOn(target, profile.BuffRate, spec.Harmful) {
 			continue
 		}
-		tp.statusManager.AddEffect(target.ID, newBuffEffect(spec, profile.BuffRounds, cast.actor))
-		if spec.HasIcon {
-			state["buffAdd"] = map[string]interface{}{"id": spec.ID}
-		}
+		tp.addShownEffect(target.ID, newBuffEffect(spec, profile.BuffRounds, cast.actor), state)
 	}
 }
 

@@ -5,7 +5,6 @@ package combat
 
 import (
 	"fmt"
-	"math/rand"
 
 	"go.uber.org/zap"
 
@@ -166,7 +165,7 @@ func (tp *TurnProcessor) executeSkill(actor *Participant, cmd *BattleCommand) []
 	}
 
 	if info.BuffID > 0 && info.BuffRate > 0 {
-		tp.applySkillBuff(actor, targets, info)
+		actions = append(actions, tp.applySkillBuff(actor, targets, info)...)
 	}
 
 	if shouldTurnBackAfterStationarySkill(sk, needsMovement) {
@@ -235,6 +234,7 @@ func (tp *TurnProcessor) executeBuffOrDebuffSkill(actor *Participant, cmd *Battl
 		return actions
 	}
 
+	var landed []*BattleAction
 	if info.BuffID > 0 || info.BuffEffect != StatusNormal {
 		rate := info.BuffRate
 		if rate <= 0 {
@@ -242,7 +242,7 @@ func (tp *TurnProcessor) executeBuffOrDebuffSkill(actor *Participant, cmd *Battl
 		}
 		copied := *info
 		copied.BuffRate = rate
-		tp.applySkillBuff(actor, targets, &copied)
+		landed = tp.applySkillBuff(actor, targets, &copied)
 	}
 
 	actions := make([]*BattleAction, 0, len(targets))
@@ -262,63 +262,11 @@ func (tp *TurnProcessor) executeBuffOrDebuffSkill(actor *Participant, cmd *Battl
 			SkillName:      sk.Name,
 		})
 	}
+	actions = append(actions, landed...)
 	if shouldTurnBackAfterStationarySkill(sk, false) {
 		actions = append(actions, buildTurnBackAction(tp.battle.CurrentRound, actor))
 	}
 	return actions
-}
-
-func (tp *TurnProcessor) applySkillBuff(actor *Participant, targets []*Participant, info *SkillInfo) {
-	if rand.Float64() >= info.BuffRate {
-		return
-	}
-
-	effectType := info.BuffEffect
-	if effectType == StatusNormal {
-		effectType = mapBuffIDToStatusEffect(info.BuffID)
-	}
-	if effectType == StatusNormal {
-		return
-	}
-
-	duration := info.BuffDuration
-	if duration <= 0 {
-		duration = 2
-	}
-	for _, target := range targets {
-		if !target.IsAlive {
-			continue
-		}
-		effect := NewStatusEffect(effectType, duration, 0, actor.ID)
-		tp.statusManager.AddEffect(target.ID, effect)
-	}
-}
-
-func mapBuffIDToStatusEffect(buffID int) StatusEffectType {
-	switch buffID {
-	case 1:
-		return StatusDizzy
-	case 2:
-		return StatusConfusion
-	case 3:
-		return StatusSleep
-	case 4:
-		return StatusPoison
-	case 5:
-		return StatusFire
-	case 6:
-		return StatusIce
-	case 7:
-		return StatusLight
-	case 8:
-		return StatusSilence
-	case 9:
-		return StatusRebellion
-	case 10:
-		return StatusStone
-	default:
-		return StatusNormal
-	}
 }
 
 func (tp *TurnProcessor) executeDefend(actor *Participant) []*BattleAction {

@@ -175,6 +175,7 @@ func (s *Service) buildPetParticipantFromPet(battlePet *domainpet.Pet, charID in
 		petParticipant.ColorCode = creatureDataInt(battlePet.CreatureData["colorCode"])
 		petParticipant.PetColor = creatureDataInt(battlePet.CreatureData["c"])
 	}
+	petParticipant.ShowPSV = battlePet.ShownPSVResCode()
 
 	return petParticipant
 }
@@ -534,20 +535,15 @@ func (s *Service) buildPlayerParticipant(ctx context.Context, charID int64, posi
 		classTemplate := gm.GetClass(char.ClassID)
 		if classTemplate != nil {
 			if char.Gender == 1 {
-				player.ResCode = int(classTemplate.ResCodeMale)
-				player.IconCode = int(classTemplate.IconCodeMale)
-			} else {
 				player.ResCode = int(classTemplate.ResCodeFemale)
 				player.IconCode = int(classTemplate.IconCodeFemale)
+			} else {
+				player.ResCode = int(classTemplate.ResCodeMale)
+				player.IconCode = int(classTemplate.IconCodeMale)
 			}
 		}
 	}
-
-	if s.equipStatsProvider != nil {
-		wpRes, star := s.equipStatsProvider.GetBattleEquipmentInfo(ctx, charID, char.Gender)
-		player.WeaponResCode = wpRes
-		player.Star = star
-	}
+	s.applyBattleAppearance(ctx, player, char)
 
 	return player, nil
 }

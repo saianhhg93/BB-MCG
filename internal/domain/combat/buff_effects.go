@@ -36,6 +36,9 @@ func (e *StatusEffect) sameKind(other *StatusEffect) bool {
 	if e.Buff != nil && other.Buff != nil && (e.Buff.Status == StatusNormal || other.Buff.Status == StatusNormal) {
 		return e.Buff.ID == other.Buff.ID
 	}
+	if e.Type == StatusDefence && other.Type == StatusDefence && e.Buff == nil && other.Buff == nil {
+		return e.IconID == other.IconID
+	}
 	return e.Type == other.Type
 }
 
@@ -223,6 +226,9 @@ func (tp *TurnProcessor) tauntedCommand(actor *Participant, cmd *BattleCommand) 
 
 func (e *StatusEffect) refresh(newer *StatusEffect) {
 	if newer.Buff == nil {
+		if e.Buff == nil && newer.IconID > 0 {
+			e.IconID = newer.IconID
+		}
 		return
 	}
 	e.Buff, e.SourceID, e.TickHP = newer.Buff, newer.SourceID, newer.TickHP

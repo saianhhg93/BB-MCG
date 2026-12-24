@@ -74,3 +74,8 @@ Trace-driven compatibility work established these protocol rules:
 - `buildSuitProps` (`internal/application/dress/deco_suit.go`) skips `t == 5` and caps `suitProp` to at most 2 entries to match `DecoratePanel.as` (`suitProp0`, `suitProp1`) and prevent `#1069 suitProp2`.
 - `applyDecoRuneBonus` (`statfeature/mys_rune_bonus.go`) now aggregates `TBL_DECO_HOLE` level stats (`hid`), reads socketed runes from `r1..r16` (falling back to `activeFlag.r`), filters `Kind == 1` for character stats, and `applyCharDecoPetRuneBonuses` aggregates `Kind == 2` runes into pet bonuses.
 - `handlers/dress/{deco_hole,deco_show}.go` and `handlers/rune/rune_socket.go` now push `SendExpAndLevelUpCallbacksWithEquipment`/`onUPP` + `onInitViewProp` immediately after upgrades/socketing.
+
+## FIX_49 Notes (2026-12-24)
+- Hồn Khí `showLvl` is the look (1, 2 or 3, opened at hole level 1, 30 and 50), not the hole level. `dress/deco_visual.go` repairs saved values that are too high.
+- Clients build map characters only from the row, so `scene/visual_state.go` puts the real `decoInfo` and `prsUseId` in it. Empty values hide the effects after login and map change.
+- Activating, enhancing, showing and hiding broadcast `onDeco{Head,Light,Foot,Bottom}{On,Off}` to the map; changing the Chân Hồn form broadcasts `onReplacePRSShow`. The deco names come from H5, since the Flash `CallBack.as` decompile is incomplete.

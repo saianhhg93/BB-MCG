@@ -340,3 +340,9 @@ Open questions (combat-resolution stub):
 - Tịnh Hồn Sam / Tịnh Hồn Sam Ma are passives rolled before each turn: `application/combat/pet_turn_proc.go` pairs them with their kind 3 rows, `domain/combat/turn_procs.go` runs them.
 - `scripts/patch_item_text/rows.go` can add rows to the Flash tables (straight code, no jumps). Skills 7059-7061 and 7068-7073 are there now, so they left `swfSkillCompatMap`; 7065-7067 and 7074-7080 are still shown under other names.
 - A new pet's skills come from `data_tbl_creature_handbook` by `relate_id`, then `data_tbl_creature_skill`.
+
+## FIX_49 Notes (2026-12-24)
+- Special pets 2279, 2281, 2290, 2292, 2331 and evolved 2280, 2282, 2291, 2293, 2332 have regression rows in `testsupport/petseed` (`SpecialPets`).
+- Kim Lan Tinh Trạch (2331/2332) must keep the Lôi Lân Ảnh codes 059/060 and icon 500010 in the database: its own 061/062 and 500011 exist on H5 only, and Flash shows a bare shadow for them. `creature.xml` keeps the own codes on purpose.
+- An evolved pet granted directly takes its skills from the handbook row whose `evolution_id` is its template (`GetCreatureHandbookByEvolvedID`).
+- `isShowPSV` in the battle row affects H5 only.

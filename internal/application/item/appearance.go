@@ -7,10 +7,12 @@ import (
 	"context"
 	"encoding/json"
 	"strconv"
+	"strings"
 	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domaindress "mcgame-server/internal/domain/dress"
+	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata/models"
 )
 
@@ -84,24 +86,44 @@ func resolveWingAppearanceResCode(props map[string]interface{}, tpl *models.Equi
 		var parsed map[string]interface{}
 		if err := json.Unmarshal([]byte(rawFlag), &parsed); err == nil {
 			if rawRes, exists := parsed["curRescode"]; exists {
-				switch v := rawRes.(type) {
-				case float64:
-					if v > 0 {
-						return int64(v)
-					}
-				case int:
-					if v > 0 {
-						return int64(v)
-					}
-				case int64:
-					if v > 0 {
-						return v
-					}
+				if code := wingResCodeValue(rawRes); wingLookUsable(code, tpl) {
+					return code
 				}
 			}
 		}
 	}
 	return int64(tpl.ResCode)
+}
+
+func wingLookUsable(code int64, tpl *models.EquiptTemplateTemplate) bool {
+	if code <= 0 {
+		return false
+	}
+	return domainitem.WingLookExists(code) || code == int64(tpl.ResCodeMale2) || code == int64(tpl.ResCodeFemale2)
+}
+
+func wingResCodeValue(raw interface{}) int64 {
+	switch v := raw.(type) {
+	case float64:
+		return int64(v)
+	case int:
+		return int64(v)
+	case int64:
+		return v
+	case string:
+		code, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64)
+		if err != nil {
+			return 0
+		}
+		return code
+	default:
+		return 0
+	}
+}
+
+func (s *Service) ResolveBattleAppearance(ctx context.Context, char *domainchar.Character) CharacterAppearance {
+	appearance := s.BuildCharacterAppearance(ctx, char.ID, char.Gender)
+	return s.ApplyDressStateToAppearance(appearance, char.Gender, char.DressInfo, DressHiddenFromCharacter(char))
 }
 
 func (s *Service) BuildCharacterAppearance(ctx context.Context, charID int64, gender int) CharacterAppearance {

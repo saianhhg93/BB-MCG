@@ -2,6 +2,9 @@
 package wing
 
 import (
+	"errors"
+
+	appwing "mcgame-server/internal/application/wing"
 	"mcgame-server/internal/infrastructure/rtmp"
 )
 
@@ -76,6 +79,9 @@ func (h *Handler) ChangeWingColor(ctx *rtmp.RPCContext, args []interface{}) (int
 		dyeType, _ = toIntArg(args[0])
 	}
 	picks, opErr := h.wingService.ChangeWingColor(ctx.Context, charID, dyeType)
+	if errors.Is(opErr, appwing.ErrWingNoDye) && ctx.Connection != nil {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", opErr.Error())
+	}
 	if opErr != nil || ctx.Connection == nil {
 		return nil, nil
 	}

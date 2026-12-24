@@ -93,8 +93,8 @@ func TestDecoHoleService_SuccessfulUpgrade_DeductsCurrencyAndAdvancesState(t *te
 	if hole.Hid != 2 {
 		t.Fatalf("hid = %d, want 2 after upgrade", hole.Hid)
 	}
-	if hole.ShowLvl != 2 {
-		t.Fatalf("showLvl = %d, want 2 after upgrade", hole.ShowLvl)
+	if hole.ShowLvl != 1 {
+		t.Fatalf("showLvl = %d, want look 1 until hole level 30", hole.ShowLvl)
 	}
 }
 

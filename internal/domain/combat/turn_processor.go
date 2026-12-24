@@ -84,6 +84,7 @@ type SkillInfo struct {
 	AreaType     AreaType
 	AreaSize     int
 	BuffID       int
+	BuffIconID   int
 	BuffEffect   StatusEffectType
 	BuffRate     float64
 	BuffDuration int

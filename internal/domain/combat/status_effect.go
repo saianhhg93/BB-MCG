@@ -33,6 +33,7 @@ type StatusEffect struct {
 	SourceID    string
 	StackCount  int
 	Buff        *BuffSpec
+	IconID      int
 	TickHP      int
 	ShieldHits  int
 	ShieldPower int
@@ -126,11 +127,12 @@ func NewStatusEffectManager() *StatusEffectManager {
 	}
 }
 
-func (m *StatusEffectManager) AddEffect(participantID string, effect *StatusEffect) {
+func (m *StatusEffectManager) AddEffect(participantID string, effect *StatusEffect) int {
 	existing := m.effects[participantID]
 
 	for _, e := range existing {
 		if e.sameKind(effect) {
+			shown := e.icon()
 			e.refresh(effect)
 			if effect.Duration > e.Duration {
 				e.Duration = effect.Duration
@@ -139,11 +141,15 @@ func (m *StatusEffectManager) AddEffect(participantID string, effect *StatusEffe
 				e.Power = effect.Power
 			}
 			e.StackCount++
-			return
+			if shown != e.icon() {
+				return shown
+			}
+			return 0
 		}
 	}
 
 	m.effects[participantID] = append(existing, effect)
+	return 0
 }
 
 func (m *StatusEffectManager) RemoveEffect(participantID string, effectType StatusEffectType) {

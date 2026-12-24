@@ -55,6 +55,5 @@ func (h *Handler) AddDecoHoleLevel(ctx *rtmp.RPCContext, args []interface{}) (in
 	}
 	h.pushStatRefresh(ctx, charID)
 
-	wire := appdress.DecoHoleStateToWire(charID, result.State)
-	return wire, nil
+	return h.broadcastUpgradedDeco(ctx, charID, int(position), result.State), nil
 }

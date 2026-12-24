@@ -1018,6 +1018,18 @@ func (c *Cache) GetCreatureHandbookByCreatureID(cid int) *models.CreatureHandboo
 	return matched
 }
 
+func (c *Cache) GetCreatureHandbookByEvolvedID(cid int) *models.CreatureHandbookTemplate {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	var matched *models.CreatureHandbookTemplate
+	for _, ch := range c.creatureHbook {
+		if cid > 0 && int(ch.EvolutionID) == cid && (matched == nil || ch.ID < matched.ID) {
+			matched = ch
+		}
+	}
+	return matched
+}
+
 func (c *Cache) GetEquipment(id int) *models.EquiptTemplateTemplate {
 	c.mu.RLock()
 	defer c.mu.RUnlock()

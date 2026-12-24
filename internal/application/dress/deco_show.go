@@ -165,6 +165,7 @@ func (s *DecoHoleService) ActiveDecoShow(ctx context.Context, charID int64, deco
 	hole.ActiveFlag = string(rawFlag)
 	if hole.Did == 0 {
 		hole.Did = int64(decoShowID)
+		hole.IsShow = 1
 	}
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return nil, err
@@ -270,7 +271,7 @@ func (s *DecoHoleService) AddDecoHoleLevelTenTimes(ctx context.Context, charID i
 		if passed {
 			hole.Hid = int64(tpl.NextID)
 			hole.Cid = charID
-			hole.ShowLvl = int(nextTpl.Level)
+			hole.ShowLvl = showLvlAfterUpgrade(hole.ShowLvl, int(tpl.Level), int(nextTpl.Level))
 		}
 	}
 
@@ -303,29 +304,13 @@ func (s *DecoHoleService) ChangeShowLvl(ctx context.Context, charID int64, showL
 	if hole == nil {
 		return nil, ErrDecoHoleInvalidPosition
 	}
-	holeLevel := 0
-	if tpl := s.gameDataMgr.GetDecoHole(int(hole.Hid)); tpl != nil {
-		holeLevel = int(tpl.Level)
-	}
-	maxAllowed := 1
-	if holeLevel >= 50 {
-		maxAllowed = 3
-	} else if holeLevel >= 30 {
-		maxAllowed = 2
-	}
-	if showLvl < 1 {
-		showLvl = 1
-	}
-	if showLvl > maxAllowed {
-		showLvl = maxAllowed
-	}
-	hole.ShowLvl = showLvl
+	hole.ShowLvl = min(max(showLvl, 1), decoLooksOpen(s.holeLevel(hole.Hid)))
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return nil, err
 	}
 	return &ChangeShowLvlResult{
 		State:           state,
-		ShouldBroadcast: hole.Did > 0 && hole.IsShow > 0,
+		ShouldBroadcast: hole.Visible(),
 	}, nil
 }
 

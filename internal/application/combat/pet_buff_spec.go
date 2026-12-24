@@ -108,7 +108,7 @@ func buildBuffSpec(row *gamedatamodels.BuffTemplate, level int) *combat.BuffSpec
 	text := cleanSkillText(row.Description)
 	spec := &combat.BuffSpec{
 		ID: int(row.ID), Name: strings.TrimSpace(row.Name), Percent: int(row.PercentFlag) == 1,
-		HasIcon: row.ID < flashMissingBuffLo || row.ID > flashMissingBuffHi,
+		HasIcon: clientsKnowBuff(int(row.ID)),
 	}
 	readBuffState(spec, row, text)
 	ids := []float64{row.Prop1, row.Prop2, row.Prop3, row.Prop4, row.Prop5, row.Prop6}
@@ -129,6 +129,10 @@ func buildBuffSpec(row *gamedatamodels.BuffTemplate, level int) *combat.BuffSpec
 	}
 	spec.Harmful = harmfulBuff(spec)
 	return spec
+}
+
+func clientsKnowBuff(id int) bool {
+	return id > 0 && (id < flashMissingBuffLo || id > flashMissingBuffHi)
 }
 
 func readBuffState(spec *combat.BuffSpec, row *gamedatamodels.BuffTemplate, text string) {

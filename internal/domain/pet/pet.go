@@ -592,6 +592,14 @@ func (p *Pet) ToDTO() map[string]interface{} {
 	}
 }
 
+func (p *Pet) ShownPSVResCode() int64 {
+	code, ok := petSceneIntValue(p.Property["isShowPSV"])
+	if !ok {
+		return 0
+	}
+	return int64(code)
+}
+
 func (p *Pet) ToSceneDTO() map[string]interface{} {
 	property := clonePetProperty(p.Property)
 	property["state"] = p.ClientState()
@@ -624,7 +632,7 @@ func (p *Pet) ToSceneDTO() map[string]interface{} {
 		dto[petEquipmentSlotKey(slot)] = p.EquipmentItemID(slot)
 	}
 
-	if psvRes, ok := petSceneIntValue(p.Property["isShowPSV"]); ok && psvRes != 0 {
+	if psvRes := p.ShownPSVResCode(); psvRes != 0 {
 		dto["isShowPSV"] = psvRes
 	}
 

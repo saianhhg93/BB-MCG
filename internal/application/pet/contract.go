@@ -120,7 +120,11 @@ func (s *Service) seedDefaultPetSkills(p *domainpet.Pet) {
 		skillIDs = append(skillIDs, skillID)
 	}
 
-	if handbook := s.gameDataManager.GetCreatureHandbookByCreatureID(int(p.TemplateID)); handbook != nil {
+	handbook := s.gameDataManager.GetCreatureHandbookByCreatureID(int(p.TemplateID))
+	if handbook == nil {
+		handbook = s.gameDataManager.GetCreatureHandbookByEvolvedID(int(p.TemplateID))
+	}
+	if handbook != nil {
 		appendSkill(int(handbook.SkillId1))
 		appendSkill(int(handbook.SkillId2))
 		appendSkill(int(handbook.SkillId3))

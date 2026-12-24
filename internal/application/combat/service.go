@@ -57,6 +57,7 @@ type Service struct {
 	npcRepo            npc.Repository
 	petRepo            domainpet.Repository
 	equipStatsProvider EquipmentStatsProvider
+	visualStates       VisualStateProvider
 	battlePetProvider  BattlePetProvider
 	rateProvider       RateProvider
 	itemService        *appitem.Service

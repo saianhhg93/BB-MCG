@@ -130,6 +130,12 @@ type Participant struct {
 
 	Star          int
 	WeaponResCode int64
+	WingResCode   int64
+	DressResCode  int64
+	Gender        int
+	PrsUseID      int
+	DecoInfo      map[string]interface{}
+	ShowPSV       int64
 	Ee            string
 	Ef            bool
 	En            int
@@ -223,6 +229,9 @@ func (p *Participant) ToDTO() map[string]interface{} {
 		if p.PetColor != 0 {
 			dto["c"] = p.PetColor
 		}
+		if p.ShowPSV > 0 {
+			dto["isShowPSV"] = p.ShowPSV
+		}
 
 	case ParticipantTypeCharacter:
 		dto["mp"] = fmt.Sprintf("%d", p.CurrentMP)
@@ -234,6 +243,13 @@ func (p *Participant) ToDTO() map[string]interface{} {
 		dto["en"] = p.En
 		if p.WeaponResCode > 0 {
 			dto["wp"] = fmt.Sprintf("%d", p.WeaponResCode)
+		}
+		dto["gender"] = p.Gender
+		dto["wingResCode"] = p.WingResCode
+		dto["dressResCode"] = p.DressResCode
+		dto["prsUseId"] = p.PrsUseID
+		if p.DecoInfo != nil {
+			dto["decoInfo"] = p.DecoInfo
 		}
 	}
 

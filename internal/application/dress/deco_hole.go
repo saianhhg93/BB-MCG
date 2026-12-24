@@ -109,9 +109,9 @@ func (s *DecoHoleService) loadState(ctx context.Context, charID int64) (*DecoHol
 		if st == nil || st.FeatureKey != domainfeature.FeatureDecoHole {
 			continue
 		}
-		return decodeDecoHoleState(charID, st.State), nil
+		return s.repairShowLevels(decodeDecoHoleState(charID, st.State)), nil
 	}
-	return s.bootstrapState(charID), nil
+	return s.repairShowLevels(s.bootstrapState(charID)), nil
 }
 
 func (s *DecoHoleService) bootstrapState(charID int64) *DecoHoleState {
@@ -212,7 +212,7 @@ func (s *DecoHoleService) AddDecoHoleLevel(ctx context.Context, charID int64, po
 
 	hole.Hid = int64(nextID)
 	hole.Cid = charID
-	hole.ShowLvl = int(nextTpl.Level)
+	hole.ShowLvl = showLvlAfterUpgrade(hole.ShowLvl, int(tpl.Level), int(nextTpl.Level))
 
 	if saveErr := s.saveState(ctx, charID, state); saveErr != nil {
 		return nil, fmt.Errorf("deco_hole: persist state: %w", saveErr)
