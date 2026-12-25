@@ -72,6 +72,10 @@ func (r *questTestCharacterRepo) UpdateStats(ctx context.Context, id int64, hp, 
 	return nil
 }
 
+func (r *questTestCharacterRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
+
 type questTestItemRepo struct {
 	nextID int64
 	items  map[int64]*domainitem.Item

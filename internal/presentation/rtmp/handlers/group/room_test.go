@@ -94,6 +94,10 @@ func (r *roomTestCharacterRepo) UpdateStats(ctx context.Context, id int64, hp, m
 	return nil
 }
 
+func (r *roomTestCharacterRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
+
 type roomCallbackCall struct {
 	characterID int64
 	method      string

@@ -74,6 +74,9 @@ func (r *astCharRepo) UpdatePosition(context.Context, int64, domainchar.Position
 	return nil
 }
 func (r *astCharRepo) UpdateStats(context.Context, int64, int, int, int) error { return nil }
+func (r *astCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
 
 func TestAstrology_All5FormulasAndDailyICTReset(t *testing.T) {
 	f3 := evaluateFormulas([]int{1, 6, 9}, nil)

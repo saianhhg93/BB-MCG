@@ -41,12 +41,15 @@ func (r *wedTestCharRepo) Update(_ context.Context, c *domainchar.Character) err
 	r.chars[c.ID] = c
 	return nil
 }
-func (r *wedTestCharRepo) Delete(context.Context, int64) error                 { return nil }
-func (r *wedTestCharRepo) ExistsByName(context.Context, string) (bool, error)  { return false, nil }
+func (r *wedTestCharRepo) Delete(context.Context, int64) error                { return nil }
+func (r *wedTestCharRepo) ExistsByName(context.Context, string) (bool, error) { return false, nil }
 func (r *wedTestCharRepo) UpdatePosition(context.Context, int64, domainchar.Position) error {
 	return nil
 }
 func (r *wedTestCharRepo) UpdateStats(context.Context, int64, int, int, int) error { return nil }
+func (r *wedTestCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
 
 type wedTestMarriageRepo struct {
 	rec *domainmarriage.MarriageRecord
@@ -55,7 +58,9 @@ type wedTestMarriageRepo struct {
 func (r *wedTestMarriageRepo) FindByPartner(context.Context, int64) (*domainmarriage.MarriageRecord, error) {
 	return r.rec, nil
 }
-func (r *wedTestMarriageRepo) Create(context.Context, *domainmarriage.MarriageRecord) error { return nil }
+func (r *wedTestMarriageRepo) Create(context.Context, *domainmarriage.MarriageRecord) error {
+	return nil
+}
 func (r *wedTestMarriageRepo) ListRanks(context.Context, int, int) ([]*domainmarriage.CoupleRank, error) {
 	return nil, nil
 }

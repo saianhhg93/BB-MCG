@@ -36,6 +36,9 @@ func (r *mytcCharRepo) UpdatePosition(context.Context, int64, domainchar.Positio
 	return nil
 }
 func (r *mytcCharRepo) UpdateStats(context.Context, int64, int, int, int) error { return nil }
+func (r *mytcCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
 
 func TestAggregateCharacterStatBonusesIncludesMYTC(t *testing.T) {
 	char := domainchar.NewCharacter(uuid.New(), "MytcHero", 2, 0)

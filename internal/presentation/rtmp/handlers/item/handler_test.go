@@ -87,6 +87,10 @@ func (f *itemTestCharacterRepo) UpdateStats(ctx context.Context, id int64, hp, m
 	return nil
 }
 
+func (f *itemTestCharacterRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
+
 type itemTestRepo struct {
 	items map[int64]*domainitem.Item
 }

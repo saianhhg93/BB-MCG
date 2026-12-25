@@ -40,7 +40,9 @@ func (r *gTestCharRepo) FindByID(_ context.Context, id int64) (*domainchar.Chara
 func (r *gTestCharRepo) FindByAccountID(context.Context, uuid.UUID) ([]*domainchar.Character, error) {
 	return nil, nil
 }
-func (r *gTestCharRepo) FindByMapID(context.Context, int) ([]*domainchar.Character, error) { return nil, nil }
+func (r *gTestCharRepo) FindByMapID(context.Context, int) ([]*domainchar.Character, error) {
+	return nil, nil
+}
 func (r *gTestCharRepo) FindByName(context.Context, string) (*domainchar.Character, error) {
 	return nil, nil
 }
@@ -49,10 +51,13 @@ func (r *gTestCharRepo) Update(_ context.Context, c *domainchar.Character) error
 	r.chars[c.ID] = c
 	return nil
 }
-func (r *gTestCharRepo) Delete(context.Context, int64) error                         { return nil }
-func (r *gTestCharRepo) ExistsByName(context.Context, string) (bool, error)          { return false, nil }
+func (r *gTestCharRepo) Delete(context.Context, int64) error                              { return nil }
+func (r *gTestCharRepo) ExistsByName(context.Context, string) (bool, error)               { return false, nil }
 func (r *gTestCharRepo) UpdatePosition(context.Context, int64, domainchar.Position) error { return nil }
-func (r *gTestCharRepo) UpdateStats(context.Context, int64, int, int, int) error     { return nil }
+func (r *gTestCharRepo) UpdateStats(context.Context, int64, int, int, int) error          { return nil }
+func (r *gTestCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
 
 type gTestRepo struct {
 	g       *domainguild.Guild
@@ -91,16 +96,18 @@ func (r *gTestRepo) AddMember(_ context.Context, gid, cid int64, rank int) error
 	r.g.Population++
 	return nil
 }
-func (r *gTestRepo) RemoveMember(context.Context, int64, int64) error                  { return nil }
-func (r *gTestRepo) UpdateMemberRank(context.Context, int64, int64, int) error         { return nil }
+func (r *gTestRepo) RemoveMember(context.Context, int64, int64) error          { return nil }
+func (r *gTestRepo) UpdateMemberRank(context.Context, int64, int64, int) error { return nil }
 func (r *gTestRepo) AddMemberContribution(context.Context, int64, int64, int64, int64, int64) error {
 	return nil
 }
 func (r *gTestRepo) SetMemberContribution(context.Context, int64, int64, int64, int64, int64) error {
 	return nil
 }
-func (r *gTestRepo) UpdateLeader(context.Context, int64, int64, int64) error             { return nil }
-func (r *gTestRepo) CreateApplication(context.Context, *domainguild.GuildApplication) error { return nil }
+func (r *gTestRepo) UpdateLeader(context.Context, int64, int64, int64) error { return nil }
+func (r *gTestRepo) CreateApplication(context.Context, *domainguild.GuildApplication) error {
+	return nil
+}
 func (r *gTestRepo) GetApplicationByID(context.Context, int64) (*domainguild.GuildApplication, error) {
 	return nil, nil
 }
@@ -110,30 +117,32 @@ func (r *gTestRepo) GetApplicationByCharacterID(context.Context, int64) (*domain
 func (r *gTestRepo) ListApplications(context.Context, int64) ([]*domainguild.GuildApplication, error) {
 	return nil, nil
 }
-func (r *gTestRepo) DeleteApplication(context.Context, int64) error                        { return nil }
+func (r *gTestRepo) DeleteApplication(context.Context, int64) error { return nil }
 func (r *gTestRepo) SaveRankSettings(context.Context, int64, int64, []map[string]interface{}) error {
 	return nil
 }
 func (r *gTestRepo) LoadRankSettings(context.Context, int64) ([]map[string]interface{}, error) {
 	return nil, nil
 }
-func (r *gTestRepo) SaveBankPageCount(context.Context, int64, int64, int) error            { return nil }
-func (r *gTestRepo) LoadBankPageCount(context.Context, int64) (int, error)                 { return 1, nil }
+func (r *gTestRepo) SaveBankPageCount(context.Context, int64, int64, int) error { return nil }
+func (r *gTestRepo) LoadBankPageCount(context.Context, int64) (int, error)      { return 1, nil }
 func (r *gTestRepo) ListWarehouseSlots(context.Context, int64) ([]*domainguild.GuildWarehouseSlot, error) {
 	return nil, nil
 }
 func (r *gTestRepo) UpsertWarehouseMaterial(context.Context, int64, int, int) (*domainguild.GuildWarehouseSlot, error) {
 	return nil, nil
 }
-func (r *gTestRepo) UpdateWarehouseSlot(context.Context, int64, int64, int, int) error     { return nil }
-func (r *gTestRepo) DeleteWarehouseSlot(context.Context, int64, int64) error                { return nil }
-func (r *gTestRepo) GetGuildSkillIDs(context.Context, int64) ([]int, error)                 { return nil, nil }
-func (r *gTestRepo) GetGuildSkillLevels(context.Context, int64) (map[int]int, error)       { return nil, nil }
-func (r *gTestRepo) UpsertGuildSkill(context.Context, int64, int, int) error             { return nil }
-func (r *gTestRepo) GetGuildBuildings(context.Context, int64) (map[int]int, error)         { return map[int]int{}, nil }
-func (r *gTestRepo) SetGuildBuildings(context.Context, int64, map[int]int) error           { return nil }
-func (r *gTestRepo) Update(context.Context, *domainguild.Guild) error                       { return nil }
-func (r *gTestRepo) Delete(context.Context, int64) error                                    { return nil }
+func (r *gTestRepo) UpdateWarehouseSlot(context.Context, int64, int64, int, int) error { return nil }
+func (r *gTestRepo) DeleteWarehouseSlot(context.Context, int64, int64) error           { return nil }
+func (r *gTestRepo) GetGuildSkillIDs(context.Context, int64) ([]int, error)            { return nil, nil }
+func (r *gTestRepo) GetGuildSkillLevels(context.Context, int64) (map[int]int, error)   { return nil, nil }
+func (r *gTestRepo) UpsertGuildSkill(context.Context, int64, int, int) error           { return nil }
+func (r *gTestRepo) GetGuildBuildings(context.Context, int64) (map[int]int, error) {
+	return map[int]int{}, nil
+}
+func (r *gTestRepo) SetGuildBuildings(context.Context, int64, map[int]int) error { return nil }
+func (r *gTestRepo) Update(context.Context, *domainguild.Guild) error            { return nil }
+func (r *gTestRepo) Delete(context.Context, int64) error                         { return nil }
 
 type gSearchStore struct {
 	lastKeyword string

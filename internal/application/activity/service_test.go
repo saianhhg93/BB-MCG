@@ -82,6 +82,10 @@ func (r *premiumTestCharacterRepo) UpdateStats(ctx context.Context, id int64, hp
 	return nil
 }
 
+func (r *premiumTestCharacterRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
+
 type premiumTestAccountRepo struct {
 	accounts map[uuid.UUID]*domainauth.Account
 }

@@ -91,6 +91,10 @@ func (r *mockCharacterRepo) UpdateStats(ctx context.Context, id int64, hp, mp, s
 	return nil
 }
 
+func (r *mockCharacterRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
+
 type mockItemRepo struct {
 	items         map[int64]*item.Item
 	mu            sync.RWMutex

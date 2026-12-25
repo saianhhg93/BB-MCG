@@ -198,6 +198,9 @@ func (r *memCharRepo) UpdatePosition(_ context.Context, _ int64, _ domainchar.Po
 	return nil
 }
 func (r *memCharRepo) UpdateStats(_ context.Context, _ int64, _, _, _ int) error { return nil }
+func (r *memCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
 
 type memItemRepo struct {
 	mu     sync.Mutex

@@ -78,3 +78,60 @@ func TestFIX62B_SpendVigorLeavesCurrentSPUntouched(t *testing.T) {
 		t.Fatalf("CurrentSP = %d, want untouched 0", charRepo.char.CurrentSP)
 	}
 }
+
+type fix62RolloverVigorRepo struct {
+	npcHealCharacterRepo
+	dbVigor int
+	calls   []int
+}
+
+func (r *fix62RolloverVigorRepo) SpendVigor(_ context.Context, _ int64, cost int) (int, int, bool, error) {
+	r.calls = append(r.calls, cost)
+	if cost <= 0 {
+		return r.dbVigor, 100, true, nil
+	}
+	if r.dbVigor < cost {
+		return r.dbVigor, 100, false, nil
+	}
+	r.dbVigor -= cost
+	return r.dbVigor, 100, true, nil
+}
+
+func TestFIX62R1_FarmEnsureVigorRolloverAllowsPlanting(t *testing.T) {
+	staleCached := &domainchar.Character{
+		ID:        1,
+		Vigor:     5,
+		MaxVigor:  100,
+		CurrentSP: 44,
+	}
+	repo := &fix62RolloverVigorRepo{
+		npcHealCharacterRepo: npcHealCharacterRepo{char: staleCached},
+		dbVigor:              100,
+	}
+	tr := &npcSPTransport{}
+	conn := rtmp.NewConnection(1, nil, nil, zap.NewNop())
+	conn.SetTransport(tr)
+	conn.SetCharacter("1")
+	ctx := &rtmp.RPCContext{Context: context.Background(), ConnID: 1, CharacterID: "1", Connection: conn}
+	h := &Handler{
+		charService: appchar.NewService(repo, zap.NewNop()),
+		logger:      zap.NewNop(),
+	}
+
+	if !h.ensureFarmPlantVigor(ctx.Context, staleCached, farmPlantVigorCost) {
+		t.Fatalf("expected planting allowed after DB rollover refresh from 5 to 100")
+	}
+	if staleCached.Vigor != 100 {
+		t.Fatalf("vigor after refresh = %d, want 100", staleCached.Vigor)
+	}
+	h.applyFarmPlantVigorCost(ctx, staleCached)
+	if staleCached.Vigor != 75 || repo.dbVigor != 75 {
+		t.Fatalf("vigor after plant = cached:%d db:%d, want 75/75", staleCached.Vigor, repo.dbVigor)
+	}
+	if staleCached.CurrentSP != 44 {
+		t.Fatalf("CurrentSP = %d, want untouched 44", staleCached.CurrentSP)
+	}
+	if len(repo.calls) != 2 || repo.calls[0] != 0 || repo.calls[1] != 25 {
+		t.Fatalf("SpendVigor calls = %v, want [0 25]", repo.calls)
+	}
+}

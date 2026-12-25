@@ -68,9 +68,11 @@ func (r *wingTestItemRepo) Delete(_ context.Context, id int64) error {
 	delete(r.items, id)
 	return nil
 }
-func (r *wingTestItemRepo) DeleteByCharacterID(context.Context, int64) error             { return nil }
-func (r *wingTestItemRepo) MoveItem(context.Context, int64, domainitem.SlotType, int) error { return nil }
-func (r *wingTestItemRepo) UpdateStack(context.Context, int64, int) error                   { return nil }
+func (r *wingTestItemRepo) DeleteByCharacterID(context.Context, int64) error { return nil }
+func (r *wingTestItemRepo) MoveItem(context.Context, int64, domainitem.SlotType, int) error {
+	return nil
+}
+func (r *wingTestItemRepo) UpdateStack(context.Context, int64, int) error { return nil }
 func (r *wingTestItemRepo) FindFirstEmptySlot(_ context.Context, charID int64, st domainitem.SlotType, maxSlots int) (int, error) {
 	used := map[int]bool{}
 	for _, it := range r.items {
@@ -116,12 +118,15 @@ func (r *wingTestCharRepo) Update(_ context.Context, c *domainchar.Character) er
 	r.chars[c.ID] = c
 	return nil
 }
-func (r *wingTestCharRepo) Delete(context.Context, int64) error                 { return nil }
-func (r *wingTestCharRepo) ExistsByName(context.Context, string) (bool, error)  { return false, nil }
+func (r *wingTestCharRepo) Delete(context.Context, int64) error                { return nil }
+func (r *wingTestCharRepo) ExistsByName(context.Context, string) (bool, error) { return false, nil }
 func (r *wingTestCharRepo) UpdatePosition(context.Context, int64, domainchar.Position) error {
 	return nil
 }
 func (r *wingTestCharRepo) UpdateStats(context.Context, int64, int, int, int) error { return nil }
+func (r *wingTestCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
 
 func loadWingTestGameData(t *testing.T) *gamedata.Manager {
 	t.Helper()

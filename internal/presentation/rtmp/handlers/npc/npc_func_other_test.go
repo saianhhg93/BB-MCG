@@ -71,6 +71,24 @@ func (r *npcHealCharacterRepo) UpdateStats(ctx context.Context, id int64, hp, mp
 	return nil
 }
 
+func (r *npcHealCharacterRepo) SpendVigor(ctx context.Context, id int64, cost int) (int, int, bool, error) {
+	if r.char == nil || r.char.ID != id {
+		return 0, 0, false, errors.New("character not found")
+	}
+	maxVigor := r.char.MaxVigor
+	if maxVigor <= 0 {
+		maxVigor = 100
+	}
+	if cost <= 0 {
+		return r.char.Vigor, maxVigor, true, nil
+	}
+	if r.char.Vigor < cost {
+		return r.char.Vigor, maxVigor, false, nil
+	}
+	r.char.Vigor -= cost
+	return r.char.Vigor, maxVigor, true, nil
+}
+
 type npcHealPetRepo struct {
 	pets      map[int64]*domainpet.Pet
 	saveCount int

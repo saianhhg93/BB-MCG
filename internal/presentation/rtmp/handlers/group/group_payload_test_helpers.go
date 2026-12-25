@@ -62,6 +62,10 @@ func (r *roomPayloadCharacterRepo) UpdateStats(ctx context.Context, id int64, hp
 	return nil
 }
 
+func (r *roomPayloadCharacterRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
+
 func newRoomPayloadCharacterService(t *testing.T) *appchar.Service {
 	t.Helper()
 	repo := &roomPayloadCharacterRepo{

@@ -75,3 +75,21 @@ func TestFIX62C1_AdapterProfilesAndUntouchedGuard(t *testing.T) {
 		}
 	}
 }
+
+func TestFIX62N6_FirstAidBaseHealPctMatchesUpgraded(t *testing.T) {
+	mgr := memrepo.GameData(t, map[string][]string{
+		"TBL_SKILL": {
+			`{"id":2124,"name":"Khẩn Cấp Bao Trát","type":5,"targetType":3,"useMp":10}`,
+			`{"id":2133,"name":"Khẩn Cấp Bao Trát","type":5,"targetType":3,"useMp":100}`,
+		},
+	})
+	adapter := NewGamedataSkillAdapter(mgr)
+	lv1 := adapter.GetSkillInfo(2124)
+	if lv1 == nil || lv1.Class == nil || lv1.Class.HealMaxHPPct != 23 {
+		t.Fatalf("2124 HealMaxHPPct = %v, want 23", lv1)
+	}
+	lv10 := adapter.GetSkillInfo(2133)
+	if lv10 == nil || lv10.Class == nil || lv10.Class.HealMaxHPPct != 50 {
+		t.Fatalf("2133 HealMaxHPPct = %v, want 50", lv10)
+	}
+}

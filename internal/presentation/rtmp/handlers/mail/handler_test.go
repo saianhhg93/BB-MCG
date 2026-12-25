@@ -86,6 +86,9 @@ func (r *stubMailCharRepo) UpdatePosition(_ context.Context, _ int64, _ domainch
 	return nil
 }
 func (r *stubMailCharRepo) UpdateStats(_ context.Context, _ int64, _, _, _ int) error { return nil }
+func (r *stubMailCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
 
 type stubMailGDRepo struct {
 	tables map[string][]json.RawMessage
@@ -104,7 +107,7 @@ func (r *stubMailGDRepo) UpsertBatch(_ context.Context, _ string, _ []gamedata.R
 	return nil
 }
 func (r *stubMailGDRepo) DeleteByTableAndID(_ context.Context, _ string, _ int) error { return nil }
-func (r *stubMailGDRepo) DeleteAllByTable(_ context.Context, _ string) error           { return nil }
+func (r *stubMailGDRepo) DeleteAllByTable(_ context.Context, _ string) error          { return nil }
 func (r *stubMailGDRepo) CountByTable(_ context.Context, _ string) (int, error)       { return 0, nil }
 func (r *stubMailGDRepo) GetTableNames(_ context.Context) ([]string, error) {
 	return []string{models.TableEquiptTemplate}, nil

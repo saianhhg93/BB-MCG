@@ -97,6 +97,9 @@ func (r *fakeCharRepo) UpdatePosition(ctx context.Context, id int64, pos domainc
 	return nil
 }
 func (r *fakeCharRepo) UpdateStats(ctx context.Context, id int64, hp, mp, sp int) error { return nil }
+func (r *fakeCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
 
 func loadStarManager(t *testing.T, rows []map[string]interface{}) *gamedata.Manager {
 	t.Helper()

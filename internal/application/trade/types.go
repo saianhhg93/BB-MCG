@@ -81,13 +81,13 @@ type LockResult struct {
 }
 
 type ConfirmResult struct {
-	TradeID             int64
-	SelfID              int64
-	TargetID            int64
-	Completed           bool
-	Failed              bool
-	Info                string
-	Received            []interface{}
+	TradeID                int64
+	SelfID                 int64
+	TargetID               int64
+	Completed              bool
+	Failed                 bool
+	Info                   string
+	Received               []interface{}
 	AddedByCharacter       map[int64][]map[string]interface{}
 	RemovedPetsByCharacter map[int64][]int64
 	AddedPetsByCharacter   map[int64][]map[string]interface{}
@@ -101,12 +101,13 @@ type Service struct {
 	petRepo  PetRepository
 	logger   *zap.Logger
 
-	mu          sync.Mutex
-	charLocks   sync.Map
-	petEnricher func(context.Context, *domainpet.Pet)
-	nextTradeID int64
-	sessions    map[int64]*tradeSession
-	byCharacter map[int64]int64
+	mu             sync.Mutex
+	charLocks      sync.Map
+	petEnricher    func(context.Context, *domainpet.Pet)
+	itemDTOBuilder func(*domainitem.Item) map[string]interface{}
+	nextTradeID    int64
+	sessions       map[int64]*tradeSession
+	byCharacter    map[int64]int64
 }
 
 type tradeSession struct {

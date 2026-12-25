@@ -57,7 +57,9 @@ type sgCharRepo struct {
 	char *domainchar.Character
 }
 
-func (r *sgCharRepo) FindByID(context.Context, int64) (*domainchar.Character, error) { return r.char, nil }
+func (r *sgCharRepo) FindByID(context.Context, int64) (*domainchar.Character, error) {
+	return r.char, nil
+}
 func (r *sgCharRepo) FindByAccountID(context.Context, uuid.UUID) ([]*domainchar.Character, error) {
 	return nil, nil
 }
@@ -75,6 +77,9 @@ func (r *sgCharRepo) UpdatePosition(context.Context, int64, domainchar.Position)
 	return nil
 }
 func (r *sgCharRepo) UpdateStats(context.Context, int64, int, int, int) error { return nil }
+func (r *sgCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
 
 type sgItemRepo struct {
 	items map[int64]*domainitem.Item
@@ -119,8 +124,8 @@ func (r *sgItemRepo) Delete(_ context.Context, id int64) error {
 	delete(r.items, id)
 	return nil
 }
-func (r *sgItemRepo) DeleteByCharacterID(context.Context, int64) error                     { return nil }
-func (r *sgItemRepo) MoveItem(context.Context, int64, domainitem.SlotType, int) error      { return nil }
+func (r *sgItemRepo) DeleteByCharacterID(context.Context, int64) error                { return nil }
+func (r *sgItemRepo) MoveItem(context.Context, int64, domainitem.SlotType, int) error { return nil }
 func (r *sgItemRepo) UpdateStack(_ context.Context, id int64, stack int) error {
 	r.items[id].StackCount = stack
 	return nil

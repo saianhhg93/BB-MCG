@@ -183,6 +183,10 @@ func (f *fakeCharacterRepo) UpdateStats(ctx context.Context, id int64, hp, mp, s
 	return nil
 }
 
+func (f *fakeCharacterRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
+
 type fakeNPCRepo struct{}
 
 func (f *fakeNPCRepo) FindByID(ctx context.Context, id int) (*npc.NPC, error) {

@@ -169,25 +169,7 @@ func (s *Service) GetCharacter(ctx context.Context, characterID int64) (*charact
 }
 
 func (s *Service) SpendVigor(ctx context.Context, characterID int64, cost int) (int, int, bool, error) {
-	if spender, ok := s.repo.(character.VigorSpender); ok {
-		return spender.SpendVigor(ctx, characterID, cost)
-	}
-	char, err := s.repo.FindByID(ctx, characterID)
-	if err != nil || char == nil {
-		return 0, 0, false, err
-	}
-	maxVigor := char.MaxVigor
-	if maxVigor <= 0 {
-		maxVigor = 100
-	}
-	if char.Vigor < cost {
-		return char.Vigor, maxVigor, false, nil
-	}
-	char.Vigor -= cost
-	if err := s.repo.Update(ctx, char); err != nil {
-		return 0, 0, false, err
-	}
-	return char.Vigor, maxVigor, true, nil
+	return s.repo.SpendVigor(ctx, characterID, cost)
 }
 
 // GetCharacterAttributes returns character attributes formatted for client (HP, MP, EXP, etc.)

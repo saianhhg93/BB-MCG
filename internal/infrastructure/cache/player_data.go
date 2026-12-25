@@ -114,6 +114,16 @@ func (p *PlayerData) UpdateCharacterStats(hp, mp, sp int) {
 	p.dirtyChar = true
 }
 
+func (p *PlayerData) UpdateCharacterVigor(vigor, maxVigor int) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.Character == nil {
+		return
+	}
+	p.Character.Vigor = vigor
+	p.Character.MaxVigor = maxVigor
+}
+
 func (p *PlayerData) MarkCharacterDirty() {
 	p.mu.Lock()
 	defer p.mu.Unlock()

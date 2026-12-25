@@ -91,6 +91,10 @@ func (f *chatTestCharacterRepo) UpdateStats(ctx context.Context, id int64, hp, m
 	return nil
 }
 
+func (f *chatTestCharacterRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
+
 type chatCallbackCall struct {
 	method string
 	args   []interface{}

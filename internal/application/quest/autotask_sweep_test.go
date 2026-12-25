@@ -19,7 +19,9 @@ func (r *atCharRepo) FindByID(context.Context, int64) (*domainchar.Character, er
 func (r *atCharRepo) FindByAccountID(context.Context, uuid.UUID) ([]*domainchar.Character, error) {
 	return nil, nil
 }
-func (r *atCharRepo) FindByMapID(context.Context, int) ([]*domainchar.Character, error) { return nil, nil }
+func (r *atCharRepo) FindByMapID(context.Context, int) ([]*domainchar.Character, error) {
+	return nil, nil
+}
 func (r *atCharRepo) FindByName(context.Context, string) (*domainchar.Character, error) {
 	return nil, nil
 }
@@ -28,10 +30,13 @@ func (r *atCharRepo) Update(_ context.Context, c *domainchar.Character) error {
 	r.c = c
 	return nil
 }
-func (r *atCharRepo) Delete(context.Context, int64) error                         { return nil }
-func (r *atCharRepo) ExistsByName(context.Context, string) (bool, error)          { return false, nil }
+func (r *atCharRepo) Delete(context.Context, int64) error                              { return nil }
+func (r *atCharRepo) ExistsByName(context.Context, string) (bool, error)               { return false, nil }
 func (r *atCharRepo) UpdatePosition(context.Context, int64, domainchar.Position) error { return nil }
-func (r *atCharRepo) UpdateStats(context.Context, int64, int, int, int) error     { return nil }
+func (r *atCharRepo) UpdateStats(context.Context, int64, int, int, int) error          { return nil }
+func (r *atCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
 
 type atFeatRepo struct {
 	states map[string]*domainfeature.CharacterFeatureState
@@ -40,7 +45,9 @@ type atFeatRepo struct {
 func (r *atFeatRepo) GetCharacterProgression(context.Context, int64) (*domainfeature.CharacterProgression, error) {
 	return nil, nil
 }
-func (r *atFeatRepo) UpsertCharacterSoulProgression(context.Context, int64, int, int64) error { return nil }
+func (r *atFeatRepo) UpsertCharacterSoulProgression(context.Context, int64, int, int64) error {
+	return nil
+}
 func (r *atFeatRepo) ListCharacterFeatureStates(context.Context, int64) ([]*domainfeature.CharacterFeatureState, error) {
 	var out []*domainfeature.CharacterFeatureState
 	for _, st := range r.states {

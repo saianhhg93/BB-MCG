@@ -263,6 +263,10 @@ func (r *vipShopCharacterRepo) UpdateStats(ctx context.Context, id int64, hp, mp
 	return nil
 }
 
+func (r *vipShopCharacterRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
+
 type fakeVIPShopRepo struct {
 	mu        sync.Mutex
 	rotation  *VIPShopRotation

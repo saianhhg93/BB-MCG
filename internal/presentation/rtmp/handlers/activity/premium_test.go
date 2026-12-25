@@ -88,6 +88,10 @@ func (r *premiumHandlerCharacterRepo) UpdateStats(ctx context.Context, id int64,
 	return nil
 }
 
+func (r *premiumHandlerCharacterRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
+
 type premiumHandlerAccountRepo struct {
 	account *domainauth.Account
 }

@@ -41,6 +41,9 @@ func (r *achTestCharRepo) UpdatePosition(context.Context, int64, domainchar.Posi
 	return nil
 }
 func (r *achTestCharRepo) UpdateStats(context.Context, int64, int, int, int) error { return nil }
+func (r *achTestCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
 
 func TestAchievement_GrantStructuredReward_ExpCase5(t *testing.T) {
 	char := &domainchar.Character{ID: 7, Name: "Hero", Level: 10, Experience: 100}

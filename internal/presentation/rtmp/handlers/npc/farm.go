@@ -4,6 +4,7 @@
 package npc
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strconv"
@@ -119,7 +120,7 @@ func (h *Handler) handleFarmScriptAction(ctx *rtmp.RPCContext, characterID int64
 			_ = ctx.Connection.SendCallback("onSystemSay", "Cấp độ kỹ năng không đủ")
 			return true, nil
 		}
-		if !hasFarmPlantVigor(char, farmPlantVigorCost) {
+		if !h.ensureFarmPlantVigor(ctx.Context, char, farmPlantVigorCost) {
 			_ = ctx.Connection.SendCallback("onSystemMsgCode", 20)
 			return true, nil
 		}
@@ -279,7 +280,7 @@ func (h *Handler) handleFarmScriptAction(ctx *rtmp.RPCContext, characterID int64
 			_ = ctx.Connection.SendCallback("onSystemSay", "Cấp độ kỹ năng không đủ")
 			return true, nil
 		}
-		if !hasFarmPlantVigor(char, farmPlantVigorCost) {
+		if !h.ensureFarmPlantVigor(ctx.Context, char, farmPlantVigorCost) {
 			_ = ctx.Connection.SendCallback("onSystemMsgCode", 20)
 			return true, nil
 		}
@@ -462,6 +463,24 @@ func (h *Handler) sendBlockingFarmPlotNotice(ctx *rtmp.RPCContext, characterID i
 
 func hasFarmPlantVigor(char *domainchar.Character, cost int) bool {
 	return char != nil && cost > 0 && char.Vigor >= cost
+}
+
+func (h *Handler) ensureFarmPlantVigor(ctx context.Context, char *domainchar.Character, cost int) bool {
+	if char == nil || cost <= 0 {
+		return false
+	}
+	if h.charService != nil {
+		currentVigor, _, _, err := h.charService.SpendVigor(ctx, char.ID, 0)
+		if err != nil {
+			h.logger.Warn("Failed to refresh farm plant vigor",
+				zap.Int64("character_id", char.ID),
+				zap.Error(err))
+			return false
+		}
+		char.Vigor = currentVigor
+		return currentVigor >= cost
+	}
+	return hasFarmPlantVigor(char, cost)
 }
 
 func (h *Handler) applyFarmPlantVigorCost(ctx *rtmp.RPCContext, char *domainchar.Character) {

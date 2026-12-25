@@ -37,6 +37,12 @@ func (s *Service) SetPetEnricher(fn func(context.Context, *domainpet.Pet)) {
 	s.mu.Unlock()
 }
 
+func (s *Service) SetItemDTOBuilder(fn func(*domainitem.Item) map[string]interface{}) {
+	s.mu.Lock()
+	s.itemDTOBuilder = fn
+	s.mu.Unlock()
+}
+
 func (s *Service) StartTrade(ctx context.Context, initiatorID int64, targetID int64) (*StartResult, error) {
 	if initiatorID <= 0 || targetID <= 0 {
 		return nil, pkgerrors.ErrInvalidInput
@@ -263,10 +269,10 @@ func (s *Service) ConfirmTrade(ctx context.Context, charID int64) (*ConfirmResul
 		SelfID:    charID,
 		TargetID:  targetID,
 		Completed: true,
-		Received:  toItemDTOList(execution.ReceivedByCharacter[charID]),
+		Received:  s.toItemDTOList(execution.ReceivedByCharacter[charID]),
 		AddedByCharacter: map[int64][]map[string]interface{}{
-			snapshot.InitiatorID: toItemDTOMapList(execution.ReceivedByCharacter[snapshot.InitiatorID]),
-			snapshot.TargetID:    toItemDTOMapList(execution.ReceivedByCharacter[snapshot.TargetID]),
+			snapshot.InitiatorID: s.toItemDTOMapList(execution.ReceivedByCharacter[snapshot.InitiatorID]),
+			snapshot.TargetID:    s.toItemDTOMapList(execution.ReceivedByCharacter[snapshot.TargetID]),
 		},
 		RemovedPetsByCharacter: execution.RemovedPetsByCharacter,
 		AddedPetsByCharacter:   execution.AddedPetsByCharacter,
@@ -937,24 +943,34 @@ func cloneMap(source map[string]interface{}) map[string]interface{} {
 	return cloned
 }
 
-func toItemDTOList(items []*domainitem.Item) []interface{} {
+func (s *Service) itemToDTO(it *domainitem.Item) map[string]interface{} {
+	s.mu.Lock()
+	builder := s.itemDTOBuilder
+	s.mu.Unlock()
+	if builder != nil {
+		return builder(it)
+	}
+	return it.ToDTO()
+}
+
+func (s *Service) toItemDTOList(items []*domainitem.Item) []interface{} {
 	out := make([]interface{}, 0, len(items))
 	for _, it := range items {
 		if it == nil {
 			continue
 		}
-		out = append(out, it.ToDTO())
+		out = append(out, s.itemToDTO(it))
 	}
 	return out
 }
 
-func toItemDTOMapList(items []*domainitem.Item) []map[string]interface{} {
+func (s *Service) toItemDTOMapList(items []*domainitem.Item) []map[string]interface{} {
 	out := make([]map[string]interface{}, 0, len(items))
 	for _, it := range items {
 		if it == nil {
 			continue
 		}
-		out = append(out, it.ToDTO())
+		out = append(out, s.itemToDTO(it))
 	}
 	return out
 }

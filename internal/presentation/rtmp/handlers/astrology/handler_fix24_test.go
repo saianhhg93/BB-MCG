@@ -35,9 +35,9 @@ func (t *astroCapTransport) WriteCommandSync(ctx context.Context, method string,
 	return t.WriteCommand(ctx, method, args)
 }
 func (t *astroCapTransport) WriteResult(context.Context, int64, interface{}) error { return nil }
-func (t *astroCapTransport) WriteError(context.Context, int64, error) error       { return nil }
-func (t *astroCapTransport) Kind() string                                         { return "ws" }
-func (t *astroCapTransport) Close() error                                         { return nil }
+func (t *astroCapTransport) WriteError(context.Context, int64, error) error        { return nil }
+func (t *astroCapTransport) Kind() string                                          { return "ws" }
+func (t *astroCapTransport) Close() error                                          { return nil }
 
 type astroMemFeatureRepo struct {
 	states map[int64]map[string]*domainfeature.CharacterFeatureState
@@ -104,12 +104,15 @@ func (s *astroCharStore) Update(_ context.Context, c *domainchar.Character) erro
 	s.char = c
 	return nil
 }
-func (s *astroCharStore) Delete(context.Context, int64) error                 { return nil }
+func (s *astroCharStore) Delete(context.Context, int64) error                { return nil }
 func (s *astroCharStore) ExistsByName(context.Context, string) (bool, error) { return false, nil }
 func (s *astroCharStore) UpdatePosition(context.Context, int64, domainchar.Position) error {
 	return nil
 }
 func (s *astroCharStore) UpdateStats(context.Context, int64, int, int, int) error { return nil }
+func (s *astroCharStore) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
 
 func TestGetAstrologicData_ReturnsRemainingFreeCountsAndConnFallback(t *testing.T) {
 	char := domainchar.NewCharacter(uuid.New(), "AstroHero", 1, 0)

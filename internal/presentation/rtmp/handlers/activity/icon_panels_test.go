@@ -64,6 +64,10 @@ func (r *activityTestCharacterRepo) UpdateStats(ctx context.Context, id int64, h
 	return nil
 }
 
+func (r *activityTestCharacterRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
+
 func TestGetConsumeNoticeData_ReturnsStarterFields(t *testing.T) {
 	handler := NewHandler(nil, zap.NewNop())
 	handler.SetCharacterRepository(&activityTestCharacterRepo{})

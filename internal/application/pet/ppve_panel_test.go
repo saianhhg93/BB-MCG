@@ -94,6 +94,9 @@ func (r *ppveCharRepo) UpdatePosition(ctx context.Context, id int64, pos domainc
 	return nil
 }
 func (r *ppveCharRepo) UpdateStats(ctx context.Context, id int64, hp, mp, sp int) error { return nil }
+func (r *ppveCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
 
 func newPPVEServiceForTest(gold int64) (*PPVEService, *ppveFeatureRepo, *ppveCharRepo) {
 	feat := newPPVEFeatureRepo()

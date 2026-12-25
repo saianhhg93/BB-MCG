@@ -213,6 +213,9 @@ func (r *memAucCharRepo) UpdatePosition(_ context.Context, _ int64, _ domainchar
 	return nil
 }
 func (r *memAucCharRepo) UpdateStats(_ context.Context, _ int64, _, _, _ int) error { return nil }
+func (r *memAucCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
 
 type memAucItemRepo struct {
 	mu     sync.Mutex
@@ -335,7 +338,7 @@ func (r *aucGDRepo) UpsertBatch(_ context.Context, _ string, _ []gamedata.Record
 	return nil
 }
 func (r *aucGDRepo) DeleteByTableAndID(_ context.Context, _ string, _ int) error { return nil }
-func (r *aucGDRepo) DeleteAllByTable(_ context.Context, _ string) error           { return nil }
+func (r *aucGDRepo) DeleteAllByTable(_ context.Context, _ string) error          { return nil }
 func (r *aucGDRepo) CountByTable(_ context.Context, _ string) (int, error)       { return 0, nil }
 func (r *aucGDRepo) GetTableNames(_ context.Context) ([]string, error) {
 	return []string{models.TableItemTemplate}, nil

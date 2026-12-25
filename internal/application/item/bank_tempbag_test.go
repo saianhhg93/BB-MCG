@@ -52,12 +52,15 @@ func (r *bankTestCharRepo) Update(_ context.Context, c *domainchar.Character) er
 	r.chars[c.ID] = &cp
 	return nil
 }
-func (r *bankTestCharRepo) Delete(_ context.Context, _ int64) error               { return nil }
+func (r *bankTestCharRepo) Delete(_ context.Context, _ int64) error                { return nil }
 func (r *bankTestCharRepo) ExistsByName(_ context.Context, _ string) (bool, error) { return false, nil }
 func (r *bankTestCharRepo) UpdatePosition(_ context.Context, _ int64, _ domainchar.Position) error {
 	return nil
 }
 func (r *bankTestCharRepo) UpdateStats(_ context.Context, _ int64, _, _, _ int) error { return nil }
+func (r *bankTestCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
 
 type bankTestGDRepo struct {
 	tables map[string][]json.RawMessage
@@ -76,7 +79,7 @@ func (r *bankTestGDRepo) UpsertBatch(_ context.Context, _ string, _ []gamedata.R
 	return nil
 }
 func (r *bankTestGDRepo) DeleteByTableAndID(_ context.Context, _ string, _ int) error { return nil }
-func (r *bankTestGDRepo) DeleteAllByTable(_ context.Context, _ string) error           { return nil }
+func (r *bankTestGDRepo) DeleteAllByTable(_ context.Context, _ string) error          { return nil }
 func (r *bankTestGDRepo) CountByTable(_ context.Context, _ string) (int, error)       { return 0, nil }
 func (r *bankTestGDRepo) GetTableNames(_ context.Context) ([]string, error) {
 	return []string{models.TableItemTemplate}, nil

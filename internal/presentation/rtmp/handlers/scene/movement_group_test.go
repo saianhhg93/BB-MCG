@@ -66,6 +66,10 @@ func (r *movementGroupCharacterRepo) UpdateStats(ctx context.Context, id int64, 
 	return nil
 }
 
+func (r *movementGroupCharacterRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
+
 func TestUpdatePosition_LeaderSyncsGroupMemberPositions(t *testing.T) {
 	logger := zaptest.NewLogger(t)
 	charRepo := &movementGroupCharacterRepo{

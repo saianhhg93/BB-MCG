@@ -137,6 +137,10 @@ func (r *questBattleCharacterRepo) UpdateStats(ctx context.Context, id int64, hp
 	return nil
 }
 
+func (r *questBattleCharacterRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
+
 type questBattlePetRepo struct{}
 
 func (r *questBattlePetRepo) Save(ctx context.Context, pet *domainpet.Pet) error {

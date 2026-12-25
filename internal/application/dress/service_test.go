@@ -64,6 +64,10 @@ func (r *dressTestCharacterRepo) UpdateStats(ctx context.Context, id int64, hp, 
 	return nil
 }
 
+func (r *dressTestCharacterRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
+
 func newDressTestService(t *testing.T, char *domainchar.Character, dressRecords ...string) *Service {
 	t.Helper()
 

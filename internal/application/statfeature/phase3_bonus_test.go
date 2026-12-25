@@ -40,6 +40,9 @@ func (r *phase3CharRepo) UpdatePosition(context.Context, int64, domainchar.Posit
 	return nil
 }
 func (r *phase3CharRepo) UpdateStats(context.Context, int64, int, int, int) error { return nil }
+func (r *phase3CharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
 
 func loadPhase3StatFeatureGameData(t *testing.T) *gamedata.Manager {
 	t.Helper()

@@ -24,11 +24,13 @@ import (
 
 type mwTestNetConn struct{}
 
-func (c *mwTestNetConn) Read([]byte) (int, error)         { return 0, nil }
-func (c *mwTestNetConn) Write(b []byte) (int, error)      { return len(b), nil }
-func (c *mwTestNetConn) Close() error                     { return nil }
-func (c *mwTestNetConn) LocalAddr() net.Addr              { return nil }
-func (c *mwTestNetConn) RemoteAddr() net.Addr             { return &net.TCPAddr{IP: net.ParseIP("127.0.0.1"), Port: 1935} }
+func (c *mwTestNetConn) Read([]byte) (int, error)    { return 0, nil }
+func (c *mwTestNetConn) Write(b []byte) (int, error) { return len(b), nil }
+func (c *mwTestNetConn) Close() error                { return nil }
+func (c *mwTestNetConn) LocalAddr() net.Addr         { return nil }
+func (c *mwTestNetConn) RemoteAddr() net.Addr {
+	return &net.TCPAddr{IP: net.ParseIP("127.0.0.1"), Port: 1935}
+}
 func (c *mwTestNetConn) SetDeadline(time.Time) error      { return nil }
 func (c *mwTestNetConn) SetReadDeadline(time.Time) error  { return nil }
 func (c *mwTestNetConn) SetWriteDeadline(time.Time) error { return nil }
@@ -118,12 +120,15 @@ func (r *mwTestCharRepo) Update(_ context.Context, c *domainchar.Character) erro
 	r.char = &cp
 	return nil
 }
-func (r *mwTestCharRepo) Delete(context.Context, int64) error               { return nil }
+func (r *mwTestCharRepo) Delete(context.Context, int64) error                { return nil }
 func (r *mwTestCharRepo) ExistsByName(context.Context, string) (bool, error) { return false, nil }
 func (r *mwTestCharRepo) UpdatePosition(context.Context, int64, domainchar.Position) error {
 	return nil
 }
 func (r *mwTestCharRepo) UpdateStats(context.Context, int64, int, int, int) error { return nil }
+func (r *mwTestCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
 
 func TestMagicWeaponAutoRepair(t *testing.T) {
 	ctx := context.Background()

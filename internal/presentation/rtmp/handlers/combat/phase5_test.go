@@ -20,11 +20,15 @@ type p5CombatCharRepo struct {
 	c *domainchar.Character
 }
 
-func (r *p5CombatCharRepo) FindByID(context.Context, int64) (*domainchar.Character, error) { return r.c, nil }
+func (r *p5CombatCharRepo) FindByID(context.Context, int64) (*domainchar.Character, error) {
+	return r.c, nil
+}
 func (r *p5CombatCharRepo) FindByAccountID(context.Context, uuid.UUID) ([]*domainchar.Character, error) {
 	return nil, nil
 }
-func (r *p5CombatCharRepo) FindByMapID(context.Context, int) ([]*domainchar.Character, error) { return nil, nil }
+func (r *p5CombatCharRepo) FindByMapID(context.Context, int) ([]*domainchar.Character, error) {
+	return nil, nil
+}
 func (r *p5CombatCharRepo) FindByName(context.Context, string) (*domainchar.Character, error) {
 	return nil, nil
 }
@@ -33,10 +37,15 @@ func (r *p5CombatCharRepo) Update(_ context.Context, c *domainchar.Character) er
 	r.c = c
 	return nil
 }
-func (r *p5CombatCharRepo) Delete(context.Context, int64) error                         { return nil }
-func (r *p5CombatCharRepo) ExistsByName(context.Context, string) (bool, error)          { return false, nil }
-func (r *p5CombatCharRepo) UpdatePosition(context.Context, int64, domainchar.Position) error { return nil }
-func (r *p5CombatCharRepo) UpdateStats(context.Context, int64, int, int, int) error     { return nil }
+func (r *p5CombatCharRepo) Delete(context.Context, int64) error                { return nil }
+func (r *p5CombatCharRepo) ExistsByName(context.Context, string) (bool, error) { return false, nil }
+func (r *p5CombatCharRepo) UpdatePosition(context.Context, int64, domainchar.Position) error {
+	return nil
+}
+func (r *p5CombatCharRepo) UpdateStats(context.Context, int64, int, int, int) error { return nil }
+func (r *p5CombatCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
 
 type p5FeatureRepo struct {
 	states map[string]*domainfeature.CharacterFeatureState
@@ -45,7 +54,9 @@ type p5FeatureRepo struct {
 func (r *p5FeatureRepo) GetCharacterProgression(context.Context, int64) (*domainfeature.CharacterProgression, error) {
 	return nil, nil
 }
-func (r *p5FeatureRepo) UpsertCharacterSoulProgression(context.Context, int64, int, int64) error { return nil }
+func (r *p5FeatureRepo) UpsertCharacterSoulProgression(context.Context, int64, int, int64) error {
+	return nil
+}
 func (r *p5FeatureRepo) ListCharacterFeatureStates(_ context.Context, _ int64) ([]*domainfeature.CharacterFeatureState, error) {
 	var out []*domainfeature.CharacterFeatureState
 	for _, st := range r.states {
@@ -63,7 +74,9 @@ func (r *p5FeatureRepo) UpsertCharacterFeatureState(_ context.Context, st *domai
 func (r *p5FeatureRepo) ListPetFeatureStates(context.Context, int64) ([]*domainfeature.PetFeatureState, error) {
 	return nil, nil
 }
-func (r *p5FeatureRepo) UpsertPetFeatureState(context.Context, *domainfeature.PetFeatureState) error { return nil }
+func (r *p5FeatureRepo) UpsertPetFeatureState(context.Context, *domainfeature.PetFeatureState) error {
+	return nil
+}
 func (r *p5FeatureRepo) GetActiveMount(context.Context, int64) (*domainfeature.ActiveMount, error) {
 	return nil, nil
 }
@@ -75,7 +88,9 @@ type p5AccRepo struct {
 	acc *domainauth.Account
 }
 
-func (r *p5AccRepo) FindByID(context.Context, uuid.UUID) (*domainauth.Account, error) { return r.acc, nil }
+func (r *p5AccRepo) FindByID(context.Context, uuid.UUID) (*domainauth.Account, error) {
+	return r.acc, nil
+}
 func (r *p5AccRepo) FindByUsername(context.Context, string) (*domainauth.Account, error) {
 	return r.acc, nil
 }
@@ -84,8 +99,8 @@ func (r *p5AccRepo) Update(_ context.Context, a *domainauth.Account) error {
 	r.acc = a
 	return nil
 }
-func (r *p5AccRepo) ExistsByUsername(context.Context, string) (bool, error)   { return false, nil }
-func (r *p5AccRepo) UpdateLastLogin(context.Context, uuid.UUID) error         { return nil }
+func (r *p5AccRepo) ExistsByUsername(context.Context, string) (bool, error) { return false, nil }
+func (r *p5AccRepo) UpdateLastLogin(context.Context, uuid.UUID) error       { return nil }
 
 type p5GiftCodeRepo struct {
 	used map[string]bool

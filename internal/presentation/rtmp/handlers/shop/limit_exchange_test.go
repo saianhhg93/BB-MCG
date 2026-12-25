@@ -72,12 +72,17 @@ func (r *limitTestCharRepo) Update(_ context.Context, c *domainchar.Character) e
 	r.char = &cp
 	return nil
 }
-func (r *limitTestCharRepo) Delete(_ context.Context, _ int64) error               { return nil }
-func (r *limitTestCharRepo) ExistsByName(_ context.Context, _ string) (bool, error) { return false, nil }
+func (r *limitTestCharRepo) Delete(_ context.Context, _ int64) error { return nil }
+func (r *limitTestCharRepo) ExistsByName(_ context.Context, _ string) (bool, error) {
+	return false, nil
+}
 func (r *limitTestCharRepo) UpdatePosition(_ context.Context, _ int64, _ domainchar.Position) error {
 	return nil
 }
 func (r *limitTestCharRepo) UpdateStats(_ context.Context, _ int64, _, _, _ int) error { return nil }
+func (r *limitTestCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
 
 type limitTestItemRepo struct {
 	nextID int64
@@ -184,7 +189,7 @@ func (r *limitTestGDRepo) UpsertBatch(_ context.Context, _ string, _ []gamedata.
 	return nil
 }
 func (r *limitTestGDRepo) DeleteByTableAndID(_ context.Context, _ string, _ int) error { return nil }
-func (r *limitTestGDRepo) DeleteAllByTable(_ context.Context, _ string) error           { return nil }
+func (r *limitTestGDRepo) DeleteAllByTable(_ context.Context, _ string) error          { return nil }
 func (r *limitTestGDRepo) CountByTable(_ context.Context, _ string) (int, error)       { return 0, nil }
 func (r *limitTestGDRepo) GetTableNames(_ context.Context) ([]string, error) {
 	return []string{models.TableShopSlot, models.TableItemTemplate}, nil

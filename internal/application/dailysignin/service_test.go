@@ -150,13 +150,16 @@ func (r *stubCharRepo) FindByMapID(_ context.Context, _ int) ([]*domainchar.Char
 func (r *stubCharRepo) FindByName(_ context.Context, _ string) (*domainchar.Character, error) {
 	return nil, nil
 }
-func (r *stubCharRepo) Create(_ context.Context, _ *domainchar.Character) error  { return nil }
-func (r *stubCharRepo) Delete(_ context.Context, _ int64) error                  { return nil }
-func (r *stubCharRepo) ExistsByName(_ context.Context, _ string) (bool, error)   { return false, nil }
+func (r *stubCharRepo) Create(_ context.Context, _ *domainchar.Character) error { return nil }
+func (r *stubCharRepo) Delete(_ context.Context, _ int64) error                 { return nil }
+func (r *stubCharRepo) ExistsByName(_ context.Context, _ string) (bool, error)  { return false, nil }
 func (r *stubCharRepo) UpdatePosition(_ context.Context, _ int64, _ domainchar.Position) error {
 	return nil
 }
 func (r *stubCharRepo) UpdateStats(_ context.Context, _ int64, _, _, _ int) error { return nil }
+func (r *stubCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
 func (r *stubCharRepo) Update(_ context.Context, c *domainchar.Character) error {
 	clone := *c
 	r.char = &clone

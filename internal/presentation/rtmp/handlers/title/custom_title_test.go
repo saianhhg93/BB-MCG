@@ -22,7 +22,9 @@ func (r *ctCharRepo) FindByID(context.Context, int64) (*domainchar.Character, er
 func (r *ctCharRepo) FindByAccountID(context.Context, uuid.UUID) ([]*domainchar.Character, error) {
 	return nil, nil
 }
-func (r *ctCharRepo) FindByMapID(context.Context, int) ([]*domainchar.Character, error) { return nil, nil }
+func (r *ctCharRepo) FindByMapID(context.Context, int) ([]*domainchar.Character, error) {
+	return nil, nil
+}
 func (r *ctCharRepo) FindByName(context.Context, string) (*domainchar.Character, error) {
 	return nil, nil
 }
@@ -31,17 +33,24 @@ func (r *ctCharRepo) Update(_ context.Context, c *domainchar.Character) error {
 	r.c = c
 	return nil
 }
-func (r *ctCharRepo) Delete(context.Context, int64) error                         { return nil }
-func (r *ctCharRepo) ExistsByName(context.Context, string) (bool, error)          { return false, nil }
+func (r *ctCharRepo) Delete(context.Context, int64) error                              { return nil }
+func (r *ctCharRepo) ExistsByName(context.Context, string) (bool, error)               { return false, nil }
 func (r *ctCharRepo) UpdatePosition(context.Context, int64, domainchar.Position) error { return nil }
-func (r *ctCharRepo) UpdateStats(context.Context, int64, int, int, int) error     { return nil }
+func (r *ctCharRepo) UpdateStats(context.Context, int64, int, int, int) error          { return nil }
+func (r *ctCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
 
 type ctTitleRepo struct {
 	granted []int
 }
 
-func (r *ctTitleRepo) GetCharacterTitles(context.Context, int64) ([]int, error)        { return r.granted, nil }
-func (r *ctTitleRepo) GetCharacterSpecialTitles(context.Context, int64) ([]int, error) { return nil, nil }
+func (r *ctTitleRepo) GetCharacterTitles(context.Context, int64) ([]int, error) {
+	return r.granted, nil
+}
+func (r *ctTitleRepo) GetCharacterSpecialTitles(context.Context, int64) ([]int, error) {
+	return nil, nil
+}
 func (r *ctTitleRepo) AddTitle(_ context.Context, _ int64, tid int) error {
 	r.granted = append(r.granted, tid)
 	return nil
@@ -66,7 +75,9 @@ type ctFeatureRepo struct {
 func (r *ctFeatureRepo) GetCharacterProgression(context.Context, int64) (*domainfeature.CharacterProgression, error) {
 	return nil, nil
 }
-func (r *ctFeatureRepo) UpsertCharacterSoulProgression(context.Context, int64, int, int64) error { return nil }
+func (r *ctFeatureRepo) UpsertCharacterSoulProgression(context.Context, int64, int, int64) error {
+	return nil
+}
 func (r *ctFeatureRepo) ListCharacterFeatureStates(context.Context, int64) ([]*domainfeature.CharacterFeatureState, error) {
 	return nil, nil
 }
@@ -77,7 +88,9 @@ func (r *ctFeatureRepo) UpsertCharacterFeatureState(_ context.Context, st *domai
 func (r *ctFeatureRepo) ListPetFeatureStates(context.Context, int64) ([]*domainfeature.PetFeatureState, error) {
 	return nil, nil
 }
-func (r *ctFeatureRepo) UpsertPetFeatureState(context.Context, *domainfeature.PetFeatureState) error { return nil }
+func (r *ctFeatureRepo) UpsertPetFeatureState(context.Context, *domainfeature.PetFeatureState) error {
+	return nil
+}
 func (r *ctFeatureRepo) GetActiveMount(context.Context, int64) (*domainfeature.ActiveMount, error) {
 	return nil, nil
 }

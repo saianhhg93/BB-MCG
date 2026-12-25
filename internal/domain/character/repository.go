@@ -22,8 +22,5 @@ type Repository interface {
 	ExistsByName(ctx context.Context, name string) (bool, error)
 	UpdatePosition(ctx context.Context, id int64, pos Position) error
 	UpdateStats(ctx context.Context, id int64, hp, mp, sp int) error
-}
-
-type VigorSpender interface {
 	SpendVigor(ctx context.Context, id int64, cost int) (remaining int, maxVigor int, ok bool, err error)
 }

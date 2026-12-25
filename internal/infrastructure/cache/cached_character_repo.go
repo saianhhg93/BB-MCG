@@ -86,3 +86,14 @@ func (r *CachedCharacterRepository) UpdateStats(ctx context.Context, id int64, h
 	}
 	return r.delegate.UpdateStats(ctx, id, hp, mp, sp)
 }
+
+func (r *CachedCharacterRepository) SpendVigor(ctx context.Context, id int64, cost int) (int, int, bool, error) {
+	vigor, maxVigor, ok, err := r.delegate.SpendVigor(ctx, id, cost)
+	if err != nil {
+		return vigor, maxVigor, ok, err
+	}
+	if data := r.cache.GetPlayer(id); data != nil {
+		data.UpdateCharacterVigor(vigor, maxVigor)
+	}
+	return vigor, maxVigor, ok, nil
+}

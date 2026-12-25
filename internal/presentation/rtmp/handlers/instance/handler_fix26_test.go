@@ -39,9 +39,9 @@ func (t *instHandlerTransport) WriteCommandSync(_ context.Context, method string
 	return t.WriteCommand(context.Background(), method, args)
 }
 func (t *instHandlerTransport) WriteResult(context.Context, int64, interface{}) error { return nil }
-func (t *instHandlerTransport) WriteError(context.Context, int64, error) error       { return nil }
-func (t *instHandlerTransport) Kind() string                                        { return "mock" }
-func (t *instHandlerTransport) Close() error                                        { return nil }
+func (t *instHandlerTransport) WriteError(context.Context, int64, error) error        { return nil }
+func (t *instHandlerTransport) Kind() string                                          { return "mock" }
+func (t *instHandlerTransport) Close() error                                          { return nil }
 
 func (t *instHandlerTransport) reset() {
 	t.mu.Lock()
@@ -81,7 +81,7 @@ func (r *instHandlerCharRepo) Update(_ context.Context, c *domainchar.Character)
 	r.c = c
 	return nil
 }
-func (r *instHandlerCharRepo) Delete(context.Context, int64) error          { return nil }
+func (r *instHandlerCharRepo) Delete(context.Context, int64) error { return nil }
 func (r *instHandlerCharRepo) ExistsByName(context.Context, string) (bool, error) {
 	return false, nil
 }
@@ -90,6 +90,10 @@ func (r *instHandlerCharRepo) UpdatePosition(context.Context, int64, domainchar.
 }
 func (r *instHandlerCharRepo) UpdateStats(context.Context, int64, int, int, int) error {
 	return nil
+}
+
+func (r *instHandlerCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
 }
 
 type instHandlerFeatureRepo struct {

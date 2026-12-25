@@ -72,12 +72,15 @@ func (r *mhFakeCharRepo) Update(_ context.Context, c *domainchar.Character) erro
 	r.char = &cp
 	return nil
 }
-func (r *mhFakeCharRepo) Delete(context.Context, int64) error               { return nil }
+func (r *mhFakeCharRepo) Delete(context.Context, int64) error                { return nil }
 func (r *mhFakeCharRepo) ExistsByName(context.Context, string) (bool, error) { return false, nil }
 func (r *mhFakeCharRepo) UpdatePosition(context.Context, int64, domainchar.Position) error {
 	return nil
 }
 func (r *mhFakeCharRepo) UpdateStats(context.Context, int64, int, int, int) error { return nil }
+func (r *mhFakeCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
 
 type mhFakeItemRepo struct {
 	items map[int64]*domainitem.Item

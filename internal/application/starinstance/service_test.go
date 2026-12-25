@@ -108,6 +108,10 @@ func (r *fakeCharRepo) UpdateStats(ctx context.Context, id int64, hp, mp, sp int
 	return nil
 }
 
+func (r *fakeCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
+
 func fixedTime(year, month, day int) func() time.Time {
 	t := time.Date(year, time.Month(month), day, 12, 0, 0, 0, time.UTC)
 	return func() time.Time { return t }

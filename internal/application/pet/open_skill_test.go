@@ -68,6 +68,10 @@ func (r *openSkillCharacterRepo) UpdateStats(ctx context.Context, id int64, hp, 
 	return nil
 }
 
+func (r *openSkillCharacterRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
+
 type openSkillPetRepo struct {
 	pets    map[int64]*domainpet.Pet
 	saveErr error

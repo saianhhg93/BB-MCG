@@ -68,6 +68,10 @@ func (r *openSlotCharacterRepo) UpdateStats(ctx context.Context, id int64, hp, m
 	return nil
 }
 
+func (r *openSlotCharacterRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
+
 func TestOpenPetSlotPrefersGoldBind(t *testing.T) {
 	repo := &openSlotCharacterRepo{
 		characters: map[int64]*character.Character{

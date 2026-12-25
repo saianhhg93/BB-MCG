@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"time"
 
+	appitem "mcgame-server/internal/application/item"
 	appmail "mcgame-server/internal/application/mail"
 	domainauth "mcgame-server/internal/domain/auth"
 	domainchar "mcgame-server/internal/domain/character"
@@ -19,6 +20,7 @@ import (
 
 type Handler struct {
 	service     *appmail.Service
+	itemService *appitem.Service
 	accountRepo domainauth.AccountRepository
 	rtmpServer  *rtmp.Server
 	gameData    *gamedata.Manager
@@ -45,6 +47,10 @@ func (h *Handler) SetRTMPServer(srv *rtmp.Server) {
 
 func (h *Handler) SetGameDataManager(gd *gamedata.Manager) {
 	h.gameData = gd
+}
+
+func (h *Handler) SetItemService(svc *appitem.Service) {
+	h.itemService = svc
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
@@ -278,6 +284,9 @@ func (h *Handler) TakeMail(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		}
 		for _, it := range res.GrantedItems {
 			dto := it.ToDTO()
+			if h.itemService != nil {
+				dto = h.itemService.BuildClientItemDTO(it)
+			}
 			if it.ItemType == domainitem.ItemTypeEquipment {
 				_ = ctx.Connection.SendCallback("onCreateEquiptInst", dto)
 			} else {

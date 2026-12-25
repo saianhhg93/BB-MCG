@@ -71,6 +71,10 @@ func (r *detailTestCharacterRepo) UpdateStats(ctx context.Context, id int64, hp,
 	return nil
 }
 
+func (r *detailTestCharacterRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
+
 func (r *detailTestItemRepo) FindByID(ctx context.Context, id int64) (*domainitem.Item, error) {
 	return nil, nil
 }

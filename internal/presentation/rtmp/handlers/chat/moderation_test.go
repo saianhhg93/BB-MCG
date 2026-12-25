@@ -27,10 +27,10 @@ func (r *modAccountRepo) FindByID(_ context.Context, id uuid.UUID) (*domainauth.
 func (r *modAccountRepo) FindByUsername(context.Context, string) (*domainauth.Account, error) {
 	return nil, nil
 }
-func (r *modAccountRepo) Create(context.Context, *domainauth.Account) error            { return nil }
-func (r *modAccountRepo) Update(context.Context, *domainauth.Account) error            { return nil }
-func (r *modAccountRepo) ExistsByUsername(context.Context, string) (bool, error)       { return false, nil }
-func (r *modAccountRepo) UpdateLastLogin(context.Context, uuid.UUID) error             { return nil }
+func (r *modAccountRepo) Create(context.Context, *domainauth.Account) error      { return nil }
+func (r *modAccountRepo) Update(context.Context, *domainauth.Account) error      { return nil }
+func (r *modAccountRepo) ExistsByUsername(context.Context, string) (bool, error) { return false, nil }
+func (r *modAccountRepo) UpdateLastLogin(context.Context, uuid.UUID) error       { return nil }
 
 type modStore struct {
 	mutes map[int64]*domainsocial.ChatMute
@@ -76,12 +76,15 @@ func (r *modCharRepo) Update(_ context.Context, c *domainchar.Character) error {
 	r.chars[c.ID] = c
 	return nil
 }
-func (r *modCharRepo) Delete(context.Context, int64) error                 { return nil }
-func (r *modCharRepo) ExistsByName(context.Context, string) (bool, error)  { return false, nil }
+func (r *modCharRepo) Delete(context.Context, int64) error                { return nil }
+func (r *modCharRepo) ExistsByName(context.Context, string) (bool, error) { return false, nil }
 func (r *modCharRepo) UpdatePosition(context.Context, int64, domainchar.Position) error {
 	return nil
 }
 func (r *modCharRepo) UpdateStats(context.Context, int64, int, int, int) error { return nil }
+func (r *modCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
 
 func TestChatModerationAndRelease(t *testing.T) {
 	accID1, accID2 := uuid.New(), uuid.New()
@@ -138,7 +141,7 @@ type stubAnnounceProvider struct {
 }
 
 func (s *stubAnnounceProvider) RepeatSysMsgs() []map[string]interface{} { return s.msgs }
-func (s *stubAnnounceProvider) Headline() string                       { return s.headline }
+func (s *stubAnnounceProvider) Headline() string                        { return s.headline }
 
 func TestRepeatSysMsgAndHeadlineProvider(t *testing.T) {
 	h := NewHandler(nil, nil, nil, nil, nil, zaptest.NewLogger(t))

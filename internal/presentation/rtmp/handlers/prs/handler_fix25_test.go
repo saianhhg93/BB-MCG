@@ -45,8 +45,8 @@ func (t *prsCaptureTransport) WriteResult(_ context.Context, txID int64, _ inter
 }
 
 func (t *prsCaptureTransport) WriteError(_ context.Context, _ int64, _ error) error { return nil }
-func (t *prsCaptureTransport) Kind() string                                       { return "rtmp" }
-func (t *prsCaptureTransport) Close() error                                       { return nil }
+func (t *prsCaptureTransport) Kind() string                                         { return "rtmp" }
+func (t *prsCaptureTransport) Close() error                                         { return nil }
 
 func (t *prsCaptureTransport) count(name string) int {
 	n := 0
@@ -132,13 +132,16 @@ func (r *memPRSCharRepo) FindByMapID(context.Context, int) ([]*domainchar.Charac
 func (r *memPRSCharRepo) FindByName(context.Context, string) (*domainchar.Character, error) {
 	return nil, nil
 }
-func (r *memPRSCharRepo) Create(context.Context, *domainchar.Character) error      { return nil }
-func (r *memPRSCharRepo) Delete(context.Context, int64) error                      { return nil }
-func (r *memPRSCharRepo) ExistsByName(context.Context, string) (bool, error)       { return false, nil }
+func (r *memPRSCharRepo) Create(context.Context, *domainchar.Character) error { return nil }
+func (r *memPRSCharRepo) Delete(context.Context, int64) error                 { return nil }
+func (r *memPRSCharRepo) ExistsByName(context.Context, string) (bool, error)  { return false, nil }
 func (r *memPRSCharRepo) UpdatePosition(context.Context, int64, domainchar.Position) error {
 	return nil
 }
 func (r *memPRSCharRepo) UpdateStats(context.Context, int64, int, int, int) error { return nil }
+func (r *memPRSCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
 
 func newPRSHarness(t *testing.T, char *domainchar.Character) (*Handler, *rtmp.RPCDispatcher, *rtmp.Connection, *prsCaptureTransport) {
 	t.Helper()

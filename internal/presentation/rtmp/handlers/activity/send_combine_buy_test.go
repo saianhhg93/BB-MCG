@@ -167,6 +167,10 @@ func (r *fakeSendCombineCharacterRepo) UpdateStats(ctx context.Context, id int64
 	return nil
 }
 
+func (r *fakeSendCombineCharacterRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
+
 type fakeSendCombineItemRepo struct {
 	nextID int64
 	items  map[int64]*domainitem.Item

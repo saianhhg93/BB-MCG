@@ -70,6 +70,10 @@ func (r *petGuardCharacterRepo) UpdateStats(ctx context.Context, id int64, hp, m
 	return nil
 }
 
+func (r *petGuardCharacterRepo) SpendVigor(context.Context, int64, int) (int, int, bool, error) {
+	return 0, 100, true, nil
+}
+
 type petGuardPetRepo struct {
 	pets map[int64]*domainpet.Pet
 }
