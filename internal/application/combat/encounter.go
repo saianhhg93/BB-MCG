@@ -13,6 +13,7 @@ import (
 	"mcgame-server/internal/domain/combat"
 	domainelement "mcgame-server/internal/domain/element"
 	domainpet "mcgame-server/internal/domain/pet"
+	"mcgame-server/internal/domain/stats"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
@@ -47,7 +48,12 @@ func copyCharStatsToParticipant(p *combat.Participant, c *character.Character) {
 	p.MaxMP = c.MaxMP
 	p.CurrentMP = c.CurrentMP
 	p.MaxSP = c.MaxSP
-	p.CurrentSP = c.CurrentSP
+	if p.MaxSP <= 0 {
+		p.MaxSP = stats.FixedMaxSP
+	}
+	p.SavedSP = c.CurrentSP
+	p.HasSavedSP = true
+	p.CurrentSP = p.MaxSP
 	p.Attack = c.Attack
 	p.Defense = c.Defense
 	p.MagicAttack = c.MagicAttack

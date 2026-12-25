@@ -922,6 +922,8 @@ func TestHandleCharacterDisconnect_EndsActiveBattleAndPersistsStats(t *testing.T
 	player.CurrentHP = 87
 	player.CurrentMP = 23
 	player.CurrentSP = 19
+	player.SavedSP = 55
+	player.HasSavedSP = true
 	battle.AddParticipant(player)
 
 	enemy := domaincombat.NewParticipant("607", "enemy", domaincombat.SideEnemy, true)
@@ -951,7 +953,7 @@ func TestHandleCharacterDisconnect_EndsActiveBattleAndPersistsStats(t *testing.T
 	if len(battleLogRepo.savedBattles) != 1 {
 		t.Fatalf("saved battle logs = %d, want 1", len(battleLogRepo.savedBattles))
 	}
-	if charRepo.updatedID != 1 || charRepo.updatedHP != 87 || charRepo.updatedMP != 23 || charRepo.updatedSP != 19 {
+	if charRepo.updatedID != 1 || charRepo.updatedHP != 87 || charRepo.updatedMP != 23 || charRepo.updatedSP != 55 {
 		t.Fatalf("unexpected persisted stats: id=%d hp=%d mp=%d sp=%d", charRepo.updatedID, charRepo.updatedHP, charRepo.updatedMP, charRepo.updatedSP)
 	}
 	if battle.Result == nil || battle.Result.WinnerSide != domaincombat.SideEnemy {
@@ -973,6 +975,8 @@ func TestHandleCharacterDisconnect_GroupBattleKeepsBattleActive(t *testing.T) {
 	playerOne.CurrentHP = 87
 	playerOne.CurrentMP = 23
 	playerOne.CurrentSP = 19
+	playerOne.SavedSP = 55
+	playerOne.HasSavedSP = true
 	playerOne.MaxHP = 100
 	playerOne.IsAlive = true
 	battle.AddParticipant(playerOne)
@@ -1052,7 +1056,7 @@ func TestHandleCharacterDisconnect_GroupBattleKeepsBattleActive(t *testing.T) {
 	if len(battleLogRepo.savedBattles) != 0 {
 		t.Fatalf("saved battle logs = %d, want 0", len(battleLogRepo.savedBattles))
 	}
-	if charRepo.updatedID != 1 || charRepo.updatedHP != 87 || charRepo.updatedMP != 23 || charRepo.updatedSP != 19 {
+	if charRepo.updatedID != 1 || charRepo.updatedHP != 87 || charRepo.updatedMP != 23 || charRepo.updatedSP != 55 {
 		t.Fatalf("unexpected persisted stats: id=%d hp=%d mp=%d sp=%d", charRepo.updatedID, charRepo.updatedHP, charRepo.updatedMP, charRepo.updatedSP)
 	}
 }
@@ -1115,20 +1119,20 @@ func TestCalculateCreatureStats_SeedMPIsLevelBased(t *testing.T) {
 func TestCalculateCreatureStats_LifeActsAsMaxHPPercent(t *testing.T) {
 	level := 5
 	fullLife := CalculateCreatureStats(&models.CreatureTemplate{
-		ID:          5,
-		Name:        "full-life",
-		Life:        10000,
-		AttStamina:  8,
-		AptStamina:  200,
-		GrowBase:    1,
+		ID:         5,
+		Name:       "full-life",
+		Life:       10000,
+		AttStamina: 8,
+		AptStamina: 200,
+		GrowBase:   1,
 	}, level)
 	partialLife := CalculateCreatureStats(&models.CreatureTemplate{
-		ID:          6,
-		Name:        "partial-life",
-		Life:        3500,
-		AttStamina:  8,
-		AptStamina:  200,
-		GrowBase:    1,
+		ID:         6,
+		Name:       "partial-life",
+		Life:       3500,
+		AttStamina: 8,
+		AptStamina: 200,
+		GrowBase:   1,
 	}, level)
 
 	if fullLife.Life <= partialLife.Life {

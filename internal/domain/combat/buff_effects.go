@@ -199,9 +199,30 @@ func (tp *TurnProcessor) heal(p *Participant, amount int) int {
 	if amount <= 0 || !p.IsAlive || tp.healingBlocked(p) {
 		return 0
 	}
+	reduce := 0.0
+	for _, effect := range tp.statusManager.buffs(p.ID) {
+		reduce += effect.Buff.HealReducePct
+	}
+	if reduce > 0 {
+		amount = int(float64(amount) * max(100-reduce, 0) / 100)
+	}
+	if amount <= 0 {
+		return 0
+	}
 	before := p.CurrentHP
 	p.Heal(amount)
 	return p.CurrentHP - before
+}
+
+func (tp *TurnProcessor) spCostReducePct(p *Participant) float64 {
+	if p == nil {
+		return 0
+	}
+	total := 0.0
+	for _, effect := range tp.statusManager.buffs(p.ID) {
+		total += effect.Buff.SPCostReducePct
+	}
+	return min(max(total, 0), 100)
 }
 
 func (tp *TurnProcessor) landsOn(target *Participant, ratePct float64, harmful bool) bool {

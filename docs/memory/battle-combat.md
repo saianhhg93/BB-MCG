@@ -148,6 +148,11 @@ Full client-side research from decompiled ActionScript: `docs/research/2026-04-1
 
 **Existing server implementation**: `internal/presentation/rtmp/handlers/combat/battle.go` (HitNpc), `encounters.go` (CheckBattleOnMove), `internal/domain/combat/battle.go` (ToDTO with cList).
 
+## FIX_61 Battle SP & Artifact Active Skills (2026-12-25)
+- Each character enters battle with `CurrentSP = MaxSP` (`150` if unset) while keeping outside-battle SP in `Participant.SavedSP` / `HasSavedSP`. Battle-start pushes `onUPP {currentSp: target.CurrentSP}`; battle-end and disconnect persist/restore `PersistedSP()` only.
+- Character skills with `use_env = 5` and a hardcoded entry in `application/combat/artifact_skill_profile.go` run via `domain/combat/artifact_skill_executor.go`, emitting `uSp`, `hMp`, `rMp`, `hSp`, and per-target `buffAdd`/`buffDel`. Pet/creature/class skill paths are unchanged.
+- `StatusBind` (`120`, `Họa Địa Vi Lao`) blocks acting/skills and grants `DamageImmune` while bound. `BuffSpec` also supports `HealReducePct`, `SPCostReducePct`, `DamageDealtPct`, `DamageTakenPct`, and `ShareOwnerPetOnly`.
+
 ## Battle System: Client Protocol Alignment (2026-04-11)
 
 Fixed 11 gaps between server implementation and Flash client expectations based on decompiled ActionScript research.

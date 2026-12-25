@@ -46,4 +46,9 @@ References:
 - Sources and full tables: [`FIX_56_ARTIFACT_SKILLS_OFFICIAL_GUIDE.md`](../FIX_56_ARTIFACT_SKILLS_OFFICIAL_GUIDE.md). Pools live in `domain/magicweapon/skills.go`, one per `7-N` token.
 - Main: `t2` appears at artifact level 3, `t3` and `t4` at level 4 (`FillSkills`, called by `Upgrade`). `t2` is passive, `t3`/`t4` are active skills. A reset rolls the pool of its own position and may give the same skill again.
 - Passives without a character stat go through `SkillGranter.BattleEffects` → `combat.Service.SetArtifactEffectProvider`: EXP and silver (`rewards.go`), SP per turn (`turn_start.go`), block chance, buff props 41/42 (`buff_reactions.go`).
-- Open: active skills cast by characters do not run their described debuffs, MP/SP drain or SP cost; only pets have a skill profile. Colour levels differ from the guide (4/7/10/13).
+- Open: upgrading artifact skills to levels 2 and 3.
+
+## FIX_61 Artifact colors & active skills (2026-12-25)
+- Main artifact display colors moved to `domain/magicweapon/formulas.go` (`DisplayColorAt`): 0–3 white (0), 4–6 green (1), 7–9 blue (2), 10–12 purple (3), 13–20 orange (4).
+- All 18 active artifact skills (54 IDs, levels 1–3) now run through a hardcoded ID table (`application/combat/artifact_skill_profile.go` → `domain/combat/artifact_skill_executor.go`) instead of text keyword guessing.
+- Battle SP starts full (`MaxSP`, 150) each fight and is never written back over the saved outside-battle SP (`SavedSP`).

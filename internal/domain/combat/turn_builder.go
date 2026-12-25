@@ -96,7 +96,7 @@ func (tp *TurnProcessor) buildDamageActions(
 
 		result := CalculateDamageWithPosition(tp.effective(actor), tp.effective(target), sk, accMod)
 		result.Damage = tp.buffedDamage(actor, target, sk, result.Damage)
-		if tp.defendingIDs[target.ID] {
+		if tp.defendingIDs[target.ID] && !tp.ignoreDefend {
 			result.Damage = result.Damage / 2
 			result.IsBlocked = true
 		}

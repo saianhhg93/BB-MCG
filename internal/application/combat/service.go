@@ -384,7 +384,7 @@ func (s *Service) HandleCharacterDisconnect(ctx context.Context, charID int64) (
 	participantID := fmt.Sprintf("%d", charID)
 	player := battle.GetParticipant(participantID)
 	if player != nil {
-		if err := s.charRepo.UpdateStats(ctx, charID, player.CurrentHP, player.CurrentMP, player.CurrentSP); err != nil {
+		if err := s.charRepo.UpdateStats(ctx, charID, player.CurrentHP, player.CurrentMP, player.PersistedSP()); err != nil {
 			s.logger.Warn("Failed to persist character stats on disconnect battle cleanup",
 				zap.Int64("character_id", charID),
 				zap.String("battle_id", battle.ID),

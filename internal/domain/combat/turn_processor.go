@@ -66,6 +66,7 @@ type TurnProcessor struct {
 	logger            *zap.Logger
 	commands          map[string]*BattleCommand
 	defendingIDs      map[string]bool
+	ignoreDefend      bool
 	accuracyModifiers map[string]float64
 	skillCooldowns    map[string]map[int]int
 	statusManager     *StatusEffectManager
@@ -89,6 +90,7 @@ type SkillInfo struct {
 	BuffRate     float64
 	BuffDuration int
 	Pet          *PetSkillProfile
+	Artifact     *ArtifactSkillProfile
 	TurnProc     *TurnProc
 }
 

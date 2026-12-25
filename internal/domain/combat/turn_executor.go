@@ -107,6 +107,9 @@ func (tp *TurnProcessor) executeSkill(actor *Participant, cmd *BattleCommand) []
 	if info == nil || info.Kind == 2 {
 		return tp.executeAttack(actor, cmd)
 	}
+	if info.Artifact != nil && actor.EntityType == ParticipantTypeCharacter {
+		return tp.executeArtifactSkill(actor, cmd, info)
+	}
 	if info.Pet != nil && actor.EntityType == ParticipantTypePet {
 		return tp.executePetSkill(actor, cmd, info)
 	}

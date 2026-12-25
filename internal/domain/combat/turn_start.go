@@ -7,6 +7,7 @@ var controlEffectLabels = map[StatusEffectType]string{
 	StatusDizzy: "Choáng",
 	StatusSleep: "Ngủ",
 	StatusStone: "Hóa đá",
+	StatusBind:  "Trói",
 }
 
 func (tp *TurnProcessor) beginActorTurn(actor *Participant) ([]*BattleAction, bool) {

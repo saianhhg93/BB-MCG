@@ -32,37 +32,43 @@ type BuffProp struct {
 }
 
 type BuffSpec struct {
-	ID              int
-	Name            string
-	Status          StatusEffectType
-	Percent         bool
-	Props           []BuffProp
-	Harmful         bool
-	HasIcon         bool
-	TickMaxHPPct    float64
-	TickCurHPPct    float64
-	TickHP          float64
-	TickAttackMult  float64
-	TickMagicMult   float64
-	TickSpiritMult  float64
-	TickMaxMPPct    float64
-	TickCurMPPct    float64
-	TickMP          float64
-	ReflectPhysical float64
-	ReflectMagic    float64
-	AbsorbPhysical  bool
-	AbsorbMagic     bool
-	MagicHealMPPct  float64
-	ShieldHits      int
-	ShieldMPPct     float64
-	CutPct          float64
-	SharePct        float64
-	NoHeal          bool
-	Taunt           bool
-	Mark            bool
-	CleansePerTurn  float64
-	PoolMPPct       float64
-	PoolMagic       bool
+	ID                int
+	Name              string
+	Status            StatusEffectType
+	Percent           bool
+	Props             []BuffProp
+	Harmful           bool
+	HasIcon           bool
+	TickMaxHPPct      float64
+	TickCurHPPct      float64
+	TickHP            float64
+	TickAttackMult    float64
+	TickMagicMult     float64
+	TickSpiritMult    float64
+	TickMaxMPPct      float64
+	TickCurMPPct      float64
+	TickMP            float64
+	ReflectPhysical   float64
+	ReflectMagic      float64
+	AbsorbPhysical    bool
+	AbsorbMagic       bool
+	MagicHealMPPct    float64
+	ShieldHits        int
+	ShieldMPPct       float64
+	CutPct            float64
+	SharePct          float64
+	NoHeal            bool
+	Taunt             bool
+	Mark              bool
+	CleansePerTurn    float64
+	PoolMPPct         float64
+	PoolMagic         bool
+	HealReducePct     float64
+	SPCostReducePct   float64
+	DamageImmune      bool
+	DamageDealtPct    float64
+	DamageTakenPct    float64
+	ShareOwnerPetOnly bool
 }
 
 type TurnProc struct {
@@ -76,8 +82,9 @@ func (s *BuffSpec) HasTick() bool {
 }
 
 func (s *BuffSpec) HasGuard() bool {
-	return s.ReflectPhysical+s.ReflectMagic+s.MagicHealMPPct+s.CutPct+s.SharePct > 0 || s.ShieldHits > 0 ||
-		s.AbsorbPhysical || s.AbsorbMagic || s.NoHeal || s.CleansePerTurn > 0 || s.PoolMPPct > 0
+	return s.ReflectPhysical+s.ReflectMagic+s.MagicHealMPPct+s.CutPct+s.SharePct+s.SPCostReducePct+s.DamageDealtPct > 0 ||
+		s.ShieldHits > 0 || s.AbsorbPhysical || s.AbsorbMagic || s.NoHeal || s.CleansePerTurn > 0 || s.PoolMPPct > 0 ||
+		s.DamageImmune
 }
 
 func (s *BuffSpec) Helpful() bool {

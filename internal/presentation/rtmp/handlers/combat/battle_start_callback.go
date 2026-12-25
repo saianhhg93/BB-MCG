@@ -26,8 +26,31 @@ func sendBattleStartCallbacks(conn battleStartCallbackSender, characterID string
 		return
 	}
 
+	sendBattleStartCharacterSPCallback(conn, characterID, participants, logger)
 	sendBattleStartPetCurrentHPCallback(conn, characterID, participants, logger)
 	sendBattleStartStateCallback(conn, characterID, participants, logger)
+}
+
+func sendBattleStartCharacterSPCallback(conn battleStartCallbackSender, characterID string, participants []*combatdomain.Participant, logger *zap.Logger) {
+	if conn == nil {
+		return
+	}
+	var target *combatdomain.Participant
+	for _, p := range participants {
+		if p == nil || p.EntityType != combatdomain.ParticipantTypeCharacter {
+			continue
+		}
+		if characterID == "" || p.ID == characterID || strconv.FormatInt(p.EntityID, 10) == characterID {
+			target = p
+			break
+		}
+	}
+	if target == nil || target.MaxSP <= 0 {
+		return
+	}
+	if err := conn.SendCallback("onUPP", map[string]interface{}{"currentSp": target.CurrentSP}); err != nil && logger != nil {
+		logger.Warn("Failed to send battle-start character SP callback", zap.Error(err))
+	}
 }
 
 func sendBattleStartPetCurrentHPCallback(conn battleStartCallbackSender, characterID string, participants []*combatdomain.Participant, logger *zap.Logger) {

@@ -87,6 +87,8 @@ type Participant struct {
 	CurrentMP       int
 	MaxSP           int
 	CurrentSP       int
+	SavedSP         int
+	HasSavedSP      bool
 	Attack          int
 	Defense         int
 	MagicAttack     int
@@ -183,6 +185,13 @@ func (p *Participant) UseMP(amount int) bool {
 	}
 	p.CurrentMP -= amount
 	return true
+}
+
+func (p *Participant) PersistedSP() int {
+	if p.HasSavedSP {
+		return p.SavedSP
+	}
+	return p.CurrentSP
 }
 
 func (p *Participant) ToDTO() map[string]interface{} {

@@ -61,6 +61,7 @@ func (a *GamedataSkillAdapter) GetSkillInfo(skillID int) *combat.SkillInfo {
 	if a.manager.GetBuff(info.BuffID) != nil && clientsKnowBuff(info.BuffID) {
 		info.BuffIconID = info.BuffID
 	}
+	attachArtifactProfile(a.manager, info, tpl)
 	attachPetProfile(a.manager, info, tpl)
 	info.TurnProc = petTurnProc(a.manager, tpl)
 	return info

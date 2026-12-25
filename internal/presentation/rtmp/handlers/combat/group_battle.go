@@ -164,6 +164,7 @@ func (h *Handler) sendBattleEndCallbacks(battle *combatdomain.Battle) {
 		conn.SendCallback("onUPP", map[string]interface{}{
 			"currentHp": participant.CurrentHP,
 			"currentMp": participant.CurrentMP,
+			"currentSp": participant.PersistedSP(),
 		})
 	}
 }

@@ -84,7 +84,7 @@ func (tp *TurnProcessor) buildDamageActionsPermille(
 			if h.IsDeathSave {
 				damage = 0
 			}
-			if tp.defendingIDs[target.ID] {
+			if tp.defendingIDs[target.ID] && !tp.ignoreDefend {
 				damage /= 2
 			}
 			target.TakeDamage(damage)

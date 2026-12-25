@@ -30,14 +30,38 @@ func (tp *TurnProcessor) stateAction(p *Participant, state map[string]interface{
 }
 
 func (tp *TurnProcessor) buffedDamage(attacker, target *Participant, sk *skill.SkillTemplate, damage int) int {
-	magic := sk != nil && sk.SkillType == skill.SkillTypeMagic
-	if damage > 0 && target.blocks(magic) {
+	if damage <= 0 {
+		return damage
+	}
+	if attacker != nil {
+		dealtPct := 0.0
+		for _, effect := range tp.statusManager.buffs(attacker.ID) {
+			dealtPct += effect.Buff.DamageDealtPct
+		}
+		if dealtPct != 0 {
+			damage = max(int(float64(damage)*max(100+dealtPct, 0)/100), 1)
+		}
+	}
+	if target.blocks(sk != nil && sk.SkillType == skill.SkillTypeMagic) {
 		return 0
 	}
 	active := tp.statusManager.buffs(target.ID)
-	if len(active) == 0 || damage <= 0 {
+	if len(active) == 0 {
 		return damage
 	}
+	for _, effect := range active {
+		if effect.Buff.DamageImmune {
+			return 0
+		}
+	}
+	takenPct := 0.0
+	for _, effect := range active {
+		takenPct += effect.Buff.DamageTakenPct
+	}
+	if takenPct != 0 {
+		damage = max(int(float64(damage)*max(100+takenPct, 0)/100), 1)
+	}
+	magic := sk != nil && sk.SkillType == skill.SkillTypeMagic
 	reduceProp, reflected := propReducePhysical, 0
 	if magic {
 		reduceProp = propReduceMagic
@@ -121,9 +145,19 @@ func (tp *TurnProcessor) afterHurt(p *Participant) *BattleAction {
 func (tp *TurnProcessor) shareDamage(target *Participant, link *StatusEffect, amount int) int {
 	linked := make([]*Participant, 0, maxSharedTargets)
 	for _, ally := range tp.battle.GetAliveParticipants(target.Side) {
-		if ally.ID != target.ID && ally.CurrentHP > 1 && len(linked) < maxSharedTargets && tp.hasBuff(ally, link.Buff.ID) {
-			linked = append(linked, ally)
+		if ally.ID == target.ID || ally.CurrentHP <= 1 || len(linked) >= maxSharedTargets {
+			continue
 		}
+		if link.Buff.ShareOwnerPetOnly {
+			ownerToPet := target.EntityType == ParticipantTypeCharacter && ally.EntityType == ParticipantTypePet && ally.OwnerID == target.EntityID
+			petToOwner := target.EntityType == ParticipantTypePet && ally.EntityType == ParticipantTypeCharacter && ally.EntityID == target.OwnerID
+			if !ownerToPet && !petToOwner {
+				continue
+			}
+		} else if !tp.hasBuff(ally, link.Buff.ID) {
+			continue
+		}
+		linked = append(linked, ally)
 	}
 	if len(linked) == 0 || amount < len(linked) {
 		return 0
