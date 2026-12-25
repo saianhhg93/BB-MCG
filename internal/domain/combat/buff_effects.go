@@ -225,6 +225,15 @@ func (tp *TurnProcessor) spCostReducePct(p *Participant) float64 {
 	return min(max(total, 0), 100)
 }
 
+func (tp *TurnProcessor) hasDamageImmune(participantID string) bool {
+	for _, effect := range tp.statusManager.buffs(participantID) {
+		if effect.Buff.DamageImmune {
+			return true
+		}
+	}
+	return false
+}
+
 func (tp *TurnProcessor) landsOn(target *Participant, ratePct float64, harmful bool) bool {
 	if harmful {
 		ratePct -= tp.statusManager.propTotal(target.ID, propResistDebuff)

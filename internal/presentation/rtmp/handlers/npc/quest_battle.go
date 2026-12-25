@@ -12,6 +12,7 @@ import (
 	"mcgame-server/internal/domain/creature"
 	domainquest "mcgame-server/internal/domain/quest"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 )
 
 const clientCharStateBattle = 5
@@ -180,6 +181,7 @@ func (h *Handler) notifyQuestBattleStarted(ctx *rtmp.RPCContext, battle *combatd
 	ctx.Connection.SetBattleID(battle.ID)
 	sendQuestBattleStartCallbacks(ctx.Connection, ctx.CharacterID, battle.Participants)
 	h.broadcastQuestBattleCharState(ctx.Connection, ctx.CharacterID, clientCharStateBattle)
+	rtmputils.SendBattleStartCharacterSP(ctx.Connection, ctx.CharacterID, battle.Participants, h.logger)
 	_ = ctx.Connection.SendCallback("onBattleStart", buildQuestBattleStartData(battle))
 }
 

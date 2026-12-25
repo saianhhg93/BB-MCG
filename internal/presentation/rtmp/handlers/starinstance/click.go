@@ -5,10 +5,12 @@ package starinstance
 
 import (
 	"fmt"
+	"strconv"
 
 	appcombat "mcgame-server/internal/application/combat"
 	combatdomain "mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
 	"go.uber.org/zap"
 )
@@ -111,6 +113,7 @@ func (h *Handler) ClickWarMap(ctx *rtmp.RPCContext, args []any) (any, error) {
 				"snum": snum,
 			})
 			battleDTO := battle.ToDTO()
+			rtmputils.SendBattleStartCharacterSP(ctx.Connection, strconv.FormatInt(charID, 10), battle.Participants, h.logger)
 			_ = ctx.Connection.SendCallback("onBattleStart", map[string]any{
 				"battleFieldId": battle.BattleFieldID,
 				"cList":         battleDTO["cList"],

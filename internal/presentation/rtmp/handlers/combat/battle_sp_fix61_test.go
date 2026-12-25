@@ -3,9 +3,17 @@
 package combat
 
 import (
+	"context"
+	"errors"
 	"testing"
 
+	appchar "mcgame-server/internal/application/character"
+	appcombat "mcgame-server/internal/application/combat"
+	domainchar "mcgame-server/internal/domain/character"
 	combatdomain "mcgame-server/internal/domain/combat"
+	"mcgame-server/internal/gamedata"
+	"mcgame-server/internal/infrastructure/persistence/postgres"
+	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
 )
@@ -68,5 +76,85 @@ func TestFIX61_PersistedSPDoesNotUseBattleSP(t *testing.T) {
 	}
 	if got := p.PersistedSP(); got != 77 {
 		t.Fatalf("PersistedSP() = %d, want 77", got)
+	}
+}
+
+type fix61SaveErrCharRepo struct {
+	domainchar.Repository
+	char    *domainchar.Character
+	saveErr error
+}
+
+func (r *fix61SaveErrCharRepo) FindByID(context.Context, int64) (*domainchar.Character, error) {
+	return r.char, nil
+}
+func (r *fix61SaveErrCharRepo) Update(_ context.Context, c *domainchar.Character) error {
+	if r.saveErr != nil {
+		return r.saveErr
+	}
+	r.char = c
+	return nil
+}
+
+func TestFIX61_R1_EndBattleRestoresSavedSP(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		protocol string
+		saveErr  error
+	}{
+		{name: "rtmp_ok", protocol: "rtmp"},
+		{name: "ws_early_return", protocol: "ws"},
+		{name: "save_error_still_sends", protocol: "rtmp", saveErr: errors.New("db error")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			battle := combatdomain.NewBattle(combatdomain.BattleTypePVE, 1)
+			battle.ID = "fix61-sp-" + tc.name
+			battle.State = combatdomain.BattleStateEnded
+			battle.Result = &combatdomain.BattleResult{WinnerSide: combatdomain.SidePlayer}
+			battle.AddParticipant(&combatdomain.Participant{
+				ID: "7", EntityID: 7, EntityType: combatdomain.ParticipantTypeCharacter, Side: combatdomain.SidePlayer,
+				IsAlive: true, MaxHP: 1000, CurrentHP: 800, MaxMP: 500, CurrentMP: 300,
+				MaxSP: 150, CurrentSP: 0, SavedSP: 77, HasSavedSP: true,
+			})
+			charRepo := &fix61SaveErrCharRepo{
+				char:    &domainchar.Character{ID: 7, Name: "Hero", Level: 80, MaxHP: 1000, CurrentHP: 800, MaxMP: 500, CurrentMP: 300, MaxSP: 150, CurrentSP: 77},
+				saveErr: tc.saveErr,
+			}
+			battleRepo := postgres.NewInMemoryBattleRepository()
+			if err := battleRepo.Store(battle); err != nil {
+				t.Fatal(err)
+			}
+			combatSvc := appcombat.NewService(battleRepo, nil, nil, charRepo, nil, &handlerTestPetRepo{}, zap.NewNop())
+			tr := &fix54CaptureTransport{}
+			conn := rtmp.NewConnection(1, nil, nil, zap.NewNop())
+			conn.SetTransport(tr)
+			conn.SetProtocol(tc.protocol)
+			conn.SetCharacter("7")
+			conn.SetBattleID(battle.ID)
+			h := &Handler{
+				combatService: combatSvc,
+				charService:   appchar.NewService(charRepo, zap.NewNop()),
+				gameData:      gamedata.NewManager(nil, zap.NewNop()),
+				logger:        zap.NewNop(),
+			}
+			ctx := &rtmp.RPCContext{Context: context.Background(), ConnID: 1, CharacterID: "7", Connection: conn}
+			if _, err := h.EndBattle(ctx, []interface{}{battle.ID}); err != nil {
+				t.Fatalf("EndBattle err: %v", err)
+			}
+			if charRepo.char.CurrentSP != 77 {
+				t.Fatalf("DB CurrentSP = %d, want 77", charRepo.char.CurrentSP)
+			}
+			foundSP := false
+			for _, c := range tr.calls {
+				if c.method == "onUPP" {
+					if p, ok := c.args[0].(map[string]interface{}); ok && p["currentSp"] == 77 {
+						foundSP = true
+					}
+				}
+			}
+			if !foundSP {
+				t.Fatalf("expected onUPP {currentSp: 77}, got %v", tr.calls)
+			}
+		})
 	}
 }

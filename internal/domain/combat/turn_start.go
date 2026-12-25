@@ -12,7 +12,14 @@ var controlEffectLabels = map[StatusEffectType]string{
 
 func (tp *TurnProcessor) beginActorTurn(actor *Participant) ([]*BattleAction, bool) {
 	round := tp.battle.CurrentRound
+	damageImmune := tp.hasDamageImmune(actor.ID)
 	turnResult := tp.statusManager.ProcessTurnStart(actor.ID, actor)
+	if damageImmune {
+		turnResult.DamageTaken = 0
+		if turnResult.HPChange < 0 {
+			turnResult.HPChange = 0
+		}
+	}
 	tp.accuracyModifiers[actor.ID] = turnResult.AccuracyModifier
 
 	actions := tp.applyTurnTicks(actor, turnResult)

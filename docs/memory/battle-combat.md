@@ -149,9 +149,9 @@ Full client-side research from decompiled ActionScript: `docs/research/2026-04-1
 **Existing server implementation**: `internal/presentation/rtmp/handlers/combat/battle.go` (HitNpc), `encounters.go` (CheckBattleOnMove), `internal/domain/combat/battle.go` (ToDTO with cList).
 
 ## FIX_61 Battle SP & Artifact Active Skills (2026-12-25)
-- Each character enters battle with `CurrentSP = MaxSP` (`150` if unset) while keeping outside-battle SP in `Participant.SavedSP` / `HasSavedSP`. Battle-start pushes `onUPP {currentSp: target.CurrentSP}`; battle-end and disconnect persist/restore `PersistedSP()` only.
-- Character skills with `use_env = 5` and a hardcoded entry in `application/combat/artifact_skill_profile.go` run via `domain/combat/artifact_skill_executor.go`, emitting `uSp`, `hMp`, `rMp`, `hSp`, and per-target `buffAdd`/`buffDel`. Pet/creature/class skill paths are unchanged.
-- `StatusBind` (`120`, `Họa Địa Vi Lao`) blocks acting/skills and grants `DamageImmune` while bound. `BuffSpec` also supports `HealReducePct`, `SPCostReducePct`, `DamageDealtPct`, `DamageTakenPct`, and `ShareOwnerPetOnly`.
+- Each character enters battle with `CurrentSP = MaxSP` (`150` if unset) while keeping outside-battle SP in `Participant.SavedSP` / `HasSavedSP`. All 6 `onBattleStart` entry paths push `onUPP {currentSp: target.CurrentSP}` beforehand via `rtmputils.SendBattleStartCharacterSP` (strict match by character ID and `ParticipantTypeCharacter`). Battle-end (`EndBattle` / `battlePlayEnd`) pushes `rtmputils.SendBattleEndCharacterSP` even if loading/saving the character fails and before any WebSocket early return; disconnect persists `PersistedSP()` only.
+- Character skills with `use_env = 5` and a hardcoded entry in `application/combat/artifact_skill_profile.go` run via `domain/combat/artifact_skill_executor.go`, emitting `uSp`, `hMp`, `rMp`, `hSp`, and per-target `buffAdd`/`buffDel`. `TurnProcessor.canPaySkill` checks artifact SP cost (including Vô Tận Thiên Khung's discount). Pet/creature/class skill paths are unchanged.
+- `StatusBind` (`120`, `Họa Địa Vi Lao`) blocks acting/skills and grants `DamageImmune` while bound (including turn-start legacy poison/fire DoT and negative buff ticks through the final bound turn: `hasDamageImmune` is checked before `ProcessTurnStart`). `BuffSpec` also supports `HealReducePct`, `SPCostReducePct`, `DamageDealtPct`, `DamageTakenPct`, and `ShareOwnerPetOnly`.
 
 ## Battle System: Client Protocol Alignment (2026-04-11)
 

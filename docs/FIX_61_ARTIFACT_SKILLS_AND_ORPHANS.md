@@ -38,6 +38,12 @@
 - `CGO_ENABLED=1 go test -race -count=1` cho 5 package (`domain/magicweapon`, `application/magicweapon`, `domain/combat`, `application/combat`, `handlers/combat`) PASS (`0` data race).
 - Các test pet hiện có (`pet_skill_fix47_test.go`, `attribute_gear_fix48_test.go`, `visual_effects_fix49_test.go`) đạt mà không sửa dòng nào.
 
+## 4. Bản sửa sau review (`R1`, `N1`, `N5`)
+
+- **`R1`:** Tách helper dùng chung `internal/presentation/rtmp/utils/battle_sp_push.go` (`SendBattleStartCharacterSP`, `SendBattleEndCharacterSP`), gọi trước `onBattleStart` ở cả 4 điểm còn thiếu (`handlers/pk/pvp_start.go`, `handlers/activity/boss_daily.go`, `handlers/npc/quest_battle.go`, `handlers/starinstance/click.go`), và gọi `SendBattleEndCharacterSP` trong `EndBattle` (`handlers/combat/battle.go`) sau block lưu nhân vật (chạy cả khi tải/lưu lỗi và trước nhánh `return` WebSocket).
+- **`N1`:** Xét `hasDamageImmune(actor.ID)` **trước** `ProcessTurnStart` trong `internal/domain/combat/turn_start.go` để miễn cả độc/lửa kiểu cũ và `HPChange` âm theo lượt trong mọi lượt trói (kể cả lượt cuối).
+- **`N5`:** `TurnProcessor.canPaySkill` (`internal/domain/combat/skill_override.go`) kiểm tra SP thần khí có tính giảm giá SP của Vô Tận Thiên Khung.
+
 ## 3. Checklist thử trong game (chưa thực hiện)
 
 | Hạng mục | Flash | H5 |

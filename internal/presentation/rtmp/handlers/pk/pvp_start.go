@@ -9,6 +9,7 @@ import (
 	appbattle "mcgame-server/internal/application/battle"
 	combatdomain "mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
@@ -127,6 +128,7 @@ func (h *Handler) dispatchPVPBattleStart(conn *rtmp.Connection, battle *combatdo
 	stateMsg := map[string]interface{}{"cid": cidStr, "state": clientCharStateBattle}
 	_ = conn.SendCallback("onSetCharState", stateMsg)
 	h.broadcastSceneCharBattleState(conn, stateMsg)
+	rtmputils.SendBattleStartCharacterSP(conn, cidStr, battle.Participants, h.logger)
 	_ = conn.SendCallback("onBattleStart", buildPVPBattleStartData(battle, cList, guest))
 	if h.battleService != nil {
 		h.battleService.SetTurnDeadlineWithDuration(battle.ID, cidStr, appbattle.DefaultPVPTurnTimeout, conn)

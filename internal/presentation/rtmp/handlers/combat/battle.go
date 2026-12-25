@@ -516,6 +516,8 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 		}
 	}
 
+	rtmputils.SendBattleEndCharacterSP(ctx.Connection, ctx.CharacterID, battle.Participants, h.logger)
+
 	if h.battleService != nil {
 		h.battleService.ClearBattleDeadlines(battleID)
 	}

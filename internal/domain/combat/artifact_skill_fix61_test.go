@@ -437,3 +437,80 @@ func TestFIX61_B3_TalentSkillsAndPermilleSmoke(t *testing.T) {
 	hero.CurrentSP = 150
 	_ = tpBurn.executeCommand(hero, &BattleCommand{ActorID: "1", TargetID: "2", ActionType: ClientActionSkill, SkillID: 4879})
 }
+
+func TestFIX61_N1_BindBlocksDoTThroughFinalTurn(t *testing.T) {
+	for _, bindRounds := range []int{2, 3, 4} {
+		t.Run("legacy_poison", func(t *testing.T) {
+			actor := newArtActor("2", 2, SideEnemy, 0, ParticipantTypeCreature)
+			actor.TurnSP = 5
+			_, tp := newArtFight(artSkillGetter{}, actor)
+			bind := &BuffSpec{ID: 1628, Name: "Vi Khốn", Status: StatusBind, Harmful: true, HasIcon: true, DamageImmune: true}
+			tp.statusManager.AddEffect("2", newBuffEffect(bind, bindRounds, actor))
+			tp.statusManager.AddEffect("2", NewStatusEffect(StatusPoison, bindRounds+2, 0, "1"))
+
+			for turn := 1; turn <= bindRounds; turn++ {
+				before := actor.CurrentHP
+				tp.beginActorTurn(actor)
+				if actor.CurrentHP != before {
+					t.Fatalf("bindRounds=%d turn=%d: bound target lost HP (%d -> %d)", bindRounds, turn, before, actor.CurrentHP)
+				}
+			}
+			before := actor.CurrentHP
+			tp.beginActorTurn(actor)
+			if actor.CurrentHP >= before {
+				t.Fatalf("bindRounds=%d after expiry: expected poison to resume, hp=%d", bindRounds, actor.CurrentHP)
+			}
+		})
+
+		t.Run("buff_dot", func(t *testing.T) {
+			actor := newArtActor("2", 2, SideEnemy, 0, ParticipantTypeCreature)
+			_, tp := newArtFight(artSkillGetter{}, actor)
+			bind := &BuffSpec{ID: 1628, Name: "Vi Khốn", Status: StatusBind, Harmful: true, HasIcon: true, DamageImmune: true}
+			dot := &BuffSpec{ID: 9991, Name: "DoT", Status: StatusNormal, Harmful: true, HasIcon: false, TickHP: -200}
+			tp.statusManager.AddEffect("2", newBuffEffect(bind, bindRounds, actor))
+			tp.statusManager.AddEffect("2", newBuffEffect(dot, bindRounds+2, actor))
+
+			for turn := 1; turn <= bindRounds; turn++ {
+				before := actor.CurrentHP
+				tp.beginActorTurn(actor)
+				if actor.CurrentHP != before {
+					t.Fatalf("bindRounds=%d turn=%d: bound target lost buff DoT HP (%d -> %d)", bindRounds, turn, before, actor.CurrentHP)
+				}
+			}
+			before := actor.CurrentHP
+			tp.beginActorTurn(actor)
+			if actor.CurrentHP >= before {
+				t.Fatalf("bindRounds=%d after expiry: expected buff DoT to resume, hp=%d", bindRounds, actor.CurrentHP)
+			}
+		})
+	}
+}
+
+func TestFIX61_N5_CanPaySkillChecksArtifactSP(t *testing.T) {
+	hero := newArtActor("1", 1, SidePlayer, 10, ParticipantTypeCharacter)
+	art := &SkillInfo{
+		Template: &skill.SkillTemplate{ID: 4826, Name: "Đoạn Không", SkillType: skill.SkillTypePhysical, Range: 1},
+		Artifact: &ArtifactSkillProfile{Class: ArtifactSkillDamage, Target: TargetEnemy, SPCost: 50, MinMult: 2.2, MaxMult: 2.9},
+	}
+	_, tp := newArtFight(artSkillGetter{4826: art}, hero)
+
+	hero.CurrentSP = 49
+	if tp.canPaySkill(hero, art) {
+		t.Fatal("expected canPaySkill=false with 49 SP for 50 SP artifact skill")
+	}
+	hero.CurrentSP = 50
+	if !tp.canPaySkill(hero, art) {
+		t.Fatal("expected canPaySkill=true with 50 SP for 50 SP artifact skill")
+	}
+
+	hero.CurrentSP = 8
+	discount := &BuffSpec{ID: 1626, Name: "Vô Tận Thiên Khung", Status: StatusNormal, Harmful: false, HasIcon: true, SPCostReducePct: 85}
+	tp.statusManager.AddEffect("1", newBuffEffect(discount, 2, hero))
+	if !tp.canPaySkill(hero, art) {
+		t.Fatal("expected canPaySkill=true with 8 SP under 85% SP discount")
+	}
+	hero.CurrentSP = 7
+	if tp.canPaySkill(hero, art) {
+		t.Fatal("expected canPaySkill=false with 7 SP under 85% SP discount")
+	}
+}

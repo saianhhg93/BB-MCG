@@ -6,10 +6,12 @@ package activity
 import (
 	"context"
 	"fmt"
+	"strconv"
 
 	appcombat "mcgame-server/internal/application/combat"
 	combatdomain "mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
 	"mcgame-server/pkg/gametime"
 
@@ -148,6 +150,7 @@ func (h *Handler) BossDailyBattle(ctx *rtmp.RPCContext, args []interface{}) (int
 	sendBossDailyBattleStartCallbacks(ctx, characterID, battle.Participants, h.logger)
 
 	if ctx.Connection != nil {
+		rtmputils.SendBattleStartCharacterSP(ctx.Connection, strconv.FormatInt(characterID, 10), battle.Participants, h.logger)
 		if callbackErr := ctx.Connection.SendCallback("onBattleStart", onBattleStartData); callbackErr != nil {
 			h.logger.Error("BossDailyBattle: failed to send onBattleStart callback",
 				zap.Uint32("conn_id", ctx.ConnID),
