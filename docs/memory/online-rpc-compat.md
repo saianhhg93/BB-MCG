@@ -34,4 +34,4 @@ Provides compatibility shell verification after migrating all active `mch5.beyon
 - **`FIX_54` WS Notify & Dual-Mode `battlePlayEnd` (2026-12-24):**
   - Added 6 RPCs to `ws_notify_rpcs.go`: `us`, `upMedal`, `mazeLeave`, `preySoul`, `resetTalentSlot`, `upTalentStone` (no `_result` sent on WS; RTMP unaffected).
   - `battlePlayEnd` is intentionally excluded from `ws_notify_rpcs.go` because it is dual-mode: on WS, normal battles and StarInstance losses return `nil`, while StarInstance wins return `{r: 1, s}`.
-  - Note: `UpMedal` (`handlers/medal/actions.go`) pushes `pushStatRefresh` and returns `opResultWire(res)` via `_result` rather than `onUpMedal`; flagged as a suspect H5 UI gap.
+  - Note: ~~`UpMedal` (`handlers/medal/actions.go`) pushes `pushStatRefresh` and returns `opResultWire(res)` via `_result` rather than `onUpMedal`; flagged as a suspect H5 UI gap.~~ *(Resolved in **`FIX_58`**: both `UpMedal` and `BreakMedal` now push `onUpMedal` / `onBreakMedal` on WebSocket sessions in addition to returning `_result`. `upMedal` stays in `wsNotifyOnlyRPCList`; `breakMedal` remains excluded so H5 receives `"ban"`.)*
