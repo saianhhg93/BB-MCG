@@ -3,11 +3,12 @@
 // Medal (Ấn Chương) RPC handler.
 // getMedalInfo and arrangeMedalBag reply via the inline Responder result
 // (getMedalInfo -> {medalExp,medalBag,petBuff,charBuff}; arrangeMedalBag -> the
-// re-keyed medalBag object). moveMedal / upMedal / breakMedal use a null responder
-// and push named callbacks (onMoveMedal / onUpMedal / onBreakMedal) carrying the
-// updateMedalInfoByOpr deltas {del, pa, ba} (+ medalExp on up/break, +
-// type/joinTid/petJoinTid on move). The server-award updateMedalInBag push is out of
-// scope (see internal/application/medal and the panel-writer research doc).
+// re-keyed medalBag object). moveMedal uses a null responder and pushes
+// onMoveMedal. upMedal and breakMedal reply via the inline Responder _result
+// (used by Flash, and "ban" for H5 breakMedal) and additionally push
+// onUpMedal / onBreakMedal on WebSocket (H5) sessions with {medalExp, ba, del?}
+// so the H5 panel refreshes immediately. The server-award updateMedalInBag push
+// is out of scope (see internal/application/medal and the panel-writer research doc).
 package medal
 
 import (

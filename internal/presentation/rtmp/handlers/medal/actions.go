@@ -83,7 +83,11 @@ func (h *Handler) UpMedal(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		return nil, nil
 	}
 	h.pushStatRefresh(ctx, charID)
-	return opResultWire(res), nil
+	wire := opResultWire(res)
+	if ctx != nil && ctx.Connection != nil && ctx.Connection.IsWebSocket() {
+		h.push(ctx, "onUpMedal", wire)
+	}
+	return wire, nil
 }
 
 func (h *Handler) BreakMedal(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -106,7 +110,11 @@ func (h *Handler) BreakMedal(ctx *rtmp.RPCContext, args []interface{}) (interfac
 		return nil, nil
 	}
 	h.pushStatRefresh(ctx, charID)
-	return opResultWire(res), nil
+	wire := opResultWire(res)
+	if ctx != nil && ctx.Connection != nil && ctx.Connection.IsWebSocket() {
+		h.push(ctx, "onBreakMedal", wire)
+	}
+	return wire, nil
 }
 
 func opResultWire(res *appmedal.OpResult) map[string]interface{} {
