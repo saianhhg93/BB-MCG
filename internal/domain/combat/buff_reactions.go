@@ -37,6 +37,9 @@ func (tp *TurnProcessor) buffedDamage(attacker, target *Participant, sk *skill.S
 		dealtPct := 0.0
 		for _, effect := range tp.statusManager.buffs(attacker.ID) {
 			dealtPct += effect.Buff.DamageDealtPct
+			if effect.Buff.StackingDamageDealtPct > 0 {
+				dealtPct += effect.Buff.StackingDamageDealtPct * float64(max(effect.StackCount, 1))
+			}
 		}
 		if dealtPct != 0 {
 			damage = max(int(float64(damage)*max(100+dealtPct, 0)/100), 1)
@@ -97,10 +100,29 @@ func (tp *TurnProcessor) buffedDamage(attacker, target *Participant, sk *skill.S
 		if spec.SharePct > 0 && damage > 1 {
 			damage -= tp.shareDamage(target, effect, int(float64(damage)*spec.SharePct/100))
 		}
+		if !magic && spec.AbsorbPhysicalCasterMPPct > 0 && effect.ShieldPower > 0 && damage > 0 {
+			absorbed := min(damage, effect.ShieldPower)
+			damage -= absorbed
+			if healed := tp.heal(target, absorbed); healed > 0 {
+				tp.queueReaction(tp.stateAction(target, map[string]interface{}{"rHp": target.CurrentHP}))
+			}
+		}
+		if !magic && spec.PhysicalHitHealCasterMPPct > 0 && effect.ShieldHits > 0 && original > 0 {
+			if healed := tp.heal(target, effect.ShieldPower); healed > 0 {
+				tp.queueReaction(tp.stateAction(target, map[string]interface{}{"rHp": target.CurrentHP}))
+			}
+			effect.ShieldHits--
+			if effect.ShieldHits == 0 {
+				tp.endBuff(target, effect)
+			}
+		}
 		if magic && spec.MagicHealMPPct > 0 {
 			if healed := tp.heal(target, int(spec.MagicHealMPPct*float64(target.MaxMP)/100)); healed > 0 {
 				tp.queueReaction(tp.stateAction(target, map[string]interface{}{"rHp": target.CurrentHP}))
 			}
+		}
+		if !magic && (spec.ReflectPhysicalCap > 0 || spec.ReflectPhysicalCasterMPMult > 0) && effect.ShieldPower > 0 {
+			reflected += min(original, effect.ShieldPower)
 		}
 		reflect := spec.ReflectPhysical
 		if magic {
@@ -205,4 +227,61 @@ func buffRemovalState(removed []*StatusEffect) map[string]interface{} {
 	default:
 		return map[string]interface{}{"buffDel": ids}
 	}
+}
+
+func (tp *TurnProcessor) resolveGuardTarget(target *Participant, sk *skill.SkillTemplate) *Participant {
+	if target == nil || (sk != nil && sk.SkillType != skill.SkillTypePhysical) {
+		return target
+	}
+	for _, ally := range tp.battle.GetAliveParticipants(target.Side) {
+		if ally.ID == target.ID {
+			continue
+		}
+		for _, effect := range tp.statusManager.buffs(ally.ID) {
+			if effect.Buff.GuardAlly && effect.GuardTargetID == target.ID {
+				return ally
+			}
+		}
+	}
+	return target
+}
+
+func (tp *TurnProcessor) triggerDeathBomb(dead, killer *Participant) {
+	if dead == nil || dead.IsAlive || dead.DeathBombUsed {
+		return
+	}
+	pct := 0.0
+	for _, effect := range tp.statusManager.buffs(dead.ID) {
+		if effect.Buff.DeathBombMaxHPPct > pct {
+			pct = effect.Buff.DeathBombMaxHPPct
+		}
+	}
+	if pct <= 0 {
+		return
+	}
+	dead.DeathBombUsed = true
+	victim := killer
+	if victim == nil || !victim.IsAlive || victim.Side == dead.Side {
+		victim = SelectRandomTarget(tp.battle, getOppositeSide(dead.Side))
+	}
+	if victim == nil || !victim.IsAlive {
+		return
+	}
+	dmg := int(float64(dead.MaxHP) * pct / 100)
+	if dmg > 0 {
+		tp.reflectDamage(victim, dead, dmg)
+	}
+}
+
+func (tp *TurnProcessor) counterStunChance(p *Participant) float64 {
+	if p == nil {
+		return 0
+	}
+	best := 0.0
+	for _, effect := range tp.statusManager.buffs(p.ID) {
+		if effect.Buff.CounterStunChance > best {
+			best = effect.Buff.CounterStunChance
+		}
+	}
+	return best
 }

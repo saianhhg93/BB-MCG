@@ -1,5 +1,5 @@
-// FIX_62(C1) Priest class skill profiles: Thần Thánh Tịnh Hóa (!), Phục Sinh Thuật (!),
-// Nguyên Quang Dũng Động, and Nguyên Tố Tịnh Hóa. Numbers match data.data_tbl_skill and data.data_tbl_buff.
+// FIX_62 Priest (class 3) skill profiles: C1 (Thần Thánh Tịnh Hóa (!), Phục Sinh Thuật (!), Nguyên Quang Dũng Động)
+// and C2 (Hộ Thân Pháp, Cuồng Bạo Chi Hồn, Thiên Bích Chúc Phúc + Áo Nghĩa, Sinh Mệnh Chúc Phúc).
 package combat
 
 import (
@@ -21,8 +21,7 @@ func init() {
 				CleanseLimit:  0,
 			}
 		})
-		buffID := 30301 + i
-		resistVal := resistBuff[i]
+		buffID, resistVal := 30301+i, resistBuff[i]
 		registerClassSkill(30501+i, func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {
 			return &combat.ClassSkillProfile{
 				Mode:          combat.ClassSkillCleanse,
@@ -31,11 +30,9 @@ func init() {
 				CleanseChance: rate,
 				CleanseLimit:  0,
 				Buff: &combat.BuffSpec{
-					ID:      buffID,
-					Name:    "Chăm Sóc",
-					Status:  combat.StatusNormal,
-					Harmful: false,
-					Props:   []combat.BuffProp{{ID: 58, Value: resistVal}},
+					ID:    buffID,
+					Name:  "Chăm Sóc",
+					Props: []combat.BuffProp{{ID: 58, Value: resistVal}},
 				},
 				BuffRate:   100,
 				BuffRounds: 2,
@@ -63,9 +60,7 @@ func init() {
 				Buff: &combat.BuffSpec{
 					ID:      30401,
 					Name:    "Chuộc Tội",
-					Status:  combat.StatusNormal,
 					Percent: true,
-					Harmful: false,
 					Props:   []combat.BuffProp{{ID: 15, Value: 30}, {ID: 16, Value: 30}},
 				},
 				BuffRate:   100,
@@ -75,16 +70,8 @@ func init() {
 	}
 
 	surgeWeights := [10][3]float64{
-		{40, 5, 0},
-		{60, 5, 0},
-		{80, 5, 0},
-		{85, 15, 0},
-		{65, 25, 10},
-		{30, 60, 10},
-		{10, 55, 35},
-		{65, 25, 10},
-		{30, 50, 20},
-		{0, 60, 40},
+		{40, 5, 0}, {60, 5, 0}, {80, 5, 0}, {85, 15, 0}, {65, 25, 10},
+		{30, 60, 10}, {10, 55, 35}, {65, 25, 10}, {30, 50, 20}, {0, 60, 40},
 	}
 	for i := 0; i < 10; i++ {
 		weights := surgeWeights[i]
@@ -98,26 +85,89 @@ func init() {
 		})
 	}
 
-	elemChances := [10]float64{20, 25, 30, 35, 40, 35, 40, 45, 50, 55}
-	elemRounds := [10]int{3, 3, 3, 3, 3, 4, 4, 4, 4, 4}
+	shieldBuffs := [10]int{745, 753, 754, 755, 756, 757, 758, 759, 760, 761}
+	shieldHits := [10]int{2, 2, 2, 2, 2, 3, 3, 3, 3, 3}
 	for i := 0; i < 10; i++ {
-		buffID := 2631 + i
-		chance := elemChances[i]
-		rounds := elemRounds[i]
-		registerClassSkill(6147+i, func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {
+		bID, hits, mpPct := shieldBuffs[i], shieldHits[i], float64(14+i)
+		registerClassSkill(1933+i, func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {
 			return &combat.ClassSkillProfile{
 				Mode:   combat.ClassSkillBuff,
 				Target: combat.TargetTeam,
 				MPCost: tpl.UseMP,
 				Buff: &combat.BuffSpec{
-					ID:             buffID,
-					Name:           "Nguyên Tố Tịnh Hóa",
-					Status:         combat.StatusNormal,
-					Harmful:        false,
-					CleansePerTurn: chance,
+					ID:                         bID,
+					Name:                       "Thánh Thuẫn",
+					ShieldHits:                 hits,
+					PhysicalHitHealCasterMPPct: mpPct,
 				},
 				BuffRate:   100,
-				BuffRounds: rounds,
+				BuffRounds: 4,
+			}
+		})
+	}
+
+	for i := 0; i < 10; i++ {
+		atk := float64(10 + i*10)
+		def := -float64(15 + i*5)
+		per := 0.1 * float64(i+1)
+		registerClassSkill(1967+i, func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {
+			return &combat.ClassSkillProfile{
+				Mode:                   combat.ClassSkillBerserkSoul,
+				Target:                 combat.TargetTeam,
+				MPCost:                 tpl.UseMP,
+				BerserkPerAllyPen:      per,
+				BerserkPerAllyResiDefy: per,
+				BerserkPerAllyResiCrit: per * 2,
+				BerserkPerAllyDmgPct:   per,
+				Buff: &combat.BuffSpec{
+					ID:      240 + i,
+					Name:    "Cuồng Bạo Chi Hồn",
+					Percent: true,
+					Props:   []combat.BuffProp{{ID: 4, Value: atk}, {ID: 5, Value: atk}, {ID: 6, Value: def}, {ID: 7, Value: def}},
+				},
+				BuffRate:   100,
+				BuffRounds: 3,
+			}
+		})
+	}
+
+	for _, d := range []struct {
+		id, buffID int
+		pct        float64
+	}{{3390, 837, 19}, {3391, 845, 30}, {3392, 846, 50}, {3407, 846, 50}} {
+		def := d
+		registerClassSkill(def.id, func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {
+			return &combat.ClassSkillProfile{
+				Mode:   combat.ClassSkillBuff,
+				Target: combat.TargetTeam,
+				MPCost: tpl.UseMP,
+				Buff: &combat.BuffSpec{
+					ID:                        def.buffID,
+					Name:                      "Thiên Bích Chúc Phúc",
+					AbsorbPhysicalCasterMPPct: def.pct,
+				},
+				BuffRate:   100,
+				BuffRounds: 2,
+			}
+		})
+	}
+
+	hpBoosts := [10]float64{4, 6, 8, 10, 14, 16, 20, 22, 26, 30}
+	for i := 0; i < 10; i++ {
+		v := hpBoosts[i]
+		registerClassSkill(6077+i, func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {
+			return &combat.ClassSkillProfile{
+				Mode:   combat.ClassSkillBuff,
+				Target: combat.TargetTeam,
+				MPCost: tpl.UseMP,
+				Buff: &combat.BuffSpec{
+					ID:      2561 + i,
+					Name:    "Sinh Mệnh Chúc Phúc",
+					Percent: true,
+					Props:   []combat.BuffProp{{ID: 1, Value: v}},
+				},
+				BuffRate:   100,
+				BuffRounds: 5,
 			}
 		})
 	}

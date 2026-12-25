@@ -54,8 +54,22 @@ func newBuffEffect(spec *BuffSpec, rounds int, caster *Participant) *StatusEffec
 	effect := NewStatusEffect(spec.Status, max(rounds, 1), 0, caster.ID)
 	effect.Buff = spec
 	effect.TickHP = int(spec.TickHP + spec.TickAttackMult*float64(caster.Attack) + spec.TickMagicMult*float64(caster.MagicAttack) + spec.TickSpiritMult*float64(caster.Spirit))
+	if spec.TickPoisonCapAttackMult > 0 {
+		effect.TickCap = int(spec.TickPoisonCapAttackMult * float64(caster.Attack))
+	}
 	effect.ShieldHits = spec.ShieldHits
-	effect.ShieldPower = int((spec.ShieldMPPct + spec.PoolMPPct) * float64(caster.MaxMP) / 100)
+	switch {
+	case spec.ReflectPhysicalCap > 0:
+		effect.ShieldPower = spec.ReflectPhysicalCap
+	case spec.ReflectPhysicalCasterMPMult > 0:
+		effect.ShieldPower = int(spec.ReflectPhysicalCasterMPMult * float64(caster.MaxMP))
+	case spec.PhysicalHitHealCasterMPPct > 0:
+		effect.ShieldPower = int(spec.PhysicalHitHealCasterMPPct * float64(caster.MaxMP) / 100)
+	case spec.AbsorbPhysicalCasterMPPct > 0:
+		effect.ShieldPower = int(spec.AbsorbPhysicalCasterMPPct * float64(caster.MaxMP) / 100)
+	default:
+		effect.ShieldPower = int((spec.ShieldMPPct + spec.PoolMPPct) * float64(caster.MaxMP) / 100)
+	}
 	return effect
 }
 
@@ -64,7 +78,15 @@ func (e *StatusEffect) hpTick(p *Participant) int {
 	if spec == nil || (e.Type == StatusNormal && e.Duration <= 0) {
 		return 0
 	}
-	return e.TickHP + int(spec.TickMaxHPPct*float64(p.MaxHP)/100) + int(spec.TickCurHPPct*float64(p.CurrentHP)/100)
+	val := e.TickHP + int(spec.TickMaxHPPct*float64(p.MaxHP)/100) + int(spec.TickCurHPPct*float64(p.CurrentHP)/100)
+	if val < 0 && e.TickCap > 0 && -val > e.TickCap {
+		val = -e.TickCap
+	}
+	if val > 0 && spec.TickMissingHPBonusPct > 0 && p.MaxHP > 0 {
+		missing := float64(max(p.MaxHP-p.CurrentHP, 0)) / float64(p.MaxHP)
+		val = int(float64(val) * (1 + spec.TickMissingHPBonusPct*missing/100))
+	}
+	return val
 }
 
 func (e *StatusEffect) mpTick(p *Participant) int {
@@ -133,6 +155,12 @@ func (tp *TurnProcessor) effective(p *Participant) *Participant {
 		for _, prop := range effect.Buff.Props {
 			copied.addBuffProp(p, prop, effect.Buff.Percent)
 		}
+		if effect.Buff.ResiDefyBonus != 0 {
+			copied.ResiDefyPct = max(copied.ResiDefyPct+effect.Buff.ResiDefyBonus, 0)
+		}
+		if effect.Buff.ResiCritBonus != 0 {
+			copied.ResiCriticalPct = max(copied.ResiCriticalPct+effect.Buff.ResiCritBonus, 0)
+		}
 	}
 	return &copied
 }
@@ -149,6 +177,8 @@ func (p *Participant) addBuffProp(base *Participant, prop BuffProp, percent bool
 		return max(resolvePctStat(current, fallback)+prop.Value, 0)
 	}
 	switch prop.ID {
+	case propMaxHP:
+		p.MaxHP = scaled(p.MaxHP, base.MaxHP)
 	case propAttack:
 		p.Attack = scaled(p.Attack, base.Attack)
 	case propMagicAttack:
@@ -162,7 +192,7 @@ func (p *Participant) addBuffProp(base *Participant, prop BuffProp, percent bool
 	case propHit:
 		p.Hit += int(prop.Value)
 	case propDodge:
-		p.Dodge += int(prop.Value)
+		p.Dodge = max(p.Dodge+int(prop.Value), 0)
 	case propCounter:
 		p.Counter = points(p.Counter)
 	case propCombo:
@@ -174,9 +204,9 @@ func (p *Participant) addBuffProp(base *Participant, prop BuffProp, percent bool
 		p.PraDefPct = share(p.PraDefPct, p.PraDef)
 		p.PraMagDefPct = share(p.PraMagDefPct, p.PraMagDef)
 	case propReducePhysical, propCutPhysical:
-		p.ReduceHurt1 = points(p.ReduceHurt1)
+		p.ReduceHurt1 += int(prop.Value)
 	case propReduceMagic, propCutMagic:
-		p.ReduceHurt2 = points(p.ReduceHurt2)
+		p.ReduceHurt2 += int(prop.Value)
 	case propReborn:
 		p.RebornPct = max(p.RebornPct+prop.Value, 0)
 	}
@@ -243,12 +273,14 @@ func (tp *TurnProcessor) landsOn(target *Participant, ratePct float64, harmful b
 
 func (tp *TurnProcessor) tauntedCommand(actor *Participant, cmd *BattleCommand) *BattleCommand {
 	for _, effect := range tp.statusManager.buffs(actor.ID) {
-		if !effect.Buff.Taunt {
-			continue
-		}
-		source := tp.battle.GetParticipant(effect.SourceID)
-		if source != nil && source.IsAlive && source.Side != actor.Side {
-			return &BattleCommand{ActorID: actor.ID, TargetID: source.ID, ActionType: ClientActionAttack}
+		if effect.Buff.Taunt {
+			if effect.Buff.TauntNPCOnly && !actor.IsNPC {
+				continue
+			}
+			source := tp.battle.GetParticipant(effect.SourceID)
+			if source != nil && source.IsAlive && source.Side != actor.Side {
+				return &BattleCommand{ActorID: actor.ID, TargetID: source.ID, ActionType: ClientActionAttack}
+			}
 		}
 	}
 	return cmd

@@ -289,10 +289,10 @@ func CalculateDamageWithAccuracy(attacker, defender *Participant, sk *skill.Skil
 	}
 
 	if isMagic {
-		redPct := clampFloat(float64(defender.ReduceHurt2)/100.0, 0, MaxReduceHurtPercent)
+		redPct := clampFloat(float64(defender.ReduceHurt2)/100.0, -MaxReduceHurtPercent, MaxReduceHurtPercent)
 		damage *= (1.0 - redPct)
 	} else {
-		redPct := clampFloat(float64(defender.ReduceHurt1)/100.0, 0, MaxReduceHurtPercent)
+		redPct := clampFloat(float64(defender.ReduceHurt1)/100.0, -MaxReduceHurtPercent, MaxReduceHurtPercent)
 		damage *= (1.0 - redPct)
 	}
 

@@ -69,6 +69,7 @@ type TurnProcessor struct {
 	ignoreDefend      bool
 	accuracyModifiers map[string]float64
 	skillCooldowns    map[string]map[int]int
+	skillRampCounts   map[string]map[int]int
 	statusManager     *StatusEffectManager
 	petStateOwners    map[int64]struct{}
 	reactions         []*BattleAction
@@ -109,6 +110,7 @@ func NewTurnProcessor(battle *Battle, skillGetter SkillGetter) *TurnProcessor {
 		defendingIDs:      make(map[string]bool),
 		accuracyModifiers: make(map[string]float64),
 		skillCooldowns:    make(map[string]map[int]int),
+		skillRampCounts:   make(map[string]map[int]int),
 		statusManager:     battle.StatusManager,
 		petStateOwners:    make(map[int64]struct{}),
 		orderedActors:     nil,
@@ -476,10 +478,25 @@ func (tp *TurnProcessor) getOrderedActors() []*Participant {
 	}
 
 	sort.Slice(actors, func(i, j int) bool {
-		si := tp.effectiveSpeed(actors[i])
-		sj := tp.effectiveSpeed(actors[j])
+		si := tp.effectiveSpeed(actors[i]) * tp.commandSpeedFactor(actors[i])
+		sj := tp.effectiveSpeed(actors[j]) * tp.commandSpeedFactor(actors[j])
 		return si > sj
 	})
 
 	return actors
+}
+
+func (tp *TurnProcessor) commandSpeedFactor(actor *Participant) float64 {
+	if actor == nil || actor.EntityType != ParticipantTypeCharacter {
+		return 1.0
+	}
+	cmd := tp.commands[actor.ID]
+	if cmd == nil || cmd.ActionType != ClientActionSkill || cmd.SkillID <= 0 {
+		return 1.0
+	}
+	info := tp.getSkillInfo(cmd.SkillID)
+	if info == nil || info.Class == nil || info.Class.TempSpeedBonusPct <= 0 {
+		return 1.0
+	}
+	return 1.0 + info.Class.TempSpeedBonusPct/100.0
 }

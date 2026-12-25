@@ -28,16 +28,18 @@ const (
 )
 
 type StatusEffect struct {
-	Type        StatusEffectType
-	Duration    int
-	Power       int
-	SourceID    string
-	StackCount  int
-	Buff        *BuffSpec
-	IconID      int
-	TickHP      int
-	ShieldHits  int
-	ShieldPower int
+	Type          StatusEffectType
+	Duration      int
+	Power         int
+	SourceID      string
+	StackCount    int
+	Buff          *BuffSpec
+	IconID        int
+	TickHP        int
+	TickCap       int
+	ShieldHits    int
+	ShieldPower   int
+	GuardTargetID string
 }
 
 func NewStatusEffect(effectType StatusEffectType, duration int, power int, sourceID string) *StatusEffect {
@@ -248,6 +250,9 @@ func (m *StatusEffectManager) ProcessTurnStart(participantID string, p *Particip
 		result.HPChange += e.hpTick(p)
 		result.MPChange += e.mpTick(p)
 		result.Cleanse = result.Cleanse || (e.Buff != nil && rand.Float64()*100 < e.Buff.CleansePerTurn)
+		if e.Buff != nil && e.Buff.StackingDamageDealtPct > 0 && e.Duration > 0 {
+			e.StackCount++
+		}
 
 		if e.endsAfterTick() {
 			result.Ended = append(result.Ended, e)

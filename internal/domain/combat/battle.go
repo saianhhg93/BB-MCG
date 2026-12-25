@@ -146,7 +146,10 @@ type Participant struct {
 	Spirit         int
 
 	DeathImmuneUsed  bool
+	DeathBombUsed    bool
 	TurnSP           int
+	Agility          int
+	LearnedSkillIDs  []int
 	BlockPhysicalPct float64
 	BlockMagicPct    float64
 	EffStats         stats.EffectiveStats

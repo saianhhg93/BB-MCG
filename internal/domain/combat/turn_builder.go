@@ -27,6 +27,8 @@ func (tp *TurnProcessor) buildDamageActions(
 		return tp.buildDamageActionsPermille(actor, target, actionType, skillID, actorNewMP, needsMovement, allowCounter, skInfo)
 	}
 
+	target = tp.resolveGuardTarget(target, sk)
+
 	accMod := tp.accuracyModifiers[actor.ID]
 	if accMod == 0 {
 		accMod = 1.0
@@ -173,6 +175,7 @@ func (tp *TurnProcessor) buildDamageActions(
 				ActionType:     ActionTypeDie,
 				IsNPC:          target.IsNPC,
 			})
+			tp.triggerDeathBomb(target, actor)
 			tp.logger.Debug("Target died, continuing remaining hits on next target",
 				zap.String("target_id", target.ID),
 				zap.Int("hit_index", hitIndex+1),
@@ -202,6 +205,12 @@ func (tp *TurnProcessor) buildDamageActions(
 			zap.String("target_id", target.ID))
 		counterActions := tp.buildCounterActions(target, actor)
 		actions = append(actions, counterActions...)
+		if chance := tp.counterStunChance(target); chance > 0 && actor.IsAlive && tp.roll100() < chance {
+			state := tp.addShownEffect(actor.ID, newBuffEffect(selfStunBuff, 1, target), nil)
+			if len(state) > 0 {
+				actions = append(actions, tp.stateAction(actor, state))
+			}
+		}
 	}
 
 	if needsMovement {

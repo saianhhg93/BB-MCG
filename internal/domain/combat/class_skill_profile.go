@@ -1,5 +1,5 @@
-// Data describing character class skills fixed by FIX_62(C1) so support, revive, cleanse, MP-drain, and HP-cost
-// skills execute from an exact ID-keyed profile instead of keyword heuristics. Applies strictly to characters.
+// Data describing character class skills fixed by FIX_62 (C1, C2, C3) so support, revive, cleanse, guard,
+// shield, MP-drain, conditional damage, lifesteal, and healing execute from exact ID-keyed profiles.
 package combat
 
 type ClassSkillMode int
@@ -11,6 +11,11 @@ const (
 	ClassSkillBuff
 	ClassSkillDrainMP
 	ClassSkillDamageWithHPCost
+	ClassSkillGuard
+	ClassSkillBerserkSoul
+	ClassSkillRandomStrike
+	ClassSkillDamage
+	ClassSkillHeal
 )
 
 type ClassSkillProfile struct {
@@ -28,6 +33,35 @@ type ClassSkillProfile struct {
 	DrainTargetMPPct        float64
 	DrainCasterMPPct        float64
 	DrainKeepTargetMPPct    float64
+	DamageMult              float64
+	KillHealLostPct         float64
+	HealOnMiss              bool
+	RequireDefendOrDebuff   bool
+	DebuffBonusPct          float64
+	DebuffBonusCap          float64
+	TargetHPPctDamage       float64
+	MaxAttackCapMult        float64
+	IgnoreDefense           bool
+	CasterPreCostCurHPPct   float64
+	DoublePenetration       bool
+	BleedBonusPct           float64
+	AgilityDamageMult       float64
+	TempSpeedBonusPct       float64
+	HitDelta                int
+	PenetrationDelta        float64
+	LifestealPct            float64
+	SelfDebuffAfter         *BuffSpec
+	SelfDebuffRounds        int
+	LowHPMaxBonusPct        float64
+	RampBaseMult            float64
+	RampStepMult            float64
+	HealMult                float64
+	MissingHPMaxBonusPct    float64
+	BerserkPerAllyPen       float64
+	BerserkPerAllyResiDefy  float64
+	BerserkPerAllyResiCrit  float64
+	BerserkPerAllyDmgPct    float64
+	RandomStrikeChance      float64
 	Buff                    *BuffSpec
 	BuffRate                float64
 	BuffRounds              int

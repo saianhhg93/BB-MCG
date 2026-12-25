@@ -57,6 +57,8 @@ func copyCharStatsToParticipant(p *combat.Participant, c *character.Character) {
 	p.MagicAttack = c.MagicAttack
 	p.MagicDefense = c.MagicDefense
 	p.Speed = c.Speed
+	p.Spirit = c.Spirit
+	p.Agility = c.Agility
 	p.Hit = c.Hit
 	p.Dodge = c.Dodge
 	p.Critical = c.Critical

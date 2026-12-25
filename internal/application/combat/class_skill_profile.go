@@ -1,5 +1,5 @@
-// Registry attaching FIX_62(C1) ClassSkillProfile definitions to SkillInfo by exact skill ID.
-// Keeps non-C1 skills, creatures, pets, and divine artifact skills on their existing execution paths.
+// Registry attaching FIX_62 (C1, C2, C3) ClassSkillProfile definitions to SkillInfo by exact skill ID.
+// Keeps non-profiled skills, creatures, pets, and divine artifact skills on their existing execution paths.
 package combat
 
 import (
@@ -41,5 +41,6 @@ func attachClassProfile(manager *gamedata.Manager, info *combat.SkillInfo, tpl *
 		return
 	}
 	profile.Buff = cloneBuffSpec(manager, profile.Buff)
+	profile.SelfDebuffAfter = cloneBuffSpec(manager, profile.SelfDebuffAfter)
 	info.Class = profile
 }
