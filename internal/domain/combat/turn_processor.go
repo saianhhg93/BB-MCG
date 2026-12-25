@@ -91,6 +91,7 @@ type SkillInfo struct {
 	BuffDuration int
 	Pet          *PetSkillProfile
 	Artifact     *ArtifactSkillProfile
+	Class        *ClassSkillProfile
 	TurnProc     *TurnProc
 }
 

@@ -113,6 +113,9 @@ func (tp *TurnProcessor) executeSkill(actor *Participant, cmd *BattleCommand) []
 	if info.Pet != nil && actor.EntityType == ParticipantTypePet {
 		return tp.executePetSkill(actor, cmd, info)
 	}
+	if info.Class != nil && actor.EntityType == ParticipantTypeCharacter {
+		return tp.executeClassSkill(actor, cmd, info)
+	}
 
 	sk := info.Template
 	if tp.isSkillOnCooldown(actor.ID, cmd.SkillID) {

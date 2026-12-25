@@ -216,3 +216,8 @@ Files changed: internal/domain/combat/battle.go, turn_builder.go, turn_executor.
 - `gender` 1 is female; the res and icon codes in `encounter.go` follow that.
 - All 4,934 skills have 0 for every effect code and no source of the original ids is known. Do not invent any.
 - `StatusDefence` from a character skill shows an icon but does not reduce damage yet.
+
+## FIX_62(B) & FIX_62(C1) Notes (2026-12-25)
+- **SP lifecycle (`FIX_62(B)`):** Removed `SavedSP`/`HasSavedSP`/`PersistedSP()`. Battle starts with `combat.ClampSP(char.CurrentSP, maxSP)` (`0` stays `0`, never auto-refilled) and persists/pushes remaining `CurrentSP` on battle end and disconnect (`service.go`, `battle.go`, `group_battle.go`, `battle_sp_push.go`).
+- **SP potions & healer (`FIX_62(B)`):** `npc_func_other.go` refills `CurrentSP = MaxSP` and pushes `currentSp`. Battle `ItemHandler.ExecuteItemUse` returns `(hp, mp, sp, consumed)`, supports SP potions `2427=15, 2430=20, 2431=25, 2568=35, 2569=50` via `TargetState["rSp"]`, drops the `i1/i2` fallback, and never consumes 0-effect items.
+- **Class skill profiles (`FIX_62(C1)`):** Added ID-keyed `ClassSkillProfile` (`application/combat/class_skill_profile*.go` → `domain/combat/class_skill_executor.go`), gated strictly on `actor.EntityType == ParticipantTypeCharacter`. Fixed `mapCombatTargetType` for `13 -> TargetTeam`, `14/15 -> TargetSelf`. Covers Priest (`1943..1952`, `30501..30510`, `6067..6076`, `6147..6156`, `1955..1964`, `30601..30610`), Hunter (`2124..2133`, `50201..50210`, `2185..2194`, `50401..50410`, `3426`, `50601`), Warrior (`60601`, `1726..1735`, `1746..1755`), and Musician (`2012..2021`, Q3: target loses MP only, no caster MP gain).
