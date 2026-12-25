@@ -109,7 +109,7 @@ func buildBattleRewardItemNotice(itemReward map[string]interface{}, gameData *ga
 			"s":  "",
 			"c":  domainitem.PopupNoticeColor(domainitem.ItemTypeEquipment, colorCode),
 			"t":  tableType,
-			"n":  domainitem.FormatEquipmentDisplayNameWithCurrent(equipTpl.Name, itemData["preNameType"], colorCode),
+			"n":  domainitem.FormatEquipmentDisplayNameWithCurrentForKind(equipTpl.Name, itemData["preNameType"], colorCode, int(equipTpl.Kind)),
 			"tt": int(equipTpl.Kind),
 		}
 	}

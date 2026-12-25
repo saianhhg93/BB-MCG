@@ -158,7 +158,16 @@ func ResolveEquipmentPrefixType(current interface{}, colorCode int) int {
 	return EquipmentPrefixTypeFromColorCode(colorCode)
 }
 
+const MagicWeaponKind = 8
+
 func FormatEquipmentDisplayName(name string, colorCode int) string {
+	return FormatEquipmentDisplayNameForKind(name, colorCode, 0)
+}
+
+func FormatEquipmentDisplayNameForKind(name string, colorCode, kind int) string {
+	if kind == MagicWeaponKind {
+		return name
+	}
 	prefix := equipmentQualityPrefixes[EquipmentPrefixTypeFromColorCode(colorCode)]
 	if prefix == "" || name == "" {
 		return name
@@ -172,6 +181,13 @@ func FormatEquipmentDisplayName(name string, colorCode int) string {
 }
 
 func FormatEquipmentDisplayNameWithCurrent(name string, current interface{}, colorCode int) string {
+	return FormatEquipmentDisplayNameWithCurrentForKind(name, current, colorCode, 0)
+}
+
+func FormatEquipmentDisplayNameWithCurrentForKind(name string, current interface{}, colorCode, kind int) string {
+	if kind == MagicWeaponKind {
+		return name
+	}
 	prefix := equipmentQualityPrefixes[ResolveEquipmentPrefixType(current, colorCode)]
 	if prefix == "" || name == "" {
 		return name
@@ -185,6 +201,13 @@ func FormatEquipmentDisplayNameWithCurrent(name string, current interface{}, col
 }
 
 func FormatEquipmentDisplayNameFromQuality(name string, quality int) string {
+	return FormatEquipmentDisplayNameFromQualityForKind(name, quality, 0)
+}
+
+func FormatEquipmentDisplayNameFromQualityForKind(name string, quality, kind int) string {
+	if kind == MagicWeaponKind {
+		return name
+	}
 	prefix := equipmentQualityPrefixes[EquipmentPrefixTypeFromQuality(quality)]
 	if prefix == "" || name == "" {
 		return name

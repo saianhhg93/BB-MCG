@@ -735,7 +735,7 @@ func buildAdminEquipmentProperties(
 	for index := 1; index <= 10; index++ {
 		properties["t"+strconv.Itoa(index)] = -1
 	}
-	if templateData.Kind != 13 {
+	if templateData.Kind != 13 && templateData.Kind != domainmw.ItemKind {
 		for index := 1; index <= holeNum && index <= 10; index++ {
 			properties["t"+strconv.Itoa(index)] = 0
 		}

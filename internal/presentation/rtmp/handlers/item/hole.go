@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	appitem "mcgame-server/internal/application/item"
+	domainmw "mcgame-server/internal/domain/magicweapon"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
 
@@ -34,6 +35,9 @@ func (h *Handler) GetHoleNum(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	}
 	it, err := h.itemService.GetItemByID(ctx.Context, characterID, equSlotID)
 	if err != nil || it == nil || !it.IsEquipment() || !it.IsBound {
+		return map[string]interface{}{"holeNum": 0, "flag": false}, nil
+	}
+	if domainmw.IsMWTemplate(h.itemService.GetEquipmentTemplate(it.TemplateID)) {
 		return map[string]interface{}{"holeNum": 0, "flag": false}, nil
 	}
 	return map[string]interface{}{"holeNum": appitem.GetDrilledHoleCount(it.Properties), "flag": true}, nil

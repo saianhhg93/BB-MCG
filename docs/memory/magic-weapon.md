@@ -51,4 +51,12 @@ References:
 ## FIX_61 Artifact colors & active skills (2026-12-25)
 - Main artifact display colors moved to `domain/magicweapon/formulas.go` (`DisplayColorAt`): 0–3 white (0), 4–6 green (1), 7–9 blue (2), 10–12 purple (3), 13–20 orange (4).
 - All 18 active artifact skills (54 IDs, levels 1–3) now run through a hardcoded ID table (`application/combat/artifact_skill_profile.go` → `domain/combat/artifact_skill_executor.go`) instead of text keyword guessing.
-- Battle SP starts full (`MaxSP`, 150) each fight and is never written back over the saved outside-battle SP (`SavedSP`).
+- Battle SP starts full (`MaxSP`, 150) each fight and is never written back over the saved outside-battle SP (`SavedSP`). *(Superseded by FIX_62 Part B: SP now persists directly from `CurrentSP` without resetting.)*
+
+## FIX_62(A) Artifact color, prefix, and hole display (2026-12-25)
+- `domain/item/item.go` (`ToDTO`): keeps column `ColorCode` authoritative over stale `properties.colorCode` when `ItemType == ItemTypeEquipment && ColorCode > 0`.
+- `application/magicweapon/upgrade.go` (`Upgrade`): writes `properties["colorCode"]` alongside `gear.ColorCode` and `properties["color"]`.
+- `application/item/display_contract.go`: for `kind == 8` (main and sub artifacts) deletes `preNameType` and forces `holeNum = 0` in both `applyEquipmentDTOContract` and `ApplyEquipmentDisplayContract`, while preserving `t1..t10` skill IDs.
+- `presentation/rtmp/handlers/auth/login_payload.go` and `handlers/gamedata/config.go` now emit equipment via `itemService.BuildClientItemDTO`.
+- `handlers/item/hole.go` (`GetHoleNum`) and `application/item/hole.go` (`DrillEquipmentHole`, `SetHoleGem`, `BulkSetHoleGems`) reject `kind == 8` artifacts; `adminhttp/send_item.go` skips hole pre-fill for `kind == 8`.
+- `domain/item/display.go` adds `*ForKind` display-name helpers that skip quality prefixes when `kind == 8`; wired into chat links, battle reward popups, orange notices, shop/VIP buy, and quest rewards.

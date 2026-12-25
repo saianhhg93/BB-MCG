@@ -9,6 +9,7 @@ import (
 	"strconv"
 
 	"mcgame-server/internal/domain/item"
+	domainmw "mcgame-server/internal/domain/magicweapon"
 	pkgerrors "mcgame-server/pkg/errors"
 )
 
@@ -86,7 +87,7 @@ func (s *Service) DrillEquipmentHole(ctx context.Context, charID int64, itemID i
 	if it.CharacterID != charID {
 		return nil, pkgerrors.ErrItemNotOwned
 	}
-	if !it.IsEquipment() {
+	if !it.IsEquipment() || domainmw.IsMWTemplate(s.GetEquipmentTemplate(it.TemplateID)) {
 		return nil, pkgerrors.ErrInvalidInput
 	}
 
@@ -183,7 +184,7 @@ func (s *Service) SetHoleGem(ctx context.Context, charID int64, itemID int64, sl
 	if it.CharacterID != charID {
 		return nil, pkgerrors.ErrItemNotOwned
 	}
-	if !it.IsEquipment() {
+	if !it.IsEquipment() || domainmw.IsMWTemplate(s.GetEquipmentTemplate(it.TemplateID)) {
 		return nil, pkgerrors.ErrInvalidInput
 	}
 
@@ -213,7 +214,7 @@ func (s *Service) BulkSetHoleGems(ctx context.Context, charID int64, itemID int6
 	if it.CharacterID != charID {
 		return nil, pkgerrors.ErrItemNotOwned
 	}
-	if !it.IsEquipment() {
+	if !it.IsEquipment() || domainmw.IsMWTemplate(s.GetEquipmentTemplate(it.TemplateID)) {
 		return nil, pkgerrors.ErrInvalidInput
 	}
 

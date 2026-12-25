@@ -63,6 +63,7 @@ func (s *Service) Upgrade(ctx context.Context, charID, itemID int64) (*Outcome, 
 		color := domainmw.DisplayColorAt(gear.StarLevel)
 		gear.ColorCode = domainitem.EquipmentColorCodeFromDisplayColor(color)
 		domainmw.SetPropInt(gear, "color", color)
+		domainmw.SetPropInt(gear, "colorCode", gear.ColorCode)
 		grown = domainmw.FillSkills(gear, tpl, s.pick)
 		return gear, bench.Save(ctx, gear)
 	})

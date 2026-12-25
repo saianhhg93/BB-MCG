@@ -195,7 +195,7 @@ func (h *Handler) getCurrentCharacterItemInstanceJSON(ctx *rtmp.RPCContext, tabl
 		return nil, nil
 	}
 
-	payload, err := json.Marshal(it.ToDTO())
+	payload, err := json.Marshal(h.itemService.BuildClientItemDTO(it))
 	if err != nil {
 		return nil, err
 	}
@@ -279,7 +279,7 @@ func (h *Handler) resolveInstanceCompatibilityRecord(ctx *rtmp.RPCContext, table
 		return nil, 0, false
 	}
 
-	payload, err := json.Marshal(best.ToDTO())
+	payload, err := json.Marshal(h.itemService.BuildClientItemDTO(best))
 	if err != nil {
 		return nil, 0, false
 	}

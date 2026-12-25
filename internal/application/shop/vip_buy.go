@@ -67,7 +67,7 @@ func (s *shopService) buyVIPSlotItem(
 		return nil, err
 	}
 	if itType == pkgitem.ItemTypeEquipment {
-		itemName = pkgitem.FormatEquipmentDisplayName(itemName, addedItem.ColorCode)
+		itemName = pkgitem.FormatEquipmentDisplayNameForKind(itemName, addedItem.ColorCode, itemKind)
 	}
 
 	if err := s.charRepo.Update(ctx, char); err != nil {

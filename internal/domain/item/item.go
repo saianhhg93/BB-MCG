@@ -238,6 +238,9 @@ func (i *Item) ToDTO() map[string]interface{} {
 	}
 
 	if i.ItemType == ItemTypeEquipment {
+		if i.ColorCode > 0 {
+			dto["colorCode"] = i.ColorCode
+		}
 		prefixType := ResolveEquipmentPrefixType(dto["preNameType"], effectiveColorCode)
 		if prefixType > 0 {
 			dto["preNameType"] = prefixType

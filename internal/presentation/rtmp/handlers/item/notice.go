@@ -43,14 +43,14 @@ func (h *Handler) orangeEquipmentNoticeName(it *domainitem.Item) string {
 
 	if it.Properties != nil {
 		if quality := craftDisplayInt(it.Properties["q"]); quality > 0 {
-			return domainitem.FormatEquipmentDisplayNameFromQuality(tpl.Name, quality)
+			return domainitem.FormatEquipmentDisplayNameFromQualityForKind(tpl.Name, quality, int(tpl.Kind))
 		}
 		if quality := craftDisplayInt(it.Properties["quality"]); quality > 0 {
-			return domainitem.FormatEquipmentDisplayNameFromQuality(tpl.Name, quality)
+			return domainitem.FormatEquipmentDisplayNameFromQualityForKind(tpl.Name, quality, int(tpl.Kind))
 		}
 	}
 
-	return domainitem.FormatEquipmentDisplayName(tpl.Name, it.ColorCode)
+	return domainitem.FormatEquipmentDisplayNameForKind(tpl.Name, it.ColorCode, int(tpl.Kind))
 }
 
 func (h *Handler) broadcastOrangeEquipmentNotice(characterName string, it *domainitem.Item) {

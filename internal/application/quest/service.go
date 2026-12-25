@@ -1316,10 +1316,10 @@ func (s *Service) applyRewards(ctx context.Context, charID int64, questID int, c
 					if itemType == pkgitem.ItemTypeEquipment {
 						itemTableType = 19
 						if rewardQuality > 0 {
-							itemName = pkgitem.FormatEquipmentDisplayNameFromQuality(eqTpl.Name, rewardQuality)
+							itemName = pkgitem.FormatEquipmentDisplayNameFromQualityForKind(eqTpl.Name, rewardQuality, int(eqTpl.Kind))
 							notifyQ = rewardQuality
 						} else {
-							itemName = pkgitem.FormatEquipmentDisplayName(eqTpl.Name, addedItem.ColorCode)
+							itemName = pkgitem.FormatEquipmentDisplayNameForKind(eqTpl.Name, addedItem.ColorCode, int(eqTpl.Kind))
 						}
 						itemKind = int(eqTpl.Kind)
 					} else {

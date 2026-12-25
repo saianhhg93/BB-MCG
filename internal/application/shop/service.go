@@ -300,7 +300,7 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 		return nil, err
 	}
 	if itType == pkgitem.ItemTypeEquipment {
-		itemName = pkgitem.FormatEquipmentDisplayName(itemName, addedItem.ColorCode)
+		itemName = pkgitem.FormatEquipmentDisplayNameForKind(itemName, addedItem.ColorCode, itemKind)
 	}
 
 	if err := s.charRepo.Update(ctx, char); err != nil {
@@ -461,7 +461,7 @@ func (s *shopService) BuySystemItem(ctx context.Context, characterID int64, shop
 		return nil, err
 	}
 	if itType == pkgitem.ItemTypeEquipment {
-		itemName = pkgitem.FormatEquipmentDisplayName(itemName, addedItem.ColorCode)
+		itemName = pkgitem.FormatEquipmentDisplayNameForKind(itemName, addedItem.ColorCode, itemKind)
 	}
 
 	if err := s.charRepo.Update(ctx, char); err != nil {
@@ -961,7 +961,7 @@ func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64,
 
 		displayName := item.ItemName
 		if itType == pkgitem.ItemTypeEquipment {
-			displayName = pkgitem.FormatEquipmentDisplayName(displayName, addedItem.ColorCode)
+			displayName = pkgitem.FormatEquipmentDisplayNameForKind(displayName, addedItem.ColorCode, item.ItemKind)
 		}
 
 		itemTableType := 29

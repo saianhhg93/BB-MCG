@@ -82,6 +82,7 @@ func ApplyEquipmentDisplayContract(recordData map[string]interface{}, templateDa
 	}
 
 	if isMWTemplateData(templateData) {
+		delete(recordData, "preNameType")
 		recordData["q"] = magicWeaponTier(recordData, float64(displayContractInt(templateData["mainPropNum1"])))
 	} else {
 		prefixType := equipmentContractPrefixType(recordData, colorCode)
@@ -126,6 +127,7 @@ func applyEquipmentDTOContract(dto map[string]interface{}, it *domainitem.Item, 
 	}
 
 	if domainmw.IsMWTemplate(equipTpl) {
+		delete(dto, "preNameType")
 		dto["q"] = magicWeaponTier(it.Properties, equipTpl.MainPropNum1)
 	} else {
 		prefixType := equipmentContractPrefixType(dto, colorCode)
@@ -172,7 +174,9 @@ func applyEquipmentDTODefaults(dto map[string]interface{}, it *domainitem.Item, 
 		ensureMapValue(dto, "bindMainPropNum2", int(equipTpl.BindPropNum))
 	}
 
-	if equipTpl != nil && int(equipTpl.Kind) == 13 {
+	if domainmw.IsMWTemplate(equipTpl) {
+		dto["holeNum"] = 0
+	} else if equipTpl != nil && int(equipTpl.Kind) == 13 {
 		dto["holeNum"] = displayContractInt(it.Properties["holeNum"])
 	} else {
 		dto["holeNum"] = GetDrilledHoleCount(it.Properties)
@@ -218,7 +222,9 @@ func countDrilledHolesInRecord(data map[string]interface{}) int {
 }
 
 func applyEquipmentRecordDefaults(recordData map[string]interface{}, templateData map[string]interface{}) {
-	if templateData != nil && displayContractInt(templateData["kind"]) == 13 {
+	if isMWTemplateData(templateData) {
+		recordData["holeNum"] = 0
+	} else if templateData != nil && displayContractInt(templateData["kind"]) == 13 {
 		if _, exists := recordData["holeNum"]; !exists {
 			recordData["holeNum"] = 0
 		}
