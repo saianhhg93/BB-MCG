@@ -6,5 +6,5 @@ Code: `internal/application/fairy/` (`guard.go` holds the guarding state), `hand
 - `resCode` is the creature model of the template (`rc`) as `int64`, or of the active skin. Sending the fairy id instead gives #2044 on Flash.
 - One fairy guards at a time; turning one on rests the others. Deleting the guarding fairy sends `onFairyOff`.
 - The guarding fairy is in the login data and in the scene row, so it survives a relog and a map change.
-- Models `NPC_CRE_300019`..`300022` are missing locally and upstream, so fairies 19..22 use the model of fairy 1.
+- All 22 fairy models (`NPC_CRE_300001`..`300022`, both base `.swf` and `_NEW.swf`) exist in `frontend/s/res` since `FIX_60`, so every fairy guards with its own model code (`guard.go` no longer caps at 18).
 - No stat formula was found in either client, so a guarding fairy adds no stats.

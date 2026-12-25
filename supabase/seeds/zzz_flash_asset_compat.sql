@@ -1,13 +1,5 @@
--- Flash SWF compatibility mapping for post-SWF creature graphics and skill icons/IDs (FIX_19: runs after z*/zz* seeds).
-UPDATE data.data_tbl_creature
-SET icon_code = 3060100500010,
-    res_code  = 2060100100059
-WHERE id = 2331;
-
-UPDATE data.data_tbl_creature
-SET icon_code = 3060100500010,
-    res_code  = 2060100100060
-WHERE id = 2332;
+-- Flash SWF compatibility mapping for post-SWF skill icons/IDs (FIX_19: runs after z*/zz* seeds).
+-- Kim Lan Tinh Trạch (2331/2332) model/icon overrides removed in FIX_60 (see zzz_fix60_kim_lan_models.sql).
 
 UPDATE data.data_tbl_skill
 SET icon_code = 4140200100551

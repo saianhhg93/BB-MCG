@@ -89,9 +89,6 @@ func TestFix57_GuardingFairyFollowsWithItsModel(t *testing.T) {
 			visual := svc.GuardVisual(context.Background(), 10)
 			code, ok := visual["resCode"].(int64)
 			want := int64(2060100300000 + tid)
-			if tid > 18 {
-				want = 2060100300001
-			}
 			if !ok || code != want {
 				t.Fatalf("%s fairy %d: %v", kind, tid, visual)
 			}

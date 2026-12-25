@@ -1,0 +1,15 @@
+BEGIN;
+
+UPDATE data.data_tbl_creature
+SET res_code = 2060100100061,
+    icon_code = 3060100500011
+WHERE id = 2331
+  AND (res_code IS DISTINCT FROM 2060100100061 OR icon_code IS DISTINCT FROM 3060100500011);
+
+UPDATE data.data_tbl_creature
+SET res_code = 2060100100062,
+    icon_code = 3060100500011
+WHERE id = 2332
+  AND (res_code IS DISTINCT FROM 2060100100062 OR icon_code IS DISTINCT FROM 3060100500011);
+
+COMMIT;

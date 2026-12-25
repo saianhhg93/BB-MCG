@@ -4,8 +4,8 @@
 // up). A template id there makes Flash ask for a creature file that does not exist, which is Error #2044. An active skin
 // is also a fairy template id and is resolved the same way. Only one fairy can guard.
 //
-// The Flash store has no NPC_CRE_300019..300022 files, and the origin server does not serve them either, so templates
-// 19..22 are drawn with the model of the free fairy. Their own names, stats and icons are untouched.
+// All 22 fairy models (NPC_CRE_300001..300022) exist in frontend/s/res with both base and _NEW variants, so every fairy
+// template guards with its own model code.
 package fairy
 
 import "context"
@@ -13,8 +13,6 @@ import "context"
 const (
 	fairyStateRest  = 0
 	fairyStateGuard = 1
-
-	lastFairyWithModel = 18
 )
 
 type StateChange struct {
@@ -38,9 +36,6 @@ func (s *State) guarding() *Fairy {
 func (s *Service) modelCode(tid int) int64 {
 	if s.gameData == nil {
 		return 0
-	}
-	if tid > lastFairyWithModel {
-		tid = FreeFairyTid
 	}
 	tpl := s.gameData.GetFairyTempalte(tid)
 	if tpl == nil {

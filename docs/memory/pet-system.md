@@ -343,7 +343,7 @@ Open questions (combat-resolution stub):
 
 ## FIX_49 Notes (2026-12-24)
 - Special pets 2279, 2281, 2290, 2292, 2331 and evolved 2280, 2282, 2291, 2293, 2332 have regression rows in `testsupport/petseed` (`SpecialPets`).
-- Kim Lan Tinh Trạch (2331/2332) must keep the Lôi Lân Ảnh codes 059/060 and icon 500010 in the database: its own 061/062 and 500011 exist on H5 only, and Flash shows a bare shadow for them. `creature.xml` keeps the own codes on purpose.
+- Kim Lan Tinh Trạch (2331/2332) uses its own models `2060100100061`/`2060100100062` (`NPC_CRE_100061`/`100062`) and icon `3060100500011` (`NPC_CRE_500011.jpg`, PNG bytes under `.jpg` name) since `FIX_60`, applied via `supabase/seeds/zzz_fix60_kim_lan_models.sql`. The old 059/060/500010 overrides were removed from `supabase/seeds/zzz_flash_asset_compat.sql`.
 - An evolved pet granted directly takes its skills from the handbook row whose `evolution_id` is its template (`GetCreatureHandbookByEvolvedID`).
 - `isShowPSV` in the battle row affects H5 only.
 
