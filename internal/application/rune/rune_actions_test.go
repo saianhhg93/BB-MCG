@@ -34,6 +34,11 @@ func (w *fakeSlotWriter) SetRuneSlot(ctx context.Context, charID int64, decoPosi
 	return w.wire(), old, nil
 }
 
+func (w *fakeSlotWriter) RestoreRuneSlot(ctx context.Context, charID int64, decoPosition, slotIdx, runeID int) error {
+	_, _, err := w.SetRuneSlot(ctx, charID, decoPosition, slotIdx, runeID)
+	return err
+}
+
 func (w *fakeSlotWriter) ClearRuneSlot(ctx context.Context, charID int64, decoPosition, slotIdx int) (map[string]interface{}, int, error) {
 	if slotIdx < 0 || slotIdx >= 16 {
 		return nil, 0, errors.New("slot index out of range")

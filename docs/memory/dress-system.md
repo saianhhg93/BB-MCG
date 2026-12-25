@@ -88,5 +88,5 @@ Trace-driven compatibility work established these protocol rules:
 ## FIX_57 Notes (2026-12-25)
 - Price of one Hồn Khí level (`dress/deco_level.go`): `cost_num` is Bí Ngân (`char.DecoSilver`) and `cost_sil` is Ngân Phiếu (`char.MoneyBind`). Each is pushed with `onAddMoney` (`decoSilver`, `moneyBind`). A failed roll spends both.
 - On a refusal the handler still returns the current state, because both clients rebuild the panel from the reply.
-- The 16 rune holes (`activeFlag.r`, index `2*i` pet and `2*i+1` character) open in pairs at level 5, 10, 15, 20, 25, 30, 40, 50. Old rows are repaired on load. A closed hole refuses a rune, and replacing a rune puts the old one back in the bag.
+- The 16 rune holes (`activeFlag.r`, index `2*i` pet and `2*i+1` character) open in pairs at level 5, 10, 15, 20, 25, 30, 40, 50. Old rows are repaired on load. A closed hole refuses a rune, and replacing a rune puts the old one back in the bag. Undoing a removal goes through `RestoreRuneSlot`, which ignores the lock (FIX_59).
 - Award type 119 is a rune (`item/award_rune.go`, `rune/grant.go`); it pushes `onRuneBagUpdate` and `onAddDecoItem {t:119,id}`. Boxes 5132..5216, 5238..5243 and 5280 are seeded in `zzz_fix57_deco_mystery_instances_fairy.sql`.

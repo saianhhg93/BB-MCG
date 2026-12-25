@@ -31,7 +31,7 @@ type Service struct {
 		ApplyCharacterElementState(ctx context.Context, char *character.Character)
 	}
 	visualStates    VisualStateProvider
-	fairyVisuals FairyVisualProvider
+	fairyVisuals    FairyVisualProvider
 	gameDataManager *gamedata.Manager
 	logger          *zap.Logger
 }

@@ -9,7 +9,8 @@
 // both write and login-read.
 //
 // A closed hole refuses a rune. SetRuneSlot reports the rune that was in the hole, so the caller can put it back in the
-// bag instead of losing it.
+// bag instead of losing it. RestoreRuneSlot undoes a removal, so it also writes to a closed hole: older characters can have
+// a rune in a hole their level does not open.
 package dress
 
 import (
@@ -27,6 +28,15 @@ func (s *DecoHoleService) ensureHolePosition(state *DecoHoleState, decoPosition 
 }
 
 func (s *DecoHoleService) SetRuneSlot(ctx context.Context, charID int64, decoPosition, slotIdx, runeID int) (map[string]interface{}, int, error) {
+	return s.writeRuneSlot(ctx, charID, decoPosition, slotIdx, runeID, false)
+}
+
+func (s *DecoHoleService) RestoreRuneSlot(ctx context.Context, charID int64, decoPosition, slotIdx, runeID int) error {
+	_, _, err := s.writeRuneSlot(ctx, charID, decoPosition, slotIdx, runeID, true)
+	return err
+}
+
+func (s *DecoHoleService) writeRuneSlot(ctx context.Context, charID int64, decoPosition, slotIdx, runeID int, allowClosed bool) (map[string]interface{}, int, error) {
 	if decoPosition < decoHolePositionMin || decoPosition > decoHolePositionMax {
 		return nil, 0, fmt.Errorf("deco_hole: invalid deco position %d", decoPosition)
 	}
@@ -39,7 +49,7 @@ func (s *DecoHoleService) SetRuneSlot(ctx context.Context, charID int64, decoPos
 		return nil, 0, err
 	}
 	hole := s.ensureHolePosition(state, decoPosition)
-	if !s.runeSlotOpen(hole, slotIdx) {
+	if !allowClosed && !s.runeSlotOpen(hole, slotIdx) {
 		return nil, 0, ErrRuneSlotLocked
 	}
 	old := hole.R[slotIdx]

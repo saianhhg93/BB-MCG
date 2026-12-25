@@ -57,6 +57,7 @@ var (
 
 type DecoRuneSlotWriter interface {
 	SetRuneSlot(ctx context.Context, charID int64, decoPosition, slotIdx, runeID int) (map[string]interface{}, int, error)
+	RestoreRuneSlot(ctx context.Context, charID int64, decoPosition, slotIdx, runeID int) error
 	ClearRuneSlot(ctx context.Context, charID int64, decoPosition, slotIdx int) (map[string]interface{}, int, error)
 	DecoInfoWire(ctx context.Context, charID int64) (map[string]interface{}, error)
 }
@@ -185,7 +186,7 @@ func (s *Service) RuneSet(ctx context.Context, charID int64, bagPos, holePos, ba
 		return nil, fmt.Errorf("rune: write deco slot: %w", setErr)
 	}
 	if replaced > 0 && !s.refundRune(ctx, charID, bagType, replaced, key) {
-		if _, _, err := s.slotWriter.SetRuneSlot(ctx, charID, decoPosition, slotIdx, replaced); err != nil {
+		if err := s.slotWriter.RestoreRuneSlot(ctx, charID, decoPosition, slotIdx, replaced); err != nil {
 			return nil, fmt.Errorf("rune: restore deco slot: %w", err)
 		}
 		s.refundRune(ctx, charID, bagType, runeID, key)
@@ -220,7 +221,7 @@ func (s *Service) RuneRemove(ctx context.Context, charID int64, holePos, bagPos,
 				zap.Int64("character_id", charID),
 				zap.Int("rune_id", prevRuneID),
 				zap.Error(addErr))
-			if _, _, err := s.slotWriter.SetRuneSlot(ctx, charID, decoPosition, slotIdx, prevRuneID); err != nil {
+			if err := s.slotWriter.RestoreRuneSlot(ctx, charID, decoPosition, slotIdx, prevRuneID); err != nil {
 				return nil, fmt.Errorf("rune: restore deco slot: %w", err)
 			}
 			return nil, reAddErr
