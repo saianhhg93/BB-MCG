@@ -1,11 +1,11 @@
 // Open-sourced by BaoLT
-// "Tái thiết kỹ năng": one Thâm Hồng Tinh replaces a grown skill of a main artifact with a random level 1 skill the piece
-// does not have yet. The template's own skill and empty positions cannot be reset.
+// "Tái thiết kỹ năng": one Thâm Hồng Tinh replaces a grown skill of a main artifact with a random level 1 skill of the
+// same position (domain/magicweapon/skills.go), which may be the one it had. The template's own skill and empty positions
+// cannot be reset.
 package magicweapon
 
 import (
 	"context"
-	"slices"
 
 	appitem "mcgame-server/internal/application/item"
 	domainitem "mcgame-server/internal/domain/item"
@@ -31,14 +31,14 @@ func (s *Service) ResetSkill(ctx context.Context, charID, itemID, stoneID int64,
 		return 0, nil, appitem.Refusal("Chọn kỹ năng thiết lập lại")
 	}
 	out, err := s.work(ctx, charID, func(bench *appitem.Bench) (*domainitem.Item, error) {
-		gear, _, err := s.mainArtifact(ctx, bench, itemID)
+		gear, tpl, err := s.mainArtifact(ctx, bench, itemID)
 		if err != nil {
 			return nil, err
 		}
 		if domainmw.TSlotValue(gear, position) <= 0 {
 			return nil, appitem.Refusal("Chọn kỹ năng thiết lập lại")
 		}
-		pool := s.newSkills(domainmw.Skills(gear))
+		pool := domainmw.SkillPool(tpl, position)
 		if len(pool) == 0 {
 			return nil, refuseWrongItem
 		}
@@ -57,15 +57,4 @@ func (s *Service) ResetSkill(ctx context.Context, charID, itemID, stoneID int64,
 		s.syncSkills(ctx, charID, out)
 	}
 	return newSkill, out, nil
-}
-
-func (s *Service) newSkills(known []int) []int {
-	pool := make([]int, 0, 64)
-	for _, id := range s.gameData.GetSkillIDsByUseEnv(domainmw.SkillUseEnv) {
-		if tpl := s.gameData.GetSkill(id); tpl != nil && int(tpl.Level) == 1 && !domainmw.IsSubPassive(id) && !slices.Contains(known, id) {
-			pool = append(pool, id)
-		}
-	}
-	slices.Sort(pool)
-	return pool
 }

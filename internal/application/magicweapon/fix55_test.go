@@ -45,11 +45,15 @@ func newAltar(t *testing.T, items ...*domainitem.Item) *altar {
 			`{"id":4907,"kind":2,"level":1,"use_env":5,"buff_id":1659}`,
 			`{"id":4918,"kind":2,"level":1,"use_env":5,"buff_id":1649}`,
 			`{"id":5394,"kind":2,"level":1,"use_env":5,"buff_id":1964}`,
+			`{"id":5148,"kind":2,"level":1,"use_env":5,"buff_id":1761}`,
+			`{"id":4924,"kind":2,"level":1,"use_env":5,"buff_id":1661}`,
+			`{"id":5391,"kind":2,"level":1,"use_env":5,"buff_id":1961}`,
 		},
 		"TBL_BUFF": {
 			`{"id":1555,"kind":3,"percent_flag":1,"prop1":1,"prop_num1":5}`, `{"id":1546,"kind":3,"percent_flag":1,"prop1":4,"prop_num1":5}`,
 			`{"id":1567,"kind":3,"percent_flag":1}`, `{"id":1659,"kind":3,"percent_flag":1,"prop1":1,"prop_num1":17}`,
 			`{"id":1649,"kind":3,"percent_flag":1,"prop1":1,"prop_num1":7}`, `{"id":1964,"kind":3,"percent_flag":-1,"prop1":34,"prop_num1":9}`,
+			`{"id":1761,"kind":3,"percent_flag":1}`, `{"id":1661,"kind":2,"percent_flag":-1}`, `{"id":1961,"kind":3,"percent_flag":-1,"prop1":41,"prop_num1":7}`,
 		},
 	})
 	a := &altar{ctx: context.Background(), items: memrepo.NewItems(items...), skills: memrepo.NewSkills(1, 401), data: data}
@@ -126,21 +130,15 @@ func TestFIX55_WornArtifactsGiveTheirPassives(t *testing.T) {
 }
 
 func TestFIX55_OldPiecesGetTheirSkillsOnce(t *testing.T) {
-	a := newAltar(t, relic(10, 1348, domainmw.SlotPositionMain), relic(11, 1418, domainmw.SlotPositionSub1), relic(12, 1430, domainmw.SlotPositionSub2))
+	old := relic(10, 1348, domainmw.SlotPositionMain)
+	old.StarLevel = 4
+	a := newAltar(t, old, relic(11, 1418, domainmw.SlotPositionSub1), relic(12, 1430, domainmw.SlotPositionSub2))
 	if err := a.granter.Sync(a.ctx, 1); err != nil {
 		t.Fatal(err)
 	}
 	main, white, blue := domainmw.Skills(a.items.Get(10)), domainmw.Skills(a.items.Get(11)), domainmw.Skills(a.items.Get(12))
 	if len(main) != 4 || main[0] != 4879 || len(white) != 1 || len(blue) != 1 {
 		t.Fatalf("skills %v %v %v", main, white, blue)
-	}
-	for _, id := range main[1:] {
-		if domainmw.IsSubPassive(id) {
-			t.Fatalf("main artifact rolled sub passive %d", id)
-		}
-	}
-	if !slices.Contains([]int{4908, 4909, 4910, 4915, 4916, 4917, 4918, 5392}, white[0]) || !slices.Contains([]int{4897, 4898, 4899, 4904, 4905, 4906, 4907, 5394}, blue[0]) {
-		t.Fatalf("sub passives %v %v are not of the grade of the colour", white, blue)
 	}
 	if err := a.granter.Sync(a.ctx, 1); err != nil {
 		t.Fatal(err)
@@ -152,13 +150,13 @@ func TestFIX55_OldPiecesGetTheirSkillsOnce(t *testing.T) {
 
 func TestFIX55_NewPiecesAreMadeWithSkills(t *testing.T) {
 	a := newAltar(t)
-	for tid, count := range map[int]int{1348: 4, 1418: 1, 1663: 1} {
+	for _, tid := range []int{1348, 1418, 1663} {
 		made, err := a.item.AddItem(a.ctx, 1, tid, domainitem.ItemTypeEquipment, 1)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := domainmw.Skills(made); len(got) != count {
-			t.Fatalf("artifact %d made with skills %v, want %d", tid, got, count)
+		if got := domainmw.Skills(made); len(got) != 1 {
+			t.Fatalf("artifact %d made with skills %v, want one", tid, got)
 		}
 	}
 }

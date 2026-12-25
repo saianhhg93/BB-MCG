@@ -85,6 +85,10 @@ func (tp *TurnProcessor) applyTurnTicks(actor *Participant, turn *TurnStartResul
 		actor.CurrentMP = mp
 		state[key] = mp
 	}
+	if sp := min(actor.CurrentSP+actor.TurnSP, actor.MaxSP); actor.TurnSP > 0 && sp > actor.CurrentSP {
+		actor.CurrentSP = sp
+		state["rSp"] = sp
+	}
 	if len(state) > 0 {
 		action := tp.stateAction(actor, state)
 		tp.battle.AddAction(action)

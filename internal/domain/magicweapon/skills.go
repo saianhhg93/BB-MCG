@@ -1,11 +1,10 @@
 // Skills carried by a divine artifact. TBL_EQUIPT_TEMPLATE.artifactSkill has one token per position t1, t2, ...: a plain
 // number is a skill id (the innate skill of a main artifact), "7-N" is a skill pool: 7-2..7-4 on main artifacts, 7-11..7-25
-// on sub artifacts, one per position and colour. The contents of the "7-N" pools are in no table and no client file. What
-// the data does show: the useEnv 5 passives come as chains of level 1..3 and as families with three names (plain, "Trung
-// Cấp", "Cao Cấp") that match the three colours of the sub artifacts. So a main pool gives a level 1 passive of a chain (new
-// skills start at level 1, EQUIPTFUNCPANEL_S[93]) and a sub pool gives a passive of the grade of its colour. The families
-// are not split between the positions, because nothing says how. Sub families whose effect has no stat in TBL_BUFF or in the
-// battle engine (Nộ Mục, Tụ Tài, Tu Hành, Ảo Linh, Chiến Phách) are known but never rolled.
+// on sub artifacts, one per position and colour. No table or client file lists the pools; they come from the official guide:
+// vuaphapthuat.go.vn/bai-viet/ky-nang-than-khi/4312.html (the skills of "Kỹ năng 1/2/3" and of each sub artifact),
+// thang-cap/4316.html (grown skill 1 appears at artifact level 3, grown skills 2 and 3 at level 4) and
+// tai-thiet-ky-nang/4317.html (a reset gives a random level 1 skill, possibly the same one again).
+// The ids are the level 1 rows of TBL_SKILL with those names.
 package magicweapon
 
 import (
@@ -21,57 +20,63 @@ const (
 	SkillUseEnv  = 5
 	SkillPassive = 2
 	SkillSlots   = 10
-
-	skillPoolPrefix = "7-"
 )
 
-var mainPassives = []int{4759, 4764, 4765, 4768, 4771, 4774, 4777, 4780, 4786, 4791, 4794, 4836, 4837}
+var skillPools = map[string][]int{
+	"7-2": {4764, 4837, 4786, 4777, 4794, 4836},
+	"7-3": {4795, 4798, 4807, 4814, 4826, 4823},
+	"7-4": {4802, 4808, 4811, 4840, 4833, 4859},
 
-var subPassives = [3][]int{
-	{4908, 4909, 4910, 4915, 4916, 4917, 4918, 5392},
-	{4853, 4852, 4851, 4846, 4845, 4844, 4843, 5393},
-	{4897, 4898, 4899, 4904, 4905, 4906, 4907, 5394},
+	"7-11": {4909, 4908, 4915},
+	"7-12": {4852, 4853, 4846},
+	"7-13": {4898, 4897, 4904},
+	"7-14": {4918, 4917, 4911},
+	"7-15": {4843, 4844, 4923},
+	"7-16": {4907, 4906, 4924},
+	"7-17": {4916, 4910},
+	"7-18": {4845, 4851},
+	"7-19": {4905, 4899, 5149},
+	"7-20": {4914, 4913},
+	"7-21": {4847, 4848},
+	"7-22": {4903, 4902, 5148},
+	"7-23": {5386, 5389, 5392},
+	"7-24": {5387, 5390, 5393},
+	"7-25": {5388, 5391, 5394},
 }
 
-var subPassivesWithoutStat = []int{4911, 4923, 4924, 4913, 4848, 4902, 4914, 4847, 4903, 5386, 5387, 5388, 5389, 5390, 5391}
+var grownSkillLevels = map[int]int{2: 3, 3: 4, 4: 4}
 
-var debuffResistPassives = map[int]float64{4786: 5, 4787: 7, 4788: 10}
-
-func DebuffResistOf(skillID int) float64 { return debuffResistPassives[skillID] }
-
-func IsSubPassive(skillID int) bool {
-	for _, grade := range subPassives {
-		if slices.Contains(grade, skillID) {
-			return true
-		}
+func skillTokens(tpl *models.EquiptTemplateTemplate) []string {
+	if !IsMWTemplate(tpl) || tpl.ArtifactSkill == "" {
+		return nil
 	}
-	return slices.Contains(subPassivesWithoutStat, skillID)
+	return strings.Split(tpl.ArtifactSkill, "|")
 }
 
-func skillPool(tpl *models.EquiptTemplateTemplate) []int {
-	if IsMainTemplate(tpl) {
-		return mainPassives
+func SkillPool(tpl *models.EquiptTemplateTemplate, slot int) []int {
+	tokens := skillTokens(tpl)
+	if slot < 1 || slot > len(tokens) {
+		return nil
 	}
-	if grade := int(tpl.Color); IsSubTemplate(tpl) && grade >= 0 && grade < len(subPassives) {
-		return subPassives[grade]
-	}
-	return nil
+	return skillPools[strings.TrimSpace(tokens[slot-1])]
 }
 
 func FillSkills(it *item.Item, tpl *models.EquiptTemplateTemplate, pick func(n int) int) bool {
-	if it == nil || !IsMWTemplate(tpl) || tpl.ArtifactSkill == "" {
+	if it == nil {
 		return false
 	}
 	changed := false
-	for index, token := range strings.Split(tpl.ArtifactSkill, "|") {
+	for index, token := range skillTokens(tpl) {
 		slot := index + 1
 		if slot > SkillSlots || TSlotValue(it, slot) > 0 {
 			continue
 		}
-		token = strings.TrimSpace(token)
-		skillID, err := strconv.Atoi(token)
-		if err != nil && strings.HasPrefix(token, skillPoolPrefix) {
-			skillID = rollSkill(it, skillPool(tpl), pick)
+		if IsMainTemplate(tpl) && it.StarLevel < grownSkillLevels[slot] {
+			continue
+		}
+		skillID, _ := strconv.Atoi(strings.TrimSpace(token))
+		if pool := SkillPool(tpl, slot); len(pool) > 0 {
+			skillID = pool[pick(len(pool))]
 		}
 		if skillID > 0 {
 			SetTSlot(it, slot, skillID)
@@ -79,23 +84,6 @@ func FillSkills(it *item.Item, tpl *models.EquiptTemplateTemplate, pick func(n i
 		}
 	}
 	return changed
-}
-
-func rollSkill(it *item.Item, pool []int, pick func(n int) int) int {
-	free := make([]int, 0, len(pool))
-	for _, id := range pool {
-		if !HasSkill(it, id) {
-			free = append(free, id)
-		}
-	}
-	if len(free) == 0 {
-		return 0
-	}
-	return free[pick(len(free))]
-}
-
-func HasSkill(it *item.Item, skillID int) bool {
-	return slices.Contains(Skills(it), skillID)
 }
 
 func Skills(it *item.Item) []int {

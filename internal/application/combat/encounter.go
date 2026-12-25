@@ -527,6 +527,7 @@ func (s *Service) buildPlayerParticipant(ctx context.Context, charID int64, posi
 	player := combat.NewParticipant(fmt.Sprintf("%d", charID), char.Name, combat.SidePlayer, false)
 	copyCharStatsToParticipant(player, char)
 	player.EffStats = char.Effective()
+	s.applyArtifactEffects(ctx, player, charID)
 	player.EntityType = combat.ParticipantTypeCharacter
 	player.EntityID = charID
 	player.Position = position

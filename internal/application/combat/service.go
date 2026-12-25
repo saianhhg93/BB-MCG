@@ -70,6 +70,7 @@ type Service struct {
 	sunkenBattle       SunkenBattleRecorder
 	teamPVPEnd         TeamPVPEndRecorder
 	expBuffs           ExpBuffProvider
+	artifactEffects    ArtifactEffectProvider
 	nowFn              func() time.Time
 	logger             *zap.Logger
 	gamedataManager    *gamedata.Manager

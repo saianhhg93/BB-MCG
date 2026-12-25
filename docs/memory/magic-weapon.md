@@ -39,6 +39,11 @@ References:
 - Plan: `docs/plans/2026-04-27_01_MW_DIVINE_ARTIFACT_PLAN.md`
 
 ## FIX_55 Artifact skills (2026-12-25)
-- `artifact_skill` token i fills `t<i>`: a number is a skill id, `7-N` a pool. Pool contents exist in no source; `domain/magicweapon/skills.go` holds the INFERRED lists (main: level 1 chain passives, sub: families by colour grade). Replace them there if the original list turns up.
-- Not rolled, no server effect yet: Nộ Mục, Tụ Tài, Tu Hành, Ảo Linh, Chiến Phách.
+- `artifact_skill` token i fills `t<i>`: a number is a skill id, `7-N` a pool. The pools were first inferred; FIX_56 replaced them.
 - Pieces without skills get them once, when first seen worn. Passives reach the panel and battles through `SkillGranter.AggregateCharacterStatBonuses`; one skill counts once.
+
+## FIX_56 Skill pools of the official guide (2026-12-25)
+- Sources and full tables: [`FIX_56_ARTIFACT_SKILLS_OFFICIAL_GUIDE.md`](../FIX_56_ARTIFACT_SKILLS_OFFICIAL_GUIDE.md). Pools live in `domain/magicweapon/skills.go`, one per `7-N` token.
+- Main: `t2` appears at artifact level 3, `t3` and `t4` at level 4 (`FillSkills`, called by `Upgrade`). `t2` is passive, `t3`/`t4` are active skills. A reset rolls the pool of its own position and may give the same skill again.
+- Passives without a character stat go through `SkillGranter.BattleEffects` → `combat.Service.SetArtifactEffectProvider`: EXP and silver (`rewards.go`), SP per turn (`turn_start.go`), block chance, buff props 41/42 (`buff_reactions.go`).
+- Open: active skills cast by characters do not run their described debuffs, MP/SP drain or SP cost; only pets have a skill profile. Colour levels differ from the guide (4/7/10/13).

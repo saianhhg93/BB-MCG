@@ -36,7 +36,7 @@ func newForge(t *testing.T, spirit int64, items ...*domainitem.Item) *forge {
 	}
 	data := memrepo.GameData(t, map[string][]string{
 		"TBL_EQUIPT_TEMPLATE": {
-			`{"id":700,"name":"Kiếm Thần","kind":8,"type":800,"position":15,"mainProp1":1,"mainPropNum1":1000,"mainProp2":11,"mainPropNum2":100,"stackMax":1}`,
+			`{"id":700,"name":"Kiếm Thần","kind":8,"type":800,"position":15,"mainProp1":1,"mainPropNum1":1000,"mainProp2":11,"mainPropNum2":100,"artifactSkill":"4879|7-2|7-3|7-4","stackMax":1}`,
 			`{"id":701,"name":"Đao Thần","kind":8,"type":800,"position":15,"mainProp1":1,"mainPropNum1":1000,"mainProp2":11,"mainPropNum2":100,"stackMax":1}`,
 			`{"id":710,"name":"Ấn Phụ","kind":8,"type":801,"position":16,"color":2,"stackMax":1}`,
 		},
@@ -214,8 +214,8 @@ func TestFIX51_ResetPropAndSkill(t *testing.T) {
 	if _, _, err = f.svc.ResetSkill(f.ctx, 1, 10, 21, 3); err == nil || f.items.Total(domainmw.StoneSkill) != 1 {
 		t.Fatal("an empty position was reset")
 	}
-	if id, _, err := f.svc.ResetSkill(f.ctx, 1, 10, 21, 2); err != nil || id != 9002 {
-		t.Fatalf("new skill %d %v, want the only other level 1 skill", id, err)
+	if id, _, err := f.svc.ResetSkill(f.ctx, 1, 10, 21, 2); err != nil || id != 4836 {
+		t.Fatalf("new skill %d %v, want the last one of the first pool", id, err)
 	}
 }
 

@@ -145,8 +145,11 @@ type Participant struct {
 	PetSkills      map[int]int
 	Spirit         int
 
-	DeathImmuneUsed bool
-	EffStats        stats.EffectiveStats
+	DeathImmuneUsed  bool
+	TurnSP           int
+	BlockPhysicalPct float64
+	BlockMagicPct    float64
+	EffStats         stats.EffectiveStats
 }
 
 func NewParticipant(id, name string, side Side, isNPC bool) *Participant {

@@ -1,9 +1,13 @@
-// What active buffs do when their bearer is hit: shields, immunity, damage sharing and reflection.
+// What active buffs and the block chance of worn artifacts (Chiến Phách, Ảo Linh) do when their bearer is hit: shields, immunity, damage sharing and reflection.
 // The numbers change at once; the actions that show them are queued and played after the attacker's own actions, because
 // both clients play one attack as an unbroken group.
 package combat
 
-import "mcgame-server/internal/domain/skill"
+import (
+	"math/rand"
+
+	"mcgame-server/internal/domain/skill"
+)
 
 const maxSharedTargets = 3
 
@@ -26,11 +30,14 @@ func (tp *TurnProcessor) stateAction(p *Participant, state map[string]interface{
 }
 
 func (tp *TurnProcessor) buffedDamage(attacker, target *Participant, sk *skill.SkillTemplate, damage int) int {
+	magic := sk != nil && sk.SkillType == skill.SkillTypeMagic
+	if damage > 0 && target.blocks(magic) {
+		return 0
+	}
 	active := tp.statusManager.buffs(target.ID)
 	if len(active) == 0 || damage <= 0 {
 		return damage
 	}
-	magic := sk != nil && sk.SkillType == skill.SkillTypeMagic
 	reduceProp, reflected := propReducePhysical, 0
 	if magic {
 		reduceProp = propReduceMagic
@@ -79,6 +86,14 @@ func (tp *TurnProcessor) buffedDamage(attacker, target *Participant, sk *skill.S
 	}
 	tp.reflectDamage(attacker, target, reflected)
 	return damage
+}
+
+func (p *Participant) blocks(magic bool) bool {
+	chance := p.BlockPhysicalPct
+	if magic {
+		chance = p.BlockMagicPct
+	}
+	return chance > 0 && rand.Float64()*100 < chance
 }
 
 func (tp *TurnProcessor) reflectDamage(attacker, target *Participant, amount int) {

@@ -1,6 +1,7 @@
 // Open-sourced by BaoLT
 // "Thăng cấp" of a main artifact: bound, paid with spirit points only, level 20 at most, level 16 and above needs a level
-// 100 character. The base numbers of the piece stay; the client and the stat sum multiply them by the level.
+// 100 character. Levels 3 and 4 give the grown skills (domain/magicweapon/skills.go). The base numbers of the piece stay;
+// the client and the stat sum multiply them by the level.
 package magicweapon
 
 import (
@@ -40,8 +41,9 @@ func (s *Service) GetSpiritRequire(ctx context.Context, charID, itemID int64) (i
 }
 
 func (s *Service) Upgrade(ctx context.Context, charID, itemID int64) (*Outcome, error) {
-	return s.work(ctx, charID, func(bench *appitem.Bench) (*domainitem.Item, error) {
-		gear, _, err := s.mainArtifact(ctx, bench, itemID)
+	grown := false
+	out, err := s.work(ctx, charID, func(bench *appitem.Bench) (*domainitem.Item, error) {
+		gear, tpl, err := s.mainArtifact(ctx, bench, itemID)
 		if err != nil {
 			return nil, err
 		}
@@ -60,8 +62,13 @@ func (s *Service) Upgrade(ctx context.Context, charID, itemID int64) (*Outcome, 
 		appitem.SetGearStar(gear, gear.StarLevel+1)
 		gear.ColorCode = domainitem.EquipmentColorCodeFromDisplayColor(displayColorAt(gear.StarLevel))
 		domainmw.SetPropInt(gear, "color", displayColorAt(gear.StarLevel))
+		grown = domainmw.FillSkills(gear, tpl, s.pick)
 		return gear, bench.Save(ctx, gear)
 	})
+	if err == nil && grown && out.Worn {
+		s.syncSkills(ctx, charID, out)
+	}
+	return out, err
 }
 
 func displayColorAt(level int) int {

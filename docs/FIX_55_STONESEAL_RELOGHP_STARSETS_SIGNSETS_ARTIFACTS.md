@@ -41,6 +41,8 @@ Phần trăm cùng chỉ số được cộng lại rồi nhân một lần: Tr�
 - `t1..t10` của thần khí không còn bị đọc như ngọc khảm.
 
 ### Phần suy luận
+> Đã được thay bằng danh sách của cẩm nang chính thức: [FIX_56](FIX_56_ARTIFACT_SKILLS_OFFICIAL_GUIDE.md).
+
 Cột `artifactSkill` ghi `4879|7-2|7-3|7-4` (chính) hoặc `7-11` (phụ). `7-N` là mã pool, nhưng nội dung pool không có trong bảng, client hay dữ liệu H5. Cách đang áp dụng:
 
 | Loại | Cách gán | Căn cứ |

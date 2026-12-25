@@ -50,14 +50,16 @@ func (s *Service) applyCharacterRewards(ctx context.Context, battle *domcombat.B
 			continue
 		}
 
-		expReward := s.buffedCharacterExp(ctx, charID, result.ExpReward)
+		effects := s.artifactEffectsOf(ctx, charID)
+		expReward := s.buffedCharacterExp(ctx, charID, result.ExpReward) + percentOf(result.ExpReward, effects.ExpPct)
+		moneyReward := result.MoneyReward + percentOf(result.MoneyReward, effects.SilverPct)
 		leveledUp := false
 		if expReward > 0 {
 			leveledUp = char.GainExperience(expReward)
 		}
 
-		if result.MoneyReward > 0 {
-			char.MoneyBind += result.MoneyReward
+		if moneyReward > 0 {
+			char.MoneyBind += moneyReward
 		}
 
 		if err := s.charRepo.Update(ctx, char); err != nil {
@@ -69,13 +71,13 @@ func (s *Service) applyCharacterRewards(ctx context.Context, battle *domcombat.B
 
 		reward := result.EnsureCharacterReward(charID)
 		reward.ExpReward = expReward
-		reward.MoneyReward = result.MoneyReward
+		reward.MoneyReward = moneyReward
 		reward.LeveledUp = leveledUp
 
 		s.logger.Info("Character rewards applied",
 			zap.Int64("char_id", charID),
 			zap.Int64("exp", expReward),
-			zap.Int64("money", result.MoneyReward),
+			zap.Int64("money", moneyReward),
 			zap.Bool("leveled_up", leveledUp),
 			zap.Int("new_level", char.Level))
 	}
