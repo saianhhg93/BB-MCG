@@ -7,8 +7,7 @@
 //	upFairySkill       upgrade a learned skill 1->2->3 via TBL_SKILL chain;
 //	                   consumes ITEM_FAIRY_SKILL_UP_ITEM=3583 (1 book lv1->2, 3 books lv2->3)
 //	fairySkillConfigChange store the active skill config (fire-and-forget, no push)
-//	changeFairyState   toggle guard(1)/rest(0) -> push onFairyOn/onFairyOff (+onUpdateFairy)
-//	delFairy           release a fairy -> push onDelFairy
+//	changeFairyState and delFairy are in guard.go
 //
 // skillIndex (int, 1-based = tab*4 + N where N=button 1..4) maps to the persisted
 // skillFlag key as sindex = "s"+skillIndex (range s1..s20). The integer->sN mapping
@@ -25,9 +24,6 @@ import (
 const (
 	ItemFairySkillUpItem = 3583
 
-	fairyStateRest  = 0
-	fairyStateGuard = 1
-
 	skillMaxLevel = 3
 )
 
@@ -39,13 +35,6 @@ type SkillResult struct {
 	Sindex string
 	Skill  int
 	Code   int
-}
-
-type StateChange struct {
-	CharID  int64
-	FairyID int64
-	State   int
-	ResCode int
 }
 
 func skillIndexToSindex(skillIndex int) string {
@@ -165,41 +154,6 @@ func (s *Service) SetSkillConfig(ctx context.Context, charID, fairyID int64, con
 	return s.saveState(ctx, charID, state)
 }
 
-func (s *Service) ChangeState(ctx context.Context, charID, fairyID int64, newState int) (*StateChange, error) {
-	state, err := s.loadState(ctx, charID)
-	if err != nil {
-		return nil, err
-	}
-	f, ok := state.fairy(fairyID)
-	if !ok {
-		return nil, ErrFairyMissing
-	}
-	if newState != fairyStateGuard {
-		newState = fairyStateRest
-	}
-	f.State = newState
-	if err := s.saveState(ctx, charID, state); err != nil {
-		return nil, err
-	}
-	resCode := 0
-	if newState == fairyStateGuard {
-		resCode = s.skinResCode(ctx, charID, f.Tid)
-	}
-	return &StateChange{CharID: charID, FairyID: fairyID, State: newState, ResCode: resCode}, nil
-}
-
-func (s *Service) Delete(ctx context.Context, charID, fairyID int64) error {
-	state, err := s.loadState(ctx, charID)
-	if err != nil {
-		return err
-	}
-	if _, ok := state.fairy(fairyID); !ok {
-		return ErrFairyMissing
-	}
-	delete(state.Fairies, fairyID)
-	return s.saveState(ctx, charID, state)
-}
-
 func (s *Service) nextSkillSlot(f *Fairy) string {
 	for i := 0; i < 20; i++ {
 		key := "s" + strconv.Itoa(i+1)
@@ -208,15 +162,4 @@ func (s *Service) nextSkillSlot(f *Fairy) string {
 		}
 	}
 	return ""
-}
-
-func (s *Service) skinResCode(ctx context.Context, charID int64, tid int) int {
-	skin, err := s.loadSkinState(ctx, charID)
-	if err != nil {
-		return tid
-	}
-	if skin.ActFairy > 0 {
-		return skin.ActFairy
-	}
-	return tid
 }

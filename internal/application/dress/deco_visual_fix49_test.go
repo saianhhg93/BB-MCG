@@ -34,7 +34,7 @@ func fix49Deco(t *testing.T, positions map[string]interface{}) *DecoHoleService 
 	t.Helper()
 	holes := map[int]*models.DecoHoleTemplate{}
 	for level := 0; level <= 50; level++ {
-		holes[level+1] = &models.DecoHoleTemplate{ID: int64(level + 1), Level: float64(level), NextID: float64(level + 2), CostSil: 1}
+		holes[level+1] = &models.DecoHoleTemplate{ID: int64(level + 1), Level: float64(level), NextID: float64(level + 2), CostNum: 1}
 	}
 	holes[51].NextID = 0
 	repo := fix49FeatureRepo{

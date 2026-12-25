@@ -34,6 +34,7 @@ type buffLister interface {
 }
 
 type Handler struct {
+	instanceVictory instanceVictoryRecorder
 	combatService       *appcombat.Service
 	sceneService        *appscene.Service
 	charService         *appchar.Service

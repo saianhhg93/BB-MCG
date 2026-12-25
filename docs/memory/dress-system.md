@@ -84,3 +84,9 @@ Trace-driven compatibility work established these protocol rules:
 - `handlers/item/dress_appearance.go` (`pushDressState`) is the single dress-visual emitter used by `SetDressHide`, `sendEquipAppearanceCallbacks`, and `sendUnequipAppearanceCallbacks`: active transform emits only `onSetRes`; visible dress emits `onEquipOn(dressFlag:true)` then `onSetRes`; hidden/unequipped emits `onEquipOff(dressFlag:true)` (when a non-zero dress `resCode` is known), `onSetRes` (base), then `onEquipOn(dressFlag:false)` for any equipped weapon.
 - `infrastructure/rtmp/callback_appearance_ws.go` copies `dressResCode` into `resCode` (preserving `string` vs `int64` type and leaving `dressResCode` intact) on WebSocket (H5) connections only for `onChooseCharactor`, `onCreateChars` (map and slice shapes), and `onScenePlayerEntered`. Caller maps/slices are shallow-copied so Flash payloads are never mutated.
 - H5 bundle `frontend/h5/assets/main/index.0323f.js` (patched by `scripts/patch_h5_hide_toggle`) lowers `setDressHide`/`setWingHide` client throttle to `0x96` (150 ms) and reverts the checkbox tick on rejection.
+
+## FIX_57 Notes (2026-12-25)
+- Price of one Hồn Khí level (`dress/deco_level.go`): `cost_num` is Bí Ngân (`char.DecoSilver`) and `cost_sil` is Ngân Phiếu (`char.MoneyBind`). Each is pushed with `onAddMoney` (`decoSilver`, `moneyBind`). A failed roll spends both.
+- On a refusal the handler still returns the current state, because both clients rebuild the panel from the reply.
+- The 16 rune holes (`activeFlag.r`, index `2*i` pet and `2*i+1` character) open in pairs at level 5, 10, 15, 20, 25, 30, 40, 50. Old rows are repaired on load. A closed hole refuses a rune, and replacing a rune puts the old one back in the bag.
+- Award type 119 is a rune (`item/award_rune.go`, `rune/grant.go`); it pushes `onRuneBagUpdate` and `onAddDecoItem {t:119,id}`. Boxes 5132..5216, 5238..5243 and 5280 are seeded in `zzz_fix57_deco_mystery_instances_fairy.sql`.

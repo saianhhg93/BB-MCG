@@ -145,5 +145,10 @@ mysteryTreasureHandler.RegisterHandlers(dispatcher)
 
 ## FIX_36 Notes (2026-12-20)
 - `make.go:itemMatchesQuality` now falls back to `Properties["color"]`/`Properties["colorCode"]` and treats `-1` as matching `0`.
-- `make_actions.go` emits `updateLimitMakeTimes` (`{n, t}`) instead of bare `updateMysTreMakeTimes`, and sends `onSystemMidMsgOrNote` on craft rejection.
+- `make_actions.go` sends `onSystemMidMsgOrNote` on craft rejection.
 - `rune_upgrade.go:ExchangeRune` now routes `Kind == 2` runes to `BagTypePet`, and `handlers/rune/rune_socket.go` pushes `onAddMoney("runeExp")` on `RuneUpLvl`/`RuneResolve`.
+
+## FIX_57 Notes (2026-12-25)
+- After a craft the crafts left go out as `updateMysTreMakeTimes` with one bare number. Neither client has a callback named `updateLimitMakeTimes` (FIX_36 used it).
+- `useMultiItem` on a type 516 scroll goes through `UseItem`, so it teaches the recipe and spends one scroll. Before, it spent the stack and taught nothing.
+- Every craft gives 10 proficiency points (`skiPt`), pushed with `updateMysTreMakeData`.

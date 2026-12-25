@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
-	"strings"
 
 	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/gamedata/models"
@@ -236,46 +235,20 @@ func (s *DecoHoleService) AddDecoHoleLevelTenTimes(ctx context.Context, charID i
 		return nil, ErrDecoHoleInvalidPosition
 	}
 
-	var totalSpent int64
+	var total decoSpend
 	attempts := 0
-	for i := 0; i < 10; i++ {
-		tpl := s.gameDataMgr.GetDecoHole(int(hole.Hid))
-		if tpl == nil || tpl.NextID <= 0 {
+	for ; attempts < 10; attempts++ {
+		spent, tried, err := s.attemptLevel(char, hole)
+		if err != nil && attempts == 0 {
+			return nil, err
+		}
+		if err != nil || !tried {
 			break
 		}
-		nextTpl := s.gameDataMgr.GetDecoHole(int(tpl.NextID))
-		if nextTpl == nil {
-			break
-		}
-		costSil := int(tpl.CostSil)
-		if costSil > 0 {
-			if char.DecoSilver < costSil {
-				if attempts == 0 {
-					return nil, ErrDecoHoleInsufficientSil
-				}
-				break
-			}
-			if err := char.DeductCurrency(domainchar.CurrencyDecoSilver, costSil); err != nil {
-				break
-			}
-			totalSpent += int64(costSil)
-		}
-		attempts++
-		passed := true
-		if int(tpl.Rate) > 0 {
-			s.rngMu.Lock()
-			roll := s.rng.Intn(100)
-			s.rngMu.Unlock()
-			passed = roll < int(tpl.Rate)
-		}
-		if passed {
-			hole.Hid = int64(tpl.NextID)
-			hole.Cid = charID
-			hole.ShowLvl = showLvlAfterUpgrade(hole.ShowLvl, int(tpl.Level), int(nextTpl.Level))
-		}
+		total.add(spent)
 	}
 
-	if totalSpent > 0 {
+	if total.any() {
 		if err := s.charRepo.Update(ctx, char); err != nil {
 			return nil, fmt.Errorf("deco_hole: persist character after batch: %w", err)
 		}
@@ -285,11 +258,7 @@ func (s *DecoHoleService) AddDecoHoleLevelTenTimes(ctx context.Context, charID i
 			return nil, fmt.Errorf("deco_hole: persist state after batch: %w", err)
 		}
 	}
-	return &DecoHoleLevelResult{
-		State:           state,
-		SpentDecoSilver: totalSpent,
-		DecoSilverAfter: int64(char.DecoSilver),
-	}, nil
+	return levelResult(state, char, total), nil
 }
 
 func (s *DecoHoleService) ChangeShowLvl(ctx context.Context, charID int64, showLvl, position int) (*ChangeShowLvlResult, error) {
@@ -312,73 +281,4 @@ func (s *DecoHoleService) ChangeShowLvl(ctx context.Context, charID int64, showL
 		State:           state,
 		ShouldBroadcast: hole.Visible(),
 	}, nil
-}
-
-func intFromAny(v interface{}) (int, bool) {
-	switch typed := v.(type) {
-	case int:
-		return typed, true
-	case int32:
-		return int(typed), true
-	case int64:
-		return int(typed), true
-	case float32:
-		return int(typed), true
-	case float64:
-		return int(typed), true
-	case json.Number:
-		n, err := typed.Int64()
-		if err == nil {
-			return int(n), true
-		}
-	case string:
-		n, err := strconv.Atoi(strings.TrimSpace(typed))
-		if err == nil {
-			return n, true
-		}
-	}
-	return 0, false
-}
-
-type activeFlagDoc struct {
-	R []int          `json:"r"`
-	S map[string]int `json:"s"`
-}
-
-func parseActiveFlagDoc(raw string) activeFlagDoc {
-	doc := activeFlagDoc{
-		R: make([]int, 16),
-		S: make(map[string]int),
-	}
-	trimmed := strings.TrimSpace(raw)
-	if trimmed == "" || trimmed == "{r:{},s:{}}" {
-		return doc
-	}
-	var parsed struct {
-		R interface{}    `json:"r"`
-		S map[string]int `json:"s"`
-	}
-	if err := json.Unmarshal([]byte(trimmed), &parsed); err == nil {
-		if arr, ok := parsed.R.([]interface{}); ok {
-			for i := 0; i < 16 && i < len(arr); i++ {
-				if v, okInt := intFromAny(arr[i]); okInt {
-					doc.R[i] = v
-				}
-			}
-		}
-		if parsed.S != nil {
-			doc.S = parsed.S
-		}
-		return doc
-	}
-	return doc
-}
-
-func normalizeActiveFlag(raw string) string {
-	doc := parseActiveFlagDoc(raw)
-	b, err := json.Marshal(doc)
-	if err != nil {
-		return defaultActiveFlag
-	}
-	return string(b)
 }

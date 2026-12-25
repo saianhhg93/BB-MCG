@@ -183,15 +183,7 @@ func (h *Handler) AddDecoHoleLevelTenTimes(ctx *rtmp.RPCContext, args []interfac
 		return nil, nil
 	}
 	res, err := h.decoHoleService.AddDecoHoleLevelTenTimes(ctx.Context, charID, int(pos))
-	if err != nil {
-		h.logger.Warn("addDecoHoleLevelTenTimes failed", zap.Int64("char_id", charID), zap.Error(err))
-		return nil, nil
-	}
-	if res.SpentDecoSilver > 0 && ctx != nil && ctx.Connection != nil {
-		_ = ctx.Connection.SendCallback("onAddMoney", float64(charID), "decoSilver", float64(-res.SpentDecoSilver), float64(res.DecoSilverAfter))
-	}
-	h.pushStatRefresh(ctx, charID)
-	return h.broadcastUpgradedDeco(ctx, charID, int(pos), res.State), nil
+	return h.settleDecoUpgrade(ctx, charID, int(pos), res, err), nil
 }
 
 func (h *Handler) broadcastUpgradedDeco(ctx *rtmp.RPCContext, charID int64, pos int, state *appdress.DecoHoleState) map[string]interface{} {

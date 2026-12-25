@@ -31,6 +31,7 @@ type Handler struct {
 	questService        *appquest.Service
 	groupService        *appgroup.Service
 	scheduleBoss        *appsb.Service
+	npcFilter           characterNPCFilter
 	activityHandler     onlineRewardSender
 	gameData            *gamedata.Manager
 	sceneManager        *rtmp.SceneManager

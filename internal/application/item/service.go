@@ -74,6 +74,7 @@ type Service struct {
 	buffService           BuffAwardService
 	medalGranter          MedalGranter
 	fairyGranter          FairyGranter
+	runeGranter RuneGranter
 	mountGranter          MountGranter
 	monsterHeartGranter   MonsterHeartGranter
 	petTalentStoneGranter PetTalentStoneGranter
@@ -1276,6 +1277,9 @@ func (s *Service) effectResultToMap(r *ItemEffectResult) map[string]interface{} 
 	}
 	if len(r.GrantedMounts) > 0 {
 		result["granted_mounts"] = r.GrantedMounts
+	}
+	if r.GrantedRunes != nil {
+		result["granted_runes"] = r.GrantedRunes
 	}
 	if r.TeleportMapID > 0 {
 		result["teleport_map_id"] = r.TeleportMapID

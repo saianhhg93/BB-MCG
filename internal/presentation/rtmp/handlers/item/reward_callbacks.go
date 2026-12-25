@@ -92,6 +92,13 @@ func (h *Handler) sendStructuredRewardCallbacks(ctx *rtmp.RPCContext, result map
 		}
 	}
 
+	if runes, ok := result["granted_runes"].(*appitem.GrantedRunesResult); ok && runes != nil {
+		_ = ctx.Connection.SendCallback("onRuneBagUpdate", runes.Bag)
+		for _, runeID := range runes.RuneIDs {
+			_ = ctx.Connection.SendCallback("onAddDecoItem", map[string]interface{}{"t": 119, "id": runeID})
+		}
+	}
+
 	if refreshView, _ := result["refresh_character_view"].(bool); refreshView {
 		rtmputils.SendStatRefreshUPP(ctx, h.itemService, char)
 	}

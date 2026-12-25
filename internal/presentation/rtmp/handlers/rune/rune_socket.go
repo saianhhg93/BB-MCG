@@ -36,7 +36,7 @@ func (h *Handler) RuneSet(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 	if err != nil {
 		h.logger.Warn("runeSet failed",
 			zap.Int64("character_id", charID), zap.Error(err))
-		return nil, nil
+		return h.refuseSocket(ctx, charID, err), nil
 	}
 	h.pushRuneBagAfterMutation(ctx, charID)
 	h.pushStatRefresh(ctx, charID)
@@ -65,7 +65,7 @@ func (h *Handler) RuneRemove(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	if err != nil {
 		h.logger.Warn("runeRemove failed",
 			zap.Int64("character_id", charID), zap.Error(err))
-		return nil, nil
+		return h.refuseSocket(ctx, charID, err), nil
 	}
 	h.pushRuneBagAfterMutation(ctx, charID)
 	h.pushStatRefresh(ctx, charID)
@@ -86,6 +86,7 @@ func (h *Handler) RuneUpLvl(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if err != nil {
 		h.logger.Warn("runeUpLvl failed",
 			zap.Int64("character_id", charID), zap.Error(err))
+		h.notify(ctx, runeRefusal(err))
 		if result != nil {
 			return apprune.RuneBagToWire(result.Bag), nil
 		}
@@ -117,6 +118,7 @@ func (h *Handler) RuneResolve(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	if err != nil {
 		h.logger.Warn("runeResolve failed",
 			zap.Int64("character_id", charID), zap.Error(err))
+		h.notify(ctx, runeRefusal(err))
 		return nil, nil
 	}
 	if ctx.Connection != nil {

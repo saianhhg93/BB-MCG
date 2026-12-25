@@ -7,6 +7,9 @@
 // client's 1-based holePos to a 0-based slot index before calling here, so holePos N
 // maps to R[N-1], which holeToWire emits as wire key "r"+N (r1..r16) — consistent at
 // both write and login-read.
+//
+// A closed hole refuses a rune. SetRuneSlot reports the rune that was in the hole, so the caller can put it back in the
+// bag instead of losing it.
 package dress
 
 import (
@@ -23,26 +26,31 @@ func (s *DecoHoleService) ensureHolePosition(state *DecoHoleState, decoPosition 
 	return hole
 }
 
-func (s *DecoHoleService) SetRuneSlot(ctx context.Context, charID int64, decoPosition, slotIdx, runeID int) (map[string]interface{}, error) {
+func (s *DecoHoleService) SetRuneSlot(ctx context.Context, charID int64, decoPosition, slotIdx, runeID int) (map[string]interface{}, int, error) {
 	if decoPosition < decoHolePositionMin || decoPosition > decoHolePositionMax {
-		return nil, fmt.Errorf("deco_hole: invalid deco position %d", decoPosition)
+		return nil, 0, fmt.Errorf("deco_hole: invalid deco position %d", decoPosition)
 	}
 	if slotIdx < 0 || slotIdx >= 16 {
-		return nil, fmt.Errorf("deco_hole: invalid rune slot index %d", slotIdx)
+		return nil, 0, fmt.Errorf("deco_hole: invalid rune slot index %d", slotIdx)
 	}
+	defer s.lockChar(charID)()
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	hole := s.ensureHolePosition(state, decoPosition)
-	if hole.R[slotIdx] == 0 && runeID != 0 {
+	if !s.runeSlotOpen(hole, slotIdx) {
+		return nil, 0, ErrRuneSlotLocked
+	}
+	old := hole.R[slotIdx]
+	if old == 0 && runeID != 0 {
 		hole.N++
 	}
 	hole.R[slotIdx] = runeID
 	if err := s.saveState(ctx, charID, state); err != nil {
-		return nil, err
+		return nil, 0, err
 	}
-	return DecoHoleStateToWire(charID, state), nil
+	return DecoHoleStateToWire(charID, state), old, nil
 }
 
 func (s *DecoHoleService) ClearRuneSlot(ctx context.Context, charID int64, decoPosition, slotIdx int) (map[string]interface{}, int, error) {
@@ -52,6 +60,7 @@ func (s *DecoHoleService) ClearRuneSlot(ctx context.Context, charID int64, decoP
 	if slotIdx < 0 || slotIdx >= 16 {
 		return nil, 0, fmt.Errorf("deco_hole: invalid rune slot index %d", slotIdx)
 	}
+	defer s.lockChar(charID)()
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return nil, 0, err

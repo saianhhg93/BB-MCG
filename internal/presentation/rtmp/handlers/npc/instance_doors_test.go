@@ -5,7 +5,7 @@ import "testing"
 
 func TestInstanceDoorSpecs_AllEightNPCsCovered(t *testing.T) {
 	expectedNPCs := map[int]int{
-		1616: 2001,
+		1616: 2003,
 		198:  500,
 		969:  505,
 		1559: 517,

@@ -71,7 +71,7 @@ func TestDecoHoleService_SuccessfulUpgrade_DeductsCurrencyAndAdvancesState(t *te
 	char.DecoSilver = 100
 
 	templates := map[int]*models.DecoHoleTemplate{
-		1: {ID: 1, CostSil: 10, Rate: 80, NextID: 2, Level: 1},
+		1: {ID: 1, CostNum: 10, Rate: 80, NextID: 2, Level: 1},
 		2: {ID: 2, Level: 2},
 	}
 	svc, charRepo := newDecoHoleSvc(char, templates, nil, 0)
@@ -104,7 +104,7 @@ func TestDecoHoleService_RngFail_DeductsCurrencyDoesNotChangeHid(t *testing.T) {
 	char.DecoSilver = 100
 
 	templates := map[int]*models.DecoHoleTemplate{
-		1: {ID: 1, CostSil: 10, Rate: 80, NextID: 2, Level: 1},
+		1: {ID: 1, CostNum: 10, Rate: 80, NextID: 2, Level: 1},
 		2: {ID: 2, Level: 2},
 	}
 	svc, charRepo := newDecoHoleSvc(char, templates, nil, 1)
@@ -131,7 +131,7 @@ func TestDecoHoleService_RngFail_PropagatesUpdateError(t *testing.T) {
 
 	dbErr := errors.New("db timeout")
 	templates := map[int]*models.DecoHoleTemplate{
-		1: {ID: 1, CostSil: 10, Rate: 80, NextID: 2, Level: 1},
+		1: {ID: 1, CostNum: 10, Rate: 80, NextID: 2, Level: 1},
 		2: {ID: 2, Level: 2},
 	}
 	svc, _ := newDecoHoleSvc(char, templates, dbErr, 1)
@@ -151,7 +151,7 @@ func TestDecoHoleService_InsufficientBalance_ReturnsErrNoUpdate(t *testing.T) {
 	char.DecoSilver = 5
 
 	templates := map[int]*models.DecoHoleTemplate{
-		1: {ID: 1, CostSil: 10, Rate: 80, NextID: 2, Level: 1},
+		1: {ID: 1, CostNum: 10, Rate: 80, NextID: 2, Level: 1},
 		2: {ID: 2, Level: 2},
 	}
 	svc, charRepo := newDecoHoleSvc(char, templates, nil, 0)
@@ -171,7 +171,7 @@ func TestDecoHoleService_MaxLevel_ReturnsUnchangedNoDeduction(t *testing.T) {
 	char.DecoSilver = 100
 
 	templates := map[int]*models.DecoHoleTemplate{
-		1: {ID: 1, CostSil: 10, Rate: 80, NextID: 0, Level: 99},
+		1: {ID: 1, CostNum: 10, Rate: 80, NextID: 0, Level: 99},
 	}
 	svc, charRepo := newDecoHoleSvc(char, templates, nil, 0)
 

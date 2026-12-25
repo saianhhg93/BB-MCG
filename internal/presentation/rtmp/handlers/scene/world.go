@@ -50,7 +50,7 @@ func (h *Handler) CreateNpcs(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	return nil, nil
 }
 
-func (h *Handler) buildNPCList(ctx context.Context, _ int64, mapID, channelID int) (map[string]interface{}, error) {
+func (h *Handler) buildNPCList(ctx context.Context, characterID int64, mapID, channelID int) (map[string]interface{}, error) {
 	npcs, err := h.sceneService.GetMapNPCsForClient(ctx, mapID)
 	if err != nil {
 		return nil, err
@@ -70,10 +70,18 @@ func (h *Handler) buildNPCList(ctx context.Context, _ int64, mapID, channelID in
 		}
 	}
 
+	var private map[int]struct{}
+	if h.npcFilter != nil {
+		private = h.npcFilter.HiddenNPCs(characterID, mapID)
+	}
+
 	npcList := make(map[string]interface{}, len(npcs))
 	npcByInstance := make(map[int]appscene.NPCClientData, len(npcs))
 	for _, n := range npcs {
 		if _, skip := hidden[n.NID]; skip {
+			continue
+		}
+		if _, skip := private[n.NID]; skip {
 			continue
 		}
 		npcByInstance[n.InstanceID] = n

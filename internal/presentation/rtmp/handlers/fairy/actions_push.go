@@ -3,8 +3,8 @@
 // Fairy null-responder RPC actions that push named callbacks plus the skin
 // responder-result actions and shared wire helpers.
 //
-//	changeFairyState -> onUpdateFairy {id,'state',value} + onFairyOn/onFairyOff
-//	delFairy         -> onDelFairy id
+//	changeFairyState -> onUpdateFairy {id,'state',value} + onFairyOn/onFairyOff to the player and the scene
+//	delFairy         -> onDelFairy id (+ onFairyOff when it was guarding)
 //	fairySkillConfigChange -> stored silently (no push)
 //	getFairyResAndList / setFairyResList -> {actFairy,actFairyList}
 //	setFairyRes -> {type,tid}
@@ -43,16 +43,30 @@ func (h *Handler) ChangeState(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		h.logger.Warn("changeFairyState failed", zap.Int64("char_id", charID), zap.Error(err))
 		return nil, nil
 	}
+	for _, restedID := range res.Rested {
+		h.push(ctx, "onUpdateFairy", restedID, "state", "0")
+	}
 	h.push(ctx, "onUpdateFairy", res.FairyID, "state", strconv.Itoa(res.State))
-	if res.State == 1 {
-		h.push(ctx, "onFairyOn", map[string]interface{}{
-			"cid":   res.CharID,
-			"fairy": map[string]interface{}{"resCode": res.ResCode},
-		})
+	if res.State == 1 && res.ResCode > 0 {
+		h.showFollower(ctx, charID, map[string]interface{}{"resCode": res.ResCode})
 	} else {
-		h.push(ctx, "onFairyOff", res.CharID)
+		h.showFollower(ctx, charID, nil)
 	}
 	return nil, nil
+}
+
+func (h *Handler) showFollower(ctx *rtmp.RPCContext, charID int64, visual map[string]interface{}) {
+	method, payload := "onFairyOff", interface{}(charID)
+	if visual != nil {
+		method, payload = "onFairyOn", map[string]interface{}{"cid": charID, "fairy": visual}
+	}
+	h.push(ctx, method, payload)
+	if h.sceneManager == nil || ctx == nil || ctx.Connection == nil {
+		return
+	}
+	if roomID, _ := ctx.Connection.GetSceneInfo(); roomID != 0 {
+		h.sceneManager.BroadcastToScene(ctx.Connection.GetChannelID(), roomID, ctx.ConnID, method, payload)
+	}
 }
 
 func (h *Handler) DelFairy(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -64,11 +78,15 @@ func (h *Handler) DelFairy(ctx *rtmp.RPCContext, args []interface{}) (interface{
 	if !ok1 {
 		return nil, nil
 	}
-	if err := h.service.Delete(ctx.Context, charID, fairyID); err != nil {
+	wasGuarding, err := h.service.Delete(ctx.Context, charID, fairyID)
+	if err != nil {
 		h.logger.Warn("delFairy failed", zap.Int64("char_id", charID), zap.Error(err))
 		return nil, nil
 	}
 	h.push(ctx, "onDelFairy", fairyID)
+	if wasGuarding {
+		h.showFollower(ctx, charID, nil)
+	}
 	return nil, nil
 }
 
@@ -115,6 +133,9 @@ func (h *Handler) SetRes(ctx *rtmp.RPCContext, args []interface{}) (interface{},
 	if err != nil {
 		h.logger.Warn("setFairyRes failed", zap.Int64("char_id", charID), zap.Error(err))
 		return nil, nil
+	}
+	if visual := h.service.GuardVisual(ctx.Context, charID); visual != nil {
+		h.showFollower(ctx, charID, visual)
 	}
 	return map[string]interface{}{"type": res.Type, "tid": res.Tid}, nil
 }

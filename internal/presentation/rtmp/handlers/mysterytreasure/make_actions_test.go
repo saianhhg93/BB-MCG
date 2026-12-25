@@ -133,7 +133,7 @@ func TestHandlerAddLimitMakeTimes_ChargesGold(t *testing.T) {
 	}
 	m := out.(map[string]interface{})
 	if m["n"].(float64) <= 0 {
-		t.Fatalf("updateLimitMakeTimes n should be positive cap, got %v", m["n"])
+		t.Fatalf("updateMysTreMakeTimes n should be positive cap, got %v", m["n"])
 	}
 }
 

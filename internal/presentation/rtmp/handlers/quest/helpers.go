@@ -41,17 +41,11 @@ func parseIntArg(arg interface{}) (int, error) {
 
 func (h *Handler) sendAddQuestCallback(ctx *rtmp.RPCContext, charID int64, qp *domainquest.QuestProgress) {
 	activeQuests, _ := h.questService.GetActiveQuests(ctx.Context, charID)
-	enrichedDTO := h.questService.EnrichQuestDTO(ctx.Context, qp)
-
-	payload := make(map[string]interface{})
-	for k, v := range enrichedDTO {
-		payload[k] = v
+	payload, ok := h.questService.AddQuestPayload(ctx.Context, qp, len(activeQuests))
+	if !ok {
+		h.logger.Warn("Quest without template, onAddChaQuest skipped", zap.Int("quest_id", qp.QuestID))
+		return
 	}
-
-	payload["qid"] = strconv.Itoa(qp.QuestID)
-	payload["st"] = enrichedDTO["state"]
-	payload["d"] = enrichedDTO
-	payload["qn"] = len(activeQuests)
 
 	if err := ctx.Connection.SendCallback("onAddChaQuest", payload); err != nil {
 		h.logger.Error("Failed to send onAddChaQuest callback", zap.Error(err))

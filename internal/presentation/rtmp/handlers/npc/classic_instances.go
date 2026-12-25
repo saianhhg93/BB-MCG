@@ -24,7 +24,7 @@ type classicInstanceSpec struct {
 }
 
 var classicInstances = []classicInstanceSpec{
-	{Key: "me_huyen_dong", Name: "Mê Huyễn Động", MinLevel: 50, TicketID: 3018, TicketName: "Hoa Mê Ảo", TargetMap: 2001},
+	{Key: "me_huyen_dong", Name: "Mê Huyễn Động", MinLevel: 50, TicketID: 3018, TicketName: "Hoa Mê Ảo", TargetMap: 2003},
 	{Key: "ao_ma_thap", Name: "Ảo Ma Tháp", MinLevel: 60, TicketID: 2246, TicketName: "Lệnh Bài Thông Tháp", TargetMap: 515},
 	{Key: "kho_bau_dai_mac", Name: "Kho Báu Đại Mạc", MinLevel: 60, TicketID: 293, TicketName: "Nghi Thức Thạch Bản", TargetMap: 500},
 	{Key: "luc_tien_canh", Name: "Lục Tiên Cảnh", MinLevel: 80, TicketID: 1973, TicketName: "Chìa Khóa Tiên Cảnh", TargetMap: 505},

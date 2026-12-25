@@ -93,3 +93,7 @@ Flash source: `Player.canTakeQuest:1824–1911`. Constants: `QUEST_PRE_ITEM=1`, 
 ## Quest-Battle, Tracker, and Accept-Time Handoff Rules
 
 See `quest-battle-rules.md`.
+
+## FIX_57 Notes (2026-12-25)
+- `onAddChaQuest` needs `{d, qid, st, qn}` with the quest row in `d` and `d.data`; both clients read `d.data`. Build it only with `quest.AddQuestPayload(s)`, which skips quests without a template. A bare DTO gives #1010 on Flash.
+- Instance progress is in [instance-runs.md](instance-runs.md).

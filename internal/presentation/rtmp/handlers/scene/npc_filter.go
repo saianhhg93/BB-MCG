@@ -1,0 +1,52 @@
+// NPCs that only some characters see, such as an instance portal that opens after its guards are beaten.
+//
+// onCreateNpcs means different things on the two clients: H5 replaces every NPC on the map with the list, Flash only adds
+// the ones in it. So H5 gets the whole list again and Flash gets just the NPCs that appeared; a beaten monster leaves the
+// Flash map at the next scene load.
+package scene
+
+import (
+	"context"
+	"strconv"
+
+	"mcgame-server/internal/infrastructure/rtmp"
+
+	"go.uber.org/zap"
+)
+
+type characterNPCFilter interface {
+	HiddenNPCs(charID int64, mapID int) map[int]struct{}
+}
+
+func (h *Handler) SetCharacterNPCFilter(filter characterNPCFilter) {
+	h.npcFilter = filter
+}
+
+func (h *Handler) PushNPCList(ctx context.Context, conn *rtmp.Connection, charID int64, mapID int, revealed map[int]struct{}) {
+	if conn == nil {
+		return
+	}
+	list, err := h.buildNPCList(ctx, charID, mapID, conn.GetChannelID())
+	if err != nil {
+		h.logger.Warn("npc list not refreshed", zap.Int64("character_id", charID), zap.Error(err))
+		return
+	}
+	if !conn.IsWebSocket() {
+		list = onlyRevealed(list, revealed)
+		if len(list) == 0 {
+			return
+		}
+	}
+	_ = h.sendCallback(conn, "onCreateNpcs", list)
+}
+
+func onlyRevealed(list map[string]interface{}, revealed map[int]struct{}) map[string]interface{} {
+	out := make(map[string]interface{}, len(revealed))
+	for id := range revealed {
+		key := strconv.Itoa(id)
+		if row, ok := list[key]; ok {
+			out[key] = row
+		}
+	}
+	return out
+}

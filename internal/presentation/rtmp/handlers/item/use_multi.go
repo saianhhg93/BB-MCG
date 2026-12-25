@@ -1,6 +1,7 @@
 // useMultiItem RPC: batch use of a stack. Gift packages are opened one by one so every reward is delivered (the level
 // card has a package type but levels the chosen pet); anything else goes to the item service in one call, which reports
-// how many units were really spent.
+// how many units were really spent. A book teaches one thing once, so a stack of books goes to useItem: one is learnt and
+// one is spent.
 package item
 
 import (
@@ -15,8 +16,28 @@ import (
 	"go.uber.org/zap"
 )
 
+const itemTypeFormula = 516
+
 func (h *Handler) usedOnPet(targetType int, it *domainitem.Item) bool {
 	return targetType == int(recoverTargetPet) && appitem.IsPetConsumable(h.gameData.GetItem(it.TemplateID))
+}
+
+func (h *Handler) isLearnBook(ctx *rtmp.RPCContext, charID, slotID int64) bool {
+	it, err := h.itemService.GetItemByID(ctx.Context, charID, slotID)
+	if err != nil || it == nil {
+		slotType, slotIndex := domainitem.ParseSID(int(slotID))
+		if it, err = h.itemService.GetItemInSlot(ctx.Context, charID, slotType, slotIndex); err != nil || it == nil {
+			return false
+		}
+	}
+	if _, ok := lifeSkillTypeForBookTemplate(it.TemplateID); ok {
+		return true
+	}
+	if h.gameData == nil {
+		return false
+	}
+	tpl := h.gameData.GetItem(it.TemplateID)
+	return tpl != nil && int(tpl.Type) == itemTypeFormula
 }
 
 func (h *Handler) UseMultiItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -39,6 +60,10 @@ func (h *Handler) UseMultiItem(ctx *rtmp.RPCContext, args []interface{}) (interf
 		numbers[i] = value
 	}
 	targetType, petID, slotID, num := int(numbers[0]), numbers[1], numbers[2], int(numbers[3])
+
+	if h.isLearnBook(ctx, charID, slotID) {
+		return h.UseItem(ctx, args[:3])
+	}
 
 	defer h.lockCharacterItems(charID)()
 

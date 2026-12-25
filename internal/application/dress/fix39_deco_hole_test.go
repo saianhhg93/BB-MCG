@@ -52,7 +52,7 @@ func (g *fix39DecoGameData) GetDecoHole(id int) *models.DecoHoleTemplate {
 
 func TestFix39_DecoHole_ConsecutiveFiveUpgradesAndTenTimes(t *testing.T) {
 	holes := map[int]*models.DecoHoleTemplate{
-		1: {ID: 1, Position: 1, Level: 0, NextID: 5, CostSil: 100, Rate: 100},
+		1: {ID: 1, Position: 1, Level: 0, NextID: 5, CostNum: 100, Rate: 100},
 	}
 	for lv := 1; lv <= 20; lv++ {
 		id := 4 + lv
@@ -65,7 +65,7 @@ func TestFix39_DecoHole_ConsecutiveFiveUpgradesAndTenTimes(t *testing.T) {
 			Position: 1,
 			Level:    float64(lv),
 			NextID:   float64(next),
-			CostSil:  100,
+			CostNum:  100,
 			Rate:     100,
 		}
 	}

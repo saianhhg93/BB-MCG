@@ -2,9 +2,9 @@
 
 // Mystery Treasure deferred write-path handlers (DecoratePanel page 4):
 //   - onGetMysAddTimes      [] (Responder)      -> onAddLimitMakeTimes {n, t:"month0idx|day"}
-//   - addLimitMakeTimes     [] (Responder)      -> updateLimitMakeTimes {n}: buy a daily slot
-//   - makeMysTre            [recipeId,slotMap,stackMap] (null responder) -> craft, no push
-//   - onGetMakeLimitTimes   [] (Responder)      -> updateLimitMakeTimes {n,t}: real cap
+//   - addLimitMakeTimes     [] (Responder)      -> {n,t}: buy a daily slot
+//   - makeMysTre            [recipeId,slotMap,stackMap] (null responder) -> craft, pushes updateMysTreMakeTimes n (bare number)
+//   - onGetMakeLimitTimes   [] (Responder)      -> {n,t}: real cap
 //   - onGetMysBookData      [] (Responder)      -> updateMysTreBook {kind:{mysId:mysId}}
 //
 // Gold for addLimitMakeTimes is charged consume-then-credit: char.Gold is deducted and saved
@@ -187,10 +187,7 @@ func (h *Handler) MakeMysTre(ctx *rtmp.RPCContext, args []interface{}) (interfac
 				"skiPt":      float64(res.State.SkiPt),
 			})
 		}
-		_ = ctx.Connection.SendCallback("updateLimitMakeTimes", map[string]interface{}{
-			"n": float64(res.MakeLeft),
-			"t": todayKey(),
-		})
+		_ = ctx.Connection.SendCallback("updateMysTreMakeTimes", float64(res.MakeLeft))
 	}
 	if res.BookFirst {
 		h.pushStatRefresh(ctx, charID)

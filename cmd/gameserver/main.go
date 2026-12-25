@@ -43,6 +43,7 @@ import (
 	appguild "mcgame-server/internal/application/guild"
 	appheiyaoshi "mcgame-server/internal/application/heiyaoshi"
 	appinstance "mcgame-server/internal/application/instance"
+	"mcgame-server/internal/application/instancerun"
 	appitem "mcgame-server/internal/application/item"
 	applotto "mcgame-server/internal/application/lotto"
 	appmagiccrystal "mcgame-server/internal/application/magiccrystal"
@@ -721,6 +722,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	runeService.SetDecoRuneSlotWriter(decoHoleService)
 	runeService.SetRuneGameData(runeGameDataAdapter{gd: gameDataManager})
 	runeService.SetRuneCharProvider(runeCharProviderAdapter{repo: characterRepo})
+	itemService.SetRuneGranter(runeService)
 	runeRPCHandler := runehandler.NewHandler(runeService, log)
 	runeRPCHandler.SetCharacterService(charService)
 	runeRPCHandler.SetItemService(itemService)
@@ -790,9 +792,16 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	fairyService.SetSkillData(gameDataManager)
 	itemService.SetFairyGranter(fairyService)
 	fairyHandler := fairyhandler.NewHandler(fairyService, log)
+	fairyHandler.SetSceneManager(rtmpServer.GetSceneManager())
+	sceneService.SetFairyVisualProvider(fairyService)
+	authHandler.SetFairyVisualProvider(fairyService)
 	fairyHandler.RegisterHandlers(dispatcher)
 	npcHandler.SetFairyService(fairyService)
 	npcHandler.SetScheduleBossService(sbService)
+	instanceRuns := instancerun.NewService()
+	sceneHandler.SetCharacterNPCFilter(instanceRuns)
+	npcHandler.SetInstanceRuns(instanceRuns, sceneHandler)
+	combatHandler.SetInstanceVictoryRecorder(npcHandler)
 
 	mysteryTreasureService := appmystre.NewService(statFeatureRepo, log)
 	mysteryTreasureService.SetChipBagProvider(runeService)

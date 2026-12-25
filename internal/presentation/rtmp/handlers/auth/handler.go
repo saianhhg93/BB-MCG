@@ -98,6 +98,7 @@ type Handler struct {
 	soulService         *appsoul.Service
 	mysteryService      *appmystre.Service
 	decoHoleService     *appdress.DecoHoleService
+	fairyVisuals        fairyVisualProvider
 	magicCrystalService *appmagiccrystal.Service
 	statFeatureService  *appstatfeature.Service
 	statFeatureRepo     domainfeature.Repository

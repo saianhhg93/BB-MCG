@@ -31,6 +31,7 @@ type Service struct {
 		ApplyCharacterElementState(ctx context.Context, char *character.Character)
 	}
 	visualStates    VisualStateProvider
+	fairyVisuals FairyVisualProvider
 	gameDataManager *gamedata.Manager
 	logger          *zap.Logger
 }
@@ -384,7 +385,7 @@ func (s *Service) GetCharacterForClient(char *character.Character) map[string]in
 		"broT":              "",
 		"ct":                "",
 		"decoInfo":          decoInfo,
-		"fairy":             nil,
+		"fairy":             s.fairyVisual(char.ID),
 		"inGroup":           false,
 		"leagueIcon":        nil,
 		"prsUseId":          prsUseID,

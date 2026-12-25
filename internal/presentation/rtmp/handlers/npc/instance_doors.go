@@ -1,4 +1,5 @@
 // Instance door NPC handlers for the 8 world-map entrance NPCs and their interior exits.
+// Mê Huyễn Động is maps 2003 and 2004 (copy_flag 3). Maps 2001 and 2002 carry the same name but are ordinary maps.
 package npc
 
 import (
@@ -24,7 +25,7 @@ type instanceDoorSpec struct {
 var instanceDoorSpecs = []instanceDoorSpec{
 	{
 		NPCID: 1616, Key: "me_huyen_dong", Name: "Mê Huyễn Động",
-		MinLevel: 50, TicketID: 3018, TicketName: "Hoa Mê Ảo", TargetMap: 2001,
+		MinLevel: 50, TicketID: 3018, TicketName: "Hoa Mê Ảo", TargetMap: 2003,
 		Prompt: "Mê Huyễn Động đầy rẫy cạm bẫy và yêu quái. Yêu cầu cấp 50 và mang theo [Hoa Mê Ảo].",
 	},
 	{
@@ -65,6 +66,7 @@ type instanceExitSpec struct {
 	TargetMap  int
 	TargetName string
 	Prompt     string
+	KeepQuests bool
 }
 
 var instanceExitSpecs = []instanceExitSpec{
@@ -82,6 +84,26 @@ var instanceExitSpecs = []instanceExitSpec{
 		NPCID: 2486, Name: "Bậc Thầy Cơ Quan",
 		TargetMap: 42, TargetName: "bên ngoài Di Tích",
 		Prompt: "Di tích này đầy cạm bẫy cơ quan. Bạn có muốn rời khỏi đây không?",
+	},
+	{
+		NPCID: 2512, Name: "Sứ Giả Tiếp Đón",
+		TargetMap: 42, TargetName: "bên ngoài Di Tích",
+		Prompt: "Các thủ lĩnh đã bị đánh bại. Bạn có muốn rời khỏi Di Tích không?",
+	},
+	{
+		NPCID: 1617, Name: "Mê Huyễn Thủ Hộ Viên",
+		TargetMap: 33, TargetName: "Lạp Tuyết Địa",
+		Prompt: "Vong hồn đang canh giữ lối vào tầng 4 của Mê Huyễn Động.", KeepQuests: true,
+	},
+	{
+		NPCID: 1618, Name: "Mê Huyễn Thủ Hộ Viên",
+		TargetMap: 33, TargetName: "Lạp Tuyết Địa",
+		Prompt: "Hãy đánh bại hai Cự Ma Chiến Tướng, Cự Ma Mê Huyễn sẽ xuất hiện ở cuối đường.", KeepQuests: true,
+	},
+	{
+		NPCID: 1626, Name: "Sứ Giả Đón Tiếp",
+		TargetMap: 33, TargetName: "Lạp Tuyết Địa",
+		Prompt: "Mê Huyễn Động đã yên bình trở lại. Bạn có muốn rời khỏi đây không?",
 	},
 }
 
@@ -140,6 +162,9 @@ func (h *Handler) tryHandleInstanceDoorClick(ctx *rtmp.RPCContext, npcID int) bo
 			{"label": fmt.Sprintf("Quay về %s", exitSpec.TargetName), "func": fmt.Sprintf("inst_exit_%d", npcID)},
 			{"label": "Ở lại", "func": fmt.Sprintf("inst_door_close_%d", npcID)},
 		}
+		if exitSpec.KeepQuests {
+			options = append([]map[string]interface{}{{"label": "Nhiệm vụ", "func": npcInteractionFuncID(npcID)}}, options...)
+		}
 		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName, exitSpec.Prompt, options); err != nil {
 			h.logger.Error("Failed to send instance exit onList", zap.Int("npc_id", npcID), zap.Error(err))
 		}
@@ -189,36 +214,15 @@ func (h *Handler) enterClassicInstance(ctx *rtmp.RPCContext, characterID int64, 
 		return nil
 	}
 	if h.itemService != nil && spec.TicketID > 0 {
-		items, invErr := h.itemService.GetInventory(ctx.Context, characterID)
-		if invErr != nil {
-			return invErr
+		paid, err := h.consumeBagItem(ctx, characterID, spec.TicketID)
+		if err != nil {
+			return err
 		}
-		var (
-			ticketID  int64
-			ticketSID int
-		)
-		for _, it := range items {
-			if it != nil && it.TemplateID == spec.TicketID && it.StackCount > 0 {
-				ticketID = it.ID
-				ticketSID = it.CalculateSID()
-				break
-			}
-		}
-		if ticketID <= 0 {
+		if !paid {
 			_ = ctx.Connection.SendCallback("onNpcMsg", npcID, fmt.Sprintf("Bạn cần có [%s] để vào %s (nhận tại Sứ Giả Mở Phụ Bản).", spec.TicketName, spec.Name))
 			return nil
 		}
-		if updated, deleted, consumeErr := h.itemService.ConsumeItemStackByID(ctx.Context, characterID, ticketID, 1); consumeErr != nil {
-			return consumeErr
-		} else if ctx.Connection != nil {
-			if deleted {
-				if ticketSID > 0 {
-					_ = ctx.Connection.SendCallback("onDelCharactorSlot", float64(ticketID), float64(ticketSID))
-				}
-			} else if updated != nil {
-				_ = ctx.Connection.SendCallback("onUpChaSlotStackNum", float64(ticketID), float64(updated.StackCount), float64(updated.CalculateSID()))
-			}
-		}
 	}
+	h.beginInstanceRun(ctx, characterID, spec.TargetMap)
 	return h.teleportToMap(ctx, characterID, spec.TargetMap)
 }

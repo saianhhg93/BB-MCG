@@ -60,5 +60,5 @@
 - **`FIX_31C` CrossFight 5v5 XML (`2026-12-19`):** Thêm 4 file XML tĩnh `frontend/s/sv/profile/pk/{5v5,5v5charactor,vs,pkconfig}.txt` (`<type>0</type>` để `onGetLastScore` bật `CrossFightPanel.visible = true` cho `ID 31`).
 - **`FIX_36` Classic Instances, Corridor & Quest Callback Arity (`2026-12-20`):**
   - Removed 0-arg `SendCallback("onUpdateAchieve")` and `SendCallback("onUpdateSafeBattleMid")` from `handlers/quest/lifecycle.go` (fixed Flash `#1063` disconnect).
-  - Added NPC `199` (*Sứ Giả Quản Lý Phụ Bản*) menu & ticket-gated entry for all 7 classic instances (`2001`, `515`, `500`, `505`, `517`, `510`, `69`) in `handlers/npc/classic_instances.go`.
+  - Added NPC `199` (*Sứ Giả Quản Lý Phụ Bản*) menu & ticket-gated entry for all 7 classic instances (`2003`, `515`, `500`, `505`, `517`, `510`, `69`) in `handlers/npc/classic_instances.go`.
   - Removed `"Tính năng đang phát triển"` stubs on Hành Lang Vô Tận (`2301..2308` combat + `2293..2300` floor advance) and seeded `32` rows into `data.data_tbl_npc_creature` via `zzz_fix36_monster_heart_boxes_and_corridor.sql`.

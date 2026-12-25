@@ -56,7 +56,7 @@ var (
 )
 
 type DecoRuneSlotWriter interface {
-	SetRuneSlot(ctx context.Context, charID int64, decoPosition, slotIdx, runeID int) (map[string]interface{}, error)
+	SetRuneSlot(ctx context.Context, charID int64, decoPosition, slotIdx, runeID int) (map[string]interface{}, int, error)
 	ClearRuneSlot(ctx context.Context, charID int64, decoPosition, slotIdx int) (map[string]interface{}, int, error)
 	DecoInfoWire(ctx context.Context, charID int64) (map[string]interface{}, error)
 }
@@ -116,6 +116,10 @@ func holePosToSlotIndex(holePos int) (int, bool) {
 	return holePos - runeHoleSlotBase, true
 }
 
+func holeAcceptsBag(holePos, bagType int) bool {
+	return (holePos%2 == 0) == (bagType == BagTypePet)
+}
+
 func bagKindForType(bagType int) int {
 	if bagType == BagTypePet {
 		return runeKindPet
@@ -160,6 +164,10 @@ func (s *Service) RuneSet(ctx context.Context, charID int64, bagPos, holePos, ba
 		return nil, ErrRuneKindMismatch
 	}
 
+	if !holeAcceptsBag(holePos, bagType) {
+		return nil, ErrRuneInvalidHole
+	}
+
 	runeID := slot.R
 	if slot.N > 1 {
 		slot.N--
@@ -171,10 +179,17 @@ func (s *Service) RuneSet(ctx context.Context, charID int64, bagPos, holePos, ba
 		return nil, fmt.Errorf("rune: persist bag before socket: %w", saveErr)
 	}
 
-	wire, setErr := s.slotWriter.SetRuneSlot(ctx, charID, decoPosition, slotIdx, runeID)
+	wire, replaced, setErr := s.slotWriter.SetRuneSlot(ctx, charID, decoPosition, slotIdx, runeID)
 	if setErr != nil {
 		s.refundRune(ctx, charID, bagType, runeID, key)
 		return nil, fmt.Errorf("rune: write deco slot: %w", setErr)
+	}
+	if replaced > 0 && !s.refundRune(ctx, charID, bagType, replaced, key) {
+		if _, _, err := s.slotWriter.SetRuneSlot(ctx, charID, decoPosition, slotIdx, replaced); err != nil {
+			return nil, fmt.Errorf("rune: restore deco slot: %w", err)
+		}
+		s.refundRune(ctx, charID, bagType, runeID, key)
+		return nil, ErrBagFull
 	}
 	return wire, nil
 }
@@ -187,7 +202,7 @@ func (s *Service) RuneRemove(ctx context.Context, charID int64, holePos, bagPos,
 		return nil, ErrRuneNoSlotWriter
 	}
 	slotIdx, ok := holePosToSlotIndex(holePos)
-	if !ok {
+	if !ok || !holeAcceptsBag(holePos, bagType) {
 		return nil, ErrRuneInvalidHole
 	}
 
@@ -205,6 +220,10 @@ func (s *Service) RuneRemove(ctx context.Context, charID int64, holePos, bagPos,
 				zap.Int64("character_id", charID),
 				zap.Int("rune_id", prevRuneID),
 				zap.Error(addErr))
+			if _, _, err := s.slotWriter.SetRuneSlot(ctx, charID, decoPosition, slotIdx, prevRuneID); err != nil {
+				return nil, fmt.Errorf("rune: restore deco slot: %w", err)
+			}
+			return nil, reAddErr
 		}
 	}
 
@@ -215,15 +234,15 @@ func (s *Service) RuneRemove(ctx context.Context, charID int64, holePos, bagPos,
 	return updated, nil
 }
 
-func (s *Service) refundRune(ctx context.Context, charID int64, bagType, runeID int, key string) {
+func (s *Service) refundRune(ctx context.Context, charID int64, bagType, runeID int, key string) bool {
 	bag, err := s.GetRuneBag(ctx, charID)
 	if err != nil {
 		s.logf("rune: refund load failed", zap.Int64("character_id", charID), zap.Error(err))
-		return
+		return false
 	}
 	target := bagByType(&bag, bagType)
 	if target == nil {
-		return
+		return false
 	}
 	if slot, ok := (*target)[key]; ok && slot.R == runeID {
 		slot.N++
@@ -232,13 +251,15 @@ func (s *Service) refundRune(ctx context.Context, charID int64, bagType, runeID 
 		pos := firstFreeBagPos(*target)
 		if pos < 0 {
 			s.logf("rune: refund failed, bag full", zap.Int64("character_id", charID), zap.Int("rune_id", runeID))
-			return
+			return false
 		}
 		(*target)[strconv.Itoa(pos)] = RuneSlot{N: 1, R: runeID}
 	}
 	if saveErr := s.SaveRuneBag(ctx, charID, bag); saveErr != nil {
 		s.logf("rune: refund save failed", zap.Int64("character_id", charID), zap.Error(saveErr))
+		return false
 	}
+	return true
 }
 
 func (s *Service) AddRuneToBagAt(ctx context.Context, charID int64, bagType, bagPos, runeID, n int) (RuneBag, error) {

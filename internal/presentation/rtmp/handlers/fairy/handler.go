@@ -23,8 +23,13 @@ import (
 )
 
 type Handler struct {
-	service *appfairy.Service
-	logger  *zap.Logger
+	service      *appfairy.Service
+	sceneManager *rtmp.SceneManager
+	logger       *zap.Logger
+}
+
+func (h *Handler) SetSceneManager(sm *rtmp.SceneManager) {
+	h.sceneManager = sm
 }
 
 func NewHandler(service *appfairy.Service, logger *zap.Logger) *Handler {

@@ -67,6 +67,8 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 
 ## Quests, NPCs & Achievements
 
+- [Instance runs](memory/instance-runs.md) — Thám Hiểm Di Tích (582..588) and Mê Huyễn Động (2003, 2004): steles, bosses, portals, per-character NPC list.
+- [Fairy (Tinh Linh)](memory/fairy-system.md) — guarding state, model code, map and login visibility.
 - [NPC & Quest System](memory/npc-quest-system.md) — NPC types, healing, quest templates, objective types, visibility filter, questLog injection.
 - [Quest Battle Rules](memory/quest-battle-rules.md) — type 20 vs type 10 NPC quest battles, tracker name fix, accept-time handoff items.
 - [Quest Start Grants](memory/quest-start-grants.md) — `data_tbl_quest.start_grant_item` catalog-driven accept-time item grants.

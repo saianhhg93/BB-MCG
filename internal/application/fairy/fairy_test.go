@@ -649,8 +649,8 @@ func TestChangeState_TogglesAndComputesResCode(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ChangeState on: %v", err)
 	}
-	if res.State != 1 || res.ResCode != 86005 {
-		t.Fatalf("guard state: %+v (resCode should fall back to tid)", res)
+	if res.State != 1 || res.ResCode != 0 {
+		t.Fatalf("guard state: %+v (an unknown template must never be sent as a model code)", res)
 	}
 
 	off, err := svc.ChangeState(context.Background(), 1, 7, 0)
@@ -668,14 +668,14 @@ func TestDelete_RemovesFairy(t *testing.T) {
 	f.ResetDay = "2026-06-14"
 	seedFairy(t, repo, 1, f)
 
-	if err := svc.Delete(context.Background(), 1, 7); err != nil {
+	if _, err := svc.Delete(context.Background(), 1, 7); err != nil {
 		t.Fatalf("Delete: %v", err)
 	}
 	state := stateFromMap(repo.charStates[1][0].State)
 	if _, ok := state.fairy(7); ok {
 		t.Fatalf("fairy 7 still present after delete")
 	}
-	if err := svc.Delete(context.Background(), 1, 7); !errors.Is(err, ErrFairyMissing) {
+	if _, err := svc.Delete(context.Background(), 1, 7); !errors.Is(err, ErrFairyMissing) {
 		t.Fatalf("delete missing: want ErrFairyMissing, got %v", err)
 	}
 }

@@ -196,13 +196,16 @@ func (h *awardEffectHandler) ensureAwardCapacity(ctx context.Context, charID int
 		return nil
 	}
 
+	if err := h.checkRuneRoom(ctx, charID, awards); err != nil {
+		return err
+	}
 	petCount := 0
 	bagRewards := make([]bagRewardSpec, 0)
 	for _, award := range awards {
 		switch award.AwardType {
 		case 12:
 			petCount += award.Count
-		case 30, 31, 32, 33, 34, 35, awardTypeMedal, awardTypeFairy, awardTypeMount:
+		case 30, 31, 32, 33, 34, 35, awardTypeMedal, awardTypeFairy, awardTypeMount, awardTypeRune:
 			continue
 		case 19:
 			bagRewards = append(bagRewards, bagRewardSpec{

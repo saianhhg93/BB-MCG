@@ -326,15 +326,17 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 	characterID, parseErr := strconv.ParseInt(ctx.CharacterID, 10, 64)
 	if parseErr == nil {
 		updatedQuests, questKill := h.collectQuestKillUpdates(ctx.Context, characterID, battle)
-		for _, questProgress := range updatedQuests {
-			dto := h.questService.EnrichQuestDTO(ctx.Context, questProgress)
-			if err := ctx.Connection.SendCallback("onAddChaQuest", dto); err != nil {
-				h.logger.Warn("Failed to send onAddChaQuest callback",
-					zap.Int64("char_id", characterID),
-					zap.Int("quest_id", questProgress.QuestID),
-					zap.Error(err))
+		if len(updatedQuests) > 0 {
+			for _, payload := range h.questService.AddQuestPayloads(ctx.Context, characterID, updatedQuests) {
+				if err := ctx.Connection.SendCallback("onAddChaQuest", payload); err != nil {
+					h.logger.Warn("Failed to send onAddChaQuest callback",
+						zap.Int64("char_id", characterID),
+						zap.Any("quest_id", payload["qid"]),
+						zap.Error(err))
+				}
 			}
-
+		}
+		for _, questProgress := range updatedQuests {
 			if questProgress.IsComplete() && h.questNotify != nil && h.gameData != nil {
 				questTemplate := h.gameData.GetQuest(questProgress.QuestID)
 				if questTemplate != nil {
@@ -351,6 +353,9 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 					zap.Int64("char_id", characterID),
 					zap.Error(err))
 			}
+		}
+		if h.instanceVictory != nil && battle.Result != nil && battle.Result.WinnerSide == combatdomain.SidePlayer {
+			h.instanceVictory.OnInstanceBattleWon(ctx, characterID, battle)
 		}
 		if h.eventBus != nil {
 			won := battle.Result != nil && battle.Result.WinnerSide == combatdomain.SidePlayer

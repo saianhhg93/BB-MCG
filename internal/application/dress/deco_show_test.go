@@ -45,9 +45,9 @@ func loadDecoShowTestGameData(t *testing.T) *gamedata.Manager {
 		}
 	}
 	load("TBL_DECO_HOLE",
-		`{"id":1,"cost_sil":10,"rate":100,"next_id":2,"level":10}`,
-		`{"id":2,"cost_sil":10,"rate":100,"next_id":3,"level":30}`,
-		`{"id":3,"cost_sil":10,"rate":100,"next_id":3,"level":50}`,
+		`{"id":1,"cost_num":10,"cost_sil":10,"rate":100,"next_id":2,"level":10}`,
+		`{"id":2,"cost_num":10,"cost_sil":10,"rate":100,"next_id":3,"level":30}`,
+		`{"id":3,"cost_num":10,"cost_sil":10,"rate":100,"next_id":3,"level":50}`,
 	)
 	load("TBL_DECO_SHOW",
 		`{"id":101,"name":"Wings","position":1,"active_gold":50}`,
@@ -77,6 +77,7 @@ func TestDecoShowLifecycleAndTenTimesAndShowLvl(t *testing.T) {
 	char.ID = 3001
 	char.Gold = 500
 	char.DecoSilver = 200
+	char.MoneyBind = 10000000
 
 	featureRepo := &decoShowMemoryFeatureRepo{}
 	charRepo := &stubDecoHoleCharRepo{char: char}

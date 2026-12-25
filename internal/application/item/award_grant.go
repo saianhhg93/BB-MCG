@@ -143,6 +143,8 @@ func (h *awardEffectHandler) grantResolvedAward(ctx context.Context, char *chara
 				result.Message = "Nhận được Tinh Linh mới."
 			}
 		}
+	case awardTypeRune:
+		return h.grantRuneAward(ctx, char.ID, award, result)
 	case awardTypeMount:
 		if h.itemService == nil || h.itemService.mountGranter == nil {
 			return pkgerrors.ErrSystemError

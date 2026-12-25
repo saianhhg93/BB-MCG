@@ -43,6 +43,7 @@ func (s *DecoHoleService) repairShowLevels(state *DecoHoleState) *DecoHoleState 
 	for _, hole := range state.Positions {
 		if hole != nil {
 			hole.ShowLvl = min(max(hole.ShowLvl, 1), decoLooksOpen(s.holeLevel(hole.Hid)))
+			s.syncRuneSlotFlags(hole)
 		}
 	}
 	return state

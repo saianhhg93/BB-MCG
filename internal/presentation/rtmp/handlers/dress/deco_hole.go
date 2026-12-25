@@ -3,7 +3,8 @@
 // addDecoHoleLevel handler — upgrades a decoration hole to the next level.
 // Request: [position:int] — hole position (1-4).
 // Reply: _result = full decoInfo map (position -> hole row), same shape as cData.decoInfo.
-// Spends DecoSilver (cost_sil from TBL_DECO_HOLE template). On max-level or RNG fail returns current state.
+// Spends Bi Ngan (cost_num) and Ngan Phieu (cost_sil). On max level, a failed roll or a refusal the current state is
+// returned, because both clients rebuild the panel from the reply.
 // Security: position validated server-side against [1,4] enum; charID from session (never payload).
 package dress
 
@@ -37,23 +38,39 @@ func (h *Handler) AddDecoHoleLevel(ctx *rtmp.RPCContext, args []interface{}) (in
 	}
 
 	result, err := h.decoHoleService.AddDecoHoleLevel(ctx.Context, charID, int(position))
-	if err != nil {
-		if errors.Is(err, appdress.ErrDecoHoleInvalidPosition) {
-			h.logger.Warn("addDecoHoleLevel: invalid position rejected by service", zap.Int64("character_id", charID), zap.Int64("position", position))
-			return nil, nil
-		}
-		if errors.Is(err, appdress.ErrDecoHoleInsufficientSil) {
-			h.logger.Debug("addDecoHoleLevel: insufficient deco silver", zap.Int64("character_id", charID))
-			return nil, nil
-		}
-		h.logger.Error("addDecoHoleLevel: service error", zap.Int64("character_id", charID), zap.Error(err))
-		return nil, nil
-	}
+	return h.settleDecoUpgrade(ctx, charID, int(position), result, err), nil
+}
 
-	if result.SpentDecoSilver > 0 && ctx.Connection != nil {
-		_ = ctx.Connection.SendCallback("onAddMoney", float64(charID), "decoSilver", float64(-result.SpentDecoSilver), float64(result.DecoSilverAfter))
+func decoUpgradeRefusal(err error) string {
+	switch {
+	case errors.Is(err, appdress.ErrDecoHoleInsufficientSil):
+		return "Bí ngân không đủ để cường hóa Hồn Khí."
+	case errors.Is(err, appdress.ErrDecoHoleInsufficientMoneyBind):
+		return "Ngân phiếu không đủ để cường hóa Hồn Khí."
+	}
+	return "Không thể cường hóa Hồn Khí, hãy thử lại."
+}
+
+func (h *Handler) settleDecoUpgrade(ctx *rtmp.RPCContext, charID int64, position int, result *appdress.DecoHoleLevelResult, err error) interface{} {
+	if err != nil {
+		h.logger.Warn("deco hole upgrade refused", zap.Int64("character_id", charID), zap.Int("position", position), zap.Error(err))
+		if ctx.Connection != nil {
+			_ = ctx.Connection.SendCallback("onSystemMidMsgOrNote", decoUpgradeRefusal(err))
+		}
+		state, loadErr := h.decoHoleService.GetDecoHoleState(ctx.Context, charID)
+		if loadErr != nil {
+			return nil
+		}
+		return appdress.DecoHoleStateToWire(charID, state)
+	}
+	if ctx.Connection != nil {
+		if result.SpentDecoSilver > 0 {
+			_ = ctx.Connection.SendCallback("onAddMoney", float64(charID), "decoSilver", float64(-result.SpentDecoSilver), float64(result.DecoSilverAfter))
+		}
+		if result.SpentMoneyBind > 0 {
+			_ = ctx.Connection.SendCallback("onAddMoney", float64(charID), "moneyBind", float64(-result.SpentMoneyBind), float64(result.MoneyBindAfter))
+		}
 	}
 	h.pushStatRefresh(ctx, charID)
-
-	return h.broadcastUpgradedDeco(ctx, charID, int(position), result.State), nil
+	return h.broadcastUpgradedDeco(ctx, charID, position, result.State)
 }

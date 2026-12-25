@@ -37,9 +37,10 @@ func (h *QuestNotifyHelper) PushQuestProgress(ctx *rtmp.RPCContext, charID int64
 	}
 
 	for _, qp := range activeQuests {
-		dto := h.questService.EnrichQuestDTO(ctx.Context, qp)
-		if err := ctx.Connection.SendCallback("onAddChaQuest", dto); err != nil {
-			h.logger.Warn("Failed to push quest progress callback", zap.Int("quest_id", qp.QuestID), zap.Error(err))
+		if payload, ok := h.questService.AddQuestPayload(ctx.Context, qp, len(activeQuests)); ok {
+			if err := ctx.Connection.SendCallback("onAddChaQuest", payload); err != nil {
+				h.logger.Warn("Failed to push quest progress callback", zap.Int("quest_id", qp.QuestID), zap.Error(err))
+			}
 		}
 
 		if qp.IsComplete() && h.gameData != nil {

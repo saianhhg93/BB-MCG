@@ -18,19 +18,20 @@ func newFakeSlotWriter() *fakeSlotWriter {
 	return &fakeSlotWriter{slots: map[int]map[int]int{}, n: map[int]int{}}
 }
 
-func (w *fakeSlotWriter) SetRuneSlot(ctx context.Context, charID int64, decoPosition, slotIdx, runeID int) (map[string]interface{}, error) {
+func (w *fakeSlotWriter) SetRuneSlot(ctx context.Context, charID int64, decoPosition, slotIdx, runeID int) (map[string]interface{}, int, error) {
 	if w.fail {
-		return nil, errors.New("forced writer failure")
+		return nil, 0, errors.New("forced writer failure")
 	}
 	if slotIdx < 0 || slotIdx >= 16 {
-		return nil, errors.New("slot index out of range")
+		return nil, 0, errors.New("slot index out of range")
 	}
 	if w.slots[decoPosition] == nil {
 		w.slots[decoPosition] = map[int]int{}
 	}
+	old := w.slots[decoPosition][slotIdx]
 	w.slots[decoPosition][slotIdx] = runeID
 	w.n[decoPosition]++
-	return w.wire(), nil
+	return w.wire(), old, nil
 }
 
 func (w *fakeSlotWriter) ClearRuneSlot(ctx context.Context, charID int64, decoPosition, slotIdx int) (map[string]interface{}, int, error) {

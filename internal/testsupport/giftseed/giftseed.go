@@ -16,6 +16,7 @@ import (
 )
 
 const (
+	RuneBags    = "zzz_fix57_deco_mystery_instances_fairy.sql"
 	AutoMatch   = "zzz_fix43_gift_boxes_auto_match.sql"
 	NewbieBoxes = "zzz_fix44_newbie_and_equip_gift_boxes.sql"
 	SkillKeys   = "zzz_fix45_skill_keys_and_spirit_shard.sql"
@@ -27,6 +28,7 @@ const (
 
 var (
 	rowPattern     = regexp.MustCompile(`\((\d+),\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+),(?:\s*\d+,)?\s*'(\{[^']*\})'`)
+	runeRowPattern = regexp.MustCompile(`\((\d+),(\d+),(\d+),(\d+),(\d+),(\d+),'(\{[^']*\})'\)`)
 	defaultBoxes   = regexp.MustCompile(`(?s)unnest\(array\[(.*?)\]\)`)
 	defaultPool    = regexp.MustCompile(`(?s)cross join \(values(.*?)\) as pool`)
 	poolRowPattern = regexp.MustCompile(`\((\d+),(\d+),(\d+),(\d+),'(\{[^']*\})'\)`)
@@ -62,6 +64,16 @@ func Rows(t testing.TB, name string, boxIDs ...int) []models.ItemAwardTemplate {
 			ID: int64(number(m[1])), ItemID: float64(number(m[2])), AwardID: float64(number(m[3])), Type: float64(number(m[4])),
 			Count: float64(number(m[5])), Rate: float64(number(m[6])), Quality: float64(number(m[7])), Payload: payload(t, m[8]),
 		})
+	}
+	if name == RuneBags {
+		for _, m := range runeRowPattern.FindAllStringSubmatch(text, -1) {
+			if len(wanted) == 0 || wanted[number(m[2])] {
+				rows = append(rows, models.ItemAwardTemplate{
+					ID: int64(number(m[1])), ItemID: float64(number(m[2])), AwardID: float64(number(m[3])), Type: float64(number(m[4])),
+					Count: float64(number(m[5])), Rate: float64(number(m[6])), Payload: payload(t, m[7]),
+				})
+			}
+		}
 	}
 	return append(rows, defaultRows(t, text, wanted)...)
 }
