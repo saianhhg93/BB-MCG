@@ -110,46 +110,117 @@ func (emptyPetRepo) Count(context.Context, int64) (int, error)            { retu
 func (emptyPetRepo) UpdateFollowState(context.Context, int64, bool) error { return nil }
 func (emptyPetRepo) ClearFollowing(context.Context, int64) error          { return nil }
 
+type expectedBonus struct {
+	Flat    map[string]int     `json:"flat"`
+	Percent map[string]int     `json:"percent"`
+	Float   map[string]float64 `json:"float"`
+}
+
+func loadExpected112(t *testing.T) map[int]expectedBonus {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("testdata", "expected_112.json"))
+	if err != nil {
+		t.Fatalf("read testdata/expected_112.json: %v", err)
+	}
+	var rawMap map[string]expectedBonus
+	if err := json.Unmarshal(raw, &rawMap); err != nil {
+		t.Fatalf("unmarshal expected_112.json: %v", err)
+	}
+	out := make(map[int]expectedBonus, len(rawMap))
+	for k, v := range rawMap {
+		var id int
+		if err := json.Unmarshal([]byte(k), &id); err != nil {
+			t.Fatalf("invalid skill id key %q: %v", k, err)
+		}
+		out[id] = v
+	}
+	return out
+}
+
+func propKey(p int) string {
+	switch p {
+	case domainchar.PropMaxHP:
+		return "max_hp"
+	case domainchar.PropAttack:
+		return "attack"
+	case domainchar.PropMagicAttack:
+		return "magic_attack"
+	case domainchar.PropDefense:
+		return "defense"
+	case domainchar.PropMagicDef:
+		return "magic_def"
+	case domainchar.PropHit:
+		return "hit"
+	case domainchar.PropDodge:
+		return "dodge"
+	case domainchar.PropCombo:
+		return "combo"
+	case domainchar.PropCounter:
+		return "counter"
+	case domainchar.PropReduceHurt1:
+		return "reduce_hurt1"
+	case domainchar.PropReduceHurt2:
+		return "reduce_hurt2"
+	case domainchar.PropDebuffResist:
+		return "debuff_resist"
+	case domainchar.PropCriticalDamage:
+		return "critical_damage"
+	default:
+		return "unknown"
+	}
+}
+
 func TestFIX63A_All112DBRowsProduceExactBonuses(t *testing.T) {
 	gd := loadDBFixture(t)
+	expected := loadExpected112(t)
+	if len(expected) != 112 {
+		t.Fatalf("expected_112.json has %d entries, want 112", len(expected))
+	}
 	ctx := context.Background()
 
-	for _, id := range domainpassive.AllSkillIDs() {
-		tpl := gd.GetSkill(id)
-		if tpl == nil {
+	ids := domainpassive.AllSkillIDs()
+	if len(ids) != 112 {
+		t.Fatalf("domainpassive.AllSkillIDs() has %d entries, want 112", len(ids))
+	}
+	for _, id := range ids {
+		if gd.GetSkill(id) == nil {
 			t.Fatalf("DB fixture missing skill %d", id)
+		}
+		want, ok := expected[id]
+		if !ok {
+			t.Fatalf("expected_112.json missing skill %d", id)
 		}
 		svc := NewService(fakeSkillSource{ids: []int{id}}, nil, gd, zap.NewNop())
 		b := svc.AggregateCharacterStatBonuses(ctx, 1)
-		spec, _ := domainpassive.Lookup(id)
-		switch spec.Kind {
-		case domainpassive.KindBattlePetPair, domainpassive.KindPetPassive, domainpassive.KindNoOp:
-			if len(b.Flat) != 0 || len(b.Percent) != 0 || len(b.Float) != 0 || len(b.FinalAdds) != 0 {
-				t.Fatalf("skill %d (kind %d) must return 0 in Batch 1, got %+v", id, spec.Kind, b)
+
+		if len(b.FinalAdds) != 0 {
+			t.Fatalf("skill %d FinalAdds = %+v, want empty", id, b.FinalAdds)
+		}
+		if len(b.Flat) != len(want.Flat) {
+			t.Fatalf("skill %d Flat = %+v, want %+v", id, b.Flat, want.Flat)
+		}
+		for p, gotVal := range b.Flat {
+			k := propKey(p)
+			if wantVal, exists := want.Flat[k]; !exists || gotVal != wantVal {
+				t.Fatalf("skill %d Flat[%s] = %d, want %d (full got=%+v want=%+v)", id, k, gotVal, wantVal, b.Flat, want.Flat)
 			}
-		case domainpassive.KindStatBuffDB:
-			if id == 3423 {
-				if b.Percent[domainchar.PropMagicAttack] != 10 || b.Percent[domainchar.PropMaxHP] != -10 || b.Float[domainchar.PropCriticalDamage] != 50 || b.Flat[domainchar.PropCounter] != 0 {
-					t.Fatalf("3423 bonuses = %+v, want MagicAtk%%=10 MaxHP%%=-10 CritDmg=50 Counter=0", b)
-				}
-			} else if len(b.Flat) == 0 && len(b.Percent) == 0 && len(b.Float) == 0 && len(b.FinalAdds) == 0 {
-				t.Fatalf("skill %d (KindStatBuffDB) unexpectedly returned empty bonuses", id)
+		}
+		if len(b.Percent) != len(want.Percent) {
+			t.Fatalf("skill %d Percent = %+v, want %+v", id, b.Percent, want.Percent)
+		}
+		for p, gotVal := range b.Percent {
+			k := propKey(p)
+			if wantVal, exists := want.Percent[k]; !exists || gotVal != wantVal {
+				t.Fatalf("skill %d Percent[%s] = %d, want %d (full got=%+v want=%+v)", id, k, gotVal, wantVal, b.Percent, want.Percent)
 			}
-		case domainpassive.KindStatDesc:
-			if spec.ReduceHurt1 > 0 && b.Float[domainchar.PropReduceHurt1] != float64(spec.ReduceHurt1) {
-				t.Fatalf("skill %d ReduceHurt1 = %v, want %d", id, b.Float[domainchar.PropReduceHurt1], spec.ReduceHurt1)
-			}
-			if spec.ReduceHurt2 > 0 && b.Float[domainchar.PropReduceHurt2] != float64(spec.ReduceHurt2) {
-				t.Fatalf("skill %d ReduceHurt2 = %v, want %d", id, b.Float[domainchar.PropReduceHurt2], spec.ReduceHurt2)
-			}
-			if spec.DebuffResist > 0 && b.Float[domainchar.PropDebuffResist] != spec.DebuffResist {
-				t.Fatalf("skill %d DebuffResist = %v, want %v", id, b.Float[domainchar.PropDebuffResist], spec.DebuffResist)
-			}
-			if spec.DefensePct > 0 && b.Percent[domainchar.PropDefense] != spec.DefensePct {
-				t.Fatalf("skill %d DefensePct = %d, want %d", id, b.Percent[domainchar.PropDefense], spec.DefensePct)
-			}
-			if spec.MaxHPFlat > 0 && b.Flat[domainchar.PropMaxHP] != spec.MaxHPFlat {
-				t.Fatalf("skill %d MaxHPFlat = %d, want %d", id, b.Flat[domainchar.PropMaxHP], spec.MaxHPFlat)
+		}
+		if len(b.Float) != len(want.Float) {
+			t.Fatalf("skill %d Float = %+v, want %+v", id, b.Float, want.Float)
+		}
+		for p, gotVal := range b.Float {
+			k := propKey(p)
+			if wantVal, exists := want.Float[k]; !exists || gotVal != wantVal {
+				t.Fatalf("skill %d Float[%s] = %v, want %v (full got=%+v want=%+v)", id, k, gotVal, wantVal, b.Float, want.Float)
 			}
 		}
 	}

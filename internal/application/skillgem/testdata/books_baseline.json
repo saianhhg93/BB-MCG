@@ -1,0 +1,1395 @@
+[
+  {
+    "tid": 44,
+    "sid": 1010,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 45,
+    "sid": 1098,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 46,
+    "sid": 1086,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 106,
+    "sid": 1716,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 107,
+    "sid": 1726,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 108,
+    "sid": 1746,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 109,
+    "sid": 1736,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 115,
+    "sid": 1757,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 116,
+    "sid": 1767,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 117,
+    "sid": 1778,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 118,
+    "sid": 1789,
+    "level": 1,
+    "cls": 4,
+    "shop": 0
+  },
+  {
+    "tid": 119,
+    "sid": 1830,
+    "level": 1,
+    "cls": 4,
+    "shop": 0
+  },
+  {
+    "tid": 120,
+    "sid": 1809,
+    "level": 1,
+    "cls": 4,
+    "shop": 0
+  },
+  {
+    "tid": 121,
+    "sid": 1840,
+    "level": 1,
+    "cls": 4,
+    "shop": 0
+  },
+  {
+    "tid": 123,
+    "sid": 1799,
+    "level": 1,
+    "cls": 4,
+    "shop": 0
+  },
+  {
+    "tid": 124,
+    "sid": 1851,
+    "level": 1,
+    "cls": 4,
+    "shop": 0
+  },
+  {
+    "tid": 129,
+    "sid": 1862,
+    "level": 1,
+    "cls": 4,
+    "shop": 0
+  },
+  {
+    "tid": 130,
+    "sid": 1819,
+    "level": 1,
+    "cls": 4,
+    "shop": 0
+  },
+  {
+    "tid": 132,
+    "sid": 1872,
+    "level": 1,
+    "cls": 4,
+    "shop": 0
+  },
+  {
+    "tid": 134,
+    "sid": 1892,
+    "level": 1,
+    "cls": 3,
+    "shop": 0
+  },
+  {
+    "tid": 135,
+    "sid": 1903,
+    "level": 1,
+    "cls": 3,
+    "shop": 0
+  },
+  {
+    "tid": 136,
+    "sid": 1977,
+    "level": 1,
+    "cls": 3,
+    "shop": 0
+  },
+  {
+    "tid": 137,
+    "sid": 1923,
+    "level": 1,
+    "cls": 3,
+    "shop": 0
+  },
+  {
+    "tid": 138,
+    "sid": 1933,
+    "level": 1,
+    "cls": 3,
+    "shop": 0
+  },
+  {
+    "tid": 139,
+    "sid": 1913,
+    "level": 1,
+    "cls": 3,
+    "shop": 0
+  },
+  {
+    "tid": 140,
+    "sid": 1955,
+    "level": 1,
+    "cls": 3,
+    "shop": 0
+  },
+  {
+    "tid": 141,
+    "sid": 1943,
+    "level": 1,
+    "cls": 3,
+    "shop": 0
+  },
+  {
+    "tid": 142,
+    "sid": 1967,
+    "level": 1,
+    "cls": 3,
+    "shop": 0
+  },
+  {
+    "tid": 143,
+    "sid": 1990,
+    "level": 1,
+    "cls": 3,
+    "shop": 0
+  },
+  {
+    "tid": 144,
+    "sid": 2002,
+    "level": 1,
+    "cls": 2,
+    "shop": 0
+  },
+  {
+    "tid": 145,
+    "sid": 2012,
+    "level": 1,
+    "cls": 2,
+    "shop": 0
+  },
+  {
+    "tid": 146,
+    "sid": 2652,
+    "level": 1,
+    "cls": 2,
+    "shop": 0
+  },
+  {
+    "tid": 147,
+    "sid": 2032,
+    "level": 1,
+    "cls": 2,
+    "shop": 0
+  },
+  {
+    "tid": 148,
+    "sid": 2043,
+    "level": 1,
+    "cls": 2,
+    "shop": 0
+  },
+  {
+    "tid": 149,
+    "sid": 2057,
+    "level": 1,
+    "cls": 2,
+    "shop": 0
+  },
+  {
+    "tid": 150,
+    "sid": 2067,
+    "level": 1,
+    "cls": 2,
+    "shop": 0
+  },
+  {
+    "tid": 151,
+    "sid": 2078,
+    "level": 1,
+    "cls": 2,
+    "shop": 0
+  },
+  {
+    "tid": 152,
+    "sid": 2089,
+    "level": 1,
+    "cls": 2,
+    "shop": 0
+  },
+  {
+    "tid": 153,
+    "sid": 2100,
+    "level": 1,
+    "cls": 2,
+    "shop": 0
+  },
+  {
+    "tid": 154,
+    "sid": 2114,
+    "level": 1,
+    "cls": 5,
+    "shop": 0
+  },
+  {
+    "tid": 155,
+    "sid": 2124,
+    "level": 1,
+    "cls": 5,
+    "shop": 0
+  },
+  {
+    "tid": 157,
+    "sid": 2134,
+    "level": 1,
+    "cls": 5,
+    "shop": 0
+  },
+  {
+    "tid": 159,
+    "sid": 2144,
+    "level": 1,
+    "cls": 5,
+    "shop": 0
+  },
+  {
+    "tid": 160,
+    "sid": 2154,
+    "level": 1,
+    "cls": 5,
+    "shop": 0
+  },
+  {
+    "tid": 161,
+    "sid": 2164,
+    "level": 1,
+    "cls": 5,
+    "shop": 0
+  },
+  {
+    "tid": 162,
+    "sid": 2175,
+    "level": 1,
+    "cls": 5,
+    "shop": 0
+  },
+  {
+    "tid": 165,
+    "sid": 2205,
+    "level": 1,
+    "cls": 5,
+    "shop": 0
+  },
+  {
+    "tid": 166,
+    "sid": 2195,
+    "level": 1,
+    "cls": 5,
+    "shop": 0
+  },
+  {
+    "tid": 167,
+    "sid": 2185,
+    "level": 1,
+    "cls": 5,
+    "shop": 0
+  },
+  {
+    "tid": 168,
+    "sid": 2215,
+    "level": 1,
+    "cls": 6,
+    "shop": 0
+  },
+  {
+    "tid": 169,
+    "sid": 2225,
+    "level": 1,
+    "cls": 6,
+    "shop": 0
+  },
+  {
+    "tid": 170,
+    "sid": 2235,
+    "level": 1,
+    "cls": 6,
+    "shop": 0
+  },
+  {
+    "tid": 171,
+    "sid": 2245,
+    "level": 1,
+    "cls": 6,
+    "shop": 0
+  },
+  {
+    "tid": 172,
+    "sid": 2258,
+    "level": 1,
+    "cls": 6,
+    "shop": 0
+  },
+  {
+    "tid": 173,
+    "sid": 2267,
+    "level": 1,
+    "cls": 6,
+    "shop": 0
+  },
+  {
+    "tid": 174,
+    "sid": 2278,
+    "level": 1,
+    "cls": 6,
+    "shop": 0
+  },
+  {
+    "tid": 175,
+    "sid": 2289,
+    "level": 1,
+    "cls": 6,
+    "shop": 0
+  },
+  {
+    "tid": 176,
+    "sid": 2299,
+    "level": 1,
+    "cls": 6,
+    "shop": 0
+  },
+  {
+    "tid": 177,
+    "sid": 3139,
+    "level": 1,
+    "cls": 6,
+    "shop": 0
+  },
+  {
+    "tid": 270,
+    "sid": 1882,
+    "level": 1,
+    "cls": 4,
+    "shop": 0
+  },
+  {
+    "tid": 342,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1316,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1317,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1318,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1414,
+    "sid": 3421,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1415,
+    "sid": 3430,
+    "level": 2,
+    "cls": 2,
+    "shop": 0
+  },
+  {
+    "tid": 1416,
+    "sid": 3390,
+    "level": 1,
+    "cls": 3,
+    "shop": 0
+  },
+  {
+    "tid": 1417,
+    "sid": 3423,
+    "level": 1,
+    "cls": 4,
+    "shop": 0
+  },
+  {
+    "tid": 1418,
+    "sid": 3426,
+    "level": 1,
+    "cls": 5,
+    "shop": 0
+  },
+  {
+    "tid": 1419,
+    "sid": 3424,
+    "level": 1,
+    "cls": 6,
+    "shop": 0
+  },
+  {
+    "tid": 1727,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1891,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1935,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1936,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1937,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1938,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1939,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1940,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1941,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1942,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1943,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1944,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1945,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1946,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1947,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1948,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1949,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1950,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1951,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1952,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1953,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1954,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1955,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1956,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1957,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1958,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1959,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1960,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1961,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1962,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 1963,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2148,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2149,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2150,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2151,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2152,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2153,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2154,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2155,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2156,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2157,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2158,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2159,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2160,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2161,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2162,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2163,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2164,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2165,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2166,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2167,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2168,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2169,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2170,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2171,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2172,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2173,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2174,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2175,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2176,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2177,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2178,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2179,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2180,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2181,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2182,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2183,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2184,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2185,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2186,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2187,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2188,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2189,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2190,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2191,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2192,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2193,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2194,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2195,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2196,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2197,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2198,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2199,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2200,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2201,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2202,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2203,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2204,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2205,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2206,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2207,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2208,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2209,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2210,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2211,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2212,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2213,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2214,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2215,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2216,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2217,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2218,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2219,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2220,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2221,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2222,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2223,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2224,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2225,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2226,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2227,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2228,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2229,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2230,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2231,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2232,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2233,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2234,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2235,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2236,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2237,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2400,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2408,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2409,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2410,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2411,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 2412,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 7251,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  },
+  {
+    "tid": 7252,
+    "sid": 0,
+    "level": 1,
+    "cls": 1,
+    "shop": 0
+  }
+]

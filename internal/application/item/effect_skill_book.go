@@ -18,6 +18,10 @@ type skillBookEffectHandler struct {
 	gameData    *gamedata.Manager
 }
 
+var characterSkillBookIDOverrides = map[int]int{
+	1415: 3422,
+}
+
 func (h *skillBookEffectHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool {
 	return int(tpl.Type) == 505
 }
@@ -70,6 +74,11 @@ func (h *skillBookEffectHandler) Apply(ctx context.Context, uctx *UseContext, ch
 func resolveCharacterSkillFromBook(gd *gamedata.Manager, tpl *models.ItemTemplateTemplate, charClass int) *models.SkillTemplate {
 	if gd == nil || tpl == nil {
 		return nil
+	}
+	if overrideID, ok := characterSkillBookIDOverrides[int(tpl.ID)]; ok {
+		if sk := gd.GetSkill(overrideID); sk != nil {
+			return sk
+		}
 	}
 	if int(tpl.SkillID) > 0 {
 		if sk := gd.GetSkill(int(tpl.SkillID)); sk != nil {

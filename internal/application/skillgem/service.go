@@ -61,7 +61,7 @@ func (s *Service) loadGemsState(ctx context.Context, charID int64) (map[string]i
 	for _, st := range states {
 		if st != nil && st.FeatureKey == domainfeature.FeatureSkillGems && st.State != nil {
 			for _, k := range []string{"3", "7"} {
-				if v, ok := st.State[k].(map[string]interface{}); ok && v != nil {
+				if v, ok := st.State[k].(map[string]interface{}); ok && v != nil && toIntVal(v["sid"]) > 0 {
 					out[k] = v
 				}
 			}

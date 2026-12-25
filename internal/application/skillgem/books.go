@@ -11,6 +11,10 @@ import (
 
 const skillBookItemType = 505
 
+var bookSkillIDOverrides = map[int]int{
+	1415: 3422,
+}
+
 type BookEntry struct {
 	Tid   int `json:"tid"`
 	Sid   int `json:"sid"`
@@ -36,6 +40,12 @@ func parseReqClass(raw string) int {
 func stripBookPrefix(name string) string {
 	trimmed := strings.TrimSpace(name)
 	for _, prefix := range []string{
+		"Sách Skill Gems - ",
+		"Sách Skill Gems- ",
+		"Sách skill gems - ",
+		"Sách skill gems- ",
+		"Sách Skill Gems -",
+		"Sách Skill Gems-",
 		"Sách Kỹ Năng - ",
 		"Sách Kỹ Năng- ",
 		"Sách kỹ năng - ",
@@ -65,7 +75,7 @@ func (s *Service) buildBooks() ([]BookEntry, map[int]BookEntry) {
 		}
 		skillByID[int(sk.ID)] = sk
 		key := strings.ToLower(strings.TrimSpace(sk.Name))
-		if existing, exists := skillByName[key]; !exists || int(sk.Level) < int(existing.Level) {
+		if existing, exists := skillByName[key]; !exists || int(sk.Level) < int(existing.Level) || (int(sk.Level) == int(existing.Level) && sk.ID < existing.ID) {
 			skillByName[key] = sk
 		}
 	}
@@ -74,7 +84,10 @@ func (s *Service) buildBooks() ([]BookEntry, map[int]BookEntry) {
 			continue
 		}
 		var matched *models.SkillTemplate
-		if tpl.SkillID > 0 {
+		if overrideID, ok := bookSkillIDOverrides[int(tpl.ID)]; ok {
+			matched = skillByID[overrideID]
+		}
+		if matched == nil && tpl.SkillID > 0 {
 			matched = skillByID[int(tpl.SkillID)]
 		}
 		if matched == nil {
