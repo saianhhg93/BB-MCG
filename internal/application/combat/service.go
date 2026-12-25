@@ -453,7 +453,9 @@ func (s *Service) ResolveBattlePetSelection(ctx context.Context, charID int64, p
 	} else {
 		s.populateBattlePetCreatureData(petEntity)
 	}
-	return s.buildPetParticipantFromPet(petEntity, charID, position), nil
+	petParticipant := s.buildPetParticipantFromPet(petEntity, charID, position)
+	s.applyPetClassPassives(ctx, petParticipant, charID)
+	return petParticipant, nil
 }
 
 func (s *Service) SyncBattlePetStates(ctx context.Context, battle *combat.Battle, ownerIDs []int64) ([]BattlePetStateChange, error) {

@@ -1,4 +1,4 @@
-// Combat-side application of FIX_63(E/F) class passive effects without bloating encounter.go or pvp.go.
+// Combat-side application of FIX_63(E/F/R1) class passive effects without bloating encounter.go or pvp.go.
 package combat
 
 import (
@@ -6,7 +6,6 @@ import (
 
 	domainpassive "mcgame-server/internal/domain/classpassive"
 	domaincombat "mcgame-server/internal/domain/combat"
-	"mcgame-server/internal/domain/stats"
 )
 
 type ClassPassiveProvider interface {
@@ -23,6 +22,16 @@ func (s *Service) applyPlayerClassPassives(ctx context.Context, player *domainco
 	}
 	eff := s.classPassives.CombatEffects(ctx, charID)
 	player.ElementChainDamageMult = eff.ElementChainDamageMult
+	player.BattlePetPairPct = eff.BattlePetPairPct
+}
+
+func (s *Service) applyPetClassPassives(ctx context.Context, pet *domaincombat.Participant, ownerID int64) {
+	if s == nil || s.classPassives == nil || pet == nil || ownerID <= 0 {
+		return
+	}
+	if res := s.classPassives.CombatEffects(ctx, ownerID).PetDebuffResist; res > 0 {
+		pet.DebuffResistPct += res
+	}
 }
 
 func (s *Service) petCatchRateBonus(ctx context.Context, charID int64) int {
@@ -42,27 +51,15 @@ func (s *Service) applyBattleClassPassives(ctx context.Context, battle *domainco
 			if pp.IsAlive {
 				hasOwnPet[pp.OwnerID] = true
 			}
-			if res := s.classPassives.CombatEffects(ctx, pp.OwnerID).PetDebuffResist; res > 0 {
-				pp.DebuffResistPct += res
-			}
+			s.applyPetClassPassives(ctx, pp, pp.OwnerID)
 		}
 	}
 	for _, p := range battle.Participants {
 		if p == nil || p.EntityType != domaincombat.ParticipantTypeCharacter || p.EntityID <= 0 {
 			continue
 		}
-		if !hasOwnPet[p.EntityID] {
-			continue
+		if hasOwnPet[p.EntityID] {
+			p.ApplyPetPairPassive()
 		}
-		pct := s.classPassives.CombatEffects(ctx, p.EntityID).BattlePetPairPct
-		if pct <= 0 {
-			continue
-		}
-		p.Attack += p.Attack * pct / 100
-		p.MagicAttack += p.MagicAttack * pct / 100
-		p.Speed += p.Speed * pct / 100
-		p.EffStats.Set(stats.PropPhysAtk, int64(p.Attack))
-		p.EffStats.Set(stats.PropMagAtk, int64(p.MagicAttack))
-		p.EffStats.Set(stats.PropSpeed, int64(p.Speed))
 	}
 }

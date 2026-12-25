@@ -76,6 +76,16 @@ func TestFIX63C_SkillGemBooksAndBaselineUnchanged(t *testing.T) {
 		}
 	}
 
+	wantN4 := map[int]int{
+		1727: 3774, 2400: 4931, 2408: 4975, 2409: 4965,
+		2410: 4976, 2411: 4986, 2412: 4996,
+	}
+	for tid, wantSid := range wantN4 {
+		if got := byTid[tid].Sid; got != wantSid {
+			t.Fatalf("N4 book %d Sid = %d, want %d", tid, got, wantSid)
+		}
+	}
+
 	for _, base := range baseline {
 		if _, changed := wantChanged[base.Tid]; changed {
 			continue

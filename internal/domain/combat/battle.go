@@ -153,6 +153,8 @@ type Participant struct {
 	SkillRampCounts        map[int]int
 	ElementChain           *ElementChainState
 	ElementChainDamageMult float64
+	BattlePetPairPct       int
+	BattlePetPairApplied   bool
 	DebuffResistPct        float64
 	BlockPhysicalPct       float64
 	BlockMagicPct          float64

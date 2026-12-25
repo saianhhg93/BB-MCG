@@ -31,7 +31,7 @@ func (s *Service) buffedPetExp(ctx context.Context, ownerID, exp int64) int64 {
 	}
 	if s.classPassives != nil {
 		if pct := s.classPassives.CombatEffects(ctx, ownerID).PetExpPct; pct > 0 {
-			scaled = int64(float64(scaled) * (1 + float64(pct)/100))
+			scaled = scaled * int64(100+pct) / 100
 		}
 	}
 	return scaled

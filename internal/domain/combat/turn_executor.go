@@ -439,11 +439,13 @@ func (tp *TurnProcessor) executePet(actor *Participant, cmd *BattleCommand) []*B
 		if !tp.battle.AddParticipant(replacement) {
 			return buildPetNoopAction(tp.battle.CurrentRound, actor)
 		}
+		owner.ApplyPetPairPassive()
 		return buildSwitchPetActions(tp.battle.CurrentRound, owner, currentPet, replacement)
 	}
 	if !tp.battle.AddParticipant(replacement) {
 		return buildPetNoopAction(tp.battle.CurrentRound, actor)
 	}
+	owner.ApplyPetPairPassive()
 	return buildSummonPetActions(tp.battle.CurrentRound, owner, replacement)
 }
 

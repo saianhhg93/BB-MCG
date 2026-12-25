@@ -92,8 +92,8 @@ func TestFIX63E_ElementChain3423BoostsDamageBy1_5x(t *testing.T) {
 		target.MaxHP, target.CurrentHP = 100000, 100000
 		target.MagicDefense = 0
 		target.Dodge = 0
-		target.ResiCritical = 0
-		target.ResiCriticalPct = 0
+		target.ResiCritical = 100
+		target.ResiCriticalPct = 100
 		b.AddParticipant(actor)
 		b.AddParticipant(target)
 		b.Start()
@@ -123,7 +123,7 @@ func TestFIX63E_ElementChain3423BoostsDamageBy1_5x(t *testing.T) {
 
 	avg := func(mult float64) float64 {
 		sum := 0
-		const trials = 400
+		const trials = 2000
 		for range trials {
 			sum += run(mult)
 		}

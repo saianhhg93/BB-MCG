@@ -67,9 +67,17 @@ func TestFIX63F_KichTriPetExpAll10LevelsAndOwnerOnly(t *testing.T) {
 		}
 
 		svc.SetExpBuffProvider(stubExpBookProvider{mult: map[int64]float64{1: 2.0}})
-		wantWithBook := int64(float64(2000) * (1 + float64(pct)/100))
+		wantWithBook := int64(2000) * int64(100+pct) / 100
 		if got := svc.buffedPetExp(ctx, 1, 1000); got != wantWithBook {
 			t.Fatalf("lv%d pet exp after 2x book = %d, want %d", i+1, got, wantWithBook)
+		}
+		if pct == 17 {
+			for exp := int64(1); exp <= 200; exp++ {
+				want := exp * 2 * 117 / 100
+				if got := svc.buffedPetExp(ctx, 1, exp); got != want {
+					t.Fatalf("lv7 (+17%%) exp=%d with 2x book got=%d want=%d", exp, got, want)
+				}
+			}
 		}
 	}
 }
