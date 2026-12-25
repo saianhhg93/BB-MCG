@@ -169,26 +169,41 @@ func (s *Service) annotateGemEntries(ctx context.Context, charID int64, gems map
 	}
 }
 
-func (s *Service) HasActiveGemSkill(ctx context.Context, charID int64, skillID int) (bool, error) {
-	if skillID <= 0 {
-		return false, nil
-	}
+func (s *Service) ActiveGemSkillIDs(ctx context.Context, charID int64) ([]int, error) {
 	gems, err := s.loadGemsState(ctx, charID)
 	if err != nil || len(gems) == 0 {
-		return false, err
+		return nil, err
 	}
 	var stoneSealData map[string]interface{}
 	if s.stoneSealService != nil {
 		stoneSealData, _ = s.stoneSealService.GetData(ctx, charID)
 	}
 	s.annotateGemEntries(ctx, charID, gems, stoneSealData)
+	var out []int
 	for _, k := range []string{"3", "7"} {
 		entry, ok := gems[k].(map[string]interface{})
 		if !ok || entry == nil {
 			continue
 		}
 		active, _ := entry["on"].(bool)
-		if active && toIntVal(entry["sid"]) == skillID {
+		sid := toIntVal(entry["sid"])
+		if active && sid > 0 {
+			out = append(out, sid)
+		}
+	}
+	return out, nil
+}
+
+func (s *Service) HasActiveGemSkill(ctx context.Context, charID int64, skillID int) (bool, error) {
+	if skillID <= 0 {
+		return false, nil
+	}
+	ids, err := s.ActiveGemSkillIDs(ctx, charID)
+	if err != nil {
+		return false, err
+	}
+	for _, id := range ids {
+		if id == skillID {
 			return true, nil
 		}
 	}

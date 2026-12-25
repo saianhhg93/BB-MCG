@@ -45,6 +45,9 @@ func copyCharStatsToParticipant(p *combat.Participant, c *character.Character) {
 	p.Level = c.Level
 	p.MaxHP = c.MaxHP
 	p.CurrentHP = c.CurrentHP
+	if p.MaxHP > 0 && p.CurrentHP > p.MaxHP {
+		p.CurrentHP = p.MaxHP
+	}
 	p.MaxMP = c.MaxMP
 	p.CurrentMP = c.CurrentMP
 	p.MaxSP = c.MaxSP
@@ -505,6 +508,7 @@ func (s *Service) buildPlayerParticipant(ctx context.Context, charID int64, posi
 	if err != nil {
 		return nil, err
 	}
+	char = char.Clone()
 
 	gm := s.getGameDataManager()
 	if gm != nil {
@@ -663,6 +667,7 @@ func (s *Service) StartPVEBattle(ctx context.Context, charID int64, npcID, chann
 	if err != nil {
 		return nil, err
 	}
+	char = char.Clone()
 	npcTemplates, bossCtx, err := s.BuildNPCTemplatesForCharacter(ctx, charID, npcID)
 	if err != nil {
 		return nil, err

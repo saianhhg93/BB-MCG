@@ -30,6 +30,7 @@ import (
 	appbuff "mcgame-server/internal/application/buff"
 	appcenter "mcgame-server/internal/application/center"
 	appchar "mcgame-server/internal/application/character"
+	appclasspassive "mcgame-server/internal/application/classpassive"
 	appcombat "mcgame-server/internal/application/combat"
 	appcrosspk "mcgame-server/internal/application/crosspk"
 	appdailysignin "mcgame-server/internal/application/dailysignin"
@@ -746,6 +747,8 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	skillGemService := appskillgem.NewService(statFeatureRepo, characterRepo, itemService, stoneSealService, gameDataManager, log)
 	skillService.SetSkillGemChecker(skillGemService)
+	classPassiveService := appclasspassive.NewService(skillService, skillGemService, gameDataManager, log)
+	itemService.AddCharacterBonusProvider(classPassiveService)
 	stoneSealHandler.SetGemSource(skillGemService)
 	skillGemHandler := skillgemhandler.NewHandler(skillGemService, log)
 	skillGemHandler.SetPushDeps(charService, itemService)

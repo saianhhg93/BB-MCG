@@ -391,6 +391,9 @@ func (c *Character) ApplyEquipmentBonuses(bonuses EquipmentStatBonuses) {
 
 	c.syncFinalFields()
 	applyFinalAdds(c, bonuses)
+	if c.MaxHP > 0 && c.CurrentHP > c.MaxHP {
+		c.CurrentHP = c.MaxHP
+	}
 }
 
 func applyFinalAdds(c *Character, bonuses EquipmentStatBonuses) {
