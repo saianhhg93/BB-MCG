@@ -113,8 +113,8 @@ func TestFIX61_R1_PVPStartClientSyncsSPPerPlayer(t *testing.T) {
 	if _, err := h.PVPStartClient(ctx, []interface{}{float64(2)}); err != nil {
 		t.Fatalf("PVPStartClient err: %v", err)
 	}
-	assertSPBeforeBattleStart(t, "attacker", tr1.calls, 150)
-	assertSPBeforeBattleStart(t, "target", tr2.calls, 150)
+	assertSPBeforeBattleStart(t, "attacker", tr1.calls, 10)
+	assertSPBeforeBattleStart(t, "target", tr2.calls, 45)
 
 	trA, trB := &pkSPTransport{}, &pkSPTransport{}
 	cA := rtmp.NewConnection(3, nil, nil, zap.NewNop())

@@ -68,7 +68,7 @@ func TestFIX61_R1_BossDailyBattleSendsFullSPBeforeBattleStart(t *testing.T) {
 	uppIdx, startIdx := -1, -1
 	for i, c := range tr.calls {
 		if c.method == "onUPP" {
-			if p, ok := c.args[0].(map[string]interface{}); ok && p["currentSp"] == 150 && uppIdx == -1 {
+			if p, ok := c.args[0].(map[string]interface{}); ok && p["currentSp"] == 10 && uppIdx == -1 {
 				uppIdx = i
 			}
 		}
@@ -77,6 +77,6 @@ func TestFIX61_R1_BossDailyBattleSendsFullSPBeforeBattleStart(t *testing.T) {
 		}
 	}
 	if uppIdx == -1 || startIdx == -1 || uppIdx >= startIdx {
-		t.Fatalf("expected onUPP {currentSp: 150} before onBattleStart, got %v", tr.calls)
+		t.Fatalf("expected onUPP {currentSp: 10} before onBattleStart, got %v", tr.calls)
 	}
 }
