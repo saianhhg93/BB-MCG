@@ -62,6 +62,7 @@ func (h *skillBookEffectHandler) Apply(ctx context.Context, uctx *UseContext, ch
 	}
 
 	result.GrantedSkillIDs = append(result.GrantedSkillIDs, skillID)
+	result.RefreshCharacterView = true
 	result.Message = fmt.Sprintf("Đã học kỹ năng [%s].", skill.Name)
 	return result, nil
 }

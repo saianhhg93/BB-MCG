@@ -29,6 +29,18 @@ func (h *Handler) SetPushDeps(chars *appchar.Service, items *appitem.Service) {
 	h.items = items
 }
 
+func (h *Handler) pushStatRefresh(ctx *rtmp.RPCContext, charID int64) {
+	if h == nil || ctx == nil || ctx.Connection == nil || h.items == nil || h.chars == nil {
+		return
+	}
+	char, err := h.chars.GetByID(ctx.Context, charID)
+	if err != nil || char == nil {
+		return
+	}
+	rtmputils.SendStatRefreshUPP(ctx, h.items, char)
+	rtmputils.SendInitViewProp(ctx, h.items, char)
+}
+
 func (h *Handler) finish(ctx *rtmp.RPCContext, charID int64, response map[string]interface{}, ledger *appitem.Ledger, err error) map[string]interface{} {
 	if ledger != nil {
 		dto := (*domainitem.Item).ToDTO
@@ -48,6 +60,9 @@ func (h *Handler) finish(ctx *rtmp.RPCContext, charID int64, response map[string
 			_ = ctx.Connection.SendCallback("onSystemMidMsgOrNote", "Túi đồ không đủ chỗ trống!")
 		}
 		return map[string]interface{}{"flag": false, "type": 1}
+	}
+	if flag, _ := response["flag"].(bool); flag {
+		h.pushStatRefresh(ctx, charID)
 	}
 	return response
 }

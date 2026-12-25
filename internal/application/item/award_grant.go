@@ -89,6 +89,7 @@ func (h *awardEffectHandler) grantResolvedAward(ctx context.Context, char *chara
 		}
 		if added {
 			result.GrantedSkillIDs = append(result.GrantedSkillIDs, skillID)
+			result.RefreshCharacterView = true
 			if result.Message == "" {
 				skillName := fmt.Sprintf("kỹ năng %d", award.AwardID)
 				if h.gameData != nil {

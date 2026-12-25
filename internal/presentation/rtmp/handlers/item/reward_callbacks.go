@@ -101,5 +101,8 @@ func (h *Handler) sendStructuredRewardCallbacks(ctx *rtmp.RPCContext, result map
 
 	if refreshView, _ := result["refresh_character_view"].(bool); refreshView {
 		rtmputils.SendStatRefreshUPP(ctx, h.itemService, char)
+		if skillIDs, ok := result["granted_skill_ids"].([]int); ok && len(skillIDs) > 0 {
+			rtmputils.SendInitViewProp(ctx, h.itemService, char)
+		}
 	}
 }
