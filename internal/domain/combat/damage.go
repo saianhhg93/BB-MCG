@@ -29,7 +29,7 @@ const (
 	MaxResiDefyPercent       = 0.8
 	MaxEffectivePenetration  = 0.90
 	DefenseAttackScaleFactor = 0.75
-	MaxComboChance           = 0.25
+	MaxComboChance           = 0.30
 	MaxCounterChance         = 0.30
 	ComboDamageMulti         = 0.6
 	CounterDamageMulti       = 0.5

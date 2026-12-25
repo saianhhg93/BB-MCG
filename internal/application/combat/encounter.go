@@ -90,6 +90,7 @@ func copyCharStatsToParticipant(p *combat.Participant, c *character.Character) {
 	}
 	p.BreakRebornPct = c.FinalBreakReborn
 	p.RebornPct = float64(c.FinalRebornRate)
+	p.DebuffResistPct = c.FinalDebuffResiRate
 	p.Ee = c.Ee
 	p.Ef = c.Ef
 	p.En = c.En
@@ -487,6 +488,7 @@ func (s *Service) StartPVEBattleWithRoster(ctx context.Context, charIDs []int64,
 		battle.AddParticipant(enemy)
 	}
 
+	s.applyBattleClassPassives(ctx, battle)
 	battle.Start()
 	s.initBattleFieldID(ctx, battle, roster[0])
 
@@ -548,6 +550,7 @@ func (s *Service) buildPlayerParticipant(ctx context.Context, charID int64, posi
 		}
 	}
 	s.applyArtifactEffects(ctx, player, charID)
+	s.applyPlayerClassPassives(ctx, player, charID)
 	player.EntityType = combat.ParticipantTypeCharacter
 	player.EntityID = charID
 	player.Position = position

@@ -15,10 +15,7 @@ func (tp *TurnProcessor) roll100() float64 {
 }
 
 func (tp *TurnProcessor) classBuffLandsOn(target *Participant, ratePct float64, harmful bool) bool {
-	if harmful {
-		ratePct -= tp.statusManager.propTotal(target.ID, propResistDebuff)
-	}
-	return tp.roll100() < ratePct
+	return tp.debuffLandsOn(target, ratePct, harmful)
 }
 
 func (tp *TurnProcessor) executeClassSkill(actor *Participant, cmd *BattleCommand, info *SkillInfo) []*BattleAction {

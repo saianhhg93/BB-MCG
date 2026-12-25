@@ -5,8 +5,6 @@
 // A buff that changes numbers still counts on its last turn: it ends at the start of the turn after its round count.
 package combat
 
-import "math/rand"
-
 const (
 	propMaxHP          = 1
 	propAttack         = 4
@@ -269,10 +267,7 @@ func (tp *TurnProcessor) hasDamageImmune(participantID string) bool {
 }
 
 func (tp *TurnProcessor) landsOn(target *Participant, ratePct float64, harmful bool) bool {
-	if harmful {
-		ratePct -= tp.statusManager.propTotal(target.ID, propResistDebuff)
-	}
-	return rand.Float64()*100 < ratePct
+	return tp.debuffLandsOn(target, ratePct, harmful)
 }
 
 func (tp *TurnProcessor) tauntedCommand(actor *Participant, cmd *BattleCommand) *BattleCommand {

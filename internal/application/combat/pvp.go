@@ -51,6 +51,7 @@ func (s *Service) StartPVPBattle(ctx context.Context, attackerID, targetID int64
 		}
 	}
 
+	s.applyBattleClassPassives(ctx, battle)
 	battle.Start()
 	s.initBattleFieldID(ctx, battle, attackerID)
 
@@ -126,6 +127,7 @@ func (s *Service) StartTeamPVPBattle(ctx context.Context, teamA, teamB []int64, 
 		}
 	}
 
+	s.applyBattleClassPassives(ctx, battle)
 	battle.Start()
 	s.initBattleFieldID(ctx, battle, teamA[0])
 	if err := s.battleRepo.Store(battle); err != nil {

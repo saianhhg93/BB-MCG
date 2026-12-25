@@ -3,8 +3,6 @@
 package combat
 
 import (
-	"math/rand"
-
 	"mcgame-server/internal/domain/skill"
 )
 
@@ -183,11 +181,5 @@ func (tp *TurnProcessor) executeArtifactSupport(
 }
 
 func (tp *TurnProcessor) artifactLandsOn(target *Participant, ratePct float64, harmful bool) bool {
-	if harmful {
-		ratePct -= tp.statusManager.propTotal(target.ID, propResistDebuff)
-	}
-	if tp.rng != nil {
-		return tp.rng.Float64()*100 < ratePct
-	}
-	return rand.Float64()*100 < ratePct
+	return tp.debuffLandsOn(target, ratePct, harmful)
 }

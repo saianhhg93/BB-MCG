@@ -14,6 +14,14 @@ const (
 	KindNoOp
 )
 
+type CombatEffects struct {
+	ElementChainDamageMult float64
+	BattlePetPairPct       int
+	PetCatchRateBonus      int
+	PetExpPct              int
+	PetDebuffResist        float64
+}
+
 type Spec struct {
 	SkillID           int
 	Kind              Kind

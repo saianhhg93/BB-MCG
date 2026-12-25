@@ -94,7 +94,11 @@ func (tp *TurnProcessor) executeClassDamage(actor *Participant, cmd *BattleComma
 			sk.Multiplier = profile.RampBaseMult + profile.RampStepMult*float64(rampCount)
 		}
 		if chainMatched {
-			sk.Multiplier *= 1 + ClassSkillElementChainDamageBonusPct/100
+			bonusPct := ClassSkillElementChainDamageBonusPct
+			if actor.ElementChainDamageMult > 0 {
+				bonusPct *= actor.ElementChainDamageMult
+			}
+			sk.Multiplier *= 1 + bonusPct/100
 		}
 		if profile.DebuffBonusPct > 0 && debuffs > 0 {
 			bonus := min(float64(debuffs)*profile.DebuffBonusPct, profile.DebuffBonusCap)

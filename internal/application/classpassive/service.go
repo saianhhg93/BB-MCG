@@ -44,12 +44,10 @@ func NewService(skills SkillSource, gems GemSkillSource, gameData *gamedata.Mana
 	}
 }
 
-func (s *Service) AggregateCharacterStatBonuses(ctx context.Context, charID int64) domainchar.EquipmentStatBonuses {
-	bonuses := domainchar.NewEquipmentStatBonuses()
+func (s *Service) collectCandidateSkillIDs(ctx context.Context, charID int64) []int {
 	if s == nil || s.gameData == nil {
-		return bonuses
+		return nil
 	}
-
 	var candidateIDs []int
 	if s.skills != nil {
 		learned, err := s.skills.GetAllSkills(ctx, charID)
@@ -71,6 +69,42 @@ func (s *Service) AggregateCharacterStatBonuses(ctx context.Context, charID int6
 			candidateIDs = append(candidateIDs, gemIDs...)
 		}
 	}
+	return candidateIDs
+}
+
+func (s *Service) CombatEffects(ctx context.Context, charID int64) domainpassive.CombatEffects {
+	var eff domainpassive.CombatEffects
+	candidateIDs := s.collectCandidateSkillIDs(ctx, charID)
+	if len(candidateIDs) == 0 {
+		return eff
+	}
+	for _, tpl := range selectFamilyWinners(s.gameData, candidateIDs) {
+		spec, ok := domainpassive.Lookup(int(tpl.ID))
+		if !ok {
+			continue
+		}
+		if spec.SkillID == 3423 {
+			eff.ElementChainDamageMult = 1.5
+		}
+		if spec.BattlePetPairPct > eff.BattlePetPairPct {
+			eff.BattlePetPairPct = spec.BattlePetPairPct
+		}
+		if spec.PetCatchRateBonus > eff.PetCatchRateBonus {
+			eff.PetCatchRateBonus = spec.PetCatchRateBonus
+		}
+		if spec.PetExpPct > eff.PetExpPct {
+			eff.PetExpPct = spec.PetExpPct
+		}
+		if spec.PetDebuffResist > eff.PetDebuffResist {
+			eff.PetDebuffResist = spec.PetDebuffResist
+		}
+	}
+	return eff
+}
+
+func (s *Service) AggregateCharacterStatBonuses(ctx context.Context, charID int64) domainchar.EquipmentStatBonuses {
+	bonuses := domainchar.NewEquipmentStatBonuses()
+	candidateIDs := s.collectCandidateSkillIDs(ctx, charID)
 	if len(candidateIDs) == 0 {
 		return bonuses
 	}

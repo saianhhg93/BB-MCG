@@ -145,16 +145,18 @@ type Participant struct {
 	PetSkills      map[int]int
 	Spirit         int
 
-	DeathImmuneUsed  bool
-	DeathBombUsed    bool
-	TurnSP           int
-	Agility          int
-	LearnedSkillIDs  []int
-	SkillRampCounts  map[int]int
-	ElementChain     *ElementChainState
-	BlockPhysicalPct float64
-	BlockMagicPct    float64
-	EffStats         stats.EffectiveStats
+	DeathImmuneUsed        bool
+	DeathBombUsed          bool
+	TurnSP                 int
+	Agility                int
+	LearnedSkillIDs        []int
+	SkillRampCounts        map[int]int
+	ElementChain           *ElementChainState
+	ElementChainDamageMult float64
+	DebuffResistPct        float64
+	BlockPhysicalPct       float64
+	BlockMagicPct          float64
+	EffStats               stats.EffectiveStats
 }
 
 type ElementChainState struct {
