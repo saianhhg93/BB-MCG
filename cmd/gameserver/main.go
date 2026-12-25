@@ -692,6 +692,8 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	guildHandler.SetGameDataManager(gameDataManager)
 	guildHandler.SetPhase4Repository(socialPhase4Repo)
 	guildHandler.RegisterHandlers(dispatcher)
+	npcHandler.SetGuildBuildingBridge(guildHandler)
+	sceneHandler.SetGuildBuildStateProvider(guildHandler)
 
 	petArenaHandler := petarenahandler.NewHandler(petArenaService, log)
 	petArenaHandler.SetConnectionFinder(rtmpServer)

@@ -75,6 +75,11 @@ func (h *Handler) buildNPCList(ctx context.Context, characterID int64, mapID, ch
 		private = h.npcFilter.HiddenNPCs(characterID, mapID)
 	}
 
+	var activeBuildExt map[int]bool
+	if mapID == 49 && h.guildBuildState != nil {
+		activeBuildExt = h.guildBuildState.ActiveBuildExtIDs(ctx, characterID)
+	}
+
 	npcList := make(map[string]interface{}, len(npcs))
 	npcByInstance := make(map[int]appscene.NPCClientData, len(npcs))
 	for _, n := range npcs {
@@ -85,7 +90,7 @@ func (h *Handler) buildNPCList(ctx context.Context, characterID int64, mapID, ch
 			continue
 		}
 		npcByInstance[n.InstanceID] = n
-		npcList[strconv.Itoa(n.InstanceID)] = map[string]interface{}{
+		entry := map[string]interface{}{
 			"nid":     n.NID,
 			"x":       n.X,
 			"y":       n.Y,
@@ -93,6 +98,20 @@ func (h *Handler) buildNPCList(ctx context.Context, characterID int64, mapID, ch
 			"resCode": n.ResCode,
 			"type":    n.Type,
 		}
+		if mapID == 49 && n.Type == 18 && h.gameData != nil {
+			if tpl := h.gameData.GetNPC(n.NID); tpl != nil {
+				if extID, convErr := strconv.Atoi(strings.TrimSpace(tpl.Qid)); convErr == nil && extID > 0 {
+					if activeBuildExt[extID] {
+						entry["bState"] = 1
+						entry["resCode"] = int64(2060090000101)
+					} else {
+						entry["bState"] = 0
+						entry["resCode"] = int64(2060090000100)
+					}
+				}
+			}
+		}
+		npcList[strconv.Itoa(n.InstanceID)] = entry
 	}
 
 	if h.farmService == nil || !farmhandler.IsFarmMap(mapID) {

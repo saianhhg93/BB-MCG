@@ -51,6 +51,12 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		return nil, nil
 	}
 
+	if h.guildBuilding != nil {
+		if handled, err := h.guildBuilding.ExecBuildNPCScript(ctx, characterID, funcID); handled || err != nil {
+			return nil, err
+		}
+	}
+
 	if h.handleWingEnvoyScript(ctx, characterID, funcID) {
 		return nil, nil
 	}
@@ -470,23 +476,6 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		ctx.Connection.SendCallback("onSystemSay", "Nội trong 3 ngày khi Bang Hội Chiến kết thúc có thể nhận thưởng cá nhân!")
 	case "gwc_reward_ranking_month":
 		ctx.Connection.SendCallback("onNpcMsg", 211, "Tính năng chiến trường đang phát triển")
-	case "startConstruction":
-		return guildBuildCallbackID(ctx.Connection, guildBuildConstructID), nil
-	case "buildInfo":
-		if err := ctx.Connection.SendCallback("onShowBuildInfo", guildBuildCallbackID(ctx.Connection, guildBuildInfoFallbackID)); err != nil {
-			return nil, err
-		}
-		return nil, nil
-	case "showGuildWarehouse":
-		if err := ctx.Connection.SendCallback("onShowGuildWarehouse", guildBuildWarehouseFallback); err != nil {
-			return nil, err
-		}
-		return nil, nil
-	case "showDonatePanel":
-		if err := ctx.Connection.SendCallback("onShowDonatePanel", guildBuildWarehouseFallback); err != nil {
-			return nil, err
-		}
-		return nil, nil
 	case "receive_x2_spirit", "receive_double_exp", "exchange_war_god_token", "receive_ma_huyet", "view_activity_points":
 		ctx.Connection.SendCallback("onNpcMsg", 186, "Tính năng đang phát triển")
 	case "enter_secret_realm", "receive_ranking_reward", "receive_speed_ranking_reward", "secret_realm_guide":

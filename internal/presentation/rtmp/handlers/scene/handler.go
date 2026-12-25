@@ -12,8 +12,8 @@ import (
 	appitem "mcgame-server/internal/application/item"
 	apppet "mcgame-server/internal/application/pet"
 	appquest "mcgame-server/internal/application/quest"
-	appsb "mcgame-server/internal/application/scheduleboss"
 	appscene "mcgame-server/internal/application/scene"
+	appsb "mcgame-server/internal/application/scheduleboss"
 	"mcgame-server/internal/gamedata"
 	redisstore "mcgame-server/internal/infrastructure/persistence/redis"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -32,6 +32,7 @@ type Handler struct {
 	groupService        *appgroup.Service
 	scheduleBoss        *appsb.Service
 	npcFilter           characterNPCFilter
+	guildBuildState     guildBuildStateProvider
 	activityHandler     onlineRewardSender
 	gameData            *gamedata.Manager
 	sceneManager        *rtmp.SceneManager
@@ -46,6 +47,14 @@ type Handler struct {
 
 type onlineRewardSender interface {
 	SendNextOnlineReward(conn *rtmp.Connection, charID int64)
+}
+
+type guildBuildStateProvider interface {
+	ActiveBuildExtIDs(ctx context.Context, characterID int64) map[int]bool
+}
+
+func (h *Handler) SetGuildBuildStateProvider(provider guildBuildStateProvider) {
+	h.guildBuildState = provider
 }
 
 func NewHandler(charService *appchar.Service, sceneService *appscene.Service, sceneManager *rtmp.SceneManager, logger *zap.Logger) *Handler {

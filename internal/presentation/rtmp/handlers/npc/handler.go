@@ -41,6 +41,7 @@ type Handler struct {
 	presenceStore       *redisstore.SocialPresenceStore
 	gameData            *gamedata.Manager
 	guildService        *appguild.Service
+	guildBuilding       guildBuildingBridge
 	groupService        *appgroup.Service
 	itemService         *appitem.Service
 	petService          *apppet.Service
@@ -97,6 +98,10 @@ func (h *Handler) SetGroupStateRefresher(fn func(ctx context.Context, groupID in
 
 func (h *Handler) SetGuildService(guildService *appguild.Service) {
 	h.guildService = guildService
+}
+
+func (h *Handler) SetGuildBuildingBridge(bridge guildBuildingBridge) {
+	h.guildBuilding = bridge
 }
 
 func (h *Handler) SetItemService(itemService *appitem.Service) {

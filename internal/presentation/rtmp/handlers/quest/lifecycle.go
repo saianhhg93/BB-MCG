@@ -238,19 +238,7 @@ func (h *Handler) FinishQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 
 	if rewards != nil {
 		if consumed, ok := rewards["consumedItems"].([]map[string]interface{}); ok {
-			for _, change := range consumed {
-				deleted, _ := change["deleted"].(bool)
-				if deleted {
-					if sid, ok := change["sid"].(int); ok {
-						_ = ctx.Connection.SendCallback("onDelCharactorSlot", sid)
-					}
-					continue
-				}
-
-				if itemDTO, ok := change["item"].(map[string]interface{}); ok {
-					_ = ctx.Connection.SendCallback("onAddCharactorSlot", itemDTO)
-				}
-			}
+			sendConsumedItemCallbacks(ctx, consumed)
 		}
 
 		char, _ := rewards["char"].(*domainchar.Character)
@@ -398,4 +386,37 @@ func (h *Handler) CancelQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	}
 
 	return map[string]interface{}{"flag": true, "qid": questID, "qn": len(activeQuests)}, nil
+}
+
+func sendConsumedItemCallbacks(ctx *rtmp.RPCContext, consumed []map[string]interface{}) {
+	for _, change := range consumed {
+		deleted, _ := change["deleted"].(bool)
+		if deleted {
+			var itemID int64
+			switch v := change["id"].(type) {
+			case int64:
+				itemID = v
+			case int:
+				itemID = int64(v)
+			case float64:
+				itemID = int64(v)
+			}
+			var sid int
+			switch v := change["sid"].(type) {
+			case int:
+				sid = v
+			case int64:
+				sid = int(v)
+			case float64:
+				sid = int(v)
+			}
+			if itemID > 0 && sid > 0 {
+				_ = ctx.Connection.SendCallback("onDelCharactorSlot", float64(itemID), float64(sid))
+			}
+			continue
+		}
+		if itemDTO, ok := change["item"].(map[string]interface{}); ok {
+			_ = ctx.Connection.SendCallback("onAddCharactorSlot", itemDTO)
+		}
+	}
 }

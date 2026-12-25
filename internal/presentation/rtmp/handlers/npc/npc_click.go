@@ -183,7 +183,7 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 	if handled, err := h.tryHandleHerbNPCClick(ctx, characterID, npcID); handled || err != nil {
 		return nil, err
 	}
-	if handled, err := h.tryHandleGuildBuildingNPCClick(ctx, npcID); handled || err != nil {
+	if handled, err := h.tryHandleGuildBuildingNPCClick(ctx, characterID, npcID); handled || err != nil {
 		return nil, err
 	}
 	if handled, err := h.tryHandleMarriageNPCClick(ctx, characterID, npcID); handled || err != nil {
