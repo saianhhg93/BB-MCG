@@ -12,6 +12,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+const guildSelectColumns = "id, name, leader_id, level, experience, population, max_population, icon, funds, contribution_total, announcement, description, join_level_req, join_approval_required, activity_points, last_activity_reset, created_at, updated_at, buildings"
+
 type GuildRepository struct {
 	db *Database
 }
@@ -31,7 +33,7 @@ func (r *GuildRepository) Create(ctx context.Context, g *guild.Guild) error {
 
 // GetByID retrieves a guild by ID
 func (r *GuildRepository) GetByID(ctx context.Context, guildID int64) (*guild.Guild, error) {
-	g, err := scanGuild(r.db.pool.QueryRow(ctx, "select * from player.get_guild_by_id($1)", guildID))
+	g, err := scanGuild(r.db.pool.QueryRow(ctx, "select "+guildSelectColumns+" from player.get_guild_by_id($1)", guildID))
 
 	if err == pgx.ErrNoRows {
 		return nil, nil
@@ -45,7 +47,7 @@ func (r *GuildRepository) GetByID(ctx context.Context, guildID int64) (*guild.Gu
 
 // GetByName retrieves a guild by name
 func (r *GuildRepository) GetByName(ctx context.Context, name string) (*guild.Guild, error) {
-	g, err := scanGuild(r.db.pool.QueryRow(ctx, "select * from player.get_guild_by_name($1)", name))
+	g, err := scanGuild(r.db.pool.QueryRow(ctx, "select "+guildSelectColumns+" from player.get_guild_by_name($1)", name))
 
 	if err == pgx.ErrNoRows {
 		return nil, nil
@@ -59,7 +61,7 @@ func (r *GuildRepository) GetByName(ctx context.Context, name string) (*guild.Gu
 
 // GetByMemberID retrieves the guild that a character belongs to
 func (r *GuildRepository) GetByMemberID(ctx context.Context, characterID int64) (*guild.Guild, error) {
-	g, err := scanGuild(r.db.pool.QueryRow(ctx, "select * from player.get_guild_by_member_id($1)", characterID))
+	g, err := scanGuild(r.db.pool.QueryRow(ctx, "select "+guildSelectColumns+" from player.get_guild_by_member_id($1)", characterID))
 
 	if err == pgx.ErrNoRows {
 		return nil, nil
@@ -160,14 +162,16 @@ type guildScanner interface {
 
 func scanGuild(scanner guildScanner) (*guild.Guild, error) {
 	g := &guild.Guild{}
+	var rawBuildings []byte
 	err := scanner.Scan(
 		&g.ID, &g.Name, &g.LeaderID, &g.Level, &g.Experience, &g.Population, &g.MaxPopulation,
 		&g.Icon, &g.Funds, &g.ContributionTotal, &g.Announcement, &g.Description,
 		&g.JoinLevelReq, &g.JoinApprovalRequired, &g.ActivityPoints,
-		&g.LastActivityReset, &g.CreatedAt, &g.UpdatedAt,
+		&g.LastActivityReset, &g.CreatedAt, &g.UpdatedAt, &rawBuildings,
 	)
 	if err != nil {
 		return nil, err
 	}
+	g.Buildings = decodeGuildBuildings(rawBuildings)
 	return g, nil
 }

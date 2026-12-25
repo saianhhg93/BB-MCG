@@ -307,20 +307,7 @@ func (r *GuildRepository) GetGuildBuildings(ctx context.Context, guildID int64) 
 	if err := r.db.pool.QueryRow(ctx, "select player.get_guild_buildings($1)", guildID).Scan(&raw); err != nil {
 		return nil, fmt.Errorf("failed to load guild buildings: %w", err)
 	}
-	out := make(map[int]int)
-	if len(raw) == 0 {
-		return out, nil
-	}
-	var strMap map[string]int
-	if err := json.Unmarshal(raw, &strMap); err != nil {
-		return out, nil
-	}
-	for k, v := range strMap {
-		if id, convErr := strconv.Atoi(k); convErr == nil && v > 0 {
-			out[id] = v
-		}
-	}
-	return out, nil
+	return decodeGuildBuildings(raw), nil
 }
 
 func (r *GuildRepository) SetGuildBuildings(ctx context.Context, guildID int64, buildings map[int]int) error {

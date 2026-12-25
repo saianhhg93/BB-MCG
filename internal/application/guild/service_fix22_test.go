@@ -35,9 +35,9 @@ func (r *guildFix22Repo) GetMembers(context.Context, int64) ([]*domainguild.Guil
 func (r *guildFix22Repo) GetMemberByID(context.Context, int64) (*domainguild.GuildMember, error) {
 	return nil, nil
 }
-func (r *guildFix22Repo) AddMember(context.Context, int64, int64, int) error               { return nil }
-func (r *guildFix22Repo) RemoveMember(context.Context, int64, int64) error                 { return nil }
-func (r *guildFix22Repo) UpdateMemberRank(context.Context, int64, int64, int) error        { return nil }
+func (r *guildFix22Repo) AddMember(context.Context, int64, int64, int) error        { return nil }
+func (r *guildFix22Repo) RemoveMember(context.Context, int64, int64) error          { return nil }
+func (r *guildFix22Repo) UpdateMemberRank(context.Context, int64, int64, int) error { return nil }
 func (r *guildFix22Repo) AddMemberContribution(context.Context, int64, int64, int64, int64, int64) error {
 	return nil
 }
@@ -57,7 +57,7 @@ func (r *guildFix22Repo) GetApplicationByCharacterID(context.Context, int64) (*d
 func (r *guildFix22Repo) ListApplications(context.Context, int64) ([]*domainguild.GuildApplication, error) {
 	return nil, nil
 }
-func (r *guildFix22Repo) DeleteApplication(context.Context, int64) error                     { return nil }
+func (r *guildFix22Repo) DeleteApplication(context.Context, int64) error { return nil }
 func (r *guildFix22Repo) SaveRankSettings(context.Context, int64, int64, []map[string]interface{}) error {
 	return nil
 }
@@ -65,16 +65,18 @@ func (r *guildFix22Repo) LoadRankSettings(context.Context, int64) ([]map[string]
 	return nil, nil
 }
 func (r *guildFix22Repo) SaveBankPageCount(context.Context, int64, int64, int) error { return nil }
-func (r *guildFix22Repo) LoadBankPageCount(context.Context, int64) (int, error)     { return 1, nil }
+func (r *guildFix22Repo) LoadBankPageCount(context.Context, int64) (int, error)      { return 1, nil }
 func (r *guildFix22Repo) ListWarehouseSlots(context.Context, int64) ([]*domainguild.GuildWarehouseSlot, error) {
 	return nil, nil
 }
 func (r *guildFix22Repo) UpsertWarehouseMaterial(context.Context, int64, int, int) (*domainguild.GuildWarehouseSlot, error) {
 	return nil, nil
 }
-func (r *guildFix22Repo) UpdateWarehouseSlot(context.Context, int64, int64, int, int) error { return nil }
-func (r *guildFix22Repo) DeleteWarehouseSlot(context.Context, int64, int64) error          { return nil }
-func (r *guildFix22Repo) GetGuildSkillIDs(context.Context, int64) ([]int, error)           { return nil, nil }
+func (r *guildFix22Repo) UpdateWarehouseSlot(context.Context, int64, int64, int, int) error {
+	return nil
+}
+func (r *guildFix22Repo) DeleteWarehouseSlot(context.Context, int64, int64) error { return nil }
+func (r *guildFix22Repo) GetGuildSkillIDs(context.Context, int64) ([]int, error)  { return nil, nil }
 func (r *guildFix22Repo) GetGuildSkillLevels(context.Context, int64) (map[int]int, error) {
 	return r.skillLevels, nil
 }
@@ -87,7 +89,32 @@ func (r *guildFix22Repo) GetGuildBuildings(context.Context, int64) (map[int]int,
 }
 func (r *guildFix22Repo) SetGuildBuildings(_ context.Context, _ int64, b map[int]int) error {
 	r.buildings = b
+	if r.guild != nil {
+		r.guild.Buildings = b
+	}
 	return nil
+}
+func (r *guildFix22Repo) CompleteGuildBuilding(_ context.Context, req domainguild.CompleteBuildingRequest) (*domainguild.CompleteBuildingResult, error) {
+	if r.guild == nil || r.guild.ID != req.GuildID {
+		return &domainguild.CompleteBuildingResult{OK: false, Reason: "guild_not_found"}, nil
+	}
+	if r.buildings == nil {
+		r.buildings = map[int]int{}
+	}
+	if r.buildings[req.ExtendID] != req.ExpectedTID {
+		return &domainguild.CompleteBuildingResult{OK: false, Reason: "slot_state_changed"}, nil
+	}
+	if r.guild.Funds < req.MoneyCost || r.guild.Experience < req.ExpCost {
+		return &domainguild.CompleteBuildingResult{OK: false, Reason: "insufficient_funds"}, nil
+	}
+	r.guild.Funds -= req.MoneyCost
+	r.guild.Experience -= req.ExpCost
+	if req.NewGuildLevel > r.guild.Level {
+		r.guild.Level = req.NewGuildLevel
+	}
+	r.buildings[req.ExtendID] = req.TargetTID
+	r.guild.Buildings = r.buildings
+	return &domainguild.CompleteBuildingResult{OK: true}, nil
 }
 func (r *guildFix22Repo) Update(_ context.Context, g *domainguild.Guild) error {
 	r.guild = g

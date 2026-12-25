@@ -22,14 +22,14 @@ type Handler struct {
 	rtmpServer   *rtmp.Server
 	gameData     *gamedata.Manager
 	buildMu      sync.RWMutex
-	buildStates  map[int]*constructionState
+	buildStates  map[constructionKey]*constructionState
 	phase4Repo   GuildSearchStore
 }
 
 func NewHandler(logger *zap.Logger) *Handler {
 	return &Handler{
 		logger:      logger,
-		buildStates: make(map[int]*constructionState),
+		buildStates: make(map[constructionKey]*constructionState),
 	}
 }
 

@@ -15,15 +15,17 @@ import (
 )
 
 var (
-	ErrGuildNotFound     = errors.New("guild not found")
-	ErrGuildNameTaken    = errors.New("guild name already taken")
-	ErrAlreadyInGuild    = errors.New("character already in a guild")
-	ErrNotInGuild        = errors.New("character not in a guild")
+	ErrGuildNotFound          = errors.New("guild not found")
+	ErrGuildNameTaken         = errors.New("guild name already taken")
+	ErrAlreadyInGuild         = errors.New("character already in a guild")
+	ErrNotInGuild             = errors.New("character not in a guild")
 	ErrNotGuildLeader         = errors.New("not the guild leader")
 	ErrInsufficientPermission = errors.New("insufficient guild permission")
-	ErrCannotKickLeader  = errors.New("cannot kick the guild leader")
-	ErrGuildFull         = errors.New("guild is full")
-	ErrInsufficientFunds = errors.New("insufficient guild funds")
+	ErrCannotKickLeader       = errors.New("cannot kick the guild leader")
+	ErrGuildFull              = errors.New("guild is full")
+	ErrInsufficientFunds      = errors.New("insufficient guild funds")
+	ErrInsufficientMaterials  = errors.New("insufficient guild materials")
+	ErrInvalidBuildingState   = errors.New("invalid guild building state")
 )
 
 type Repository interface {
@@ -58,6 +60,7 @@ type Repository interface {
 	UpsertGuildSkill(ctx context.Context, guildID int64, skillID, level int) error
 	GetGuildBuildings(ctx context.Context, guildID int64) (map[int]int, error)
 	SetGuildBuildings(ctx context.Context, guildID int64, buildings map[int]int) error
+	CompleteGuildBuilding(ctx context.Context, req guild.CompleteBuildingRequest) (*guild.CompleteBuildingResult, error)
 	Update(ctx context.Context, g *guild.Guild) error
 	Delete(ctx context.Context, guildID int64) error
 }

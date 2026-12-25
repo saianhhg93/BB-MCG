@@ -362,6 +362,9 @@ func guildError(err error) error {
 		appguild.ErrCannotKickLeader,
 		appguild.ErrGuildFull,
 		appguild.ErrInsufficientFunds,
+		appguild.ErrInsufficientPermission,
+		appguild.ErrInsufficientMaterials,
+		appguild.ErrInvalidBuildingState,
 	} {
 		if errors.Is(err, target) {
 			return target

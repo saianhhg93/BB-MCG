@@ -3,13 +3,11 @@
 package guild
 
 import (
-	"context"
 	"fmt"
 	"strconv"
 
 	appguild "mcgame-server/internal/application/guild"
 	domainguild "mcgame-server/internal/domain/guild"
-	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
 )
@@ -18,20 +16,26 @@ const (
 	constructionCreateMode     = 2
 	constructionUpgradeMode    = 1
 	constructionPlaceholderTID = 10
-	constructionBuildIDBase    = 1346
 	constructionActorType      = 2
 )
 
+type constructionKey struct {
+	GuildID  int64
+	ExtendID int
+}
+
 type constructionState struct {
-	BuildID   int
-	ExtendID  int
-	TargetTID int
-	MapID     int
-	PosX      int
-	PosY      int
-	PosDir    int
-	GuildID   int64
-	Mode      int
+	BuildID     int
+	ExtendID    int
+	PreviousTID int
+	TargetTID   int
+	MapID       int
+	PosX        int
+	PosY        int
+	PosDir      int
+	GuildID     int64
+	Mode        int
+	Finishing   bool
 }
 
 func (h *Handler) StartConstruction(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -43,11 +47,7 @@ func (h *Handler) StartConstruction(ctx *rtmp.RPCContext, args []interface{}) (i
 		}
 		return buildID, nil
 	}
-	buildID, err := parseIntArg(args[0])
-	if err != nil {
-		return nil, err
-	}
-	return buildID, nil
+	return parseIntArg(args[0])
 }
 
 func (h *Handler) ConstructBuild(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -59,8 +59,11 @@ func (h *Handler) ConstructBuild(ctx *rtmp.RPCContext, args []interface{}) (inte
 	if len(args) < 4 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
+	if h.guildService == nil || h.gameData == nil {
+		return nil, pkgerrors.ErrSystemError
+	}
 
-	extendID, err := parseIntArg(args[0])
+	rawID, err := parseIntArg(args[0])
 	if err != nil {
 		return nil, err
 	}
@@ -72,9 +75,8 @@ func (h *Handler) ConstructBuild(ctx *rtmp.RPCContext, args []interface{}) (inte
 	if err != nil {
 		return nil, err
 	}
-	mapID, err := parseIntArg(args[3])
-	if err != nil {
-		return nil, err
+	if mode != constructionCreateMode && mode != constructionUpgradeMode {
+		return nil, guildError(appguild.ErrInvalidBuildingState)
 	}
 
 	guildItem, member, err := h.guildService.GetGuildByMemberForClient(ctx.Context, characterID)
@@ -84,74 +86,108 @@ func (h *Handler) ConstructBuild(ctx *rtmp.RPCContext, args []interface{}) (inte
 	if guildItem == nil || member == nil {
 		return nil, pkgerrors.ErrNotFound
 	}
-	if member.Rank > 2 {
-		return nil, appguild.ErrInsufficientPermission
-	}
-	var position *models.ExtendPositionTemplate
-	for _, pos := range h.gameData.GetExtendPositionsByMapID(mapID) {
-		if pos != nil && int(pos.ID) == extendID {
-			position = pos
-			break
-		}
-	}
-	if position == nil {
-		return nil, pkgerrors.ErrNotFound
-	}
-	buildTpl := h.gameData.GetBuilding(targetTID)
-	if buildTpl == nil {
-		return nil, pkgerrors.ErrNotFound
-	}
-	if guildItem.Funds < int64(buildTpl.MoneyCost) || guildItem.Experience < int64(buildTpl.ExpCost) {
-		return nil, appguild.ErrInsufficientFunds
+	if member.Rank > domainguild.RankViceLeader {
+		return nil, guildError(appguild.ErrInsufficientPermission)
 	}
 
-	buildID := constructionBuildIDBase + extendID
-	if mode == constructionUpgradeMode && extendID > constructionBuildIDBase {
-		buildID = extendID
+	var extID int
+	switch mode {
+	case constructionCreateMode:
+		extID = rawID
+	case constructionUpgradeMode:
+		if rawID <= guildBuildingIDBase {
+			return nil, guildError(appguild.ErrInvalidBuildingState)
+		}
+		extID = rawID - guildBuildingIDBase
+	}
+	buildID := guildBuildingIDBase + extID
+
+	pos := findExtendPosition(h.gameData, guildMapID, extID)
+	if pos == nil {
+		return nil, pkgerrors.ErrNotFound
+	}
+	targetTpl := h.gameData.GetBuilding(targetTID)
+	if targetTpl == nil {
+		return nil, pkgerrors.ErrNotFound
 	}
 
 	state := &constructionState{
-		BuildID:   buildID,
-		ExtendID:  extendID,
-		TargetTID: targetTID,
-		MapID:     mapID,
-		PosX:      int(position.PosX),
-		PosY:      int(position.PosY),
-		PosDir:    int(position.PosDir),
-		GuildID:   guildItem.ID,
-		Mode:      mode,
-	}
-	h.setConstructionState(state)
-	ctx.Connection.SetLastGuildBuildContext(extendID, targetTID)
-
-	createPayload := map[string]interface{}{
-		"extendId":   extendID,
-		"buildState": strconv.Itoa(mode),
-		"mid":        strconv.Itoa(mapID),
-		"posY":       strconv.Itoa(state.PosY),
-		"gid":        guildItem.ID,
-		"id":         buildID,
-		"layer":      1,
-		"posX":       strconv.Itoa(state.PosX),
-		"tid":        constructionPlaceholderTID,
-		"posDir":     strconv.Itoa(state.PosDir),
-	}
-	if err := ctx.Connection.SendCallback("onCreateBuild", createPayload); err != nil {
-		return nil, err
+		BuildID:     buildID,
+		ExtendID:    extID,
+		PreviousTID: guildItem.Buildings[extID],
+		TargetTID:   targetTID,
+		MapID:       guildMapID,
+		PosX:        int(pos.PosX),
+		PosY:        int(pos.PosY),
+		PosDir:      int(pos.PosDir),
+		GuildID:     guildItem.ID,
+		Mode:        mode,
 	}
 
-	buildNpcState := map[string]interface{}{
+	key := constructionKey{GuildID: guildItem.ID, ExtendID: extID}
+	h.buildMu.Lock()
+	if h.buildStates[key] != nil {
+		h.buildMu.Unlock()
+		return nil, guildError(appguild.ErrInvalidBuildingState)
+	}
+	activeCreates := h.listGuildActiveCreatesLocked(guildItem.ID)
+	if err := validateBuildingRules(h.gameData, guildItem, extID, targetTpl, mode, activeCreates); err != nil {
+		h.buildMu.Unlock()
+		return nil, guildError(err)
+	}
+	h.buildStates[key] = state
+	h.buildMu.Unlock()
+
+	ctx.Connection.SetLastGuildBuildContext(buildID, targetTID)
+
+	var payload map[string]interface{}
+	if mode == constructionCreateMode {
+		payload = map[string]interface{}{
+			"extendId":   extID,
+			"buildState": strconv.Itoa(targetTID),
+			"mid":        strconv.Itoa(guildMapID),
+			"posY":       strconv.Itoa(state.PosY),
+			"gid":        guildItem.ID,
+			"id":         buildID,
+			"layer":      1,
+			"posX":       strconv.Itoa(state.PosX),
+			"tid":        constructionPlaceholderTID,
+			"posDir":     strconv.Itoa(state.PosDir),
+		}
+		h.broadcastGuildOrCaller(ctx.Connection, guildItem, "onCreateBuild", payload)
+	} else {
+		payload = map[string]interface{}{
+			"extendId":   extID,
+			"buildState": strconv.Itoa(targetTID),
+			"mid":        strconv.Itoa(guildMapID),
+			"posY":       strconv.Itoa(state.PosY),
+			"gid":        guildItem.ID,
+			"id":         buildID,
+			"layer":      1,
+			"posX":       strconv.Itoa(state.PosX),
+			"tid":        strconv.Itoa(state.PreviousTID),
+			"posDir":     strconv.Itoa(state.PosDir),
+		}
+		h.broadcastGuildOrCaller(ctx.Connection, guildItem, "reloadBuild", payload)
+	}
+
+	h.broadcastGuildOrCaller(ctx.Connection, guildItem, "setBuildNpcState", map[string]interface{}{
 		"state": 1,
-		"eid":   extendID,
-	}
-	h.broadcastConstructionCallback(ctx.Connection, "setBuildNpcState", buildNpcState)
+		"eid":   extID,
+	})
 
-	char, err := h.charService.GetByID(ctx.Context, characterID)
-	if err != nil {
-		return nil, err
+	if h.charService != nil {
+		if char, charErr := h.charService.GetByID(ctx.Context, characterID); charErr == nil && char != nil {
+			h.broadcastGuildOrCaller(ctx.Connection, guildItem, "onSay", h.guildConstructionChatPayload(
+				char.ID,
+				char.Name,
+				h.guildConstructionGuildPayload(guildItem),
+				fmt.Sprintf("Bắt đầu xây dựng %s, các thành viên ai có tiền góp tiền, ai có sức góp sức.", targetTpl.Name),
+				ctx.Connection.GetChannelID(),
+			))
+		}
 	}
-	h.broadcastGuild(guildItem, "onSay", h.guildConstructionChatPayload(char.ID, char.Name, h.guildConstructionGuildPayload(guildItem), fmt.Sprintf("Bắt đầu xây dựng %s, các thành viên ai có tiền góp tiền, ai có sức góp sức.", buildTpl.Name), ctx.Connection.GetChannelID()))
-	return createPayload, nil
+	return payload, nil
 }
 
 func (h *Handler) FinishCreate(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -164,27 +200,62 @@ func (h *Handler) FinishUpgrade(ctx *rtmp.RPCContext, args []interface{}) (inter
 
 func (h *Handler) ResetConstruction(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	args = trimResponderArg(args)
+	characterID, err := currentCharacterID(ctx)
+	if err != nil {
+		return nil, err
+	}
 	if len(args) < 1 {
 		return nil, pkgerrors.ErrInvalidArgs
+	}
+	if h.guildService == nil || h.gameData == nil {
+		return nil, pkgerrors.ErrSystemError
 	}
 	buildID, err := parseIntArg(args[0])
 	if err != nil {
 		return nil, err
 	}
+	if buildID <= guildBuildingIDBase {
+		return nil, pkgerrors.ErrNotFound
+	}
+	guildItem, member, err := h.guildService.GetGuildByMemberForClient(ctx.Context, characterID)
+	if err != nil {
+		return nil, guildError(err)
+	}
+	if guildItem == nil || member == nil {
+		return nil, pkgerrors.ErrNotFound
+	}
+	if member.Rank > domainguild.RankViceLeader {
+		return nil, guildError(appguild.ErrInsufficientPermission)
+	}
 
-	state := h.getConstructionState(buildID)
-	if state == nil {
-		return map[string]interface{}{"success": true}, nil
+	extID := buildID - guildBuildingIDBase
+	key := constructionKey{GuildID: guildItem.ID, ExtendID: extID}
+	h.buildMu.Lock()
+	state := h.buildStates[key]
+	if state == nil || state.Finishing {
+		h.buildMu.Unlock()
+		return nil, pkgerrors.ErrNotFound
 	}
-	h.deleteConstructionState(buildID)
+	delete(h.buildStates, key)
+	h.buildMu.Unlock()
 
-	payload := map[string]interface{}{
-		"bid": buildID,
+	if state.Mode == constructionCreateMode {
+		pos := findExtendPosition(h.gameData, guildMapID, extID)
+		if pos != nil {
+			h.broadcastGuildOrCaller(ctx.Connection, guildItem, "onCancelCreate", map[string]interface{}{
+				"bid": buildID,
+				"ext": extendPointDTO(pos),
+			})
+		}
+	} else {
+		h.broadcastGuildOrCaller(ctx.Connection, guildItem, "onCancelUpgrade", map[string]interface{}{
+			"bid": buildID,
+		})
 	}
-	if err := ctx.Connection.SendCallback("onCancelUpgrade", payload); err != nil {
-		return nil, err
-	}
-	h.broadcastConstructionCallback(ctx.Connection, "setBuildNpcState", map[string]interface{}{"state": 0, "eid": state.ExtendID})
+	h.broadcastGuildOrCaller(ctx.Connection, guildItem, "setBuildNpcState", map[string]interface{}{
+		"state": 0,
+		"eid":   extID,
+	})
 	return map[string]interface{}{"success": true}, nil
 }
 
@@ -197,40 +268,104 @@ func (h *Handler) finishConstruction(ctx *rtmp.RPCContext, args []interface{}, u
 	if len(args) < 1 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
+	if h.guildService == nil || h.gameData == nil {
+		return nil, pkgerrors.ErrSystemError
+	}
 	buildID, err := parseIntArg(args[0])
 	if err != nil {
 		return nil, err
 	}
-
-	state := h.getConstructionState(buildID)
-	if state == nil {
-		return nil, pkgerrors.ErrNotFound
-	}
-	buildTpl := h.gameData.GetBuilding(state.TargetTID)
-	if buildTpl == nil {
+	if buildID <= guildBuildingIDBase {
 		return nil, pkgerrors.ErrNotFound
 	}
 
-	updatedGuild, err := h.guildService.SaveGuildBuilding(
-		ctx.Context,
-		state.GuildID,
-		characterID,
-		state.ExtendID,
-		state.TargetTID,
-		int64(buildTpl.MoneyCost),
-		int64(buildTpl.ExpCost),
-	)
+	guildItem, member, err := h.guildService.GetGuildByMemberForClient(ctx.Context, characterID)
 	if err != nil {
 		return nil, guildError(err)
 	}
-	if upgrade && buildTpl.CodeName == "BUILD100001" {
-		if upgraded, upErr := h.guildService.UpgradeGuildLevel(ctx.Context, updatedGuild.ID, characterID); upErr == nil && upgraded != nil {
-			updatedGuild = upgraded
+	if guildItem == nil || member == nil {
+		return nil, pkgerrors.ErrNotFound
+	}
+	if member.Rank > domainguild.RankViceLeader {
+		return nil, guildError(appguild.ErrInsufficientPermission)
+	}
+
+	extID := buildID - guildBuildingIDBase
+	expectedMode := constructionCreateMode
+	if upgrade {
+		expectedMode = constructionUpgradeMode
+	}
+	key := constructionKey{GuildID: guildItem.ID, ExtendID: extID}
+	h.buildMu.Lock()
+	state := h.buildStates[key]
+	if state == nil || state.Mode != expectedMode || state.Finishing {
+		h.buildMu.Unlock()
+		return nil, pkgerrors.ErrNotFound
+	}
+	state.Finishing = true
+	activeCreates := h.listGuildActiveCreatesLocked(guildItem.ID)
+	h.buildMu.Unlock()
+
+	releaseFinishing := func() {
+		h.buildMu.Lock()
+		if cur := h.buildStates[key]; cur == state {
+			cur.Finishing = false
+		}
+		h.buildMu.Unlock()
+	}
+
+	buildTpl := h.gameData.GetBuilding(state.TargetTID)
+	if buildTpl == nil {
+		releaseFinishing()
+		return nil, pkgerrors.ErrNotFound
+	}
+	if err := validateBuildingRules(h.gameData, guildItem, extID, buildTpl, state.Mode, activeCreates); err != nil {
+		releaseFinishing()
+		return nil, guildError(err)
+	}
+	if err := checkGuildBuildingResources(guildItem, buildTpl); err != nil {
+		releaseFinishing()
+		return nil, guildError(err)
+	}
+
+	newGuildLevel := 0
+	if buildTpl.CodeName == "BUILD100001" {
+		newGuildLevel = int(buildTpl.Level)
+	}
+	updatedGuild, slotChanges, err := h.guildService.CompleteGuildBuilding(ctx.Context, characterID, domainguild.CompleteBuildingRequest{
+		GuildID:       guildItem.ID,
+		ExtendID:      extID,
+		ExpectedTID:   state.PreviousTID,
+		TargetTID:     state.TargetTID,
+		MoneyCost:     int64(buildTpl.MoneyCost),
+		ExpCost:       int64(buildTpl.ExpCost),
+		GenMCost:      int(buildTpl.GenMCost),
+		RareMCost:     int(buildTpl.RareMCost),
+		SPMCost:       int(buildTpl.SPMCost),
+		NewGuildLevel: newGuildLevel,
+	})
+	if err != nil {
+		releaseFinishing()
+		return nil, guildError(err)
+	}
+
+	h.buildMu.Lock()
+	delete(h.buildStates, key)
+	h.buildMu.Unlock()
+
+	for _, ch := range slotChanges {
+		if ch.Deleted {
+			h.broadcastGuildOrCaller(ctx.Connection, updatedGuild, "onDelGuildSlot", float64(ch.SlotID), ch.SID)
+		} else {
+			h.broadcastGuildOrCaller(ctx.Connection, updatedGuild, "onUpGuildSlotStackNum", map[string]interface{}{
+				"id":    ch.SlotID,
+				"value": ch.StackNum,
+			})
 		}
 	}
 
 	propertyPayload := h.guildConstructionGuildPayload(updatedGuild)
-	h.broadcastGuild(updatedGuild, "onGuildPropertyRefresh", propertyPayload)
+	h.broadcastGuildOrCaller(ctx.Connection, updatedGuild, "onGuildPropertyRefresh", propertyPayload)
 
 	reloadPayload := map[string]interface{}{
 		"extendId":   state.ExtendID,
@@ -245,99 +380,20 @@ func (h *Handler) finishConstruction(ctx *rtmp.RPCContext, args []interface{}, u
 		"tid":        strconv.Itoa(state.TargetTID),
 		"posDir":     strconv.Itoa(state.PosDir),
 	}
-	h.broadcastGuild(updatedGuild, "reloadBuild", reloadPayload)
-	h.broadcastConstructionCallback(ctx.Connection, "setBuildNpcState", map[string]interface{}{"state": 0, "eid": state.ExtendID})
+	h.broadcastGuildOrCaller(ctx.Connection, updatedGuild, "reloadBuild", reloadPayload)
+	h.broadcastGuildOrCaller(ctx.Connection, updatedGuild, "setBuildNpcState", map[string]interface{}{
+		"state": 0,
+		"eid":   state.ExtendID,
+	})
 
-	char, err := h.charService.GetByID(ctx.Context, characterID)
-	if err != nil {
-		return nil, err
-	}
-	message := fmt.Sprintf("Bang hội xây dựng thành công %s", buildTpl.Name)
-	if upgrade {
-		message = fmt.Sprintf("Bang hội nâng cấp thành công %s", buildTpl.Name)
-	}
-	h.broadcastGuild(updatedGuild, "onSay", h.guildConstructionChatPayload(char.ID, char.Name, propertyPayload, message, ctx.Connection.GetChannelID()))
-	h.deleteConstructionState(buildID)
-	return reloadPayload, nil
-}
-
-func (h *Handler) guildConstructionContext(ctx context.Context, characterID int64, extendID int, mapID int) (*domainguild.Guild, *models.ExtendPositionTemplate, error) {
-	if h.guildService == nil || h.gameData == nil {
-		return nil, nil, pkgerrors.ErrSystemError
-	}
-	guildItem, _, err := h.guildService.GetGuildByMemberForClient(ctx, characterID)
-	if err != nil {
-		return nil, nil, guildError(err)
-	}
-	if guildItem == nil {
-		return nil, nil, pkgerrors.ErrNotFound
-	}
-	for _, position := range h.gameData.GetExtendPositionsByMapID(mapID) {
-		if position != nil && int(position.ID) == extendID {
-			return guildItem, position, nil
+	if h.charService != nil {
+		if char, charErr := h.charService.GetByID(ctx.Context, characterID); charErr == nil && char != nil {
+			message := fmt.Sprintf("Bang hội xây dựng thành công %s", buildTpl.Name)
+			if upgrade {
+				message = fmt.Sprintf("Bang hội nâng cấp thành công %s", buildTpl.Name)
+			}
+			h.broadcastGuildOrCaller(ctx.Connection, updatedGuild, "onSay", h.guildConstructionChatPayload(char.ID, char.Name, propertyPayload, message, ctx.Connection.GetChannelID()))
 		}
 	}
-	return nil, nil, pkgerrors.ErrNotFound
-}
-
-func (h *Handler) guildConstructionUpdatedGuild(ctx context.Context, characterID int64, upgrade bool) (*domainguild.Guild, error) {
-	if h.guildService == nil {
-		return nil, pkgerrors.ErrSystemError
-	}
-	guildItem, _, err := h.guildService.GetGuildByMemberForClient(ctx, characterID)
-	if err != nil {
-		return nil, guildError(err)
-	}
-	if guildItem == nil {
-		return nil, pkgerrors.ErrNotFound
-	}
-	if upgrade {
-		return h.guildService.UpgradeGuildLevel(ctx, guildItem.ID, characterID)
-	}
-	return guildItem, nil
-}
-
-func (h *Handler) guildConstructionGuildPayload(guildItem *domainguild.Guild) map[string]interface{} {
-	payload := h.guildInfoUpdateDTO(guildItem, 0)
-	delete(payload, "updateType")
-	return payload
-}
-
-func (h *Handler) guildConstructionChatPayload(characterID int64, name string, guildPayload map[string]interface{}, message string, channelID int) map[string]interface{} {
-	return map[string]interface{}{
-		"id":        characterID,
-		"name":      name,
-		"guildName": guildPayload,
-		"type":      constructionActorType,
-		"channelId": channelID,
-		"pmLevel":   0,
-		"footle":    false,
-		"msg":       message,
-	}
-}
-
-func (h *Handler) broadcastConstructionCallback(conn *rtmp.Connection, method string, payload map[string]interface{}) {
-	if h.rtmpServer != nil {
-		h.rtmpServer.BroadcastToAll(method, payload)
-		return
-	}
-	_ = conn.SendCallback(method, payload)
-}
-
-func (h *Handler) setConstructionState(state *constructionState) {
-	h.buildMu.Lock()
-	defer h.buildMu.Unlock()
-	h.buildStates[state.BuildID] = state
-}
-
-func (h *Handler) getConstructionState(buildID int) *constructionState {
-	h.buildMu.RLock()
-	defer h.buildMu.RUnlock()
-	return h.buildStates[buildID]
-}
-
-func (h *Handler) deleteConstructionState(buildID int) {
-	h.buildMu.Lock()
-	defer h.buildMu.Unlock()
-	delete(h.buildStates, buildID)
+	return reloadPayload, nil
 }

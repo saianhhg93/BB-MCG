@@ -178,6 +178,10 @@ func (m *Manager) GetBuilding(id int) *models.BuildingTemplate {
 	return m.cache.Load().GetBuilding(id)
 }
 
+func (m *Manager) GetAllBuildings() []*models.BuildingTemplate {
+	return m.cache.Load().GetAllBuildings()
+}
+
 func (m *Manager) GetExtendPositionsByMapID(mapID int) []*models.ExtendPositionTemplate {
 	return m.cache.Load().GetExtendPositionsByMapID(mapID)
 }

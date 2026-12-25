@@ -141,8 +141,11 @@ func (r *gTestRepo) GetGuildBuildings(context.Context, int64) (map[int]int, erro
 	return map[int]int{}, nil
 }
 func (r *gTestRepo) SetGuildBuildings(context.Context, int64, map[int]int) error { return nil }
-func (r *gTestRepo) Update(context.Context, *domainguild.Guild) error            { return nil }
-func (r *gTestRepo) Delete(context.Context, int64) error                         { return nil }
+func (r *gTestRepo) CompleteGuildBuilding(context.Context, domainguild.CompleteBuildingRequest) (*domainguild.CompleteBuildingResult, error) {
+	return &domainguild.CompleteBuildingResult{OK: true}, nil
+}
+func (r *gTestRepo) Update(context.Context, *domainguild.Guild) error { return nil }
+func (r *gTestRepo) Delete(context.Context, int64) error              { return nil }
 
 type gSearchStore struct {
 	lastKeyword string

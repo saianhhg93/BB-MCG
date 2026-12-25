@@ -229,3 +229,44 @@ func (s *Service) SaveGuildBuilding(ctx context.Context, guildID, actorID int64,
 	}
 	return s.GetGuildForClient(ctx, guildID)
 }
+
+func (s *Service) CompleteGuildBuilding(ctx context.Context, actorID int64, req domainguild.CompleteBuildingRequest) (*domainguild.Guild, []domainguild.BuildingSlotChange, error) {
+	if req.MoneyCost < 0 || req.ExpCost < 0 || req.GenMCost < 0 || req.RareMCost < 0 || req.SPMCost < 0 {
+		return nil, nil, ErrInvalidBuildingState
+	}
+	memberGuild, member, err := s.GetGuildByMemberForClient(ctx, actorID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if memberGuild == nil || member == nil || memberGuild.ID != req.GuildID {
+		return nil, nil, ErrNotInGuild
+	}
+	if member.Rank > domainguild.RankViceLeader {
+		return nil, nil, ErrInsufficientPermission
+	}
+	res, err := s.repo.CompleteGuildBuilding(ctx, req)
+	if err != nil {
+		return nil, nil, fmt.Errorf("failed to complete guild building: %w", err)
+	}
+	if res == nil || !res.OK {
+		reason := ""
+		if res != nil {
+			reason = res.Reason
+		}
+		switch reason {
+		case "guild_not_found":
+			return nil, nil, ErrGuildNotFound
+		case "insufficient_funds":
+			return nil, nil, ErrInsufficientFunds
+		case "insufficient_materials":
+			return nil, nil, ErrInsufficientMaterials
+		default:
+			return nil, nil, ErrInvalidBuildingState
+		}
+	}
+	updated, err := s.GetGuildForClient(ctx, req.GuildID)
+	if err != nil {
+		return nil, nil, err
+	}
+	return updated, res.SlotChanges, nil
+}
