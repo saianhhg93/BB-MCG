@@ -37,8 +37,8 @@ func (tp *TurnProcessor) buffedDamage(attacker, target *Participant, sk *skill.S
 		dealtPct := 0.0
 		for _, effect := range tp.statusManager.buffs(attacker.ID) {
 			dealtPct += effect.Buff.DamageDealtPct
-			if effect.Buff.StackingDamageDealtPct > 0 {
-				dealtPct += effect.Buff.StackingDamageDealtPct * float64(max(effect.StackCount, 1))
+			if effect.Buff.StackingDamageDealtPct > 0 && effect.StackCount > 0 {
+				dealtPct += effect.Buff.StackingDamageDealtPct * float64(effect.StackCount)
 			}
 		}
 		if dealtPct != 0 {
@@ -153,6 +153,9 @@ func (tp *TurnProcessor) reflectDamage(attacker, target *Participant, amount int
 	hurt.Effects = []string{"dot"}
 	hurt.SourceState = map[string]interface{}{"hHp": shown}
 	tp.queueReaction(hurt, tp.afterHurt(attacker))
+	if !attacker.IsAlive {
+		tp.triggerDeathBomb(attacker, target)
+	}
 }
 
 func (tp *TurnProcessor) afterHurt(p *Participant) *BattleAction {

@@ -40,8 +40,8 @@ func init() {
 					Percent: true,
 					Props:   []combat.BuffProp{{ID: 4, Value: neg}, {ID: 5, Value: pos}},
 				},
-				BuffRate:   100,
-				BuffRounds: 3,
+				BuffRate:   skillBuffRate(tpl, 100),
+				BuffRounds: skillBuffRounds(tpl, 3),
 			}
 		})
 	}
@@ -62,14 +62,14 @@ func init() {
 					Percent: true,
 					Props:   []combat.BuffProp{{ID: 4, Value: def.atk}, {ID: 14, Value: def.pen}},
 				},
-				BuffRate:   100,
-				BuffRounds: 2,
+				BuffRate:   skillBuffRate(tpl, 100),
+				BuffRounds: skillBuffRounds(tpl, 2),
 			}
 		})
 	}
 
-	saintRes := [10]float64{3, 4, 5, 6, 7, 8, 9, 11, 13, 15}
-	saintRounds := [10]int{4, 4, 4, 5, 5, 5, 5, 5, 6, 6}
+	saintRes := [10]float64{3, 5, 7, 7, 9, 11, 11, 13, 15, 15}
+	saintRounds := [10]int{4, 4, 4, 4, 5, 5, 5, 6, 6, 6}
 	for i := 0; i < 10; i++ {
 		v, r := saintRes[i], saintRounds[i]
 		registerClassSkill(6097+i, func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {
@@ -82,8 +82,8 @@ func init() {
 					Name:  "Linh Hồn Võ Thánh",
 					Props: []combat.BuffProp{{ID: 58, Value: v}},
 				},
-				BuffRate:   100,
-				BuffRounds: r,
+				BuffRate:   skillBuffRate(tpl, 100),
+				BuffRounds: skillBuffRounds(tpl, r),
 			}
 		})
 	}

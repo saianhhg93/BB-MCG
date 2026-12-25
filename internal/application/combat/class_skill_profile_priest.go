@@ -100,8 +100,8 @@ func init() {
 					ShieldHits:                 hits,
 					PhysicalHitHealCasterMPPct: mpPct,
 				},
-				BuffRate:   100,
-				BuffRounds: 4,
+				BuffRate:   skillBuffRate(tpl, 100),
+				BuffRounds: skillBuffRounds(tpl, 4),
 			}
 		})
 	}
@@ -125,8 +125,8 @@ func init() {
 					Percent: true,
 					Props:   []combat.BuffProp{{ID: 4, Value: atk}, {ID: 5, Value: atk}, {ID: 6, Value: def}, {ID: 7, Value: def}},
 				},
-				BuffRate:   100,
-				BuffRounds: 3,
+				BuffRate:   skillBuffRate(tpl, 100),
+				BuffRounds: skillBuffRounds(tpl, 3),
 			}
 		})
 	}
@@ -146,13 +146,13 @@ func init() {
 					Name:                      "Thiên Bích Chúc Phúc",
 					AbsorbPhysicalCasterMPPct: def.pct,
 				},
-				BuffRate:   100,
-				BuffRounds: 2,
+				BuffRate:   skillBuffRate(tpl, 100),
+				BuffRounds: skillBuffRounds(tpl, 2),
 			}
 		})
 	}
 
-	hpBoosts := [10]float64{4, 6, 8, 10, 14, 16, 20, 22, 26, 30}
+	hpBoosts := [10]float64{4, 6, 8, 10, 13, 16, 19, 22, 26, 30}
 	for i := 0; i < 10; i++ {
 		v := hpBoosts[i]
 		registerClassSkill(6077+i, func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {
@@ -166,8 +166,8 @@ func init() {
 					Percent: true,
 					Props:   []combat.BuffProp{{ID: 1, Value: v}},
 				},
-				BuffRate:   100,
-				BuffRounds: 5,
+				BuffRate:   skillBuffRate(tpl, 100),
+				BuffRounds: skillBuffRounds(tpl, 5),
 			}
 		})
 	}

@@ -23,11 +23,11 @@ func (tp *TurnProcessor) executeClassDamage(actor *Participant, cmd *BattleComma
 
 	rampCount := 0
 	if profile.RampBaseMult > 0 {
-		if tp.skillRampCounts[actor.ID] == nil {
-			tp.skillRampCounts[actor.ID] = map[int]int{}
+		if actor.SkillRampCounts == nil {
+			actor.SkillRampCounts = map[int]int{}
 		}
-		rampCount = tp.skillRampCounts[actor.ID][cmd.SkillID]
-		tp.skillRampCounts[actor.ID][cmd.SkillID] = rampCount + 1
+		rampCount = actor.SkillRampCounts[cmd.SkillID]
+		actor.SkillRampCounts[cmd.SkillID] = rampCount + 1
 	}
 
 	origHit, origPra, origPraPct := actor.Hit, actor.PraDef, actor.PraDefPct

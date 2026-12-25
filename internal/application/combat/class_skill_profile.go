@@ -16,6 +16,20 @@ func registerClassSkill(id int, fn classSkillBuilder) {
 	classSkillRegistry[id] = fn
 }
 
+func skillBuffRate(tpl *gamedatamodels.SkillTemplate, fallback float64) float64 {
+	if tpl != nil && tpl.BuffRate > 0 {
+		return tpl.BuffRate
+	}
+	return fallback
+}
+
+func skillBuffRounds(tpl *gamedatamodels.SkillTemplate, fallback int) int {
+	if tpl != nil && tpl.BuffRound > 0 {
+		return int(tpl.BuffRound)
+	}
+	return fallback
+}
+
 func cloneBuffSpec(manager *gamedata.Manager, spec *combat.BuffSpec) *combat.BuffSpec {
 	if spec == nil {
 		return nil

@@ -48,7 +48,7 @@ func TestFIX62C2_GuardRedirectAndTauntNPCOnly(t *testing.T) {
 	skills := c1SkillGetter{
 		1001:  {Template: &domainskill.SkillTemplate{ID: 1001, Name: "Attack", SkillType: domainskill.SkillTypePhysical, Multiplier: 1.0}},
 		10410: {Template: &domainskill.SkillTemplate{ID: 10410, Name: "Hộ Vệ!", SkillType: domainskill.SkillTypeBuff}, Class: &ClassSkillProfile{Mode: ClassSkillGuard, Target: TargetTeam, Buff: &BuffSpec{ID: 10410, Name: "Hộ Vệ!", Percent: true, GuardAlly: true, Props: []BuffProp{{ID: 15, Value: 20}}}, BuffRate: 100, BuffRounds: 1}},
-		6056:  {Template: &domainskill.SkillTemplate{ID: 6056, Name: "Khiêu Khích", SkillType: domainskill.SkillTypeBuff}, Class: &ClassSkillProfile{Mode: ClassSkillBuff, Target: TargetEnemy, Buff: &BuffSpec{ID: 2540, Name: "Khiêu Khích", Harmful: true, Taunt: true, TauntNPCOnly: true, Props: []BuffProp{{ID: 15, Value: -18}}}, BuffRate: 100, BuffRounds: 1}},
+		6056:  {Template: &domainskill.SkillTemplate{ID: 6056, Name: "Khiêu Khích", SkillType: domainskill.SkillTypeBuff}, Class: &ClassSkillProfile{Mode: ClassSkillBuff, Target: TargetEnemy, Buff: &BuffSpec{ID: 2540, Name: "Khiêu Khích", Harmful: true, Taunt: true, TauntNPCOnly: true, DamageDealtPct: -18}, BuffRate: 100, BuffRounds: 1}},
 	}
 	_, tp := newC1Fight(skills, tank, ally, npc, pvp)
 	tp.executeCommand(tank, &BattleCommand{ActorID: tank.ID, TargetID: ally.ID, ActionType: ClientActionSkill, SkillID: 10410})

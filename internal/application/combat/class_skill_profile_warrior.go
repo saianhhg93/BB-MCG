@@ -11,7 +11,7 @@ func init() {
 	defPhy := [10]float64{60, 90, 120, 150, 180, 210, 240, 270, 300, 330}
 	defMag := [10]float64{30, 45, 60, 75, 90, 105, 120, 135, 150, 165}
 	defDodge := [10]float64{-10, -15, -20, -25, -30, -35, -40, -45, -50, -55}
-	defRounds := [10]int{3, 3, 3, 3, 4, 4, 4, 4, 5, 5}
+	defRounds := [10]int{3, 3, 3, 4, 4, 4, 5, 5, 5, 5}
 	for i := 0; i < 10; i++ {
 		buffID := 162 + i
 		p, m, d, r := defPhy[i], defMag[i], defDodge[i], defRounds[i]
@@ -27,8 +27,8 @@ func init() {
 					Percent: true,
 					Props:   []combat.BuffProp{{ID: 6, Value: p}, {ID: 7, Value: m}, {ID: 9, Value: d}},
 				},
-				BuffRate:   100,
-				BuffRounds: r,
+				BuffRate:   skillBuffRate(tpl, 100),
+				BuffRounds: skillBuffRounds(tpl, r),
 			}
 		})
 	}
@@ -57,8 +57,8 @@ func init() {
 						{ID: 10, Value: cnt},
 					},
 				},
-				BuffRate:   100,
-				BuffRounds: 3,
+				BuffRate:   skillBuffRate(tpl, 100),
+				BuffRounds: skillBuffRounds(tpl, 3),
 			}
 		})
 	}
@@ -145,13 +145,13 @@ func init() {
 					ReflectPhysicalCap:          def.capVal,
 					ReflectPhysicalCasterMPMult: def.mpMult,
 				},
-				BuffRate:   100,
-				BuffRounds: 2,
+				BuffRate:   skillBuffRate(tpl, 100),
+				BuffRounds: skillBuffRounds(tpl, 2),
 			}
 		})
 	}
 
-	tauntRed := [10]float64{4, 5, 7, 8, 10, 11, 13, 14, 16, 18}
+	tauntRed := [10]float64{4, 6, 8, 10, 10, 12, 14, 16, 16, 18}
 	for i := 0; i < 10; i++ {
 		buffID := 2531 + i
 		red := tauntRed[i]
@@ -161,22 +161,22 @@ func init() {
 				Target: combat.TargetEnemy,
 				MPCost: tpl.UseMP,
 				Buff: &combat.BuffSpec{
-					ID:           buffID,
-					Name:         "Khiêu Khích",
-					Status:       combat.StatusNormal,
-					Harmful:      true,
-					Taunt:        true,
-					TauntNPCOnly: true,
-					Props:        []combat.BuffProp{{ID: 15, Value: -red}, {ID: 16, Value: -red}},
+					ID:             buffID,
+					Name:           "Khiêu Khích",
+					Status:         combat.StatusNormal,
+					Harmful:        true,
+					Taunt:          true,
+					TauntNPCOnly:   true,
+					DamageDealtPct: -red,
 				},
-				BuffRate:   80,
-				BuffRounds: 1,
+				BuffRate:   skillBuffRate(tpl, 80),
+				BuffRounds: skillBuffRounds(tpl, 1),
 			}
 		})
 	}
 
 	bombPcts := [10]float64{4, 8, 12, 16, 20, 24, 28, 32, 36, 40}
-	bombRounds := [10]int{3, 3, 3, 4, 4, 4, 4, 5, 5, 5}
+	bombRounds := [10]int{3, 3, 3, 3, 4, 4, 4, 5, 5, 5}
 	for i := 0; i < 10; i++ {
 		buffID := 2541 + i
 		pct, r := bombPcts[i], bombRounds[i]
@@ -191,8 +191,8 @@ func init() {
 					Status:            combat.StatusNormal,
 					DeathBombMaxHPPct: pct,
 				},
-				BuffRate:   100,
-				BuffRounds: r,
+				BuffRate:   skillBuffRate(tpl, 100),
+				BuffRounds: skillBuffRounds(tpl, r),
 			}
 		})
 	}

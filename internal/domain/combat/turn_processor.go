@@ -69,7 +69,6 @@ type TurnProcessor struct {
 	ignoreDefend      bool
 	accuracyModifiers map[string]float64
 	skillCooldowns    map[string]map[int]int
-	skillRampCounts   map[string]map[int]int
 	statusManager     *StatusEffectManager
 	petStateOwners    map[int64]struct{}
 	reactions         []*BattleAction
@@ -110,7 +109,6 @@ func NewTurnProcessor(battle *Battle, skillGetter SkillGetter) *TurnProcessor {
 		defendingIDs:      make(map[string]bool),
 		accuracyModifiers: make(map[string]float64),
 		skillCooldowns:    make(map[string]map[int]int),
-		skillRampCounts:   make(map[string]map[int]int),
 		statusManager:     battle.StatusManager,
 		petStateOwners:    make(map[int64]struct{}),
 		orderedActors:     nil,

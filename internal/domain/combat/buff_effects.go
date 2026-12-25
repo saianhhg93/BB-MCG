@@ -53,6 +53,10 @@ func (e *StatusEffect) endsAfterTick() bool {
 func newBuffEffect(spec *BuffSpec, rounds int, caster *Participant) *StatusEffect {
 	effect := NewStatusEffect(spec.Status, max(rounds, 1), 0, caster.ID)
 	effect.Buff = spec
+	if spec.StackingDamageDealtPct > 0 {
+		effect.StackCount = 0
+		effect.MaxStacks = max(rounds, 1)
+	}
 	effect.TickHP = int(spec.TickHP + spec.TickAttackMult*float64(caster.Attack) + spec.TickMagicMult*float64(caster.MagicAttack) + spec.TickSpiritMult*float64(caster.Spirit))
 	if spec.TickPoisonCapAttackMult > 0 {
 		effect.TickCap = int(spec.TickPoisonCapAttackMult * float64(caster.Attack))
@@ -294,5 +298,6 @@ func (e *StatusEffect) refresh(newer *StatusEffect) {
 		return
 	}
 	e.Buff, e.SourceID, e.TickHP = newer.Buff, newer.SourceID, newer.TickHP
+	e.TickCap, e.GuardTargetID, e.MaxStacks = newer.TickCap, newer.GuardTargetID, newer.MaxStacks
 	e.ShieldHits, e.ShieldPower = newer.ShieldHits, newer.ShieldPower
 }

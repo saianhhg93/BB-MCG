@@ -389,6 +389,7 @@ func (tp *TurnProcessor) buildComboActions(
 			ActionType:     ActionTypeDie,
 			IsNPC:          target.IsNPC,
 		})
+		tp.triggerDeathBomb(target, actor)
 	} else if !comboResult.IsMiss {
 		actions = append(actions, &BattleAction{
 			Round:          tp.battle.CurrentRound,
@@ -476,6 +477,7 @@ func (tp *TurnProcessor) buildCounterActions(counterAttacker, originalAttacker *
 			ActionType:     ActionTypeDie,
 			IsNPC:          originalAttacker.IsNPC,
 		})
+		tp.triggerDeathBomb(originalAttacker, counterAttacker)
 	} else if !counterResult.IsMiss {
 		actions = append(actions, &BattleAction{
 			Round:          tp.battle.CurrentRound,

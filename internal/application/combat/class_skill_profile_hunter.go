@@ -58,52 +58,52 @@ func init() {
 			return &combat.ClassSkillProfile{
 				Mode: combat.ClassSkillBuff, Target: combat.TargetTeam, MPCost: tpl.UseMP,
 				Buff:     &combat.BuffSpec{ID: def.buffID, Name: "Tấn Tiệp Thủ Hộ", Percent: true, Props: []combat.BuffProp{{ID: 11, Value: def.spd}, {ID: 9, Value: def.dodge}}},
-				BuffRate: 100, BuffRounds: 2,
+				BuffRate: skillBuffRate(tpl, 100), BuffRounds: skillBuffRounds(tpl, 2),
 			}
 		})
 	}
 
 	poisonBuffs := [10]int{682, 683, 684, 685, 687, 688, 689, 692, 693, 694}
-	poisonMults := [10]float64{1.1, 1.25, 1.4, 1.55, 1.7, 1.85, 2.0, 2.15, 2.3, 2.5}
+	poisonMults := [10]float64{1.10, 1.20, 1.30, 1.45, 1.60, 1.75, 1.90, 2.10, 2.30, 2.50}
 	for i := 0; i < 10; i++ {
 		bID, mult, lvl := poisonBuffs[i], poisonMults[i], float64(i+1)
 		registerClassSkill(2144+i, func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {
 			return &combat.ClassSkillProfile{
 				Mode: combat.ClassSkillDamage, Target: combat.TargetEnemy, MPCost: tpl.UseMP, DamageMult: mult,
 				Buff:     &combat.BuffSpec{ID: bID, Name: "Độc Vân", Status: combat.StatusPoison, Harmful: true, TickMaxHPPct: -lvl, TickPoisonCapAttackMult: lvl},
-				BuffRate: tpl.BuffRate, BuffRounds: 4,
+				BuffRate: skillBuffRate(tpl, 0), BuffRounds: skillBuffRounds(tpl, 4),
 			}
 		})
 		registerClassSkill(50301+i, func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {
 			return &combat.ClassSkillProfile{
 				Mode: combat.ClassSkillDamage, Target: combat.TargetEnemy, MPCost: tpl.UseMP, DamageMult: mult,
 				Buff:     &combat.BuffSpec{ID: 50101 + i, Name: "Trúng Độc", Status: combat.StatusPoison, Harmful: true, TickMaxHPPct: -lvl * 2, TickPoisonCapAttackMult: lvl},
-				BuffRate: tpl.BuffRate, BuffRounds: 4,
+				BuffRate: skillBuffRate(tpl, 0), BuffRounds: skillBuffRounds(tpl, 4),
 			}
 		})
 	}
 
-	breakDef := [10]float64{-10, -15, -20, -25, -30, -35, -40, -47, -54, -61}
-	breakMult := [10]float64{1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4, 2.65, 2.9, 3.2}
+	breakDef := [10]float64{-10, -13, -16, -19, -22, -28, -34, -43, -52, -61}
+	breakMult := [10]float64{1.20, 1.30, 1.40, 1.60, 1.80, 2.00, 2.30, 2.60, 2.90, 3.20}
 	for i := 0; i < 10; i++ {
 		bID, def, red, mult := 141+i, breakDef[i], -float64(i+1), breakMult[i]
 		registerClassSkill(2195+i, func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {
 			return &combat.ClassSkillProfile{
 				Mode: combat.ClassSkillDamage, Target: combat.TargetEnemy, MPCost: tpl.UseMP, DamageMult: mult,
 				Buff:     &combat.BuffSpec{ID: bID, Name: "Phá Giáp", Percent: true, Harmful: true, Props: []combat.BuffProp{{ID: 6, Value: def}, {ID: 7, Value: def}, {ID: 15, Value: red}, {ID: 16, Value: red}}},
-				BuffRate: 100, BuffRounds: max(int(tpl.BuffRound), 4),
+				BuffRate: skillBuffRate(tpl, 100), BuffRounds: skillBuffRounds(tpl, 4),
 			}
 		})
 		registerClassSkill(50501+i, func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {
 			return &combat.ClassSkillProfile{
 				Mode: combat.ClassSkillDamage, Target: combat.TargetEnemy, MPCost: tpl.UseMP, DamageMult: mult,
 				Buff:     &combat.BuffSpec{ID: bID, Name: "Phá Giáp", Percent: true, Harmful: true, Props: []combat.BuffProp{{ID: 6, Value: def}, {ID: 7, Value: def}, {ID: 15, Value: red}, {ID: 16, Value: red}}},
-				BuffRate: 100, BuffRounds: max(int(tpl.BuffRound), 4),
+				BuffRate: skillBuffRate(tpl, 100), BuffRounds: skillBuffRounds(tpl, 4),
 			}
 		})
 	}
 
-	revengePct := [10]float64{5, 7, 9, 12, 14, 17, 19, 22, 24, 27}
+	revengePct := [10]float64{5, 10, 15, 20, 25, 15, 18, 21, 24, 27}
 	revengeRounds := [10]int{2, 2, 2, 2, 2, 3, 3, 3, 3, 3}
 	for i := 0; i < 10; i++ {
 		pct, r := revengePct[i], revengeRounds[i]
@@ -111,7 +111,7 @@ func init() {
 			return &combat.ClassSkillProfile{
 				Mode: combat.ClassSkillBuff, Target: combat.TargetSelf, MPCost: tpl.UseMP,
 				Buff:     &combat.BuffSpec{ID: 2611 + i, Name: "Phục Thù Đẫm Máu", StackingDamageDealtPct: pct},
-				BuffRate: 100, BuffRounds: r,
+				BuffRate: skillBuffRate(tpl, 100), BuffRounds: skillBuffRounds(tpl, r),
 			}
 		})
 	}
@@ -120,9 +120,9 @@ func init() {
 		chance := float64(36 + i*6)
 		registerClassSkill(6137+i, func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {
 			return &combat.ClassSkillProfile{
-				Mode: combat.ClassSkillRandomStrike, Target: combat.TargetSelf, MPCost: tpl.UseMP, RandomStrikeChance: chance,
+				Mode: combat.ClassSkillRandomStrike, Target: combat.TargetSelf, MPCost: tpl.UseMP, RandomStrikeChance: skillBuffRate(tpl, chance),
 				Buff:     &combat.BuffSpec{ID: 2621 + i, Name: "Nhất Kích Phản Chiến"},
-				BuffRate: 100, BuffRounds: 1,
+				BuffRate: 100, BuffRounds: skillBuffRounds(tpl, 1),
 			}
 		})
 	}

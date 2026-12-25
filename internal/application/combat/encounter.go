@@ -533,6 +533,16 @@ func (s *Service) buildPlayerParticipant(ctx context.Context, charID int64, posi
 	player := combat.NewParticipant(fmt.Sprintf("%d", charID), char.Name, combat.SidePlayer, false)
 	copyCharStatsToParticipant(player, char)
 	player.EffStats = char.Effective()
+	if s.skillRepo != nil {
+		if learned, err := s.skillRepo.FindByCharacterID(ctx, charID); err == nil && len(learned) > 0 {
+			player.LearnedSkillIDs = make([]int, 0, len(learned))
+			for _, cs := range learned {
+				if cs != nil && cs.SkillID > 0 {
+					player.LearnedSkillIDs = append(player.LearnedSkillIDs, cs.SkillID)
+				}
+			}
+		}
+	}
 	s.applyArtifactEffects(ctx, player, charID)
 	player.EntityType = combat.ParticipantTypeCharacter
 	player.EntityID = charID

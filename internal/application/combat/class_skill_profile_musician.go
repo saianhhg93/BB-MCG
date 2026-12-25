@@ -27,19 +27,11 @@ func init() {
 	}
 
 	lacIDs := [10]int{2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2011, 2010}
-	lacMults := [10]float64{0.55, 0.70, 0.85, 1.00, 1.15, 1.30, 1.45, 1.60, 1.75, 1.95}
-	lacSpirit := [10]float64{0.60, 1.00, 1.40, 1.80, 2.20, 2.60, 3.00, 3.40, 3.80, 4.20}
+	lacMults := [10]float64{0.55, 0.65, 0.75, 0.90, 1.05, 1.20, 1.35, 1.55, 1.75, 1.95}
+	lacSpirit := [10]float64{0.60, 0.70, 0.90, 1.10, 1.40, 1.80, 2.30, 2.90, 3.60, 4.20}
 	for i := 0; i < 10; i++ {
 		buffID, mult, sp := 317+i, lacMults[i], lacSpirit[i]
 		registerClassSkill(lacIDs[i], func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {
-			rate := tpl.BuffRate
-			if rate <= 0 {
-				rate = 36
-			}
-			rounds := int(tpl.BuffRound)
-			if rounds <= 0 {
-				rounds = 2
-			}
 			return &combat.ClassSkillProfile{
 				Mode:       combat.ClassSkillDamage,
 				Target:     combat.TargetEnemy,
@@ -52,14 +44,14 @@ func init() {
 					Harmful:        true,
 					TickSpiritMult: -sp,
 				},
-				BuffRate:   rate,
-				BuffRounds: rounds,
+				BuffRate:   skillBuffRate(tpl, 36),
+				BuffRounds: skillBuffRounds(tpl, 2),
 			}
 		})
 	}
 
 	tuIDs := [10]int{2652, 2023, 2024, 2025, 2026, 2027, 2028, 2029, 2030, 2031}
-	tuMults := [10]float64{0.35, 0.40, 0.41, 0.42, 0.43, 0.44, 0.45, 0.46, 0.47, 0.48}
+	tuMults := [10]float64{0.35, 0.40, 0.45, 0.55, 0.32, 0.38, 0.45, 0.55, 0.40, 0.48}
 	tuMDef := [10]float64{-15, -20, -24, -29, -33, -42, -51, -65, -78, -92}
 	for i := 0; i < 10; i++ {
 		buffID, mult, md := 172+i, tuMults[i], tuMDef[i]
@@ -77,8 +69,8 @@ func init() {
 					Harmful: true,
 					Props:   []combat.BuffProp{{ID: 7, Value: md}},
 				},
-				BuffRate:   tpl.BuffRate,
-				BuffRounds: max(int(tpl.BuffRound), 2),
+				BuffRate:   skillBuffRate(tpl, 0),
+				BuffRounds: skillBuffRounds(tpl, 2),
 			}
 		})
 		red := -float64((i + 1) * 4)
@@ -96,8 +88,8 @@ func init() {
 					Harmful: true,
 					Props:   []combat.BuffProp{{ID: 15, Value: red}, {ID: 16, Value: red}},
 				},
-				BuffRate:   tpl.BuffRate,
-				BuffRounds: max(int(tpl.BuffRound), 1),
+				BuffRate:   skillBuffRate(tpl, 0),
+				BuffRounds: skillBuffRounds(tpl, 1),
 			}
 		})
 	}
@@ -114,8 +106,8 @@ func init() {
 					Status:  combat.StatusSleep,
 					Harmful: true,
 				},
-				BuffRate:   tpl.BuffRate,
-				BuffRounds: max(int(tpl.BuffRound), 2),
+				BuffRate:   skillBuffRate(tpl, 0),
+				BuffRounds: skillBuffRounds(tpl, 2),
 			}
 		})
 	}
@@ -138,8 +130,8 @@ func init() {
 					Harmful: true,
 					Props:   []combat.BuffProp{{ID: 4, Value: aVal}},
 				},
-				BuffRate:   tpl.BuffRate,
-				BuffRounds: max(int(tpl.BuffRound), 3),
+				BuffRate:   skillBuffRate(tpl, 0),
+				BuffRounds: skillBuffRounds(tpl, 3),
 			}
 		})
 		upAtk := -float64(35 + i*5)
@@ -156,8 +148,8 @@ func init() {
 					Harmful: true,
 					Props:   []combat.BuffProp{{ID: 4, Value: upAtk}, {ID: 5, Value: upAtk}},
 				},
-				BuffRate:   tpl.BuffRate,
-				BuffRounds: max(int(tpl.BuffRound), 2),
+				BuffRate:   skillBuffRate(tpl, 0),
+				BuffRounds: skillBuffRounds(tpl, 2),
 			}
 		})
 	}
@@ -179,8 +171,8 @@ func init() {
 					Harmful: true,
 					Props:   []combat.BuffProp{{ID: 9, Value: v}, {ID: 11, Value: v}, {ID: 6, Value: v}, {ID: 7, Value: v}},
 				},
-				BuffRate:   tpl.BuffRate,
-				BuffRounds: max(int(tpl.BuffRound), 3),
+				BuffRate:   skillBuffRate(tpl, 0),
+				BuffRounds: skillBuffRounds(tpl, 3),
 			}
 		})
 		resDrop := -float64((i + 1) * 3)
@@ -196,8 +188,8 @@ func init() {
 					Harmful: true,
 					Props:   []combat.BuffProp{{ID: 58, Value: resDrop}},
 				},
-				BuffRate:   tpl.BuffRate,
-				BuffRounds: max(int(tpl.BuffRound), 2),
+				BuffRate:   skillBuffRate(tpl, 0),
+				BuffRounds: skillBuffRounds(tpl, 2),
 			}
 		})
 	}
@@ -218,8 +210,8 @@ func init() {
 					Percent: true,
 					Props:   []combat.BuffProp{{ID: 4, Value: a}, {ID: 5, Value: a}, {ID: 6, Value: d}, {ID: 7, Value: d}},
 				},
-				BuffRate:   100,
-				BuffRounds: 4,
+				BuffRate:   skillBuffRate(tpl, 100),
+				BuffRounds: skillBuffRounds(tpl, 4),
 			}
 		})
 	}
@@ -241,14 +233,14 @@ func init() {
 					Percent: true,
 					Props:   []combat.BuffProp{{ID: 6, Value: def.def}, {ID: 7, Value: def.def}},
 				},
-				BuffRate:   100,
-				BuffRounds: 2,
+				BuffRate:   skillBuffRate(tpl, 100),
+				BuffRounds: skillBuffRounds(tpl, 2),
 			}
 		})
 	}
 
 	lacPhu := [10]float64{6, 8, 10, 12, 12, 14, 16, 18, 18, 20}
-	lacPhuRounds := [10]int{2, 2, 2, 3, 3, 3, 3, 3, 4, 4}
+	lacPhuRounds := [10]int{2, 2, 2, 2, 3, 3, 3, 3, 4, 4}
 	for i := 0; i < 10; i++ {
 		v, r := lacPhu[i], lacPhuRounds[i]
 		registerClassSkill(6117+i, func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {
@@ -263,8 +255,8 @@ func init() {
 					Percent: true,
 					Props:   []combat.BuffProp{{ID: 16, Value: v}},
 				},
-				BuffRate:   80,
-				BuffRounds: r,
+				BuffRate:   skillBuffRate(tpl, 80),
+				BuffRounds: skillBuffRounds(tpl, r),
 			}
 		})
 	}
@@ -282,8 +274,8 @@ func init() {
 					Status:  combat.StatusSleep,
 					Harmful: true,
 				},
-				BuffRate:   rate,
-				BuffRounds: 1,
+				BuffRate:   skillBuffRate(tpl, rate),
+				BuffRounds: skillBuffRounds(tpl, 1),
 			}
 		})
 	}

@@ -21,14 +21,14 @@ func init() {
 
 	qmBase := [10]float64{0.55, 0.65, 0.75, 0.90, 1.10, 1.30, 1.55, 1.80, 2.05, 2.30}
 	qmUp := [10]float64{1.00, 1.25, 1.50, 1.75, 2.00, 2.30, 2.60, 2.90, 3.20, 3.50}
-	hotMult := [10]float64{0.60, 0.70, 0.80, 0.90, 1.00, 1.15, 1.30, 1.45, 1.60, 1.80}
+	hotMult := [10]float64{0.60, 0.70, 0.80, 0.90, 1.05, 1.20, 1.35, 1.50, 1.65, 1.80}
 	for i := 0; i < 10; i++ {
 		m, mu, hm := qmBase[i], qmUp[i], hotMult[i]
 		registerClassSkill(1923+i, func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {
 			return &combat.ClassSkillProfile{
 				Mode: combat.ClassSkillHeal, Target: combat.TargetTeam, MPCost: tpl.UseMP, HealMult: m,
 				Buff:     &combat.BuffSpec{ID: 67 + i, Name: "Cường Dũ", TickMagicMult: hm},
-				BuffRate: 100, BuffRounds: 4,
+				BuffRate: skillBuffRate(tpl, 100), BuffRounds: skillBuffRounds(tpl, 4),
 			}
 		})
 		registerClassSkill(30401+i, func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {
@@ -36,7 +36,7 @@ func init() {
 				Mode: combat.ClassSkillHeal, Target: combat.TargetTeam, MPCost: tpl.UseMP, HealMult: mu,
 				MissingHPMaxBonusPct: combat.ClassSkillHealMissingHPMaxBonusPct,
 				Buff:                 &combat.BuffSpec{ID: 30201 + i, Name: "Làm Lành", TickMagicMult: hm, TickMissingHPBonusPct: combat.ClassSkillHealMissingHPMaxBonusPct},
-				BuffRate:             100, BuffRounds: 4,
+				BuffRate:             skillBuffRate(tpl, 100), BuffRounds: skillBuffRounds(tpl, 4),
 			}
 		})
 	}

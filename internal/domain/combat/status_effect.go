@@ -33,6 +33,7 @@ type StatusEffect struct {
 	Power         int
 	SourceID      string
 	StackCount    int
+	MaxStacks     int
 	Buff          *BuffSpec
 	IconID        int
 	TickHP        int
@@ -137,13 +138,19 @@ func (m *StatusEffectManager) AddEffect(participantID string, effect *StatusEffe
 		if e.sameKind(effect) {
 			shown := e.icon()
 			e.refresh(effect)
-			if effect.Duration > e.Duration {
+			if effect.Buff != nil && effect.Buff.StackingDamageDealtPct > 0 {
+				e.StackCount = 0
 				e.Duration = effect.Duration
+				e.MaxStacks = effect.MaxStacks
+			} else {
+				if effect.Duration > e.Duration {
+					e.Duration = effect.Duration
+				}
+				if effect.Power > e.Power {
+					e.Power = effect.Power
+				}
+				e.StackCount++
 			}
-			if effect.Power > e.Power {
-				e.Power = effect.Power
-			}
-			e.StackCount++
 			if shown != e.icon() {
 				return shown
 			}
@@ -251,7 +258,9 @@ func (m *StatusEffectManager) ProcessTurnStart(participantID string, p *Particip
 		result.MPChange += e.mpTick(p)
 		result.Cleanse = result.Cleanse || (e.Buff != nil && rand.Float64()*100 < e.Buff.CleansePerTurn)
 		if e.Buff != nil && e.Buff.StackingDamageDealtPct > 0 && e.Duration > 0 {
-			e.StackCount++
+			if e.MaxStacks <= 0 || e.StackCount < e.MaxStacks {
+				e.StackCount++
+			}
 		}
 
 		if e.endsAfterTick() {

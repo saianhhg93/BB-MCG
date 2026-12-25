@@ -18,7 +18,7 @@ func init() {
 		})
 	}
 
-	phanLucAgi := [10]float64{1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 2.0}
+	phanLucAgi := [10]float64{1.0, 1.1, 1.2, 1.3, 1.4, 1.52, 1.64, 1.76, 1.88, 2.0}
 	for i := 0; i < 10; i++ {
 		m, agi := amHuongMult[i], phanLucAgi[i]
 		registerClassSkill(2114+i, func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {

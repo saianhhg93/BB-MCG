@@ -11,5 +11,4 @@ const (
 	ClassSkillDarkSoulUpReducePenalty  = -30.0
 	ClassSkillBuryGodLowHPMaxBonusPct  = 50.0
 	ClassSkillHealMissingHPMaxBonusPct = 50.0
-	ClassSkillTauntReduceDamagePct     = 4.0
 )

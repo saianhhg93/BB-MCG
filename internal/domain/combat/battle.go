@@ -150,6 +150,7 @@ type Participant struct {
 	TurnSP           int
 	Agility          int
 	LearnedSkillIDs  []int
+	SkillRampCounts  map[int]int
 	BlockPhysicalPct float64
 	BlockMagicPct    float64
 	EffStats         stats.EffectiveStats

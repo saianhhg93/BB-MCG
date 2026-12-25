@@ -37,7 +37,13 @@ func (tp *TurnProcessor) beginActorTurn(actor *Participant) ([]*BattleAction, bo
 			dieAction := selfAction(round, actor, ActionTypeDie)
 			dieAction.IsNPC = actor.IsNPC
 			tp.battle.AddAction(dieAction)
-			return append(actions, dieAction), false
+			actions = append(actions, dieAction)
+			tp.triggerDeathBomb(actor, nil)
+			for _, react := range tp.takeReactions() {
+				tp.battle.AddAction(react)
+				actions = append(actions, react)
+			}
+			return actions, false
 		}
 		actions = append(actions, selfAction(round, actor, ActionTypeIdle))
 	}

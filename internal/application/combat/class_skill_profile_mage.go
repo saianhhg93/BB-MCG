@@ -21,8 +21,8 @@ func init() {
 					Name:           "Nguyên Tố Tịnh Hóa",
 					CleansePerTurn: chance,
 				},
-				BuffRate:   100,
-				BuffRounds: rounds,
+				BuffRate:   skillBuffRate(tpl, 100),
+				BuffRounds: skillBuffRounds(tpl, rounds),
 			}
 		})
 	}
@@ -43,8 +43,8 @@ func init() {
 					Percent: true,
 					Props:   []combat.BuffProp{{ID: 5, Value: def.matk}, {ID: 13, Value: def.crit}},
 				},
-				BuffRate:   100,
-				BuffRounds: 2,
+				BuffRate:   skillBuffRate(tpl, 100),
+				BuffRounds: skillBuffRounds(tpl, 2),
 			}
 		})
 	}
@@ -63,8 +63,8 @@ func init() {
 					Percent: true,
 					Props:   []combat.BuffProp{{ID: 34, Value: v}},
 				},
-				BuffRate:   100,
-				BuffRounds: 5,
+				BuffRate:   skillBuffRate(tpl, 100),
+				BuffRounds: skillBuffRounds(tpl, 5),
 			}
 		})
 	}

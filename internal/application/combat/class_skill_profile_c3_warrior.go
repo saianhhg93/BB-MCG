@@ -9,7 +9,7 @@ import (
 func init() {
 	khaiSonIDs := [10]int{1010, 1055, 2440, 1057, 1056, 1059, 1060, 1064, 1084, 1085}
 	khaiSonMult := [10]float64{1.10, 1.20, 1.30, 1.45, 1.60, 1.75, 1.90, 2.10, 2.30, 2.50}
-	khaiSonUpMult := [10]float64{1.35, 1.50, 1.65, 1.80, 2.00, 2.20, 2.40, 2.60, 2.80, 3.00}
+	khaiSonUpMult := [10]float64{1.35, 1.45, 1.55, 1.75, 1.95, 2.10, 2.30, 2.50, 2.75, 3.00}
 	for i := 0; i < 10; i++ {
 		m, mu := khaiSonMult[i], khaiSonUpMult[i]
 		registerClassSkill(khaiSonIDs[i], func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {
@@ -49,7 +49,7 @@ func init() {
 				Mode: combat.ClassSkillDamage, Target: combat.TargetEnemy, MPCost: tpl.UseMP, DamageMult: m,
 				KillHealLostPct: combat.ClassSkillKillHealLostPct,
 				Buff:            &combat.BuffSpec{ID: 14, Name: "Choáng", Status: combat.StatusDizzy, Harmful: true},
-				BuffRate:        tpl.BuffRate, BuffRounds: max(int(tpl.BuffRound), 2),
+				BuffRate:        skillBuffRate(tpl, 0), BuffRounds: skillBuffRounds(tpl, 2),
 			}
 		})
 		registerClassSkill(10601+i, func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {
@@ -57,20 +57,21 @@ func init() {
 				Mode: combat.ClassSkillDamage, Target: combat.TargetEnemy, MPCost: tpl.UseMP, DamageMult: m,
 				KillHealLostPct: combat.ClassSkillKillHealLostPct,
 				Buff:            &combat.BuffSpec{ID: 14, Name: "Choáng", Status: combat.StatusDizzy, Harmful: true},
-				BuffRate:        tpl.BuffRate, BuffRounds: max(int(tpl.BuffRound), 1),
+				BuffRate:        skillBuffRate(tpl, 0), BuffRounds: skillBuffRounds(tpl, 1),
 			}
 		})
 	}
 
 	xungIDs := [10]int{1746, 1747, 1748, 1749, 1751, 1752, 1753, 1750, 1754, 1755}
 	xungPct := [10]float64{20, 22, 24, 17, 19, 21, 19, 24, 27, 30}
+	xungCap := [10]float64{1.6, 1.6, 1.6, 1.62, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6}
 	xungUpCap := [10]float64{1.4, 1.5, 1.6, 1.4, 1.5, 1.6, 1.5, 1.6, 1.5, 1.6}
 	for i := 0; i < 10; i++ {
-		p, capUp := xungPct[i], xungUpCap[i]
+		p, capBase, capUp := xungPct[i], xungCap[i], xungUpCap[i]
 		registerClassSkill(xungIDs[i], func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {
 			return &combat.ClassSkillProfile{
 				Mode: combat.ClassSkillDamage, Target: combat.TargetEnemy, HPCost: tpl.UseHP,
-				TargetHPPctDamage: p, MaxAttackCapMult: 1.6, IgnoreDefense: true, KillHealLostPct: combat.ClassSkillKillHealLostPct,
+				TargetHPPctDamage: p, MaxAttackCapMult: capBase, IgnoreDefense: true, KillHealLostPct: combat.ClassSkillKillHealLostPct,
 			}
 		})
 		registerClassSkill(10301+i, func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {

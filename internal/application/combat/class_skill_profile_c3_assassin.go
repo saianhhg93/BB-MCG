@@ -37,7 +37,7 @@ func init() {
 
 	huyetIDs := [10]int{2258, 2256, 2257, 2259, 2260, 2261, 2262, 2263, 2264, 2265}
 	huyetMult := [10]float64{0.55, 0.65, 0.75, 0.90, 1.05, 1.20, 1.35, 1.55, 1.75, 1.95}
-	huyetSteal := [10]float64{10, 14, 18, 22, 27, 32, 38, 44, 51, 58}
+	huyetSteal := [10]float64{10, 12, 14, 18, 22, 28, 34, 42, 50, 58}
 	for i := 0; i < 10; i++ {
 		m, ls := huyetMult[i], huyetSteal[i]
 		registerClassSkill(huyetIDs[i], func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {
@@ -49,8 +49,8 @@ func init() {
 	}
 
 	ngungMult := [10]float64{1.10, 1.20, 1.30, 1.45, 1.60, 1.75, 1.90, 2.10, 2.30, 2.50}
-	ngungHit := [10]int{-10, -13, -16, -19, -22, -26, -30, -34, -38, -43}
-	ngungPen := [10]float64{5, 7, 9, 12, 14, 17, 19, 22, 25, 29}
+	ngungHit := [10]int{-10, -12, -14, -17, -20, -24, -28, -33, -38, -43}
+	ngungPen := [10]float64{5, 6, 7, 9, 11, 14, 17, 21, 25, 29}
 	for i := 0; i < 10; i++ {
 		m, h, p := ngungMult[i], ngungHit[i], ngungPen[i]
 		registerClassSkill(2267+i, func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {
