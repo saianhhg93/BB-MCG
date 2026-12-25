@@ -130,7 +130,7 @@ func (s *Service) GetPetList(ctx context.Context, charID int64) ([]*domainpet.Pe
 	}
 
 	for _, p := range pets {
-		s.enrichPet(ctx, p)
+		s.enrichPetPreservingVitals(ctx, p)
 	}
 
 	return pets, nil
@@ -146,7 +146,7 @@ func (s *Service) GetFollowingPet(ctx context.Context, charID int64) (*domainpet
 		return p, err
 	}
 
-	s.enrichPet(ctx, p)
+	s.enrichPetPreservingVitals(ctx, p)
 	return p, nil
 }
 
@@ -165,7 +165,7 @@ func (s *Service) GetActivePet(ctx context.Context, charID int64) (*domainpet.Pe
 			continue
 		}
 		if candidate.ClientState() == int(domainpet.PetStateBattle) {
-			s.enrichPet(ctx, candidate)
+			s.enrichPetPreservingVitals(ctx, candidate)
 			return candidate, nil
 		}
 		if candidate.IsFollowing && followingPet == nil {
@@ -174,7 +174,7 @@ func (s *Service) GetActivePet(ctx context.Context, charID int64) (*domainpet.Pe
 	}
 
 	if followingPet != nil {
-		s.enrichPet(ctx, followingPet)
+		s.enrichPetPreservingVitals(ctx, followingPet)
 	}
 
 	return followingPet, nil

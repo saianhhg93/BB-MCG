@@ -33,3 +33,7 @@
 ## FIX_51 Notes (2026-12-24)
 - Player and pet gear share `Bench.SublimeStep` / `Bench.RestrainStep` (`application/item/equip_advanced.go`) on the workbench `application/item/bench.go`: character lock, refund on error, any dust stack, missing dust 5 unbound gold.
 - `sublimeEquip` needs bound, excellent orange gear, `reqLevel >= 50`, max level 50. Restraining with the current element is refused for free. Worn gear refreshes stats at once.
+
+## FIX_55 Jewels and the Durras stele (2026-12-25)
+- `character.ApplyJewelBonus` maps `prop_type` 1..14 of type 503 stones for gear gems and stele stones: 3 is Stamina (not HP), 6 luck, 7..14 resistances (11 fire and 12 ice have no client field).
+- Stele stones add their own `propl_num` when a piece is worn there; 0 when the gear gem in the same hole has the same property (`STONE_SEAL_CONF_NEGATIVE`).

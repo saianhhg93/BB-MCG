@@ -691,15 +691,6 @@ func (c *Character) RefreshRuntimeStats() {
 	}
 
 	c.RecalculateStats()
-	if c.CurrentHP > c.MaxHP {
-		c.CurrentHP = c.MaxHP
-	}
-	if c.CurrentMP > c.MaxMP {
-		c.CurrentMP = c.MaxMP
-	}
-	if c.CurrentSP > c.MaxSP {
-		c.CurrentSP = c.MaxSP
-	}
 }
 
 func (c *Character) NormalizeAttributePoints() {

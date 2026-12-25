@@ -12,7 +12,7 @@ A parallel equipment layer at slot positions 15–20: **1 Main MW** (position 15
 
 **Stage (`magicWeaponStage`):** this is what `data.data_tbl_artifact` (tid × 50 levels) is for. Needs level 20, bound, both props ≥ 90% of the template; pays `item_num` × 4758 + `spirit_num`; failure adds 5% (`flag {"stageAdd":n}`); row 50 = tier 8 (200%).
 
-**Skills (`useEnv = 5` on TBL_SKILL):** only the main MW (slot position 15) carries skills. Up to 10 t-slot skills (`t1`–`t10`) plus a base skill from the template's `artifact_skill` field (pipe-delimited; index 0 is the always-present base). When a main MW is equipped (`internal/presentation/rtmp/handlers/item/equip.go:EquipOn`), `MWSkillGranter.GrantOnEquip` reads the t-slots + base skill and calls `skillService.GrantSkillUnchecked` for each. On unequip / resolve / trans, `RevokeOnUnequip` removes them via `skillService.RevokeSkillBySID` (filtered by `useEnv=5` to avoid stripping unrelated skills sharing an ID). The handler then pushes `onMWeaponSkillUpdate(skillList, true)` so the Flash SkillManager rebuilds its MW tab. Skill reset (`magicWeaponResetSkill`) revokes the old slot's skill and grants the newly rolled one in-place.
+**Skills (`useEnv = 5` on TBL_SKILL):** main and sub MW carry skills (positions 15-20 are sids; `SlotIndex` is one less, use `domainmw.PositionOf`). Up to 10 t-slot skills (`t1`–`t10`) plus a base skill from the template's `artifact_skill` field (pipe-delimited; index 0 is the always-present base). Since FIX_55 `SkillGranter.Sync` makes the useEnv 5 skills of the character equal to those of the worn, unbroken pieces; it runs on equip, unequip, repair, resolve, transfer, skill reset and login. The handler then pushes `onMWeaponSkillUpdate(skillList, true)` so the Flash SkillManager rebuilds its MW tab. Skill reset (`magicWeaponResetSkill`) revokes the old slot's skill and grants the newly rolled one in-place.
 
 **Two-phase prop reset:** `magicWeaponResetProp` takes 5 × 3228 and 40000 spirit points at the preview (bound, level ≥5), lands on the top of a random tier 1..7, max `floor(0.9 × template)`; `applyMWResetProp` applies the preview once.
 
@@ -37,3 +37,8 @@ A parallel equipment layer at slot positions 15–20: **1 Main MW** (position 15
 References:
 - Research: `docs/research/2026-04-27_01_MW_DIVINE_ARTIFACT_RESEARCH.md`, `docs/research/2026-04-27_03_MW_VONG_FIELD_RESEARCH.md`
 - Plan: `docs/plans/2026-04-27_01_MW_DIVINE_ARTIFACT_PLAN.md`
+
+## FIX_55 Artifact skills (2026-12-25)
+- `artifact_skill` token i fills `t<i>`: a number is a skill id, `7-N` a pool. Pool contents exist in no source; `domain/magicweapon/skills.go` holds the INFERRED lists (main: level 1 chain passives, sub: families by colour grade). Replace them there if the original list turns up.
+- Not rolled, no server effect yet: Nộ Mục, Tụ Tài, Tu Hành, Ảo Linh, Chiến Phách.
+- Pieces without skills get them once, when first seen worn. Passives reach the panel and battles through `SkillGranter.AggregateCharacterStatBonuses`; one skill counts once.

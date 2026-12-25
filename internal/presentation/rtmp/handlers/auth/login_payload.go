@@ -154,6 +154,10 @@ func (h *Handler) buildOnChooseCharactorPayload(ctx context.Context, char *chara
 	mpMax := propInt(cProp["finalMp"], char.MaxMP)
 	spMax := propInt(cProp["finalSp"], char.MaxSP)
 	pmLevel := char.CurrentPMLevel(time.Now())
+	char.SyncToEffectiveMax(hpMax, mpMax)
+	if spMax > 0 && char.CurrentSP > spMax {
+		char.CurrentSP = spMax
+	}
 
 	mCrystalInfo := h.buildMCrystalInfoJSON(ctx, charID)
 

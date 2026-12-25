@@ -28,7 +28,7 @@ Instance-only property (`Properties["element"]`, 0-6). Randomly assigned during 
 
 Research: `docs/research/2026-04-01_04_MAKER_SET_BONUS_RESEARCH.md`
 
-When all 11 combat slots (0-10) have matching `maker` (signature name) and meet quality thresholds, character gets HP/Attack/MagicAttack percentage bonuses. Server computes `makerActive` (bool) and `qualityType` (int: 10/11/15/16/20) dynamically via `CalculateMakerSet()` in `internal/application/item/maker_set.go`. Bonuses applied through `AggregateEquipmentStats` as percentage bonuses. Client reads from `player.property` and displays in Character Panel.
+When all 12 gear slots (0-11, since FIX_55) have matching `maker` (signature name) and meet quality thresholds, character gets HP/Attack/MagicAttack percentage bonuses. Server computes `makerActive` (bool) and `qualityType` (int: 10/11/15/16/20) dynamically via `CalculateMakerSet()` in `internal/application/item/maker_set.go`. Bonuses applied through `AggregateEquipmentStats` as percentage bonuses. Client reads from `player.property` and displays in Character Panel.
 
 ## Enhancement Subsystems
 
@@ -82,3 +82,8 @@ Equipment position determines callback type:
 ### Admin Grant DTO Parity (`FIX_20`)
 
 `internal/infrastructure/adminhttp/send_item.go` follows the exact same `display_contract.go` invariants when creating/pushing admin-granted items: `t1..t10 = -1` (setting `0` on `1..holeNum` for non-wings), `color` (0-based int) + `colorCode`, `StarLevel = strengthenLevel`, Magic Weapon `q` without `preNameType`, Wing `kind == 13` `holeNum`, integer `tid`, and live push via `itemDTOBuilder.BuildClientItemDTO`.
+
+## FIX_55 Gear sets (2026-12-25)
+- `application/item/maker_set.go` computes both sets over slot index 0-11; `ApplyCharacterMakerSetState` sets `makerActive`, `qualityType` and `starType`.
+- Signature rank per piece = (colour code - 2) * 5 + prefix (the displayed one, so `q=0` + `preNameType=5` is Trác Việt); the lowest rank decides: 20/16/15/11/10.
+- Shining set: lowest star 8/9/10 = attack 5/10/15%, HP 10/20/30% (`domain/character/star_set.go`). Percentages of both sets are summed, then applied once.

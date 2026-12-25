@@ -44,10 +44,8 @@ func (h *Handler) MazeRecover(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	}
 
 	if hp > 0 {
-		char.CurrentHP += hp
-		if char.CurrentHP > char.MaxHP {
-			char.CurrentHP = char.MaxHP
-		}
+		maxHP, _ := h.effectiveCharacterMaxVitals(ctx.Context, char)
+		char.CurrentHP = min(char.CurrentHP+hp, max(maxHP, char.CurrentHP))
 
 		if err := h.charService.Save(ctx.Context, char); err != nil {
 			h.logger.Warn("Failed to save character after maze recover", zap.Error(err))
@@ -104,9 +102,10 @@ func (h *Handler) UseBloodBag(ctx *rtmp.RPCContext, args []interface{}) (interfa
 
 	upp := map[string]interface{}{}
 	stateDirty := false
+	maxHP, maxMP := h.effectiveCharacterMaxVitals(ctx.Context, char)
 	if slotIdx == 1 || len(args) == 0 {
-		if char.MaxHP > char.CurrentHP {
-			need := char.MaxHP - char.CurrentHP
+		if maxHP > char.CurrentHP {
+			need := maxHP - char.CurrentHP
 			heal := need
 			if h.featureRepo != nil {
 				heal = consumeBloodSlot(1, need)
@@ -117,17 +116,14 @@ func (h *Handler) UseBloodBag(ctx *rtmp.RPCContext, args []interface{}) (interfa
 				heal = 500
 			}
 			if heal > 0 {
-				char.CurrentHP += heal
-				if char.CurrentHP > char.MaxHP {
-					char.CurrentHP = char.MaxHP
-				}
+				char.CurrentHP = min(char.CurrentHP+heal, maxHP)
 				upp["hp"] = char.CurrentHP
 			}
 		}
 	}
 	if slotIdx == 2 || len(args) == 0 {
-		if char.MaxMP > char.CurrentMP {
-			need := char.MaxMP - char.CurrentMP
+		if maxMP > char.CurrentMP {
+			need := maxMP - char.CurrentMP
 			heal := need
 			if h.featureRepo != nil {
 				heal = consumeBloodSlot(2, need)
@@ -138,10 +134,7 @@ func (h *Handler) UseBloodBag(ctx *rtmp.RPCContext, args []interface{}) (interfa
 				heal = 500
 			}
 			if heal > 0 {
-				char.CurrentMP += heal
-				if char.CurrentMP > char.MaxMP {
-					char.CurrentMP = char.MaxMP
-				}
+				char.CurrentMP = min(char.CurrentMP+heal, maxMP)
 				upp["mp"] = char.CurrentMP
 			}
 		}

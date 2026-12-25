@@ -77,7 +77,7 @@ func stones(id int64, tid, count int) *domainitem.Item {
 
 func TestFIX51_UpgradePriceLimitsAndGrowth(t *testing.T) {
 	worn := artifactOf(10, 700, 0, 500, 50)
-	worn.SlotType, worn.SlotIndex = domainitem.SlotTypeEquipped, domainmw.SlotPositionMain
+	worn.SlotType, worn.SlotIndex = domainitem.SlotTypeEquipped, domainmw.SlotPositionMain-1
 	f := newForge(t, 1_192_000, worn)
 	before := f.item.AggregateEquipmentStats(f.ctx, 1)
 	for level := 1; level <= 2; level++ {
@@ -108,7 +108,7 @@ func TestFIX51_UpgradePriceLimitsAndGrowth(t *testing.T) {
 
 func TestFIX51_RepairUsesTheRealStoneAndBrokenPiecesGiveNothing(t *testing.T) {
 	worn := artifactOf(10, 700, 0, 500, 50)
-	worn.SlotType, worn.SlotIndex = domainitem.SlotTypeEquipped, domainmw.SlotPositionMain
+	worn.SlotType, worn.SlotIndex = domainitem.SlotTypeEquipped, domainmw.SlotPositionMain-1
 	empty, full := 0, 100
 	worn.Durability, worn.MaxDurability = &empty, &full
 	f := newForge(t, 0, worn, stones(20, domainmw.StoneRepair, 2), stones(21, 510, 5))
@@ -236,7 +236,7 @@ func TestFIX51_ResolvePieceAndPacks(t *testing.T) {
 func TestFIX51_RefineKeepsLockedLinesAndCountsInStats(t *testing.T) {
 	sub := artifactOf(10, 710, 0, 0, 0)
 	sub.Properties = map[string]interface{}{"flag": `{"succ0":{"propType":1,"propVal":1500},"succ1":{"propType":4,"propVal":400}}`}
-	sub.SlotType, sub.SlotIndex = domainitem.SlotTypeEquipped, domainmw.SlotPositionSub1
+	sub.SlotType, sub.SlotIndex = domainitem.SlotTypeEquipped, domainmw.SlotPositionSub1-1
 	f := newForge(t, 0, sub, stones(20, domainmw.StoneSuccinct, 2))
 	keep := [3]bool{true, false, true}
 	if _, err := f.svc.Refine(f.ctx, 1, 10, keep, false, false); err == nil || f.items.Total(domainmw.StoneSuccinct) != 2 {

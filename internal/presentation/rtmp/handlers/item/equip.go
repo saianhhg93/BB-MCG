@@ -136,13 +136,8 @@ func (h *Handler) EquipOn(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		h.checkBagCapacityWarning(ctx, characterID)
 	}
 
-	if itAfter != nil && domainmw.IsMainPosition(itAfter.SlotIndex) && h.mwSkillGranter != nil {
-		if err := h.mwSkillGranter.GrantOnEquip(ctx.Context, characterID, itAfter); err != nil {
-			h.logger.Warn("MW grant skills on equip failed", zap.Error(err))
-		}
-		if h.mwSkillUpdatePusher != nil {
-			h.mwSkillUpdatePusher(ctx.Context, ctx.Connection, characterID)
-		}
+	if domainmw.IsEquipped(itAfter) {
+		h.syncArtifactSkills(ctx, characterID, itemID)
 	}
 
 	if char != nil {
@@ -213,13 +208,8 @@ func (h *Handler) EquipOff(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		unequipID = unequipped.ID
 	}
 
-	if it != nil && domainmw.IsMainPosition(int(targetSlot)) && h.mwSkillGranter != nil {
-		if err := h.mwSkillGranter.RevokeOnUnequip(ctx.Context, characterID, it); err != nil {
-			h.logger.Warn("MW revoke skills on unequip failed", zap.Error(err))
-		}
-		if h.mwSkillUpdatePusher != nil {
-			h.mwSkillUpdatePusher(ctx.Context, ctx.Connection, characterID)
-		}
+	if domainmw.IsAnyMWPosition(int(targetSlot) + 1) {
+		h.syncArtifactSkills(ctx, characterID, 0)
 	}
 
 	if len(args) >= 2 {

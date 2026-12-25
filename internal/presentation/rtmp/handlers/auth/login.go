@@ -140,6 +140,12 @@ func (h *Handler) ChooseCharacter(ctx *rtmp.RPCContext, args []interface{}) (int
 		}
 	}
 
+	if h.artifactSkills != nil {
+		if err := h.artifactSkills.Sync(ctx.Context, char.ID); err != nil {
+			h.logger.Warn("ChooseCharacter: divine artifact skills not updated", zap.Int64("character_id", char.ID), zap.Error(err))
+		}
+	}
+
 	ctx.Connection.SetCharacter(fmt.Sprintf("%d", char.ID))
 	ctx.Connection.SetExpSkill(char.Experience)
 	if h.returnLoginRecorder != nil {

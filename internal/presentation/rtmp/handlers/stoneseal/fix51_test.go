@@ -14,6 +14,7 @@ import (
 	appstoneseal "mcgame-server/internal/application/stoneseal"
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
+	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/infrastructure/rtmp"
 	skillgemhandler "mcgame-server/internal/presentation/rtmp/handlers/skillgem"
 	"mcgame-server/internal/testsupport/memrepo"
@@ -61,6 +62,7 @@ type world struct {
 	itemSvc *appitem.Service
 	items   *memrepo.Items
 	chars   *memrepo.Characters
+	data    *gamedata.Manager
 }
 
 func newWorld(t *testing.T, protocol string) *world {
@@ -70,11 +72,12 @@ func newWorld(t *testing.T, protocol string) *world {
 			`{"id":11,"kind":5,"type":503,"propType":1,"color":4,"stackMax":99999}`,
 			`{"id":12,"kind":5,"type":503,"propType":6,"color":4,"stackMax":99999}`,
 			`{"id":9102,"type":505,"skillId":401,"level":5,"stackMax":99}`,
+			`{"id":64,"kind":5,"type":503,"propType":2,"propl_num":10,"proplNum":10,"color":4,"stackMax":99999}`,
 		},
 		"TBL_SKILL": {`{"id":401,"name":"Fireball","level":5}`},
 	})
 	char := &domainchar.Character{ID: 1, Level: 100, ClassID: 1, Attack: 1000, StoneSealPoint: 1000000, BagSlotNum: 210}
-	w := &world{t: t, items: memrepo.NewItems(), chars: memrepo.NewCharacters(char), out: &capture{kind: protocol, sent: map[string][][]interface{}{}}}
+	w := &world{t: t, data: data, items: memrepo.NewItems(), chars: memrepo.NewCharacters(char), out: &capture{kind: protocol, sent: map[string][][]interface{}{}}}
 	for sid := 1; sid <= 12; sid++ {
 		props := map[string]interface{}{"holeNum": 10}
 		for hole := 1; hole <= 10; hole++ {
@@ -90,6 +93,7 @@ func newWorld(t *testing.T, protocol string) *world {
 	}
 	stack(30, 12, 120, 0)
 	stack(31, 9102, 1, 0)
+	stack(32, 64, 130, 4)
 
 	features := memrepo.NewFeatures()
 	stats := appstatfeature.NewService(features, zap.NewNop())

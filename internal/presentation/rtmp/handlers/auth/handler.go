@@ -72,6 +72,10 @@ type BlacklistProvider interface {
 	GetBlacklistForLogin(ctx context.Context, characterID int64) ([]interface{}, error)
 }
 
+type ArtifactSkillSyncer interface {
+	Sync(ctx context.Context, charID int64) error
+}
+
 type TitleDataProvider interface {
 	GetActiveTitle(ctx context.Context, characterID int64) (int, error)
 	GetActiveSpecialTitle(ctx context.Context, characterID int64) (int, error)
@@ -115,6 +119,7 @@ type Handler struct {
 	accountRepo         domainauth.AccountRepository
 	socialService       BlacklistProvider
 	returnLoginRecorder ReturnLoginRecorder
+	artifactSkills      ArtifactSkillSyncer
 	logger              *zap.Logger
 }
 
@@ -138,6 +143,10 @@ func NewHandler(
 		accountRepo:  accountRepo,
 		logger:       logger,
 	}
+}
+
+func (h *Handler) SetArtifactSkills(syncer ArtifactSkillSyncer) {
+	h.artifactSkills = syncer
 }
 
 func (h *Handler) SetLineListProvider(provider LineListProvider) {

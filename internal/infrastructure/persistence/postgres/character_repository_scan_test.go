@@ -8,7 +8,7 @@ import (
 	"mcgame-server/internal/domain/character"
 )
 
-func TestHydrateCharacterState_RecalculatesDerivedStatsAndClampsVitals(t *testing.T) {
+func TestHydrateCharacterState_RecalculatesDerivedStatsAndKeepsVitals(t *testing.T) {
 	char := &character.Character{
 		Level:                12,
 		Strength:             40,
@@ -50,13 +50,7 @@ func TestHydrateCharacterState_RecalculatesDerivedStatsAndClampsVitals(t *testin
 	if char.Attack <= 1 || char.Defense <= 1 || char.MagicAttack <= 1 || char.MagicDefense <= 1 {
 		t.Fatalf("expected derived combat stats to be recalculated, got atk=%d def=%d matk=%d mdef=%d", char.Attack, char.Defense, char.MagicAttack, char.MagicDefense)
 	}
-	if char.CurrentHP != char.MaxHP {
-		t.Fatalf("current hp = %d, want clamped max hp %d", char.CurrentHP, char.MaxHP)
-	}
-	if char.CurrentMP != char.MaxMP {
-		t.Fatalf("current mp = %d, want clamped max mp %d", char.CurrentMP, char.MaxMP)
-	}
-	if char.CurrentSP != char.MaxSP {
-		t.Fatalf("current sp = %d, want clamped max sp %d", char.CurrentSP, char.MaxSP)
+	if char.CurrentHP != 99999 || char.CurrentMP != 99999 || char.CurrentSP != 99999 {
+		t.Fatalf("vitals were cut to the ungeared maximum: hp=%d mp=%d sp=%d", char.CurrentHP, char.CurrentMP, char.CurrentSP)
 	}
 }

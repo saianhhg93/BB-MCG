@@ -7,6 +7,7 @@ import (
 
 	appitem "mcgame-server/internal/application/item"
 	domainitem "mcgame-server/internal/domain/item"
+	domainmw "mcgame-server/internal/domain/magicweapon"
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
@@ -159,6 +160,9 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 			ctx.Connection.SendCallback("onMoveItem", float64(sourceSID), float64(displaced.CalculateSID()), float64(displaced.ID))
 		}
 
+		if domainmw.IsMWTemplate(h.itemService.GetEquipmentTemplate(usedItem.TemplateID)) {
+			h.syncArtifactSkills(ctx, characterID, usedItem.ID)
+		}
 		h.sendCharacterElementUpdate(ctx, char)
 		h.sendStatUpdate(ctx, char)
 		ctx.Connection.SendCallback("onEquipActiveList", h.itemService.BuildEquipActiveList(ctx.Context, characterID))

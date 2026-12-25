@@ -121,14 +121,21 @@ func toFloat(v interface{}) float64 {
 	return 0
 }
 
+func PositionOf(it *item.Item) int {
+	if it == nil {
+		return 0
+	}
+	return it.SlotIndex + 1
+}
+
 func IsEquipped(it *item.Item) bool {
-	return it != nil && it.IsEquipped() && IsAnyMWPosition(it.SlotIndex)
+	return it != nil && it.IsEquipped() && IsAnyMWPosition(PositionOf(it))
 }
 
 func IsMainEquipped(it *item.Item) bool {
-	return it != nil && it.IsEquipped() && IsMainPosition(it.SlotIndex)
+	return it != nil && it.IsEquipped() && IsMainPosition(PositionOf(it))
 }
 
 func IsSubEquipped(it *item.Item) bool {
-	return it != nil && it.IsEquipped() && IsSubPosition(it.SlotIndex)
+	return it != nil && it.IsEquipped() && IsSubPosition(PositionOf(it))
 }

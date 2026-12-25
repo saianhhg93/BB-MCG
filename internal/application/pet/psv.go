@@ -179,7 +179,7 @@ func (s *Service) ActivatePSV(ctx context.Context, charID, petID int64, petTid i
 		refundCards()
 		return nil, err
 	}
-	s.enrichPet(ctx, p)
+	s.enrichPetPreservingVitals(ctx, p)
 
 	return &PSVResult{
 		GuardPayload: state.toPayload(),
@@ -235,7 +235,7 @@ func (s *Service) ChangePSVVisible(ctx context.Context, charID, petID int64, pet
 	if err := s.petRepo.Save(ctx, p); err != nil {
 		return nil, err
 	}
-	s.enrichPet(ctx, p)
+	s.enrichPetPreservingVitals(ctx, p)
 
 	return &PSVResult{
 		GuardPayload: state.toPayload(),

@@ -400,6 +400,8 @@ func applyFinalAdds(c *Character, bonuses EquipmentStatBonuses) {
 			c.FinalCritical += value
 		case 14:
 			c.FinalDefy += value
+		case finalAddLuck:
+			c.FinalLuck += int(math.Round(value))
 		case 31:
 			c.FinalResiCritical += value
 		case 34:

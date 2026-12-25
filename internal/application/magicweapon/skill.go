@@ -12,7 +12,7 @@ import (
 	domainmw "mcgame-server/internal/domain/magicweapon"
 )
 
-const SkillUseEnvMW = 5
+const firstGrownSkill = 2
 
 func (s *Service) Skills(ctx context.Context, charID, itemID int64) (map[string]int, error) {
 	gear, tpl, err := s.view(ctx, charID, itemID)
@@ -26,16 +26,19 @@ func (s *Service) Skills(ctx context.Context, charID, itemID int64) (map[string]
 }
 
 func (s *Service) ResetSkill(ctx context.Context, charID, itemID, stoneID int64, position int) (int, *Outcome, error) {
-	oldSkill, newSkill := 0, 0
+	newSkill := 0
+	if position < firstGrownSkill {
+		return 0, nil, appitem.Refusal("Chọn kỹ năng thiết lập lại")
+	}
 	out, err := s.work(ctx, charID, func(bench *appitem.Bench) (*domainitem.Item, error) {
-		gear, tpl, err := s.mainArtifact(ctx, bench, itemID)
+		gear, _, err := s.mainArtifact(ctx, bench, itemID)
 		if err != nil {
 			return nil, err
 		}
-		if oldSkill = domainmw.TSlotValue(gear, position); oldSkill <= 0 {
+		if domainmw.TSlotValue(gear, position) <= 0 {
 			return nil, appitem.Refusal("Chọn kỹ năng thiết lập lại")
 		}
-		pool := s.newSkills(collectMWSkillIDs(gear, tpl))
+		pool := s.newSkills(domainmw.Skills(gear))
 		if len(pool) == 0 {
 			return nil, refuseWrongItem
 		}
@@ -51,17 +54,15 @@ func (s *Service) ResetSkill(ctx context.Context, charID, itemID, stoneID int64,
 	}
 	out.StoneLeft = out.Ledger.Left(stoneID)
 	if domainmw.IsMainEquipped(out.Gear) && s.skillGranter != nil {
-		_ = s.skillGranter.RevokeSkillByID(ctx, charID, oldSkill)
-		_ = s.skillGranter.GrantSkillByID(ctx, charID, newSkill)
-		out.SkillsChanged = true
+		s.syncSkills(ctx, charID, out)
 	}
 	return newSkill, out, nil
 }
 
 func (s *Service) newSkills(known []int) []int {
 	pool := make([]int, 0, 64)
-	for _, id := range s.gameData.GetSkillIDsByUseEnv(SkillUseEnvMW) {
-		if tpl := s.gameData.GetSkill(id); tpl != nil && int(tpl.Level) == 1 && !slices.Contains(known, id) {
+	for _, id := range s.gameData.GetSkillIDsByUseEnv(domainmw.SkillUseEnv) {
+		if tpl := s.gameData.GetSkill(id); tpl != nil && int(tpl.Level) == 1 && !domainmw.IsSubPassive(id) && !slices.Contains(known, id) {
 			pool = append(pool, id)
 		}
 	}

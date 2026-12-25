@@ -32,6 +32,9 @@ func (s *Service) Repair(ctx context.Context, charID, itemID, stoneID int64) (*O
 	})
 	if err == nil {
 		out.StoneLeft = out.Ledger.Left(stoneID)
+		if out.Worn {
+			s.syncSkills(ctx, charID, out)
+		}
 	}
 	return out, err
 }

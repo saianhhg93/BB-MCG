@@ -76,6 +76,7 @@ func TestExecuteSetCombatStats_RecalculatesDerivedStats(t *testing.T) {
 	char.MaxSP = 1
 	char.Attack = 1
 
+	wantHP, wantMP, wantSP := char.CurrentHP, char.CurrentMP, char.CurrentSP
 	recorder := httptest.NewRecorder()
 	server.executeSetCombatStats(recorder, context.Background(), char, json.RawMessage(`{"refresh":true}`))
 
@@ -91,13 +92,7 @@ func TestExecuteSetCombatStats_RecalculatesDerivedStats(t *testing.T) {
 	if updater.updated.Attack != wantAttack {
 		t.Fatalf("attack = %d, want %d", updater.updated.Attack, wantAttack)
 	}
-	if updater.updated.CurrentHP != updater.updated.MaxHP {
-		t.Fatalf("current hp = %d, want clamped max hp %d", updater.updated.CurrentHP, updater.updated.MaxHP)
-	}
-	if updater.updated.CurrentMP != updater.updated.MaxMP {
-		t.Fatalf("current mp = %d, want clamped max mp %d", updater.updated.CurrentMP, updater.updated.MaxMP)
-	}
-	if updater.updated.CurrentSP != updater.updated.MaxSP {
-		t.Fatalf("current sp = %d, want clamped max sp %d", updater.updated.CurrentSP, updater.updated.MaxSP)
+	if updater.updated.CurrentHP != wantHP || updater.updated.CurrentMP != wantMP || updater.updated.CurrentSP != wantSP {
+		t.Fatalf("vitals %d %d %d, want them untouched: %d %d %d", updater.updated.CurrentHP, updater.updated.CurrentMP, updater.updated.CurrentSP, wantHP, wantMP, wantSP)
 	}
 }

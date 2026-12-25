@@ -44,8 +44,7 @@ type pendingGiftBox struct {
 }
 
 type MWSkillGranter interface {
-	GrantOnEquip(ctx context.Context, charID int64, equip *domainitem.Item) error
-	RevokeOnUnequip(ctx context.Context, charID int64, equip *domainitem.Item) error
+	Sync(ctx context.Context, charID int64) error
 }
 
 type IntimacyRelationshipPort interface {

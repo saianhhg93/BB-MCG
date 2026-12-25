@@ -52,3 +52,7 @@ References:
   - `ScaleCreatureCombatStat(base, lv)`: diminishing scale `1 + (lv/10 - 1) * (1500 / (1500 + base))` so high-`att` bosses don't inflate Atk/Def by 17x.
   - `ApplyCreatureLifeMultiplier(maxHP, life)`: baseline `life <= 3500` = `1.0x`; `life > 3500` = `min(5.5, 1 + sqrt(life/3500 - 1)*0.30)`.
   - `normalizeCreatureResiDefy`: normalizes `>100` values by `/100` and caps at `30%`.
+
+## FIX_55 Vitals and clamping (2026-12-25)
+- Loading a character only recalculates; `RefreshRuntimeStats` never cuts current HP/MP/SP. Clamp with `SyncToEffectiveMax` against the maximum including gear, statfeature and buffs (login payload, equip change). Heals must use the effective maximum too.
+- Pets read at login go through `enrichPetPreservingVitals`.

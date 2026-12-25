@@ -48,7 +48,7 @@ func TestFIX51_RepliesAndPushesOnBothClients(t *testing.T) {
 			},
 			"TBL_ITEM_TEMPLATE": {`{"id":3740,"kind":5,"stackMax":999}`},
 		})
-		main := &domainitem.Item{ID: 10, CharacterID: 1, TemplateID: 700, ItemType: domainitem.ItemTypeEquipment, SlotType: domainitem.SlotTypeEquipped, SlotIndex: domainmw.SlotPositionMain,
+		main := &domainitem.Item{ID: 10, CharacterID: 1, TemplateID: 700, ItemType: domainitem.ItemTypeEquipment, SlotType: domainitem.SlotTypeEquipped, SlotIndex: domainmw.SlotPositionMain-1,
 			StackCount: 1, IsBound: true, ColorCode: 2, Properties: map[string]interface{}{"mainProp1": 1, "mainPropNum1": 500, "mainProp2": 11, "mainPropNum2": 50}}
 		sub := &domainitem.Item{ID: 11, CharacterID: 1, TemplateID: 710, ItemType: domainitem.ItemTypeEquipment, SlotType: domainitem.SlotTypeBag, SlotIndex: 1,
 			StackCount: 1, IsBound: true, ColorCode: 3, Properties: map[string]interface{}{"flag": `{"succ0":{"propType":1,"propVal":1500}}`}}

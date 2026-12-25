@@ -1,148 +1,110 @@
-// Open-sourced by BaoLT
-
+// Skills of the worn divine artifacts, main and sub alike. Sync makes the skill list hold exactly the skills of the worn,
+// unbroken pieces: a skill shared by two pieces stays until the last one is taken off, and a piece made before its skills
+// were rolled gets them the first time it is seen worn. The useEnv 5 skills come from artifacts only.
+// AggregateCharacterStatBonuses adds the passives to the character panel and to battles; one skill counts once.
 package magicweapon
 
 import (
 	"context"
-	"strconv"
-	"strings"
+	"slices"
 
+	appitem "mcgame-server/internal/application/item"
 	appskill "mcgame-server/internal/application/skill"
-	domainitem "mcgame-server/internal/domain/item"
+	appstatfeature "mcgame-server/internal/application/statfeature"
+	domainchar "mcgame-server/internal/domain/character"
 	domainmw "mcgame-server/internal/domain/magicweapon"
 	"mcgame-server/internal/gamedata"
-	"mcgame-server/internal/gamedata/models"
 
 	"go.uber.org/zap"
 )
 
 type SkillGranter struct {
-	skillService *appskill.Service
-	gameData     *gamedata.Manager
-	logger       *zap.Logger
+	items    *appitem.Service
+	skills   *appskill.Service
+	gameData *gamedata.Manager
+	logger   *zap.Logger
 }
 
-func NewSkillGranter(skillService *appskill.Service, gameData *gamedata.Manager, logger *zap.Logger) *SkillGranter {
-	return &SkillGranter{
-		skillService: skillService,
-		gameData:     gameData,
-		logger:       logger,
+func NewSkillGranter(items *appitem.Service, skills *appskill.Service, gameData *gamedata.Manager, logger *zap.Logger) *SkillGranter {
+	if logger == nil {
+		logger = zap.NewNop()
 	}
+	return &SkillGranter{items: items, skills: skills, gameData: gameData, logger: logger}
 }
 
-func (g *SkillGranter) GrantOnEquip(ctx context.Context, charID int64, equip *domainitem.Item) error {
-	if g == nil || equip == nil {
+func (g *SkillGranter) Sync(ctx context.Context, charID int64) error {
+	if g == nil || g.items == nil || g.skills == nil {
 		return nil
 	}
-	tpl := g.gameData.GetEquipment(equip.TemplateID)
-	if !domainmw.IsMainTemplate(tpl) {
-		return nil
+	if err := g.items.EnsureWornArtifactSkills(ctx, charID); err != nil {
+		return err
 	}
-	for _, sid := range collectMWSkillIDs(equip, tpl) {
-		if g.skillService == nil {
+	wanted, err := g.wornSkills(ctx, charID)
+	if err != nil {
+		return err
+	}
+	known, err := g.skills.GetAllSkills(ctx, charID)
+	if err != nil {
+		return err
+	}
+	for _, entry := range known {
+		if entry == nil || slices.Contains(wanted, entry.SkillID) {
 			continue
 		}
-		if _, err := g.skillService.GrantSkillUnchecked(ctx, charID, sid); err != nil && g.logger != nil {
-			g.logger.Warn("MW grant skill failed",
-				zap.Int64("char_id", charID),
-				zap.Int("skill_id", sid),
-				zap.Error(err))
+		if tpl := g.gameData.GetSkill(entry.SkillID); tpl == nil || int(tpl.UseEnv) != domainmw.SkillUseEnv {
+			continue
+		}
+		if err := g.skills.RevokeSkillBySID(ctx, charID, entry.SkillID); err != nil {
+			return err
+		}
+	}
+	for _, skillID := range wanted {
+		if _, err := g.skills.GrantSkillUnchecked(ctx, charID, skillID); err != nil {
+			g.logger.Warn("Divine artifact skill not granted", zap.Int64("char_id", charID), zap.Int("skill_id", skillID), zap.Error(err))
 		}
 	}
 	return nil
 }
 
-func (g *SkillGranter) RevokeSkillByID(ctx context.Context, charID int64, skillID int) error {
-	if g == nil || g.skillService == nil || skillID <= 0 {
-		return nil
+func (g *SkillGranter) wornSkills(ctx context.Context, charID int64) ([]int, error) {
+	worn, err := g.items.WornArtifacts(ctx, charID)
+	if err != nil {
+		return nil, err
 	}
-	if g.gameData != nil {
-		if tpl := g.gameData.GetSkill(skillID); tpl != nil && int(tpl.UseEnv) != SkillUseEnvMW {
-			return nil
+	var out []int
+	for _, piece := range worn {
+		if domainmw.IsBroken(piece) {
+			continue
 		}
-	}
-	if err := g.skillService.RevokeSkillBySID(ctx, charID, skillID); err != nil && g.logger != nil {
-		g.logger.Warn("MW revoke skill by id failed",
-			zap.Int64("char_id", charID),
-			zap.Int("skill_id", skillID),
-			zap.Error(err))
-	}
-	return nil
-}
-
-func (g *SkillGranter) GrantSkillByID(ctx context.Context, charID int64, skillID int) error {
-	if g == nil || g.skillService == nil || skillID <= 0 {
-		return nil
-	}
-	if _, err := g.skillService.GrantSkillUnchecked(ctx, charID, skillID); err != nil && g.logger != nil {
-		g.logger.Warn("MW grant skill by id failed",
-			zap.Int64("char_id", charID),
-			zap.Int("skill_id", skillID),
-			zap.Error(err))
-	}
-	return nil
-}
-
-func (g *SkillGranter) RevokeOnUnequip(ctx context.Context, charID int64, equip *domainitem.Item) error {
-	if g == nil || equip == nil {
-		return nil
-	}
-	tpl := g.gameData.GetEquipment(equip.TemplateID)
-	if !domainmw.IsMainTemplate(tpl) {
-		return nil
-	}
-	for _, sid := range collectMWSkillIDs(equip, tpl) {
-		_ = g.RevokeSkillByID(ctx, charID, sid)
-	}
-	return nil
-}
-
-func collectMWSkillIDs(equip *domainitem.Item, tpl *models.EquiptTemplateTemplate) []int {
-	out := make([]int, 0, 11)
-	if tpl != nil {
-		for _, sid := range parseArtifactSkill(tpl.ArtifactSkill) {
-			if sid > 0 {
-				out = append(out, sid)
+		for _, id := range domainmw.Skills(piece) {
+			if tpl := g.gameData.GetSkill(id); tpl != nil && int(tpl.UseEnv) == domainmw.SkillUseEnv && !slices.Contains(out, id) {
+				out = append(out, id)
 			}
 		}
 	}
-	for i := 1; i <= 10; i++ {
-		v := domainmw.TSlotValue(equip, i)
-		if v > 0 {
-			out = append(out, v)
-		}
-	}
-	return uniqueInts(out)
+	return out, nil
 }
 
-func parseArtifactSkill(raw string) []int {
-	if raw == "" {
-		return nil
+func (g *SkillGranter) AggregateCharacterStatBonuses(ctx context.Context, charID int64) domainchar.EquipmentStatBonuses {
+	bonuses := domainchar.NewEquipmentStatBonuses()
+	if g == nil || g.items == nil || g.gameData == nil {
+		return bonuses
 	}
-	parts := strings.Split(raw, "|")
-	out := make([]int, 0, len(parts))
-	for _, p := range parts {
-		p = strings.TrimSpace(p)
-		if p == "" {
+	skills, err := g.wornSkills(ctx, charID)
+	if err != nil {
+		g.logger.Warn("Divine artifact passives not counted", zap.Int64("char_id", charID), zap.Error(err))
+		return bonuses
+	}
+	for _, id := range skills {
+		tpl := g.gameData.GetSkill(id)
+		if int(tpl.Kind) != domainmw.SkillPassive {
 			continue
 		}
-		n, err := strconv.Atoi(p)
-		if err == nil {
-			out = append(out, n)
-		}
-	}
-	return out
-}
-
-func uniqueInts(in []int) []int {
-	seen := make(map[int]struct{}, len(in))
-	out := make([]int, 0, len(in))
-	for _, v := range in {
-		if _, ok := seen[v]; ok {
+		if resist := domainmw.DebuffResistOf(id); resist > 0 {
+			bonuses.AddFloat(domainchar.PropDebuffResist, resist)
 			continue
 		}
-		seen[v] = struct{}{}
-		out = append(out, v)
+		appstatfeature.ApplyBuffTemplateBonus(&bonuses, g.gameData.GetBuff(int(tpl.BuffID)))
 	}
-	return out
+	return bonuses
 }

@@ -1778,7 +1778,7 @@ func (s *Service) populateEquipmentProperties(it *item.Item, equipTpl *models.Eq
 		"color":            fmt.Sprintf("%d", item.EquipmentDisplayColorFromColorCode(it.ColorCode)),
 		"timeStamp":        nil,
 	}
-	if domainmw.IsMainTemplate(equipTpl) {
+	if domainmw.IsMWTemplate(equipTpl) {
 		s.rollMagicWeapon(it, equipTpl, 0)
 	}
 	if isWingTemplate(equipTpl) {

@@ -1,11 +1,18 @@
-// Stone Seal (Ấn Thạch) character stat bonus calculation combining equipped item gems and inlaid stones.
+// Stone seal (Ấn Thạch DURRAS) stats: "Phong ấn thạch bia tăng" (each stele stone by itself) plus "Thuộc tính kết ấn" (the
+// pair of a gear gem and a stele stone). The gear gems themselves are counted by application/item. Rules of
+// StoneSealPanel.refreshSelectPropTxt in both clients: a stele stone gives its own number in full, and nothing when the gem
+// in the same hole of the gear has the same property (STONE_SEAL_CONF_NEGATIVE, "(giảm)"). The panel only counts a
+// position while a piece is worn there.
 package statfeature
 
 import (
 	"context"
 	"math"
+	"strconv"
 
 	domainchar "mcgame-server/internal/domain/character"
+	domainitem "mcgame-server/internal/domain/item"
+	"mcgame-server/internal/gamedata/models"
 )
 
 func (s *Service) applyStoneSealBonus(
@@ -23,7 +30,10 @@ func (s *Service) applyStoneSealBonus(
 		return
 	}
 
-	addBlock := computeStoneSealAddBlock(state, buildEquippedItemsByEquipSid(equipped), s.gameDataManager)
+	worn := buildEquippedItemsByEquipSid(equipped)
+	applySteleStones(state, worn, s.gameDataManager, bonuses)
+
+	addBlock := computeStoneSealAddBlock(state, worn, s.gameDataManager)
 	if len(addBlock) == 0 {
 		return
 	}
@@ -47,4 +57,44 @@ func (s *Service) applyStoneSealBonus(
 			applyScaledFeaturePropBonus(bonuses, propID, val)
 		}
 	}
+}
+
+const (
+	stoneSealPositions = 12
+	stoneSealHoles     = 10
+)
+
+func applySteleStones(
+	state map[string]interface{},
+	worn map[int]*domainitem.Item,
+	accessor StoneSealItemAccessor,
+	bonuses *domainchar.EquipmentStatBonuses,
+) {
+	stele := stateValueAsMap(state, "stone")
+	for position := 1; position <= stoneSealPositions; position++ {
+		piece := worn[position]
+		entry, _ := stele[strconv.Itoa(position)].(map[string]interface{})
+		stones := stateValueAsMap(entry, "data")
+		if piece == nil || len(stones) == 0 {
+			continue
+		}
+		for hole := 1; hole <= stoneSealHoles; hole++ {
+			stone := jewelAt(accessor, stones["s"+strconv.Itoa(hole)])
+			if stone == nil {
+				continue
+			}
+			if gem := jewelAt(accessor, piece.Properties["t"+strconv.Itoa(hole)]); gem != nil && gem.PropType == stone.PropType {
+				continue
+			}
+			domainchar.ApplyJewelBonus(bonuses, int(stone.PropType), int(stone.ProplNum))
+		}
+	}
+}
+
+func jewelAt(accessor StoneSealItemAccessor, raw interface{}) *models.ItemTemplateTemplate {
+	id, ok := intValue(raw)
+	if !ok || id <= 0 {
+		return nil
+	}
+	return accessor.GetItem(id)
 }

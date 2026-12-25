@@ -67,8 +67,15 @@ func (s *Service) takenOff(ctx context.Context, charID int64, gone *domainitem.I
 		return
 	}
 	out.Worn = true
-	if domainmw.IsMainEquipped(gone) && s.skillGranter != nil {
-		_ = s.skillGranter.RevokeOnUnequip(ctx, charID, gone)
-		out.SkillsChanged = true
+	s.syncSkills(ctx, charID, out)
+}
+
+func (s *Service) syncSkills(ctx context.Context, charID int64, out *Outcome) {
+	if s.skillGranter == nil {
+		return
 	}
+	if err := s.skillGranter.Sync(ctx, charID); err != nil {
+		s.logger.Warn("Divine artifact skills not updated", zap.Int64("char_id", charID), zap.Error(err))
+	}
+	out.SkillsChanged = true
 }

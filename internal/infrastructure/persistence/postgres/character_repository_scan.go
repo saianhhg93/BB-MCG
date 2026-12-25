@@ -113,7 +113,7 @@ func hydrateCharacterState(char *character.Character, petGuardDataJSON []byte, b
 	}
 
 	char.NormalizeAttributePoints()
-	char.RefreshRuntimeStats()
+	char.RecalculateStats()
 }
 
 func marshalPetGuardData(data map[string]interface{}) []byte {

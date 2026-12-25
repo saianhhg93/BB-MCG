@@ -323,8 +323,13 @@ func (h *Handler) ToSafe(ctx *rtmp.RPCContext, args []interface{}) (interface{},
 
 	char, charErr := h.charService.GetByID(ctx.Context, characterID)
 	if charErr == nil && char.CurrentHP <= 0 {
-		char.CurrentHP = char.MaxHP / 2
-		char.CurrentMP = char.MaxMP / 2
+		effective := *char
+		if h.itemService != nil {
+			effective.RecalculateStats()
+			effective.ApplyEquipmentBonuses(h.itemService.AggregateEquipmentStats(ctx.Context, characterID))
+		}
+		char.CurrentHP = effective.MaxHP / 2
+		char.CurrentMP = effective.MaxMP / 2
 		if char.CurrentHP < 1 {
 			char.CurrentHP = 1
 		}

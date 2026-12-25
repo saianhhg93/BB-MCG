@@ -3,13 +3,7 @@
 // Equipment stat aggregation: collects flat and percentage bonuses
 // from all equipped items including inlaid gems.
 //
-// Gem prop_type mapping (item_template.prop_type for type=503):
-//
-//	1 = Lực (Strength)      → PropStrength (20)
-//	2 = Xảo (Agility)       → PropAgility (21)
-//	3 = Mệnh (Stamina/HP)   → PropMaxHP (1)
-//	4 = Trí (Intelligence)  → PropIntelligence (22)
-//	5 = Thần (Spirit)       → PropSpirit (23)
+// t1..t10 of a divine artifact are skill ids, never gems (application/magicweapon).
 package item
 
 import (
@@ -45,7 +39,7 @@ func (s *Service) AggregateEquipmentStats(ctx context.Context, charID int64) cha
 				s.aggregateAdvancedEquipStats(eq, &bonuses)
 				s.aggregateWingFeatherStats(eq, &bonuses)
 			}
-			s.aggregateMakerSetStats(ctx, charID, &bonuses)
+			s.aggregateGearSetStats(equipment, &bonuses)
 		}
 	}
 
@@ -160,7 +154,7 @@ func (s *Service) aggregateEquipBaseStats(eq *domainitem.Item, bonuses *characte
 }
 
 func (s *Service) aggregateGemStats(eq *domainitem.Item, bonuses *character.EquipmentStatBonuses) {
-	if eq.Properties == nil || s.gameDataRec == nil {
+	if eq.Properties == nil || s.gameDataRec == nil || domainmw.IsMWTemplate(s.GetEquipmentTemplate(eq.TemplateID)) {
 		return
 	}
 	for slot := 1; slot <= MaxHoles; slot++ {
@@ -172,11 +166,7 @@ func (s *Service) aggregateGemStats(eq *domainitem.Item, bonuses *character.Equi
 		if gemTpl == nil {
 			continue
 		}
-		statProp := gemPropToStat(int(gemTpl.PropType))
-		if statProp <= 0 {
-			continue
-		}
-		bonuses.AddFlat(statProp, int(gemTpl.ProplNum))
+		character.ApplyJewelBonus(bonuses, int(gemTpl.PropType), int(gemTpl.ProplNum))
 	}
 }
 
@@ -203,34 +193,6 @@ func (s *Service) aggregateActiveSetStats(eq *domainitem.Item, activeList map[st
 	}
 
 	character.ApplyActivePropBonus(bonuses, activeProp, activePropNum)
-}
-
-func (s *Service) aggregateMakerSetStats(ctx context.Context, charID int64, bonuses *character.EquipmentStatBonuses) {
-	makerSet := s.CalculateMakerSet(ctx, charID)
-	if !makerSet.Active || makerSet.QualityType <= 0 {
-		return
-	}
-	hpPct, atkPct, mAtkPct := character.MakerSetBonuses(makerSet.QualityType)
-	bonuses.AddPercent(character.PropMaxHP, hpPct)
-	bonuses.AddPercent(character.PropAttack, atkPct)
-	bonuses.AddPercent(character.PropMagicAttack, mAtkPct)
-}
-
-func gemPropToStat(gemProp int) int {
-	switch gemProp {
-	case 1:
-		return character.PropStrength
-	case 2:
-		return character.PropAgility
-	case 3:
-		return character.PropMaxHP
-	case 4:
-		return character.PropIntelligence
-	case 5:
-		return character.PropSpirit
-	default:
-		return 0
-	}
 }
 
 func addEquipmentPropBonus(bonuses *character.EquipmentStatBonuses, rawProp, value int) {
