@@ -47,7 +47,7 @@ func SendExpAndLevelUpCallbacksWithEquipment(sender ExpCallbackSender, char *dom
 			"lp":         strconv.Itoa(char.AttrPoints),
 			"maxMovePnt": 110,
 			"maxAct":     1160,
-			"maxVigor":   110,
+			"maxVigor":   char.MaxVigor,
 			"level":      char.Level,
 		})
 		_ = sender.SendCallback("lvUp", map[string]interface{}{}, 1, nil)

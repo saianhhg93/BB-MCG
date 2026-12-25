@@ -27,3 +27,7 @@
 
 ## FIX_51 Update (2026-12-24)
 - `skillGemSet` / `skillGemRemove` go through the item ledger: gem and book are returned on a storage error, stats are pushed in the same call, the `"data"` key stays in every reply. Files: `application/skillgem/{service,books,socket}.go`.
+
+## FIX_63 Update (2026-12-25)
+- Added `ActiveGemSkillIDs` in `internal/application/skillgem/service.go` (reused by `HasActiveGemSkill`) so `internal/application/classpassive` aggregates active cross-class passive Skill Gems into character stats.
+- `skillGemSet` and `skillGemRemove` in `internal/presentation/rtmp/handlers/skillgem/handler.go` now push `onUPP` and `onInitViewProp` via `pushStatRefresh` whenever `flag == true`.

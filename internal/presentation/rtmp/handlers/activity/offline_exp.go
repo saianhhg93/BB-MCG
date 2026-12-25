@@ -43,7 +43,11 @@ func (h *Handler) GetOfflineExp(ctx *rtmp.RPCContext, args []interface{}) (inter
 	if ctx.Connection != nil {
 		ctx.Connection.SetOfflineSeconds(result.RemainingSeconds)
 	}
-	h.sendOfflineCharacterExpRefresh(ctx, result.Character, result.LeveledUp)
+	maxVigor := 0
+	if result.Character != nil {
+		maxVigor = result.Character.MaxVigor
+	}
+	h.sendOfflineCharacterExpRefresh(ctx, result.Character, maxVigor, result.LeveledUp)
 	if result.LeveledUp && h.eventBus != nil && result.Character != nil {
 		h.eventBus.EmitLevelUp(ctx.Context, characterID, result.OldLevel, result.Character.Level)
 	}
@@ -86,7 +90,7 @@ func (h *Handler) GetPetOfflineExp(ctx *rtmp.RPCContext, args []interface{}) (in
 	return float64(2), nil
 }
 
-func (h *Handler) sendOfflineCharacterExpRefresh(ctx *rtmp.RPCContext, char interface{ ToDTO() map[string]interface{} }, leveledUp bool) {
+func (h *Handler) sendOfflineCharacterExpRefresh(ctx *rtmp.RPCContext, char interface{ ToDTO() map[string]interface{} }, maxVigor int, leveledUp bool) {
 	if ctx == nil || ctx.Connection == nil || char == nil {
 		return
 	}
@@ -138,7 +142,7 @@ func (h *Handler) sendOfflineCharacterExpRefresh(ctx *rtmp.RPCContext, char inte
 		"lp":         attrPoints,
 		"maxMovePnt": 110,
 		"maxAct":     1160,
-		"maxVigor":   110,
+		"maxVigor":   maxVigor,
 		"level":      level,
 	})
 	_ = ctx.Connection.SendCallback("lvUp", map[string]interface{}{}, 1, nil)

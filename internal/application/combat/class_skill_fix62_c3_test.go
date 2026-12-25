@@ -1,4 +1,4 @@
-// FIX_62(C3) coverage tests: verifies C3 heal/damage values and checks EVERY skill ID from .handoff/FIX62_SKILL_IDS.md
+// FIX_62(C3) coverage tests: verifies C3 heal/damage values and checks EVERY skill ID from testdata/fix62_skill_ids.md
 // is either registered in classSkillRegistry or explicitly excluded (C4 Archer, 15 untouched, 2 kind=3 triggers).
 package combat
 
@@ -33,10 +33,10 @@ func TestFIX62C3_HealMultipliersExact(t *testing.T) {
 }
 
 func TestFIX62_AllAppendixSkillIDsAccountedFor(t *testing.T) {
-	appendixPath := filepath.Join("..", "..", "..", ".handoff", "FIX62_SKILL_IDS.md")
+	appendixPath := filepath.Join("testdata", "fix62_skill_ids.md")
 	raw, err := os.ReadFile(appendixPath)
 	if err != nil {
-		t.Skipf("appendix not available: %v", err)
+		t.Fatalf("appendix not available: %v", err)
 	}
 	excludedNames := map[string]bool{
 		"Quang Trừng Giới": true, "Thần Thánh Phẫn Nộ": true, "Bài Sơn Đảo Hải": true, "Thiên Ma Giải Thể": true,

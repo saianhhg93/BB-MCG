@@ -245,8 +245,8 @@ func (r *multiCharRepo) FindByID(_ context.Context, id int64) (*domaincharacter.
 func TestFIX62B2_R3_LearnedSkillIDsPopulatedViaRealBattleCreation(t *testing.T) {
 	chars := &multiCharRepo{
 		chars: map[int64]*domaincharacter.Character{
-			1: {ID: 1, Name: "Hunter1", ClassID: 5, Level: 50, MaxHP: 2000, CurrentHP: 2000, MaxMP: 1000, CurrentMP: 1000, Attack: 300},
-			2: {ID: 2, Name: "Hunter2", ClassID: 5, Level: 50, MaxHP: 2000, CurrentHP: 2000, MaxMP: 1000, CurrentMP: 1000, Attack: 300},
+			1: {ID: 1, Name: "Hunter1", ClassID: 5, Level: 50, Strength: 100, Agility: 500, Stamina: 500, Spirit: 200, MaxHP: 20000, CurrentHP: 20000, MaxMP: 5000, CurrentMP: 5000, Attack: 300},
+			2: {ID: 2, Name: "Hunter2", ClassID: 5, Level: 50, Strength: 100, Agility: 500, Stamina: 500, Spirit: 200, MaxHP: 20000, CurrentHP: 20000, MaxMP: 5000, CurrentMP: 5000, Attack: 300},
 		},
 	}
 	skillsRepo := &stubSkillRepo{
