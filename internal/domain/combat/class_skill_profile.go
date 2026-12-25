@@ -62,6 +62,10 @@ type ClassSkillProfile struct {
 	BerserkPerAllyResiCrit  float64
 	BerserkPerAllyDmgPct    float64
 	RandomStrikeChance      float64
+	Element                 int
+	NextElements            []int
+	ExtraShotChance         float64
+	ExtraShotDamagePct      float64
 	Buff                    *BuffSpec
 	BuffRate                float64
 	BuffRounds              int

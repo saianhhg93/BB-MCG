@@ -151,9 +151,15 @@ type Participant struct {
 	Agility          int
 	LearnedSkillIDs  []int
 	SkillRampCounts  map[int]int
+	ElementChain     *ElementChainState
 	BlockPhysicalPct float64
 	BlockMagicPct    float64
 	EffStats         stats.EffectiveStats
+}
+
+type ElementChainState struct {
+	Elements     []int
+	ExpiresRound int
 }
 
 func NewParticipant(id, name string, side Side, isNPC bool) *Participant {

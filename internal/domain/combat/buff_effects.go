@@ -160,10 +160,10 @@ func (tp *TurnProcessor) effective(p *Participant) *Participant {
 			copied.addBuffProp(p, prop, effect.Buff.Percent)
 		}
 		if effect.Buff.ResiDefyBonus != 0 {
-			copied.ResiDefyPct = max(copied.ResiDefyPct+effect.Buff.ResiDefyBonus, 0)
+			copied.ResiDefyPct = max(resolvePctStat(copied.ResiDefyPct, copied.ResiDefy)+effect.Buff.ResiDefyBonus, 0)
 		}
 		if effect.Buff.ResiCritBonus != 0 {
-			copied.ResiCriticalPct = max(copied.ResiCriticalPct+effect.Buff.ResiCritBonus, 0)
+			copied.ResiCriticalPct = max(resolvePctStat(copied.ResiCriticalPct, copied.ResiCritical)+effect.Buff.ResiCritBonus, 0)
 		}
 	}
 	return &copied

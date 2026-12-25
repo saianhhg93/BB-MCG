@@ -44,10 +44,6 @@ func TestFIX62_AllAppendixSkillIDsAccountedFor(t *testing.T) {
 		"Mê Mị Chi Âm!": true, "Trọng Kim Chi Hồn!": true, "Hoành Tảo Thiên Quân!": true,
 		"Quang Trừng Giới!": true, "Thần Thánh Phẫn Nộ!": true, "Bài Sơn Đảo Hải!": true, "Phấn Lực Đầu Cầu!": true,
 		"Cường Dũ!": true, "Trúng Độc!": true,
-		"Phi Vũ": true, "Cuồng Phong Đạn": true, "Đại Địa Chi Nộ": true, "Băng Trùy": true, "Vẫn Thạch": true,
-		"Viêm Bạo": true, "Tinh Hà Chấn Động": true, "Hải Vương Hống": true, "Vân Phong Biến Chuyển": true, "Nộ Hỏa Xung Thiên": true,
-		"Phi Vũ!": true, "Cuồng Phong Đạn!": true, "Đại Địa Chi Nộ!": true, "Băng Trùy!": true, "Vẫn Thạch!": true,
-		"Viêm Bạo!": true, "Tinh Hà Chấn Động!": true, "Hải Vương Hống!": true, "Vân Phong Biến Chuyển!": true, "Nộ Hỏa Xung Thiên!": true,
 	}
 	var missing []string
 	for _, line := range strings.Split(string(raw), "\n") {

@@ -3,6 +3,7 @@ package combat
 
 import (
 	"math"
+	"slices"
 
 	"mcgame-server/internal/domain/skill"
 )
@@ -30,7 +31,17 @@ func (tp *TurnProcessor) executeClassDamage(actor *Participant, cmd *BattleComma
 		actor.SkillRampCounts[cmd.SkillID] = rampCount + 1
 	}
 
-	origHit, origPra, origPraPct := actor.Hit, actor.PraDef, actor.PraDefPct
+	origHit, origPra, origPraPct, origCritPct := actor.Hit, actor.PraDef, actor.PraDefPct, actor.CriticalPct
+	chainMatched := false
+	if profile.Element > 0 && actor.ElementChain != nil {
+		if actor.ElementChain.ExpiresRound == tp.battle.CurrentRound && slices.Contains(actor.ElementChain.Elements, profile.Element) {
+			chainMatched = true
+		}
+		actor.ElementChain = nil
+	}
+	if chainMatched {
+		actor.CriticalPct = resolvePctStat(actor.CriticalPct, actor.Critical) + ClassSkillElementChainCritBonus
+	}
 	if profile.HitDelta != 0 {
 		actor.Hit += profile.HitDelta
 	}
@@ -43,7 +54,7 @@ func (tp *TurnProcessor) executeClassDamage(actor *Participant, cmd *BattleComma
 		actor.PraDef *= 2
 	}
 	defer func() {
-		actor.Hit, actor.PraDef, actor.PraDefPct = origHit, origPra, origPraPct
+		actor.Hit, actor.PraDef, actor.PraDefPct, actor.CriticalPct = origHit, origPra, origPraPct, origCritPct
 	}()
 
 	var actions, after []*BattleAction
@@ -81,6 +92,9 @@ func (tp *TurnProcessor) executeClassDamage(actor *Participant, cmd *BattleComma
 		}
 		if profile.RampBaseMult > 0 {
 			sk.Multiplier = profile.RampBaseMult + profile.RampStepMult*float64(rampCount)
+		}
+		if chainMatched {
+			sk.Multiplier *= 1 + ClassSkillElementChainDamageBonusPct/100
 		}
 		if profile.DebuffBonusPct > 0 && debuffs > 0 {
 			bonus := min(float64(debuffs)*profile.DebuffBonusPct, profile.DebuffBonusCap)
@@ -141,6 +155,67 @@ func (tp *TurnProcessor) executeClassDamage(actor *Participant, cmd *BattleComma
 					after = append(after, tp.stateAction(target, state))
 				}
 			}
+		}
+		if profile.ExtraShotDamagePct > 0 && dealt > 0 && target.IsAlive && !missed && tp.roll100() < profile.ExtraShotChance {
+			extraDmg := max(int(math.Round(float64(dealt)*profile.ExtraShotDamagePct/100)), 1)
+			extraDmg = tp.buffedDamage(actor, target, &sk, extraDmg)
+			if extraDmg > 0 {
+				preExtraHP := target.CurrentHP
+				target.TakeDamage(extraDmg)
+				totalDealt += max(preExtraHP-target.CurrentHP, 0)
+				actions = append(actions, &BattleAction{
+					Round:           tp.battle.CurrentRound,
+					ActorID:         actor.ID,
+					ActorPosition:   actor.Position,
+					TargetID:        target.ID,
+					TargetPosition:  target.Position,
+					ActionType:      ActionTypeSkill,
+					BehaviorID:      resolveSkillBehaviorID(ActionTypeSkill, &sk),
+					SkillID:         cmd.SkillID,
+					SkillType:       skillTypeOfTemplate(&sk),
+					Damage:          extraDmg,
+					TargetNewHP:     target.CurrentHP,
+					TargetDisplayHP: preExtraHP - extraDmg,
+					HasDisplayHP:    true,
+					SkillEffID:      skillImpactEffect(&sk),
+					BulletID:        skillBulletEffect(&sk),
+				}, &BattleAction{
+					Round:          tp.battle.CurrentRound,
+					ActorID:        target.ID,
+					ActorPosition:  target.Position,
+					TargetID:       actor.ID,
+					TargetPosition: actor.Position,
+					ActionType:     ActionTypeHurt,
+				})
+				if !target.IsAlive {
+					actions = append(actions, &BattleAction{
+						Round:          tp.battle.CurrentRound,
+						ActorID:        target.ID,
+						ActorPosition:  target.Position,
+						TargetID:       target.ID,
+						TargetPosition: target.Position,
+						ActionType:     ActionTypeDie,
+						IsNPC:          target.IsNPC,
+					})
+					tp.triggerDeathBomb(target, actor)
+				} else {
+					actions = append(actions, &BattleAction{
+						Round:          tp.battle.CurrentRound,
+						ActorID:        target.ID,
+						ActorPosition:  target.Position,
+						TargetID:       target.ID,
+						TargetPosition: target.Position,
+						ActionType:     ActionTypeIdle,
+					})
+				}
+			}
+		}
+	}
+
+	if len(profile.NextElements) > 0 && actor.IsAlive && tp.roll100() < ClassSkillElementChainProcChance {
+		actor.ElementChain = &ElementChainState{
+			Elements:     append([]int(nil), profile.NextElements...),
+			ExpiresRound: tp.battle.CurrentRound + 1,
 		}
 	}
 

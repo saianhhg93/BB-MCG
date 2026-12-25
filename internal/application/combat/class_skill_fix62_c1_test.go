@@ -67,7 +67,7 @@ func TestFIX62C1_AdapterProfilesAndUntouchedGuard(t *testing.T) {
 		}
 	}
 
-	untouchedIDs := []int{1001, 1002, 1003, 1004, 1005, 1701, 1702, 1703, 1801, 1802, 1901, 2001, 2101, 4795}
+	untouchedIDs := []int{1001, 1002, 1003, 1004, 1005, 1701, 1702, 1703, 1901, 2001, 2101, 4795}
 	for _, id := range untouchedIDs {
 		info := adapter.GetSkillInfo(id)
 		if info != nil && info.Class != nil {
