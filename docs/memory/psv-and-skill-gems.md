@@ -31,3 +31,4 @@
 ## FIX_63 Update (2026-12-25)
 - Added `ActiveGemSkillIDs` in `internal/application/skillgem/service.go` (reused by `HasActiveGemSkill`) so `internal/application/classpassive` aggregates active cross-class passive Skill Gems into character stats.
 - `skillGemSet` and `skillGemRemove` in `internal/presentation/rtmp/handlers/skillgem/handler.go` now push `onUPP` and `onInitViewProp` via `pushStatRefresh` whenever `flag == true`.
+- Batch 2: `skillgem/books.go` strips `"Sách Skill Gems - "` prefixes (`7251 -> 3422`, `7252 -> 3423`), maps book `1415` to passive `3422` (matching `effect_skill_book.go`), tie-breaks identical `(name, level)` rows by smallest `sk.ID` (`1419 -> 3424`), and `loadGemsState` skips corrupt saved entries with `sid <= 0`.

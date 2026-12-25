@@ -15,6 +15,7 @@ import (
 
 type combatCatchHandler struct {
 	service *Service
+	rng     func(int) int
 }
 
 func newCombatCatchHandler(service *Service) domaincombat.CatchHandler {
@@ -67,12 +68,17 @@ func (h *combatCatchHandler) AttemptCatch(actorID string, creatureEntityID int64
 	}
 
 	catchBase, catchHPBonus := h.service.petCatchRates()
-	rate := calculateCatchRateWithParams(char.Level, creatureLevel, currentHP, maxHP, catchBase, catchHPBonus)
+	passiveBonus := h.service.petCatchRateBonus(context.Background(), charID)
+	rate := calculateCatchRateWithBonus(char.Level, creatureLevel, currentHP, maxHP, catchBase, catchHPBonus, passiveBonus)
 	baseResult.Rate = rate
 	if rate <= 0 {
 		return baseResult
 	}
-	if rand.Intn(100) >= rate {
+	roll := rand.Intn
+	if h.rng != nil {
+		roll = h.rng
+	}
+	if roll(100) >= rate {
 		return baseResult
 	}
 
@@ -93,6 +99,10 @@ func (h *combatCatchHandler) AttemptCatch(actorID string, creatureEntityID int64
 }
 
 func calculateCatchRateWithParams(characterLevel int, creatureLevel int, currentHP int, maxHP int, baseStart int, hpBonusScale int) int {
+	return calculateCatchRateWithBonus(characterLevel, creatureLevel, currentHP, maxHP, baseStart, hpBonusScale, 0)
+}
+
+func calculateCatchRateWithBonus(characterLevel int, creatureLevel int, currentHP int, maxHP int, baseStart int, hpBonusScale int, passiveBonus int) int {
 	if maxHP <= 0 {
 		return 0
 	}
@@ -115,6 +125,7 @@ func calculateCatchRateWithParams(characterLevel int, creatureLevel int, current
 	default:
 		baseRate -= minCatchRateBonus(-levelDelta) * 2
 	}
+	baseRate += passiveBonus
 
 	if baseRate < 5 {
 		return 5

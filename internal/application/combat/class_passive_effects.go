@@ -25,14 +25,26 @@ func (s *Service) applyPlayerClassPassives(ctx context.Context, player *domainco
 	player.ElementChainDamageMult = eff.ElementChainDamageMult
 }
 
+func (s *Service) petCatchRateBonus(ctx context.Context, charID int64) int {
+	if s == nil || s.classPassives == nil || charID <= 0 {
+		return 0
+	}
+	return s.classPassives.CombatEffects(ctx, charID).PetCatchRateBonus
+}
+
 func (s *Service) applyBattleClassPassives(ctx context.Context, battle *domaincombat.Battle) {
 	if s == nil || s.classPassives == nil || battle == nil {
 		return
 	}
 	hasOwnPet := make(map[int64]bool)
 	for _, pp := range battle.Participants {
-		if pp != nil && pp.EntityType == domaincombat.ParticipantTypePet && pp.OwnerID > 0 && pp.IsAlive {
-			hasOwnPet[pp.OwnerID] = true
+		if pp != nil && pp.EntityType == domaincombat.ParticipantTypePet && pp.OwnerID > 0 {
+			if pp.IsAlive {
+				hasOwnPet[pp.OwnerID] = true
+			}
+			if res := s.classPassives.CombatEffects(ctx, pp.OwnerID).PetDebuffResist; res > 0 {
+				pp.DebuffResistPct += res
+			}
 		}
 	}
 	for _, p := range battle.Participants {

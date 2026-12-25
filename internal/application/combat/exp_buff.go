@@ -21,11 +21,20 @@ func (s *Service) buffedCharacterExp(ctx context.Context, charID, exp int64) int
 }
 
 func (s *Service) buffedPetExp(ctx context.Context, ownerID, exp int64) int64 {
-	if s.expBuffs == nil || exp <= 0 {
+	if exp <= 0 {
 		return exp
 	}
-	_, mult := s.expBuffs.BattleExpMultipliers(ctx, ownerID)
-	return scaleExp(exp, mult)
+	scaled := exp
+	if s.expBuffs != nil {
+		_, mult := s.expBuffs.BattleExpMultipliers(ctx, ownerID)
+		scaled = scaleExp(scaled, mult)
+	}
+	if s.classPassives != nil {
+		if pct := s.classPassives.CombatEffects(ctx, ownerID).PetExpPct; pct > 0 {
+			scaled = int64(float64(scaled) * (1 + float64(pct)/100))
+		}
+	}
+	return scaled
 }
 
 func scaleExp(exp int64, mult float64) int64 {

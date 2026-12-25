@@ -25,7 +25,7 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 ## Battle, Combat & Skills
 
 - [Battle & Combat System](memory/battle-combat.md) — turn flow, command handling, skill backend, animation effects, BattleService worker, damage formula, encounter balance, revive, solo-vs-pet, client protocol alignment.
-- [Class Passive Skills](memory/class-passive-skills.md) — `FIX_63` 13 families / 112 single-class passive IDs, DB vs description tables, `code_name` dedup + active override, local prop `15`/`16` handling, `Q1–Q6` decisions, and Batch 1/2 split.
+- [Class Passive Skills](memory/class-passive-skills.md) — `FIX_63` (Batch 1 + 2 complete): 13 families / 112 single-class passive IDs, `code_name` dedup + active override, local prop `15`/`16`, `Q1–Q6` decisions, unified `debuffLandsOn` (*Thần Hựu* active), `3423` `+45%` chain, *Phát Hỷ Thuật*, `MaxComboChance = 0.30`, and pet passives.
 - [PvP / APVP Gating](memory/pvp-apvp.md) — minimap PK toggle, PVPStartClient, target opt-in, 25s deadline.
 - [PvE, Boss, PvP, Sunken & Magic King](memory/pve-boss-pvp-sunken-magicking.md) — `FEAT_07` 85 RPCs (`BloodBag ep`, World Boss, Bloody Battle scalar score, Dota/Trials/NineFloor/HMT/DXD/Watch, 3v3 PVP Room, Cross PK, Cross Contention linked-list DTO, Sunken City `{f, e}`, Magic King `pos=10` swap & F02 currency sources); `FIX_21` ICT event schedulers (`WorldBoss`, `BloodyBattle`, `MagicKing`, `Sunken`), `FIX_24` `canEnterWbMap` (`onSceneEnter` + `initWbView`), and `FIX_26` HMT 10-min block rooms & Trials `trialsPanelInit`/`onSceneEnter`.
 - [Cross-Server Battle Flow](memory/cross-server-battle.md) — original-server vs battle-server routing.
