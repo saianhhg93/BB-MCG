@@ -155,3 +155,18 @@ func (r ActivateMWProRange) Maxed(value float64) bool { return value >= r.ValMax
 var activatePropTypes = [...]int{1, 2, 4, 5, 6, 7, 8, 9, 11, 13, 27}
 
 func ActivatePropTypes() []int { return activatePropTypes[:] }
+
+func DisplayColorAt(level int) int {
+	switch {
+	case level >= 13:
+		return 4
+	case level >= 10:
+		return 3
+	case level >= 7:
+		return 2
+	case level >= 4:
+		return 1
+	default:
+		return 0
+	}
+}

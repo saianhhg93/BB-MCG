@@ -60,8 +60,9 @@ func (s *Service) Upgrade(ctx context.Context, charID, itemID int64) (*Outcome, 
 			return nil, err
 		}
 		appitem.SetGearStar(gear, gear.StarLevel+1)
-		gear.ColorCode = domainitem.EquipmentColorCodeFromDisplayColor(displayColorAt(gear.StarLevel))
-		domainmw.SetPropInt(gear, "color", displayColorAt(gear.StarLevel))
+		color := domainmw.DisplayColorAt(gear.StarLevel)
+		gear.ColorCode = domainitem.EquipmentColorCodeFromDisplayColor(color)
+		domainmw.SetPropInt(gear, "color", color)
 		grown = domainmw.FillSkills(gear, tpl, s.pick)
 		return gear, bench.Save(ctx, gear)
 	})
@@ -69,17 +70,4 @@ func (s *Service) Upgrade(ctx context.Context, charID, itemID int64) (*Outcome, 
 		s.syncSkills(ctx, charID, out)
 	}
 	return out, err
-}
-
-func displayColorAt(level int) int {
-	switch {
-	case level >= 16:
-		return 4
-	case level >= 11:
-		return 3
-	case level >= 6:
-		return 2
-	default:
-		return 1
-	}
 }
