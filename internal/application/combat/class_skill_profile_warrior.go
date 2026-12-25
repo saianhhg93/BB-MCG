@@ -8,23 +8,6 @@ import (
 )
 
 func init() {
-	for id := 1726; id <= 1735; id++ {
-		registerClassSkill(id, func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {
-			return &combat.ClassSkillProfile{
-				Mode:   combat.ClassSkillDamageWithHPCost,
-				HPCost: tpl.UseHP,
-			}
-		})
-	}
-	for _, id := range []int{1746, 1747, 1748, 1749, 1751, 1752, 1753, 1750, 1754, 1755} {
-		registerClassSkill(id, func(tpl *gamedatamodels.SkillTemplate) *combat.ClassSkillProfile {
-			return &combat.ClassSkillProfile{
-				Mode:   combat.ClassSkillDamageWithHPCost,
-				HPCost: tpl.UseHP,
-			}
-		})
-	}
-
 	defPhy := [10]float64{60, 90, 120, 150, 180, 210, 240, 270, 300, 330}
 	defMag := [10]float64{30, 45, 60, 75, 90, 105, 120, 135, 150, 165}
 	defDodge := [10]float64{-10, -15, -20, -25, -30, -35, -40, -45, -50, -55}
