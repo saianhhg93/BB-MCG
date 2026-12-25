@@ -384,7 +384,7 @@ func (s *Service) HandleCharacterDisconnect(ctx context.Context, charID int64) (
 	participantID := fmt.Sprintf("%d", charID)
 	player := battle.GetParticipant(participantID)
 	if player != nil {
-		if err := s.charRepo.UpdateStats(ctx, charID, player.CurrentHP, player.CurrentMP, player.PersistedSP()); err != nil {
+		if err := s.charRepo.UpdateStats(ctx, charID, player.CurrentHP, player.CurrentMP, combat.ClampSP(player.CurrentSP, player.MaxSP)); err != nil {
 			s.logger.Warn("Failed to persist character stats on disconnect battle cleanup",
 				zap.Int64("character_id", charID),
 				zap.String("battle_id", battle.ID),
@@ -680,6 +680,7 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 	}
 
 	s.applyCharacterRewards(ctx, battle, result)
+	s.persistCharacterBattleSP(ctx, battle)
 	s.applyPetRewards(ctx, battle, result)
 	s.persistBattlePetVitals(ctx, battle)
 	s.applyPetLifeDrain(ctx, battle)
@@ -703,6 +704,35 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 		zap.Int64("money_reward", result.MoneyReward))
 
 	return result
+}
+
+func (s *Service) persistCharacterBattleSP(ctx context.Context, battle *combat.Battle) {
+	if battle == nil || s.charRepo == nil {
+		return
+	}
+	for _, p := range battle.Participants {
+		if p == nil || p.EntityType != combat.ParticipantTypeCharacter || p.EntityID <= 0 {
+			continue
+		}
+		char, err := s.charRepo.FindByID(ctx, p.EntityID)
+		if err != nil || char == nil {
+			continue
+		}
+		nextSP := combat.ClampSP(p.CurrentSP, p.MaxSP)
+		if char.CurrentSP == nextSP {
+			continue
+		}
+		hp, mp := char.CurrentHP, char.CurrentMP
+		if p.CurrentHP > 0 || char.CurrentHP <= 0 {
+			hp, mp = p.CurrentHP, p.CurrentMP
+		}
+		if err := s.charRepo.UpdateStats(ctx, p.EntityID, hp, mp, nextSP); err != nil {
+			s.logger.Warn("Failed to persist character battle SP",
+				zap.Int64("character_id", p.EntityID),
+				zap.Int("current_sp", nextSP),
+				zap.Error(err))
+		}
+	}
 }
 
 func (s *Service) cacheEndedBattle(battle *combat.Battle) {

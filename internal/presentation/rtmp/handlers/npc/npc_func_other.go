@@ -12,6 +12,7 @@ import (
 	"mcgame-server/internal/domain/character"
 	"mcgame-server/internal/domain/creature"
 	domainpet "mcgame-server/internal/domain/pet"
+	"mcgame-server/internal/domain/stats"
 	"mcgame-server/internal/gamedata/predef"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
@@ -158,8 +159,13 @@ func (h *Handler) handleNpcHeal(ctx *rtmp.RPCContext, npcID, funcID int) (interf
 
 	healChar := funcID == 1 || funcID == 3
 	if healChar {
+		maxSP := char.MaxSP
+		if maxSP <= 0 {
+			maxSP = stats.FixedMaxSP
+		}
 		char.CurrentHP = effectiveMaxHP
 		char.CurrentMP = effectiveMaxMP
+		char.CurrentSP = maxSP
 	}
 	if healPet {
 		pet.CurrentHP = pet.MaxHP
@@ -179,6 +185,7 @@ func (h *Handler) handleNpcHeal(ctx *rtmp.RPCContext, npcID, funcID int) (interf
 		ctx.Connection.SendCallback("onUPP", map[string]interface{}{
 			"currentHp": char.CurrentHP,
 			"currentMp": char.CurrentMP,
+			"currentSp": char.CurrentSP,
 		})
 	}
 	if healPet {

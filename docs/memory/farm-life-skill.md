@@ -10,7 +10,7 @@ Current status: Fully implemented — domain model, repository (Supabase persist
 
 Farm-facing Vietnamese strings sent by the Go server should remain accented UTF-8, not ASCII transliteration. `internal/presentation/rtmp/handlers/npc/farm.go` sends menu text, notices, gather hints, and the planting guide directly to the Flash client, while `internal/application/farm/service.go` provides fallback crop and item names. AMF0 string transport is UTF-8, so only the displayed text should change; callback names and payload keys must stay unchanged.
 
-Farm planting now uses the same vigor model as other gathering actions: planting requires at least `25` `CurrentSP`, and a successful plant should persist the reduced vigor, send `onSystemSay` for the loss, and refresh the client with `onUPP{"vigor": ...}`.
+Farm planting now uses `player.character_resources.vigor` (separated from combat SP in `FIX_62(B)`): planting requires at least `25` `vigor`, spent atomically via `player.spend_vigor(p_character_id, p_cost)` with daily reset at midnight `Asia/Ho_Chi_Minh` (`vigor_reset_date`). A successful plant sends `onSystemSay` for the loss and refreshes the client with `onUPP{"vigor": remaining}` without modifying `CurrentSP`. Fishing (`gathering.go`) uses the same `SpendVigor` path with cost `1`.
 
 Farm crop visuals have three server-driven checkpoints: initial `onNpcOn`, intermediate `onNpcReload` at `1/3` of total grow duration with `GrowingResCode`, and ripe `onNpcReload` at `ReadyAt` with `ReadyResCode`. The wither deadline remains `ReadyAt + 2/3 * growDuration`.
 

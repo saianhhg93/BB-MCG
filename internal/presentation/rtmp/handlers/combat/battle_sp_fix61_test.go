@@ -1,5 +1,5 @@
-// FIX_61 Part B1 tests: battle start sends onUPP {currentSp: MaxSP} before onBattleStart across solo, group, and PvP
-// battles, and battle end restores the character's saved SP without persisting battle SP spending.
+// FIX_62(B) tests: battle start sends saved CurrentSP (clamped to MaxSP, 0 stays 0), and battle end persists and sends
+// the remaining battle SP across solo, group, and PvP battles.
 package combat
 
 import (
@@ -18,31 +18,35 @@ import (
 	"go.uber.org/zap"
 )
 
-func TestFIX61_BattleStartSendsFullSPCallback(t *testing.T) {
+func TestFIX62B_BattleStartSendsRealSPCallback(t *testing.T) {
 	for _, tc := range []struct {
-		name  string
-		parts []*combatdomain.Participant
+		name   string
+		parts  []*combatdomain.Participant
+		wantSP int
 	}{
 		{
-			name: "solo_pve",
+			name: "solo_pve_zero_stays_zero",
 			parts: []*combatdomain.Participant{
-				{ID: "1", EntityID: 1, EntityType: combatdomain.ParticipantTypeCharacter, Side: combatdomain.SidePlayer, IsAlive: true, MaxSP: 150, CurrentSP: 150, SavedSP: 42, HasSavedSP: true},
+				{ID: "1", EntityID: 1, EntityType: combatdomain.ParticipantTypeCharacter, Side: combatdomain.SidePlayer, IsAlive: true, MaxSP: 150, CurrentSP: 0},
 				{ID: "100", EntityID: 100, EntityType: combatdomain.ParticipantTypeCreature, Side: combatdomain.SideEnemy, IsAlive: true},
 			},
+			wantSP: 0,
 		},
 		{
-			name: "group_pve",
+			name: "group_pve_keeps_42",
 			parts: []*combatdomain.Participant{
-				{ID: "1", EntityID: 1, EntityType: combatdomain.ParticipantTypeCharacter, Side: combatdomain.SidePlayer, IsAlive: true, MaxSP: 150, CurrentSP: 150, SavedSP: 20, HasSavedSP: true},
-				{ID: "2", EntityID: 2, EntityType: combatdomain.ParticipantTypeCharacter, Side: combatdomain.SidePlayer, IsAlive: true, MaxSP: 150, CurrentSP: 150, SavedSP: 80, HasSavedSP: true},
+				{ID: "1", EntityID: 1, EntityType: combatdomain.ParticipantTypeCharacter, Side: combatdomain.SidePlayer, IsAlive: true, MaxSP: 150, CurrentSP: 42},
+				{ID: "2", EntityID: 2, EntityType: combatdomain.ParticipantTypeCharacter, Side: combatdomain.SidePlayer, IsAlive: true, MaxSP: 150, CurrentSP: 80},
 			},
+			wantSP: 42,
 		},
 		{
-			name: "pvp",
+			name: "pvp_keeps_10",
 			parts: []*combatdomain.Participant{
-				{ID: "1", EntityID: 1, EntityType: combatdomain.ParticipantTypeCharacter, Side: combatdomain.SidePlayer, IsAlive: true, MaxSP: 150, CurrentSP: 150, SavedSP: 10, HasSavedSP: true},
-				{ID: "2", EntityID: 2, EntityType: combatdomain.ParticipantTypeCharacter, Side: combatdomain.SideEnemy, IsAlive: true, MaxSP: 150, CurrentSP: 150, SavedSP: 90, HasSavedSP: true},
+				{ID: "1", EntityID: 1, EntityType: combatdomain.ParticipantTypeCharacter, Side: combatdomain.SidePlayer, IsAlive: true, MaxSP: 150, CurrentSP: 10},
+				{ID: "2", EntityID: 2, EntityType: combatdomain.ParticipantTypeCharacter, Side: combatdomain.SideEnemy, IsAlive: true, MaxSP: 150, CurrentSP: 90},
 			},
+			wantSP: 10,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -56,26 +60,25 @@ func TestFIX61_BattleStartSendsFullSPCallback(t *testing.T) {
 				t.Fatalf("first callback = %q, want onUPP", first.method)
 			}
 			payload, ok := first.args[0].(map[string]interface{})
-			if !ok || payload["currentSp"] != 150 {
-				t.Fatalf("onUPP payload = %#v, want currentSp=150", first.args[0])
+			if !ok || payload["currentSp"] != tc.wantSP {
+				t.Fatalf("onUPP payload = %#v, want currentSp=%d", first.args[0], tc.wantSP)
 			}
 		})
 	}
 }
 
-func TestFIX61_PersistedSPDoesNotUseBattleSP(t *testing.T) {
-	p := &combatdomain.Participant{
-		ID:         "1",
-		EntityID:   1,
-		EntityType: combatdomain.ParticipantTypeCharacter,
-		Side:       combatdomain.SidePlayer,
-		MaxSP:      150,
-		CurrentSP:  0,
-		SavedSP:    77,
-		HasSavedSP: true,
+func TestFIX62B_ClampSPBounds(t *testing.T) {
+	if got := combatdomain.ClampSP(-5, 150); got != 0 {
+		t.Fatalf("ClampSP(-5, 150) = %d, want 0", got)
 	}
-	if got := p.PersistedSP(); got != 77 {
-		t.Fatalf("PersistedSP() = %d, want 77", got)
+	if got := combatdomain.ClampSP(0, 150); got != 0 {
+		t.Fatalf("ClampSP(0, 150) = %d, want 0", got)
+	}
+	if got := combatdomain.ClampSP(42, 150); got != 42 {
+		t.Fatalf("ClampSP(42, 150) = %d, want 42", got)
+	}
+	if got := combatdomain.ClampSP(999, 150); got != 150 {
+		t.Fatalf("ClampSP(999, 150) = %d, want 150", got)
 	}
 }
 
@@ -96,7 +99,7 @@ func (r *fix61SaveErrCharRepo) Update(_ context.Context, c *domainchar.Character
 	return nil
 }
 
-func TestFIX61_R1_EndBattleRestoresSavedSP(t *testing.T) {
+func TestFIX62B_EndBattlePersistsRemainingSP(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		protocol string
@@ -108,13 +111,13 @@ func TestFIX61_R1_EndBattleRestoresSavedSP(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			battle := combatdomain.NewBattle(combatdomain.BattleTypePVE, 1)
-			battle.ID = "fix61-sp-" + tc.name
+			battle.ID = "fix62-sp-" + tc.name
 			battle.State = combatdomain.BattleStateEnded
 			battle.Result = &combatdomain.BattleResult{WinnerSide: combatdomain.SidePlayer}
 			battle.AddParticipant(&combatdomain.Participant{
 				ID: "7", EntityID: 7, EntityType: combatdomain.ParticipantTypeCharacter, Side: combatdomain.SidePlayer,
 				IsAlive: true, MaxHP: 1000, CurrentHP: 800, MaxMP: 500, CurrentMP: 300,
-				MaxSP: 150, CurrentSP: 0, SavedSP: 77, HasSavedSP: true,
+				MaxSP: 150, CurrentSP: 35,
 			})
 			charRepo := &fix61SaveErrCharRepo{
 				char:    &domainchar.Character{ID: 7, Name: "Hero", Level: 80, MaxHP: 1000, CurrentHP: 800, MaxMP: 500, CurrentMP: 300, MaxSP: 150, CurrentSP: 77},
@@ -141,19 +144,19 @@ func TestFIX61_R1_EndBattleRestoresSavedSP(t *testing.T) {
 			if _, err := h.EndBattle(ctx, []interface{}{battle.ID}); err != nil {
 				t.Fatalf("EndBattle err: %v", err)
 			}
-			if charRepo.char.CurrentSP != 77 {
-				t.Fatalf("DB CurrentSP = %d, want 77", charRepo.char.CurrentSP)
+			if tc.saveErr == nil && charRepo.char.CurrentSP != 35 {
+				t.Fatalf("DB CurrentSP = %d, want 35", charRepo.char.CurrentSP)
 			}
 			foundSP := false
 			for _, c := range tr.calls {
 				if c.method == "onUPP" {
-					if p, ok := c.args[0].(map[string]interface{}); ok && p["currentSp"] == 77 {
+					if p, ok := c.args[0].(map[string]interface{}); ok && p["currentSp"] == 35 {
 						foundSP = true
 					}
 				}
 			}
 			if !foundSP {
-				t.Fatalf("expected onUPP {currentSp: 77}, got %v", tr.calls)
+				t.Fatalf("expected onUPP {currentSp: 35}, got %v", tr.calls)
 			}
 		})
 	}

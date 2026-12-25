@@ -51,9 +51,7 @@ func copyCharStatsToParticipant(p *combat.Participant, c *character.Character) {
 	if p.MaxSP <= 0 {
 		p.MaxSP = stats.FixedMaxSP
 	}
-	p.SavedSP = c.CurrentSP
-	p.HasSavedSP = true
-	p.CurrentSP = p.MaxSP
+	p.CurrentSP = combat.ClampSP(c.CurrentSP, p.MaxSP)
 	p.Attack = c.Attack
 	p.Defense = c.Defense
 	p.MagicAttack = c.MagicAttack

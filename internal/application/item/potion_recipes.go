@@ -39,6 +39,19 @@ var potionRecipes = map[int]potionRecipe{
 	4018: {mp: 10000, mpPct: 30},
 }
 
+var spPotionAmounts = map[int]int{
+	2427: 15,
+	2430: 20,
+	2431: 25,
+	2568: 35,
+	2569: 50,
+}
+
+func SPPotionAmount(templateID int) (int, bool) {
+	amount, ok := spPotionAmounts[templateID]
+	return amount, ok
+}
+
 func PotionAmounts(templateID, level, maxHP, maxMP int) (hp int, mp int, ok bool) {
 	if amount, kind, fixed := GetPotionHealAmount(templateID); fixed {
 		if kind == PotionHealMP {

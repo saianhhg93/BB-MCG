@@ -214,3 +214,13 @@ func (r *CharacterRepository) UpdateStats(ctx context.Context, id int64, hp, mp,
 	}
 	return nil
 }
+
+func (r *CharacterRepository) SpendVigor(ctx context.Context, id int64, cost int) (int, int, bool, error) {
+	var ok bool
+	var vigor int
+	var maxVigor int
+	if err := r.db.pool.QueryRow(ctx, "select ok, vigor, max_vigor from player.spend_vigor($1, $2)", id, cost).Scan(&ok, &vigor, &maxVigor); err != nil {
+		return 0, 0, false, pkgerrors.Wrap(err, "failed to spend character vigor")
+	}
+	return vigor, maxVigor, ok, nil
+}

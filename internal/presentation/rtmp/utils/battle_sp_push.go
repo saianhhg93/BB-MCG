@@ -47,10 +47,10 @@ func SendBattleEndCharacterSP(conn BattleSPCallbackSender, characterID string, p
 		return
 	}
 	target := findBattleCharacterParticipant(characterID, participants)
-	if target == nil || (!target.HasSavedSP && target.MaxSP <= 0) {
+	if target == nil || target.MaxSP <= 0 {
 		return
 	}
-	if err := conn.SendCallback("onUPP", map[string]interface{}{"currentSp": target.PersistedSP()}); err != nil && logger != nil {
+	if err := conn.SendCallback("onUPP", map[string]interface{}{"currentSp": combatdomain.ClampSP(target.CurrentSP, target.MaxSP)}); err != nil && logger != nil {
 		logger.Warn("Failed to send battle-end character SP callback", zap.Error(err))
 	}
 }

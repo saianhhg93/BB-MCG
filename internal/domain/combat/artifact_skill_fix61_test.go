@@ -26,8 +26,6 @@ func newArtActor(id string, entityID int64, side Side, pos int, et ParticipantTy
 	p.CurrentMP = 1000
 	p.MaxSP = 150
 	p.CurrentSP = 150
-	p.SavedSP = 42
-	p.HasSavedSP = true
 	p.Attack = 500
 	p.MagicAttack = 500
 	p.Defense = 200

@@ -15,7 +15,7 @@ import (
 )
 
 func TestHasFarmPlantVigor(t *testing.T) {
-	char := &domainchar.Character{CurrentSP: 25}
+	char := &domainchar.Character{Vigor: 25, CurrentSP: 0}
 
 	if !hasFarmPlantVigor(char, farmPlantVigorCost) {
 		t.Fatalf("expected character to have enough vigor")
@@ -23,26 +23,6 @@ func TestHasFarmPlantVigor(t *testing.T) {
 
 	if hasFarmPlantVigor(char, farmPlantVigorCost+1) {
 		t.Fatalf("expected character to lack vigor for larger cost")
-	}
-}
-
-func TestSpendFarmPlantVigor(t *testing.T) {
-	char := &domainchar.Character{CurrentSP: 40}
-
-	if !spendFarmPlantVigor(char, farmPlantVigorCost) {
-		t.Fatalf("expected vigor spend to succeed")
-	}
-
-	if char.CurrentSP != 15 {
-		t.Fatalf("expected vigor to be 15, got %d", char.CurrentSP)
-	}
-
-	if spendFarmPlantVigor(char, farmPlantVigorCost) {
-		t.Fatalf("expected second vigor spend to fail")
-	}
-
-	if char.CurrentSP != 15 {
-		t.Fatalf("expected vigor to stay 15 after failed spend, got %d", char.CurrentSP)
 	}
 }
 

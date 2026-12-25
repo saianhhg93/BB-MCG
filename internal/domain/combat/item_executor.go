@@ -5,11 +5,13 @@ package combat
 import (
 	"strconv"
 
+	"mcgame-server/internal/domain/stats"
+
 	"go.uber.org/zap"
 )
 
 type ItemHandler interface {
-	ExecuteItemUse(ownerID int64, target *Participant, itemID int) (hpRestored int, mpRestored int, consumed bool)
+	ExecuteItemUse(ownerID int64, target *Participant, itemID int) (hpRestored int, mpRestored int, spRestored int, consumed bool)
 }
 
 func itemOwnerID(actor *Participant) int64 {
@@ -49,13 +51,27 @@ func (tp *TurnProcessor) executeItem(actor *Participant, cmd *BattleCommand) []*
 	if tp.itemHandler == nil {
 		return []*BattleAction{action}
 	}
-	hpRestored, mpRestored, consumed := tp.itemHandler.ExecuteItemUse(itemOwnerID(actor), target, cmd.ItemSlot)
+	hpRestored, mpRestored, spRestored, consumed := tp.itemHandler.ExecuteItemUse(itemOwnerID(actor), target, cmd.ItemSlot)
 	if !consumed {
 		return []*BattleAction{action}
 	}
 
 	hpRestored = tp.heal(target, hpRestored)
 	target.CurrentMP = min(target.CurrentMP+mpRestored, target.MaxMP)
+	if spRestored > 0 {
+		maxSP := target.MaxSP
+		if maxSP <= 0 && target.EntityType == ParticipantTypeCharacter {
+			maxSP = stats.FixedMaxSP
+			target.MaxSP = maxSP
+		}
+		if maxSP > 0 {
+			target.CurrentSP = min(target.CurrentSP+spRestored, maxSP)
+		}
+		if action.TargetState == nil {
+			action.TargetState = map[string]interface{}{}
+		}
+		action.TargetState["rSp"] = target.CurrentSP
+	}
 	action.TargetNewHP = target.CurrentHP
 	action.TargetNewMP = target.CurrentMP
 	action.Damage = -hpRestored
@@ -64,6 +80,7 @@ func (tp *TurnProcessor) executeItem(actor *Participant, cmd *BattleCommand) []*
 		zap.String("target_id", target.ID),
 		zap.Int("item_id", cmd.ItemSlot),
 		zap.Int("hp_restored", hpRestored),
-		zap.Int("mp_restored", mpRestored))
+		zap.Int("mp_restored", mpRestored),
+		zap.Int("sp_restored", spRestored))
 	return []*BattleAction{action}
 }

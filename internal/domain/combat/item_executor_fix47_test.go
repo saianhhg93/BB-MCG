@@ -9,10 +9,10 @@ type fix47Potion struct {
 	uses   int
 }
 
-func (p *fix47Potion) ExecuteItemUse(ownerID int64, target *Participant, itemID int) (int, int, bool) {
+func (p *fix47Potion) ExecuteItemUse(ownerID int64, target *Participant, itemID int) (int, int, int, bool) {
 	p.owner, p.target = ownerID, target.ID
 	p.uses++
-	return 300, 40, true
+	return 300, 40, 0, true
 }
 
 func TestFix47_BattlePotionReachesTheChosenAlly(t *testing.T) {

@@ -249,12 +249,16 @@ func (h *Handler) startFishing(ctx *rtmp.RPCContext, characterID int64, npc *mod
 	}
 
 	const fishingVigorCost = 1
-	if char.CurrentSP < fishingVigorCost {
+	remainingVigor, _, ok, err := h.charService.SpendVigor(ctx.Context, characterID, fishingVigorCost)
+	if err != nil {
+		return err
+	}
+	if !ok {
 		_ = ctx.Connection.SendCallback("onSystemMsgCode", 20)
 		return nil
 	}
 
-	char.CurrentSP -= fishingVigorCost
+	char.Vigor = remainingVigor
 	char.FishDex++
 	if err := h.charService.Update(ctx.Context, char); err != nil {
 		return err
@@ -263,7 +267,7 @@ func (h *Handler) startFishing(ctx *rtmp.RPCContext, characterID int64, npc *mod
 	if err := ctx.Connection.SendCallback("onSetCharState", map[string]interface{}{"cid": ctx.CharacterID, "state": 26}); err != nil {
 		return err
 	}
-	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"vigor": char.CurrentSP, "fishDex": char.FishDex})
+	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"vigor": remainingVigor, "fishDex": char.FishDex})
 	if err := h.sendFishingTempReward(ctx, characterID, npc); err != nil {
 		return err
 	}

@@ -87,8 +87,6 @@ type Participant struct {
 	CurrentMP       int
 	MaxSP           int
 	CurrentSP       int
-	SavedSP         int
-	HasSavedSP      bool
 	Attack          int
 	Defense         int
 	MagicAttack     int
@@ -187,11 +185,17 @@ func (p *Participant) UseMP(amount int) bool {
 	return true
 }
 
-func (p *Participant) PersistedSP() int {
-	if p.HasSavedSP {
-		return p.SavedSP
+func ClampSP(sp, maxSP int) int {
+	if maxSP <= 0 {
+		maxSP = stats.FixedMaxSP
 	}
-	return p.CurrentSP
+	if sp < 0 {
+		return 0
+	}
+	if sp > maxSP {
+		return maxSP
+	}
+	return sp
 }
 
 func (p *Participant) ToDTO() map[string]interface{} {

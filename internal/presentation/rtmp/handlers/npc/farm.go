@@ -461,33 +461,29 @@ func (h *Handler) sendBlockingFarmPlotNotice(ctx *rtmp.RPCContext, characterID i
 }
 
 func hasFarmPlantVigor(char *domainchar.Character, cost int) bool {
-	return char != nil && cost > 0 && char.CurrentSP >= cost
-}
-
-func spendFarmPlantVigor(char *domainchar.Character, cost int) bool {
-	if !hasFarmPlantVigor(char, cost) {
-		return false
-	}
-
-	char.CurrentSP -= cost
-	return true
+	return char != nil && cost > 0 && char.Vigor >= cost
 }
 
 func (h *Handler) applyFarmPlantVigorCost(ctx *rtmp.RPCContext, char *domainchar.Character) {
-	if h.charService == nil || !spendFarmPlantVigor(char, farmPlantVigorCost) {
+	if h.charService == nil || char == nil || farmPlantVigorCost <= 0 {
 		return
 	}
 
-	if err := h.charService.Update(ctx.Context, char); err != nil {
+	remaining, _, ok, err := h.charService.SpendVigor(ctx.Context, char.ID, farmPlantVigorCost)
+	if err != nil {
 		h.logger.Warn("Failed to persist farm plant vigor cost",
 			zap.Int64("character_id", char.ID),
 			zap.Int("vigor_cost", farmPlantVigorCost),
 			zap.Error(err))
 		return
 	}
+	if !ok {
+		return
+	}
+	char.Vigor = remaining
 
 	_ = ctx.Connection.SendCallback("onSystemSay", fmt.Sprintf("Mất %d điểm sức lực", farmPlantVigorCost))
-	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"vigor": char.CurrentSP})
+	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"vigor": remaining})
 }
 
 func farmPlantSkillLevelEnough(char *domainchar.Character, cropNPCID int, gameData *gamedata.Manager) bool {
