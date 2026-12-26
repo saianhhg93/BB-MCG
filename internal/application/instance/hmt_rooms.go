@@ -283,6 +283,8 @@ func (s *Service) EnterHMTAdvRoom(ctx context.Context, charID int64, seatNum int
 	return char, s.BuildHMTData(ctx, char), fmt.Sprintf("Đã vào vị trí tu luyện cao cấp số %d (tiêu %d Chiến tích).", seatNum, meritCost)
 }
 
+const hmtResetGoldCost = int64(999)
+
 func (s *Service) ResetHMTProgress(ctx context.Context, charID int64) (*domainchar.Character, bool) {
 	if !HMTResetOpen() {
 		return nil, false
@@ -292,9 +294,25 @@ func (s *Service) ResetHMTProgress(ctx context.Context, charID int64) (*domainch
 		return nil, false
 	}
 	st := s.loadFeatureMap(ctx, charID, domainfeature.FeatureHMTXLS)
+	if readIntFromMap(st, "roomType", 0) > 0 || readBoolFromMap(st, "hasAward") {
+		return char, false
+	}
+	weekKey := s.TrialsWeekKey()
+	if prevWeek, _ := st["resetWeek"].(string); prevWeek == weekKey {
+		return char, false
+	}
+	if _, err := char.DeductBasicCurrency(domainchar.BasicCurrencyGold, hmtResetGoldCost); err != nil {
+		return char, false
+	}
+	if s.charRepo != nil {
+		if err := s.charRepo.Update(ctx, char); err != nil {
+			_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyGold, hmtResetGoldCost)
+			return char, false
+		}
+	}
+	st["resetWeek"] = weekKey
 	st["resetCount"] = readIntFromMap(st, "resetCount", 0) + 1
 	st["flagat"] = 0
-	delete(st, "hasAward")
 	s.saveFeatureMap(ctx, charID, domainfeature.FeatureHMTXLS, st)
 	return char, true
 }

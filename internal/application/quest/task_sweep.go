@@ -186,8 +186,8 @@ func (s *AutoTaskSweepService) StartSweep(ctx context.Context, charID int64, tas
 		if spec.SilverCost > 0 && c.MoneyBind+c.Money < spec.SilverCost {
 			return map[string]interface{}{"taskId": 0}, c
 		}
-		if useBook && s.itemConsumer != nil {
-			if !s.itemConsumer.ConsumeBagTemplate(ctx, charID, AutoTaskItemTemplateID, 1) {
+		if useBook {
+			if s.itemConsumer == nil || !s.itemConsumer.ConsumeBagTemplate(ctx, charID, AutoTaskItemTemplateID, 1) {
 				return map[string]interface{}{"taskId": 0}, c
 			}
 		}
@@ -351,13 +351,16 @@ func (s *AutoTaskSweepService) TaskFinishByGold(ctx context.Context, charID int6
 		if err != nil || c == nil {
 			return map[string]interface{}{"flag": false}, nil, false
 		}
-		if _, err := c.DeductBasicCurrency(character.BasicCurrencyGold, int64(goldCost)); err != nil {
+		if c.Gold < int64(goldCost) {
 			return map[string]interface{}{"flag": false}, c, false
 		}
-		if mode == 2 && useBook && s.itemConsumer != nil {
-			if !s.itemConsumer.ConsumeBagTemplate(ctx, charID, AutoTaskItemTemplateID, 1) {
+		if mode == 2 && useBook {
+			if s.itemConsumer == nil || !s.itemConsumer.ConsumeBagTemplate(ctx, charID, AutoTaskItemTemplateID, 1) {
 				return map[string]interface{}{"flag": false}, c, false
 			}
+		}
+		if _, err := c.DeductBasicCurrency(character.BasicCurrencyGold, int64(goldCost)); err != nil {
+			return map[string]interface{}{"flag": false}, c, false
 		}
 		c.GainExperience(expAdd)
 		_, _ = c.AddBasicCurrency(character.BasicCurrencyMoneyBind, moneyAdd)

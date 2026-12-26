@@ -237,8 +237,8 @@ func (s *Service) SkipStep(ctx context.Context, charID int64) (map[string]interf
 	return s.buildMazeWire(st), true
 }
 
-func (s *Service) AnswerQuestion(ctx context.Context, charID int64, answerNum, rightNum int) *domainchar.Character {
-	if answerNum <= 0 || s.charRepo == nil || charID <= 0 {
+func (s *Service) AnswerQuestion(ctx context.Context, charID int64, answerNum, _ int) *domainchar.Character {
+	if answerNum <= 0 || charID <= 0 {
 		return nil
 	}
 	st := s.loadDayState(ctx, charID)
@@ -247,18 +247,7 @@ func (s *Service) AnswerQuestion(ctx context.Context, charID int64, answerNum, r
 	}
 	st["questionPending"] = false
 	s.saveState(ctx, charID, st)
-	char, err := s.charRepo.FindByID(ctx, charID)
-	if err != nil || char == nil {
-		return nil
-	}
-	expectedRight := intFromMap(st, "questionAnswer", 0)
-	if expectedRight <= 0 || rightNum != expectedRight {
-		return char
-	}
-	_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, 3000)
-	char.GainExperience(5000)
-	_ = s.charRepo.Update(ctx, char)
-	return char
+	return nil
 }
 
 func (s *Service) buildMazeWire(st map[string]interface{}) map[string]interface{} {

@@ -206,7 +206,7 @@ func (h *Handler) handleInstanceDoorScript(ctx *rtmp.RPCContext, characterID int
 
 func (h *Handler) enterClassicInstance(ctx *rtmp.RPCContext, characterID int64, npcID int, spec *classicInstanceSpec) error {
 	if spec != nil && (spec.TargetMap == 515 || spec.TargetMap == 578 || spec.TargetMap == 2005) {
-		_ = ctx.Connection.SendCallback("onNpcMsg", npcID, "Khu vực này hiện chưa mở.")
+		_ = ctx.Connection.SendCallback("onNpcMsg", npcID, "Tính năng này chưa mở.")
 		return nil
 	}
 	char, err := h.charService.GetByID(ctx.Context, characterID)

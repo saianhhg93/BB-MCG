@@ -30,8 +30,8 @@ func TestFIX66D5_ClosedEmptyMapDoorsBlocked(t *testing.T) {
 		if tr.hasCmd("onSceneEnter") {
 			t.Fatalf("%s must not teleport to closed map", fn)
 		}
-		if !tr.hasCmd("onNpcMsg") {
-			t.Fatalf("%s must send onNpcMsg notice", fn)
+		if !tr.hasMsg("Tính năng này chưa mở.") {
+			t.Fatalf("%s must send Tính năng này chưa mở.", fn)
 		}
 	}
 
@@ -54,15 +54,20 @@ func TestFIX66D5_ClosedEmptyMapDoorsBlocked(t *testing.T) {
 
 type mockNPCTransport struct {
 	cmds []string
+	msgs []string
 }
 
-func (m *mockNPCTransport) WriteCommand(_ context.Context, method string, _ []interface{}) error {
+func (m *mockNPCTransport) WriteCommand(_ context.Context, method string, args []interface{}) error {
 	m.cmds = append(m.cmds, method)
+	if method == "onNpcMsg" && len(args) >= 2 {
+		if s, ok := args[1].(string); ok {
+			m.msgs = append(m.msgs, s)
+		}
+	}
 	return nil
 }
-func (m *mockNPCTransport) WriteCommandSync(_ context.Context, method string, _ []interface{}) error {
-	m.cmds = append(m.cmds, method)
-	return nil
+func (m *mockNPCTransport) WriteCommandSync(_ context.Context, method string, args []interface{}) error {
+	return m.WriteCommand(context.Background(), method, args)
 }
 func (m *mockNPCTransport) WriteResult(context.Context, int64, interface{}) error { return nil }
 func (m *mockNPCTransport) WriteError(context.Context, int64, error) error        { return nil }
@@ -71,6 +76,14 @@ func (m *mockNPCTransport) Close() error                                        
 func (m *mockNPCTransport) hasCmd(method string) bool {
 	for _, c := range m.cmds {
 		if c == method {
+			return true
+		}
+	}
+	return false
+}
+func (m *mockNPCTransport) hasMsg(want string) bool {
+	for _, s := range m.msgs {
+		if s == want {
 			return true
 		}
 	}

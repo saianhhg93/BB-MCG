@@ -273,7 +273,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if strings.HasPrefix(funcID, "chu_ma_dien_enter_") {
 		idStr := funcID[len("chu_ma_dien_enter_"):]
 		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", npcID, "Khu vực này hiện chưa mở.")
+		ctx.Connection.SendCallback("onNpcMsg", npcID, "Tính năng này chưa mở.")
 		return nil, nil
 	}
 
@@ -329,14 +329,14 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if strings.HasPrefix(funcID, "hmt_challenge_start_") {
 		idStr := funcID[len("hmt_challenge_start_"):]
 		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", npcID, "Khu vực này hiện chưa mở.")
+		ctx.Connection.SendCallback("onNpcMsg", npcID, "Tính năng này chưa mở.")
 		return nil, nil
 	}
 
 	if strings.HasPrefix(funcID, "hmt_tele_515_") {
 		idStr := funcID[len("hmt_tele_515_"):]
 		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", npcID, "Khu vực này hiện chưa mở.")
+		ctx.Connection.SendCallback("onNpcMsg", npcID, "Tính năng này chưa mở.")
 		return nil, nil
 	}
 
@@ -393,14 +393,14 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if strings.HasPrefix(funcID, "park_enter_") {
 		idStr := funcID[len("park_enter_"):]
 		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", npcID, "Khu vực này hiện chưa mở.")
+		ctx.Connection.SendCallback("onNpcMsg", npcID, "Tính năng này chưa mở.")
 		return nil, nil
 	}
 
 	if strings.HasPrefix(funcID, "park_status_") {
 		idStr := funcID[len("park_status_"):]
 		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", npcID, "Khu vực này hiện chưa mở.")
+		ctx.Connection.SendCallback("onNpcMsg", npcID, "Tính năng này chưa mở.")
 		return nil, nil
 	}
 

@@ -73,14 +73,18 @@ func TestFIX66D4_MazeAnswerQuestionRequiresInMazeAndCorrectAnswer(t *testing.T) 
 	}
 	st := svc.loadDayState(ctx, c.ID)
 	st["questionPending"] = true
-	st["questionAnswer"] = 2
 	svc.saveState(ctx, c.ID, st)
 
-	svc.AnswerQuestion(ctx, c.ID, 1, 1)
-	if c.MoneyBind != 1000 {
-		t.Fatalf("wrong answer must not grant silver: moneyBind=%d", c.MoneyBind)
+	if got := svc.AnswerQuestion(ctx, c.ID, 1, 1); got != nil {
+		t.Fatalf("AnswerQuestion must return nil without rewarding, got %v", got)
 	}
-	if got := svc.AnswerQuestion(ctx, c.ID, 1, 2); got != nil {
+	if c.MoneyBind != 1000 || c.Experience != 0 {
+		t.Fatalf("AnswerQuestion must never grant silver/exp: moneyBind=%d exp=%d", c.MoneyBind, c.Experience)
+	}
+	if boolFromMap(svc.loadDayState(ctx, c.ID), "questionPending") {
+		t.Fatalf("AnswerQuestion must clear questionPending so player can continue")
+	}
+	if got := svc.AnswerQuestion(ctx, c.ID, 1, 1); got != nil {
 		t.Fatalf("duplicate answer after pending cleared must return nil")
 	}
 }

@@ -140,4 +140,15 @@ func TestFIX66D2_TaskSweepQuotaGoldAndTiming(t *testing.T) {
 	if res, _ := svc.StartSweep(ctx, c.ID, 102, false, 1, 0); res["taskId"] != 0 {
 		t.Fatalf("quota exhausted (1+4=5) must block extra sweep: %#v", res)
 	}
+
+	c2 := domainchar.NewCharacter(uuid.New(), "NoBookHero", 1, 0)
+	c2.ID, c2.Level, c2.Gold, c2.MoneyBind = 21, 125, 200, 1000000
+	svc2 := NewAutoTaskSweepService(&atFeatRepo{states: map[string]*domainfeature.CharacterFeatureState{}}, &atCharRepo{c: c2}, &countingItemConsumer{ok: false})
+	svc2.nowFn = func() time.Time { return now }
+	if res, _ := svc2.StartSweep(ctx, c2.ID, 1, true, 6, 0); res["taskId"] != 0 || c2.MoneyBind != 1000000 {
+		t.Fatalf("StartSweep with useBook=true and missing book must reject without charging silver: res=%#v silver=%d", res, c2.MoneyBind)
+	}
+	if res, _, ok := svc2.TaskFinishByGold(ctx, c2.ID, 1, 2, 6, 0, true); ok || res["flag"] != false || c2.Gold != 200 {
+		t.Fatalf("TaskFinishByGold mode 2 with useBook=true and missing book must reject without charging gold: ok=%v gold=%d", ok, c2.Gold)
+	}
 }
