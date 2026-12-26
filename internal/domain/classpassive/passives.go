@@ -17,7 +17,7 @@ const (
 type CombatEffects struct {
 	ElementChainDamageMult float64
 	BattlePetPairPct       int
-	PetCatchRateBonus      int
+	PetCatchPoints         int
 	PetExpPct              int
 	PetDebuffResist        float64
 }
@@ -37,7 +37,7 @@ type Spec struct {
 	ReduceHurt2       int
 	DebuffResist      float64
 	BattlePetPairPct  int
-	PetCatchRateBonus int
+	PetCatchPoints    int
 	PetExpPct         int
 	PetDebuffResist   float64
 }
@@ -133,9 +133,9 @@ func init() {
 	phucPhapIDs := [10]int{2175, 2177, 2176, 2178, 2179, 2180, 2181, 2182, 2183, 2184}
 	for i := 0; i < 10; i++ {
 		register(Spec{
-			SkillID:           phucPhapIDs[i],
-			Kind:              KindPetPassive,
-			PetCatchRateBonus: i + 1,
+			SkillID:        phucPhapIDs[i],
+			Kind:           KindPetPassive,
+			PetCatchPoints: i + 1,
 		})
 	}
 

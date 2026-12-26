@@ -382,7 +382,13 @@ func (tp *TurnProcessor) executeCatch(actor *Participant, cmd *BattleCommand) []
 
 	catchResult := CatchResult{}
 	if tp.catchHandler != nil {
-		catchResult = tp.catchHandler.AttemptCatch(actor.ID, target.EntityID, target.Level, target.CurrentHP, target.MaxHP)
+		catchResult = tp.catchHandler.AttemptCatch(CatchRequest{
+			ActorID:          actor.ID,
+			CreatureEntityID: target.EntityID,
+			CreatureLevel:    target.Level,
+			CurrentHP:        target.CurrentHP,
+			MaxHP:            target.MaxHP,
+		})
 	}
 
 	if catchResult.Success && catchResult.PetID > 0 {

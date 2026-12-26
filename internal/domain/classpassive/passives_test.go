@@ -25,11 +25,11 @@ func TestAllSkillIDs_Exact112AndNonContiguous(t *testing.T) {
 	if spec, ok := Lookup(1977); !ok || spec.DebuffResist != 1 {
 		t.Fatalf("Thần Thánh Trị Liệu lv1 (1977) = %+v ok=%v, want DebuffResist=1", spec, ok)
 	}
-	if spec, ok := Lookup(2177); !ok || spec.PetCatchRateBonus != 2 {
-		t.Fatalf("Phục Pháp Thuật lv2 (2177) = %+v ok=%v, want PetCatchRateBonus=2", spec, ok)
+	if spec, ok := Lookup(2177); !ok || spec.PetCatchPoints != 2 {
+		t.Fatalf("Phục Pháp Thuật lv2 (2177) = %+v ok=%v, want PetCatchPoints=2", spec, ok)
 	}
-	if spec, ok := Lookup(2176); !ok || spec.PetCatchRateBonus != 3 {
-		t.Fatalf("Phục Pháp Thuật lv3 (2176) = %+v ok=%v, want PetCatchRateBonus=3", spec, ok)
+	if spec, ok := Lookup(2176); !ok || spec.PetCatchPoints != 3 {
+		t.Fatalf("Phục Pháp Thuật lv3 (2176) = %+v ok=%v, want PetCatchPoints=3", spec, ok)
 	}
 	if spec, ok := Lookup(3423); !ok || !spec.IgnoreCounterProp || spec.CriticalDamage != 50 {
 		t.Fatalf("Linh Năng Minh Mẫn (3423) = %+v ok=%v, want IgnoreCounterProp+CritDmg=50", spec, ok)

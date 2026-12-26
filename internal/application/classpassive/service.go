@@ -89,8 +89,8 @@ func (s *Service) CombatEffects(ctx context.Context, charID int64) domainpassive
 		if spec.BattlePetPairPct > eff.BattlePetPairPct {
 			eff.BattlePetPairPct = spec.BattlePetPairPct
 		}
-		if spec.PetCatchRateBonus > eff.PetCatchRateBonus {
-			eff.PetCatchRateBonus = spec.PetCatchRateBonus
+		if spec.PetCatchPoints > eff.PetCatchPoints {
+			eff.PetCatchPoints = spec.PetCatchPoints
 		}
 		if spec.PetExpPct > eff.PetExpPct {
 			eff.PetExpPct = spec.PetExpPct

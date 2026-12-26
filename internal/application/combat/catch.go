@@ -22,12 +22,14 @@ func newCombatCatchHandler(service *Service) domaincombat.CatchHandler {
 	return &combatCatchHandler{service: service}
 }
 
-func (h *combatCatchHandler) AttemptCatch(actorID string, creatureEntityID int64, creatureLevel int, currentHP int, maxHP int) domaincombat.CatchResult {
+const catchDeficitPenaltyPct = 5
+
+func (h *combatCatchHandler) AttemptCatch(req domaincombat.CatchRequest) domaincombat.CatchResult {
 	if h == nil || h.service == nil || h.service.petService == nil || h.service.charRepo == nil {
 		return domaincombat.CatchResult{}
 	}
 
-	charID, err := strconv.ParseInt(actorID, 10, 64)
+	charID, err := strconv.ParseInt(req.ActorID, 10, 64)
 	if err != nil {
 		return domaincombat.CatchResult{}
 	}
@@ -42,19 +44,23 @@ func (h *combatCatchHandler) AttemptCatch(actorID string, creatureEntityID int64
 		return domaincombat.CatchResult{}
 	}
 
-	creatureTpl := gm.GetCreature(int(creatureEntityID))
+	creatureTpl := gm.GetCreature(int(req.CreatureEntityID))
 	if creatureTpl == nil {
 		return domaincombat.CatchResult{}
 	}
 
+	passivePoints := h.service.petCatchPoints(context.Background(), charID)
+	totalPoints := passivePoints + max(req.ItemCatchPoints, 0)
 	baseResult := domaincombat.CatchResult{
-		SelfCatch: maxCatchDisplayValue(char.Level),
+		SelfCatch: totalPoints,
 	}
 
-	if int(creatureTpl.Catchable) != 1 {
+	difficulty := int(creatureTpl.Catchable)
+	if difficulty <= 0 {
 		return baseResult
 	}
 
+	creatureLevel := req.CreatureLevel
 	if creatureLevel <= 0 {
 		creatureLevel = int(creatureTpl.UseLv)
 	}
@@ -68,8 +74,7 @@ func (h *combatCatchHandler) AttemptCatch(actorID string, creatureEntityID int64
 	}
 
 	catchBase, catchHPBonus := h.service.petCatchRates()
-	passiveBonus := h.service.petCatchRateBonus(context.Background(), charID)
-	rate := calculateCatchRateWithBonus(char.Level, creatureLevel, currentHP, maxHP, catchBase, catchHPBonus, passiveBonus)
+	rate := calculateCatchRateDetailed(char.Level, creatureLevel, req.CurrentHP, req.MaxHP, catchBase, catchHPBonus, difficulty, totalPoints, req.ItemCatchRatePct)
 	baseResult.Rate = rate
 	if rate <= 0 {
 		return baseResult
@@ -82,12 +87,12 @@ func (h *combatCatchHandler) AttemptCatch(actorID string, creatureEntityID int64
 		return baseResult
 	}
 
-	petEntity, err := h.service.petService.ContractPet(context.Background(), charID, int(creatureEntityID))
+	petEntity, err := h.service.petService.ContractPet(context.Background(), charID, int(req.CreatureEntityID))
 	if err != nil {
 		if h.service.logger != nil {
 			h.service.logger.Warn("Catch pet contract failed",
 				zap.Int64("character_id", charID),
-				zap.Int64("creature_id", creatureEntityID),
+				zap.Int64("creature_id", req.CreatureEntityID),
 				zap.Error(err))
 		}
 		return baseResult
@@ -98,11 +103,17 @@ func (h *combatCatchHandler) AttemptCatch(actorID string, creatureEntityID int64
 	return baseResult
 }
 
-func calculateCatchRateWithParams(characterLevel int, creatureLevel int, currentHP int, maxHP int, baseStart int, hpBonusScale int) int {
-	return calculateCatchRateWithBonus(characterLevel, creatureLevel, currentHP, maxHP, baseStart, hpBonusScale, 0)
-}
-
-func calculateCatchRateWithBonus(characterLevel int, creatureLevel int, currentHP int, maxHP int, baseStart int, hpBonusScale int, passiveBonus int) int {
+func calculateCatchRateDetailed(
+	characterLevel int,
+	creatureLevel int,
+	currentHP int,
+	maxHP int,
+	baseStart int,
+	hpBonusScale int,
+	difficulty int,
+	catchPoints int,
+	rateBonusPct int,
+) int {
 	if maxHP <= 0 {
 		return 0
 	}
@@ -125,7 +136,11 @@ func calculateCatchRateWithBonus(characterLevel int, creatureLevel int, currentH
 	default:
 		baseRate -= minCatchRateBonus(-levelDelta) * 2
 	}
-	baseRate += passiveBonus
+	baseRate += rateBonusPct
+
+	if deficit := difficulty - catchPoints; deficit > 0 {
+		baseRate -= deficit * catchDeficitPenaltyPct
+	}
 
 	if baseRate < 5 {
 		return 5
@@ -134,6 +149,14 @@ func calculateCatchRateWithBonus(characterLevel int, creatureLevel int, currentH
 		return 95
 	}
 	return baseRate
+}
+
+func calculateCatchRateWithParams(characterLevel int, creatureLevel int, currentHP int, maxHP int, baseStart int, hpBonusScale int) int {
+	return calculateCatchRateDetailed(characterLevel, creatureLevel, currentHP, maxHP, baseStart, hpBonusScale, 0, 0, 0)
+}
+
+func calculateCatchRateWithBonus(characterLevel int, creatureLevel int, currentHP int, maxHP int, baseStart int, hpBonusScale int, passiveBonus int) int {
+	return calculateCatchRateDetailed(characterLevel, creatureLevel, currentHP, maxHP, baseStart, hpBonusScale, 0, 0, passiveBonus)
 }
 
 func calculateCatchRate(characterLevel int, creatureLevel int, currentHP int, maxHP int) int {

@@ -34,11 +34,11 @@ func (s *Service) applyPetClassPassives(ctx context.Context, pet *domaincombat.P
 	}
 }
 
-func (s *Service) petCatchRateBonus(ctx context.Context, charID int64) int {
+func (s *Service) petCatchPoints(ctx context.Context, charID int64) int {
 	if s == nil || s.classPassives == nil || charID <= 0 {
 		return 0
 	}
-	return s.classPassives.CombatEffects(ctx, charID).PetCatchRateBonus
+	return s.classPassives.CombatEffects(ctx, charID).PetCatchPoints
 }
 
 func (s *Service) applyBattleClassPassives(ctx context.Context, battle *domaincombat.Battle) {

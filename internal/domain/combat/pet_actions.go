@@ -4,8 +4,18 @@
 // CatchHandler interface bridges domain catch logic with application-level pet persistence.
 package combat
 
+type CatchRequest struct {
+	ActorID          string
+	CreatureEntityID int64
+	CreatureLevel    int
+	CurrentHP        int
+	MaxHP            int
+	ItemCatchPoints  int
+	ItemCatchRatePct int
+}
+
 type CatchHandler interface {
-	AttemptCatch(actorID string, creatureEntityID int64, creatureLevel int, currentHP int, maxHP int) CatchResult
+	AttemptCatch(req CatchRequest) CatchResult
 }
 
 type CatchResult struct {
