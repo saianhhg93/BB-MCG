@@ -10,12 +10,15 @@ package quest
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strconv"
 	"time"
 
+	"mcgame-server/internal/domain/character"
 	"mcgame-server/internal/domain/quest"
 	"mcgame-server/internal/gamedata/predef"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -110,7 +113,11 @@ func (s *Service) CanTakeLoop(ctx context.Context, charID int64, lid int) (bool,
 		if st.Active {
 			return false, "loop already active"
 		}
-		if nowMs() < st.CooldownEndsAtMs(int(loopTpl.Refresh)) {
+		if IsDailyLoop(lid) {
+			if st.TakeDateMs > 0 && gametime.DayKey(time.UnixMilli(st.TakeDateMs)) == gametime.DayKey(s.now()) {
+				return false, MsgDailyLoopAlreadyTaken
+			}
+		} else if s.nowMs() < st.CooldownEndsAtMs(int(loopTpl.Refresh)) {
 			return false, "cooldown active"
 		}
 	}
@@ -118,33 +125,77 @@ func (s *Service) CanTakeLoop(ctx context.Context, charID int64, lid int) (bool,
 	return true, ""
 }
 
-// TakeLoop creates a new active loop instance and grants its first round.
 func (s *Service) TakeLoop(ctx context.Context, charID int64, lid int) (*quest.LoopState, *quest.QuestProgress, error) {
+	state, qp, _, _, err := s.TakeLoopWithFee(ctx, charID, lid)
+	return state, qp, err
+}
+
+func (s *Service) TakeLoopWithFee(ctx context.Context, charID int64, lid int) (*quest.LoopState, *quest.QuestProgress, *character.Character, int64, error) {
+	unlock := s.lockChar(charID)
+	defer unlock()
+
 	canTake, reason := s.CanTakeLoop(ctx, charID, lid)
 	if !canTake {
-		return nil, nil, pkgerrors.Wrap(pkgerrors.ErrInvalidInput, reason)
+		if reason == MsgDailyLoopAlreadyTaken {
+			return nil, nil, nil, 0, &QuestRuleError{Message: MsgDailyLoopAlreadyTaken, Err: pkgerrors.ErrInvalidInput}
+		}
+		return nil, nil, nil, 0, pkgerrors.Wrap(pkgerrors.ErrInvalidInput, reason)
 	}
 
 	child := s.pickNextChild(ctx, charID, lid, 0)
 	if child == nil {
-		return nil, nil, errors.New("no eligible loop child quest")
+		return nil, nil, nil, 0, errors.New("no eligible loop child quest")
 	}
 
-	state := quest.NewLoopState(charID, lid, nowMs())
+	var char *character.Character
+	fee := int64(0)
+	charged := false
+	if lid == Loop200ID && s.charRepo != nil {
+		var err error
+		char, err = s.charRepo.FindByID(ctx, charID)
+		if err != nil {
+			return nil, nil, nil, 0, err
+		}
+		if char != nil {
+			fee = int64(char.Level) * Loop200FeePerLevel
+			if fee > 0 {
+				if _, err := char.DeductBasicCurrency(character.BasicCurrencyMoney, fee); err != nil {
+					return nil, nil, nil, 0, &QuestRuleError{Message: fmt.Sprintf("Không đủ bạc, cần %d.", fee), Err: pkgerrors.ErrInsufficientFunds}
+				}
+				if err := s.charRepo.Update(ctx, char); err != nil {
+					_, _ = char.AddBasicCurrency(character.BasicCurrencyMoney, fee)
+					return nil, nil, nil, 0, err
+				}
+				charged = true
+			}
+		}
+	}
+
+	refundFee := func() {
+		if charged && char != nil && s.charRepo != nil {
+			_, _ = char.AddBasicCurrency(character.BasicCurrencyMoney, fee)
+			_ = s.charRepo.Update(ctx, char)
+		}
+	}
+
+	state := quest.NewLoopState(charID, lid, s.nowMs())
 	state.ActiveQuestID = int(child.ID)
 	saved, err := s.loopRepo.Upsert(ctx, state)
 	if err != nil {
-		return nil, nil, err
+		refundFee()
+		return nil, nil, nil, 0, err
 	}
 
 	qp, err := s.grantLoopChild(ctx, charID, int(child.ID))
 	if err != nil {
-		return nil, nil, err
+		_, _ = s.loopRepo.Deactivate(ctx, charID, lid)
+		refundFee()
+		return nil, nil, nil, 0, err
 	}
 
 	s.logger.Info("Loop taken",
 		zap.Int64("character_id", charID), zap.Int("loop_id", lid), zap.Int("child_quest_id", int(child.ID)))
-	return saved, qp, nil
+	return saved, qp, char, fee, nil
 }
 
 // CancelLoop deactivates the active instance and drops its current round.

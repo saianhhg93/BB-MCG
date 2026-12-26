@@ -111,6 +111,28 @@ func (s *Service) AddMedalToBag(ctx context.Context, charID int64, tid, count in
 	return slot, entry.N, nil
 }
 
+func (s *Service) RemoveMedalFromBag(ctx context.Context, charID int64, tid, count int) error {
+	if tid <= 0 || count <= 0 {
+		return ErrInvalidArgs
+	}
+	state, err := s.loadState(ctx, charID)
+	if err != nil {
+		return err
+	}
+	for slot, entry := range state.Bag {
+		if isInventory(slot) && entry.T == tid {
+			if entry.N <= count {
+				delete(state.Bag, slot)
+			} else {
+				entry.N -= count
+				state.Bag[slot] = entry
+			}
+			return s.saveState(ctx, charID, state)
+		}
+	}
+	return nil
+}
+
 type MoveResult struct {
 	Type       int
 	JoinTid    int

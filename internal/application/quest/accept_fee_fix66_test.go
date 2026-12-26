@@ -68,6 +68,30 @@ func (r *feeTestQuestRepo) Save(_ context.Context, qp *domainquest.QuestProgress
 	r.active = append(r.active, qp)
 	return nil
 }
+func (r *feeTestQuestRepo) Update(_ context.Context, qp *domainquest.QuestProgress) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for i, q := range r.active {
+		if q.ID == qp.ID || (q.CharacterID == qp.CharacterID && q.QuestID == qp.QuestID) {
+			r.active[i] = qp
+			return nil
+		}
+	}
+	r.active = append(r.active, qp)
+	return nil
+}
+func (r *feeTestQuestRepo) Delete(_ context.Context, id int64) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	out := r.active[:0]
+	for _, q := range r.active {
+		if q.ID != id {
+			out = append(out, q)
+		}
+	}
+	r.active = out
+	return nil
+}
 
 func TestFIX66B1_AcceptFeesAndT1T3Rules(t *testing.T) {
 	gd := gamedata.NewManager(nil, zap.NewNop())

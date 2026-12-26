@@ -6,7 +6,7 @@ import (
 
 	"mcgame-server/internal/application/item"
 	"mcgame-server/internal/domain/character"
-	domainitem "mcgame-server/internal/domain/item"
+	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/domain/quest"
 	"mcgame-server/internal/gamedata/models"
 
@@ -171,13 +171,13 @@ func (s *Service) completeLoopChildQuestUnlocked(ctx context.Context, charID int
 	if err != nil {
 		return nil, nil, err
 	}
-	if milestoneItemID, milestoneQty := lookupLoopMilestoneItem(state.LoopID, newFt); milestoneItemID > 0 && milestoneQty > 0 {
-		grants = append(grants, item.BagGrant{
-			TemplateID: milestoneItemID,
-			ItemType:   domainitem.ItemTypeMaterial,
-			Count:      milestoneQty,
-			IsBound:    true,
-		})
+	charLevel := 0
+	if char != nil {
+		charLevel = char.Level
+	}
+	milestoneGrants, milestoneMedalID := rollLoopMilestoneDrops(state.LoopID, newFt, charLevel, s.gameDataManager, s.roll)
+	if len(milestoneGrants) > 0 {
+		grants = append(grants, milestoneGrants...)
 	}
 	victimPetIDs, err := s.selectSubmitPetVictims(ctx, qp)
 	if err != nil {
@@ -200,6 +200,8 @@ func (s *Service) completeLoopChildQuestUnlocked(ctx context.Context, charID int
 	}
 
 	var grantedPetIDs []int64
+	var grantedMedal *GrantedMedalEntry
+	var activePetSnap *domainpet.Pet
 	rollbackAll := func(restoreLoop bool, deleteNextQPID int64) {
 		if deleteNextQPID > 0 {
 			_ = s.questRepo.Delete(ctx, deleteNextQPID)
@@ -211,6 +213,12 @@ func (s *Service) completeLoopChildQuestUnlocked(ctx context.Context, charID int
 			for _, pid := range grantedPetIDs {
 				_ = s.petService.DeletePet(ctx, charID, pid)
 			}
+			if activePetSnap != nil {
+				_ = s.petService.RestorePetState(ctx, charID, activePetSnap)
+			}
+		}
+		if grantedMedal != nil && s.medalGranter != nil {
+			_ = s.medalGranter.RemoveMedalFromBag(ctx, charID, grantedMedal.TemplateID, 1)
 		}
 		if s.charRepo != nil && char != nil {
 			restore := charSnap
@@ -230,7 +238,17 @@ func (s *Service) completeLoopChildQuestUnlocked(ctx context.Context, charID int
 	if rewards == nil {
 		rewards = make(map[string]interface{})
 	}
-	if err := s.applyLoopMilestoneBonusWithLedger(ctx, ledger, charID, state.LoopID, newFt, rewards); err != nil {
+	updatedChar, petSnap, err := s.applyLoopRoundRewards(ctx, charID, state.LoopID, charLevel, newFt, rewards)
+	activePetSnap = petSnap
+	if updatedChar != nil {
+		char = updatedChar
+	}
+	if err != nil {
+		rollbackAll(false, 0)
+		return nil, nil, wrapRollbackErr(err, ledger)
+	}
+	grantedMedal, err = s.applyLoopMilestoneBonusWithLedger(ctx, ledger, charID, milestoneGrants, milestoneMedalID, rewards)
+	if err != nil {
 		rollbackAll(false, 0)
 		return nil, nil, wrapRollbackErr(err, ledger)
 	}

@@ -377,6 +377,28 @@ func (h *Handler) FinishQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 			}
 		}
 
+		if medals, ok := rewards["grantedMedals"].([]appquest.GrantedMedalEntry); ok {
+			for _, medal := range medals {
+				_ = ctx.Connection.SendCallback("updateMedalInBag", map[string]interface{}{
+					"i": medal.Slot,
+					"t": medal.TemplateID,
+					"n": medal.Count,
+				})
+			}
+		}
+		if spDelta, ok := rewards["spiritualityDelta"].(int64); ok && spDelta > 0 && char != nil {
+			spTotal, _ := rewards["spiritualityTotal"].(int64)
+			_ = ctx.Connection.SendCallback("onAddMoney", float64(characterID), "spirituality", float64(spDelta), float64(spTotal))
+			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"spirituality": char.Spirituality})
+		}
+		if notices, ok := rewards["notices"].([]string); ok {
+			for _, msg := range notices {
+				if msg != "" {
+					_ = ctx.Connection.SendCallback("onSystemMidMsg", msg)
+				}
+			}
+		}
+
 		if gr, ok := rewards["guildLoopReward"].(*appquest.GuildLoopRewardResult); ok && gr != nil {
 			h.sendGuildLoopRewardCallbacks(ctx, characterID, gr)
 		}

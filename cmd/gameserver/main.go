@@ -783,6 +783,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	medalHandler.SetCharacterService(charService)
 	medalHandler.RegisterHandlers(dispatcher)
 	itemService.SetMedalGranter(medalService)
+	questService.SetMedalGranter(medalService)
 
 	praBuffService := appprabuff.NewService(statFeatureRepo, characterRepo, log)
 	praBuffHandler := prabuffhandler.NewHandler(praBuffService, log)

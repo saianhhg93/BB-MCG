@@ -204,6 +204,7 @@ func TestFIX66R1_N4_LoopMilestoneChecksBagRoomAndRollsBack(t *testing.T) {
 	svc.SetCharacterRepository(&atCharRepo{c: c})
 	svc.SetItemService(itemSvc)
 	svc.SetLoopRepository(lRepo)
+	svc.SetRNGFunc(func(int) int { return 99 })
 
 	if _, _, err := svc.CompleteQuest(context.Background(), 1, 7401); RuleErrorMessage(err) != MsgBagFull {
 		t.Fatalf("full bag at milestone round must fail with MsgBagFull, got %v", err)

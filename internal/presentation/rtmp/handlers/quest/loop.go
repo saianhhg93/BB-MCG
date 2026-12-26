@@ -7,8 +7,10 @@
 package quest
 
 import (
+	"fmt"
 	"strconv"
 
+	appquest "mcgame-server/internal/application/quest"
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
@@ -35,11 +37,18 @@ func (h *Handler) TakeLoop(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		}
 	}
 
-	state, qp, err := h.questService.TakeLoop(ctx.Context, characterID, lid)
+	state, qp, char, fee, err := h.questService.TakeLoopWithFee(ctx.Context, characterID, lid)
 	if err != nil {
 		h.logger.Warn("takeLoop rejected", zap.Int64("character_id", characterID), zap.Int("loop_id", lid), zap.Error(err))
+		if msg := appquest.RuleErrorMessage(err); msg != "" && ctx.Connection != nil && msg != "Không thể thực hiện yêu cầu nhiệm vụ này." {
+			_ = ctx.Connection.SendCallback("onSystemMidMsg", msg)
+		}
 		h.pushOnTakeLoopFailure(ctx)
 		return nil, nil
+	}
+	if fee > 0 && char != nil && ctx.Connection != nil {
+		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"money": char.Money})
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", fmt.Sprintf("Đã trừ %d bạc phí nhận nhiệm vụ 200 vòng.", fee))
 	}
 
 	if err := ctx.Connection.SendCallback("onTakeLoop", map[string]interface{}{"flag": true, "d": state.ToClientDTO()}); err != nil {

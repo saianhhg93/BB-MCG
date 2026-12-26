@@ -1,3 +1,5 @@
+// FIX_77 Part A4: grants pre-rolled loop milestone bag items and Indomitable Medal awards
+// inside the loop completion ledger transaction.
 package quest
 
 import (
@@ -7,114 +9,66 @@ import (
 	domainitem "mcgame-server/internal/domain/item"
 )
 
-func (s *Service) applyLoopMilestoneBonus(ctx context.Context, charID int64, loopID, round int, rewards map[string]interface{}) {
-	var ledger *item.Ledger
-	if s.itemService != nil {
-		ledger = s.itemService.OpenLedger(charID)
-	}
-	_ = s.applyLoopMilestoneBonusWithLedger(ctx, ledger, charID, loopID, round, rewards)
+type GrantedMedalEntry struct {
+	Slot       int
+	TemplateID int
+	Count      int
 }
 
-func (s *Service) applyLoopMilestoneBonusWithLedger(ctx context.Context, ledger *item.Ledger, charID int64, loopID, round int, rewards map[string]interface{}) error {
-	if rewards == nil || round <= 0 {
-		return nil
+func (s *Service) applyLoopMilestoneBonusWithLedger(
+	ctx context.Context,
+	ledger *item.Ledger,
+	charID int64,
+	grants []item.BagGrant,
+	medalID int,
+	rewards map[string]interface{},
+) (*GrantedMedalEntry, error) {
+	if rewards == nil {
+		return nil, nil
 	}
-	if expVal, ok := rewards["exp"].(int64); ok && expVal > 0 {
-		bonusExp := (expVal * int64((round-1)%10)) / 10
-		if bonusExp > 0 {
-			rewards["exp"] = expVal + bonusExp
-			if s.charRepo != nil {
-				ch, err := s.charRepo.FindByID(ctx, charID)
-				if err != nil {
-					return err
-				}
-				if ch != nil {
-					leveled := ch.GainExperience(bonusExp)
-					if err := s.charRepo.Update(ctx, ch); err != nil {
-						return err
-					}
-					if leveled {
-						rewards["levelUp"] = true
-					}
-					rewards["newLevel"] = ch.Level
-					rewards["char"] = ch
+	if s.itemService != nil && ledger != nil && len(grants) > 0 {
+		itemsSlice, _ := rewards["items"].([]map[string]interface{})
+		notified, _ := rewards["notifiedItems"].([]map[string]interface{})
+		for _, g := range grants {
+			added, err := ledger.Give(ctx, g)
+			if err != nil {
+				return nil, err
+			}
+			if added == nil {
+				continue
+			}
+			itemsSlice = append(itemsSlice, s.itemService.BuildClientItemDTO(added))
+			itemName := "Phần thưởng vòng"
+			itemKind := 0
+			if s.gameDataManager != nil {
+				if tpl := s.gameDataManager.GetItem(g.TemplateID); tpl != nil {
+					itemName = tpl.Name
+					itemKind = int(tpl.Kind)
 				}
 			}
+			notified = append(notified, map[string]interface{}{
+				"i":  g.TemplateID,
+				"q":  g.Count,
+				"s":  "",
+				"c":  domainitem.PopupNoticeColor(g.ItemType, added.ColorCode),
+				"t":  29,
+				"n":  itemName,
+				"tt": itemKind,
+			})
 		}
+		rewards["items"] = itemsSlice
+		rewards["notifiedItems"] = notified
 	}
 
-	milestoneItemID, milestoneQty := lookupLoopMilestoneItem(loopID, round)
-	if milestoneItemID <= 0 || milestoneQty <= 0 || s.itemService == nil || ledger == nil {
-		return nil
+	if medalID > 0 && s.medalGranter != nil {
+		slot, total, err := s.medalGranter.AddMedalToBag(ctx, charID, medalID, 1)
+		if err != nil {
+			return nil, err
+		}
+		entry := &GrantedMedalEntry{Slot: slot, TemplateID: medalID, Count: total}
+		medals, _ := rewards["grantedMedals"].([]GrantedMedalEntry)
+		rewards["grantedMedals"] = append(medals, *entry)
+		return entry, nil
 	}
-	added, err := ledger.Give(ctx, item.BagGrant{
-		TemplateID: milestoneItemID,
-		ItemType:   domainitem.ItemTypeMaterial,
-		Count:      milestoneQty,
-		IsBound:    true,
-	})
-	if err != nil {
-		return err
-	}
-	if added == nil {
-		return nil
-	}
-	itemsSlice, _ := rewards["items"].([]map[string]interface{})
-	itemsSlice = append(itemsSlice, s.itemService.BuildClientItemDTO(added))
-	rewards["items"] = itemsSlice
-
-	itemName := "Bảo Rương Thần Bí"
-	itemKind := 0
-	if s.gameDataManager != nil {
-		if tpl := s.gameDataManager.GetItem(milestoneItemID); tpl != nil {
-			itemName = tpl.Name
-			itemKind = int(tpl.Kind)
-		}
-	}
-	notified, _ := rewards["notifiedItems"].([]map[string]interface{})
-	notified = append(notified, map[string]interface{}{
-		"i":  milestoneItemID,
-		"q":  milestoneQty,
-		"s":  "",
-		"c":  domainitem.PopupNoticeColor(domainitem.ItemTypeMaterial, added.ColorCode),
-		"t":  29,
-		"n":  itemName,
-		"tt": itemKind,
-	})
-	rewards["notifiedItems"] = notified
-	return nil
-}
-
-func lookupLoopMilestoneItem(loopID, round int) (int, int) {
-	switch loopID {
-	case 2:
-		if round == 5 || round == 10 || round == 15 {
-			return 4837, 1
-		}
-	case 4:
-		if round == 5 || round == 10 {
-			return 4837, 1
-		}
-	case 5:
-		if round == 10 || round == 20 {
-			return 4837, 1
-		}
-	case 6:
-		if round == 10 || round == 20 {
-			return 4837, 1
-		}
-	case 7:
-		if round == 10 {
-			return 4837, 2
-		}
-	case 9:
-		if round == 50 || round == 100 || round == 150 || round == 200 {
-			return 4837, round / 50
-		}
-	case 16:
-		if round == 5 || round == 10 {
-			return 4837, 1
-		}
-	}
-	return 0, 0
+	return nil, nil
 }

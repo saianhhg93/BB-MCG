@@ -221,7 +221,11 @@ func TestFIX66B4_LoopMilestone4837AndNotifiedItems(t *testing.T) {
 		"exp":           int64(1000),
 		"notifiedItems": []map[string]interface{}{{"i": 999, "n": "Existing"}},
 	}
-	svc.applyLoopMilestoneBonus(context.Background(), 1, 4, 10, rewards)
+	grants, medalID := rollLoopMilestoneDrops(4, 10, 70, gd, func(int) int { return 99 })
+	ledger := itemSvc.OpenLedger(1)
+	if _, err := svc.applyLoopMilestoneBonusWithLedger(context.Background(), ledger, 1, grants, medalID, rewards); err != nil {
+		t.Fatalf("applyLoopMilestoneBonusWithLedger: %v", err)
+	}
 
 	notified := rewards["notifiedItems"].([]map[string]interface{})
 	if len(notified) != 2 || notified[0]["i"] != 999 || notified[1]["i"] != 4837 {
@@ -230,9 +234,6 @@ func TestFIX66B4_LoopMilestone4837AndNotifiedItems(t *testing.T) {
 	items := rewards["items"].([]map[string]interface{})
 	if len(items) != 1 || items[0]["itemId"] == nil && items[0]["i"] == nil && items[0]["templateId"] == nil {
 		t.Fatalf("items must contain client DTO for 4837: %#v", items)
-	}
-	if rewards["levelUp"] != true {
-		t.Fatalf("milestone bonus exp must trigger levelUp when threshold crossed: %#v", rewards)
 	}
 }
 

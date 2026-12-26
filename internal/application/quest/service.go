@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"mcgame-server/internal/application/item"
 	apppet "mcgame-server/internal/application/pet"
@@ -50,6 +51,9 @@ type Service struct {
 	loopRepo          quest.LoopRepository
 	featureRepo       domainfeature.Repository
 	guildMembership   GuildMembership
+	medalGranter      MedalGranter
+	nowFn             func() time.Time
+	rngFn             func(int) int
 	loopBossSummonsMu sync.Mutex
 	loopBossSummons   map[int64]*LoopBossSummon
 	charLocks         sync.Map

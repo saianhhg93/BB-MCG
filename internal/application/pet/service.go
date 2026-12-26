@@ -352,6 +352,14 @@ func (s *Service) GainExperience(ctx context.Context, charID int64, petID int64,
 	return p, leveledUp, nil
 }
 
+func (s *Service) RestorePetState(ctx context.Context, charID int64, snap *domainpet.Pet) error {
+	if snap == nil || snap.CharacterID != charID {
+		return nil
+	}
+	restored := *snap
+	return s.petRepo.Save(ctx, &restored)
+}
+
 func (s *Service) DeletePet(ctx context.Context, charID int64, petID int64) error {
 	p, err := s.getPetAndValidate(ctx, charID, petID)
 	if err != nil {
