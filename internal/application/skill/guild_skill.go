@@ -134,9 +134,6 @@ func (s *Service) learnOrUpgradeGuildSkill(ctx context.Context, charID int64, sk
 		return nil, pkgerrors.ErrInsufficientFunds
 	}
 
-	origExp := char.Experience
-	origMoneyBind := char.MoneyBind
-	origMoney := char.Money
 	normalSpent := int64(0)
 	donateSpent := int64(0)
 
@@ -150,14 +147,29 @@ func (s *Service) learnOrUpgradeGuildSkill(ctx context.Context, charID int64, sk
 		}
 	}
 
-	refund := func() {
+	refundContrib := func() {
 		if normalSpent > 0 || donateSpent > 0 {
 			_ = s.guildSkillProvider.RefundMemberContribution(ctx, charID, normalSpent, donateSpent)
 		}
+	}
+
+	if char.Experience < expCost {
+		refundContrib()
+		return nil, ErrGuildSkillInsufficientExp
+	}
+	if char.MoneyBind+char.Money < moneyCost {
+		refundContrib()
+		return nil, pkgerrors.ErrInsufficientFunds
+	}
+
+	moneyBindSpent := int64(0)
+	moneySpent := int64(0)
+	refund := func() {
+		refundContrib()
 		if refreshed, rErr := s.charRepo.FindByID(ctx, charID); rErr == nil && refreshed != nil {
-			refreshed.Experience = origExp
-			refreshed.MoneyBind = origMoneyBind
-			refreshed.Money = origMoney
+			refreshed.Experience += expCost
+			refreshed.MoneyBind += moneyBindSpent
+			refreshed.Money += moneySpent
 			_ = s.charRepo.Update(ctx, refreshed)
 		}
 	}
@@ -165,16 +177,16 @@ func (s *Service) learnOrUpgradeGuildSkill(ctx context.Context, charID int64, sk
 	if expCost > 0 || moneyCost > 0 {
 		char.Experience -= expCost
 		if char.MoneyBind >= moneyCost {
+			moneyBindSpent = moneyCost
 			char.MoneyBind -= moneyCost
 		} else {
-			rem := moneyCost - char.MoneyBind
+			moneyBindSpent = char.MoneyBind
+			moneySpent = moneyCost - char.MoneyBind
 			char.MoneyBind = 0
-			char.Money -= rem
+			char.Money -= moneySpent
 		}
 		if err := s.charRepo.Update(ctx, char); err != nil {
-			if normalSpent > 0 || donateSpent > 0 {
-				_ = s.guildSkillProvider.RefundMemberContribution(ctx, charID, normalSpent, donateSpent)
-			}
+			refundContrib()
 			return nil, err
 		}
 	}

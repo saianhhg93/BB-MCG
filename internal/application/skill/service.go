@@ -38,6 +38,7 @@ type CharacterRepository interface {
 
 type GuildContributionSync interface {
 	SpendMemberContribution(ctx context.Context, charID int64, amount int64) (int64, int64, *domainchar.Character, error)
+	RefundMemberContribution(ctx context.Context, charID int64, normalAmount, donateAmount int64) error
 }
 
 type SkillGemOwnershipChecker interface {

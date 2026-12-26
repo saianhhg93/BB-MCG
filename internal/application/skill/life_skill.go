@@ -312,56 +312,105 @@ func (s *Service) upgradeLifeSkill(ctx context.Context, charID int64, requestedS
 	if char.Level < int(nextTemplate.ReqLevel) {
 		return nil, nil, nil, pkgerrors.ErrInsufficientLevel
 	}
+	expCost := int64(nextTemplate.ExpSkill)
+	moneyCost := int64(nextTemplate.Price)
+	goldCost := int64(nextTemplate.Gold)
+	contribCost := int64(nextTemplate.CostGuildContrib)
+
 	if requiredMastery := int(nextTemplate.DexSkill); requiredMastery > 0 && definition.getDex(char) < requiredMastery {
 		return nil, nil, nil, ErrLifeSkillMasteryNotEnough
 	}
-	if requiredExp := int64(nextTemplate.ExpSkill); requiredExp > 0 && char.Experience < requiredExp {
+	if expCost > 0 && char.Experience < expCost {
 		return nil, nil, nil, ErrLifeSkillExperienceNotEnough
 	}
-	if requiredMoney := int64(nextTemplate.Price); requiredMoney > 0 && char.MoneyBind+char.Money < requiredMoney {
+	if moneyCost > 0 && char.MoneyBind+char.Money < moneyCost {
 		return nil, nil, nil, pkgerrors.ErrInsufficientFunds
 	}
-	if requiredGold := int64(nextTemplate.Gold); requiredGold > 0 && char.Gold < requiredGold {
+	if goldCost > 0 && char.Gold < goldCost {
 		return nil, nil, nil, pkgerrors.ErrInsufficientFunds
 	}
-	if requiredContrib := int(nextTemplate.CostGuildContrib); requiredContrib > 0 && char.GuildContrib+char.DonateContrib < requiredContrib {
+	if contribCost > 0 && int64(char.GuildContrib)+int64(char.DonateContrib) < contribCost {
 		return nil, nil, nil, ErrLifeSkillContributionMissing
 	}
 
-	char.Experience -= int64(nextTemplate.ExpSkill)
-	if requiredMoney := int64(nextTemplate.Price); requiredMoney > 0 {
-		if char.MoneyBind >= requiredMoney {
-			char.MoneyBind -= requiredMoney
-		} else {
-			rem := requiredMoney - char.MoneyBind
-			char.MoneyBind = 0
-			char.Money -= rem
-		}
-	}
-	if requiredGold := int64(nextTemplate.Gold); requiredGold > 0 {
-		char.Gold -= requiredGold
-	}
-	if requiredContrib := int64(nextTemplate.CostGuildContrib); requiredContrib > 0 {
+	normalSpent := int64(0)
+	donateSpent := int64(0)
+	if contribCost > 0 {
 		if s.contribSync != nil {
-			if _, _, updatedChar, err := s.contribSync.SpendMemberContribution(ctx, charID, requiredContrib); err != nil {
+			var spentErr error
+			normalSpent, donateSpent, _, spentErr = s.contribSync.SpendMemberContribution(ctx, charID, contribCost)
+			if spentErr != nil {
 				return nil, nil, nil, ErrLifeSkillContributionMissing
-			} else if updatedChar != nil {
-				char.GuildContrib = updatedChar.GuildContrib
-				char.DonateContrib = updatedChar.DonateContrib
+			}
+			if refreshed, rErr := s.requireCharacter(ctx, charID); rErr == nil && refreshed != nil {
+				char = refreshed
 			}
 		} else {
-			deductLifeSkillContribution(char, int(requiredContrib))
+			deductLifeSkillContribution(char, int(contribCost))
 		}
 	}
 
+	refundContrib := func() {
+		if s.contribSync != nil && (normalSpent > 0 || donateSpent > 0) {
+			_ = s.contribSync.RefundMemberContribution(ctx, charID, normalSpent, donateSpent)
+		}
+	}
+
+	if expCost > 0 && char.Experience < expCost {
+		refundContrib()
+		return nil, nil, nil, ErrLifeSkillExperienceNotEnough
+	}
+	if moneyCost > 0 && char.MoneyBind+char.Money < moneyCost {
+		refundContrib()
+		return nil, nil, nil, pkgerrors.ErrInsufficientFunds
+	}
+	if goldCost > 0 && char.Gold < goldCost {
+		refundContrib()
+		return nil, nil, nil, pkgerrors.ErrInsufficientFunds
+	}
+
+	moneyBindSpent := int64(0)
+	moneySpent := int64(0)
+	char.Experience -= expCost
+	if moneyCost > 0 {
+		if char.MoneyBind >= moneyCost {
+			moneyBindSpent = moneyCost
+			char.MoneyBind -= moneyCost
+		} else {
+			moneyBindSpent = char.MoneyBind
+			moneySpent = moneyCost - char.MoneyBind
+			char.MoneyBind = 0
+			char.Money -= moneySpent
+		}
+	}
+	if goldCost > 0 {
+		char.Gold -= goldCost
+	}
+
+	if err := s.charRepo.Update(ctx, char); err != nil {
+		refundContrib()
+		return nil, nil, nil, err
+	}
+
+	origSkillID := skillEntry.SkillID
+	origLevel := skillEntry.Level
+	origExp := skillEntry.Exp
 	skillEntry.SkillID = int(nextTemplate.ID)
 	skillEntry.Level = int(nextTemplate.Level)
 	skillEntry.Exp = definition.getDex(char)
 
 	if err := s.skillRepo.Update(ctx, skillEntry); err != nil {
-		return nil, nil, nil, err
-	}
-	if err := s.charRepo.Update(ctx, char); err != nil {
+		skillEntry.SkillID = origSkillID
+		skillEntry.Level = origLevel
+		skillEntry.Exp = origExp
+		refundContrib()
+		if refreshed, rErr := s.charRepo.FindByID(ctx, charID); rErr == nil && refreshed != nil {
+			refreshed.Experience += expCost
+			refreshed.MoneyBind += moneyBindSpent
+			refreshed.Money += moneySpent
+			refreshed.Gold += goldCost
+			_ = s.charRepo.Update(ctx, refreshed)
+		}
 		return nil, nil, nil, err
 	}
 

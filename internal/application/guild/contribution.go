@@ -119,6 +119,14 @@ func (s *Service) SpendMemberContribution(ctx context.Context, characterID int64
 	return normalSpent, donateSpent, updated, nil
 }
 
+func (s *Service) RefundMemberContribution(ctx context.Context, characterID int64, normalAmount, donateAmount int64) error {
+	if normalAmount == 0 && donateAmount == 0 {
+		return nil
+	}
+	_, _, err := s.AdjustMemberContribution(ctx, characterID, normalAmount, donateAmount, false)
+	return err
+}
+
 func (s *Service) SyncMemberContributionDelta(ctx context.Context, characterID int64, normalDelta, donateDelta int64, countInTotal bool) error {
 	if normalDelta == 0 && donateDelta == 0 {
 		return nil

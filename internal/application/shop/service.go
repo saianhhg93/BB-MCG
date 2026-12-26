@@ -23,6 +23,10 @@ import (
 	"go.uber.org/zap"
 )
 
+type GuildContributionSync interface {
+	SyncMemberContributionDelta(ctx context.Context, charID int64, normalDelta, donateDelta int64, countInTotal bool) error
+}
+
 // ShopService handles business logic for NPC and system shops.
 type ShopService interface {
 	BuyItem(ctx context.Context, characterID int64, shopSlotID int, amount int) (*BuyResult, error)
@@ -47,6 +51,7 @@ type ShopService interface {
 	SetGameDataManager(mgr *gamedata.Manager)
 	SetItemService(svc *item.Service)
 	SetVIPShopRepository(repo VIPShopRepository)
+	SetGuildContributionSync(sync GuildContributionSync)
 	SetLogger(logger *zap.Logger)
 }
 
@@ -55,6 +60,7 @@ type shopService struct {
 	gameDataRec *gamedata.Manager
 	itemService *item.Service
 	vipShopRepo VIPShopRepository
+	contribSync GuildContributionSync
 	logger      *zap.Logger
 	vipMu       sync.Mutex
 	vipBuyLocks sync.Map
@@ -69,6 +75,10 @@ func NewService() ShopService {
 
 func (s *shopService) SetVIPShopRepository(repo VIPShopRepository) {
 	s.vipShopRepo = repo
+}
+
+func (s *shopService) SetGuildContributionSync(sync GuildContributionSync) {
+	s.contribSync = sync
 }
 
 func (s *shopService) SetLogger(logger *zap.Logger) {
@@ -177,8 +187,10 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 
 	// 3. Calculate Cost and Currency Type
 	var cost int64
-	var currencyType int // 1=Silver Bind, 2=Silver, 3=GoldBind, 4=Gold, or special currency type
+	var currencyType int
 	var newMoney int64
+	var normalContribSpent int64
+	var donateContribSpent int64
 
 	effGold, effMoney, _, effPNum1, onSale := EffectiveSlotComponents(shopSlot, gametime.Now())
 	shopGold := float64(effGold)
@@ -203,6 +215,11 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 		if cost > 0 {
 			if err := char.DeductCurrency(currencyType, int(cost)); err != nil {
 				return nil, err
+			}
+			if currencyType == character.CurrencyNormalContrib {
+				normalContribSpent += cost
+			} else if currencyType == character.CurrencyDonateContrib {
+				donateContribSpent += cost
 			}
 		}
 		newMoney = 0
@@ -281,6 +298,11 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 		if err := char.DeductCurrency(currencyType2, int(cost2)); err != nil {
 			return nil, err
 		}
+		if currencyType2 == character.CurrencyNormalContrib {
+			normalContribSpent += cost2
+		} else if currencyType2 == character.CurrencyDonateContrib {
+			donateContribSpent += cost2
+		}
 	}
 
 	colorCode := int(math.Ceil(shopSlot.Quality / 5))
@@ -306,6 +328,15 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 	if err := s.charRepo.Update(ctx, char); err != nil {
 		s.rollbackPurchases(ctx, characterID, []purchaseRollbackRecord{{templateID: int(shopSlot.ItemID), itemType: itType, isBound: binded, before: beforeStacks}})
 		return nil, err
+	}
+	if s.contribSync != nil && (normalContribSpent > 0 || donateContribSpent > 0) {
+		if syncErr := s.contribSync.SyncMemberContributionDelta(ctx, characterID, -normalContribSpent, -donateContribSpent, false); syncErr != nil && s.logger != nil {
+			s.logger.Warn("Failed to sync shop contribution deduction",
+				zap.Int64("character_id", characterID),
+				zap.Int64("normal_spent", normalContribSpent),
+				zap.Int64("donate_spent", donateContribSpent),
+				zap.Error(syncErr))
+		}
 	}
 
 	return &BuyResult{

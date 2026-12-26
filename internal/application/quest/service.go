@@ -1499,12 +1499,22 @@ func (s *Service) addCurrency(c *character.Character, currencyType int, amount i
 	case character.CurrencyNormalContrib:
 		c.GuildContrib += amount
 		if s.guildMembership != nil && amount != 0 {
-			_ = s.guildMembership.SyncMemberContributionDelta(context.Background(), c.ID, int64(amount), 0, amount > 0)
+			if syncErr := s.guildMembership.SyncMemberContributionDelta(context.Background(), c.ID, int64(amount), 0, amount > 0); syncErr != nil && s.logger != nil {
+				s.logger.Warn("Failed to sync quest normal contribution delta",
+					zap.Int64("character_id", c.ID),
+					zap.Int("amount", amount),
+					zap.Error(syncErr))
+			}
 		}
 	case character.CurrencyDonateContrib:
 		c.DonateContrib += amount
 		if s.guildMembership != nil && amount != 0 {
-			_ = s.guildMembership.SyncMemberContributionDelta(context.Background(), c.ID, 0, int64(amount), amount > 0)
+			if syncErr := s.guildMembership.SyncMemberContributionDelta(context.Background(), c.ID, 0, int64(amount), amount > 0); syncErr != nil && s.logger != nil {
+				s.logger.Warn("Failed to sync quest donate contribution delta",
+					zap.Int64("character_id", c.ID),
+					zap.Int("amount", amount),
+					zap.Error(syncErr))
+			}
 		}
 	case character.CurrencyPetChip:
 		c.PetChip += amount

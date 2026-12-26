@@ -11,6 +11,8 @@ import (
 	appbuff "mcgame-server/internal/application/buff"
 	domainbuff "mcgame-server/internal/domain/buff"
 	"mcgame-server/internal/domain/character"
+
+	"go.uber.org/zap"
 )
 
 func (h *awardEffectHandler) grantTitleAward(ctx context.Context, charID int64, titleID int) (*GrantedTitleResult, error) {
@@ -109,9 +111,19 @@ func (h *awardEffectHandler) grantGameCurrencyAward(char *character.Character, c
 	if h.itemService != nil && h.itemService.contribSync != nil && amount != 0 {
 		switch currencyType {
 		case character.CurrencyNormalContrib:
-			_ = h.itemService.contribSync.SyncMemberContributionDelta(context.Background(), char.ID, int64(amount), 0, amount > 0)
+			if syncErr := h.itemService.contribSync.SyncMemberContributionDelta(context.Background(), char.ID, int64(amount), 0, amount > 0); syncErr != nil && h.itemService.logger != nil {
+				h.itemService.logger.Warn("Failed to sync award normal contribution delta",
+					zap.Int64("character_id", char.ID),
+					zap.Int("amount", amount),
+					zap.Error(syncErr))
+			}
 		case character.CurrencyDonateContrib:
-			_ = h.itemService.contribSync.SyncMemberContributionDelta(context.Background(), char.ID, 0, int64(amount), amount > 0)
+			if syncErr := h.itemService.contribSync.SyncMemberContributionDelta(context.Background(), char.ID, 0, int64(amount), amount > 0); syncErr != nil && h.itemService.logger != nil {
+				h.itemService.logger.Warn("Failed to sync award donate contribution delta",
+					zap.Int64("character_id", char.ID),
+					zap.Int("amount", amount),
+					zap.Error(syncErr))
+			}
 		}
 	}
 	return nil
