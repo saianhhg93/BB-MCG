@@ -3,6 +3,7 @@
 package guild
 
 import (
+	"context"
 	"strconv"
 
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -136,6 +137,20 @@ func (h *Handler) GetGuildPrivateSkillData(ctx *rtmp.RPCContext, args []interfac
 		return map[string]interface{}{}, nil
 	}
 
+	return h.filteredSkillDevData(guildItem.SkillDevData), nil
+}
+
+func (h *Handler) buildGuildSkillPanelPayload(ctx context.Context, characterID int64) (map[string]interface{}, error) {
+	if h.guildService == nil {
+		return map[string]interface{}{}, nil
+	}
+	guildItem, _, err := h.guildService.GetGuildByMemberForClient(ctx, characterID)
+	if err != nil {
+		return nil, guildError(err)
+	}
+	if guildItem == nil {
+		return map[string]interface{}{}, nil
+	}
 	return map[string]interface{}{
 		"gid":          guildItem.ID,
 		"skillDevData": h.filteredSkillDevData(guildItem.SkillDevData),

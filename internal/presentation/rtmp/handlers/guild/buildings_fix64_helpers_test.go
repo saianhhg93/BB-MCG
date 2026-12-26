@@ -193,27 +193,20 @@ func (r *fix64MultiRepo) UpdateWarehouseSlot(context.Context, int64, int64, int,
 }
 func (r *fix64MultiRepo) DeleteWarehouseSlot(context.Context, int64, int64) error { return nil }
 func (r *fix64MultiRepo) GetGuildSkillIDs(context.Context, int64) ([]int, error)  { return nil, nil }
-func (r *fix64MultiRepo) GetGuildSkillLevels(context.Context, int64) (map[int]int, error) {
-	return map[int]int{}, nil
-}
-func (r *fix64MultiRepo) UpsertGuildSkill(context.Context, int64, int, int) error { return nil }
-func (r *fix64MultiRepo) GetGuildBuildings(_ context.Context, guildID int64) (map[int]int, error) {
+func (r *fix64MultiRepo) GetGuildSkillLevels(_ context.Context, guildID int64) (map[int]int, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	g := r.guilds[guildID]
+	out := map[int]int{}
 	if g == nil {
-		return map[int]int{}, nil
+		return out, nil
 	}
-	return r.cloneGuildLocked(g).Buildings, nil
-}
-func (r *fix64MultiRepo) SetGuildBuildings(_ context.Context, guildID int64, b map[int]int) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if g := r.guilds[guildID]; g != nil {
-		g.Buildings = b
+	for k, v := range g.SkillLevels {
+		out[k] = v
 	}
-	return nil
+	return out, nil
 }
+func (r *fix64MultiRepo) UpsertGuildSkill(context.Context, int64, int, int) error { return nil }
 func (r *fix64MultiRepo) AddGuildResources(_ context.Context, guildID, expDelta, fundsDelta int64) (int64, int64, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

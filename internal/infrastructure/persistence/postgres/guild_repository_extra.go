@@ -6,7 +6,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"strconv"
 
 	"mcgame-server/internal/domain/guild"
 
@@ -298,31 +297,6 @@ func (r *GuildRepository) GetGuildSkillLevels(ctx context.Context, guildID int64
 func (r *GuildRepository) UpsertGuildSkill(ctx context.Context, guildID int64, skillID, level int) error {
 	if _, err := r.db.pool.Exec(ctx, "select player.upsert_guild_skill($1, $2, $3)", guildID, skillID, level); err != nil {
 		return fmt.Errorf("failed to upsert guild skill: %w", err)
-	}
-	return nil
-}
-
-func (r *GuildRepository) GetGuildBuildings(ctx context.Context, guildID int64) (map[int]int, error) {
-	var raw []byte
-	if err := r.db.pool.QueryRow(ctx, "select player.get_guild_buildings($1)", guildID).Scan(&raw); err != nil {
-		return nil, fmt.Errorf("failed to load guild buildings: %w", err)
-	}
-	return decodeGuildBuildings(raw), nil
-}
-
-func (r *GuildRepository) SetGuildBuildings(ctx context.Context, guildID int64, buildings map[int]int) error {
-	strMap := make(map[string]int, len(buildings))
-	for k, v := range buildings {
-		if v > 0 {
-			strMap[strconv.Itoa(k)] = v
-		}
-	}
-	raw, err := json.Marshal(strMap)
-	if err != nil {
-		return fmt.Errorf("failed to encode guild buildings: %w", err)
-	}
-	if _, err := r.db.pool.Exec(ctx, "select player.set_guild_buildings($1, $2::jsonb)", guildID, raw); err != nil {
-		return fmt.Errorf("failed to save guild buildings: %w", err)
 	}
 	return nil
 }

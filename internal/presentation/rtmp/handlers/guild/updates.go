@@ -449,15 +449,11 @@ func (h *Handler) DevelopSkill(ctx *rtmp.RPCContext, args []interface{}) (interf
 		return nil, pkgerrors.ErrInvalidInput
 	}
 
-	if err := h.guildService.DevelopSkill(
-		ctx.Context,
-		guildID,
-		characterID,
-		skillID,
-		int(skill.Level),
-		int64(skill.GuildDevMoney),
-		int64(skill.GuildDevExp),
-	); err != nil {
+	if err := h.guildService.DevelopSkill(ctx.Context, guildID, characterID, skillID); err != nil {
+		if msg := developSkillErrorMessage(err); msg != "" {
+			_ = ctx.Connection.SendCallback("a", msg)
+			return nil, nil
+		}
 		return nil, guildError(err)
 	}
 
@@ -471,7 +467,28 @@ func (h *Handler) DevelopSkill(ctx *rtmp.RPCContext, args []interface{}) (interf
 	if guildErr == nil && guildItem != nil {
 		payload["skillDevData"] = h.filteredSkillDevData(guildItem.SkillDevData)
 		h.broadcastGuild(guildItem, "onGuildSkillDeveloped", payload)
+		h.broadcastGuild(guildItem, "onGuildPropertyRefresh", h.guildConstructionGuildPayload(guildItem))
 	}
 
 	return payload, nil
+}
+
+func developSkillErrorMessage(err error) string {
+	switch err {
+	case appguild.ErrGuildSkillLocked,
+		appguild.ErrGuildAcademyRequired,
+		appguild.ErrGuildLevelTooLow,
+		appguild.ErrGuildSkillAlreadyDeveloped,
+		appguild.ErrGuildSkillOrderInvalid,
+		appguild.ErrInvalidGuildSkill:
+		return err.Error()
+	case appguild.ErrInsufficientPermission:
+		return "Chỉ bang chủ hoặc phó bang mới có thể mở kỹ năng bang hội."
+	case appguild.ErrInsufficientFunds:
+		return "EXP bang hoặc quỹ bang không đủ."
+	case appguild.ErrNotInGuild:
+		return "Bạn chưa gia nhập bang hội này."
+	default:
+		return ""
+	}
 }

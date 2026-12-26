@@ -184,7 +184,7 @@ func (h *Handler) ExecBuildNPCScript(ctx *rtmp.RPCContext, characterID int64, fu
 			_ = ctx.Connection.SendCallback("a", msgGuildBuildNoFunc)
 			return true, nil
 		}
-		payload, err := h.GetGuildPrivateSkillData(ctx, nil)
+		payload, err := h.buildGuildSkillPanelPayload(ctx.Context, characterID)
 		if err != nil {
 			return true, err
 		}

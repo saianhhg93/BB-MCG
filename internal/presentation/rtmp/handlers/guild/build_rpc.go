@@ -231,17 +231,29 @@ func (h *Handler) ExecBuildFunc(ctx *rtmp.RPCContext, args []interface{}) (inter
 		}
 		return nil, nil
 	case "showGuildWarehouse":
+		if !h.execBuildHasFunc(guildItem, bid, "showGuildWarehouse") {
+			_ = ctx.Connection.SendCallback("a", msgGuildBuildNoFunc)
+			return nil, pkgerrors.ErrNotFound
+		}
 		if err := ctx.Connection.SendCallback("onShowGuildWarehouse", guildWarehousePanelID); err != nil {
 			return nil, err
 		}
 		return nil, nil
 	case "showDonatePanel":
+		if !h.execBuildHasFunc(guildItem, bid, "showDonatePanel") {
+			_ = ctx.Connection.SendCallback("a", msgGuildBuildNoFunc)
+			return nil, pkgerrors.ErrNotFound
+		}
 		if err := ctx.Connection.SendCallback("onShowDonatePanel", guildWarehousePanelID); err != nil {
 			return nil, err
 		}
 		return nil, nil
 	case "showGuildSkillPanel":
-		payload, err := h.GetGuildPrivateSkillData(ctx, nil)
+		if !h.execBuildHasFunc(guildItem, bid, "showGuildSkillPanel") {
+			_ = ctx.Connection.SendCallback("a", msgGuildBuildNoFunc)
+			return nil, pkgerrors.ErrNotFound
+		}
+		payload, err := h.buildGuildSkillPanelPayload(ctx.Context, characterID)
 		if err != nil {
 			return nil, err
 		}
@@ -252,4 +264,16 @@ func (h *Handler) ExecBuildFunc(ctx *rtmp.RPCContext, args []interface{}) (inter
 	default:
 		return nil, pkgerrors.ErrInvalidInput
 	}
+}
+
+func (h *Handler) execBuildHasFunc(guildItem *domainguild.Guild, bid int, funcName string) bool {
+	if guildItem == nil || bid <= guildBuildingIDBase || h.gameData == nil {
+		return false
+	}
+	extID := bid - guildBuildingIDBase
+	curTID := guildItem.Buildings[extID]
+	if curTID <= 0 {
+		return false
+	}
+	return buildingHasFunc(h.gameData.GetBuilding(curTID), funcName)
 }

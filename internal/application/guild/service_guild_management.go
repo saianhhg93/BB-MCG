@@ -161,51 +161,6 @@ func (s *Service) IncreaseBankPageCount(ctx context.Context, guildID, actorID in
 	return pageCount, nil
 }
 
-func (s *Service) SaveGuildBuilding(ctx context.Context, guildID, actorID int64, extendID, targetTID int, moneyCost, expCost int64) (*domainguild.Guild, error) {
-	if moneyCost < 0 || expCost < 0 {
-		return nil, ErrInsufficientFunds
-	}
-	g, err := s.repo.GetByID(ctx, guildID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get guild: %w", err)
-	}
-	if g == nil {
-		return nil, ErrGuildNotFound
-	}
-	memberGuild, member, err := s.GetGuildByMemberForClient(ctx, actorID)
-	if err != nil {
-		return nil, err
-	}
-	if memberGuild == nil || member == nil || memberGuild.ID != guildID {
-		return nil, ErrNotInGuild
-	}
-	if member.Rank > 2 {
-		return nil, ErrInsufficientPermission
-	}
-	if g.Funds < moneyCost || g.Experience < expCost {
-		return nil, ErrInsufficientFunds
-	}
-	if moneyCost > 0 || expCost > 0 {
-		g.Funds -= moneyCost
-		g.Experience -= expCost
-		if err := s.repo.Update(ctx, g); err != nil {
-			return nil, fmt.Errorf("failed to deduct guild construction resources: %w", err)
-		}
-	}
-	buildings, err := s.repo.GetGuildBuildings(ctx, guildID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to load guild buildings: %w", err)
-	}
-	if buildings == nil {
-		buildings = make(map[int]int)
-	}
-	buildings[extendID] = targetTID
-	if err := s.repo.SetGuildBuildings(ctx, guildID, buildings); err != nil {
-		return nil, fmt.Errorf("failed to save guild buildings: %w", err)
-	}
-	return s.GetGuildForClient(ctx, guildID)
-}
-
 func (s *Service) CompleteGuildBuilding(ctx context.Context, actorID int64, req domainguild.CompleteBuildingRequest) (*domainguild.Guild, []domainguild.BuildingSlotChange, error) {
 	if req.MoneyCost < 0 || req.ExpCost < 0 || req.GenMCost < 0 || req.RareMCost < 0 || req.SPMCost < 0 {
 		return nil, nil, ErrInvalidBuildingState
