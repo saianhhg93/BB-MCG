@@ -12,8 +12,23 @@ type ClassPassiveProvider interface {
 	CombatEffects(ctx context.Context, charID int64) domainpassive.CombatEffects
 }
 
+type GuildPassiveProvider interface {
+	PetCatchRateBonus(ctx context.Context, charID int64) int
+}
+
 func (s *Service) SetClassPassiveProvider(p ClassPassiveProvider) {
 	s.classPassives = p
+}
+
+func (s *Service) SetGuildPassiveProvider(p GuildPassiveProvider) {
+	s.guildPassives = p
+}
+
+func (s *Service) guildCatchRateBonus(ctx context.Context, charID int64) int {
+	if s == nil || s.guildPassives == nil || charID <= 0 {
+		return 0
+	}
+	return s.guildPassives.PetCatchRateBonus(ctx, charID)
 }
 
 func (s *Service) applyPlayerClassPassives(ctx context.Context, player *domaincombat.Participant, charID int64) {

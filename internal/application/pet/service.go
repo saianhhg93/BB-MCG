@@ -33,6 +33,7 @@ type Service struct {
 	featureBonusProvider FeatureBonusProvider
 	charPetBonusProvider CharacterPetFeatureBonusProvider
 	prsBonusProvider     PetPRSBonusProvider
+	guildBonusProvider   PetGuildBonusProvider
 	soulProvider         PetSoulProvider
 	rateProvider         RateProvider
 	gameDataManager      *gamedata.Manager
@@ -70,6 +71,10 @@ type PetPRSBonusProvider interface {
 	AggregatePetPRSBonuses(ctx context.Context, charID int64) domainpet.EquipmentStatBonuses
 }
 
+type PetGuildBonusProvider interface {
+	AggregatePetGuildBonuses(ctx context.Context, charID int64) domainpet.EquipmentStatBonuses
+}
+
 type PetSoulProvider interface {
 	PetSoulInfo(ctx context.Context, petID int64) map[string]interface{}
 }
@@ -102,6 +107,10 @@ func (s *Service) SetCharacterPetBonusProvider(provider CharacterPetFeatureBonus
 
 func (s *Service) SetPRSBonusProvider(provider PetPRSBonusProvider) {
 	s.prsBonusProvider = provider
+}
+
+func (s *Service) SetGuildBonusProvider(provider PetGuildBonusProvider) {
+	s.guildBonusProvider = provider
 }
 
 func (s *Service) SetSoulProvider(provider PetSoulProvider) {
@@ -727,6 +736,10 @@ func (s *Service) enrichPet(ctx context.Context, p *domainpet.Pet) {
 	if s.prsBonusProvider != nil && p.CharacterID > 0 {
 		prsBonuses := s.prsBonusProvider.AggregatePetPRSBonuses(ctx, p.CharacterID)
 		p.SetEquipmentBonuses(mergePetEquipmentBonuses(pEquipmentBonuses(p), prsBonuses))
+	}
+	if s.guildBonusProvider != nil && p.CharacterID > 0 {
+		guildBonuses := s.guildBonusProvider.AggregatePetGuildBonuses(ctx, p.CharacterID)
+		p.SetEquipmentBonuses(mergePetEquipmentBonuses(pEquipmentBonuses(p), guildBonuses))
 	}
 	guardBonuses := s.computePetGuardBonusesForPet(ctx, p)
 	if !guardBonuses.IsZero() {

@@ -24,3 +24,7 @@ type Repository interface {
 	UpdateStats(ctx context.Context, id int64, hp, mp, sp int) error
 	SpendVigor(ctx context.Context, id int64, cost int) (remaining int, maxVigor int, ok bool, err error)
 }
+
+type MaxVigorWriter interface {
+	SetMaxVigor(ctx context.Context, id int64, maxVigor int) error
+}

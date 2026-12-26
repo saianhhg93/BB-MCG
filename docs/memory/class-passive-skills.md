@@ -27,7 +27,7 @@ IDs are listed explicitly in `internal/domain/classpassive/passives.go` because 
 - **Q3:** Raise `MaxComboChance` from `0.25` to `0.30` (Batch 2, Part E).
 - **Q4:** *Linh Năng Minh Mẫn* (`3423`): keeps DB magic attack +10% & HP −10%, drops the erroneous counter line, adds `PropCriticalDamage` +50 in Batch 1 (Part A), and multiplies elemental chain damage bonus by 1.5 (+30% -> +45%) in Batch 2 (Part E).
 - **Q5:** *Khai Linh Quyết* (`2164–2173`, pet enlightenment) is a **no-op** because no pet enlightenment mechanic exists on the server.
-- **Q6:** Shared *Hào Quang Chiến Thần* / *Chiến Thần Bảo Hộ* (`3093–3112`) and guild skills (`use_env = 4`) are excluded from `FIX_63` (guild skills deferred to `FIX_64`).
+- **Q6:** Shared *Hào Quang Chiến Thần* / *Chiến Thần Bảo Hộ* (`3093–3112`) and guild skills (`use_env = 4`) are excluded from `FIX_63` (guild skills implemented separately in `FIX_64` via `internal/domain/guildpassive/` and `internal/application/guildpassive/`; see [`docs/memory/guild-system.md`](guild-system.md)).
 
 ## Batch Status
 - **Batch 1 (Done):** Part A (stat provider, 112-ID table, `ActiveGemSkillIDs`, HP clamp, `3423` +50 crit dmg), Part B (`onUPP` + `onInitViewProp` push on skill book learn, award type 34, and `skillGemSet`/`skillGemRemove`), Part D (`N2` `char.MaxVigor`, `N7` `TakeMail` artifact DTO test, `N9` `testdata/fix62_skill_ids.md`).

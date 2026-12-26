@@ -83,6 +83,9 @@ func (h *Handler) pushSkillCharacterRefresh(ctx *rtmp.RPCContext, characterID in
 		"guildContrib":  char.GuildContrib,
 		"donateContrib": char.DonateContrib,
 	}
+	if char.MaxVigor > 0 {
+		upp["maxVigor"] = char.MaxVigor
+	}
 	if prevExpSkill != char.Experience {
 		upp["expSkill"] = char.Experience
 	}

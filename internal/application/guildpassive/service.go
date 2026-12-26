@@ -8,6 +8,7 @@ import (
 	appstatfeature "mcgame-server/internal/application/statfeature"
 	domainchar "mcgame-server/internal/domain/character"
 	domainguildpassive "mcgame-server/internal/domain/guildpassive"
+	domainpet "mcgame-server/internal/domain/pet"
 	domainskill "mcgame-server/internal/domain/skill"
 	"mcgame-server/internal/gamedata"
 
@@ -79,4 +80,42 @@ func (s *Service) AggregateCharacterStatBonuses(ctx context.Context, charID int6
 		}
 	}
 	return bonuses
+}
+
+func (s *Service) AggregatePetGuildBonuses(ctx context.Context, charID int64) domainpet.EquipmentStatBonuses {
+	bonuses := domainpet.NewEquipmentStatBonuses()
+	if s == nil {
+		return bonuses
+	}
+	for _, spec := range s.selectFamilyWinners(ctx, charID) {
+		if spec.Kind != domainguildpassive.KindPetSpeed || spec.PetSpeedFlat <= 0 {
+			continue
+		}
+		bonuses.AddFlat(11, spec.PetSpeedFlat)
+	}
+	return bonuses
+}
+
+func (s *Service) PetCatchRateBonus(ctx context.Context, charID int64) int {
+	if s == nil {
+		return 0
+	}
+	total := 0
+	for _, spec := range s.selectFamilyWinners(ctx, charID) {
+		if spec.Kind != domainguildpassive.KindPetCatchRate {
+			continue
+		}
+		pct := spec.PetCatchRatePct
+		if s.gameData != nil {
+			if tpl := s.gameData.GetSkill(spec.SkillID); tpl != nil {
+				if buff := s.gameData.GetBuff(int(tpl.BuffID)); buff != nil && int(buff.Prop1) == 39 {
+					pct = int(buff.PropNum1)
+				}
+			}
+		}
+		if pct > total {
+			total = pct
+		}
+	}
+	return total
 }

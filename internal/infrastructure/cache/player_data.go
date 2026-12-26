@@ -124,6 +124,15 @@ func (p *PlayerData) UpdateCharacterVigor(vigor, maxVigor int) {
 	p.Character.MaxVigor = maxVigor
 }
 
+func (p *PlayerData) UpdateCharacterMaxVigor(maxVigor int) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.Character == nil {
+		return
+	}
+	p.Character.MaxVigor = maxVigor
+}
+
 func (p *PlayerData) MarkCharacterDirty() {
 	p.mu.Lock()
 	defer p.mu.Unlock()

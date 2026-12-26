@@ -224,3 +224,11 @@ func (r *CharacterRepository) SpendVigor(ctx context.Context, id int64, cost int
 	}
 	return vigor, maxVigor, ok, nil
 }
+
+func (r *CharacterRepository) SetMaxVigor(ctx context.Context, id int64, maxVigor int) error {
+	var ok bool
+	if err := r.db.pool.QueryRow(ctx, "select player.set_character_max_vigor($1, $2)", id, maxVigor).Scan(&ok); err != nil {
+		return pkgerrors.Wrap(err, "failed to set character max vigor")
+	}
+	return nil
+}

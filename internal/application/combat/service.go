@@ -71,6 +71,7 @@ type Service struct {
 	teamPVPEnd         TeamPVPEndRecorder
 	expBuffs           ExpBuffProvider
 	classPassives      ClassPassiveProvider
+	guildPassives      GuildPassiveProvider
 	artifactEffects    ArtifactEffectProvider
 	nowFn              func() time.Time
 	logger             *zap.Logger

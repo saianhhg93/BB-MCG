@@ -54,6 +54,18 @@ func (r *Characters) Update(_ context.Context, char *domainchar.Character) error
 	return nil
 }
 
+func (r *Characters) SetMaxVigor(_ context.Context, id int64, maxVigor int) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if err := r.check(); err != nil {
+		return err
+	}
+	if c, ok := r.rows[id]; ok && c != nil {
+		c.MaxVigor = maxVigor
+	}
+	return nil
+}
+
 type Features struct {
 	domainfeature.Repository
 	failer

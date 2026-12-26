@@ -97,3 +97,15 @@ func (r *CachedCharacterRepository) SpendVigor(ctx context.Context, id int64, co
 	}
 	return vigor, maxVigor, ok, nil
 }
+
+func (r *CachedCharacterRepository) SetMaxVigor(ctx context.Context, id int64, maxVigor int) error {
+	if w, ok := r.delegate.(character.MaxVigorWriter); ok {
+		if err := w.SetMaxVigor(ctx, id, maxVigor); err != nil {
+			return err
+		}
+	}
+	if data := r.cache.GetPlayer(id); data != nil {
+		data.UpdateCharacterMaxVigor(maxVigor)
+	}
+	return nil
+}

@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	appskill "mcgame-server/internal/application/skill"
+	domainguildpassive "mcgame-server/internal/domain/guildpassive"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
 
@@ -58,7 +59,35 @@ func (h *Handler) handleGuildSkillRPC(ctx *rtmp.RPCContext, args []interface{}, 
 
 	h.sendSkillStateUpdate(ctx, characterID)
 	h.pushSkillCharacterRefresh(ctx, characterID)
+	if spec, ok := domainguildpassive.Lookup(skillID); ok && spec.Kind == domainguildpassive.KindPetSpeed {
+		h.pushGuildPetSpeedRefresh(ctx, characterID)
+	}
 	return true, nil
+}
+
+func (h *Handler) pushGuildPetSpeedRefresh(ctx *rtmp.RPCContext, characterID int64) {
+	if h == nil || h.petService == nil || ctx == nil || ctx.Connection == nil {
+		return
+	}
+	pets, err := h.petService.GetPetList(ctx.Context, characterID)
+	if err != nil {
+		return
+	}
+	for _, p := range pets {
+		if p == nil {
+			continue
+		}
+		dto := p.ToDTO()
+		if data, ok := dto["data"].(map[string]interface{}); ok {
+			dto = data
+		}
+		if prop, ok := dto["property"]; ok {
+			_ = ctx.Connection.SendCallback("onRefreshPetProp", map[string]interface{}{
+				"id": p.ID,
+				"s":  prop,
+			})
+		}
+	}
 }
 
 func guildSkillErrorMessage(err error) string {

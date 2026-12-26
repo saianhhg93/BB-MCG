@@ -105,7 +105,8 @@ func (h *combatCatchHandler) AttemptCatch(req domaincombat.CatchRequest) domainc
 	}
 
 	catchCfg := h.service.petCatchRates()
-	rate := calculateCatchRateDetailed(char.Level, creatureLevel, req.CurrentHP, req.MaxHP, catchCfg, difficulty, totalPoints, req.ItemCatchRatePct, 0)
+	guildRateBonus := h.service.guildCatchRateBonus(context.Background(), charID)
+	rate := calculateCatchRateDetailed(char.Level, creatureLevel, req.CurrentHP, req.MaxHP, catchCfg, difficulty, totalPoints, req.ItemCatchRatePct, guildRateBonus)
 	baseResult.Rate = rate
 	if rate <= 0 {
 		return baseResult

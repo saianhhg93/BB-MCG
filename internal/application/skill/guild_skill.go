@@ -10,6 +10,7 @@ import (
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainguild "mcgame-server/internal/domain/guild"
+	domainguildpassive "mcgame-server/internal/domain/guildpassive"
 	domainskill "mcgame-server/internal/domain/skill"
 	pkgerrors "mcgame-server/pkg/errors"
 
@@ -208,6 +209,26 @@ func (s *Service) learnOrUpgradeGuildSkill(ctx context.Context, charID int64, sk
 			return nil, err
 		}
 		saved = current
+	}
+
+	if spec, ok := domainguildpassive.Lookup(skillID); ok && spec.Kind == domainguildpassive.KindMaxVigor {
+		bonus := spec.MaxVigorBonus
+		if buff := s.gameData.GetBuff(int(tpl.BuffID)); buff != nil && int(buff.Prop1) == 40 && int(buff.PropNum1) > 0 {
+			bonus = int(buff.PropNum1)
+		}
+		targetMaxVigor := domainguildpassive.BaseMaxVigor + bonus
+		if w, ok := s.charRepo.(domainchar.MaxVigorWriter); ok {
+			if vErr := w.SetMaxVigor(ctx, charID, targetMaxVigor); vErr != nil && s.logger != nil {
+				s.logger.Warn("Failed to persist guild skill max vigor",
+					zap.Int64("character_id", charID),
+					zap.Int("skill_id", skillID),
+					zap.Int("max_vigor", targetMaxVigor),
+					zap.Error(vErr))
+			}
+		} else if refreshed, rErr := s.charRepo.FindByID(ctx, charID); rErr == nil && refreshed != nil {
+			refreshed.MaxVigor = targetMaxVigor
+			_ = s.charRepo.Update(ctx, refreshed)
+		}
 	}
 
 	if s.logger != nil {
