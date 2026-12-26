@@ -90,32 +90,8 @@ func (s *Service) TransferLeadership(ctx context.Context, guildID, oldLeaderID, 
 	return s.GetGuildForClient(ctx, guildID)
 }
 
-func (s *Service) UpgradeGuildLevel(ctx context.Context, guildID, actorID int64) (*domainguild.Guild, error) {
-	g, err := s.repo.GetByID(ctx, guildID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get guild: %w", err)
-	}
-	if g == nil {
-		return nil, ErrGuildNotFound
-	}
-	if g.LeaderID != actorID {
-		return nil, ErrNotGuildLeader
-	}
-	if g.Level >= 6 {
-		return nil, fmt.Errorf("guild level max reached")
-	}
-	cost := int64(g.Level) * 100000
-	if g.Funds < cost {
-		return nil, ErrInsufficientFunds
-	}
-
-	g.Funds -= cost
-	g.Level++
-	if err := s.repo.Update(ctx, g); err != nil {
-		return nil, fmt.Errorf("failed to level up guild: %w", err)
-	}
-
-	return s.GetGuildForClient(ctx, guildID)
+func (s *Service) UpgradeGuildLevel(_ context.Context, _, _ int64) (*domainguild.Guild, error) {
+	return nil, ErrGuildLevelUpViaMainHall
 }
 
 func (s *Service) IncreaseMemberCapacity(ctx context.Context, guildID, actorID int64) (*domainguild.Guild, error) {

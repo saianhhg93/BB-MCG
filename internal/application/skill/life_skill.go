@@ -341,7 +341,18 @@ func (s *Service) upgradeLifeSkill(ctx context.Context, charID int64, requestedS
 	if requiredGold := int64(nextTemplate.Gold); requiredGold > 0 {
 		char.Gold -= requiredGold
 	}
-	deductLifeSkillContribution(char, int(nextTemplate.CostGuildContrib))
+	if requiredContrib := int64(nextTemplate.CostGuildContrib); requiredContrib > 0 {
+		if s.contribSync != nil {
+			if _, _, updatedChar, err := s.contribSync.SpendMemberContribution(ctx, charID, requiredContrib); err != nil {
+				return nil, nil, nil, ErrLifeSkillContributionMissing
+			} else if updatedChar != nil {
+				char.GuildContrib = updatedChar.GuildContrib
+				char.DonateContrib = updatedChar.DonateContrib
+			}
+		} else {
+			deductLifeSkillContribution(char, int(requiredContrib))
+		}
+	}
 
 	skillEntry.SkillID = int(nextTemplate.ID)
 	skillEntry.Level = int(nextTemplate.Level)

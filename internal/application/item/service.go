@@ -21,8 +21,8 @@ import (
 	domainbuff "mcgame-server/internal/domain/buff"
 	"mcgame-server/internal/domain/character"
 	domainelement "mcgame-server/internal/domain/element"
-	domainmw "mcgame-server/internal/domain/magicweapon"
 	"mcgame-server/internal/domain/item"
+	domainmw "mcgame-server/internal/domain/magicweapon"
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/domain/quest"
 	domainskill "mcgame-server/internal/domain/skill"
@@ -50,6 +50,10 @@ type TitleGrantService interface {
 	GrantTitle(ctx context.Context, characterID int64, titleID int) (apptitle.GrantResult, error)
 }
 
+type GuildContributionSync interface {
+	SyncMemberContributionDelta(ctx context.Context, charID int64, normalDelta, donateDelta int64, countInTotal bool) error
+}
+
 type SkillAwardService interface {
 	HasSkill(ctx context.Context, charID int64, skillID int) (bool, error)
 	LearnSkill(ctx context.Context, charID int64, skillID int) (*domainskill.CharacterSkill, error)
@@ -71,10 +75,11 @@ type Service struct {
 	petService            PetContractService
 	titleService          TitleGrantService
 	skillService          SkillAwardService
+	contribSync           GuildContributionSync
 	buffService           BuffAwardService
 	medalGranter          MedalGranter
 	fairyGranter          FairyGranter
-	runeGranter RuneGranter
+	runeGranter           RuneGranter
 	mountGranter          MountGranter
 	monsterHeartGranter   MonsterHeartGranter
 	petTalentStoneGranter PetTalentStoneGranter
@@ -216,6 +221,10 @@ func (s *Service) SetMonsterHeartService(granter MonsterHeartGranter) {
 
 func (s *Service) SetSkillService(service SkillAwardService) {
 	s.skillService = service
+}
+
+func (s *Service) SetGuildContributionSync(sync GuildContributionSync) {
+	s.contribSync = sync
 }
 
 func (s *Service) SetBuffService(service BuffAwardService) {

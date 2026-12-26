@@ -92,3 +92,17 @@ func (s *GuildWarehouseSlot) ToDTO() map[string]interface{} {
 		"tid":      s.TemplateID,
 	}
 }
+
+type DevelopSkillRequest struct {
+	GuildID        int64
+	SkillID        int
+	SkillLevel     int
+	FamilySkillIDs []int
+	MoneyCost      int64
+	ExpCost        int64
+}
+
+type DevelopSkillResult struct {
+	OK     bool
+	Reason string
+}

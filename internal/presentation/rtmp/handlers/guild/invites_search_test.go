@@ -141,6 +141,12 @@ func (r *gTestRepo) GetGuildBuildings(context.Context, int64) (map[int]int, erro
 	return map[int]int{}, nil
 }
 func (r *gTestRepo) SetGuildBuildings(context.Context, int64, map[int]int) error { return nil }
+func (r *gTestRepo) AddGuildResources(context.Context, int64, int64, int64) (int64, int64, error) {
+	return 0, 0, nil
+}
+func (r *gTestRepo) DevelopGuildSkill(context.Context, domainguild.DevelopSkillRequest) (*domainguild.DevelopSkillResult, error) {
+	return &domainguild.DevelopSkillResult{OK: true}, nil
+}
 func (r *gTestRepo) CompleteGuildBuilding(context.Context, domainguild.CompleteBuildingRequest) (*domainguild.CompleteBuildingResult, error) {
 	return &domainguild.CompleteBuildingResult{OK: true}, nil
 }

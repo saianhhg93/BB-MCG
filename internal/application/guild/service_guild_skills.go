@@ -66,24 +66,23 @@ func (s *Service) RemoveWarehouseSlot(ctx context.Context, guildID, slotID int64
 }
 
 func (s *Service) AddContribution(ctx context.Context, guildID, characterID int64, guildFunds, normalContrib, donateContrib int64) (*domainguild.Guild, error) {
-	g, err := s.repo.GetByID(ctx, guildID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get guild: %w", err)
+	if guildFunds != 0 {
+		if _, _, err := s.repo.AddGuildResources(ctx, guildID, 0, guildFunds); err != nil {
+			return nil, fmt.Errorf("failed to update guild funds: %w", err)
+		}
 	}
-	if g == nil {
-		return nil, ErrGuildNotFound
+	if normalContrib != 0 || donateContrib != 0 {
+		if s.charSvc != nil {
+			if _, _, err := s.AdjustMemberContribution(ctx, characterID, normalContrib, donateContrib, true); err != nil {
+				return nil, err
+			}
+		} else {
+			totalContrib := normalContrib + donateContrib
+			if err := s.repo.AddMemberContribution(ctx, guildID, characterID, normalContrib, donateContrib, totalContrib); err != nil {
+				return nil, fmt.Errorf("failed to update guild member contribution: %w", err)
+			}
+		}
 	}
-
-	g.Funds += guildFunds
-	if err := s.repo.Update(ctx, g); err != nil {
-		return nil, fmt.Errorf("failed to update guild funds: %w", err)
-	}
-
-	totalContrib := normalContrib + donateContrib
-	if err := s.repo.AddMemberContribution(ctx, guildID, characterID, normalContrib, donateContrib, totalContrib); err != nil {
-		return nil, fmt.Errorf("failed to update guild member contribution: %w", err)
-	}
-
 	return s.GetGuildForClient(ctx, guildID)
 }
 

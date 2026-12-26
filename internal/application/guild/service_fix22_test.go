@@ -94,6 +94,23 @@ func (r *guildFix22Repo) SetGuildBuildings(_ context.Context, _ int64, b map[int
 	}
 	return nil
 }
+func (r *guildFix22Repo) AddGuildResources(_ context.Context, _ int64, expDelta, fundsDelta int64) (int64, int64, error) {
+	if r.guild == nil {
+		return 0, 0, ErrGuildNotFound
+	}
+	r.guild.Experience += expDelta
+	r.guild.Funds += fundsDelta
+	return r.guild.Experience, r.guild.Funds, nil
+}
+func (r *guildFix22Repo) DevelopGuildSkill(_ context.Context, req domainguild.DevelopSkillRequest) (*domainguild.DevelopSkillResult, error) {
+	if r.guild == nil {
+		return &domainguild.DevelopSkillResult{OK: false, Reason: "guild_not_found"}, nil
+	}
+	r.guild.Funds -= req.MoneyCost
+	r.guild.Experience -= req.ExpCost
+	r.skillLevels[req.SkillID] = req.SkillLevel
+	return &domainguild.DevelopSkillResult{OK: true}, nil
+}
 func (r *guildFix22Repo) CompleteGuildBuilding(_ context.Context, req domainguild.CompleteBuildingRequest) (*domainguild.CompleteBuildingResult, error) {
 	if r.guild == nil || r.guild.ID != req.GuildID {
 		return &domainguild.CompleteBuildingResult{OK: false, Reason: "guild_not_found"}, nil

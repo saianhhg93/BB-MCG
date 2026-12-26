@@ -101,6 +101,12 @@ func (h *Handler) ContribMaterial(ctx *rtmp.RPCContext, args []interface{}) (int
 	if err != nil {
 		return nil, guildError(err)
 	}
+	if updatedChar, chErr := h.charService.GetByID(ctx.Context, characterID); chErr == nil && updatedChar != nil {
+		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
+			"guildContrib":  updatedChar.GuildContrib,
+			"donateContrib": updatedChar.DonateContrib,
+		})
+	}
 
 	if deleted {
 		_ = ctx.Connection.SendCallback("onDelCharactorSlot", float64(updatedItem.ID), updatedItem.CalculateSID())

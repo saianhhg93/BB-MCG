@@ -214,6 +214,50 @@ func (r *fix64MultiRepo) SetGuildBuildings(_ context.Context, guildID int64, b m
 	}
 	return nil
 }
+func (r *fix64MultiRepo) AddGuildResources(_ context.Context, guildID, expDelta, fundsDelta int64) (int64, int64, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	g := r.guilds[guildID]
+	if g == nil {
+		return 0, 0, appguild.ErrGuildNotFound
+	}
+	g.Experience += expDelta
+	g.Funds += fundsDelta
+	return g.Experience, g.Funds, nil
+}
+func (r *fix64MultiRepo) DevelopGuildSkill(_ context.Context, req domainguild.DevelopSkillRequest) (*domainguild.DevelopSkillResult, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	g := r.guilds[req.GuildID]
+	if g == nil {
+		return &domainguild.DevelopSkillResult{OK: false, Reason: "guild_not_found"}, nil
+	}
+	if g.SkillLevels == nil {
+		g.SkillLevels = map[int]int{}
+	}
+	if g.Level < req.SkillLevel {
+		return &domainguild.DevelopSkillResult{OK: false, Reason: "guild_level_too_low"}, nil
+	}
+	cur := 0
+	for _, id := range req.FamilySkillIDs {
+		if lv := g.SkillLevels[id]; lv > cur {
+			cur = lv
+		}
+	}
+	if cur >= req.SkillLevel {
+		return &domainguild.DevelopSkillResult{OK: false, Reason: "already_developed"}, nil
+	}
+	if req.SkillLevel != cur+1 {
+		return &domainguild.DevelopSkillResult{OK: false, Reason: "invalid_skill_level_order"}, nil
+	}
+	if g.Funds < req.MoneyCost || g.Experience < req.ExpCost {
+		return &domainguild.DevelopSkillResult{OK: false, Reason: "insufficient_funds"}, nil
+	}
+	g.Funds -= req.MoneyCost
+	g.Experience -= req.ExpCost
+	g.SkillLevels[req.SkillID] = req.SkillLevel
+	return &domainguild.DevelopSkillResult{OK: true}, nil
+}
 func (r *fix64MultiRepo) CompleteGuildBuilding(_ context.Context, req domainguild.CompleteBuildingRequest) (*domainguild.CompleteBuildingResult, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

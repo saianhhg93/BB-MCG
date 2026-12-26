@@ -34,6 +34,10 @@ type CharacterRepository interface {
 	Update(ctx context.Context, character *domainchar.Character) error
 }
 
+type GuildContributionSync interface {
+	SpendMemberContribution(ctx context.Context, charID int64, amount int64) (int64, int64, *domainchar.Character, error)
+}
+
 type SkillGemOwnershipChecker interface {
 	HasActiveGemSkill(ctx context.Context, charID int64, skillID int) (bool, error)
 }
@@ -43,6 +47,7 @@ type Service struct {
 	charRepo        CharacterRepository
 	gameData        *gamedata.Manager
 	skillGemChecker SkillGemOwnershipChecker
+	contribSync     GuildContributionSync
 	logger          *zap.Logger
 }
 
@@ -63,6 +68,10 @@ func (s *Service) SetGameDataManager(manager *gamedata.Manager) {
 
 func (s *Service) SetSkillGemChecker(checker SkillGemOwnershipChecker) {
 	s.skillGemChecker = checker
+}
+
+func (s *Service) SetGuildContributionSync(sync GuildContributionSync) {
+	s.contribSync = sync
 }
 
 func (s *Service) GetSkillsForCallback(ctx context.Context, charID int64) ([]map[string]interface{}, error) {

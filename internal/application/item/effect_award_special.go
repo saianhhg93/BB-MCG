@@ -103,7 +103,18 @@ func (h *awardEffectHandler) grantGameCurrencyAward(char *character.Character, c
 	if char == nil {
 		return fmt.Errorf("character not available")
 	}
-	return char.AddCurrency(currencyType, amount)
+	if err := char.AddCurrency(currencyType, amount); err != nil {
+		return err
+	}
+	if h.itemService != nil && h.itemService.contribSync != nil && amount != 0 {
+		switch currencyType {
+		case character.CurrencyNormalContrib:
+			_ = h.itemService.contribSync.SyncMemberContributionDelta(context.Background(), char.ID, int64(amount), 0, amount > 0)
+		case character.CurrencyDonateContrib:
+			_ = h.itemService.contribSync.SyncMemberContributionDelta(context.Background(), char.ID, 0, int64(amount), amount > 0)
+		}
+	}
+	return nil
 }
 
 func (h *awardEffectHandler) grantMedalAward(ctx context.Context, charID int64, tid, count int) (bool, int, int, error) {

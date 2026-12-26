@@ -23,6 +23,7 @@ type Handler struct {
 	gameDataManager *gamedata.Manager
 	questNotify     *QuestNotifyHelper
 	eventBus        *appevents.Bus
+	rtmpServer      *rtmp.Server
 	logger          *zap.Logger
 }
 
@@ -52,6 +53,10 @@ func (h *Handler) SetQuestNotifyHelper(qnh *QuestNotifyHelper) {
 
 func (h *Handler) SetEventBus(bus *appevents.Bus) {
 	h.eventBus = bus
+}
+
+func (h *Handler) SetRTMPServer(server *rtmp.Server) {
+	h.rtmpServer = server
 }
 
 func (h *Handler) SetAutoTaskSweepService(svc *appquest.AutoTaskSweepService) {

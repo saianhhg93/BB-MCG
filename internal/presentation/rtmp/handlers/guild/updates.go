@@ -246,27 +246,11 @@ func (h *Handler) DelGuild(ctx *rtmp.RPCContext, args []interface{}) (interface{
 
 func (h *Handler) GuildLevelUp(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	args = trimResponderArg(args)
-	characterID, err := currentCharacterID(ctx)
-	if err != nil {
+	if _, err := currentCharacterID(ctx); err != nil {
 		return nil, err
 	}
-	if len(args) < 1 {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-	guildID, err := parseInt64Arg(args[0])
-	if err != nil {
-		return nil, err
-	}
-
-	updatedGuild, err := h.guildService.UpgradeGuildLevel(ctx.Context, guildID, characterID)
-	if err != nil {
-		return nil, guildError(err)
-	}
-
-	payload := map[string]interface{}{"level": updatedGuild.Level}
-	h.broadcastGuild(updatedGuild, "onGuildPropertyRefresh", payload)
-
-	return payload, nil
+	_ = ctx.Connection.SendCallback("a", appguild.ErrGuildLevelUpViaMainHall.Error())
+	return nil, nil
 }
 
 func (h *Handler) AddGuildBankSlotNum(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -389,7 +373,6 @@ func (h *Handler) ContribMoney(ctx *rtmp.RPCContext, args []interface{}) (interf
 	if donateContribGain > math.MaxInt32-int64(char.DonateContrib) {
 		return nil, pkgerrors.ErrInvalidInput
 	}
-	char.DonateContrib += int(donateContribGain)
 	if err := h.charService.Update(ctx.Context, char); err != nil {
 		return nil, pkgerrors.ErrSystemError
 	}
@@ -416,6 +399,12 @@ func (h *Handler) ContribMoney(ctx *rtmp.RPCContext, args []interface{}) (interf
 			"cid":  characterID,
 			"num":  donateContribGain,
 		})
+		if updatedChar, chErr := h.charService.GetByID(ctx.Context, characterID); chErr == nil && updatedChar != nil {
+			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
+				"guildContrib":  updatedChar.GuildContrib,
+				"donateContrib": updatedChar.DonateContrib,
+			})
+		}
 	}
 	switch {
 	case silver > 0 && gold > 0:

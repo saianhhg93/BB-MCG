@@ -680,7 +680,10 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	guildRepo := postgres.NewGuildRepository(gameDb)
 	guildService := appguild.NewService(guildRepo, charService, log)
 	guildService.SetQuestService(questService)
+	guildService.SetGameDataManager(gameDataManager)
 	questService.SetGuildMembership(guildMembershipAdapter{guildService: guildService})
+	itemService.SetGuildContributionSync(guildService)
+	skillService.SetGuildContributionSync(guildService)
 	authHandler.SetGuildService(guildService)
 	npcHandler.SetGuildService(guildService)
 	npcHandler.SetMarriageService(marriageService)
@@ -706,6 +709,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	questHandler.SetPetService(petService)
 	questHandler.SetGameDataManager(gameDataManager)
 	questHandler.SetQuestNotifyHelper(questNotify)
+	questHandler.SetRTMPServer(rtmpServer)
 	questHandler.SetAutoTaskSweepService(appquest.NewAutoTaskSweepService(statFeatureRepo, characterRepo, phase5ItemAdapter{itemSvc: itemService}))
 	questHandler.RegisterHandlers(dispatcher)
 
@@ -1308,6 +1312,30 @@ func (a guildMembershipAdapter) IsInGuild(ctx context.Context, characterID int64
 		return false, err
 	}
 	return g != nil, nil
+}
+
+func (a guildMembershipAdapter) GrantGuildLoopReward(ctx context.Context, characterID int64, guildExp, guildFunds, personalContrib int64) (*appquest.GuildLoopRewardResult, error) {
+	guildID, memberIDs, ch, err := a.guildService.GrantGuildLoopReward(ctx, characterID, guildExp, guildFunds, personalContrib)
+	if err != nil || guildID == 0 {
+		return nil, err
+	}
+	res := &appquest.GuildLoopRewardResult{
+		GuildID:         guildID,
+		GuildExp:        guildExp,
+		GuildFunds:      guildFunds,
+		PersonalContrib: personalContrib,
+		MemberIDs:       memberIDs,
+	}
+	if ch != nil {
+		res.CharName = ch.Name
+		res.NewNormalContrib = ch.GuildContrib
+		res.NewDonateContrib = ch.DonateContrib
+	}
+	return res, nil
+}
+
+func (a guildMembershipAdapter) SyncMemberContributionDelta(ctx context.Context, characterID int64, normalDelta, donateDelta int64, countInTotal bool) error {
+	return a.guildService.SyncMemberContributionDelta(ctx, characterID, normalDelta, donateDelta, countInTotal)
 }
 
 type runeGameDataAdapter struct {

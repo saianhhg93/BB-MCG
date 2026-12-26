@@ -71,6 +71,14 @@ func (g fakeGuildMembership) IsInGuild(ctx context.Context, characterID int64) (
 	return g.inGuild, g.err
 }
 
+func (g fakeGuildMembership) GrantGuildLoopReward(context.Context, int64, int64, int64, int64) (*GuildLoopRewardResult, error) {
+	return nil, nil
+}
+
+func (g fakeGuildMembership) SyncMemberContributionDelta(context.Context, int64, int64, int64, bool) error {
+	return nil
+}
+
 // fakeDatedQuestRepo layers quest_history completion dates on top of the
 // existing questTestQuestRepo fake (defined in service_test.go), mirroring
 // the optional completionDateRepository capability that only the real

@@ -33,6 +33,8 @@ const (
 // never depends on internal/application/guild directly; wired in main.go.
 type GuildMembership interface {
 	IsInGuild(ctx context.Context, characterID int64) (bool, error)
+	GrantGuildLoopReward(ctx context.Context, characterID int64, guildExp, guildFunds, personalContrib int64) (*GuildLoopRewardResult, error)
+	SyncMemberContributionDelta(ctx context.Context, characterID int64, normalDelta, donateDelta int64, countInTotal bool) error
 }
 
 func (s *Service) SetLoopRepository(repo quest.LoopRepository) {

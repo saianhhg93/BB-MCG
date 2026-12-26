@@ -7,25 +7,28 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 
 	"mcgame-server/internal/domain/character"
 	"mcgame-server/internal/domain/guild"
+	"mcgame-server/internal/gamedata"
 
 	"go.uber.org/zap"
 )
 
 var (
-	ErrGuildNotFound          = errors.New("guild not found")
-	ErrGuildNameTaken         = errors.New("guild name already taken")
-	ErrAlreadyInGuild         = errors.New("character already in a guild")
-	ErrNotInGuild             = errors.New("character not in a guild")
-	ErrNotGuildLeader         = errors.New("not the guild leader")
-	ErrInsufficientPermission = errors.New("insufficient guild permission")
-	ErrCannotKickLeader       = errors.New("cannot kick the guild leader")
-	ErrGuildFull              = errors.New("guild is full")
-	ErrInsufficientFunds      = errors.New("insufficient guild funds")
-	ErrInsufficientMaterials  = errors.New("insufficient guild materials")
-	ErrInvalidBuildingState   = errors.New("invalid guild building state")
+	ErrGuildNotFound           = errors.New("guild not found")
+	ErrGuildNameTaken          = errors.New("guild name already taken")
+	ErrAlreadyInGuild          = errors.New("character already in a guild")
+	ErrNotInGuild              = errors.New("character not in a guild")
+	ErrNotGuildLeader          = errors.New("not the guild leader")
+	ErrInsufficientPermission  = errors.New("insufficient guild permission")
+	ErrCannotKickLeader        = errors.New("cannot kick the guild leader")
+	ErrGuildFull               = errors.New("guild is full")
+	ErrInsufficientFunds       = errors.New("insufficient guild funds")
+	ErrInsufficientMaterials   = errors.New("insufficient guild materials")
+	ErrInvalidBuildingState    = errors.New("invalid guild building state")
+	ErrGuildLevelUpViaMainHall = errors.New("Hãy nâng cấp Đại sảnh trong lãnh địa bang")
 )
 
 type Repository interface {
@@ -61,6 +64,8 @@ type Repository interface {
 	GetGuildBuildings(ctx context.Context, guildID int64) (map[int]int, error)
 	SetGuildBuildings(ctx context.Context, guildID int64, buildings map[int]int) error
 	CompleteGuildBuilding(ctx context.Context, req guild.CompleteBuildingRequest) (*guild.CompleteBuildingResult, error)
+	AddGuildResources(ctx context.Context, guildID, expDelta, fundsDelta int64) (int64, int64, error)
+	DevelopGuildSkill(ctx context.Context, req guild.DevelopSkillRequest) (*guild.DevelopSkillResult, error)
 	Update(ctx context.Context, g *guild.Guild) error
 	Delete(ctx context.Context, guildID int64) error
 }
@@ -75,10 +80,12 @@ type QuestService interface {
 }
 
 type Service struct {
-	repo     Repository
-	charSvc  CharacterService
-	questSvc QuestService
-	logger   *zap.Logger
+	repo         Repository
+	charSvc      CharacterService
+	questSvc     QuestService
+	gameData     *gamedata.Manager
+	contribLocks sync.Map
+	logger       *zap.Logger
 }
 
 func NewService(repo Repository, charSvc CharacterService, logger *zap.Logger) *Service {
@@ -91,6 +98,10 @@ func NewService(repo Repository, charSvc CharacterService, logger *zap.Logger) *
 
 func (s *Service) SetQuestService(questSvc QuestService) {
 	s.questSvc = questSvc
+}
+
+func (s *Service) SetGameDataManager(gd *gamedata.Manager) {
+	s.gameData = gd
 }
 
 // CreateGuild creates a new guild with the character as leader

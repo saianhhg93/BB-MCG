@@ -1498,8 +1498,14 @@ func (s *Service) addCurrency(c *character.Character, currencyType int, amount i
 		c.ShowTime2Point += amount
 	case character.CurrencyNormalContrib:
 		c.GuildContrib += amount
+		if s.guildMembership != nil && amount != 0 {
+			_ = s.guildMembership.SyncMemberContributionDelta(context.Background(), c.ID, int64(amount), 0, amount > 0)
+		}
 	case character.CurrencyDonateContrib:
 		c.DonateContrib += amount
+		if s.guildMembership != nil && amount != 0 {
+			_ = s.guildMembership.SyncMemberContributionDelta(context.Background(), c.ID, 0, int64(amount), amount > 0)
+		}
 	case character.CurrencyPetChip:
 		c.PetChip += amount
 	case character.CurrencyShopGold:

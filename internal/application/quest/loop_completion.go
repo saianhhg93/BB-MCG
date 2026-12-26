@@ -9,8 +9,8 @@ import (
 	"context"
 	"errors"
 
-	"mcgame-server/internal/domain/quest"
 	domainitem "mcgame-server/internal/domain/item"
+	"mcgame-server/internal/domain/quest"
 	"mcgame-server/internal/gamedata/models"
 	pkgerrors "mcgame-server/pkg/errors"
 
@@ -201,6 +201,20 @@ func (s *Service) completeLoopChildQuest(ctx context.Context, charID int64, ques
 
 	newFt := state.Ft + 1
 	s.applyLoopMilestoneBonus(ctx, charID, state.LoopID, newFt, rewards)
+	if state.LoopID == loopGuildLid && s.guildMembership != nil {
+		gr := LookupGuildLoopReward(newFt)
+		if gr.GuildExp > 0 || gr.GuildFunds > 0 || gr.PersonalContrib > 0 {
+			res, grErr := s.guildMembership.GrantGuildLoopReward(ctx, charID, gr.GuildExp, gr.GuildFunds, gr.PersonalContrib)
+			if grErr != nil {
+				s.logger.Warn("Failed to grant guild loop reward",
+					zap.Int64("character_id", charID),
+					zap.Int("round", newFt),
+					zap.Error(grErr))
+			} else if res != nil {
+				rewards["guildLoopReward"] = res
+			}
+		}
+	}
 	var nextQP *quest.QuestProgress
 	if newFt < int(loopTpl.Num) {
 		child := s.pickNextChild(ctx, charID, state.LoopID, questID)

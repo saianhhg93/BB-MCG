@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"time"
 
+	appquest "mcgame-server/internal/application/quest"
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	domainquest "mcgame-server/internal/domain/quest"
@@ -321,6 +322,9 @@ func (h *Handler) FinishQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 			}
 		}
 
+		if gr, ok := rewards["guildLoopReward"].(*appquest.GuildLoopRewardResult); ok && gr != nil {
+			h.sendGuildLoopRewardCallbacks(ctx, characterID, gr)
+		}
 		if loopInfo, ok := rewards["loop"].(map[string]interface{}); ok {
 			if err := ctx.Connection.SendCallback("onFinishLoopQuest", loopInfo); err != nil {
 				h.logger.Error("Failed to send onFinishLoopQuest callback", zap.Error(err))
@@ -386,6 +390,42 @@ func (h *Handler) CancelQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	}
 
 	return map[string]interface{}{"flag": true, "qid": questID, "qn": len(activeQuests)}, nil
+}
+
+func (h *Handler) sendGuildLoopRewardCallbacks(ctx *rtmp.RPCContext, characterID int64, gr *appquest.GuildLoopRewardResult) {
+	expPayload := map[string]interface{}{"type": 4, "num": gr.GuildExp}
+	fundsPayload := map[string]interface{}{"type": 3, "num": gr.GuildFunds}
+	if h.rtmpServer != nil && len(gr.MemberIDs) > 0 {
+		for _, memberID := range gr.MemberIDs {
+			if conn := h.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(memberID, 10)); conn != nil {
+				if gr.GuildExp > 0 {
+					_ = conn.SendCallback("onUpdateGuildNumProp", expPayload)
+				}
+				if gr.GuildFunds > 0 {
+					_ = conn.SendCallback("onUpdateGuildNumProp", fundsPayload)
+				}
+			}
+		}
+	} else if ctx != nil && ctx.Connection != nil {
+		if gr.GuildExp > 0 {
+			_ = ctx.Connection.SendCallback("onUpdateGuildNumProp", expPayload)
+		}
+		if gr.GuildFunds > 0 {
+			_ = ctx.Connection.SendCallback("onUpdateGuildNumProp", fundsPayload)
+		}
+	}
+	if ctx != nil && ctx.Connection != nil && gr.PersonalContrib > 0 {
+		_ = ctx.Connection.SendCallback("onUpdatePerNumProp", map[string]interface{}{
+			"name": gr.CharName,
+			"type": 2,
+			"cid":  characterID,
+			"num":  gr.PersonalContrib,
+		})
+		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
+			"guildContrib":  gr.NewNormalContrib,
+			"donateContrib": gr.NewDonateContrib,
+		})
+	}
 }
 
 func sendConsumedItemCallbacks(ctx *rtmp.RPCContext, consumed []map[string]interface{}) {
