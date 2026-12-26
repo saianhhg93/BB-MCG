@@ -9,6 +9,7 @@ import (
 	"math/rand"
 	"strconv"
 
+	"mcgame-server/internal/application/combat/effectmap"
 	domaincombat "mcgame-server/internal/domain/combat"
 	pkgerrors "mcgame-server/pkg/errors"
 
@@ -109,6 +110,7 @@ func (h *combatCatchHandler) AttemptCatch(req domaincombat.CatchRequest) domainc
 	rate := calculateCatchRateDetailed(char.Level, creatureLevel, req.CurrentHP, req.MaxHP, catchCfg, difficulty, totalPoints, req.ItemCatchRatePct, guildRateBonus)
 	baseResult.Rate = rate
 	if rate <= 0 {
+		baseResult.EffectID = effectmap.CatchEffect(false)
 		return baseResult
 	}
 	roll := rand.Intn
@@ -116,6 +118,7 @@ func (h *combatCatchHandler) AttemptCatch(req domaincombat.CatchRequest) domainc
 		roll = h.rng
 	}
 	if roll(100) >= rate {
+		baseResult.EffectID = effectmap.CatchEffect(false)
 		return baseResult
 	}
 
@@ -138,6 +141,7 @@ func (h *combatCatchHandler) AttemptCatch(req domaincombat.CatchRequest) domainc
 
 	baseResult.Success = true
 	baseResult.PetID = petEntity.ID
+	baseResult.EffectID = effectmap.CatchEffect(true)
 	return baseResult
 }
 

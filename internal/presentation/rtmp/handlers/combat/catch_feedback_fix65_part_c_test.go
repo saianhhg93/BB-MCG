@@ -152,7 +152,10 @@ func TestFIX65C_NormalPathBlockedCatchNormalMissAndNoMidRoundAddPet(t *testing.T
 		return res
 	}
 
-	blocked := newRound(stubCatchResultHandler{res: combatdomain.CatchResult{Rate: -1, Notice: "Quái này không thể bắt."}})
+	blocked := newRound(stubCatchResultHandler{res: combatdomain.CatchResult{Rate: -1, Notice: "Quái này không thể bắt.", EffectID: 2080130010011}})
+	if blocked.Actions[0].SkillEffID != 0 {
+		t.Fatalf("blocked catch must not emit SkillEffID, got %d", blocked.Actions[0].SkillEffID)
+	}
 	catchF, ok := blocked.Actions[0].SourceState["catchF"].(map[string]interface{})
 	if !ok || catchF["rate"] != -1 {
 		t.Fatalf("blocked catchF = %#v, want rate=-1", blocked.Actions[0].SourceState)
@@ -171,7 +174,10 @@ func TestFIX65C_NormalPathBlockedCatchNormalMissAndNoMidRoundAddPet(t *testing.T
 	}
 
 	trCatcher.calls = nil
-	miss := newRound(stubCatchResultHandler{res: combatdomain.CatchResult{Rate: 44}})
+	miss := newRound(stubCatchResultHandler{res: combatdomain.CatchResult{Rate: 44, EffectID: 2080130010011}})
+	if miss.Actions[0].SkillEffID != 2080130010011 {
+		t.Fatalf("normal miss catch SkillEffID = %d, want 2080130010011", miss.Actions[0].SkillEffID)
+	}
 	missCF, ok := miss.Actions[0].SourceState["catchF"].(map[string]interface{})
 	if !ok || missCF["rate"] != 44 {
 		t.Fatalf("normal miss catchF = %#v, want rate=44", miss.Actions[0].SourceState)
@@ -181,7 +187,10 @@ func TestFIX65C_NormalPathBlockedCatchNormalMissAndNoMidRoundAddPet(t *testing.T
 	}
 
 	trCatcher.calls = nil
-	_ = newRound(stubCatchResultHandler{res: combatdomain.CatchResult{Success: true, PetID: 501, Rate: 84}})
+	okRes := newRound(stubCatchResultHandler{res: combatdomain.CatchResult{Success: true, PetID: 501, Rate: 84, EffectID: 2080130010010}})
+	if okRes.Actions[0].SkillEffID != 2080130010010 {
+		t.Fatalf("success catch SkillEffID = %d, want 2080130010010", okRes.Actions[0].SkillEffID)
+	}
 	if trCatcher.hasMethod("onAddPet") {
 		t.Fatalf("onAddPet must not be emitted during round playback, only at battle end")
 	}

@@ -24,6 +24,7 @@ type CatchResult struct {
 	Rate      int
 	SelfCatch int
 	Notice    string
+	EffectID  int
 }
 
 type CatchNotice struct {
@@ -43,6 +44,9 @@ func buildCatchActions(round int, actor *Participant, target *Participant, resul
 		ActionType:     ActionTypeSkill,
 		SkillID:        0,
 		IsMiss:         !result.Success,
+	}
+	if result.EffectID > 0 && (result.Success || result.Rate >= 0) {
+		catchAction.SkillEffID = result.EffectID
 	}
 	if !result.Success {
 		catchAction.SourceState = map[string]interface{}{
