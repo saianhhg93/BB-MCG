@@ -118,7 +118,7 @@ func newFIX77LoopEnv(t *testing.T, charLv int, loops []models.QuestLoopTemplate,
 	qRepo := &feeTestQuestRepo{}
 	petRepo := &fix77LoopPetRepo{pets: map[int64]*domainpet.Pet{}}
 	petSvc := apppet.NewService(petRepo, zap.NewNop())
-	itemRepo := &b3ItemRepo{items: map[int64]*domainitem.Item{}}
+	itemRepo := &cbItemRepo{b3ItemRepo: &b3ItemRepo{items: map[int64]*domainitem.Item{}}}
 	itemSvc := appitem.NewService(itemRepo, zap.NewNop())
 	itemSvc.SetGameDataManager(gd)
 	medals := &fix77MedalGranter{}

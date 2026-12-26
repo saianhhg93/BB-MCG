@@ -33,6 +33,8 @@ var closedAreaTicketQuests = map[int]bool{
 	50332: true,
 }
 
+const testClosedQuestID = 1102
+
 type QuestRuleError struct {
 	Message string
 	Err     error
@@ -157,16 +159,13 @@ func (s *Service) checkAcceptFeeEligibility(char *character.Character, questTpl 
 		}
 		return rt, rn, nil
 	case 10:
-		if int(questTpl.Type) == 6 {
+		if questID == testClosedQuestID || rn <= 0 {
 			return 0, 0, &QuestRuleError{Message: MsgFeatureNotOpen}
 		}
-		if s.logger != nil {
-			s.logger.Info("Allowing rt=10 non-type-6 quest without fee (T1)",
-				zap.Int("quest_id", questID),
-				zap.Int("quest_type", int(questTpl.Type)),
-				zap.Int64("rn", rn))
+		if char != nil && char.ExpBattle < rn {
+			return rt, rn, &QuestRuleError{Message: fmt.Sprintf("Không đủ Chiến tích, cần %d.", rn)}
 		}
-		return 0, 0, nil
+		return rt, rn, nil
 	case 13:
 		return 0, 0, &QuestRuleError{Message: MsgFeatureNotOpen}
 	default:
@@ -191,6 +190,8 @@ func applyAcceptFee(char *character.Character, rt int, amount int64) bool {
 	case 4:
 		_, err := char.DeductBasicCurrency(character.BasicCurrencyGold, amount)
 		return err == nil
+	case 10:
+		return char.DeductCurrency(character.CurrencyExpBattle, int(amount)) == nil
 	default:
 		return false
 	}
@@ -209,6 +210,8 @@ func refundAcceptFee(char *character.Character, rt int, amount int64) {
 		_, _ = char.AddBasicCurrency(character.BasicCurrencyGoldBind, amount)
 	case 4:
 		_, _ = char.AddBasicCurrency(character.BasicCurrencyGold, amount)
+	case 10:
+		_ = char.AddCurrency(character.CurrencyExpBattle, int(amount))
 	}
 }
 
@@ -218,6 +221,9 @@ func (s *Service) AcceptQuestWithResult(ctx context.Context, charID int64, quest
 
 	if closedAreaTicketQuests[questID] {
 		return nil, nil, 0, 0, &QuestRuleError{Message: MsgAreaNotOpen}
+	}
+	if questID == testClosedQuestID {
+		return nil, nil, 0, 0, &QuestRuleError{Message: MsgFeatureNotOpen}
 	}
 
 	canAccept, reason, err := s.CanAcceptQuest(ctx, charID, questID)

@@ -36,6 +36,9 @@ type cbCountQuestRepo struct {
 func (r *cbCountQuestRepo) Save(_ context.Context, qp *domainquest.QuestProgress) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.saveErr != nil {
+		return r.saveErr
+	}
 	if qp.ID == 0 {
 		for _, q := range r.active {
 			if q.CharacterID == qp.CharacterID && q.QuestID == qp.QuestID {
@@ -250,6 +253,9 @@ func TestFIX77B_CallBoardPersistRefreshColorsAndRewards(t *testing.T) {
 
 	var accepted []int
 	for _, id := range []int{9101, 9102, 9103, 9104, 9105, 9106} {
+		if id == firstID {
+			continue
+		}
 		if _, err := svc2.AcceptQuest(ctx, c.ID, id, nil); err == nil {
 			accepted = append(accepted, id)
 		} else if len(accepted) == 4 && RuleErrorMessage(err) != MsgCallBoardLimitReached {

@@ -15,13 +15,15 @@ import (
 )
 
 const (
-	MsgDailyLoopAlreadyTaken = "Hôm nay bạn đã nhận nhiệm vụ này, hãy quay lại vào ngày mai."
-	Loop200FeePerLevel       = int64(1000)
-	Loop200ID                = 9
-	LoopTriAnID              = 4
-	LoopPetTrainID           = 5
-	LoopSpiritualityID       = 7
-	LoopPetMaxLevelAhead     = 5
+	MsgDailyLoopAlreadyTaken    = "Hôm nay bạn đã nhận nhiệm vụ này, hãy quay lại vào ngày mai."
+	Loop200FeePerLevel          = int64(1000)
+	Loop200ID                   = 9
+	LoopTriAnID                 = 4
+	LoopPetTrainID              = 5
+	LoopSpiritualityID          = 7
+	LoopPetMaxLevelAhead        = 5
+	LoopTriAnExpBattlePerRound  = int64(50)
+	LoopTriAnExpBattleMaxRounds = 3
 )
 
 var DailyLoopIDs = map[int]bool{
@@ -108,7 +110,11 @@ func CalcLoopRoundRewards(loopID, level, round int) LoopRoundReward {
 	case LoopTriAnID:
 		exp := predef.CalcClassQuestExp(level, idx)
 		money := predef.CalcClassQuestMoney(level, idx)
-		return LoopRoundReward{CharExp: exp, PetExp: exp, Money: money}
+		var expBattle int64
+		if round >= 1 && round <= LoopTriAnExpBattleMaxRounds {
+			expBattle = LoopTriAnExpBattlePerRound
+		}
+		return LoopRoundReward{CharExp: exp, PetExp: exp, Money: money, ExpBattle: expBattle}
 	case LoopPetTrainID:
 		exp := predef.CalcClassQuestExp(level, idx)
 		return LoopRoundReward{PetExp: exp, PetOnly: true}

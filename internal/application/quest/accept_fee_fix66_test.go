@@ -140,13 +140,19 @@ func TestFIX66B1_AcceptFeesAndT1T3Rules(t *testing.T) {
 	if _, err := svc.AcceptQuest(ctx, c.ID, 9004, nil); err != nil || c.Gold != 15 {
 		t.Fatalf("rt=4 fee failed: err=%v gold=%d", err, c.Gold)
 	}
-	if _, err := svc.AcceptQuest(ctx, c.ID, 2465, nil); err != nil {
-		t.Fatalf("T1 rt=10 non-type-6 must be allowed free: err=%v", err)
+	c.ExpBattle = 4999
+	if _, err := svc.AcceptQuest(ctx, c.ID, 2465, nil); RuleErrorMessage(err) != "Không đủ Chiến tích, cần 5000." {
+		t.Fatalf("rt=10 quest 2465 short by 1 must fail, got %v", err)
 	}
-	for _, blockedID := range []int{5193, 2771} {
-		if _, err := svc.AcceptQuest(ctx, c.ID, blockedID, nil); RuleErrorMessage(err) != MsgFeatureNotOpen {
-			t.Fatalf("quest %d must return MsgFeatureNotOpen, got %v", blockedID, err)
-		}
+	c.ExpBattle = 6000
+	if _, err := svc.AcceptQuest(ctx, c.ID, 2465, nil); err != nil || c.ExpBattle != 1000 {
+		t.Fatalf("rt=10 quest 2465 fee failed: err=%v expBattle=%d", err, c.ExpBattle)
+	}
+	if _, err := svc.AcceptQuest(ctx, c.ID, 5193, nil); err != nil || c.ExpBattle != 0 {
+		t.Fatalf("rt=10 quest 5193 fee failed: err=%v expBattle=%d", err, c.ExpBattle)
+	}
+	if _, err := svc.AcceptQuest(ctx, c.ID, 2771, nil); RuleErrorMessage(err) != MsgFeatureNotOpen {
+		t.Fatalf("quest 2771 must return MsgFeatureNotOpen before D1, got %v", err)
 	}
 	for _, closedID := range []int{3979, 4702, 50332} {
 		if _, err := svc.AcceptQuest(ctx, c.ID, closedID, nil); RuleErrorMessage(err) != MsgAreaNotOpen {

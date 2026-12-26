@@ -3,6 +3,7 @@
 package quest
 
 import (
+	"fmt"
 	"strconv"
 	"time"
 
@@ -54,17 +55,22 @@ func (h *Handler) TakeQuest(ctx *rtmp.RPCContext, args []interface{}) (interface
 		return map[string]interface{}{"flag": false, "info": "Không thể nhận loại nhiệm vụ này qua đường dẫn trực tiếp."}, nil
 	}
 
-	qp, char, _, feeAmount, err := h.questService.AcceptQuestWithResult(ctx.Context, characterID, questID, h.questService.GetInitialObjectives(questID))
+	qp, char, feeType, feeAmount, err := h.questService.AcceptQuestWithResult(ctx.Context, characterID, questID, h.questService.GetInitialObjectives(questID))
 	if err != nil {
 		return map[string]interface{}{"flag": false, "info": appquest.RuleErrorMessage(err)}, nil
 	}
 	if feeAmount > 0 && char != nil && ctx.Connection != nil {
-		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
-			"moneyBind": char.MoneyBind,
-			"money":     char.Money,
-			"goldBind":  char.GoldBind,
-			"gold":      char.Gold,
-		})
+		if feeType == 10 {
+			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"expBattle": char.ExpBattle})
+			_ = ctx.Connection.SendCallback("onSystemMidMsg", fmt.Sprintf("Mất %d chiến tích", feeAmount))
+		} else {
+			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
+				"moneyBind": char.MoneyBind,
+				"money":     char.Money,
+				"goldBind":  char.GoldBind,
+				"gold":      char.Gold,
+			})
+		}
 	}
 
 	h.logger.Info("Quest accepted", zap.Int64("character_id", characterID), zap.Int("quest_id", questID))
@@ -148,17 +154,22 @@ func (h *Handler) TakeBuildQuest(ctx *rtmp.RPCContext, args []interface{}) (inte
 
 	objectives := h.questService.GetInitialObjectives(questID)
 
-	qp, char, _, feeAmount, err := h.questService.AcceptQuestWithResult(ctx.Context, characterID, questID, objectives)
+	qp, char, feeType, feeAmount, err := h.questService.AcceptQuestWithResult(ctx.Context, characterID, questID, objectives)
 	if err != nil {
 		return map[string]interface{}{"flag": false, "info": appquest.RuleErrorMessage(err)}, nil
 	}
 	if feeAmount > 0 && char != nil && ctx.Connection != nil {
-		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
-			"moneyBind": char.MoneyBind,
-			"money":     char.Money,
-			"goldBind":  char.GoldBind,
-			"gold":      char.Gold,
-		})
+		if feeType == 10 {
+			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"expBattle": char.ExpBattle})
+			_ = ctx.Connection.SendCallback("onSystemMidMsg", fmt.Sprintf("Mất %d chiến tích", feeAmount))
+		} else {
+			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
+				"moneyBind": char.MoneyBind,
+				"money":     char.Money,
+				"goldBind":  char.GoldBind,
+				"gold":      char.Gold,
+			})
+		}
 	}
 
 	h.logger.Info("Quest accepted from NPC", zap.Int64("character_id", characterID), zap.Int("quest_id", questID), zap.Int("npc_id", npcID))
@@ -309,6 +320,10 @@ func (h *Handler) FinishQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 				for currType, amount := range changes {
 					if amount > 0 {
 						_ = ctx.Connection.SendCallback("onAddMoney", float64(characterID), currType, float64(amount), getCurrencyAmount(char, currType))
+						if currType == "expBattle" {
+							_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"expBattle": char.ExpBattle})
+							_ = ctx.Connection.SendCallback("onSystemMidMsg", fmt.Sprintf("Nhận %d chiến tích", amount))
+						}
 					}
 				}
 			}

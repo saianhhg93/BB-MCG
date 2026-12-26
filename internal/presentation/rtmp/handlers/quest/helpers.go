@@ -62,6 +62,8 @@ func getCurrencyAmount(c *domainchar.Character, key string) float64 {
 		return float64(c.Gold)
 	case "goldBind":
 		return float64(c.GoldBind)
+	case "expBattle":
+		return float64(c.ExpBattle)
 	default:
 		return 0
 	}
