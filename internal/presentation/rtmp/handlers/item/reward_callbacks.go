@@ -49,6 +49,11 @@ func (h *Handler) sendStructuredRewardCallbacks(ctx *rtmp.RPCContext, result map
 				float64(grant.Delta),
 				grant.Total,
 			)
+			if grant.ClientKey == "expBattle" {
+				_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"expBattle": char.ExpBattle})
+			} else if grant.ClientKey == "spirituality" {
+				_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"spirituality": char.Spirituality})
+			}
 		}
 	}
 

@@ -78,7 +78,7 @@ func (h *Handler) EnterAdvRoom(ctx *rtmp.RPCContext, args []interface{}) (interf
 	char, payload, msg := h.service.EnterHMTAdvRoom(ctx.Context, ctx.Connection.GetCharacterID(), seatNum)
 	_ = ctx.Connection.SendCallback("onHMTXLSData", payload)
 	if char != nil {
-		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"chival": char.Chivalry})
+		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"expBattle": char.ExpBattle})
 	}
 	if msg != "" {
 		_ = ctx.Connection.SendCallback("onHMTXLSMSG", msg)

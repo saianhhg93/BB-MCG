@@ -262,7 +262,7 @@ func (s *Service) EnterHMTAdvRoom(ctx context.Context, charID int64, seatNum int
 	if meritCost < 2 {
 		meritCost = 2
 	}
-	if char.Chivalry < int64(meritCost) {
+	if char.ExpBattle < int64(meritCost) {
 		return char, s.BuildHMTData(ctx, char), fmt.Sprintf("Cần %d Chiến tích để vào phòng cao cấp.", meritCost)
 	}
 	nowMs := s.nowFn().UnixMilli()
@@ -273,7 +273,9 @@ func (s *Service) EnterHMTAdvRoom(ctx context.Context, charID int64, seatNum int
 	}
 	s.hmtSeats[seatNum] = hmtAdvSeat{CID: charID, Name: char.Name, IconCode: s.portraitFor(char), StartMs: nowMs}
 	s.mu.Unlock()
-	char.Chivalry -= int64(meritCost)
+	if err := char.DeductCurrency(domainchar.CurrencyExpBattle, meritCost); err != nil {
+		return char, s.BuildHMTData(ctx, char), fmt.Sprintf("Cần %d Chiến tích để vào phòng cao cấp.", meritCost)
+	}
 	_ = s.charRepo.Update(ctx, char)
 	st["roomType"] = hmtRoomAdv
 	st["advSeat"] = seatNum

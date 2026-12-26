@@ -8,6 +8,7 @@ package character
 import (
 	"errors"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -66,19 +67,19 @@ const (
 	CurrencyPetGuardOut = 200
 	CurrencyPetGuardIn  = 201
 
-	CurrencyWisdomCrystal = 213
-	CurrencyCouragePoint  = 214
+	CurrencyWisdomCrystal  = 213
+	CurrencyCouragePoint   = 214
 	CurrencyMysteryCrystal = 215
-	CurrencyDecoSilver    = 216
-	CurrencyRuneExp       = 217
-	CurrencyRebatePoint   = 218
-	CurrencyHeroScore2507 = 219
-	CurrencyYijieElement  = 220
-	CurrencyXmCandy24     = 221
-	CurrencyXcds2403p     = 222
-	CurrencyExPoint       = 223
-	CurrencyGenericPoint  = 224
-	CurrencyThreePvpPoint = 225
+	CurrencyDecoSilver     = 216
+	CurrencyRuneExp        = 217
+	CurrencyRebatePoint    = 218
+	CurrencyHeroScore2507  = 219
+	CurrencyYijieElement   = 220
+	CurrencyXmCandy24      = 221
+	CurrencyXcds2403p      = 222
+	CurrencyExPoint        = 223
+	CurrencyGenericPoint   = 224
+	CurrencyThreePvpPoint  = 225
 
 	CurrencyRealSoulStone   = 226
 	CurrencyRealSoulCrystal = 227
@@ -96,6 +97,7 @@ const (
 	CurrencyStoneSealPoint  = 239
 	CurrencyStarPnt         = 240
 	CurrencySpirituality    = 241
+	CurrencyExpBattle       = 242
 )
 
 const (
@@ -203,6 +205,7 @@ type Character struct {
 	Honor               int
 	Chivalry            int64
 	Reputation          int64
+	ExpBattle           int64
 	Vigor               int
 	MaxVigor            int
 	Pop                 int64
@@ -1367,6 +1370,17 @@ func (c *Character) DeductCurrency(currencyType int, amount int) error {
 			return errors.New("not enough star points")
 		}
 		c.StarPnt -= amount
+	case CurrencySpirituality:
+		cur, _ := strconv.ParseInt(c.Spirituality, 10, 64)
+		if cur < int64(amount) {
+			return errors.New("not enough spirituality")
+		}
+		c.Spirituality = strconv.FormatInt(cur-int64(amount), 10)
+	case CurrencyExpBattle:
+		if c.ExpBattle < int64(amount) {
+			return errors.New("not enough exp battle")
+		}
+		c.ExpBattle -= int64(amount)
 
 	default:
 		return fmt.Errorf("unsupported currency type: %d", currencyType)
@@ -1507,6 +1521,11 @@ func (c *Character) AddCurrency(currencyType int, amount int) error {
 		c.StoneSealPoint += amount
 	case CurrencyStarPnt:
 		c.StarPnt += amount
+	case CurrencySpirituality:
+		cur, _ := strconv.ParseInt(c.Spirituality, 10, 64)
+		c.Spirituality = strconv.FormatInt(cur+int64(amount), 10)
+	case CurrencyExpBattle:
+		c.ExpBattle += int64(amount)
 	default:
 		return fmt.Errorf("unsupported currency type: %d", currencyType)
 	}

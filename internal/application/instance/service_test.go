@@ -74,7 +74,7 @@ func (g *instItemGranter) GrantItem(_ context.Context, _ int64, tid, qty int) er
 
 func TestInstanceModesContracts(t *testing.T) {
 	c := domainchar.NewCharacter(uuid.New(), "InstHero", 1, 0)
-	c.ID, c.Level, c.Gold, c.MoneyBind, c.Chivalry = 15, 135, 100, 500000, 1000
+	c.ID, c.Level, c.Gold, c.MoneyBind, c.Chivalry, c.ExpBattle = 15, 135, 100, 500000, 500, 1000
 	feat := &instFeatureRepo{states: map[string]*domainfeature.CharacterFeatureState{}}
 	items := &instItemGranter{granted: map[int]int{}}
 	svc := NewService(feat, &instCharRepo{c: c}, items, zap.NewNop())
@@ -112,6 +112,9 @@ func TestInstanceModesContracts(t *testing.T) {
 	_, hmtEntered, _ := svc.EnterHMTAdvRoom(ctx, 15, 2)
 	if _, hasAwd := hmtEntered["awd"]; hasAwd {
 		t.Fatalf("awd must NOT be present immediately after EnterHMTAdvRoom")
+	}
+	if c.ExpBattle != 1000-int64(c.Level*2) || c.Chivalry != 500 {
+		t.Fatalf("EnterHMTAdvRoom must deduct ExpBattle and leave Chivalry: expBattle=%d chivalry=%d", c.ExpBattle, c.Chivalry)
 	}
 	curNow = baseNow.Add(15 * time.Minute)
 	hmtEnded := svc.EndHMTRoom(ctx, c, 2)

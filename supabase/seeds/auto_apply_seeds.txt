@@ -30,3 +30,4 @@ apply zzz_fix52_remaining_chinese_text.sql
 apply zzz_fix57_deco_mystery_instances_fairy.sql
 apply zzz_fix60_kim_lan_models.sql
 apply zzz_fix61_orphan_rows.sql
+apply zzz_fix77_medals_spirituality_awards.sql
