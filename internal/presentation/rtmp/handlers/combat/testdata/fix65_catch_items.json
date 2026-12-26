@@ -1,0 +1,37 @@
+{
+  "TBL_ITEM_TEMPLATE": [
+    {"id":29,"name":"Tinh Linh Cầu Siêu Cấp","type":550,"use_type":3,"skill_id":3324},
+    {"id":789,"name":"Kẹp Bắt Thú","type":550,"use_type":3,"skill_id":2853},
+    {"id":790,"name":"Tinh Linh Cầu","type":550,"use_type":3,"skill_id":2855},
+    {"id":805,"name":"Kẹp Bắt Thú Siêu Cấp","type":550,"use_type":3,"skill_id":2854},
+    {"id":1480,"name":"Tinh Linh Cầu (30 Ngày)","type":550,"use_type":3,"skill_id":2855},
+    {"id":1481,"name":"Kẹp Bắt Thú Siêu Cấp (30 Ngày)","type":550,"use_type":3,"skill_id":2854},
+    {"id":3399,"name":"Luyện Thú Đơn Cao Cấp","type":550,"use_type":3,"skill_id":5823},
+    {"id":3400,"name":"Luyện Thú Đơn Siêu Cấp","type":550,"use_type":3,"skill_id":5836}
+  ],
+  "TBL_SKILL": [
+    {"id":2853,"name":"Kẹp Bắt Thú","buff_id":562,"buff_round":10,"buff_rate":100,"target_type":9,"kind":1,"type":6},
+    {"id":2854,"name":"Kẹp Bắt Thú Siêu Cấp","buff_id":563,"buff_round":10,"buff_rate":100,"target_type":9,"kind":1,"type":6},
+    {"id":2855,"name":"Tinh Linh Cầu","buff_id":564,"buff_round":10,"buff_rate":100,"target_type":9,"kind":1,"type":6},
+    {"id":3324,"name":"Siêu Cấp Tinh Linh Cầu","buff_id":571,"buff_round":10,"buff_rate":100,"target_type":9,"kind":1,"type":6},
+    {"id":5823,"name":"Luyện Thú Đơn Cao Cấp","buff_id":2327,"buff_round":5,"buff_rate":100,"target_type":9,"kind":1,"type":6},
+    {"id":5836,"name":"Luyện Thú Đơn Siêu Cấp","buff_id":2328,"buff_round":5,"buff_rate":100,"target_type":9,"kind":1,"type":6}
+  ],
+  "TBL_BUFF": [
+    {"id":562,"name":"Phục Pháp Thuật","state":-1,"prop1":27,"prop_num1":1,"prop2":0,"prop_num2":0,"percent_flag":0,"icon_code":4030200170013},
+    {"id":563,"name":"Phục Pháp Thuật","state":-1,"prop1":27,"prop_num1":2,"prop2":0,"prop_num2":0,"percent_flag":0,"icon_code":4030200170013},
+    {"id":564,"name":"Phục Pháp Thuật","state":-1,"prop1":27,"prop_num1":3,"prop2":0,"prop_num2":0,"percent_flag":0,"icon_code":4030200170013},
+    {"id":571,"name":"Phục Pháp Thuật","state":-1,"prop1":27,"prop_num1":10,"prop2":0,"prop_num2":0,"percent_flag":0,"icon_code":4030200170013},
+    {"id":2327,"name":"Luyện Thú Đơn Cao Cấp","state":-1,"prop1":39,"prop_num1":50,"prop2":0,"prop_num2":0,"percent_flag":1,"icon_code":4140200100348},
+    {"id":2328,"name":"Luyện Thú Đơn Siêu Cấp","state":-1,"prop1":39,"prop_num1":100,"prop2":0,"prop_num2":0,"percent_flag":1,"icon_code":4140200100348}
+  ],
+  "TBL_CREATURE": [
+    {"id":608,"name":"Chim Ưng Cổ","use_lv":100,"catchable":10}
+  ],
+  "TBL_QUEST": [
+    {"id":30635,"name":"Bắt Pet","min_level":120,"max_level":160,"finish_npc":1069,"type":7,"sub_type":"7-2","info":"Đến Thánh Ước Địa bắt Chim Ưng Cổ"}
+  ],
+  "TBL_QUEST_REQUIRE": [
+    {"id":7987,"qid":30635,"kind":3,"type":12,"item_id":608,"num":1,"q":1}
+  ]
+}

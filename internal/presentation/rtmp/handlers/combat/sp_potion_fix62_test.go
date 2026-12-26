@@ -38,15 +38,27 @@ func TestFIX62B_SPPotionsAndNoI1I2Fallback(t *testing.T) {
 
 	want := map[int]int{1: 15, 2: 20, 3: 25, 4: 35, 5: 50}
 	for itemID, wantSP := range want {
-		hp, mp, sp, consumed := h.ExecuteItemUse(7, target, itemID)
-		if !consumed || hp != 0 || mp != 0 || sp != wantSP {
-			t.Fatalf("item %d: got (hp=%d mp=%d sp=%d consumed=%v), want sp=%d consumed=true", itemID, hp, mp, sp, consumed, wantSP)
+		res := h.ExecuteItemUse(combatdomain.ItemUseRequest{
+			OwnerID:      7,
+			OwnerAlive:   true,
+			BattleActive: true,
+			Target:       target,
+			ItemID:       itemID,
+		})
+		if !res.Consumed || res.HPRestored != 0 || res.MPRestored != 0 || res.SPRestored != wantSP {
+			t.Fatalf("item %d: got %+v, want sp=%d consumed=true", itemID, res, wantSP)
 		}
 	}
 
-	hp, mp, sp, consumed := h.ExecuteItemUse(7, target, 6)
-	if consumed || hp != 0 || mp != 0 || sp != 0 {
-		t.Fatalf("item 2435 (i1/i2 fallback): got (hp=%d mp=%d sp=%d consumed=%v), want all zero and not consumed", hp, mp, sp, consumed)
+	res := h.ExecuteItemUse(combatdomain.ItemUseRequest{
+		OwnerID:      7,
+		OwnerAlive:   true,
+		BattleActive: true,
+		Target:       target,
+		ItemID:       6,
+	})
+	if res.Consumed || res.HPRestored != 0 || res.MPRestored != 0 || res.SPRestored != 0 {
+		t.Fatalf("item 2435 (i1/i2 fallback): got %+v, want all zero and not consumed", res)
 	}
 	reloaded, err := items.FindByID(context.Background(), 6)
 	if err != nil || reloaded.StackCount != 2 {

@@ -221,6 +221,7 @@ func (h *Handler) BattleUpdateCmd(ctx *rtmp.RPCContext, args []interface{}) (int
 	}
 	h.registerBattleParticipantWatchers(battle)
 	battle.BroadcastToWatchers("onBattlePlayList", nestedActions)
+	h.SendRoundSideEffects(battle, result, ctx.CharacterID, ctx.Connection)
 	h.logger.Info("Sent onBattlePlayList callback", zap.Int("steps", len(actionDTOs)))
 
 	if !result.BattleEnded && !result.MoreTurns && h.battleService != nil {

@@ -5,6 +5,7 @@ package battle
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"sync"
 	"time"
 
@@ -85,7 +86,7 @@ func (s *Service) resolveRound(ctx context.Context, battle *combat.Battle, parti
 		s.ArmRound(battle, combat.EstimatePlaybackDuration(result.Actions), conn)
 		s.OnRoundProcessed()
 	}
-	s.sendTimeoutBattlePlayList(conn, battle, result)
+	s.sendTimeoutBattlePlayList(conn, battle, participantID, result)
 	return nil
 }
 
@@ -120,7 +121,7 @@ func (s *Service) finalizeTimedOutBattle(ctx context.Context, battle *combat.Bat
 	s.ClearBattleDeadlines(battle.ID)
 }
 
-func (s *Service) sendTimeoutBattlePlayList(conn ConnectionSender, battle *combat.Battle, result *combat.RoundResult) {
+func (s *Service) sendTimeoutBattlePlayList(conn ConnectionSender, battle *combat.Battle, participantID string, result *combat.RoundResult) {
 	rounds := combat.BuildPlaybackRounds(result.Actions)
 	if result.BattleEnded {
 		rounds = append(rounds, endPlaybackForBattle(battle, battlePlaybackResult(result)))
@@ -130,6 +131,35 @@ func (s *Service) sendTimeoutBattlePlayList(conn ConnectionSender, battle *comba
 		s.sendIdleState(conn, battle)
 	}
 	s.sendPlayback(conn, battle, rounds)
+	s.sendRoundSideEffects(conn, participantID, result)
+}
+
+func (s *Service) sendRoundSideEffects(conn ConnectionSender, participantID string, result *combat.RoundResult) {
+	if result == nil {
+		return
+	}
+	for _, ch := range result.ItemChanges {
+		ownerKey := strconv.FormatInt(ch.OwnerID, 10)
+		sender := s.resolveSideEffectConn(ownerKey, participantID, conn)
+		if sender == nil {
+			continue
+		}
+		if ch.Deleted || ch.StackCount <= 0 {
+			_ = sender.SendCallback("onDelCharactorSlot", float64(ch.ItemID), float64(ch.SID))
+			continue
+		}
+		_ = sender.SendCallback("onUpChaSlotStackNum", float64(ch.ItemID), float64(ch.StackCount), float64(ch.SID))
+	}
+}
+
+func (s *Service) resolveSideEffectConn(ownerKey string, participantID string, fallback ConnectionSender) ConnectionSender {
+	if resolved := s.resolveConnection(ownerKey); resolved != nil {
+		return resolved
+	}
+	if s.connResolver == nil || ownerKey == participantID {
+		return fallback
+	}
+	return nil
 }
 
 func (s *Service) attachWatchers(battle *combat.Battle) {

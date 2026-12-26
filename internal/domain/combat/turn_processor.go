@@ -49,6 +49,7 @@ type RoundResult struct {
 	MoreTurns      bool
 	PlayerFled     bool
 	PetStateOwners []int64
+	ItemChanges    []ItemInventoryChange
 }
 
 type StateChange struct {
@@ -71,6 +72,7 @@ type TurnProcessor struct {
 	skillCooldowns    map[string]map[int]int
 	statusManager     *StatusEffectManager
 	petStateOwners    map[int64]struct{}
+	itemChanges       []ItemInventoryChange
 	reactions         []*BattleAction
 	orderedActors     []*Participant
 	currentActorIdx   int
@@ -319,10 +321,12 @@ func (tp *TurnProcessor) ProcessRound() *RoundResult {
 		zap.Bool("player_fled", result.PlayerFled))
 
 	result.PetStateOwners = tp.petStateOwnerList()
+	result.ItemChanges = tp.itemChanges
 	tp.battle.MarkRoundProcessed()
 	tp.commands = make(map[string]*BattleCommand)
 	tp.defendingIDs = make(map[string]bool)
 	tp.petStateOwners = make(map[int64]struct{})
+	tp.itemChanges = nil
 
 	return result
 }

@@ -51,6 +51,33 @@ func (h *Handler) SyncRoundPetStates(ctx context.Context, battle *combatdomain.B
 	}
 }
 
+func (h *Handler) SendRoundSideEffects(_ *combatdomain.Battle, result *combatdomain.RoundResult, callerID string, callerConn *rtmp.Connection) {
+	if result == nil || len(result.ItemChanges) == 0 {
+		return
+	}
+	byOwner := make(map[int64][]combatdomain.ItemInventoryChange)
+	for _, ch := range result.ItemChanges {
+		byOwner[ch.OwnerID] = append(byOwner[ch.OwnerID], ch)
+	}
+	for ownerID, changes := range byOwner {
+		ownerKey := strconv.FormatInt(ownerID, 10)
+		conn := h.resolveCharacterConn(ownerKey, callerID, callerConn)
+		sendRoundItemChanges(conn, changes)
+	}
+}
+
+func (h *Handler) resolveCharacterConn(ownerKey string, callerID string, callerConn *rtmp.Connection) *rtmp.Connection {
+	if h.rtmpServer != nil {
+		if conn := h.rtmpServer.GetConnectionByCharacterID(ownerKey); conn != nil {
+			return conn
+		}
+	}
+	if callerID == ownerKey {
+		return callerConn
+	}
+	return nil
+}
+
 func (h *Handler) recoverBattleRound(battle *combatdomain.Battle) {
 	cause := recover()
 	if cause == nil {

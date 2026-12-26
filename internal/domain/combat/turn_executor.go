@@ -382,12 +382,15 @@ func (tp *TurnProcessor) executeCatch(actor *Participant, cmd *BattleCommand) []
 
 	catchResult := CatchResult{}
 	if tp.catchHandler != nil {
+		itemPoints, itemRatePct := tp.catchBuffBonuses(actor.ID)
 		catchResult = tp.catchHandler.AttemptCatch(CatchRequest{
 			ActorID:          actor.ID,
 			CreatureEntityID: target.EntityID,
 			CreatureLevel:    target.Level,
 			CurrentHP:        target.CurrentHP,
 			MaxHP:            target.MaxHP,
+			ItemCatchPoints:  itemPoints,
+			ItemCatchRatePct: itemRatePct,
 		})
 	}
 

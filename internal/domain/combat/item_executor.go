@@ -11,7 +11,7 @@ import (
 )
 
 type ItemHandler interface {
-	ExecuteItemUse(ownerID int64, target *Participant, itemID int) (hpRestored int, mpRestored int, spRestored int, consumed bool)
+	ExecuteItemUse(req ItemUseRequest) ItemUseResult
 }
 
 func itemOwnerID(actor *Participant) int64 {
@@ -51,13 +51,37 @@ func (tp *TurnProcessor) executeItem(actor *Participant, cmd *BattleCommand) []*
 	if tp.itemHandler == nil {
 		return []*BattleAction{action}
 	}
-	hpRestored, mpRestored, spRestored, consumed := tp.itemHandler.ExecuteItemUse(itemOwnerID(actor), target, cmd.ItemSlot)
-	if !consumed {
+	ownerID := itemOwnerID(actor)
+	owner := tp.ownerParticipant(ownerID)
+	res := tp.itemHandler.ExecuteItemUse(ItemUseRequest{
+		OwnerID:      ownerID,
+		OwnerAlive:   owner != nil && owner.IsAlive,
+		BattleActive: tp.battle.IsActive(),
+		Target:       target,
+		ItemID:       cmd.ItemSlot,
+	})
+	if !res.Consumed {
+		return []*BattleAction{action}
+	}
+	tp.recordItemChange(res.InventoryChange)
+	if res.Buff != nil {
+		recipient := target
+		if res.ApplyToOwner && owner != nil {
+			recipient = owner
+		}
+		tp.applyCatchItemBuff(actor, recipient, res, action)
+		tp.logger.Debug("Catch item buff applied",
+			zap.String("actor_id", actor.ID),
+			zap.String("target_id", recipient.ID),
+			zap.Int("item_id", cmd.ItemSlot),
+			zap.Int("buff_id", res.Buff.ID),
+			zap.Int("buff_rounds", res.BuffRounds))
 		return []*BattleAction{action}
 	}
 
-	hpRestored = tp.heal(target, hpRestored)
-	target.CurrentMP = min(target.CurrentMP+mpRestored, target.MaxMP)
+	hpRestored := tp.heal(target, res.HPRestored)
+	target.CurrentMP = min(target.CurrentMP+res.MPRestored, target.MaxMP)
+	spRestored := res.SPRestored
 	if spRestored > 0 {
 		maxSP := target.MaxSP
 		if maxSP <= 0 && target.EntityType == ParticipantTypeCharacter {
@@ -80,7 +104,7 @@ func (tp *TurnProcessor) executeItem(actor *Participant, cmd *BattleCommand) []*
 		zap.String("target_id", target.ID),
 		zap.Int("item_id", cmd.ItemSlot),
 		zap.Int("hp_restored", hpRestored),
-		zap.Int("mp_restored", mpRestored),
+		zap.Int("mp_restored", res.MPRestored),
 		zap.Int("sp_restored", spRestored))
 	return []*BattleAction{action}
 }

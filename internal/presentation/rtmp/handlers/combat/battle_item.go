@@ -10,6 +10,7 @@ import (
 
 	appitem "mcgame-server/internal/application/item"
 	combatdomain "mcgame-server/internal/domain/combat"
+	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata"
 
 	"go.uber.org/zap"
@@ -41,53 +42,104 @@ func newBattleItemHandler(
 	}
 }
 
-func (h *battleItemHandler) ExecuteItemUse(ownerID int64, target *combatdomain.Participant, itemID int) (int, int, int, bool) {
-	if ownerID <= 0 || target == nil {
-		h.logger.Warn("Battle item use: could not resolve owner",
-			zap.Int("item_id", itemID))
-		return 0, 0, 0, false
+func (h *battleItemHandler) ExecuteItemUse(req combatdomain.ItemUseRequest) combatdomain.ItemUseResult {
+	if !req.BattleActive || req.OwnerID <= 0 || req.Target == nil {
+		h.logger.Warn("Battle item use: invalid request",
+			zap.Int("item_id", req.ItemID),
+			zap.Bool("battle_active", req.BattleActive))
+		return combatdomain.ItemUseResult{}
 	}
 
-	it, err := h.itemService.GetItemByID(h.ctx, ownerID, int64(itemID))
+	it, err := h.itemService.GetItemByID(h.ctx, req.OwnerID, int64(req.ItemID))
 	if err != nil || it == nil {
 		h.logger.Warn("Battle item use: item not found",
-			zap.Int64("owner_id", ownerID),
-			zap.Int("item_id", itemID),
+			zap.Int64("owner_id", req.OwnerID),
+			zap.Int("item_id", req.ItemID),
 			zap.Error(err))
-		return 0, 0, 0, false
+		return combatdomain.ItemUseResult{}
+	}
+	if it.SlotType != domainitem.SlotTypeBag || it.StackCount <= 0 {
+		return combatdomain.ItemUseResult{}
+	}
+
+	sid := it.CalculateSID()
+	slotType := int(it.SlotType)
+	slotIndex := it.SlotIndex
+
+	if buffSpec, buffRounds := resolveCatchItemBuff(h.gameData, it.TemplateID); buffSpec != nil {
+		if !req.OwnerAlive {
+			return combatdomain.ItemUseResult{}
+		}
+		consumedItem, deleted, consumeErr := h.itemService.ConsumeItemStackByID(h.ctx, req.OwnerID, it.ID, 1)
+		if consumeErr != nil {
+			h.logger.Warn("Battle catch item use: failed to consume",
+				zap.Int("item_id", req.ItemID),
+				zap.Error(consumeErr))
+			return combatdomain.ItemUseResult{}
+		}
+		return combatdomain.ItemUseResult{
+			Buff:         buffSpec,
+			BuffRounds:   buffRounds,
+			ApplyToOwner: true,
+			Consumed:     true,
+			InventoryChange: &combatdomain.ItemInventoryChange{
+				OwnerID:    req.OwnerID,
+				ItemID:     consumedItem.ID,
+				SID:        sid,
+				SlotType:   slotType,
+				SlotIndex:  slotIndex,
+				StackCount: consumedItem.StackCount,
+				Deleted:    deleted,
+			},
+		}
 	}
 
 	if !it.IsConsumable() {
 		h.logger.Debug("Battle item use: item not consumable",
-			zap.Int("item_id", itemID),
+			zap.Int("item_id", req.ItemID),
 			zap.Int("template_id", it.TemplateID))
-		return 0, 0, 0, false
+		return combatdomain.ItemUseResult{}
 	}
 
-	hpAmount, mpAmount, spAmount := h.resolveHealAmounts(it.TemplateID, target)
+	hpAmount, mpAmount, spAmount := h.resolveHealAmounts(it.TemplateID, req.Target)
 	if hpAmount <= 0 && mpAmount <= 0 && spAmount <= 0 {
 		h.logger.Debug("Battle item use: no heal effect",
-			zap.Int("item_id", itemID),
+			zap.Int("item_id", req.ItemID),
 			zap.Int("template_id", it.TemplateID))
-		return 0, 0, 0, false
+		return combatdomain.ItemUseResult{}
 	}
 
-	if err := h.itemService.ConsumeItemByID(h.ctx, ownerID, int64(itemID)); err != nil {
+	consumedItem, deleted, consumeErr := h.itemService.ConsumeItemStackByID(h.ctx, req.OwnerID, it.ID, 1)
+	if consumeErr != nil {
 		h.logger.Warn("Battle item use: failed to consume",
-			zap.Int("item_id", itemID),
-			zap.Error(err))
-		return 0, 0, 0, false
+			zap.Int("item_id", req.ItemID),
+			zap.Error(consumeErr))
+		return combatdomain.ItemUseResult{}
 	}
 
 	h.logger.Info("Battle item used",
-		zap.Int64("owner_id", ownerID),
-		zap.String("target_id", target.ID),
-		zap.Int("item_id", itemID),
+		zap.Int64("owner_id", req.OwnerID),
+		zap.String("target_id", req.Target.ID),
+		zap.Int("item_id", req.ItemID),
 		zap.Int("hp_amount", hpAmount),
 		zap.Int("mp_amount", mpAmount),
 		zap.Int("sp_amount", spAmount))
 
-	return hpAmount, mpAmount, spAmount, true
+	return combatdomain.ItemUseResult{
+		HPRestored: hpAmount,
+		MPRestored: mpAmount,
+		SPRestored: spAmount,
+		Consumed:   true,
+		InventoryChange: &combatdomain.ItemInventoryChange{
+			OwnerID:    req.OwnerID,
+			ItemID:     consumedItem.ID,
+			SID:        sid,
+			SlotType:   slotType,
+			SlotIndex:  slotIndex,
+			StackCount: consumedItem.StackCount,
+			Deleted:    deleted,
+		},
+	}
 }
 
 func (h *battleItemHandler) resolveHealAmounts(templateID int, target *combatdomain.Participant) (int, int, int) {

@@ -8,8 +8,8 @@ type fix62SPPotion struct {
 	consumed   bool
 }
 
-func (p *fix62SPPotion) ExecuteItemUse(ownerID int64, target *Participant, itemID int) (int, int, int, bool) {
-	return p.hp, p.mp, p.sp, p.consumed
+func (p *fix62SPPotion) ExecuteItemUse(req ItemUseRequest) ItemUseResult {
+	return ItemUseResult{HPRestored: p.hp, MPRestored: p.mp, SPRestored: p.sp, Consumed: p.consumed}
 }
 
 func TestFIX62B_BattleItemRestoresSPAndEmitsRSP(t *testing.T) {
