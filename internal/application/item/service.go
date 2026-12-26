@@ -494,6 +494,10 @@ func (s *Service) GetItemByTemplateID(ctx context.Context, charID int64, templat
 	return items[0], nil
 }
 
+func (s *Service) FindCarriedItemsByTemplate(ctx context.Context, charID int64, templateID int, tableType int, colorCode int) ([]*item.Item, error) {
+	return s.findCarriedItemsByTemplate(ctx, charID, templateID, tableType, colorCode)
+}
+
 func (s *Service) findCarriedItemsByTemplate(ctx context.Context, charID int64, templateID int, tableType int, colorCode int) ([]*item.Item, error) {
 	questItems, err := s.itemRepo.FindByCharacterAndSlotType(ctx, charID, item.SlotTypeQuestBag)
 	if err != nil {

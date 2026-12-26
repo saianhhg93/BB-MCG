@@ -235,3 +235,73 @@ func TestFIX66B4_LoopMilestone4837AndNotifiedItems(t *testing.T) {
 		t.Fatalf("milestone bonus exp must trigger levelUp when threshold crossed: %#v", rewards)
 	}
 }
+
+type failingCharRepo struct {
+	*atCharRepo
+	updateErr error
+}
+
+func (r *failingCharRepo) Update(ctx context.Context, c *domainchar.Character) error {
+	if r.updateErr != nil {
+		return r.updateErr
+	}
+	return r.atCharRepo.Update(ctx, c)
+}
+
+func TestFIX66B3_LedgerRollbackOnQuestAndCharUpdateErrors(t *testing.T) {
+	gd := gamedata.NewManager(nil, zap.NewNop())
+	q1, _ := json.Marshal(models.QuestTemplate{ID: 6201, Name: "Rollback", At: 1, Gender: 2, AwardExpRe: 100})
+	a1, _ := json.Marshal(models.QuestAwardTemplate{ID: 401, Qid: 6201, Kind: 1, Type: 29, ItemID: 1002, Num: 1})
+	i1, _ := json.Marshal(models.ItemTemplateTemplate{ID: 1001, Name: "Collect", StackMax: 99})
+	i2, _ := json.Marshal(models.ItemTemplateTemplate{ID: 1002, Name: "Reward", StackMax: 99})
+	_ = gd.GetCache().LoadTable(models.TableQuest, []json.RawMessage{q1})
+	_ = gd.GetCache().LoadTable(models.TableQuestAward, []json.RawMessage{a1})
+	_ = gd.GetCache().LoadTable(models.TableItemTemplate, []json.RawMessage{i1, i2})
+
+	seed := func() (*domainchar.Character, *b3QuestRepo, *b3ItemRepo, *Service) {
+		c := domainchar.NewCharacter(uuid.New(), "RbHero", 1, 0)
+		c.ID, c.Level = 1, 10
+		qp := &domainquest.QuestProgress{
+			ID: 1, CharacterID: 1, QuestID: 6201, Status: domainquest.QuestStatusActive,
+			Objectives: []domainquest.Objective{{Type: domainquest.ObjectiveCollectItem, Target: 1001, ItemTableType: 29, Required: 2, Current: 2, Quality: -1}},
+		}
+		qRepo := &b3QuestRepo{active: map[int]*domainquest.QuestProgress{6201: qp}}
+		itemRepo := &b3ItemRepo{
+			nextID: 1,
+			items: map[int64]*domainitem.Item{
+				1: {ID: 1, CharacterID: 1, TemplateID: 1001, ItemType: domainitem.ItemTypeConsumable, SlotType: domainitem.SlotTypeBag, SlotIndex: 0, StackCount: 2},
+			},
+		}
+		itemSvc := appitem.NewService(itemRepo, zap.NewNop())
+		itemSvc.SetGameDataManager(gd)
+		svc := NewService(qRepo, zap.NewNop())
+		svc.SetGameDataManager(gd)
+		svc.SetCharacterRepository(&atCharRepo{c: c})
+		svc.SetItemService(itemSvc)
+		return c, qRepo, itemRepo, svc
+	}
+
+	_, qRepo, itemRepo, svc := seed()
+	qRepo.updateErr = errors.New("quest db error")
+	if _, _, err := svc.CompleteQuest(context.Background(), 1, 6201); err == nil {
+		t.Fatalf("expected questRepo.Update failure")
+	}
+	if len(itemRepo.items) != 1 || itemRepo.items[1] == nil || itemRepo.items[1].StackCount != 2 {
+		t.Fatalf("questRepo.Update failure must restore collect item via Ledger: %#v", itemRepo.items)
+	}
+	if qRepo.active[6201].Status != domainquest.QuestStatusActive {
+		t.Fatalf("quest must remain active after questRepo.Update failure")
+	}
+
+	c2, qRepo2, itemRepo2, svc2 := seed()
+	svc2.SetCharacterRepository(&failingCharRepo{atCharRepo: &atCharRepo{c: c2}, updateErr: errors.New("char db error")})
+	if _, _, err := svc2.CompleteQuest(context.Background(), 1, 6201); err == nil {
+		t.Fatalf("expected charRepo.Update failure")
+	}
+	if len(itemRepo2.items) != 1 || itemRepo2.items[1] == nil || itemRepo2.items[1].StackCount != 2 {
+		t.Fatalf("charRepo.Update failure must restore collect item and remove reward: %#v", itemRepo2.items)
+	}
+	if qRepo2.active[6201].Status != domainquest.QuestStatusActive {
+		t.Fatalf("quest must remain active after charRepo.Update failure")
+	}
+}

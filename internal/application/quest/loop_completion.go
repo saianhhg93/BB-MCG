@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 
+	"mcgame-server/internal/application/item"
 	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/domain/quest"
@@ -202,27 +203,30 @@ func (s *Service) completeLoopChildQuestUnlocked(ctx context.Context, charID int
 	if err != nil {
 		return nil, nil, err
 	}
-	if _, _, err := s.collectItemsToConsume(ctx, qp); err != nil {
-		return nil, nil, err
-	}
 	victimPetIDs, err := s.selectSubmitPetVictims(ctx, qp)
 	if err != nil {
 		return nil, nil, err
 	}
-	if s.itemService != nil && len(grants) > 0 {
-		ledger := s.itemService.OpenLedger(charID)
+	var ledger *item.Ledger
+	if s.itemService != nil {
+		ledger = s.itemService.OpenLedger(charID)
+	}
+	consumedItems, err := s.takeCollectItemsWithLedger(ctx, ledger, qp)
+	if err != nil {
+		return nil, nil, err
+	}
+	if ledger != nil && len(grants) > 0 {
 		if err := ledger.Room(ctx, grants...); err != nil {
+			_ = ledger.Undo(ctx)
 			return nil, nil, &QuestRuleError{Message: MsgBagFull}
 		}
 	}
 
-	consumedItems, err := s.consumeCollectItemsOnly(ctx, qp)
+	rewards, grantedPetIDs, err := s.applySelectedRewardsWithLedger(ctx, ledger, charID, questID, qp.CompletionCount, selectedAwards)
 	if err != nil {
-		return nil, nil, err
-	}
-
-	rewards, grantedPetIDs, err := s.applySelectedRewards(ctx, charID, questID, qp.CompletionCount, selectedAwards)
-	if err != nil {
+		if ledger != nil {
+			_ = ledger.Undo(ctx)
+		}
 		if s.petService != nil {
 			for _, pid := range grantedPetIDs {
 				_ = s.petService.DeletePet(ctx, charID, pid)
