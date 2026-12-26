@@ -42,6 +42,7 @@ import (
 	appflop "mcgame-server/internal/application/floppass"
 	appgroup "mcgame-server/internal/application/group"
 	appguild "mcgame-server/internal/application/guild"
+	appguildpassive "mcgame-server/internal/application/guildpassive"
 	appheiyaoshi "mcgame-server/internal/application/heiyaoshi"
 	appinstance "mcgame-server/internal/application/instance"
 	"mcgame-server/internal/application/instancerun"
@@ -758,6 +759,8 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	classPassiveService := appclasspassive.NewService(skillService, skillGemService, gameDataManager, log)
 	itemService.AddCharacterBonusProvider(classPassiveService)
 	combatService.SetClassPassiveProvider(classPassiveService)
+	guildPassiveService := appguildpassive.NewService(skillService, gameDataManager, log)
+	itemService.AddCharacterBonusProvider(guildPassiveService)
 	stoneSealHandler.SetGemSource(skillGemService)
 	skillGemHandler := skillgemhandler.NewHandler(skillGemService, log)
 	skillGemHandler.SetPushDeps(charService, itemService)
