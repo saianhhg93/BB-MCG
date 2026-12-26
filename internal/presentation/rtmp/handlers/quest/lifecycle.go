@@ -55,15 +55,17 @@ func (h *Handler) TakeQuest(ctx *rtmp.RPCContext, args []interface{}) (interface
 		return map[string]interface{}{"flag": false, "info": "Không thể nhận loại nhiệm vụ này qua đường dẫn trực tiếp."}, nil
 	}
 
-	qp, char, feeType, feeAmount, err := h.questService.AcceptQuestWithResult(ctx.Context, characterID, questID, h.questService.GetInitialObjectives(questID))
+	qp, char, feeInfo, err := h.questService.AcceptQuestWithFeeInfo(ctx.Context, characterID, questID, h.questService.GetInitialObjectives(questID))
 	if err != nil {
 		return map[string]interface{}{"flag": false, "info": appquest.RuleErrorMessage(err)}, nil
 	}
-	if feeAmount > 0 && char != nil && ctx.Connection != nil {
-		if feeType == 10 {
+	if feeInfo.Amount > 0 && ctx.Connection != nil {
+		if feeInfo.Type == 13 {
+			_ = ctx.Connection.SendCallback("onSystemMidMsg", fmt.Sprintf("Đã dùng %d điểm năng nổ, hôm nay còn %d.", feeInfo.Amount, feeInfo.VitalityRemaining))
+		} else if feeInfo.Type == 10 && char != nil {
 			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"expBattle": char.ExpBattle})
-			_ = ctx.Connection.SendCallback("onSystemMidMsg", fmt.Sprintf("Mất %d chiến tích", feeAmount))
-		} else {
+			_ = ctx.Connection.SendCallback("onSystemMidMsg", fmt.Sprintf("Mất %d chiến tích", feeInfo.Amount))
+		} else if char != nil {
 			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
 				"moneyBind": char.MoneyBind,
 				"money":     char.Money,
@@ -154,15 +156,17 @@ func (h *Handler) TakeBuildQuest(ctx *rtmp.RPCContext, args []interface{}) (inte
 
 	objectives := h.questService.GetInitialObjectives(questID)
 
-	qp, char, feeType, feeAmount, err := h.questService.AcceptQuestWithResult(ctx.Context, characterID, questID, objectives)
+	qp, char, feeInfo, err := h.questService.AcceptQuestWithFeeInfo(ctx.Context, characterID, questID, objectives)
 	if err != nil {
 		return map[string]interface{}{"flag": false, "info": appquest.RuleErrorMessage(err)}, nil
 	}
-	if feeAmount > 0 && char != nil && ctx.Connection != nil {
-		if feeType == 10 {
+	if feeInfo.Amount > 0 && ctx.Connection != nil {
+		if feeInfo.Type == 13 {
+			_ = ctx.Connection.SendCallback("onSystemMidMsg", fmt.Sprintf("Đã dùng %d điểm năng nổ, hôm nay còn %d.", feeInfo.Amount, feeInfo.VitalityRemaining))
+		} else if feeInfo.Type == 10 && char != nil {
 			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"expBattle": char.ExpBattle})
-			_ = ctx.Connection.SendCallback("onSystemMidMsg", fmt.Sprintf("Mất %d chiến tích", feeAmount))
-		} else {
+			_ = ctx.Connection.SendCallback("onSystemMidMsg", fmt.Sprintf("Mất %d chiến tích", feeInfo.Amount))
+		} else if char != nil {
 			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
 				"moneyBind": char.MoneyBind,
 				"money":     char.Money,

@@ -152,7 +152,12 @@ func TestFIX66B1_AcceptFeesAndT1T3Rules(t *testing.T) {
 		t.Fatalf("rt=10 quest 5193 fee failed: err=%v expBattle=%d", err, c.ExpBattle)
 	}
 	if _, err := svc.AcceptQuest(ctx, c.ID, 2771, nil); RuleErrorMessage(err) != MsgFeatureNotOpen {
-		t.Fatalf("quest 2771 must return MsgFeatureNotOpen before D1, got %v", err)
+		t.Fatalf("quest 2771 must return MsgFeatureNotOpen without DailyActSpender, got %v", err)
+	}
+	vitSpender := &fix77VitalitySpender{byDay: map[string]int{"2026-12-26": 10}}
+	svc.SetDailyActSpender(vitSpender)
+	if _, err := svc.AcceptQuest(ctx, c.ID, 2771, nil); err != nil || vitSpender.byDay["2026-12-26"] != 4 {
+		t.Fatalf("quest 2771 with DailyActSpender failed: err=%v rem=%d", err, vitSpender.byDay["2026-12-26"])
 	}
 	for _, closedID := range []int{3979, 4702, 50332} {
 		if _, err := svc.AcceptQuest(ctx, c.ID, closedID, nil); RuleErrorMessage(err) != MsgAreaNotOpen {

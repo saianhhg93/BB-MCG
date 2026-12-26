@@ -132,6 +132,27 @@ func (r *DailyActRepository) RevertAward(ctx context.Context, characterID int64,
 	return ok, nil
 }
 
+func (r *DailyActRepository) SpendActivity(ctx context.Context, characterID int64, day time.Time, amount int) (bool, int, error) {
+	const sql = `select success, remaining from player.spend_character_daily_act($1, $2, $3)`
+	var (
+		success   bool
+		remaining int
+	)
+	if err := r.db.pool.QueryRow(ctx, sql, characterID, day, amount).Scan(&success, &remaining); err != nil {
+		return false, 0, pkgerrors.Wrap(err, "spend_character_daily_act")
+	}
+	return success, remaining, nil
+}
+
+func (r *DailyActRepository) RefundActivity(ctx context.Context, characterID int64, day time.Time, amount int) (int, error) {
+	const sql = `select player.refund_character_daily_act($1, $2, $3)`
+	var remaining int
+	if err := r.db.pool.QueryRow(ctx, sql, characterID, day, amount).Scan(&remaining); err != nil {
+		return 0, pkgerrors.Wrap(err, "refund_character_daily_act")
+	}
+	return remaining, nil
+}
+
 type DailyActAwardRepository struct {
 	db *Database
 }

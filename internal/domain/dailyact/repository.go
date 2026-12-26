@@ -14,6 +14,8 @@ type Repository interface {
 	ClaimAward(ctx context.Context, characterID int64, day time.Time, tier int16) (success bool, vitalityPoints int, err error)
 	RevertAward(ctx context.Context, characterID int64, day time.Time, tier int16) (bool, error)
 	AddOnlineSeconds(ctx context.Context, characterID int64, day time.Time, delta int) (int, error)
+	SpendActivity(ctx context.Context, characterID int64, day time.Time, amount int) (bool, int, error)
+	RefundActivity(ctx context.Context, characterID int64, day time.Time, amount int) (int, error)
 }
 
 type AwardRepository interface {

@@ -111,6 +111,26 @@ func (s *DailyActService) AddActivityPoints(ctx context.Context, charID int64, p
 	return vitality, nil
 }
 
+func (s *DailyActService) SpendVitality(ctx context.Context, charID int64, amount int) (bool, int, time.Time, error) {
+	if s == nil || s.repo == nil || charID <= 0 || amount <= 0 {
+		return false, 0, time.Time{}, fmt.Errorf("invalid spend amount %d", amount)
+	}
+	day := s.today()
+	ok, remaining, err := s.repo.SpendActivity(ctx, charID, day, amount)
+	if err != nil {
+		return false, 0, day, err
+	}
+	return ok, remaining, day, nil
+}
+
+func (s *DailyActService) RefundVitality(ctx context.Context, charID int64, day time.Time, amount int) error {
+	if s == nil || s.repo == nil || charID <= 0 || amount <= 0 {
+		return nil
+	}
+	_, err := s.repo.RefundActivity(ctx, charID, day, amount)
+	return err
+}
+
 func (s *DailyActService) GetTodayOnlineSeconds(ctx context.Context, characterID int64) (int64, error) {
 	now := s.currentNow()
 	dayStart := gametime.StartOfDay(now)

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"time"
 
 	"mcgame-server/internal/application/item"
 	"mcgame-server/internal/domain/character"
@@ -34,6 +35,21 @@ var closedAreaTicketQuests = map[int]bool{
 }
 
 const testClosedQuestID = 1102
+
+type DailyActSpender interface {
+	SpendVitality(ctx context.Context, charID int64, amount int) (bool, int, time.Time, error)
+	RefundVitality(ctx context.Context, charID int64, day time.Time, amount int) error
+}
+
+type AcceptFeeInfo struct {
+	Type              int
+	Amount            int64
+	VitalityRemaining int
+}
+
+func (s *Service) SetDailyActSpender(sp DailyActSpender) {
+	s.dailyActSpender = sp
+}
 
 type QuestRuleError struct {
 	Message string
@@ -167,7 +183,10 @@ func (s *Service) checkAcceptFeeEligibility(char *character.Character, questTpl 
 		}
 		return rt, rn, nil
 	case 13:
-		return 0, 0, &QuestRuleError{Message: MsgFeatureNotOpen}
+		if s.dailyActSpender == nil {
+			return 0, 0, &QuestRuleError{Message: MsgFeatureNotOpen}
+		}
+		return rt, rn, nil
 	default:
 		return 0, 0, &QuestRuleError{Message: MsgFeatureNotOpen}
 	}
@@ -216,19 +235,25 @@ func refundAcceptFee(char *character.Character, rt int, amount int64) {
 }
 
 func (s *Service) AcceptQuestWithResult(ctx context.Context, charID int64, questID int, objectives []quest.Objective) (*quest.QuestProgress, *character.Character, int, int64, error) {
+	qp, char, info, err := s.AcceptQuestWithFeeInfo(ctx, charID, questID, objectives)
+	return qp, char, info.Type, info.Amount, err
+}
+
+func (s *Service) AcceptQuestWithFeeInfo(ctx context.Context, charID int64, questID int, objectives []quest.Objective) (*quest.QuestProgress, *character.Character, AcceptFeeInfo, error) {
 	unlock := s.lockChar(charID)
 	defer unlock()
 
+	var emptyFee AcceptFeeInfo
 	if closedAreaTicketQuests[questID] {
-		return nil, nil, 0, 0, &QuestRuleError{Message: MsgAreaNotOpen}
+		return nil, nil, emptyFee, &QuestRuleError{Message: MsgAreaNotOpen}
 	}
 	if questID == testClosedQuestID {
-		return nil, nil, 0, 0, &QuestRuleError{Message: MsgFeatureNotOpen}
+		return nil, nil, emptyFee, &QuestRuleError{Message: MsgFeatureNotOpen}
 	}
 
 	canAccept, reason, err := s.CanAcceptQuest(ctx, charID, questID)
 	if err != nil {
-		return nil, nil, 0, 0, err
+		return nil, nil, emptyFee, err
 	}
 	if !canAccept {
 		if s.logger != nil {
@@ -237,7 +262,7 @@ func (s *Service) AcceptQuestWithResult(ctx context.Context, charID int64, quest
 				zap.Int("quest_id", questID),
 				zap.String("reason", reason))
 		}
-		return nil, nil, 0, 0, &QuestRuleError{Message: translateCanAcceptReason(reason)}
+		return nil, nil, emptyFee, &QuestRuleError{Message: translateCanAcceptReason(reason)}
 	}
 
 	var questTpl *models.QuestTemplate
@@ -248,10 +273,10 @@ func (s *Service) AcceptQuestWithResult(ctx context.Context, charID int64, quest
 	if isCallBoard {
 		activeCount, cErr := s.countActiveCallBoardQuests(ctx, charID)
 		if cErr != nil {
-			return nil, nil, 0, 0, cErr
+			return nil, nil, emptyFee, cErr
 		}
 		if activeCount >= MaxCallBoardActiveQuests {
-			return nil, nil, 0, 0, &QuestRuleError{Message: MsgCallBoardLimitReached}
+			return nil, nil, emptyFee, &QuestRuleError{Message: MsgCallBoardLimitReached}
 		}
 	}
 
@@ -262,28 +287,45 @@ func (s *Service) AcceptQuestWithResult(ctx context.Context, charID int64, quest
 		if s.charRepo != nil {
 			char, err = s.charRepo.FindByID(ctx, charID)
 			if err != nil {
-				return nil, nil, 0, 0, err
+				return nil, nil, emptyFee, err
 			}
 		}
 		feeType, feeAmount, err = s.checkAcceptFeeEligibility(char, questTpl)
 		if err != nil {
-			return nil, nil, 0, 0, err
+			return nil, nil, emptyFee, err
 		}
 	}
 
 	charged := false
-	if feeType > 0 && feeAmount > 0 && char != nil && s.charRepo != nil {
+	spentVitality := false
+	var spentDay time.Time
+	vitalityRemaining := 0
+	if feeType == 13 && feeAmount > 0 {
+		ok, rem, day, spendErr := s.dailyActSpender.SpendVitality(ctx, charID, int(feeAmount))
+		if spendErr != nil {
+			return nil, nil, emptyFee, spendErr
+		}
+		if !ok {
+			return nil, nil, emptyFee, &QuestRuleError{Message: fmt.Sprintf("Không đủ điểm năng nổ, cần %d, hôm nay còn %d.", feeAmount, rem)}
+		}
+		spentVitality = true
+		spentDay = day
+		vitalityRemaining = rem
+	} else if feeType > 0 && feeAmount > 0 && char != nil && s.charRepo != nil {
 		if !applyAcceptFee(char, feeType, feeAmount) {
-			return nil, nil, 0, 0, &QuestRuleError{Message: MsgNotEnoughSilver}
+			return nil, nil, emptyFee, &QuestRuleError{Message: MsgNotEnoughSilver}
 		}
 		if err := s.charRepo.Update(ctx, char); err != nil {
 			refundAcceptFee(char, feeType, feeAmount)
-			return nil, nil, 0, 0, err
+			return nil, nil, emptyFee, err
 		}
 		charged = true
 	}
 
 	refund := func() {
+		if spentVitality && s.dailyActSpender != nil {
+			_ = s.dailyActSpender.RefundVitality(ctx, charID, spentDay, int(feeAmount))
+		}
 		if charged && char != nil && s.charRepo != nil {
 			refundAcceptFee(char, feeType, feeAmount)
 			_ = s.charRepo.Update(ctx, char)
@@ -292,7 +334,7 @@ func (s *Service) AcceptQuestWithResult(ctx context.Context, charID int64, quest
 	if isCallBoard {
 		if err := s.recordCallBoardAccepted(ctx, charID, questID); err != nil {
 			refund()
-			return nil, nil, 0, 0, err
+			return nil, nil, emptyFee, err
 		}
 	}
 
@@ -311,7 +353,7 @@ func (s *Service) AcceptQuestWithResult(ctx context.Context, charID int64, quest
 			_ = s.clearCallBoardActive(ctx, charID, questID)
 		}
 		refund()
-		return nil, nil, 0, 0, saveErr
+		return nil, nil, emptyFee, saveErr
 	}
 
 	if s.logger != nil {
@@ -320,5 +362,5 @@ func (s *Service) AcceptQuestWithResult(ctx context.Context, charID int64, quest
 			zap.Int("quest_id", questID))
 	}
 
-	return qp, char, feeType, feeAmount, nil
+	return qp, char, AcceptFeeInfo{Type: feeType, Amount: feeAmount, VitalityRemaining: vitalityRemaining}, nil
 }

@@ -60,6 +60,31 @@ func (r *stubDailyActRepo) AddOnlineSeconds(_ context.Context, _ int64, _ time.T
 	return r.rec.OnlineSecondsOffline, nil
 }
 
+func (r *stubDailyActRepo) SpendActivity(_ context.Context, _ int64, _ time.Time, amount int) (bool, int, error) {
+	if r.rec == nil || amount <= 0 {
+		return false, 0, nil
+	}
+	spent := r.rec.TaskCounts["spent"]
+	rem := r.rec.VitalityPoints - spent
+	if rem < amount {
+		return false, rem, nil
+	}
+	r.rec.TaskCounts["spent"] = spent + amount
+	return true, rem - amount, nil
+}
+
+func (r *stubDailyActRepo) RefundActivity(_ context.Context, _ int64, _ time.Time, amount int) (int, error) {
+	if r.rec == nil || amount <= 0 {
+		return 0, nil
+	}
+	spent := r.rec.TaskCounts["spent"] - amount
+	if spent < 0 {
+		spent = 0
+	}
+	r.rec.TaskCounts["spent"] = spent
+	return r.rec.VitalityPoints - spent, nil
+}
+
 func TestDailyAct_OnlineSecondsExcludesOfflineHoursAndTracksEvents(t *testing.T) {
 	ctx := context.Background()
 	repo := &stubDailyActRepo{}
