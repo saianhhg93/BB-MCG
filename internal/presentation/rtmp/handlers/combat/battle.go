@@ -321,21 +321,52 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 		}, nil
 	}
 
+	characterID, parseErr := strconv.ParseInt(ctx.CharacterID, 10, 64)
+	if parseErr == nil && !battle.HasPlayerParticipant(characterID) {
+		h.logger.Warn("Rejected battlePlayEnd for non-participant",
+			zap.String("battle_id", battleID),
+			zap.Int64("char_id", characterID))
+		return map[string]interface{}{
+			"success": false,
+			"rewards": map[string]interface{}{
+				"exp":   0,
+				"money": 0,
+				"items": []interface{}{},
+			},
+		}, nil
+	}
+
 	h.closeActiveBattle(ctx.Context, battle)
 
-	characterID, parseErr := strconv.ParseInt(ctx.CharacterID, 10, 64)
+	if parseErr == nil {
+		allowed, firstClaim := battle.ClaimBattleEnd(characterID)
+		if !allowed {
+			h.logger.Warn("Rejected battlePlayEnd for non-participant or active battle",
+				zap.String("battle_id", battleID),
+				zap.Int64("char_id", characterID))
+			return map[string]interface{}{
+				"success": false,
+				"rewards": map[string]interface{}{
+					"exp":   0,
+					"money": 0,
+					"items": []interface{}{},
+				},
+			}, nil
+		}
+		if !firstClaim {
+			return map[string]interface{}{
+				"success": true,
+				"rewards": map[string]interface{}{
+					"exp":   0,
+					"money": 0,
+					"items": []interface{}{},
+				},
+			}, nil
+		}
+	}
+
 	if parseErr == nil {
 		updatedQuests, questKill := h.collectQuestKillUpdates(ctx.Context, characterID, battle)
-		if len(updatedQuests) > 0 {
-			for _, payload := range h.questService.AddQuestPayloads(ctx.Context, characterID, updatedQuests) {
-				if err := ctx.Connection.SendCallback("onAddChaQuest", payload); err != nil {
-					h.logger.Warn("Failed to send onAddChaQuest callback",
-						zap.Int64("char_id", characterID),
-						zap.Any("quest_id", payload["qid"]),
-						zap.Error(err))
-				}
-			}
-		}
 		for _, questProgress := range updatedQuests {
 			if questProgress.IsComplete() && h.questNotify != nil && h.gameData != nil {
 				questTemplate := h.gameData.GetQuest(questProgress.QuestID)

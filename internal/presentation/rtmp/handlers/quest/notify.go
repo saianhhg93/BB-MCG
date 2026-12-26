@@ -36,6 +36,9 @@ func (h *QuestNotifyHelper) PushQuestProgress(ctx *rtmp.RPCContext, charID int64
 		return
 	}
 
+	finishNPCs := make([]int, 0)
+	seenNPCs := make(map[int]bool)
+
 	for _, qp := range activeQuests {
 		if payload, ok := h.questService.AddQuestPayload(ctx.Context, qp, len(activeQuests)); ok {
 			if err := ctx.Connection.SendCallback("onAddChaQuest", payload); err != nil {
@@ -47,12 +50,16 @@ func (h *QuestNotifyHelper) PushQuestProgress(ctx *rtmp.RPCContext, charID int64
 			questTemplate := h.gameData.GetQuest(qp.QuestID)
 			if questTemplate != nil {
 				finishNPC := int(questTemplate.FinishNPC)
-				if finishNPC > 0 {
-					state := h.CalculateNpcQuestState(ctx, charID, finishNPC)
-					_ = ctx.Connection.SendCallback("onSetNpcState", finishNPC, state)
+				if finishNPC > 0 && !seenNPCs[finishNPC] {
+					seenNPCs[finishNPC] = true
+					finishNPCs = append(finishNPCs, finishNPC)
 				}
 			}
 		}
+	}
+
+	if len(finishNPCs) > 0 {
+		h.PushNpcQuestStates(ctx, charID, finishNPCs)
 	}
 }
 

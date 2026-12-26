@@ -674,6 +674,8 @@ type Battle struct {
 	BossCtx                  *BossContext
 	mu                       sync.RWMutex
 	roundMu                  sync.Mutex
+	claimMu                  sync.Mutex
+	claimedBy                map[int64]bool
 	roundProcessedAt         time.Time
 	lastActivityAt           time.Time
 }
@@ -904,6 +906,36 @@ func (b *Battle) IsActive() bool {
 	b.mu.RLock()
 	defer b.mu.RUnlock()
 	return b.State == BattleStateActive
+}
+
+func (b *Battle) HasPlayerParticipant(charID int64) bool {
+	if b == nil || charID <= 0 {
+		return false
+	}
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+	for _, p := range b.Participants {
+		if p != nil && p.Side == SidePlayer && !p.IsNPC && (p.EntityType == ParticipantTypeCharacter || p.EntityType == 0) && p.EntityID == charID {
+			return true
+		}
+	}
+	return false
+}
+
+func (b *Battle) ClaimBattleEnd(charID int64) (allowed bool, firstClaim bool) {
+	if b == nil || charID <= 0 || !b.IsEnded() || !b.HasPlayerParticipant(charID) {
+		return false, false
+	}
+	b.claimMu.Lock()
+	defer b.claimMu.Unlock()
+	if b.claimedBy == nil {
+		b.claimedBy = make(map[int64]bool)
+	}
+	if b.claimedBy[charID] {
+		return true, false
+	}
+	b.claimedBy[charID] = true
+	return true, true
 }
 
 func (b *Battle) IsEnded() bool {
