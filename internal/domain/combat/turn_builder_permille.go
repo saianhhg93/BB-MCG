@@ -72,6 +72,7 @@ func (tp *TurnProcessor) buildDamageActionsPermille(
 			IsMiss:         h.IsMiss,
 			AttackEffID:    resolveActionAttackEffectFromInfo(actionType, sk),
 			BulletID:       skillBulletEffectFromInfo(sk),
+			HitIndex:       i,
 		}
 		if actionType == ActionTypeSkill && i == 0 {
 			hitAction.GlobalFrontEffID, hitAction.GlobalEffMS = skillGlobalEffectFromInfo(sk)

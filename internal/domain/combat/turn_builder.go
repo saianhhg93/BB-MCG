@@ -132,6 +132,7 @@ func (tp *TurnProcessor) buildDamageActions(
 			IsMiss:         result.IsMiss,
 			AttackEffID:    resolveActionAttackEffect(actionType, sk),
 			BulletID:       skillBulletEffect(sk),
+			HitIndex:       hitIndex,
 		}
 		if actionType == ActionTypeSkill && hitIndex == 0 {
 			hitAction.GlobalFrontEffID, hitAction.GlobalEffMS = skillGlobalEffect(sk)
@@ -357,6 +358,7 @@ func (tp *TurnProcessor) buildComboActions(
 		IsMiss:         comboResult.IsMiss,
 		AttackEffID:    resolveActionAttackEffect(actionType, comboSk),
 		BulletID:       skillBulletEffect(comboSk),
+		HitIndex:       max(resolveSkillAttackCount(sk), 1),
 	}
 
 	if !comboResult.IsMiss {

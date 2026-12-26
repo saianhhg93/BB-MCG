@@ -187,6 +187,7 @@ func (tp *TurnProcessor) executeClassDamage(actor *Participant, cmd *BattleComma
 					HasDisplayHP:    true,
 					SkillEffID:      skillImpactEffect(&sk),
 					BulletID:        skillBulletEffect(&sk),
+					HitIndex:        max(resolveSkillAttackCount(&sk), 1),
 				}, &BattleAction{
 					Round:          tp.battle.CurrentRound,
 					ActorID:        target.ID,

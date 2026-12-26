@@ -314,6 +314,7 @@ type BattleAction struct {
 	GlobalEffMS      int
 	GlobalBackEffID  int
 	BulletID         int
+	HitIndex         int
 	Effects          []string
 	Timestamp        time.Time
 	TargetNewHP      int

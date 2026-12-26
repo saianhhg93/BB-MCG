@@ -8,8 +8,8 @@ func BuildPlaybackRounds(actions []*BattleAction) [][]map[string]interface{} {
 	seenGlobal := make(map[globalEffectKey]bool)
 
 	for index := 0; index < len(actions); {
-		if segments, nextIndex, ok := collectMultiTargetSkillCluster(actions, index); ok {
-			rounds = append(rounds, buildMultiTargetSkillRounds(segments, seenGlobal)...)
+		if waves, nextIndex, ok := collectMultiTargetSkillCluster(actions, index); ok {
+			rounds = append(rounds, buildWaveSkillRounds(waves, seenGlobal)...)
 			index = nextIndex
 			continue
 		}
@@ -61,7 +61,7 @@ type multiTargetSkillSegment struct {
 	follow *BattleAction
 }
 
-func collectMultiTargetSkillCluster(actions []*BattleAction, start int) ([]multiTargetSkillSegment, int, bool) {
+func collectMultiTargetSkillCluster(actions []*BattleAction, start int) ([][]multiTargetSkillSegment, int, bool) {
 	if start >= len(actions) {
 		return nil, start, false
 	}
@@ -77,10 +77,7 @@ func collectMultiTargetSkillCluster(actions []*BattleAction, start int) ([]multi
 
 	for index < len(actions) {
 		opener := actions[index]
-		if !matchesMultiTargetSkillOpener(first, opener) {
-			break
-		}
-		if _, dup := uniqueTargets[opener.TargetID]; dup {
+		if !matchesWaveSkillOpener(first, opener) {
 			break
 		}
 
@@ -105,7 +102,12 @@ func collectMultiTargetSkillCluster(actions []*BattleAction, start int) ([]multi
 		return nil, start, false
 	}
 
-	return segments, index, true
+	waves := splitClusterIntoWaves(segments)
+	if !hasMultiTargetWave(waves) {
+		return nil, start, false
+	}
+
+	return waves, index, true
 }
 
 func matchesMultiTargetSkillOpener(first *BattleAction, candidate *BattleAction) bool {
