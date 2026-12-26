@@ -234,3 +234,8 @@ User: "continue to solve the blocked". 6-agent research workflow re-verified eve
 - `target_type`: 1 character, 2 pet, 3 both. Rune `kind`: 1 character, 2 pet. Mật Bảo has no target column and stays character only.
 - Rate runes use the panel's units (raw / 10000 or raw / 100, by property). They were dropped before.
 - Details: [`FIX_68`](../FIX_68_DECO_ENHANCE_AND_RUNE_PET_STATS.md)
+
+## FIX_69 Notes (2026-12-26)
+- `addFlatKeepingDecimals` (`statfeature/prop_bonus.go`) sends the fraction of Chính Xác and Né through `FinalAdds` 8 and 9.
+- Pet props 59/60 stay 59/60 in `AddFeatureFloat`; they used to become 15/16.
+- Details: [`FIX_69`](../FIX_69_DECO_RUNES_CHAR_AND_PET_STATS_AUDIT.md)

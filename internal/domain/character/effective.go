@@ -18,8 +18,8 @@ func (c *Character) Effective() stats.EffectiveStats {
 	es.Set(stats.PropMagAtk, int64(c.MagicAttack))
 	es.Set(stats.PropPhysDef, int64(c.Defense))
 	es.Set(stats.PropMagDef, int64(c.MagicDefense))
-	es.Set(stats.PropAccuracy, int64(c.Hit))
-	es.Set(stats.PropDodge, int64(c.Dodge))
+	es.Set(stats.PropAccuracy, int64(math.Round(c.ExactHit())))
+	es.Set(stats.PropDodge, int64(math.Round(c.ExactDodge())))
 	es.Set(stats.PropSpeed, int64(c.Speed))
 
 	crit := c.FinalCritical
@@ -36,26 +36,36 @@ func (c *Character) Effective() stats.EffectiveStats {
 	es.Set(stats.PropCounter, int64(c.FinalCounter)*10)
 	es.Set(stats.PropCombo, int64(c.FinalCombo)*10)
 
-	es.Set(stats.PropDefy, int64(math.Round((c.FinalPraDef+c.FinalDefy)*10)))
-	es.Set(stats.PropMagDefy, int64(math.Round(c.FinalPraMagDef*10)))
+	es.Set(stats.PropDefy, int64(math.Round(c.FinalDefy*10)))
+	es.Set(stats.PropMagDefy, int64(math.Round(c.FinalDefy*10)))
 	es.Set(stats.PropResistDefy, int64(math.Round(c.FinalResiDefy*10)))
 	es.Set(stats.PropResistCrit, int64(math.Round(c.FinalResiCritical*10)))
 
 	es.Set(stats.PropFinalPhysDmgUp, stats.PerMille+int64(math.Round(c.FinalEnhPhyHurt*10)))
 	es.Set(stats.PropFinalMagDmgUp, stats.PerMille+int64(math.Round(c.FinalEnhMagicHurt*10)))
-	es.Set(stats.PropFinalPhysDmgDown, 0)
-	es.Set(stats.PropFinalMagDmgDown, 0)
+	es.Set(stats.PropFinalPhysDmgDown, int64(math.Round(c.FinalPraDef*10)))
+	es.Set(stats.PropFinalMagDmgDown, int64(math.Round(c.FinalPraMagDef*10)))
 
-	es.Set(stats.PropPhysDmgCut, int64(c.FinalReduceHurt1)*10)
-	es.Set(stats.PropMagDmgCut, int64(c.FinalReduceHurt2)*10)
+	es.Set(stats.PropPhysDmgCut, int64(math.Round(c.FinalReduceHurt1*10)))
+	es.Set(stats.PropMagDmgCut, int64(math.Round(c.FinalReduceHurt2*10)))
 
-	es.Set(stats.PropDeathImmune, stats.FromPercent(float64(c.FinalRebornRate)))
+	es.Set(stats.PropDeathImmune, stats.FromPercent(c.FinalRebornRate))
 	es.Set(stats.PropBreakDeathImmune, int64(c.FinalBreakReborn*10))
 
+	es.Set(stats.PropDebuffHit, int64(math.Round(c.FinalDebuffSuccRate*10)))
+	es.Set(stats.PropResistDebuff, int64(math.Round(c.FinalDebuffResiRate*10)))
 	es.Set(stats.PropStunAcc, int64(c.FinalDizzy*10))
 	es.Set(stats.PropConfuseAcc, int64(c.FinalConfusion*10))
 	es.Set(stats.PropResistStun, int64(c.FinalResiDizzy*10))
 	es.Set(stats.PropResistConfuse, int64(c.FinalResiConfusion*10))
 
 	return es
+}
+
+func (c *Character) ExactHit() float64 {
+	return max(c.FinalHit, float64(c.Hit))
+}
+
+func (c *Character) ExactDodge() float64 {
+	return max(c.FinalDodge, float64(c.Dodge))
 }

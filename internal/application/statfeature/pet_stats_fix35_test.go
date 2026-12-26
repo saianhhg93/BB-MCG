@@ -85,8 +85,8 @@ func TestAggregateCharacterPetBonuses_TalentAndStoneInlay(t *testing.T) {
 		t.Fatalf("stone inlay Attack = %d, want 2500", bonuses.Flat[4])
 	}
 	wantReduce2 := 9.72 * 1.06
-	if math.Abs(bonuses.Float[16]-wantReduce2) > 0.001 {
-		t.Fatalf("talent finalReduceHurt2 = %v, want %v", bonuses.Float[16], wantReduce2)
+	if math.Abs(bonuses.Float[60]-wantReduce2) > 0.001 {
+		t.Fatalf("talent finalPraMagDef = %v, want %v", bonuses.Float[60], wantReduce2)
 	}
 	wantResiCrit := 2.70*1.06 + 2.25
 	if math.Abs(bonuses.Float[27]-wantResiCrit) > 0.001 {

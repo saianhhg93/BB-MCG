@@ -365,3 +365,9 @@ Open questions (combat-resolution stub):
 - `ChangeState` (`application/pet/state_change.go`) recalculates the demoted and the fielded pet before saving; the handler pushes `onUpdatePet` and `onRefreshPetProp` for both.
 - A pet called in during a battle gets the bonus on a clone, so the stored state does not change early. Pet arena fighters count as fielded.
 - Details: [`FIX_68`](../FIX_68_DECO_ENHANCE_AND_RUNE_PET_STATS.md)
+
+## FIX_69 Notes (2026-12-26)
+- Props 59/60 are Giảm STVL/STMP Cuối: `finalPraDef`/`finalPraMagDef`, not `finalReduceHurt1/2` (props 15/16). Prop 14 is XPN: `finalDefy`.
+- `domain/pet/rate_bonuses.go` holds the rate rows. They keep decimals; do not round them.
+- `ToDTO` and `ToSceneDTO` add Kháng Debuff and Debuff Chính Xác to the control rows on the outgoing copy only.
+- Details: [`FIX_69`](../FIX_69_DECO_RUNES_CHAR_AND_PET_STATS_AUDIT.md)

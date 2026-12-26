@@ -146,6 +146,10 @@ func (tp *TurnProcessor) reflectDamage(attacker, target *Participant, amount int
 	if amount <= 0 || attacker == nil || !attacker.IsAlive || attacker.Side == target.Side {
 		return
 	}
+	if tp.savedFromDeath(attacker, target, amount) {
+		tp.queueReaction(tp.stateAction(attacker, deathSaveState(attacker)))
+		return
+	}
 	shown := attacker.CurrentHP - amount
 	attacker.TakeDamage(amount)
 	hurt := selfAction(tp.battle.CurrentRound, attacker, ActionTypeHurt)

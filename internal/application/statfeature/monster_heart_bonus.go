@@ -24,7 +24,7 @@ func applyScaledFeaturePropBonus(bonuses *domainchar.EquipmentStatBonuses, propI
 		bonuses.AddFloat(statProp, value)
 		return
 	}
-	bonuses.AddFlat(statProp, int(math.Round(value)))
+	addFlatKeepingDecimals(bonuses, statProp, value)
 }
 
 func scaleMonsterHeartRaw(propID int, raw float64) float64 {

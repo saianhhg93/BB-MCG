@@ -102,6 +102,10 @@ func (tp *TurnProcessor) buildDamageActions(
 			result.Damage = result.Damage / 2
 			result.IsBlocked = true
 		}
+		saved := !result.IsMiss && tp.savedFromDeath(target, actor, result.Damage)
+		if saved {
+			result.Damage = 0
+		}
 
 		tp.logger.Debug("Building damage actions",
 			zap.String("actor_id", actor.ID),
@@ -183,14 +187,7 @@ func (tp *TurnProcessor) buildDamageActions(
 			continue
 		}
 
-		actions = append(actions, &BattleAction{
-			Round:          tp.battle.CurrentRound,
-			ActorID:        target.ID,
-			ActorPosition:  target.Position,
-			TargetID:       target.ID,
-			TargetPosition: target.Position,
-			ActionType:     ActionTypeIdle,
-		})
+		actions = append(actions, tp.afterHitIdle(target, saved))
 	}
 
 	if successfulHit && allowCombo && target.IsAlive && CheckCombo(tp.effective(actor)) {
@@ -334,6 +331,10 @@ func (tp *TurnProcessor) buildComboActions(
 	if tp.defendingIDs[target.ID] {
 		comboResult.Damage = comboResult.Damage / 2
 	}
+	saved := !comboResult.IsMiss && tp.savedFromDeath(target, actor, comboResult.Damage)
+	if saved {
+		comboResult.Damage = 0
+	}
 
 	actions := make([]*BattleAction, 0, 4)
 
@@ -391,14 +392,7 @@ func (tp *TurnProcessor) buildComboActions(
 		})
 		tp.triggerDeathBomb(target, actor)
 	} else if !comboResult.IsMiss {
-		actions = append(actions, &BattleAction{
-			Round:          tp.battle.CurrentRound,
-			ActorID:        target.ID,
-			ActorPosition:  target.Position,
-			TargetID:       target.ID,
-			TargetPosition: target.Position,
-			ActionType:     ActionTypeIdle,
-		})
+		actions = append(actions, tp.afterHitIdle(target, saved))
 	}
 
 	return actions
@@ -407,6 +401,10 @@ func (tp *TurnProcessor) buildComboActions(
 func (tp *TurnProcessor) buildCounterActions(counterAttacker, originalAttacker *Participant) []*BattleAction {
 	counterResult := CalculateCounterDamage(tp.effective(counterAttacker), tp.effective(originalAttacker))
 	counterResult.Damage = tp.buffedDamage(counterAttacker, originalAttacker, nil, counterResult.Damage)
+	saved := !counterResult.IsMiss && tp.savedFromDeath(originalAttacker, counterAttacker, counterResult.Damage)
+	if saved {
+		counterResult.Damage = 0
+	}
 
 	tp.logger.Debug("Counter damage calculated",
 		zap.Int("damage", counterResult.Damage),
@@ -479,14 +477,7 @@ func (tp *TurnProcessor) buildCounterActions(counterAttacker, originalAttacker *
 		})
 		tp.triggerDeathBomb(originalAttacker, counterAttacker)
 	} else if !counterResult.IsMiss {
-		actions = append(actions, &BattleAction{
-			Round:          tp.battle.CurrentRound,
-			ActorID:        originalAttacker.ID,
-			ActorPosition:  originalAttacker.Position,
-			TargetID:       originalAttacker.ID,
-			TargetPosition: originalAttacker.Position,
-			ActionType:     ActionTypeIdle,
-		})
+		actions = append(actions, tp.afterHitIdle(originalAttacker, saved))
 	}
 
 	actions = append(actions, &BattleAction{

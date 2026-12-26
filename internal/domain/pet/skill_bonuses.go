@@ -77,19 +77,14 @@ func (p *Pet) applySkillBonuses() {
 	p.Property["finalMAttack"] = applySkillScaledBonus(petCombatStatIntValue(p.Property, "finalMAttack"), p.skillBonuses.Direct[5], p.skillBonuses.Scaled[5])
 	p.Property["finalDefence"] = applySkillScaledBonus(petCombatStatIntValue(p.Property, "finalDefence"), p.skillBonuses.Direct[6], p.skillBonuses.Scaled[6])
 	p.Property["finalMDefence"] = applySkillScaledBonus(petCombatStatIntValue(p.Property, "finalMDefence"), p.skillBonuses.Direct[7], p.skillBonuses.Scaled[7])
-	p.Property["finalHit"] = applySkillScaledBonus(petCombatStatIntValue(p.Property, "finalHit"), p.skillBonuses.Direct[8], p.skillBonuses.Scaled[8])
-	p.Property["finalDodge"] = applySkillScaledBonus(petCombatStatIntValue(p.Property, "finalDodge"), p.skillBonuses.Direct[9], p.skillBonuses.Scaled[9])
 	p.Property["finalSpeed"] = applySkillScaledBonus(petCombatStatIntValue(p.Property, "finalSpeed"), p.skillBonuses.Direct[11], p.skillBonuses.Scaled[11])
-	p.Property["finalCounter"] = roundedIntValue(petStatNumberValue(p.Property["finalCounter"]) + p.skillBonuses.Direct[10])
-	p.Property["finalCombo"] = roundedIntValue(petStatNumberValue(p.Property["finalCombo"]) + p.skillBonuses.Direct[12])
-	p.Property["finalCritical"] = roundedIntValue(petStatNumberValue(p.Property["finalCritical"]) + p.skillBonuses.Direct[13])
-	p.Property["finalPraDef"] = roundedIntValue(petStatNumberValue(p.Property["finalPraDef"]) + p.skillBonuses.Direct[14])
-	p.Property["finalReduceHurt1"] = roundedIntValue(petStatNumberValue(p.Property["finalReduceHurt1"]) + p.skillBonuses.Direct[15])
-	p.Property["finalReduceHurt2"] = roundedIntValue(petStatNumberValue(p.Property["finalReduceHurt2"]) + p.skillBonuses.Direct[16])
-	p.Property["finalResiDizzy"] = roundedIntValue(petStatNumberValue(p.Property["finalResiDizzy"]) + p.skillBonuses.Direct[17])
-	p.Property["finalResiConfusion"] = roundedIntValue(petStatNumberValue(p.Property["finalResiConfusion"]) + p.skillBonuses.Direct[18])
-	p.Property["finalResiSleep"] = roundedIntValue(petStatNumberValue(p.Property["finalResiSleep"]) + p.skillBonuses.Direct[19])
-	p.Property["finalRebornRate"] = roundedIntValue(petStatNumberValue(p.Property["finalRebornRate"]) + p.skillBonuses.Direct[34])
+	p.addScaledRate("finalHit", p.skillBonuses.Direct[8], p.skillBonuses.Scaled[8])
+	p.addScaledRate("finalDodge", p.skillBonuses.Direct[9], p.skillBonuses.Scaled[9])
+	for propID, key := range petRateKeys {
+		if propID != 8 && propID != 9 {
+			p.addRate(key, p.skillBonuses.Direct[propID])
+		}
+	}
 
 	p.applySkillFinalBonuses()
 

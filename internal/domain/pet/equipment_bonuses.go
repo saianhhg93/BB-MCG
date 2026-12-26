@@ -79,10 +79,12 @@ func (b *EquipmentStatBonuses) AddFeatureFloat(rawPropID int, value float64) {
 		b.AddFloat(27, value)
 	case 32:
 		b.AddFloat(28, value)
-	case 59:
-		b.AddFloat(15, value)
-	case 60:
-		b.AddFloat(16, value)
+	case 20:
+		b.AddFloat(46, value)
+	case 23:
+		b.AddFloat(49, value)
+	case 30:
+		b.AddFloat(50, value)
 	case 61:
 		b.AddFloat(29, value)
 	case 62:
@@ -94,7 +96,7 @@ func (b *EquipmentStatBonuses) AddFeatureFloat(rawPropID int, value float64) {
 	case 72:
 		b.AddFloat(32, value)
 	case 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 34,
-		43, 44, 45, 46, 49, 50, 52, 53, 54, 55, 56, 57, 58:
+		43, 44, 45, 46, 49, 50, 52, 53, 54, 55, 56, 57, 58, 59, 60:
 		b.AddFloat(rawPropID, value)
 	}
 }
@@ -141,18 +143,10 @@ func (p *Pet) applyEquipmentFlatBonuses(flat map[int]int) {
 	p.Property["finalMAttack"] = petCombatStatIntValue(p.Property, "finalMAttack") + flat[5]
 	p.Property["finalDefence"] = petCombatStatIntValue(p.Property, "finalDefence") + flat[6]
 	p.Property["finalMDefence"] = petCombatStatIntValue(p.Property, "finalMDefence") + flat[7]
-	p.Property["finalHit"] = petCombatStatIntValue(p.Property, "finalHit") + flat[8]
-	p.Property["finalDodge"] = petCombatStatIntValue(p.Property, "finalDodge") + flat[9]
 	p.Property["finalSpeed"] = petCombatStatIntValue(p.Property, "finalSpeed") + flat[11]
-	p.Property["finalCombo"] = roundedIntValue(petStatNumberValue(p.Property["finalCombo"]) + float64(flat[12]))
-	p.Property["finalCritical"] = roundedIntValue(petStatNumberValue(p.Property["finalCritical"]) + float64(flat[13]))
-	p.Property["finalPraDef"] = roundedIntValue(petStatNumberValue(p.Property["finalPraDef"]) + float64(flat[14]))
-	p.Property["finalReduceHurt1"] = roundedIntValue(petStatNumberValue(p.Property["finalReduceHurt1"]) + float64(flat[15]))
-	p.Property["finalReduceHurt2"] = roundedIntValue(petStatNumberValue(p.Property["finalReduceHurt2"]) + float64(flat[16]))
-	p.Property["finalResiDizzy"] = roundedIntValue(petStatNumberValue(p.Property["finalResiDizzy"]) + float64(flat[17]))
-	p.Property["finalResiConfusion"] = roundedIntValue(petStatNumberValue(p.Property["finalResiConfusion"]) + float64(flat[18]))
-	p.Property["finalResiSleep"] = roundedIntValue(petStatNumberValue(p.Property["finalResiSleep"]) + float64(flat[19]))
-	p.Property["finalRebornRate"] = roundedIntValue(petStatNumberValue(p.Property["finalRebornRate"]) + float64(flat[34]))
+	for propID, key := range petRateKeys {
+		p.addRate(key, float64(flat[propID]))
+	}
 
 	if expBonus := flat[25]; expBonus != 0 {
 		p.Property["petBattleExpPct"] = expBonus
@@ -217,71 +211,6 @@ func (p *Pet) applyEquipmentPercentBonuses(percent map[int]int, percentFloat map
 
 func applyPetPctFloat(base int, pct float64) int {
 	return int(math.Round(float64(base) * (1.0 + pct/100.0)))
-}
-
-func petFloatPropertyKey(propID int) string {
-	switch propID {
-	case 8:
-		return "finalHit"
-	case 9:
-		return "finalDodge"
-	case 10:
-		return "finalCounter"
-	case 12:
-		return "finalCombo"
-	case 13:
-		return "finalCritical"
-	case 14:
-		return "finalDefy"
-	case 15, 59:
-		return "finalReduceHurt1"
-	case 16, 60:
-		return "finalReduceHurt2"
-	case 17, 43:
-		return "finalResiDizzy"
-	case 18, 44:
-		return "finalResiConfusion"
-	case 19, 45:
-		return "finalResiSleep"
-	case 26, 71:
-		return "finalCriticalDamage"
-	case 27:
-		return "finalResiCritical"
-	case 28:
-		return "finalDebuffSuccRate"
-	case 29, 61:
-		return "finalResiDefy"
-	case 30, 62:
-		return "finalEnhPhyHurt"
-	case 31, 63:
-		return "finalEnhMagicHurt"
-	case 32, 72:
-		return "finalBreakReborn"
-	case 34:
-		return "finalRebornRate"
-	case 46:
-		return "finalResiPoison"
-	case 49:
-		return "finalResiLight"
-	case 50:
-		return "finalResiRage"
-	case 52:
-		return "finalConfusion"
-	case 53:
-		return "finalDizzy"
-	case 54:
-		return "finalPoison"
-	case 55:
-		return "finalRage"
-	case 56:
-		return "finalSleep"
-	case 57:
-		return "finalLight"
-	case 58:
-		return "finalDebuffResiRate"
-	default:
-		return ""
-	}
 }
 
 func (p *Pet) EquipmentItemID(slot int) int64 {

@@ -26,7 +26,7 @@ func newFixedTP(b *Battle, getter SkillGetter, roll01 float64) *TurnProcessor {
 func TestFIX63E_DebuffResistAllThreePathsHitAndMiss(t *testing.T) {
 	checks := []struct {
 		name string
-		fn   func(*TurnProcessor, *Participant, float64, bool) bool
+		fn   func(*TurnProcessor, *Participant, *Participant, float64, bool) bool
 	}{
 		{"landsOn", (*TurnProcessor).landsOn},
 		{"classBuffLandsOn", (*TurnProcessor).classBuffLandsOn},
@@ -45,26 +45,26 @@ func TestFIX63E_DebuffResistAllThreePathsHitAndMiss(t *testing.T) {
 
 		b1, t1 := newCase()
 		tpHit := newFixedTP(b1, nil, 0.29)
-		if !c.fn(tpHit, t1, 50, true) {
+		if !c.fn(tpHit, nil, t1, 50, true) {
 			t.Fatalf("%s: expected hit at roll=29 vs effective rate=30", c.name)
 		}
 
 		b2, t2 := newCase()
 		tpMiss := newFixedTP(b2, nil, 0.30)
-		if c.fn(tpMiss, t2, 50, true) {
+		if c.fn(tpMiss, nil, t2, 50, true) {
 			t.Fatalf("%s: expected miss at roll=30 vs effective rate=30", c.name)
 		}
 
 		b3, t3 := newCase()
 		tpBuff := newFixedTP(b3, nil, 0.45)
-		if !c.fn(tpBuff, t3, 50, false) {
+		if !c.fn(tpBuff, nil, t3, 50, false) {
 			t.Fatalf("%s: non-harmful buff must ignore DebuffResistPct", c.name)
 		}
 
 		b4, t4 := newCase()
 		tpStack := newFixedTP(b4, nil, 0.20)
 		tpStack.ApplyStatusEffect(t4.ID, newBuffEffect(&BuffSpec{ID: 9001, Props: []BuffProp{{ID: propResistDebuff, Value: 10}}}, 2, t4))
-		if c.fn(tpStack, t4, 50, true) {
+		if c.fn(tpStack, nil, t4, 50, true) {
 			t.Fatalf("%s: expected miss when DebuffResistPct=20 stacks with buff resist=10 (effective 20)", c.name)
 		}
 	}

@@ -97,3 +97,8 @@ Trace-driven compatibility work established these protocol rules:
 - `addDecoHoleLevel`, `addDecoHoleLevelTenTimes`, `activeDecoShow` and `updateActiveDecoShow` push the character and the fielded pet through `pushStatRefresh`.
 - No table defines a suit or link bonus, so `actFlag` stays false. `actArr` lists the activated appearances.
 - Details: [`FIX_68`](../FIX_68_DECO_ENHANCE_AND_RUNE_PET_STATS.md)
+
+## FIX_69 Notes (2026-12-26)
+- All 19 rune kinds are tested per row, socketed, replaced, removed and after a relog (`handlers/dress/rune_all_stats_fix69_test.go`).
+- `runeUpLvl` only upgrades the rune in the bag's up-slot, never a socketed one, so it changes no stats.
+- Details: [`FIX_69`](../FIX_69_DECO_RUNES_CHAR_AND_PET_STATS_AUDIT.md)

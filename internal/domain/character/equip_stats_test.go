@@ -106,8 +106,8 @@ func TestApplyEquipmentBonuses_FinalAddsWriteDirectlyToFinalFields(t *testing.T)
 	if got := char.FinalResiCritical - baseResiCrit; got != 0.32 {
 		t.Fatalf("FinalResiCritical delta = %v, want 0.32", got)
 	}
-	if got := char.FinalRebornRate - baseReborn; got != 2 {
-		t.Fatalf("FinalRebornRate delta = %d, want 2 (round(2.4))", got)
+	if got := char.FinalRebornRate - baseReborn; got != 2.4 {
+		t.Fatalf("FinalRebornRate delta = %v, want 2.4", got)
 	}
 	if got := char.FinalResiDefy - baseResiDefy; got != 1.5 {
 		t.Fatalf("FinalResiDefy delta = %v, want 1.5", got)

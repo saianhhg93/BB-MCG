@@ -26,7 +26,9 @@ func TestCharacterEffective_MatchesCopyCharStatsPath(t *testing.T) {
 	c.CriticalDmg = 200
 	c.FinalCounter = 10
 	c.FinalCombo = 5
-	c.FinalPraDef = 20.9
+	c.FinalDefy = 20.9
+	c.FinalPraDef = 3.5
+	c.FinalPraMagDef = 4.5
 	c.FinalResiDefy = 15.0
 	c.FinalResiCritical = 25.0
 	c.FinalEnhPhyHurt = 10.0
@@ -55,12 +57,13 @@ func TestCharacterEffective_MatchesCopyCharStatsPath(t *testing.T) {
 		{stats.PropCounter, 100, "Counter"},
 		{stats.PropCombo, 50, "Combo"},
 		{stats.PropDefy, 209, "Defy"},
+		{stats.PropMagDefy, 209, "MagDefy"},
 		{stats.PropResistDefy, 150, "ResistDefy"},
 		{stats.PropResistCrit, 250, "ResistCrit"},
 		{stats.PropFinalPhysDmgUp, 1100, "FinalPhysDmgUp"},
 		{stats.PropFinalMagDmgUp, 1080, "FinalMagDmgUp"},
-		{stats.PropFinalPhysDmgDown, 0, "FinalPhysDmgDown"},
-		{stats.PropFinalMagDmgDown, 0, "FinalMagDmgDown"},
+		{stats.PropFinalPhysDmgDown, 35, "FinalPhysDmgDown"},
+		{stats.PropFinalMagDmgDown, 45, "FinalMagDmgDown"},
 		{stats.PropPhysDmgCut, 120, "PhysDmgCut"},
 		{stats.PropMagDmgCut, 60, "MagDmgCut"},
 	}
@@ -100,7 +103,7 @@ func TestCharacterEffective_CritBonusZeroWhenBelowBase(t *testing.T) {
 
 func TestCharacterEffective_Float64Truncation(t *testing.T) {
 	c := &character.Character{}
-	c.FinalPraDef = 14.9
+	c.FinalDefy = 14.9
 	c.FinalResiDefy = 7.1
 
 	es := c.Effective()
@@ -130,7 +133,8 @@ func TestPetEffective_BasicProps(t *testing.T) {
 	pet.Property["finalCriticalDamage"] = 180
 	pet.Property["finalCounter"] = 5
 	pet.Property["finalCombo"] = 8
-	pet.Property["finalPraDef"] = 3
+	pet.Property["finalDefy"] = 3
+	pet.Property["finalPraDef"] = 0.5
 	pet.Property["finalResiDefy"] = 2
 	pet.Property["finalResiCritical"] = 4
 	pet.Property["finalEnhPhyHurt"] = 6
@@ -159,6 +163,8 @@ func TestPetEffective_BasicProps(t *testing.T) {
 		{stats.PropCounter, 50, "Counter"},
 		{stats.PropCombo, 80, "Combo"},
 		{stats.PropDefy, 30, "Defy"},
+		{stats.PropMagDefy, 30, "MagDefy"},
+		{stats.PropFinalPhysDmgDown, 5, "FinalPhysDmgDown"},
 		{stats.PropResistDefy, 20, "ResistDefy"},
 		{stats.PropResistCrit, 40, "ResistCrit"},
 		{stats.PropFinalPhysDmgUp, 1060, "FinalPhysDmgUp"},

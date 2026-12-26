@@ -21,6 +21,7 @@ const (
 	propReducePhysical = 15
 	propReduceMagic    = 16
 	propDefenseUp      = 31
+	propDebuffAccuracy = 32
 	propReborn         = 34
 	propCutPhysical    = 41
 	propCutMagic       = 42
@@ -266,8 +267,8 @@ func (tp *TurnProcessor) hasDamageImmune(participantID string) bool {
 	return false
 }
 
-func (tp *TurnProcessor) landsOn(target *Participant, ratePct float64, harmful bool) bool {
-	return tp.debuffLandsOn(target, ratePct, harmful)
+func (tp *TurnProcessor) landsOn(caster, target *Participant, ratePct float64, harmful bool) bool {
+	return tp.debuffLandsOn(caster, target, ratePct, harmful)
 }
 
 func (tp *TurnProcessor) tauntedCommand(actor *Participant, cmd *BattleCommand) *BattleCommand {

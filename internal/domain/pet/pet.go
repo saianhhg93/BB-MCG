@@ -392,26 +392,23 @@ func (p *Pet) Effective() stats.EffectiveStats {
 
 	es.Set(stats.PropCounter, rateFloat("finalCounter"))
 	es.Set(stats.PropCombo, rateFloat("finalCombo"))
-	defyTotal := petStatNumberValue(p.Property["finalPraDef"]) + petStatNumberValue(p.Property["finalDefy"])
-	if migrated {
-		es.Set(stats.PropDefy, int64(math.Round(defyTotal)))
-	} else {
-		es.Set(stats.PropDefy, int64(math.Round(defyTotal*10)))
-	}
-	es.Set(stats.PropMagDefy, rateFloat("finalPraMagDef"))
+	es.Set(stats.PropDefy, rateFloat("finalDefy"))
+	es.Set(stats.PropMagDefy, rateFloat("finalDefy"))
 	es.Set(stats.PropResistDefy, rateFloat("finalResiDefy"))
 	es.Set(stats.PropResistCrit, rateFloat("finalResiCritical"))
 
 	es.Set(stats.PropFinalPhysDmgUp, stats.PerMille+rateFloat("finalEnhPhyHurt"))
 	es.Set(stats.PropFinalMagDmgUp, stats.PerMille+rateFloat("finalEnhMagicHurt"))
-	es.Set(stats.PropFinalPhysDmgDown, 0)
-	es.Set(stats.PropFinalMagDmgDown, 0)
+	es.Set(stats.PropFinalPhysDmgDown, rateFloat("finalPraDef"))
+	es.Set(stats.PropFinalMagDmgDown, rateFloat("finalPraMagDef"))
 
 	es.Set(stats.PropPhysDmgCut, rateFloat("finalReduceHurt1"))
 	es.Set(stats.PropMagDmgCut, rateFloat("finalReduceHurt2"))
 
 	es.Set(stats.PropDeathImmune, stats.FromPercent(petStatNumberValue(p.Property["finalRebornRate"])))
 	es.Set(stats.PropBreakDeathImmune, rateFloat("finalBreakReborn"))
+	es.Set(stats.PropDebuffHit, rateFloat(stats.KeyDebuffAccuracy))
+	es.Set(stats.PropResistDebuff, rateFloat(stats.KeyDebuffResist))
 	es.Set(stats.PropStunAcc, rateFloat("finalDizzy"))
 	es.Set(stats.PropConfuseAcc, rateFloat("finalConfusion"))
 	es.Set(stats.PropResistStun, rateFloat("finalResiDizzy"))
@@ -544,6 +541,7 @@ func (p *Pet) ToDTO() map[string]interface{} {
 	}
 
 	prop["state"] = state
+	stats.ShowDebuffRates(prop, petStatNumberValue)
 
 	dto["property"] = prop
 
@@ -603,6 +601,7 @@ func (p *Pet) ShownPSVResCode() int64 {
 func (p *Pet) ToSceneDTO() map[string]interface{} {
 	property := clonePetProperty(p.Property)
 	property["state"] = p.ClientState()
+	stats.ShowDebuffRates(property, petStatNumberValue)
 
 	dto := map[string]interface{}{
 		"id":              p.ID,

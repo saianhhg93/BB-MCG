@@ -116,8 +116,8 @@ func TestPetGuard_ExactMaxPropFormulaAndCombatEffective(t *testing.T) {
 	if got := p0.Property["finalDefence"].(int); got < 58836 {
 		t.Fatalf("slot 0 finalDefence = %d, want >= 58836 (max guard grid 1)", got)
 	}
-	if got := p0.Property["finalReduceHurt1"].(float64); math.Abs(got-11.8125) > 0.001 {
-		t.Fatalf("slot 0 finalReduceHurt1 = %v, want 11.8125", got)
+	if got := p0.Property["finalPraDef"].(float64); math.Abs(got-11.8125) > 0.001 {
+		t.Fatalf("slot 0 finalPraDef = %v, want 11.8125", got)
 	}
 	if got := p0.Property["finalCriticalDamage"].(float64); math.Abs(got-53.15625) > 0.001 {
 		t.Fatalf("slot 0 finalCriticalDamage = %v, want ~53.15625", got)
@@ -135,13 +135,13 @@ func TestPetGuard_ExactMaxPropFormulaAndCombatEffective(t *testing.T) {
 
 	p1 := pets[101]
 	svc.EnrichPet(ctx, p1)
-	if got := p1.Property["finalReduceHurt1"].(float64); math.Abs(got-9.0) > 0.001 {
-		t.Fatalf("slot 1 finalReduceHurt1 = %v, want 9.0 (6%% * 1.5)", got)
+	if got := p1.Property["finalPraDef"].(float64); math.Abs(got-9.0) > 0.001 {
+		t.Fatalf("slot 1 finalPraDef = %v, want 9.0 (6%% * 1.5)", got)
 	}
 
 	p11 := pets[111]
 	svc.EnrichPet(ctx, p11)
-	if got := p11.Property["finalReduceHurt1"]; got != 0 {
+	if got := p11.Property["finalPraDef"]; got != 0 {
 		t.Fatalf("inner slot 11 must not receive guard stats, got %v", got)
 	}
 }

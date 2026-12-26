@@ -329,9 +329,9 @@ type Character struct {
 	FinalPraDef         float64
 	FinalPraMagDef      float64
 	FinalRage           float64
-	FinalRebornRate     int
-	FinalReduceHurt1    int
-	FinalReduceHurt2    int
+	FinalRebornRate     float64
+	FinalReduceHurt1    float64
+	FinalReduceHurt2    float64
 	FinalResiConfusion  float64
 	FinalResiCritical   float64
 	FinalResiDefy       float64
@@ -803,7 +803,7 @@ func guideLogToDTOMap(guideLog map[int]bool) map[string]bool {
 
 func (c *Character) ToDTO() map[string]interface{} {
 	c.NormalizeSlotFields()
-	return map[string]interface{}{
+	dto := map[string]interface{}{
 		"id":              c.ID,
 		"name":            c.Name,
 		"classId":         c.ClassID,
@@ -972,9 +972,9 @@ func (c *Character) ToDTO() map[string]interface{} {
 		"finalPraDef":         c.FinalPraDef,
 		"finalPraMagDef":      c.FinalPraMagDef,
 		"finalRage":           c.FinalRage,
-		"finalRebornRate":     c.FinalRebornRate,
-		"finalReduceHurt1":    c.FinalReduceHurt1,
-		"finalReduceHurt2":    c.FinalReduceHurt2,
+		"finalRebornRate":     stats.WholeOrFloat(c.FinalRebornRate),
+		"finalReduceHurt1":    stats.WholeOrFloat(c.FinalReduceHurt1),
+		"finalReduceHurt2":    stats.WholeOrFloat(c.FinalReduceHurt2),
 		"finalResiConfusion":  c.FinalResiConfusion,
 		"finalResiCritical":   c.FinalResiCritical,
 		"finalResiDefy":       c.FinalResiDefy,
@@ -999,6 +999,8 @@ func (c *Character) ToDTO() map[string]interface{} {
 		"spirituality": c.Spirituality,
 		"starType":     c.StarType,
 	}
+	stats.ShowDebuffRates(dto, statPropNumberValue)
+	return dto
 }
 
 // DeductCurrency attempts to deduct the specified amount of currency from the character.

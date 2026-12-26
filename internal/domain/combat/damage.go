@@ -229,7 +229,7 @@ func resolvePctStat(exact float64, fallback int) float64 {
 func CalculateDamageWithAccuracy(attacker, defender *Participant, sk *skill.SkillTemplate, accuracyModifier float64) *DamageResult {
 	result := &DamageResult{}
 
-	dodgeChance := float64(defender.Dodge-attacker.Hit) / 100.0
+	dodgeChance := (float64(defender.Dodge-attacker.Hit) + defender.DodgeFraction - attacker.HitFraction) / 100.0
 	if accuracyModifier < 1.0 && accuracyModifier > 0 {
 		dodgeChance += (1.0 - accuracyModifier)
 	}
@@ -289,11 +289,13 @@ func CalculateDamageWithAccuracy(attacker, defender *Participant, sk *skill.Skil
 	}
 
 	if isMagic {
-		redPct := clampFloat(float64(defender.ReduceHurt2)/100.0, -MaxReduceHurtPercent, MaxReduceHurtPercent)
+		redPct := clampFloat((float64(defender.ReduceHurt2)+defender.Reduce2Fraction)/100.0, -MaxReduceHurtPercent, MaxReduceHurtPercent)
 		damage *= (1.0 - redPct)
+		damage *= 1.0 - clampFloat(defender.FinalCutMagPct/100.0, 0, MaxReduceHurtPercent)
 	} else {
-		redPct := clampFloat(float64(defender.ReduceHurt1)/100.0, -MaxReduceHurtPercent, MaxReduceHurtPercent)
+		redPct := clampFloat((float64(defender.ReduceHurt1)+defender.Reduce1Fraction)/100.0, -MaxReduceHurtPercent, MaxReduceHurtPercent)
 		damage *= (1.0 - redPct)
+		damage *= 1.0 - clampFloat(defender.FinalCutPhyPct/100.0, 0, MaxReduceHurtPercent)
 	}
 
 	critChance := resolvePctStat(attacker.CriticalPct, attacker.Critical) / 100.0

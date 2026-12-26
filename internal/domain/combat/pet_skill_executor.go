@@ -278,7 +278,7 @@ func (tp *TurnProcessor) addPetBuffs(cast *petSkillCast, target *Participant, st
 		buffs = []*BuffSpec{buffs[rand.Intn(len(buffs))]}
 	}
 	for _, spec := range buffs {
-		if !tp.landsOn(target, profile.BuffRate, spec.Harmful) {
+		if !tp.landsOn(cast.actor, target, profile.BuffRate, spec.Harmful) {
 			continue
 		}
 		tp.addShownEffect(target.ID, newBuffEffect(spec, profile.BuffRounds, cast.actor), state)

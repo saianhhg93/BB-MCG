@@ -100,7 +100,9 @@ var WireKeyPropMap = map[string]PropID{
 	"finalReduceHurt2":   PropMagDmgCut,
 	"finalEnhPhyHurt":    PropFinalPhysDmgUp,
 	"finalEnhMagicHurt":  PropFinalMagDmgUp,
-	"finalPraDef":        PropDefy,
-	"finalPraMagDef":     PropMagDefy,
+	"finalPraDef":        PropFinalPhysDmgDown,
+	"finalPraMagDef":     PropFinalMagDmgDown,
+	KeyDebuffAccuracy:    PropDebuffHit,
+	KeyDebuffResist:      PropResistDebuff,
 	"finalCriticalDamage": PropCritDmgBonus,
 }

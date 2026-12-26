@@ -2,7 +2,11 @@
 
 package character
 
-import "strconv"
+import (
+	"strconv"
+
+	"mcgame-server/internal/domain/stats"
+)
 
 var noisyUPPFields = []string{
 	"bagSlotNum",
@@ -56,13 +60,13 @@ func buildViewProps(char *Character, base *Character) map[string]interface{} {
 	props["finalMAttack"] = base.MagicAttack
 	props["finalDefence"] = base.Defense
 	props["finalMDefence"] = base.MagicDefense
-	props["finalHit"] = base.Hit
+	props["finalHit"] = stats.WholeOrFloat(base.ExactHit())
 	if base.FinalCritical != 0 && base.FinalCritical != float64(base.Critical) {
 		props["finalCritical"] = base.FinalCritical
 	} else {
 		props["finalCritical"] = base.Critical
 	}
-	props["finalDodge"] = base.Dodge
+	props["finalDodge"] = stats.WholeOrFloat(base.ExactDodge())
 	props["finalSpeed"] = base.Speed
 	props["finalStrength"] = base.FinalStrength
 	props["finalAgility"] = base.FinalAgility

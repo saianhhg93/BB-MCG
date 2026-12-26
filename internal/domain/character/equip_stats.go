@@ -340,7 +340,7 @@ func UsesFloatBonus(propType int) bool {
 	switch propType {
 	case PropDefy, PropResiCritical, PropDebuffHit, PropDebuffResist, PropResiDefy,
 		PropFinalPhysReduce, PropFinalMagicReduce, PropFinalPhysBonus, PropFinalMagicBonus,
-		PropReduceHurt1, PropReduceHurt2,
+		PropReduceHurt1, PropReduceHurt2, PropRebornRate,
 		PropCriticalDamage, PropBreakReborn, PropResiDizzy, PropResiConfusion, PropResiSleep,
 		PropResiPoison, PropResiLight, PropResiRage, PropDizzy, PropConfusion, PropSleep,
 		PropPoison, PropLight, PropRage:
@@ -399,6 +399,10 @@ func (c *Character) ApplyEquipmentBonuses(bonuses EquipmentStatBonuses) {
 func applyFinalAdds(c *Character, bonuses EquipmentStatBonuses) {
 	for rawPropID, value := range bonuses.FinalAdds {
 		switch rawPropID {
+		case 8:
+			c.FinalHit += value
+		case 9:
+			c.FinalDodge += value
 		case 13:
 			c.FinalCritical += value
 		case 14:
@@ -408,7 +412,7 @@ func applyFinalAdds(c *Character, bonuses EquipmentStatBonuses) {
 		case 31:
 			c.FinalResiCritical += value
 		case 34:
-			c.FinalRebornRate += int(math.Round(value))
+			c.FinalRebornRate += value
 		case 61:
 			c.FinalResiDefy += value
 		case 71:
@@ -446,7 +450,7 @@ func (c *Character) addFlatBonus(propType, value int) {
 	case PropCritical:
 		c.Critical += value
 	case PropRebornRate:
-		c.FinalRebornRate += value
+		c.FinalRebornRate += float64(value)
 	default:
 		if UsesFloatBonus(propType) {
 			c.addFloatBonus(propType, float64(value))
@@ -503,11 +507,11 @@ func (c *Character) addFloatBonus(propType int, value float64) {
 	case PropRage:
 		c.FinalRage += value
 	case PropReduceHurt1:
-		c.FinalReduceHurt1 += int(math.Round(value))
+		c.FinalReduceHurt1 += value
 	case PropReduceHurt2:
-		c.FinalReduceHurt2 += int(math.Round(value))
+		c.FinalReduceHurt2 += value
 	case PropRebornRate:
-		c.FinalRebornRate += int(math.Round(value))
+		c.FinalRebornRate += value
 	}
 }
 

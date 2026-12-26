@@ -90,7 +90,7 @@ func TestFIX68_ActivatedAppearancesReachBoth(t *testing.T) {
 
 func TestFIX68_EveryRuneCountsInThePrintedUnit(t *testing.T) {
 	b := newFix68Bench(t)
-	petKey := map[int]int{31: 27, 32: 28, 59: 15, 60: 16, 61: 29, 62: 30, 63: 31}
+	petKey := map[int]int{31: 27, 32: 28, 61: 29, 62: 30, 63: 31}
 	runes := map[int]float64{1: 15000, 4: 3750, 5: 3000, 6: 12000, 7: 12000, 11: 1500, 8: 6, 9: 6, 13: 3, 31: 3,
 		14: 2.5, 61: 2.5, 32: 3, 58: 3, 62: 5, 59: 5, 63: 5, 60: 5, 34: 5}
 	order := []int{1, 4, 5, 6, 7, 11, 8, 9, 13, 31, 14, 61, 32, 58, 62, 59, 63, 60, 34}

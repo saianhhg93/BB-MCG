@@ -133,14 +133,7 @@ func (tp *TurnProcessor) buildDamageActionsPermille(
 			continue
 		}
 
-		actions = append(actions, &BattleAction{
-			Round:          tp.battle.CurrentRound,
-			ActorID:        target.ID,
-			ActorPosition:  target.Position,
-			TargetID:       target.ID,
-			TargetPosition: target.Position,
-			ActionType:     ActionTypeIdle,
-		})
+		actions = append(actions, tp.afterHitIdle(target, h.IsDeathSave))
 
 		if allowCounter && target.IsAlive && actor.IsAlive && h.Flags.Counter {
 			tp.logger.Debug("Counter triggered (permille)",

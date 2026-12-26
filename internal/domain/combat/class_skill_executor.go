@@ -14,8 +14,8 @@ func (tp *TurnProcessor) roll100() float64 {
 	return rand.Float64() * 100
 }
 
-func (tp *TurnProcessor) classBuffLandsOn(target *Participant, ratePct float64, harmful bool) bool {
-	return tp.debuffLandsOn(target, ratePct, harmful)
+func (tp *TurnProcessor) classBuffLandsOn(caster, target *Participant, ratePct float64, harmful bool) bool {
+	return tp.debuffLandsOn(caster, target, ratePct, harmful)
 }
 
 func (tp *TurnProcessor) executeClassSkill(actor *Participant, cmd *BattleCommand, info *SkillInfo) []*BattleAction {
@@ -123,7 +123,7 @@ func (tp *TurnProcessor) executeClassCleanse(actor *Participant, cmd *BattleComm
 				state[k] = v
 			}
 		}
-		if profile.Buff != nil && (profile.BuffRate <= 0 || tp.classBuffLandsOn(target, profile.BuffRate, profile.Buff.Harmful)) {
+		if profile.Buff != nil && (profile.BuffRate <= 0 || tp.classBuffLandsOn(actor, target, profile.BuffRate, profile.Buff.Harmful)) {
 			tp.addShownEffect(target.ID, newBuffEffect(profile.Buff, profile.BuffRounds, actor), state)
 		}
 		if len(state) > 0 {
@@ -241,7 +241,7 @@ func (tp *TurnProcessor) executeClassBuff(actor *Participant, cmd *BattleCommand
 			target.CurrentHP -= sac
 			state["hHp"] = target.CurrentHP
 		}
-		if profile.Buff != nil && (profile.BuffRate <= 0 || tp.classBuffLandsOn(target, profile.BuffRate, profile.Buff.Harmful)) {
+		if profile.Buff != nil && (profile.BuffRate <= 0 || tp.classBuffLandsOn(actor, target, profile.BuffRate, profile.Buff.Harmful)) {
 			tp.addShownEffect(target.ID, newBuffEffect(profile.Buff, profile.BuffRounds, actor), state)
 		}
 		if len(state) > 0 {

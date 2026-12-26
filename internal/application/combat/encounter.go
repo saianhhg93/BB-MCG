@@ -68,17 +68,20 @@ func copyCharStatsToParticipant(p *combat.Participant, c *character.Character) {
 	p.CriticalDmg = c.CriticalDmg
 	p.Counter = c.FinalCounter
 	p.Combo = c.FinalCombo
-	totalPraDef := c.FinalPraDef + c.FinalDefy
-	p.PraDef = int(math.Round(totalPraDef))
-	p.PraMagDef = int(math.Round(c.FinalPraMagDef))
-	p.ReduceHurt1 = c.FinalReduceHurt1
-	p.ReduceHurt2 = c.FinalReduceHurt2
+	p.HitFraction = c.ExactHit() - float64(c.Hit)
+	p.DodgeFraction = c.ExactDodge() - float64(c.Dodge)
+	p.PraDef = int(math.Round(c.FinalDefy))
+	p.PraMagDef = p.PraDef
+	p.ReduceHurt1, p.Reduce1Fraction = splitRate(c.FinalReduceHurt1)
+	p.ReduceHurt2, p.Reduce2Fraction = splitRate(c.FinalReduceHurt2)
+	p.FinalCutPhyPct = c.FinalPraDef
+	p.FinalCutMagPct = c.FinalPraMagDef
 	p.ResiCritical = int(math.Round(c.FinalResiCritical))
 	p.ResiDefy = int(math.Round(c.FinalResiDefy))
 	p.EnhPhyHurt = int(math.Round(c.FinalEnhPhyHurt))
 	p.EnhMagicHurt = int(math.Round(c.FinalEnhMagicHurt))
-	p.PraDefPct = totalPraDef
-	p.PraMagDefPct = c.FinalPraMagDef
+	p.PraDefPct = c.FinalDefy
+	p.PraMagDefPct = c.FinalDefy
 	p.ResiCriticalPct = c.FinalResiCritical
 	p.ResiDefyPct = c.FinalResiDefy
 	p.EnhPhyHurtPct = c.FinalEnhPhyHurt
@@ -89,8 +92,9 @@ func copyCharStatsToParticipant(p *combat.Participant, c *character.Character) {
 		p.CriticalPct = float64(c.Critical)
 	}
 	p.BreakRebornPct = c.FinalBreakReborn
-	p.RebornPct = float64(c.FinalRebornRate)
+	p.RebornPct = c.FinalRebornRate
 	p.DebuffResistPct = c.FinalDebuffResiRate
+	p.DebuffAccuracyPct = c.FinalDebuffSuccRate
 	p.Ee = c.Ee
 	p.Ef = c.Ef
 	p.En = c.En
@@ -138,8 +142,8 @@ func (s *Service) buildPetParticipantFromPet(battlePet *domainpet.Pet, charID in
 	petParticipant.MagicAttack = combatStats["magicAttack"]
 	petParticipant.MagicDefense = combatStats["magicDefense"]
 	petParticipant.Speed = combatStats["speed"]
-	petParticipant.Hit = combatStats["hit"]
-	petParticipant.Dodge = combatStats["dodge"]
+	petParticipant.Hit, petParticipant.HitFraction = splitRate(petPropFloat(battlePet.Property, "finalHit"))
+	petParticipant.Dodge, petParticipant.DodgeFraction = splitRate(petPropFloat(battlePet.Property, "finalDodge"))
 	petParticipant.Critical = combatStats["critical"]
 	petParticipant.CriticalDmg = combatStats["criticalDmg"]
 	if petParticipant.CriticalDmg <= 0 {
@@ -149,13 +153,18 @@ func (s *Service) buildPetParticipantFromPet(battlePet *domainpet.Pet, charID in
 	}
 	petParticipant.Counter = combatStats["counter"]
 	petParticipant.Combo = combatStats["combo"]
-	petPraDef := petPropFloat(battlePet.Property, "finalPraDef") + petPropFloat(battlePet.Property, "finalDefy")
-	petParticipant.PraDef = int(math.Round(petPraDef))
-	petParticipant.PraDefPct = petPraDef
-	petParticipant.PraMagDef = combatStats["praMagDef"]
-	petParticipant.PraMagDefPct = petPropFloat(battlePet.Property, "finalPraMagDef")
-	petParticipant.ReduceHurt1 = combatStats["reduceHurt1"]
-	petParticipant.ReduceHurt2 = combatStats["reduceHurt2"]
+	petParticipant.PraDefPct = petPropFloat(battlePet.Property, "finalDefy")
+	petParticipant.PraMagDefPct = petParticipant.PraDefPct
+	petParticipant.PraDef = int(math.Round(petParticipant.PraDefPct))
+	petParticipant.PraMagDef = petParticipant.PraDef
+	petParticipant.ReduceHurt1, petParticipant.Reduce1Fraction = splitRate(petPropFloat(battlePet.Property, "finalReduceHurt1"))
+	petParticipant.ReduceHurt2, petParticipant.Reduce2Fraction = splitRate(petPropFloat(battlePet.Property, "finalReduceHurt2"))
+	petParticipant.FinalCutPhyPct = petPropFloat(battlePet.Property, "finalPraDef")
+	petParticipant.FinalCutMagPct = petPropFloat(battlePet.Property, "finalPraMagDef")
+	petParticipant.RebornPct = petPropFloat(battlePet.Property, "finalRebornRate")
+	petParticipant.BreakRebornPct = petPropFloat(battlePet.Property, "finalBreakReborn")
+	petParticipant.DebuffResistPct = petPropFloat(battlePet.Property, stats.KeyDebuffResist)
+	petParticipant.DebuffAccuracyPct = petPropFloat(battlePet.Property, stats.KeyDebuffAccuracy)
 	petParticipant.ResiCritical = combatStats["resiCritical"]
 	petParticipant.ResiCriticalPct = petPropFloat(battlePet.Property, "finalResiCritical")
 	petParticipant.ResiDefy = combatStats["resiDefy"]
@@ -188,6 +197,11 @@ func (s *Service) buildPetParticipantFromPet(battlePet *domainpet.Pet, charID in
 	petParticipant.ShowPSV = battlePet.ShownPSVResCode()
 
 	return petParticipant
+}
+
+func splitRate(value float64) (int, float64) {
+	whole := int(math.Trunc(value))
+	return whole, value - float64(whole)
 }
 
 func petPropFloat(props map[string]interface{}, key string) float64 {

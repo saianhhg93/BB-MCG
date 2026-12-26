@@ -93,10 +93,10 @@ Damage calculation in `internal/domain/combat/damage.go` uses all character comb
 
 1. **Dodge**: `clamp((defender.Dodge - attacker.Hit) / 100, 0, 0.5)`
 2. **Base damage**: `(attack * multiplier + skill.BaseDamage) * (1 + level * 0.02)`
-3. **Defense penetration**: PraDef/PraMagDef reduced by defender ResiDefy (max 80%)
+3. **Defense penetration**: PraDef/PraMagDef (both from XPN, `finalDefy`) reduced by defender ResiDefy (max 80%)
 4. **Defense reduction**: `C / (C + effectiveDef)` where `C = 300 + level * 5`
 5. **Enhancement**: `+EnhPhyHurt%` or `+EnhMagicHurt%`
-6. **Damage reduction**: `-ReduceHurt1%` or `-ReduceHurt2%` (max 75%)
+6. **Damage reduction**: `-ReduceHurt1%` or `-ReduceHurt2%` (max 75%), then Giảm ST Cuối `-FinalCutPhyPct%` or `-FinalCutMagPct%` (max 75%)
 7. **Critical**: `clamp((crit - resiCrit) / 100, 0, 0.5)` -> `damage * (1 + critDmg/100)`
 8. **Variance**: `* [0.9, 1.1]`, floor 1
 
@@ -239,3 +239,9 @@ Files changed: internal/domain/combat/battle.go, turn_builder.go, turn_executor.
 ## FIX_64 §9.1 Notes: Updated Pet-Catching Formula & 4 Tuning Keys (2026-12-26)
 - **Replaced `FIX_65` catch rate formula:** Removed `levelDelta` add/subtract bonus and old `pet_catch_base_rate` key. New formula in `internal/application/combat/catch.go` (`calculateCatchRateDetailed`): `base = BaseHigher (50)` if `charLv > creLv`, `BaseEqual (36)` if `charLv == creLv`, `BaseLower (5)` if `charLv < creLv` (within `<= 5` levels; `> 5` still blocked with `rate = -1`); `points = PhucPhap(0..10) + maxActiveProp27(0..10)`; `deficit = max(0, difficulty - points)`; `rate = clamp(base + round((1 - hpRatio) * missingHPBonus(65)) + itemRateBonusPct + guildRateBonusPct - deficit * deficitPenalty(2), 5, 95)`. `guildRateBonusPct` parameter is prepared (currently passed `0`, wired in Part E for *Thuật Bắt Thú*).
 - **4 new `rate_tuning` keys (`PetCatchRateConfig`):** `pet_catch_base_higher` (`50`, `0..100`), `pet_catch_base_equal` (`36`, `0..100`), `pet_catch_base_lower` (`5`, `0..100`), `pet_catch_deficit_penalty` (`2`, `0..20`); kept `pet_catch_missing_hp_bonus` (`65`, `0..100`). Old DB row `pet_catch_base_rate = 20` is left untouched in `public.game_tuning` and ignored by code. Also cleaned up `N3` dead helpers (`calculateCatchRateWithParams`, `calculateCatchRateWithBonus`, `calculateCatchRate`, `minCatchRateBonus`, `maxCatchDisplayValue`).
+
+## FIX_69 Notes (2026-12-26)
+- Debuff landing: skill rate + caster accuracy (prop 32) - target resistance (prop 58), sheet plus buffs (`debuff_resist.go`).
+- Miễn Tử (`death_immune.go`): once per battle a lethal hit, reflection or DoT tick deals 0, chance `RebornPct - BreakRebornPct`. The `reborn` state goes in its own action, never beside `hHp`. The old `Service.ExecuteAction` path does not have it.
+- Giảm ST Cuối (`FinalCutPhyPct`/`FinalCutMagPct`) multiplies after ReduceHurt, capped at 75%.
+- Details: [`FIX_69`](../FIX_69_DECO_RUNES_CHAR_AND_PET_STATS_AUDIT.md)

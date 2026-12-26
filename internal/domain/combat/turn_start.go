@@ -23,6 +23,12 @@ func (tp *TurnProcessor) beginActorTurn(actor *Participant) ([]*BattleAction, bo
 	tp.accuracyModifiers[actor.ID] = turnResult.AccuracyModifier
 
 	actions := tp.applyTurnTicks(actor, turnResult)
+	if tp.savedFromDeath(actor, nil, turnResult.DamageTaken) {
+		turnResult.DamageTaken = 0
+		save := tp.stateAction(actor, deathSaveState(actor))
+		tp.battle.AddAction(save)
+		actions = append(actions, save)
+	}
 	if turnResult.DamageTaken > 0 {
 		displayHP := actor.CurrentHP - turnResult.DamageTaken
 		actor.TakeDamage(turnResult.DamageTaken)

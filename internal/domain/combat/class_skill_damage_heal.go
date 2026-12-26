@@ -154,7 +154,7 @@ func (tp *TurnProcessor) executeClassDamage(actor *Participant, cmd *BattleComma
 			}
 		}
 		if profile.Buff != nil && target.IsAlive && !missed {
-			if tp.classBuffLandsOn(target, profile.BuffRate, profile.Buff.Harmful) {
+			if tp.classBuffLandsOn(actor, target, profile.BuffRate, profile.Buff.Harmful) {
 				if state := tp.addShownEffect(target.ID, newBuffEffect(profile.Buff, profile.BuffRounds, actor), nil); len(state) > 0 {
 					after = append(after, tp.stateAction(target, state))
 				}
@@ -165,6 +165,10 @@ func (tp *TurnProcessor) executeClassDamage(actor *Participant, cmd *BattleComma
 			extraDmg = tp.buffedDamage(actor, target, &sk, extraDmg)
 			if extraDmg > 0 {
 				preExtraHP := target.CurrentHP
+				if tp.savedFromDeath(target, actor, extraDmg) {
+					extraDmg = 0
+					after = append(after, tp.stateAction(target, deathSaveState(target)))
+				}
 				target.TakeDamage(extraDmg)
 				totalDealt += max(preExtraHP-target.CurrentHP, 0)
 				actions = append(actions, &BattleAction{

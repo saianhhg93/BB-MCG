@@ -163,7 +163,7 @@ func (tp *TurnProcessor) executeArtifactSupport(
 			if profile.BossHalfRate && target.BossFlag > 0 {
 				rate *= 0.5
 			}
-			if tp.artifactLandsOn(target, rate, profile.Buff.Harmful) {
+			if tp.artifactLandsOn(actor, target, rate, profile.Buff.Harmful) {
 				spec := profile.Buff
 				if profile.BossHalf && target.BossFlag > 0 {
 					spec = cloneBuffHalved(spec)
@@ -180,6 +180,6 @@ func (tp *TurnProcessor) executeArtifactSupport(
 	return actions
 }
 
-func (tp *TurnProcessor) artifactLandsOn(target *Participant, ratePct float64, harmful bool) bool {
-	return tp.debuffLandsOn(target, ratePct, harmful)
+func (tp *TurnProcessor) artifactLandsOn(caster, target *Participant, ratePct float64, harmful bool) bool {
+	return tp.debuffLandsOn(caster, target, ratePct, harmful)
 }

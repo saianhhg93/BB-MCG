@@ -210,11 +210,13 @@ func shimEffStats(p *Participant) stats.EffectiveStats {
 
 	es.Set(stats.PropFinalPhysDmgUp, stats.PerMille+int64(p.EnhPhyHurt)*10)
 	es.Set(stats.PropFinalMagDmgUp, stats.PerMille+int64(p.EnhMagicHurt)*10)
-	es.Set(stats.PropFinalPhysDmgDown, 0)
-	es.Set(stats.PropFinalMagDmgDown, 0)
+	es.Set(stats.PropFinalPhysDmgDown, stats.FromPercent(p.FinalCutPhyPct))
+	es.Set(stats.PropFinalMagDmgDown, stats.FromPercent(p.FinalCutMagPct))
 
 	es.Set(stats.PropPhysDmgCut, int64(p.ReduceHurt1)*10)
 	es.Set(stats.PropMagDmgCut, int64(p.ReduceHurt2)*10)
+	es.Set(stats.PropDeathImmune, stats.FromPercent(p.RebornPct))
+	es.Set(stats.PropBreakDeathImmune, stats.FromPercent(p.BreakRebornPct))
 
 	return es
 }

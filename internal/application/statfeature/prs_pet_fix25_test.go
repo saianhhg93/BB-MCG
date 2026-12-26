@@ -57,11 +57,11 @@ func TestAggregatePetPRSBonuses_SumsTreeToLevelAndActiveShows(t *testing.T) {
 	if got, want := bonuses.Flat[6], 500; got != want {
 		t.Fatalf("Defense flat bonus = %d, want %d", got, want)
 	}
-	if got, want := bonuses.Float[15], 0.80; got != want {
-		t.Fatalf("finalReduceHurt1 (prop 59->15) = %v, want %v", got, want)
+	if got, want := bonuses.Float[59], 0.80; got != want {
+		t.Fatalf("finalPraDef (prop 59) = %v, want %v", got, want)
 	}
-	if got, want := bonuses.Float[16], 0.40; got != want {
-		t.Fatalf("finalReduceHurt2 (prop 60->16) = %v, want %v", got, want)
+	if got, want := bonuses.Float[60], 0.40; got != want {
+		t.Fatalf("finalPraMagDef (prop 60) = %v, want %v", got, want)
 	}
 	if got, want := bonuses.Float[34], 1.00; got != want {
 		t.Fatalf("finalRebornRate (prop 34) = %v, want %v", got, want)

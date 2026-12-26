@@ -115,6 +115,12 @@ type Participant struct {
 	CriticalPct     float64
 	BreakRebornPct  float64
 	RebornPct       float64
+	HitFraction     float64
+	DodgeFraction   float64
+	Reduce1Fraction float64
+	Reduce2Fraction float64
+	FinalCutPhyPct  float64
+	FinalCutMagPct  float64
 	IsAlive         bool
 	Position        int
 	EntityType      ParticipantType
@@ -156,6 +162,7 @@ type Participant struct {
 	BattlePetPairPct       int
 	BattlePetPairApplied   bool
 	DebuffResistPct        float64
+	DebuffAccuracyPct      float64
 	BlockPhysicalPct       float64
 	BlockMagicPct          float64
 	EffStats               stats.EffectiveStats

@@ -34,7 +34,7 @@ All character, pet, creature, and boss stat calculations now share a single form
 
 ## FIX_35 Pet Stat Precision & Feature Units (2026-12-19)
 - `domain/pet/equipment_bonuses.go`: added `PercentFloat` (rounded float percentage scaling via `applyPetPctFloat`) and `AddFeatureFloat` (preserving fractional `%` and mapping feature prop IDs without colliding with `26..32`).
-- `domain/pet/pet.go`: `RecalculateStats()` adds `apt*Evolution` before `BuildBaseStats`; `Effective()` uses `math.Round(v * 10)` on float properties directly, combines `finalPraDef + finalDefy`, handles bonus-form `finalCriticalDamage < 150`, and populates `PropDeathImmune`/`PropBreakDeathImmune`/`PropStunAcc`/`PropConfuseAcc`/`PropResistStun`/`PropResistConfuse`.
+- `domain/pet/pet.go`: `RecalculateStats()` adds `apt*Evolution` before `BuildBaseStats`; `Effective()` uses `math.Round(v * 10)` on float properties directly, takes penetration from `finalDefy` (FIX_69), handles bonus-form `finalCriticalDamage < 150`, and populates `PropDeathImmune`/`PropBreakDeathImmune`/`PropStunAcc`/`PropConfuseAcc`/`PropResistStun`/`PropResistConfuse`.
 
 References:
 
@@ -56,3 +56,9 @@ References:
 ## FIX_55 Vitals and clamping (2026-12-25)
 - Loading a character only recalculates; `RefreshRuntimeStats` never cuts current HP/MP/SP. Clamp with `SyncToEffectiveMax` against the maximum including gear, statfeature and buffs (login payload, equip change). Heals must use the effective maximum too.
 - Pets read at login go through `enrichPetPreservingVitals`.
+
+## FIX_69 Notes (2026-12-26)
+- `FinalRebornRate` and `FinalReduceHurt1/2` are `float64`. Read hit and dodge with `ExactHit`/`ExactDodge`; `Hit`/`Dodge` hold whole points.
+- Penetration comes from `finalDefy` only, for both damage types. `finalPraDef`/`finalPraMagDef` fill `PropFinalPhysDmgDown`/`PropFinalMagDmgDown`.
+- No client reads `finalDebuffResiRate` or `finalDebuffSuccRate`; `stats.ShowDebuffRates` adds them to the six resistance and six accuracy rows of outgoing payloads. Combat reads the general rates.
+- Details: [`FIX_69`](../FIX_69_DECO_RUNES_CHAR_AND_PET_STATS_AUDIT.md)
