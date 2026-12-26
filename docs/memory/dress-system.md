@@ -72,7 +72,7 @@ Trace-driven compatibility work established these protocol rules:
 
 ## FIX_36 Notes (2026-12-20)
 - `buildSuitProps` (`internal/application/dress/deco_suit.go`) skips `t == 5` and caps `suitProp` to at most 2 entries to match `DecoratePanel.as` (`suitProp0`, `suitProp1`) and prevent `#1069 suitProp2`.
-- `applyDecoRuneBonus` (`statfeature/mys_rune_bonus.go`) now aggregates `TBL_DECO_HOLE` level stats (`hid`), reads socketed runes from `r1..r16` (falling back to `activeFlag.r`), filters `Kind == 1` for character stats, and `applyCharDecoPetRuneBonuses` aggregates `Kind == 2` runes into pet bonuses.
+- `applyDecoRuneBonus` (`statfeature/mys_rune_bonus.go`) now aggregates `TBL_DECO_HOLE` level stats (`hid`), reads socketed runes from `r1..r16` (the `activeFlag.r` fallback was wrong and is gone since FIX_68), filters `Kind == 1` for character stats, and `applyCharDecoPetRuneBonuses` aggregates `Kind == 2` runes into pet bonuses.
 - `handlers/dress/{deco_hole,deco_show}.go` and `handlers/rune/rune_socket.go` now push `SendExpAndLevelUpCallbacksWithEquipment`/`onUPP` + `onInitViewProp` immediately after upgrades/socketing.
 
 ## FIX_49 Notes (2026-12-24)
@@ -90,3 +90,10 @@ Trace-driven compatibility work established these protocol rules:
 - On a refusal the handler still returns the current state, because both clients rebuild the panel from the reply.
 - The 16 rune holes (`activeFlag.r`, index `2*i` pet and `2*i+1` character) open in pairs at level 5, 10, 15, 20, 25, 30, 40, 50. Old rows are repaired on load. A closed hole refuses a rune, and replacing a rune puts the old one back in the bag. Undoing a removal goes through `RestoreRuneSlot`, which ignores the lock (FIX_59).
 - Award type 119 is a rune (`item/award_rune.go`, `rune/grant.go`); it pushes `onRuneBagUpdate` and `onAddDecoItem {t:119,id}`. Boxes 5132..5216, 5238..5243 and 5280 are seeded in `zzz_fix57_deco_mystery_instances_fairy.sql`.
+
+## FIX_68 Notes (2026-12-26)
+- Hồn Khí hole levels and activated appearances (`activeFlag.s`) count in full for the character and the fielded pet (`targetType=3`). The code is in `statfeature/deco_bonus.go`.
+- `activeFlag.r` only marks open rune holes with `1`. Rune ids are `r1..r16`; reading the flags as ids gave phantom HP.
+- `addDecoHoleLevel`, `addDecoHoleLevelTenTimes`, `activeDecoShow` and `updateActiveDecoShow` push the character and the fielded pet through `pushStatRefresh`.
+- No table defines a suit or link bonus, so `actFlag` stays false. `actArr` lists the activated appearances.
+- Details: [`FIX_68`](../FIX_68_DECO_ENHANCE_AND_RUNE_PET_STATS.md)

@@ -1,4 +1,4 @@
-// Character-scoped pet stat feature aggregation: pet_talent, pet_stone_inlay, active_pet (with full-series bonuses), and contract_pet.
+// Character-scoped pet stat feature aggregation: pet_talent, pet_stone_inlay, active_pet (with full-series bonuses), contract_pet, and Hồn Khí bonuses for the fielded pet.
 package statfeature
 
 import (
@@ -43,7 +43,9 @@ func (s *Service) AggregateCharacterPetBonuses(ctx context.Context, charID int64
 	s.applyCharPetStoneInlayBonuses(&bonuses, p, featureStates[domainfeature.FeaturePetStoneInlay])
 	s.applyCharActivePetHandbookBonuses(&bonuses, featureStates[domainfeature.FeatureActivePet])
 	s.applyCharContractPetBonuses(ctx, charID, p, &bonuses, featureStates[domainfeature.FeatureContractPet])
-	s.applyCharDecoPetRuneBonuses(&bonuses, featureStates[domainfeature.FeatureDecoHole])
+	if isFieldedPet(p) {
+		s.applyDecoPetBonus(&bonuses, featureStates[domainfeature.FeatureDecoHole])
+	}
 	s.applyCharWingPetFeatherBonuses(ctx, charID, &bonuses)
 
 	return bonuses

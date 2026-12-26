@@ -48,6 +48,7 @@ func (h *Handler) SyncRoundPetStates(ctx context.Context, battle *combatdomain.B
 			continue
 		}
 		sendBattlePetStateCallbacks(conn, ownerKey, stateChanges, h.logger)
+		h.refreshSwappedPetProps(ctx, conn, ownerID, stateChanges)
 	}
 }
 

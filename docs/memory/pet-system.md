@@ -359,3 +359,9 @@ Open questions (combat-resolution stub):
 - A refusal answers `null` plus `onSystemMidMsg`; `flag=false` means the roll failed and the material pets are gone.
 - Order: validate, take pills (`Bench`), save the main pet, delete the subs. The clients know `onDelPet`, not `onDeletePet`.
 - Details: [`FIX_67`](../FIX_67_ADVANCED_PET_FUSION.md)
+
+## FIX_68 Notes (2026-12-26)
+- Only a pet in state 1 (Đấu) gets Hồn Khí and pet rune stats. Resting and following pets get none.
+- `ChangeState` (`application/pet/state_change.go`) recalculates the demoted and the fielded pet before saving; the handler pushes `onUpdatePet` and `onRefreshPetProp` for both.
+- A pet called in during a battle gets the bonus on a clone, so the stored state does not change early. Pet arena fighters count as fielded.
+- Details: [`FIX_68`](../FIX_68_DECO_ENHANCE_AND_RUNE_PET_STATS.md)

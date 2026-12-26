@@ -63,9 +63,9 @@ func TestFIX33_StatFeatureAuditFixes(t *testing.T) {
 		t.Fatalf("expected MysteryTreasure 200 added to Flat[1001], got %+v", bonuses.Flat)
 	}
 
-	svc.applyDecoRuneBonus(&bonuses, map[string]interface{}{
+	svc.applyDecoCharacterBonus(&bonuses, map[string]interface{}{
 		"1": map[string]interface{}{
-			"activeFlag": `{"r":[801,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"s":{}}`,
+			"r1": 801, "activeFlag": `{"r":[1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"s":{}}`,
 		},
 	})
 	if bonuses.Flat[1002] < 85 {

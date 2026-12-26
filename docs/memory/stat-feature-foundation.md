@@ -228,3 +228,9 @@ User: "continue to solve the blocked". 6-agent research workflow re-verified eve
 - `getPetStoneByEid` returns `-1` only for something that is not pet equipment; both clients drop the slot on `-1`.
 - **Stone bags** (`item/pet_stone_boxes.go`) are parsed from the bag's own name/description because `TBL_AWARD` holds only filler rows for them.
 - `upTalentStone` / `resetTalentSlot` are deliberately NOT in `ws_notify_rpcs.go` (FIX_20).
+
+## FIX_68 Hồn Khí Notes (2026-12-26)
+- `statfeature/deco_bonus.go` replaces `applyDecoRuneBonus`: `applyDecoCharacterBonus` and `applyDecoPetBonus` share `collectDecoProps`.
+- `target_type`: 1 character, 2 pet, 3 both. Rune `kind`: 1 character, 2 pet. Mật Bảo has no target column and stays character only.
+- Rate runes use the panel's units (raw / 10000 or raw / 100, by property). They were dropped before.
+- Details: [`FIX_68`](../FIX_68_DECO_ENHANCE_AND_RUNE_PET_STATS.md)

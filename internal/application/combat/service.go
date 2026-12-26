@@ -449,6 +449,8 @@ func (s *Service) ResolveBattlePetSelection(ctx context.Context, charID int64, p
 	if petEntity.Life <= 0 || petEntity.CurrentHP <= 0 {
 		return nil, pkgerrors.ErrPetDead
 	}
+	petEntity = petEntity.Clone()
+	petEntity.SetClientState(int(domainpet.PetStateBattle))
 	if s.battlePetProvider != nil {
 		s.battlePetProvider.EnrichPet(ctx, petEntity)
 	} else {

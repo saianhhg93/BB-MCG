@@ -166,6 +166,7 @@ func (h *Handler) UpdateActiveDecoShow(ctx *rtmp.RPCContext, args []interface{})
 		h.logger.Warn("updateActiveDecoShow failed", zap.Int64("char_id", charID), zap.Error(err))
 		return nil, nil
 	}
+	h.pushStatRefresh(ctx, charID)
 	wire := appdress.DecoHoleStateToWire(charID, res.State)
 	for _, pos := range res.RemovedPositions {
 		h.broadcastDecoToggle(ctx, charID, pos, false, wire)
@@ -243,7 +244,11 @@ func (h *Handler) broadcastDecoToggle(ctx *rtmp.RPCContext, charID int64, pos in
 }
 
 func (h *Handler) pushStatRefresh(ctx *rtmp.RPCContext, charID int64) {
-	if h == nil || ctx == nil || ctx.Connection == nil || h.characters == nil || h.itemService == nil {
+	if h == nil || ctx == nil || ctx.Connection == nil {
+		return
+	}
+	rtmputils.SendActivePetStats(ctx.Context, ctx.Connection, h.petService, charID)
+	if h.characters == nil || h.itemService == nil {
 		return
 	}
 	char, err := h.characters.GetCharacter(ctx.Context, charID)

@@ -47,7 +47,7 @@ func TestDecoHoleAndRuneBonus_Fix36(t *testing.T) {
 	}
 
 	charBonuses := domainchar.NewEquipmentStatBonuses()
-	svc.applyDecoRuneBonus(&charBonuses, state)
+	svc.applyDecoCharacterBonus(&charBonuses, state)
 	if charBonuses.Flat[1001] != 27 {
 		t.Fatalf("expected deco hole HP=27 (no pet rune leak), got %+v", charBonuses.Flat)
 	}
@@ -56,7 +56,7 @@ func TestDecoHoleAndRuneBonus_Fix36(t *testing.T) {
 	}
 
 	petBonuses := domainpet.NewEquipmentStatBonuses()
-	svc.applyCharDecoPetRuneBonuses(&petBonuses, state)
+	svc.applyDecoPetBonus(&petBonuses, state)
 	if petBonuses.Flat[1] != 999 {
 		t.Fatalf("expected pet rune (kind=2, id=200) to boost pet HP bonus=999, got %+v", petBonuses.Flat)
 	}

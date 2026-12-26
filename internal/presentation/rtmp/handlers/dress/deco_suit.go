@@ -3,8 +3,8 @@
 // getDecoSuitProp handler — returns decoration suit set-bonus properties.
 // Args: [suitId:int, linkSuitId:int, linkId:int]
 // Reply: {actName, suitIdObj, suitProp, actArr, actFlag, linkProp, actLinkSuitFlag, actLinkSuitName}
-// actArr and actFlag are stubbed empty/false until character_decorations is
-// wired into the character load path (player activation state not tracked yet).
+// actArr lists the activated appearances of the suit: both clients light those lines, and their stats count.
+// actFlag and actLinkSuitFlag stay false: no table defines a suit or link bonus, so none is granted.
 package dress
 
 import (
@@ -25,6 +25,12 @@ func (h *Handler) GetDecoSuitProp(ctx *rtmp.RPCContext, args []interface{}) (int
 	result := h.service.GetDecoSuitProp(int(suitID), int(linkSuitID), int(linkID))
 	if result == nil {
 		return nil, nil
+	}
+
+	if charID, ok := h.characterID(ctx); ok && h.decoHoleService != nil {
+		if state, err := h.decoHoleService.GetDecoHoleState(ctx.Context, charID); err == nil {
+			result.ActArr = state.ActivatedShows(result.SuitIdObj)
+		}
 	}
 
 	reply := map[string]interface{}{

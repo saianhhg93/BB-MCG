@@ -20,6 +20,7 @@ import (
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
 	amf0 "github.com/yutopp/go-amf0"
 )
@@ -46,6 +47,7 @@ type Handler struct {
 	decoHoleService *appdress.DecoHoleService
 	characters      characterReader
 	itemService     itemService
+	petService      rtmputils.ActivePetReader
 	sceneManager    *rtmp.SceneManager
 	logger          *zap.Logger
 }
@@ -62,6 +64,10 @@ func NewHandler(service *appdress.Service, characters characterReader, itemServi
 
 func (h *Handler) SetDecoHoleService(svc *appdress.DecoHoleService) {
 	h.decoHoleService = svc
+}
+
+func (h *Handler) SetPetService(svc rtmputils.ActivePetReader) {
+	h.petService = svc
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {

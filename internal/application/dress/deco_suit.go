@@ -2,8 +2,7 @@
 
 // Decoration suit property query logic for the getDecoSuitProp RPC.
 // Reads TBL_DECO_SHOW game-data to build the suit metadata reply.
-// Player-activation state (actArr / actFlag) is stubbed empty until
-// character_decorations is wired into the character load path.
+// The handler fills actArr from the stored state; actFlag stays false because no table defines a suit bonus.
 package dress
 
 import (
@@ -64,6 +63,25 @@ func (s *Service) GetDecoSuitProp(suitID, linkSuitID, linkID int) *DecoSuitPropR
 	}
 
 	return result
+}
+
+func (st *DecoHoleState) ActivatedShows(suitShows map[string]interface{}) []interface{} {
+	activated := []interface{}{}
+	if st == nil {
+		return activated
+	}
+	for position := decoHolePositionMin; position <= decoHolePositionMax; position++ {
+		hole := st.Positions[position]
+		if hole == nil {
+			continue
+		}
+		for id, active := range parseActiveFlagDoc(hole.ActiveFlag).S {
+			if showID, inSuit := suitShows[id]; inSuit && active > 0 {
+				activated = append(activated, showID)
+			}
+		}
+	}
+	return activated
 }
 
 func buildSuitIdObj(shows []*models.DecoShowTemplate) map[string]interface{} {

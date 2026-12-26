@@ -108,6 +108,7 @@ func (s *Service) DuelTeam(ctx context.Context, charID int64, conf map[string]in
 			continue
 		}
 		fighter := p.Clone()
+		fighter.SetClientState(int(domainpet.PetStateBattle))
 		s.enrichPet(ctx, fighter)
 		if !carve.IsZero() {
 			fighter.SetEquipmentBonuses(mergePetEquipmentBonuses(pEquipmentBonuses(fighter), carve))

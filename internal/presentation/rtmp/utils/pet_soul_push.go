@@ -3,6 +3,7 @@
 package utils
 
 import (
+	"context"
 	"strconv"
 
 	domainpet "mcgame-server/internal/domain/pet"
@@ -10,6 +11,21 @@ import (
 
 type PetCallbackSender interface {
 	SendCallback(method string, args ...interface{}) error
+}
+
+type ActivePetReader interface {
+	GetActivePet(ctx context.Context, charID int64) (*domainpet.Pet, error)
+}
+
+func SendActivePetStats(ctx context.Context, sender PetCallbackSender, pets ActivePetReader, charID int64) {
+	if sender == nil || pets == nil {
+		return
+	}
+	pet, err := pets.GetActivePet(ctx, charID)
+	if err != nil || pet == nil {
+		return
+	}
+	SendPetStats(sender, pet)
 }
 
 func SendPetSoulSlots(sender PetCallbackSender, pet *domainpet.Pet) {

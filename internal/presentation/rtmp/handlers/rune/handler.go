@@ -26,6 +26,7 @@ type Handler struct {
 	service     *apprune.Service
 	charService characterReader
 	itemService rtmputils.StatRefreshService
+	petService  rtmputils.ActivePetReader
 }
 
 func NewHandler(service *apprune.Service, logger *zap.Logger) *Handler {
@@ -40,8 +41,16 @@ func (h *Handler) SetItemService(svc rtmputils.StatRefreshService) {
 	h.itemService = svc
 }
 
+func (h *Handler) SetPetService(svc rtmputils.ActivePetReader) {
+	h.petService = svc
+}
+
 func (h *Handler) pushStatRefresh(ctx *rtmp.RPCContext, charID int64) {
-	if h == nil || ctx == nil || ctx.Connection == nil || h.charService == nil || h.itemService == nil {
+	if h == nil || ctx == nil || ctx.Connection == nil {
+		return
+	}
+	rtmputils.SendActivePetStats(ctx.Context, ctx.Connection, h.petService, charID)
+	if h.charService == nil || h.itemService == nil {
 		return
 	}
 	char, err := h.charService.GetByID(ctx.Context, charID)
