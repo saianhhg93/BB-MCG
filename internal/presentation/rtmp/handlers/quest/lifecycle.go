@@ -257,10 +257,14 @@ func (h *Handler) FinishQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	}
 
 	questID := 0
+	selectedAwardID := 0
 	switch v := args[0].(type) {
 	case map[string]interface{}:
 		if val, ok := v["i"]; ok {
 			questID, _ = parseIntArg(val)
+		}
+		if val, ok := v["s"]; ok {
+			selectedAwardID, _ = parseIntArg(val)
 		}
 		if questID == 0 {
 			h.logger.Warn("FinishQuest: map argument missing 'i' field or invalid", zap.Any("arg", v))
@@ -271,11 +275,16 @@ func (h *Handler) FinishQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		if err != nil {
 			return nil, pkgerrors.ErrInvalidArgs
 		}
+		if len(args) >= 2 {
+			if parsed, pErr := parseIntArg(args[1]); pErr == nil {
+				selectedAwardID = parsed
+			}
+		}
 	}
 
-	_, rewards, err := h.questService.CompleteQuest(ctx.Context, characterID, questID)
+	_, rewards, err := h.questService.CompleteQuestWithChoice(ctx.Context, characterID, questID, selectedAwardID)
 	if err != nil {
-		return map[string]interface{}{"flag": false, "msg": err.Error()}, nil
+		return map[string]interface{}{"flag": false, "info": appquest.RuleErrorMessage(err)}, nil
 	}
 
 	h.logger.Info("Quest completed", zap.Int64("character_id", characterID), zap.Int("quest_id", questID), zap.Any("rewards", rewards))

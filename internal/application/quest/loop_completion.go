@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 
+	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/domain/quest"
 	"mcgame-server/internal/gamedata/models"
@@ -133,6 +134,12 @@ func (s *Service) grantLoopChild(ctx context.Context, charID int64, questID int)
 // row is always deleted (rounds repeat every cycle; recording them would
 // poison completedIds/questLog and block re-grants).
 func (s *Service) completeLoopChildQuest(ctx context.Context, charID int64, questID int) (*quest.QuestProgress, map[string]interface{}, error) {
+	unlock := s.lockChar(charID)
+	defer unlock()
+	return s.completeLoopChildQuestUnlocked(ctx, charID, questID, 0)
+}
+
+func (s *Service) completeLoopChildQuestUnlocked(ctx context.Context, charID int64, questID int, selectedAwardID int) (*quest.QuestProgress, map[string]interface{}, error) {
 	if s.loopRepo == nil || s.gameDataManager == nil {
 		return nil, nil, errors.New("loop system not configured")
 	}
@@ -141,11 +148,14 @@ func (s *Service) completeLoopChildQuest(ctx context.Context, charID int64, ques
 	if err != nil {
 		return nil, nil, err
 	}
+	if qp == nil || qp.Status != quest.QuestStatusActive {
+		return nil, nil, &QuestRuleError{Message: MsgQuestNotReady}
+	}
 	if err := s.syncCollectObjectives(ctx, qp); err != nil {
 		return nil, nil, err
 	}
 	if !qp.CanComplete() {
-		return nil, nil, pkgerrors.ErrInvalidInput
+		return nil, nil, &QuestRuleError{Message: MsgQuestNotReady}
 	}
 
 	states, err := s.loopRepo.GetAll(ctx, charID)
@@ -160,21 +170,77 @@ func (s *Service) completeLoopChildQuest(ctx context.Context, charID int64, ques
 		}
 	}
 	if state == nil {
-		return nil, nil, pkgerrors.ErrInvalidInput
+		return nil, nil, &QuestRuleError{Message: MsgQuestNotReady}
 	}
 	loopTpl := s.gameDataManager.GetQuestLoop(state.LoopID)
 	if loopTpl == nil {
-		return nil, nil, pkgerrors.ErrInvalidInput
+		return nil, nil, &QuestRuleError{Message: MsgQuestNotReady}
 	}
 
-	consumedItems, deletedPetIDs, err := s.consumeCollectObjectiveItems(ctx, qp)
+	questTpl := s.gameDataManager.GetQuest(questID)
+	allAwards := s.gameDataManager.GetQuestAwards(questID)
+	var char *character.Character
+	var charSnap character.Character
+	if s.charRepo != nil {
+		char, err = s.charRepo.FindByID(ctx, charID)
+		if err != nil {
+			return nil, nil, err
+		}
+		if char != nil {
+			charSnap = *char
+		}
+	}
+	classID := 0
+	if char != nil {
+		classID = char.ClassID
+	}
+	selectedAwards, err := s.selectAwardsForQuest(questTpl, allAwards, classID, selectedAwardID)
 	if err != nil {
-		return nil, nil, pkgerrors.ErrInvalidInput
+		return nil, nil, err
+	}
+	grants, err := s.precheckQuestRewards(ctx, char, qp, selectedAwards)
+	if err != nil {
+		return nil, nil, err
+	}
+	if _, _, err := s.collectItemsToConsume(ctx, qp); err != nil {
+		return nil, nil, err
+	}
+	victimPetIDs, err := s.selectSubmitPetVictims(ctx, qp)
+	if err != nil {
+		return nil, nil, err
+	}
+	if s.itemService != nil && len(grants) > 0 {
+		ledger := s.itemService.OpenLedger(charID)
+		if err := ledger.Room(ctx, grants...); err != nil {
+			return nil, nil, &QuestRuleError{Message: MsgBagFull}
+		}
 	}
 
-	rewards, err := s.applyRewards(ctx, charID, questID, qp.CompletionCount)
+	consumedItems, err := s.consumeCollectItemsOnly(ctx, qp)
 	if err != nil {
-		s.logger.Error("Failed to apply loop child rewards", zap.Error(err))
+		return nil, nil, err
+	}
+
+	rewards, grantedPetIDs, err := s.applySelectedRewards(ctx, charID, questID, qp.CompletionCount, selectedAwards)
+	if err != nil {
+		if s.petService != nil {
+			for _, pid := range grantedPetIDs {
+				_ = s.petService.DeletePet(ctx, charID, pid)
+			}
+		}
+		if s.charRepo != nil && char != nil {
+			restore := charSnap
+			_ = s.charRepo.Update(ctx, &restore)
+		}
+		return nil, nil, err
+	}
+	deletedPetIDs := make([]int64, 0, len(victimPetIDs))
+	if s.petService != nil {
+		for _, pid := range victimPetIDs {
+			if err := s.petService.DeletePet(ctx, charID, pid); err == nil {
+				deletedPetIDs = append(deletedPetIDs, pid)
+			}
+		}
 	}
 	if rewards == nil {
 		rewards = make(map[string]interface{})
@@ -278,8 +344,13 @@ func (s *Service) applyLoopMilestoneBonus(ctx context.Context, charID int64, loo
 			rewards["exp"] = expVal + bonusExp
 			if s.charRepo != nil {
 				if ch, err := s.charRepo.FindByID(ctx, charID); err == nil && ch != nil {
-					ch.Experience += bonusExp
+					leveled := ch.GainExperience(bonusExp)
 					_ = s.charRepo.Update(ctx, ch)
+					if leveled {
+						rewards["levelUp"] = true
+					}
+					rewards["newLevel"] = ch.Level
+					rewards["char"] = ch
 				}
 			}
 		}
@@ -294,13 +365,27 @@ func (s *Service) applyLoopMilestoneBonus(ctx context.Context, charID int64, loo
 		return
 	}
 	itemsSlice, _ := rewards["items"].([]map[string]interface{})
-	itemsSlice = append(itemsSlice, map[string]interface{}{
-		"templateId": milestoneItemID,
-		"quantity":   milestoneQty,
-	})
+	itemsSlice = append(itemsSlice, s.itemService.BuildClientItemDTO(added))
 	rewards["items"] = itemsSlice
-	notified, _ := rewards["notifiedItems"].([]interface{})
-	notified = append(notified, added)
+
+	itemName := "Bảo Rương Thần Bí"
+	itemKind := 0
+	if s.gameDataManager != nil {
+		if tpl := s.gameDataManager.GetItem(milestoneItemID); tpl != nil {
+			itemName = tpl.Name
+			itemKind = int(tpl.Kind)
+		}
+	}
+	notified, _ := rewards["notifiedItems"].([]map[string]interface{})
+	notified = append(notified, map[string]interface{}{
+		"i":  milestoneItemID,
+		"q":  milestoneQty,
+		"s":  "",
+		"c":  domainitem.PopupNoticeColor(domainitem.ItemTypeMaterial, added.ColorCode),
+		"t":  29,
+		"n":  itemName,
+		"tt": itemKind,
+	})
 	rewards["notifiedItems"] = notified
 }
 
@@ -308,31 +393,31 @@ func lookupLoopMilestoneItem(loopID, round int) (int, int) {
 	switch loopID {
 	case 2:
 		if round == 5 || round == 10 || round == 15 {
-			return 1624, 1
+			return 4837, 1
 		}
 	case 4:
 		if round == 5 || round == 10 {
-			return 1624, 1
+			return 4837, 1
 		}
 	case 5:
 		if round == 10 || round == 20 {
-			return 1624, 1
+			return 4837, 1
 		}
 	case 6:
 		if round == 10 || round == 20 {
-			return 1624, 1
+			return 4837, 1
 		}
 	case 7:
 		if round == 10 {
-			return 1624, 2
+			return 4837, 2
 		}
 	case 9:
 		if round == 50 || round == 100 || round == 150 || round == 200 {
-			return 1624, round / 50
+			return 4837, round / 50
 		}
 	case 16:
 		if round == 5 || round == 10 {
-			return 1624, 1
+			return 4837, 1
 		}
 	}
 	return 0, 0

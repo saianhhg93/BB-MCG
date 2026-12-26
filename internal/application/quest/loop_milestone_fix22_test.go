@@ -18,11 +18,11 @@ func TestQuestLoop_BossPairingAndMilestones(t *testing.T) {
 	if _, ok := svc.LoopBossSpec(14012); !ok {
 		t.Fatalf("expected 200-round boss quest 14012 paired in loopBossByQuest")
 	}
-	if tid, qty := lookupLoopMilestoneItem(9, 100); tid != 1624 || qty != 2 {
-		t.Fatalf("expected lid=9 round 100 milestone (1624, 2), got (%d, %d)", tid, qty)
+	if tid, qty := lookupLoopMilestoneItem(9, 100); tid != 4837 || qty != 2 {
+		t.Fatalf("expected lid=9 round 100 milestone (4837, 2), got (%d, %d)", tid, qty)
 	}
-	if tid, qty := lookupLoopMilestoneItem(4, 10); tid != 1624 || qty != 1 {
-		t.Fatalf("expected lid=4 round 10 milestone (1624, 1), got (%d, %d)", tid, qty)
+	if tid, qty := lookupLoopMilestoneItem(4, 10); tid != 4837 || qty != 1 {
+		t.Fatalf("expected lid=4 round 10 milestone (4837, 1), got (%d, %d)", tid, qty)
 	}
 
 	rewards := map[string]interface{}{"exp": int64(1000)}

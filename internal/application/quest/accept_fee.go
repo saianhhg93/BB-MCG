@@ -36,10 +36,15 @@ var closedAreaTicketQuests = map[int]bool{
 
 type QuestRuleError struct {
 	Message string
+	Err     error
 }
 
 func (e *QuestRuleError) Error() string {
 	return e.Message
+}
+
+func (e *QuestRuleError) Unwrap() error {
+	return e.Err
 }
 
 func RuleErrorMessage(err error) string {

@@ -13,7 +13,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"time"
 
 	"mcgame-server/internal/application/item"
 	apppet "mcgame-server/internal/application/pet"
@@ -638,78 +637,7 @@ func (s *Service) AcceptQuestFromNPC(ctx context.Context, charID int64, questID 
 }
 
 func (s *Service) CompleteQuest(ctx context.Context, charID int64, questID int) (*quest.QuestProgress, map[string]interface{}, error) {
-	if s.IsLoopChild(questID) {
-		return s.completeLoopChildQuest(ctx, charID, questID)
-	}
-
-	qp, err := s.questRepo.FindByCharacterAndQuest(ctx, charID, questID)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	if err := s.syncCollectObjectives(ctx, qp); err != nil {
-		return nil, nil, err
-	}
-	if !qp.CanComplete() {
-		s.logger.Debug("Cannot complete quest",
-			zap.Int64("character_id", charID),
-			zap.Int("quest_id", questID),
-			zap.Int("status", int(qp.Status)),
-			zap.Bool("objectives_complete", qp.IsComplete()))
-		return nil, nil, pkgerrors.ErrInvalidInput
-	}
-
-	consumedItems, deletedPetIDs, err := s.consumeCollectObjectiveItems(ctx, qp)
-	if err != nil {
-		return nil, nil, pkgerrors.ErrInvalidInput
-	}
-
-	qp.Complete()
-
-	if err := s.questRepo.Update(ctx, qp); err != nil {
-		return nil, nil, err
-	}
-
-	// Calculate and Apply Rewards
-	rewards, err := s.applyRewards(ctx, charID, questID, qp.CompletionCount)
-	if err != nil {
-		s.logger.Error("Failed to apply quest rewards", zap.Error(err))
-	}
-	if rewards == nil {
-		rewards = make(map[string]interface{})
-	}
-	if len(consumedItems) > 0 {
-		rewards["consumedItems"] = consumedItems
-	}
-	if len(deletedPetIDs) > 0 {
-		rewards["consumedPets"] = deletedPetIDs
-	}
-
-	history := &quest.QuestHistory{
-		CharacterID:    charID,
-		QuestID:        questID,
-		CompletedAt:    time.Now(),
-		RewardsClaimed: rewards,
-	}
-	if err := s.questRepo.RecordHistory(ctx, history); err != nil {
-		s.logger.Warn("Failed to record quest history",
-			zap.Error(err))
-	}
-
-	if s.gameDataManager != nil {
-		if questTpl := s.gameDataManager.GetQuest(questID); questTpl != nil && int(questTpl.Type) == predef.QuestTypeDaily {
-			if err := s.questRepo.Delete(ctx, qp.ID); err != nil {
-				s.logger.Warn("Failed to reset daily quest for re-take",
-					zap.Int64("character_id", charID), zap.Int("quest_id", questID), zap.Error(err))
-			}
-		}
-	}
-
-	s.logger.Info("Quest completed",
-		zap.Int64("character_id", charID),
-		zap.Int("quest_id", questID))
-
-	return qp, rewards, nil
+	return s.CompleteQuestWithChoice(ctx, charID, questID, 0)
 }
 
 func (s *Service) syncCollectObjectives(ctx context.Context, qp *quest.QuestProgress) error {
