@@ -26,6 +26,9 @@ func TestDefaultRateTuningMatchesLegacyConstants(t *testing.T) {
 	if rt.QuestDropMultiplier != 5 || rt.PetExpShareRatio != 0.5 || rt.EncounterMaxRate != 0.75 {
 		t.Fatalf("unexpected combat defaults: %+v", rt)
 	}
+	if rt.PetCatchBaseHigher != 50 || rt.PetCatchBaseEqual != 36 || rt.PetCatchBaseLower != 5 || rt.PetCatchMissingHPBonus != 65 || rt.PetCatchDeficitPenalty != 2 {
+		t.Fatalf("unexpected pet catch defaults: %+v", rt)
+	}
 }
 
 func TestNilStoreRateTuningFallback(t *testing.T) {
@@ -40,17 +43,17 @@ func TestNilStoreRateTuningFallback(t *testing.T) {
 
 func TestDecodeRateTuningOverridesAndClamping(t *testing.T) {
 	values := map[string]json.RawMessage{
-		"equip_star_rates":               json.RawMessage(`[100, 100, 95, 85, 75, 65, 55, 45, 35, 25, 200]`),
-		"jewel_upgrade_base_rate":        json.RawMessage(`33.5`),
-		"craft_lv5_orange_rate":          json.RawMessage(`15`),
-		"monster_heart_base_rate":        json.RawMessage(`30`),
-		"monster_heart_jingshi_bonus":    json.RawMessage(`25`),
-		"wing_evo_crit_x5_rate":          json.RawMessage(`40`),
-		"worldboss_silver_rates":         json.RawMessage(`[100, 90, 80, 70, 60]`),
-		"encounter_max_rate":             json.RawMessage(`85`),
-		"encounter_rate_multiplier":      json.RawMessage(`1.5`),
-		"quest_drop_multiplier":          json.RawMessage(`-10`),
-		"pet_exp_share_ratio":            json.RawMessage(`"invalid"`),
+		"equip_star_rates":            json.RawMessage(`[100, 100, 95, 85, 75, 65, 55, 45, 35, 25, 200]`),
+		"jewel_upgrade_base_rate":     json.RawMessage(`33.5`),
+		"craft_lv5_orange_rate":       json.RawMessage(`15`),
+		"monster_heart_base_rate":     json.RawMessage(`30`),
+		"monster_heart_jingshi_bonus": json.RawMessage(`25`),
+		"wing_evo_crit_x5_rate":       json.RawMessage(`40`),
+		"worldboss_silver_rates":      json.RawMessage(`[100, 90, 80, 70, 60]`),
+		"encounter_max_rate":          json.RawMessage(`85`),
+		"encounter_rate_multiplier":   json.RawMessage(`1.5`),
+		"quest_drop_multiplier":       json.RawMessage(`-10`),
+		"pet_exp_share_ratio":         json.RawMessage(`"invalid"`),
 	}
 
 	rt := decodeRateTuning(values)
@@ -74,6 +77,27 @@ func TestDecodeRateTuningOverridesAndClamping(t *testing.T) {
 	}
 	if rt.PetExpShareRatio != 0.5 {
 		t.Fatalf("expected malformed PetExpShareRatio to fall back to 0.5, got %v", rt.PetExpShareRatio)
+	}
+}
+
+func TestDecodeRateTuningPetCatchKeysAndIgnoreLegacy(t *testing.T) {
+	legacyOnly := decodeRateTuning(map[string]json.RawMessage{
+		"pet_catch_base_rate": json.RawMessage(`20`),
+	})
+	if legacyOnly.PetCatchBaseHigher != 50 || legacyOnly.PetCatchBaseEqual != 36 || legacyOnly.PetCatchBaseLower != 5 || legacyOnly.PetCatchMissingHPBonus != 65 || legacyOnly.PetCatchDeficitPenalty != 2 {
+		t.Fatalf("legacy pet_catch_base_rate must be ignored, got %+v", legacyOnly)
+	}
+
+	custom := decodeRateTuning(map[string]json.RawMessage{
+		"pet_catch_base_rate":        json.RawMessage(`20`),
+		"pet_catch_base_higher":      json.RawMessage(`150`),
+		"pet_catch_base_equal":       json.RawMessage(`40`),
+		"pet_catch_base_lower":       json.RawMessage(`-5`),
+		"pet_catch_missing_hp_bonus": json.RawMessage(`70`),
+		"pet_catch_deficit_penalty":  json.RawMessage(`99`),
+	})
+	if custom.PetCatchBaseHigher != 100 || custom.PetCatchBaseEqual != 40 || custom.PetCatchBaseLower != 0 || custom.PetCatchMissingHPBonus != 70 || custom.PetCatchDeficitPenalty != 20 {
+		t.Fatalf("unexpected decoded/clamped pet catch rates: %+v", custom)
 	}
 }
 

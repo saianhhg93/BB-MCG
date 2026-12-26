@@ -12,12 +12,12 @@ type fixedExpRateProvider struct {
 	mult float64
 }
 
-func (p fixedExpRateProvider) ExpMultiplier() float64       { return p.mult }
-func (p fixedExpRateProvider) DropMultiplier() float64      { return 1.0 }
-func (p fixedExpRateProvider) GoldMultiplier() float64      { return 1.0 }
-func (p fixedExpRateProvider) QuestDropMultiplier() int     { return 1 }
-func (p fixedExpRateProvider) PetExpShareRatio() float64    { return 0.5 }
-func (p fixedExpRateProvider) PetCatchRates() (int, int)    { return 20, 30 }
+func (p fixedExpRateProvider) ExpMultiplier() float64            { return p.mult }
+func (p fixedExpRateProvider) DropMultiplier() float64           { return 1.0 }
+func (p fixedExpRateProvider) GoldMultiplier() float64           { return 1.0 }
+func (p fixedExpRateProvider) QuestDropMultiplier() int          { return 1 }
+func (p fixedExpRateProvider) PetExpShareRatio() float64         { return 0.5 }
+func (p fixedExpRateProvider) PetCatchRates() PetCatchRateConfig { return DefaultPetCatchRateConfig() }
 
 func TestDoubleExpWindowICT(t *testing.T) {
 	svc := &Service{}

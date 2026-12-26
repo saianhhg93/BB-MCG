@@ -8,14 +8,14 @@
 ## 1. Mục tiêu & Phạm vi
 
 Xây dựng hệ thống **quét, chuẩn hóa, chỉnh sửa và hot-reload tập trung toàn bộ tỉ lệ / xác suất trong game** dưới dạng **Tab số 6 (`6. Tỉ lệ & Xác suất`)** trên trang `/dashboard/game-editor`, kết nối trực tiếp tới cả:
-- **25 tham số Go động (`public.game_tuning`)** thông qua `internal/infrastructure/config/store` (cập nhật tự động qua `LISTEN/NOTIFY config_change` và nút Reload Cache `/api/game-editor/reload`).
+- **28 tham số Go động (`public.game_tuning`)** thông qua `internal/infrastructure/config/store` (cập nhật tự động qua `LISTEN/NOTIFY config_change` và nút Reload Cache `/api/game-editor/reload`).
 - **13 bảng dữ liệu tỉ lệ PostgreSQL (`data.data_tbl_*`)** với phân trang, tìm kiếm theo ID / tên vật phẩm / tên quái, quy đổi `%` thân thiện, sửa từng dòng hoặc nhân/cộng/đặt cố định hàng loạt.
 
 > **Loại trừ bắt buộc:** `data_tbl_box_items` và `data_tbl_item_award` **không** được hiển thị hoặc chỉnh sửa tại Tab 6 (bị chặn cả ở danh mục `rate-registry.ts` lẫn endpoint `/api/game-editor/rates` với HTTP `400`), vì đã thuộc quyền quản lý riêng của **Tab 2. Túi quà & Phần thưởng**.
 
 ---
 
-## 2. Danh mục 25 Tham số `Game Tuning` Động (`public.game_tuning`)
+## 2. Danh mục 28 Tham số `Game Tuning` Động (`public.game_tuning`)
 
 Tất cả hằng số tỉ lệ trước đây hardcode trong code Go đã được đưa vào `RateTuning` (`internal/infrastructure/config/store/rate_tuning.go`), đọc qua adapter `cmd/gameserver/rate_adapter.go` (nil-safe fallback 100% về giá trị mặc định cũ để giữ nguyên toàn bộ unit test), kèm seed mặc định tại `supabase/seeds/zz_game_tuning_rates_defaults.sql`:
 
@@ -36,19 +36,22 @@ Tất cả hằng số tỉ lệ trước đây hardcode trong code Go đã đư
 12. `wing_feather_mix_rate_rare` — Mặc định `30` (`%` dung hợp Lông Vũ hiếm) — `application/wing/feather.go`
 13. `wing_feather_mix_luck_bonus` — Mặc định `10` (`%` mỗi bùa may mắn dung hợp Lông Vũ) — `application/wing/feather.go`
 14. `pet_equ_color_rates` — Mảng 4 bậc `[80, 50, 30, 20]` (`%`) — `application/pet/equip_upgrade.go`
-15. `pet_catch_base_rate` — Mặc định `20` (`%`) — `application/combat/catch.go`
-16. `pet_catch_missing_hp_bonus` — Mặc định `65` (`%`) — `application/combat/catch.go`
-17. `mount_feed_crit_rate` — Mặc định `5` (`%` bạo kích +10 EXP Thú Cưỡi) — `application/mount/progress.go`
+15. `pet_catch_base_higher` — Mặc định `50` (`%`, nền khi hơn cấp quái) — `application/combat/catch.go`
+16. `pet_catch_base_equal` — Mặc định `36` (`%`, nền khi bằng cấp quái) — `application/combat/catch.go`
+17. `pet_catch_base_lower` — Mặc định `5` (`%`, nền khi thấp hơn cấp quái trong ngưỡng ≤ 5 cấp) — `application/combat/catch.go`
+18. `pet_catch_deficit_penalty` — Mặc định `2` (`%` trừ mỗi điểm thiếu độ khó `catchable`) — `application/combat/catch.go`
+19. `pet_catch_missing_hp_bonus` — Mặc định `65` (`%`) — `application/combat/catch.go`
+20. `mount_feed_crit_rate` — Mặc định `5` (`%` bạo kích +10 EXP Thú Cưỡi) — `application/mount/progress.go`
 
 ### Nhóm 4 — Hệ số & Chiến đấu (`server_combat`)
-18. `exp_multiplier` — Mặc định `1.0` (`x`) — nối trực tiếp vào `combat/service.go` (`EndBattle`)
-19. `drop_multiplier` — Mặc định `1.0` (`x`) — nối trực tiếp vào `combat/rewards.go` & `combat/boss_loot.go`
-20. `gold_multiplier` — Mặc định `1.0` (`x`) — nối trực tiếp vào `combat/service.go` (`EndBattle`)
-21. `worldboss_silver_rates` — Mảng 5 cấp `[100, 85, 65, 45, 25]` (`%` cổ vũ bằng Bạc) — `application/worldboss/service.go`
-22. `quest_drop_multiplier` — Mặc định `5` (`x`) — `combat/rewards.go` & `combat/boss_loot.go`
-23. `pet_exp_share_ratio` — Mặc định `0.5` (`x`) — `combat/rewards.go`
-24. `encounter_rate_multiplier` — Mặc định `1.0` (`x`) — `handlers/combat/encounters.go`
-25. `encounter_max_rate` — Mặc định `75` (`%`, đọc thành `0.75` ở Go) — `handlers/combat/encounters.go`
+21. `exp_multiplier` — Mặc định `1.0` (`x`) — nối trực tiếp vào `combat/service.go` (`EndBattle`)
+22. `drop_multiplier` — Mặc định `1.0` (`x`) — nối trực tiếp vào `combat/rewards.go` & `combat/boss_loot.go`
+23. `gold_multiplier` — Mặc định `1.0` (`x`) — nối trực tiếp vào `combat/service.go` (`EndBattle`)
+24. `worldboss_silver_rates` — Mảng 5 cấp `[100, 85, 65, 45, 25]` (`%` cổ vũ bằng Bạc) — `application/worldboss/service.go`
+25. `quest_drop_multiplier` — Mặc định `5` (`x`) — `combat/rewards.go` & `combat/boss_loot.go`
+26. `pet_exp_share_ratio` — Mặc định `0.5` (`x`) — `combat/rewards.go`
+27. `encounter_rate_multiplier` — Mặc định `1.0` (`x`) — `handlers/combat/encounters.go`
+28. `encounter_max_rate` — Mặc định `75` (`%`, đọc thành `0.75` ở Go) — `handlers/combat/encounters.go`
 
 ---
 

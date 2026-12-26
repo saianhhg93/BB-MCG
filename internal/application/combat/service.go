@@ -46,7 +46,7 @@ type RateProvider interface {
 	GoldMultiplier() float64
 	QuestDropMultiplier() int
 	PetExpShareRatio() float64
-	PetCatchRates() (baseRate int, missingHPBonus int)
+	PetCatchRates() PetCatchRateConfig
 }
 
 type Service struct {
@@ -257,9 +257,9 @@ func (s *Service) petExpShareRatioValue() float64 {
 	return v
 }
 
-func (s *Service) petCatchRates() (int, int) {
+func (s *Service) petCatchRates() PetCatchRateConfig {
 	if s == nil || s.rateProvider == nil {
-		return 20, 65
+		return DefaultPetCatchRateConfig()
 	}
 	return s.rateProvider.PetCatchRates()
 }

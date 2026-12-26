@@ -26,25 +26,26 @@ func (p stubExpBookProvider) BattleExpMultipliers(_ context.Context, charID int6
 }
 
 func TestFIX63F_PhucPhapCatchPointsAll10LevelsAndDifficulty(t *testing.T) {
+	cfg := DefaultPetCatchRateConfig()
 	ids := [10]int{2175, 2177, 2176, 2178, 2179, 2180, 2181, 2182, 2183, 2184}
 	for i, id := range ids {
 		spec, ok := domainpassive.Lookup(id)
 		if !ok || spec.PetCatchPoints != i+1 {
 			t.Fatalf("skill %d PetCatchPoints = %d (ok=%v), want %d", id, spec.PetCatchPoints, ok, i+1)
 		}
-		got := calculateCatchRateDetailed(150, 100, 100, 1000, 20, 65, 10, spec.PetCatchPoints, 0)
-		want := 84 - (10-(i+1))*5
+		got := calculateCatchRateDetailed(150, 100, 500, 1000, cfg, 10, spec.PetCatchPoints, 0, 0)
+		want := 83 - (10-(i+1))*2
 		if got != want {
 			t.Fatalf("skill %d catch rate = %d, want %d", id, got, want)
 		}
 	}
-	if fullCover := calculateCatchRateDetailed(150, 100, 100, 1000, 20, 65, 10, 10, 0); fullCover != 84 {
-		t.Fatalf("lv10 covering difficulty 10 = %d, want 84", fullCover)
+	if fullCover := calculateCatchRateDetailed(150, 100, 500, 1000, cfg, 10, 10, 0, 0); fullCover != 83 {
+		t.Fatalf("lv10 covering difficulty 10 = %d, want 83", fullCover)
 	}
-	if noPoints := calculateCatchRateDetailed(150, 100, 100, 1000, 20, 65, 10, 0, 0); noPoints != 34 {
-		t.Fatalf("0 points on difficulty 10 = %d, want 34", noPoints)
+	if noPoints := calculateCatchRateDetailed(150, 100, 500, 1000, cfg, 10, 0, 0, 0); noPoints != 63 {
+		t.Fatalf("0 points on difficulty 10 = %d, want 63", noPoints)
 	}
-	if capped := calculateCatchRateDetailed(150, 100, 1, 1000, 20, 65, 10, 10, 50); capped != 95 {
+	if capped := calculateCatchRateDetailed(150, 100, 100, 1000, cfg, 10, 10, 50, 0); capped != 95 {
 		t.Fatalf("catch rate cap = %d, want 95", capped)
 	}
 }

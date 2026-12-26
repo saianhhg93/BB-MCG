@@ -2,6 +2,7 @@
 package main
 
 import (
+	appcombat "mcgame-server/internal/application/combat"
 	configstore "mcgame-server/internal/infrastructure/config/store"
 )
 
@@ -117,11 +118,18 @@ func (a configStoreRateAdapter) PetExpShareRatio() float64 {
 	return a.store.RateTuning().PetExpShareRatio
 }
 
-func (a configStoreRateAdapter) PetCatchRates() (int, int) {
+func (a configStoreRateAdapter) PetCatchRates() appcombat.PetCatchRateConfig {
+	var rt configstore.RateTuning
 	if a.store == nil {
-		rt := configstore.DefaultRateTuning()
-		return rt.PetCatchBaseRate, rt.PetCatchMissingHPBonus
+		rt = configstore.DefaultRateTuning()
+	} else {
+		rt = a.store.RateTuning()
 	}
-	rt := a.store.RateTuning()
-	return rt.PetCatchBaseRate, rt.PetCatchMissingHPBonus
+	return appcombat.PetCatchRateConfig{
+		BaseHigher:     rt.PetCatchBaseHigher,
+		BaseEqual:      rt.PetCatchBaseEqual,
+		BaseLower:      rt.PetCatchBaseLower,
+		MissingHPBonus: rt.PetCatchMissingHPBonus,
+		DeficitPenalty: rt.PetCatchDeficitPenalty,
+	}
 }

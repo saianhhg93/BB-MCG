@@ -21,8 +21,11 @@ type RateTuning struct {
 	WingFeatherMixRateRare     int
 	WingFeatherMixLuckBonus    int
 	PetEquColorRates           [4]int
-	PetCatchBaseRate           int
+	PetCatchBaseHigher         int
+	PetCatchBaseEqual          int
+	PetCatchBaseLower          int
 	PetCatchMissingHPBonus     int
+	PetCatchDeficitPenalty     int
 	MountFeedCritRate          int
 	WorldBossSilverRates       [5]int
 	QuestDropMultiplier        int
@@ -47,8 +50,11 @@ func DefaultRateTuning() RateTuning {
 		WingFeatherMixRateRare:     30,
 		WingFeatherMixLuckBonus:    10,
 		PetEquColorRates:           [4]int{80, 50, 30, 20},
-		PetCatchBaseRate:           20,
+		PetCatchBaseHigher:         50,
+		PetCatchBaseEqual:          36,
+		PetCatchBaseLower:          5,
 		PetCatchMissingHPBonus:     65,
+		PetCatchDeficitPenalty:     2,
 		MountFeedCritRate:          5,
 		WorldBossSilverRates:       [5]int{100, 85, 65, 45, 25},
 		QuestDropMultiplier:        5,
@@ -80,8 +86,11 @@ func decodeRateTuning(values map[string]json.RawMessage) RateTuning {
 	rt.WingFeatherMixLuckBonus = decodeClampedInt(values["wing_feather_mix_luck_bonus"], rt.WingFeatherMixLuckBonus, 0, 100)
 
 	decodeIntArrayInto(values["pet_equ_color_rates"], rt.PetEquColorRates[:], 0, 100)
-	rt.PetCatchBaseRate = decodeClampedInt(values["pet_catch_base_rate"], rt.PetCatchBaseRate, 0, 100)
+	rt.PetCatchBaseHigher = decodeClampedInt(values["pet_catch_base_higher"], rt.PetCatchBaseHigher, 0, 100)
+	rt.PetCatchBaseEqual = decodeClampedInt(values["pet_catch_base_equal"], rt.PetCatchBaseEqual, 0, 100)
+	rt.PetCatchBaseLower = decodeClampedInt(values["pet_catch_base_lower"], rt.PetCatchBaseLower, 0, 100)
 	rt.PetCatchMissingHPBonus = decodeClampedInt(values["pet_catch_missing_hp_bonus"], rt.PetCatchMissingHPBonus, 0, 100)
+	rt.PetCatchDeficitPenalty = decodeClampedInt(values["pet_catch_deficit_penalty"], rt.PetCatchDeficitPenalty, 0, 20)
 	rt.MountFeedCritRate = decodeClampedInt(values["mount_feed_crit_rate"], rt.MountFeedCritRate, 0, 100)
 
 	decodeIntArrayInto(values["worldboss_silver_rates"], rt.WorldBossSilverRates[:], 0, 100)

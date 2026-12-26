@@ -22,6 +22,24 @@ const (
 	catchMsgSaveFailed   = "Bắt pet không thành công, vui lòng thử lại."
 )
 
+type PetCatchRateConfig struct {
+	BaseHigher     int
+	BaseEqual      int
+	BaseLower      int
+	MissingHPBonus int
+	DeficitPenalty int
+}
+
+func DefaultPetCatchRateConfig() PetCatchRateConfig {
+	return PetCatchRateConfig{
+		BaseHigher:     50,
+		BaseEqual:      36,
+		BaseLower:      5,
+		MissingHPBonus: 65,
+		DeficitPenalty: 2,
+	}
+}
+
 type combatCatchHandler struct {
 	service *Service
 	rng     func(int) int
@@ -30,8 +48,6 @@ type combatCatchHandler struct {
 func newCombatCatchHandler(service *Service) domaincombat.CatchHandler {
 	return &combatCatchHandler{service: service}
 }
-
-const catchDeficitPenaltyPct = 5
 
 func (h *combatCatchHandler) AttemptCatch(req domaincombat.CatchRequest) domaincombat.CatchResult {
 	if h == nil || h.service == nil || h.service.petService == nil || h.service.charRepo == nil {
@@ -88,8 +104,8 @@ func (h *combatCatchHandler) AttemptCatch(req domaincombat.CatchRequest) domainc
 		return baseResult
 	}
 
-	catchBase, catchHPBonus := h.service.petCatchRates()
-	rate := calculateCatchRateDetailed(char.Level, creatureLevel, req.CurrentHP, req.MaxHP, catchBase, catchHPBonus, difficulty, totalPoints, req.ItemCatchRatePct)
+	catchCfg := h.service.petCatchRates()
+	rate := calculateCatchRateDetailed(char.Level, creatureLevel, req.CurrentHP, req.MaxHP, catchCfg, difficulty, totalPoints, req.ItemCatchRatePct, 0)
 	baseResult.Rate = rate
 	if rate <= 0 {
 		return baseResult
@@ -129,74 +145,42 @@ func calculateCatchRateDetailed(
 	creatureLevel int,
 	currentHP int,
 	maxHP int,
-	baseStart int,
-	hpBonusScale int,
+	cfg PetCatchRateConfig,
 	difficulty int,
 	catchPoints int,
-	rateBonusPct int,
+	itemRateBonusPct int,
+	guildRateBonusPct int,
 ) int {
-	if maxHP <= 0 {
-		return 0
+	base := cfg.BaseLower
+	if characterLevel > creatureLevel {
+		base = cfg.BaseHigher
+	} else if characterLevel == creatureLevel {
+		base = cfg.BaseEqual
 	}
 
-	hpRatio := float64(currentHP) / float64(maxHP)
-	if hpRatio < 0 {
-		hpRatio = 0
-	}
-	if hpRatio > 1 {
-		hpRatio = 1
-	}
-
-	missingHPRatio := 1 - hpRatio
-	baseRate := baseStart + int(math.Round(missingHPRatio*float64(hpBonusScale)))
-
-	levelDelta := characterLevel - creatureLevel
-	switch {
-	case levelDelta >= 0:
-		baseRate += minCatchRateBonus(levelDelta)
-	default:
-		baseRate -= minCatchRateBonus(-levelDelta) * 2
-	}
-	baseRate += rateBonusPct
-
-	if deficit := difficulty - catchPoints; deficit > 0 {
-		baseRate -= deficit * catchDeficitPenaltyPct
+	hpRatio := 1.0
+	if maxHP > 0 {
+		hpRatio = float64(currentHP) / float64(maxHP)
+		if hpRatio < 0 {
+			hpRatio = 0
+		}
+		if hpRatio > 1 {
+			hpRatio = 1
+		}
 	}
 
-	if baseRate < 5 {
+	missingHPBonus := int(math.Round((1.0 - hpRatio) * float64(cfg.MissingHPBonus)))
+	deficit := difficulty - catchPoints
+	if deficit < 0 {
+		deficit = 0
+	}
+
+	rate := base + missingHPBonus + itemRateBonusPct + guildRateBonusPct - deficit*cfg.DeficitPenalty
+	if rate < 5 {
 		return 5
 	}
-	if baseRate > 95 {
+	if rate > 95 {
 		return 95
 	}
-	return baseRate
-}
-
-func calculateCatchRateWithParams(characterLevel int, creatureLevel int, currentHP int, maxHP int, baseStart int, hpBonusScale int) int {
-	return calculateCatchRateDetailed(characterLevel, creatureLevel, currentHP, maxHP, baseStart, hpBonusScale, 0, 0, 0)
-}
-
-func calculateCatchRateWithBonus(characterLevel int, creatureLevel int, currentHP int, maxHP int, baseStart int, hpBonusScale int, passiveBonus int) int {
-	return calculateCatchRateDetailed(characterLevel, creatureLevel, currentHP, maxHP, baseStart, hpBonusScale, 0, 0, passiveBonus)
-}
-
-func calculateCatchRate(characterLevel int, creatureLevel int, currentHP int, maxHP int) int {
-	return calculateCatchRateWithParams(characterLevel, creatureLevel, currentHP, maxHP, 20, 65)
-}
-
-func minCatchRateBonus(delta int) int {
-	if delta <= 0 {
-		return 0
-	}
-	if delta > 5 {
-		return 5
-	}
-	return delta
-}
-
-func maxCatchDisplayValue(level int) int {
-	if level <= 0 {
-		return 1
-	}
-	return level
+	return rate
 }
