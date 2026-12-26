@@ -36,6 +36,7 @@ type StatusEffect struct {
 	MaxStacks     int
 	Buff          *BuffSpec
 	IconID        int
+	TickEffID     int
 	TickHP        int
 	TickCap       int
 	ShieldHits    int
@@ -236,6 +237,7 @@ func (m *StatusEffectManager) ProcessTurnStart(participantID string, p *Particip
 
 	effects := m.effects[participantID]
 	remaining := make([]*StatusEffect, 0)
+	maxLoss, maxTickEff := 0, 0
 
 	for _, e := range effects {
 		if !e.CanAct() {
@@ -249,12 +251,21 @@ func (m *StatusEffectManager) ProcessTurnStart(participantID string, p *Particip
 		dot := e.GetDamageOverTime(p.MaxHP)
 		if dot > 0 {
 			result.DamageTaken += dot
+			if dot > maxLoss {
+				maxLoss = dot
+				maxTickEff = resolveTickEffectID(e)
+			}
 		}
 
 		result.SpeedModifier *= e.GetSpeedModifier()
 		result.AccuracyModifier *= e.GetAccuracyModifier()
 
-		result.HPChange += e.hpTick(p)
+		hpDelta := e.hpTick(p)
+		result.HPChange += hpDelta
+		if hpDelta < 0 && -hpDelta > maxLoss {
+			maxLoss = -hpDelta
+			maxTickEff = resolveTickEffectID(e)
+		}
 		result.MPChange += e.mpTick(p)
 		result.Cleanse = result.Cleanse || (e.Buff != nil && rand.Float64()*100 < e.Buff.CleansePerTurn)
 		if e.Buff != nil && e.Buff.StackingDamageDealtPct > 0 && e.Duration > 0 {
@@ -270,6 +281,7 @@ func (m *StatusEffectManager) ProcessTurnStart(participantID string, p *Particip
 		}
 	}
 
+	result.TickEffID = maxTickEff
 	m.effects[participantID] = remaining
 	return result
 }
@@ -310,6 +322,7 @@ type TurnStartResult struct {
 	CanAct           bool
 	CanUseSkills     bool
 	DamageTaken      int
+	TickEffID        int
 	WokeUp           bool
 	BlockingEffect   StatusEffectType
 	SpeedModifier    float64

@@ -4,6 +4,7 @@ package combat
 
 import (
 	"mcgame-server/internal/application/combat/effectmap"
+	domaincombat "mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/domain/skill"
 	gamedatamodels "mcgame-server/internal/gamedata/models"
 )
@@ -44,4 +45,35 @@ func resolveEffectField(dbVal, mapped int) int {
 		return 0
 	}
 	return mapped
+}
+
+func assignBuffTickEffect(spec *domaincombat.BuffSpec) {
+	if spec == nil || spec.TickEffID > 0 {
+		return
+	}
+	spec.TickEffID = effectmap.TickEffect(spec.ID, int(spec.Status))
+}
+
+func populateSkillTickEffects(info *domaincombat.SkillInfo) {
+	if info == nil {
+		return
+	}
+	if info.BuffID > 0 || info.BuffEffect != domaincombat.StatusNormal {
+		info.TickEffID = effectmap.TickEffect(info.BuffID, int(info.BuffEffect))
+	}
+	if info.Class != nil {
+		assignBuffTickEffect(info.Class.Buff)
+		assignBuffTickEffect(info.Class.SelfDebuffAfter)
+	}
+	if info.Pet != nil {
+		for _, spec := range info.Pet.Buffs {
+			assignBuffTickEffect(spec)
+		}
+	}
+	if info.Artifact != nil {
+		assignBuffTickEffect(info.Artifact.Buff)
+	}
+	if info.TurnProc != nil {
+		assignBuffTickEffect(info.TurnProc.Buff)
+	}
 }

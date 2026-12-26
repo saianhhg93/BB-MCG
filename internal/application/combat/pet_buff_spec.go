@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 
+	"mcgame-server/internal/application/combat/effectmap"
 	"mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/gamedata"
 	gamedatamodels "mcgame-server/internal/gamedata/models"
@@ -128,6 +129,7 @@ func buildBuffSpec(row *gamedatamodels.BuffTemplate, level int) *combat.BuffSpec
 		readNatureShield(spec, text, level)
 	}
 	spec.Harmful = harmfulBuff(spec)
+	spec.TickEffID = effectmap.TickEffect(spec.ID, int(spec.Status))
 	return spec
 }
 

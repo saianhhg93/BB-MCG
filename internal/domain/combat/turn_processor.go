@@ -93,6 +93,7 @@ type SkillInfo struct {
 	BuffEffect   StatusEffectType
 	BuffRate     float64
 	BuffDuration int
+	TickEffID    int
 	Pet          *PetSkillProfile
 	Artifact     *ArtifactSkillProfile
 	Class        *ClassSkillProfile

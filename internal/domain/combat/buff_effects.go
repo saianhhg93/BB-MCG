@@ -52,6 +52,7 @@ func (e *StatusEffect) endsAfterTick() bool {
 func newBuffEffect(spec *BuffSpec, rounds int, caster *Participant) *StatusEffect {
 	effect := NewStatusEffect(spec.Status, max(rounds, 1), 0, caster.ID)
 	effect.Buff = spec
+	effect.TickEffID = spec.TickEffID
 	if spec.StackingDamageDealtPct > 0 {
 		effect.StackCount = 0
 		effect.MaxStacks = max(rounds, 1)

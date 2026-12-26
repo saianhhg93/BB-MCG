@@ -36,6 +36,9 @@ func (tp *TurnProcessor) beginActorTurn(actor *Participant) ([]*BattleAction, bo
 		dotAction.Damage = turnResult.DamageTaken
 		dotAction.Effects = []string{"dot"}
 		dotAction.SourceState = map[string]interface{}{"hHp": displayHP}
+		if turnResult.TickEffID > 0 {
+			dotAction.SourceState["skillEff"] = turnResult.TickEffID
+		}
 		actions = append(actions, dotAction)
 		tp.battle.AddAction(dotAction)
 

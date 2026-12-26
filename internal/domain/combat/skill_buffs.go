@@ -31,6 +31,7 @@ func (tp *TurnProcessor) applySkillBuff(actor *Participant, targets []*Participa
 		}
 		effect := NewStatusEffect(effectType, duration, 0, actor.ID)
 		effect.IconID = info.BuffIconID
+		effect.TickEffID = info.TickEffID
 		if state := tp.addShownEffect(target.ID, effect, nil); len(state) > 0 {
 			actions = append(actions, tp.stateAction(target, state))
 		}

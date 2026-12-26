@@ -39,6 +39,7 @@ type BuffSpec struct {
 	Props                       []BuffProp
 	Harmful                     bool
 	HasIcon                     bool
+	TickEffID                   int
 	TickMaxHPPct                float64
 	TickCurHPPct                float64
 	TickHP                      float64
