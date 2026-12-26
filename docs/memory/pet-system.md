@@ -350,3 +350,12 @@ Open questions (combat-resolution stub):
 ## FIX_51 Notes (2026-12-24)
 
 - All pet gear pages (`petEquLevelUp`, `petEquModColor`, `petEquModBind`, `petEquModPre`, `sublimePetEquip`, `restrainPetEquip`) need BOUND gear, run on `appitem.Bench` and refund on error. A level-up drops open bind/prefix previews.
+
+## FIX_67 Notes (2026-12-26)
+
+- `seniorPetJoin` takes one array `[main, sub1, ...]`. Flash encodes it as an AMF0 ECMA array, H5 as a strict array; read arrays with `rtmputils.AMFArrayValues`, which keeps index order.
+- Senior fusion (`application/pet/fusion_senior.go`): blue 4-10 subs and 1 pill (item 3014) in total, purple 4-16 subs and 2 pills each. Below 4 is refused, as in both clients. The clients send no pill id, so stacks are used in bag order.
+- Material pets that fight, follow, are mounted or sit in a pet guard slot are refused in senior fusion only. Bound ones are allowed and bind the main pet.
+- A refusal answers `null` plus `onSystemMidMsg`; `flag=false` means the roll failed and the material pets are gone.
+- Order: validate, take pills (`Bench`), save the main pet, delete the subs. The clients know `onDelPet`, not `onDeletePet`.
+- Details: [`FIX_67`](../FIX_67_ADVANCED_PET_FUSION.md)

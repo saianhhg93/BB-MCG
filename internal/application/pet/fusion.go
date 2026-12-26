@@ -1,4 +1,5 @@
-// Pet fusion logic matching Flash PetFuncPanel/PetAdvancedPanel and H5 client wire contracts.
+// Pet fusion logic matching Flash PetFuncPanel/PetAdvancedPanel and H5 client wire contracts. Everything is validated first;
+// the main pet is written before any material pet is deleted, so a storage error leaves nothing half done.
 package pet
 
 import (
@@ -7,6 +8,7 @@ import (
 	"math"
 	"math/rand"
 
+	appitem "mcgame-server/internal/application/item"
 	domainpet "mcgame-server/internal/domain/pet"
 	pkgerrors "mcgame-server/pkg/errors"
 
@@ -16,15 +18,9 @@ import (
 const (
 	normalFusionSubCount = 4
 	maxPetColorTier      = 4
-	seniorFusionItemID   = 3014
 )
 
 var petJoinSuccessRates = [4]int{100, 80, 50, 30}
-
-var seniorJoinProbability = map[int]map[int]int{
-	2: {4: 50, 5: 53, 6: 58, 7: 65, 8: 74, 9: 85, 10: 100},
-	3: {4: 30, 5: 33, 6: 36, 7: 40, 8: 44, 9: 49, 10: 54, 11: 60, 12: 66, 13: 73, 14: 81, 15: 90, 16: 100},
-}
 
 type PetFusionResult struct {
 	Success          bool
@@ -34,7 +30,7 @@ type PetFusionResult struct {
 	OldColor         int
 	NewColor         int
 	BindChanged      bool
-	Reason           string
+	Ledger           *appitem.Ledger
 }
 
 func (s *Service) SetFusionRollFunc(fn func(int) int) {
@@ -83,13 +79,10 @@ func (s *Service) FusePetsBatch(ctx context.Context, charID int64, mainPetID int
 		return nil, newPetOperationError("pet đã đạt phẩm chất cao nhất", pkgerrors.ErrInvalidInput)
 	}
 
+	rate := petJoinSuccessRates[mainColor]
 	if senior {
-		colorTable, ok := seniorJoinProbability[mainColor]
-		if !ok {
-			return nil, newPetOperationError("dung hợp cao cấp chỉ áp dụng cho pet lam hoặc tím", pkgerrors.ErrInvalidInput)
-		}
-		if _, ok := colorTable[len(subPetIDs)]; !ok {
-			return nil, newPetOperationError("số lượng pet phụ không hợp lệ", pkgerrors.ErrInvalidInput)
+		if rate, err = seniorFusionRate(mainColor, len(subPetIDs)); err != nil {
+			return nil, err
 		}
 	} else if len(subPetIDs) != normalFusionSubCount {
 		return nil, newPetOperationError("dung hợp cần đúng 1 pet chính và 4 pet phụ", pkgerrors.ErrInvalidInput)
@@ -120,23 +113,33 @@ func (s *Service) FusePetsBatch(ctx context.Context, charID int64, mainPetID int
 		subPets = append(subPets, subPet)
 	}
 
-	rate := petJoinSuccessRates[mainColor]
+	result := &PetFusionResult{MainPet: mainPet, Rate: rate, OldColor: mainColor, NewColor: mainColor}
+	var bench *appitem.Bench
 	if senior {
-		rate = seniorJoinProbability[mainColor][len(subPetIDs)]
-		needItem := 1
-		if mainColor == 3 {
-			needItem = 2 * len(subPetIDs)
+		bench, err = s.openSeniorFusion(ctx, charID, mainColor, subPets)
+		if bench != nil {
+			defer bench.Close()
+			result.Ledger = bench.Ledger
 		}
-		if s.itemService != nil {
-			if err := s.consumeFusionMaterial(ctx, charID, seniorFusionItemID, needItem); err != nil {
-				return nil, err
-			}
+		if err != nil {
+			return result, err
 		}
+	}
+	abort := func(cause error) (*PetFusionResult, error) {
+		if bench != nil {
+			cause = bench.Cancel(ctx, cause)
+		}
+		return result, cause
 	}
 
 	succeeded := s.rollFusionChance(rate)
-
-	deleted := make([]int64, 0, len(subPets))
+	original := mainPet.Clone()
+	if succeeded {
+		s.promoteFusedPet(ctx, mainPet, mainColor, anySubBound, result)
+		if saveErr := s.petRepo.Save(ctx, mainPet); saveErr != nil {
+			return abort(saveErr)
+		}
+	}
 	for _, subPet := range subPets {
 		if delErr := s.petRepo.Delete(ctx, subPet.ID); delErr != nil {
 			s.logger.Error("Failed to delete fusion material pet",
@@ -144,48 +147,22 @@ func (s *Service) FusePetsBatch(ctx context.Context, charID int64, mainPetID int
 				zap.Int64("main_pet_id", mainPetID),
 				zap.Int64("sub_pet_id", subPet.ID),
 				zap.Error(delErr))
-			return nil, delErr
-		}
-		deleted = append(deleted, subPet.ID)
-	}
-
-	result := &PetFusionResult{
-		Success:          succeeded,
-		MainPet:          mainPet,
-		DeletedSubPetIDs: deleted,
-		Rate:             rate,
-		OldColor:         mainColor,
-		NewColor:         mainColor,
-	}
-
-	if succeeded {
-		newColor := mainColor + 1
-		newGrow := nextTierGrowRate(mainColor, s.fusionRollFn)
-		if newGrow > mainPet.GrowRate {
-			mainPet.GrowRate = newGrow
-		}
-		result.NewColor = domainpet.ColorByGrowRate(mainPet.GrowRate)
-		if result.NewColor < newColor {
-			mainPet.GrowRate = domainpet.PetGrowRateBands[mainColor] + 0.05
-			result.NewColor = domainpet.ColorByGrowRate(mainPet.GrowRate)
-		}
-		if anySubBound && !isPetBound(mainPet) {
-			if mainPet.Property == nil {
-				mainPet.Property = make(map[string]interface{})
+			if len(result.DeletedSubPetIDs) > 0 {
+				continue
 			}
-			mainPet.Property["binded"] = 1
-			result.BindChanged = true
+			if succeeded {
+				s.restorePet(ctx, original)
+			}
+			return abort(delErr)
 		}
-		s.enrichPetPreservingVitals(ctx, mainPet)
-		if saveErr := s.petRepo.Save(ctx, mainPet); saveErr != nil {
-			return nil, saveErr
-		}
+		result.DeletedSubPetIDs = append(result.DeletedSubPetIDs, subPet.ID)
 	}
+	result.Success = succeeded
 
 	s.logger.Info("Pet fusion completed",
 		zap.Int64("character_id", charID),
 		zap.Int64("main_pet_id", mainPetID),
-		zap.Int("sub_count", len(deleted)),
+		zap.Int("sub_count", len(result.DeletedSubPetIDs)),
 		zap.Int("rate", rate),
 		zap.Bool("success", succeeded),
 		zap.Float64("grow_rate", mainPet.GrowRate))
@@ -193,38 +170,20 @@ func (s *Service) FusePetsBatch(ctx context.Context, charID int64, mainPetID int
 	return result, nil
 }
 
-func (s *Service) consumeFusionMaterial(ctx context.Context, charID int64, templateID int, need int) error {
-	items, err := s.itemService.GetInventory(ctx, charID)
-	if err != nil {
-		return err
+func (s *Service) promoteFusedPet(ctx context.Context, mainPet *domainpet.Pet, mainColor int, subBound bool, result *PetFusionResult) {
+	mainPet.GrowRate = math.Max(mainPet.GrowRate, nextTierGrowRate(mainColor, s.fusionRollFn))
+	if domainpet.ColorByGrowRate(mainPet.GrowRate) <= mainColor {
+		mainPet.GrowRate = domainpet.PetGrowRateBands[mainColor] + 0.05
 	}
-	var total int
-	for _, it := range items {
-		if it != nil && it.TemplateID == templateID && it.StackCount > 0 {
-			total += it.StackCount
+	result.NewColor = domainpet.ColorByGrowRate(mainPet.GrowRate)
+	if subBound && !isPetBound(mainPet) {
+		if mainPet.Property == nil {
+			mainPet.Property = make(map[string]interface{})
 		}
+		mainPet.Property["binded"] = 1
+		result.BindChanged = true
 	}
-	if total < need {
-		return newPetOperationError("không đủ vật phẩm dung hợp cao cấp", pkgerrors.ErrInvalidInput)
-	}
-	remaining := need
-	for _, it := range items {
-		if remaining <= 0 {
-			break
-		}
-		if it == nil || it.TemplateID != templateID || it.StackCount <= 0 {
-			continue
-		}
-		take := it.StackCount
-		if take > remaining {
-			take = remaining
-		}
-		if _, _, err := s.itemService.ConsumeItemStackByID(ctx, charID, it.ID, take); err != nil {
-			return err
-		}
-		remaining -= take
-	}
-	return nil
+	s.enrichPetPreservingVitals(ctx, mainPet)
 }
 
 func nextTierGrowRate(currentColor int, rollFn func(int) int) float64 {

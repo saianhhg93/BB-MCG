@@ -76,19 +76,23 @@ func parseBoolArg(arg interface{}) bool {
 }
 
 func parseInt64SliceArg(arg interface{}) []int64 {
-	values := make([]int64, 0)
-	items, ok := arg.([]interface{})
-	if !ok {
-		return values
-	}
-
+	items := rtmputils.AMFArrayValues(arg)
+	values := make([]int64, 0, len(items))
 	for _, item := range items {
 		if value, err := parseInt64Arg(item); err == nil {
 			values = append(values, value)
 		}
 	}
-
 	return values
+}
+
+func parsePetIDList(arg interface{}) ([]int64, error) {
+	items := rtmputils.AMFArrayValues(arg)
+	ids := parseInt64SliceArg(arg)
+	if len(ids) != len(items) {
+		return nil, pkgerrors.ErrInvalidArgs
+	}
+	return ids, nil
 }
 
 func petDTOData(p *domainpet.Pet) map[string]interface{} {

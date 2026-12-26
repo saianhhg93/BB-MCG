@@ -1,5 +1,9 @@
 // Open-sourced by BaoLT
 
+// petJoin sends five pet ids as arguments; seniorPetJoin sends one array [main, sub1, ...], which Flash encodes as an
+// AMF0 ECMA array and H5 as a strict array. A refused seniorPetJoin answers null: both panels print "Dung hợp thất bại"
+// for flag=false, which would tell the player that the material pets were lost.
+
 package pet
 
 import (
@@ -49,17 +53,17 @@ func (h *Handler) SeniorPetJoin(ctx *rtmp.RPCContext, args []interface{}) (inter
 	}
 	mainPetID, subPetIDs, err := parsePetJoinArgs(args)
 	if err != nil {
-		return nil, err
+		h.logger.Warn("Senior pet fusion arguments rejected", zap.Int64("character_id", characterID), zap.Any("args", args), zap.Error(err))
+		rtmputils.SendPetOperationFailure(ctx.Connection, err, "Danh sách pet dung hợp không hợp lệ!")
+		return nil, nil
 	}
 
 	result, err := h.petService.FusePetsBatch(ctx.Context, characterID, mainPetID, subPetIDs, true)
 	if err != nil {
+		h.logger.Info("Senior pet fusion rejected", zap.Int64("character_id", characterID), zap.Int64("main_pet_id", mainPetID), zap.Error(err))
+		h.pushFusionLedger(ctx, result)
 		rtmputils.SendPetOperationFailure(ctx.Connection, err, "Không thể dung hợp pet!")
-		return map[string]interface{}{
-			"flag": false,
-			"pid":  mainPetID,
-			"msg":  err.Error(),
-		}, nil
+		return nil, nil
 	}
 
 	h.pushPetFusionCallbacks(ctx, result)
@@ -76,8 +80,8 @@ func parsePetJoinArgs(args []interface{}) (int64, []int64, error) {
 		return 0, nil, errors.New("missing pet fusion arguments")
 	}
 	if len(args) == 1 {
-		ids := parseInt64SliceArg(args[0])
-		if len(ids) < 2 {
+		ids, err := parsePetIDList(args[0])
+		if err != nil || len(ids) < 2 {
 			return 0, nil, errors.New("invalid pet fusion id list")
 		}
 		return ids[0], ids[1:], nil
@@ -126,6 +130,7 @@ func (h *Handler) pushPetFusionCallbacks(ctx *rtmp.RPCContext, result *apppet.Pe
 	for _, subID := range result.DeletedSubPetIDs {
 		_ = ctx.Connection.SendCallback("onDelPet", float64(subID))
 	}
+	h.pushFusionLedger(ctx, result)
 	petName := "Pet"
 	if result.MainPet != nil && result.MainPet.Name != "" {
 		petName = result.MainPet.Name
@@ -146,6 +151,13 @@ func (h *Handler) pushPetFusionCallbacks(ctx *rtmp.RPCContext, result *apppet.Pe
 		_ = ctx.Connection.SendCallback("onBlueMsg", msg)
 		_ = ctx.Connection.SendCallback("onSystemMidMsgOrNote", msg)
 	}
+}
+
+func (h *Handler) pushFusionLedger(ctx *rtmp.RPCContext, result *apppet.PetFusionResult) {
+	if result == nil || result.Ledger == nil {
+		return
+	}
+	rtmputils.SendLedger(ctx.Connection, result.Ledger, h.petService.ClientItemDTO)
 }
 
 func (h *Handler) PetBook(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {

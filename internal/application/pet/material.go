@@ -130,3 +130,7 @@ func (s *Service) ItemClientState(ctx context.Context, charID, itemID int64) (ma
 	use := PetMaterialUse{ItemID: it.ID, SID: it.CalculateSID(), Remaining: it.StackCount}
 	return s.itemService.BuildClientItemDTO(it), use, true
 }
+
+func (s *Service) ClientItemDTO(it *domainitem.Item) map[string]interface{} {
+	return s.itemService.BuildClientItemDTO(it)
+}
