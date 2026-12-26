@@ -95,7 +95,7 @@ Updated in `FIX_74` (2026-12-26). The previous notes about a `data_tbl_skill_eff
 4. **Hurt / Settled** (`hHp`, `cri`, `skillEff` in `sSObj` strictly after its own bullet step)
 5. **Follow** (`idle` or `die`)
 
-Skills with neither bullet nor global effect follow the exact legacy playback sequence (verified by `testdata/fix74_playback_invariance_baseline.json`).
+Multi-target, multi-hit skills play in waves: hit 1 of every target, then hit 2, and so on. Each wave has one cast step, one bullet step and one hurt step, and a unit appears at most once per hurt step. A single-target chain that moves to a new target after a kill stays sequential. Every other skill with neither bullet nor global effect keeps the legacy playback sequence (verified by `testdata/fix74_playback_invariance_baseline.json`).
 
 ### Support skill effects (`internal/domain/combat/support_effects.go`)
 
@@ -105,7 +105,7 @@ Skills with neither bullet nor global effect follow the exact legacy playback se
 
 ### Effect resolver (`internal/application/combat/effectmap/`)
 
-`skill_effects.json` is embedded via `go:embed`. It is a **BB-MCG design mapping** (159 class skill groups, 6 elements, 14 types using 69 cataloged Flash/H5 codes), **not** original game server data. The `name` field in JSON is strictly informational and never read at runtime.
+`skill_effects.json` is embedded via `go:embed`. It is a **BB-MCG design mapping** (650 groups in `FIX_75`: 159 class groups + 491 pet/creature/boss/item groups, 6 elements, 14 types using 81 cataloged Flash/H5 codes, plus `ticks` and `catch`), **not** original game server data. The `name` field in JSON is strictly informational and never read at runtime.
 
 Priority order (stops at first match):
 1. `skills[code_name]` (selecting `elements[element]` when present)
@@ -117,6 +117,13 @@ Post-rules and DB overrides (`internal/application/combat/skill_effects.go`):
 - `target_num < 2` strips `global` and `global_ms`.
 - Passive skills (`kind == 2`) receive zero visual effects.
 - `front_eff_id`, `skill_eff_id`, `bullet_id` override per field independently: `> 0` uses DB value, `== 0` uses table, `< 0` suppresses (`0`). `attack_eff_id` passes through directly from DB. Global effects come strictly from the table.
+
+### `FIX_75` Additions (2026-12-26, `D1 = a`)
+
+- **Wave grouping (`dc/playback_waves.go`):** `BattleAction.HitIndex` (internal only) groups consecutive same-skill segments into `wave = max(HitIndex, lastWave[target]+1)`. Caster state (`skill`, `frontEff`, `uMp`, `uHp`, `uSp`) emits on wave 1 only (keeping last cost values). `gfe` plays once for the whole cast.
+- **DoT tick effects (`dc/tick_effects.go`):** `effectmap.TickEffect(buffID, status)` populates `BuffSpec.TickEffID` / `SkillInfo.TickEffID`. `ProcessTurnStart` picks the source with the largest HP loss (earlier wins ties) and `beginActorTurn` writes at most one `skillEff` on `dotAction` alongside `hHp`. Suppressed when damage-immune, death-saved, or MP-only.
+- **Catch text effects (`dc/pet_actions.go`, `ac/catch.go`):** `effectmap.CatchEffect(success)` sets `010010` (success) or `010011` (normal miss `rate >= 0`) on `catchAction.SkillEffID` without changing `catchF` or `BehaviorID = 10160`. Blocked catches (`rate = -1`) and invalid targets show no text.
+- **40 creature debuffs (`ac/creature_debuff.go`, `dc/creature_debuff.go`):** For pure enemy-target type-6 debuff skills with a real harmful `data_tbl_buff` effect whose keyword status was missing/wrong, `SkillInfo.CreatureDebuff` runs **only for creature actors** via `debuffLandsOn(actor, target, info.BuffRate*100, spec.Harmful)` (characters and pets stay on legacy paths). Five skills are intentionally excluded: `3990`, `4894`, `3984`, `6903`, `2845`.
 
 ## BattleService (Background Worker)
 
