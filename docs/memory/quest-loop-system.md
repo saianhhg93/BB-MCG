@@ -106,3 +106,14 @@ Per `docs/plans/2026-07-05_01_LOOP_BOSS_SUMMON.md`. Makes the 5 Trị An/Trừ M
 ## FIX_28 Update (2026-12-18)
 - Added `FeatureLoopBossSummon = "loop_boss_summon"` in `domain/statfeature/statfeature.go` and persisted `LoopBossSummon` into `CharacterFeatureState.State` (`quest/loop_boss.go`), lazy-loading in `ActiveLoopBossForScene` across server restarts.
 - Removed disconnect wipe `questService.ClearLoopBossSummon(charID)` from `cmd/gameserver/main.go`; cleanup now runs explicitly on round completion (`completeLoopChildQuest`), `CancelLoop`, or finished objective in `ActiveLoopBossForScene`.
+
+## FIX_77 — Thưởng vòng, reset ngày, phí 200 Vòng và bảng quà mốc (A1–A4, C3)
+- **Thưởng mỗi vòng (`loop_rewards.go`):** dùng `predef.CalcClassQuestExp` / `CalcClassQuestMoney` với chỉ số `(k-1)%10`:
+  - `lid 2, 6, 16`: EXP nhân vật + pet.
+  - `lid 4` (*Trị An*): EXP nhân vật + pet + bạc (`money`) + **`+50` Chiến tích (`expBattle`)** cho vòng 1–3 (`C3`).
+  - `lid 5` (*Rèn Luyện Pet*): `0` EXP nhân vật; pet tham chiến nhận EXP nếu không vượt quá nhân vật `>= 5` cấp (ngược lại báo 1 câu, vẫn xong vòng).
+  - `lid 7` (*Thần Tu*): `0` EXP nhân vật & pet; cộng `level × 100 × hệ số D1` điểm thần tu (`CurrencySpirituality = 241`).
+  - `lid 9` (*200 Vòng*): dùng `k%10`, nhân `1 + 0,05 × (k/10)`; bỏ cộng EXP nhân thêm cũ trong `loop_milestone.go`.
+- **Reset theo ngày (`A2`):** `lid 2, 4, 5, 6, 16` chặn nhận lại nếu `TakeDateMs` trong hôm nay (`pkg/gametime`), cả khi huỷ giữa chừng. `lid 7` giữ `600s`, `lid 9` giữ `72h`.
+- **Phí nhận 200 Vòng (`A3`):** `level × 1.000` bạc trong `TakeLoopWithFee` (thu 1 lần, lỗi hoàn bạc, gửi `onUPP {"money"}` và thông báo).
+- **Quà mốc (`loop_milestones_table.go`, `A4`):** bốc 1 lần trước `ledger.Room`, hỗ trợ *Ấn Chương Bất Khuất* (`339–349`, cấp cao nhất `<= char.Level`) và hoàn tác đủ túi, ấn chương, tiền, Chiến tích, điểm thần tu, EXP nhân vật và **EXP pet** (`RestorePetState`).

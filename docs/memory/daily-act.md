@@ -65,3 +65,9 @@ Server-local `time.Now()` truncated to date. Same convention as Boss Daily and D
 - `daily_act_events.go` classifies quests via `Name`/`FinishNPC` into real `data_tbl_diary` IDs (`1..8, 17, 19, 20`), maps monster kills to `"30"/"31"`, removes erroneous `"3"/"5"/"6"` cross-mappings, and applies 30-min delta ticks for `"33"`.
 - Wired nil-safe `DailyTaskRecorder` hooks across `boss_daily.go` (`37`), `ppve_panel.go` (`48`), `handlers/instance` (`38/43`), `handlers/petarena` (`46`), `handlers/maze` (`36`), `handlers/minigame` (`26`), `handlers/astrology` (`9`).
 - `handlers/activity/onboarding.go::GetDailyPanelAwardState` computes real booleans for `txkcBtn`, `txkcBtn2`, `fback`, `autot`, `vip`, `gameintro`.
+
+## FIX_77 — Chặn cày quái, phân loại nhật ký theo `type`/`sub_type`, vật phẩm & trừ điểm năng nổ
+- **D3:** `OnMonsterKilled` không ghi mục `30`/`31` nữa. Giữ hook `RecordEventMonsterKill(ctx, charID, taskID, count)` chỉ nhận `"30"`/`"31"` cho cụm sự kiện sau này.
+- **D2:** Thêm `events.LoopQuestFinishedListener` (`EmitLoopQuestFinished`) mang số vòng `ft`. `classifyQuestDiaryTask(questID, loopRound)` xét `type`/`sub_type` trước (`3->1`, `9->2`, `7-6->3`, `7-7->4`, `7-2->5`, `7-4->19`, `7-5->20`, `7-16->17`, `7-9` vòng `50/100/150/200` -> `13/14/15/16`, `7-*` khác -> `""`); fallback tên/NPC chỉ cho loại khác (`6, 7, 8`).
+- **D4:** Vật phẩm `214` (*Nguồn Hoạt Lực*, `+100`) và `5374` (*Thuốc Hoạt Dược*, `+10`) cộng qua `DailyActService.AddActivityPoints` (lỗi thì không trừ vật phẩm).
+- **D1:** Số dư năng nổ = `vitality_points - task_counts["spent"]`. `vitality_points` không giảm khi tiêu nên không tụt mốc rương ngày. `GetState` chỉ trả các khoá task dạng số (ẩn `"spent"`, `"item"`). Dùng 2 hàm Postgres `player.spend_character_daily_act` và `player.refund_character_daily_act`.

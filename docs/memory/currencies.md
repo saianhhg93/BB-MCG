@@ -72,3 +72,13 @@ Labels for toasts and admin UI are sourced from `Language.GAMEPREDEF_S[*]` (see 
 - `docs/research/2026-05-07_01_PLAYER_MONEY_TYPE_CATALOG_RESEARCH.md` — full catalog of every Flash moneyType, current persistence status, risks (currency-keyed view).
 - `docs/research/2026-05-07_02_CURRENCY_FEATURE_MAPPING_RESEARCH.md` — feature-keyed view (F01-F22): which currencies each subsystem touches, owning Go package, RPC entry points, implementation priority. Use this when scoping a feature PR.
 - `docs/plans/2026-05-07_01_PLAYER_MONEY_TYPE_PERSISTENCE_PLAN.md` — phased rollout plan + dashboard inline-edit design.
+
+## FIX_77 — `CurrencyExpBattle` (`242`), Huy Chương và *Kết Tinh Thần Tu*
+- Thêm `CurrencyExpBattle = 242` (`ClientKey: "expBattle"`, nhãn `"Chiến tích"`, `AlwaysPersist: true`) và trường `Character.ExpBattle int64`. `login_payload.go` gửi giá trị thật thay vì `"0"`. `Chivalry` giữ nguyên là *Danh tiếng*.
+- **T4:** `AddCurrency` và `DeductCurrency` hỗ trợ đầy đủ cả `CurrencySpirituality` (`241`) lẫn `CurrencyExpBattle` (`242`).
+- **T6:** Do `noisyUPPFields` bỏ `expBattle`, đường dùng vật phẩm (`reward_callbacks.go`) và nhiệm vụ (`handlers/quest/lifecycle.go`) gửi riêng `onUPP {"expBattle": char.ExpBattle}`; Huy Chương chỉ thông báo tiền tệ 1 lần qua `onAddMoney`.
+- **Phòng Tu Luyện Cao Cấp (`EnterHMTAdvRoom`):** chuyển từ `Chivalry` sang `CurrencyExpBattle` (`cấp × 2`).
+- **Seed `zzz_fix77_medals_spirituality_awards.sql` (đã ghi vào `auto_apply_seeds.txt`):**
+  - 5 Huy Chương (`type=35, award_id=242`): `1084=10`, `1083=50`, `1085=100`, `1453=500`, `1086=1000`.
+  - Quà Khảo Quan: `1673 -> 1453`, `1674 -> 1086`.
+  - 5 *Kết Tinh Thần Tu* (`type=35, award_id=241`, C7=a): `2336=400000`, `2795=20000`, `2992=20000`, `2993=50000`, `2994=100000`.

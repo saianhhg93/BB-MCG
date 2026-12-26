@@ -109,3 +109,12 @@ See `quest-battle-rules.md`.
   - `N7`: Quest `2570` both submits and awards a pet. Because submitted pets are deleted last (after `ContractPetsWithQuality`), the pre-check requires `len(pets) + incomingPets <= char.PetMaxNum` (needs 1 free pet slot) and rejects cleanly with `"Số lượng thú cưng đã đạt tối đa."` when full.
   - `N8`: `complete_quest.go` was split into `complete_precheck.go` and `complete_quest.go` so every new file is `<= 400` lines (`wc -l`).
   - `N10`: `quest.Service` and `AutoTaskSweepService` use their own per-character mutexes rather than `item.Service.LockCharacter` (low risk since each connection processes RPCs sequentially).
+
+## FIX_77 — Treo thưởng, giới hạn `lm`, phí `rt=10`/`rt=13`
+- **Trạng thái CallBoard (`FeatureCallboard` = `"callboard"`):** lưu `{day, quests:[{id, color, taken}], refreshes, active:{qid: color}}` trong `player.character_feature_states`; đã tách toàn bộ khỏi `internal/application/quest/service.go` sang `callboard_service.go`, `callboard_colors.go`, `callboard_rewards.go`. Sang ngày mới chỉ reset `day`, `quests`, `refreshes`, giữ nguyên `active`.
+- **Giới hạn:** tối đa `4` nhiệm vụ treo thưởng đang làm (`MsgCallBoardLimitReached = "Nhiệm vụ nhận đã đạt đến giới hạn!"`), tối đa `4` lần làm mới/ngày. `RefreshCallBoard` kiểm lượt -> chọn nhiệm vụ hợp lệ -> trừ cờ -> lưu (lỗi lưu hoàn cờ).
+- **Thưởng CallBoard (`callboard_rewards.go`):** EXP × hệ số màu `1/2/8/12/20`, bạc = `0`, thêm `1 × 1407` (*Lệnh Bài Treo Thưởng*, khoá) + `2` nguyên liệu ngẫu nhiên độc lập trong `[7,18,21..28]` (khoá, `ColorCode = level - 1`). Bốc trước `ledger.Room`.
+- **Nhận lại theo ngày (B4) & `lm` (B5):** `type=9` xử lý giống `type=6` trong `GetCompletedQuestIDs` và xoá dòng `character_quests` khi trả xong. `CachedQuestRepository.Save` và `Update` huỷ `deletedQuests` và cập nhật thẳng xuống DB khi `coldLoader != nil && redisClient == nil`. `type=6` có `lm` trong `1..10` dùng `player.count_quest_completions_since(char, todayStart)` (các giá trị khác giữ `1`/ngày).
+- **Phí nhận `rt=10` (C4) & `rt=13` (D1):**
+  - `rt=10` trừ `CurrencyExpBattle` (`242`) cho 25 nhiệm vụ tạm miễn phí + 7 nhiệm vụ `type=6` (`1669, 1670, 1671, 1662, 5191, 5192, 5193`). Giữ đóng `1102`.
+  - `rt=13` trừ điểm năng nổ trong ngày (`player.spend_character_daily_act` / `player.refund_character_daily_act`, hoàn về đúng ngày đã trừ khi lỗi lưu nhiệm vụ). Mở 20 nhiệm vụ đổi kim phiếu (`2769–2778`, `3155–3164`).
