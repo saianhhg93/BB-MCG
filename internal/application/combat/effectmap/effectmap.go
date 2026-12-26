@@ -54,10 +54,23 @@ type elementEntry struct {
 	Area   Effects `json:"area"`
 }
 
+type tickTable struct {
+	Buffs   map[string]int `json:"buffs"`
+	Status  map[string]int `json:"status"`
+	Default int            `json:"default"`
+}
+
+type catchTable struct {
+	Success int `json:"success"`
+	Fail    int `json:"fail"`
+}
+
 type tableFile struct {
 	Skills   map[string]skillEntry         `json:"skills"`
 	Elements map[string]elementEntry       `json:"elements"`
 	Types    map[string]map[string]Effects `json:"types"`
+	Ticks    tickTable                     `json:"ticks"`
+	Catch    catchTable                    `json:"catch"`
 }
 
 type Resolver struct {
@@ -91,6 +104,41 @@ func Resolve(in Input) Effects {
 
 func ResolveWithSource(in Input) (Effects, Source) {
 	return defaultResolver.ResolveWithSource(in)
+}
+
+func TickEffect(buffID, status int) int {
+	return defaultResolver.TickEffect(buffID, status)
+}
+
+func (r *Resolver) TickEffect(buffID, status int) int {
+	if r == nil {
+		return 0
+	}
+	if buffID > 0 {
+		if id, ok := r.table.Ticks.Buffs[strconv.Itoa(buffID)]; ok && id > 0 {
+			return id
+		}
+	}
+	if status > 0 {
+		if id, ok := r.table.Ticks.Status[strconv.Itoa(status)]; ok && id > 0 {
+			return id
+		}
+	}
+	return r.table.Ticks.Default
+}
+
+func CatchEffect(success bool) int {
+	return defaultResolver.CatchEffect(success)
+}
+
+func (r *Resolver) CatchEffect(success bool) int {
+	if r == nil {
+		return 0
+	}
+	if success {
+		return r.table.Catch.Success
+	}
+	return r.table.Catch.Fail
 }
 
 func (r *Resolver) ResolveWithSource(in Input) (Effects, Source) {

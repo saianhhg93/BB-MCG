@@ -78,19 +78,22 @@ func TestFIX74_AllActiveSkillsMatchRulesWithoutFallback(t *testing.T) {
 	if total != 3456 {
 		t.Fatalf("total = %d, want 3456", total)
 	}
-	if counts[SourceCodeName] != 1265 || counts[SourceElement] != 44 || counts[SourceType] != 2147 || counts[SourceFallback] != 0 {
-		t.Fatalf("counts = %v, want code_name=1265 element=44 type=2147 fallback=0", counts)
+	if counts[SourceCodeName] != 2140 || counts[SourceElement] != 7 || counts[SourceType] != 1309 || counts[SourceFallback] != 0 {
+		t.Fatalf("counts = %v, want code_name=2140 element=7 type=1309 fallback=0", counts)
 	}
 }
 
 func TestFIX74_EveryEffectMatchesCatalogAndRoles(t *testing.T) {
-	catRaw, err := os.ReadFile(filepath.Join("testdata", "FIX74_effect_catalog.json"))
+	catRaw, err := os.ReadFile(filepath.Join("testdata", "FIX75_effect_catalog.json"))
 	if err != nil {
 		t.Fatalf("read catalog: %v", err)
 	}
 	var catalog map[string]catalogEntry
 	if err := json.Unmarshal(catRaw, &catalog); err != nil {
 		t.Fatalf("decode catalog: %v", err)
+	}
+	if len(catalog) != 81 {
+		t.Fatalf("catalog size = %d, want 81", len(catalog))
 	}
 
 	forbidden := map[int]bool{
@@ -155,6 +158,32 @@ func TestFIX74_EveryEffectMatchesCatalogAndRoles(t *testing.T) {
 	for tp, byKey := range table.Types {
 		for key, eff := range byKey {
 			check("types."+tp+"."+key, eff)
+		}
+	}
+	for id, code := range table.Ticks.Buffs {
+		check("ticks.buffs."+id, Effects{Hit: code})
+	}
+	for st, code := range table.Ticks.Status {
+		check("ticks.status."+st, Effects{Hit: code})
+	}
+	check("ticks.default", Effects{Hit: table.Ticks.Default})
+	check("catch.success", Effects{Hit: table.Catch.Success})
+	check("catch.fail", Effects{Hit: table.Catch.Fail})
+
+	knownCN := map[string]bool{}
+	tsvRaw, err := os.ReadFile(filepath.Join("testdata", "FIX74_active_skills.tsv"))
+	if err != nil {
+		t.Fatalf("read TSV: %v", err)
+	}
+	for _, line := range strings.Split(string(tsvRaw), "\n")[1:] {
+		cols := strings.Split(strings.TrimSpace(line), "\t")
+		if len(cols) == 6 {
+			knownCN[cols[1]] = true
+		}
+	}
+	for cn := range table.Skills {
+		if !knownCN[cn] {
+			t.Errorf("skills.%s not found in FIX74_active_skills.tsv", cn)
 		}
 	}
 }
