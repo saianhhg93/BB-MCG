@@ -75,8 +75,31 @@ func (f *fix47Fight) cast(t *testing.T, skillID int, target string) []*combat.Ba
 	actions := f.turn.ProcessNextActor().Actions
 	for _, step := range combat.BuildPlaybackRounds(actions) {
 		for _, dto := range step {
-			state, _ := dto["sSObj"].(map[string]interface{})
-			if dto["bid"] == 11500 && (state["bullet"] == nil || dto["tid"] == -1) {
+			sSObj, _ := dto["sSObj"].(map[string]interface{})
+			tSObj, _ := dto["tSObj"].(map[string]interface{})
+			bid, _ := dto["bid"].(int)
+			delay, _ := dto["delay"].(int)
+			tid, _ := dto["tid"].(int)
+			specials := 0
+			hasBullet, hasGlobal := false, false
+			for _, m := range []map[string]interface{}{sSObj, tSObj} {
+				if v, ok := m["bullet"]; ok && v != nil {
+					specials++
+					hasBullet = true
+				}
+				if v, ok := m["gfe"]; ok && v != nil {
+					specials++
+					hasGlobal = true
+				}
+				if v, ok := m["gbe"]; ok && v != nil {
+					specials++
+					hasGlobal = true
+				}
+			}
+			if bid != 11500 && specials != 0 {
+				t.Fatalf("skill %d: bid=%d must not carry bullet/gfe/gbe: %v", skillID, bid, dto)
+			}
+			if bid == 11500 && (specials != 1 || (hasBullet && tid < 0) || (hasGlobal && delay <= 0)) {
 				t.Fatalf("skill %d: action never ends on the client: %v", skillID, dto)
 			}
 		}

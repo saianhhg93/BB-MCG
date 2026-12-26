@@ -1,35 +1,12 @@
-// Open-sourced by BaoLT
-
+// Updated in FIX_74 B: tests gamedata skill visual effect mapping via effectmap and DB overrides.
 package combat
 
 import (
 	"testing"
 
+	domaincombat "mcgame-server/internal/domain/combat"
 	gamedatamodels "mcgame-server/internal/gamedata/models"
 )
-
-func TestResolveSkillEffectID_UsesObservedEncodedImpactEffect(t *testing.T) {
-	tests := []struct {
-		name         string
-		gamedataType int
-		want         int
-	}{
-		{name: "close", gamedataType: gamedataTypeClose, want: 2080130010008},
-		{name: "remote", gamedataType: gamedataTypeRemote, want: 2080130010008},
-		{name: "func hurt", gamedataType: gamedataTypeFuncHurt, want: 2080130010008},
-		{name: "magic", gamedataType: gamedataTypeMagic, want: 2080130010008},
-		{name: "magic bullet", gamedataType: gamedataTypeMagicBullet, want: 2080130010008},
-		{name: "state add", gamedataType: gamedataTypeStateAdd, want: 0},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := resolveSkillEffectID(tc.gamedataType); got != tc.want {
-				t.Fatalf("resolveSkillEffectID(%d) = %d, want %d", tc.gamedataType, got, tc.want)
-			}
-		})
-	}
-}
 
 func TestBuildSkillInfoFromGamedata_PassesThroughEffectIDs(t *testing.T) {
 	tpl := &gamedatamodels.SkillTemplate{
@@ -49,34 +26,45 @@ func TestBuildSkillInfoFromGamedata_PassesThroughEffectIDs(t *testing.T) {
 		t.Fatalf("AttackEffID = %d, want 2222222222222", info.Template.AttackEffID)
 	}
 	if info.Template.SkillEffID != 3333333333333 {
-		t.Fatalf("SkillEffID = %d, want 3333333333333 (no fallback when DB has value)", info.Template.SkillEffID)
+		t.Fatalf("SkillEffID = %d, want 3333333333333", info.Template.SkillEffID)
 	}
 	if info.Template.BulletID != 4444444444444 {
 		t.Fatalf("BulletID = %d, want 4444444444444", info.Template.BulletID)
 	}
 }
 
-func TestBuildSkillInfoFromGamedata_FallsBackWhenSkillEffZero(t *testing.T) {
-	tpl := &gamedatamodels.SkillTemplate{
+func TestBuildSkillInfoFromGamedata_UsesEffectMapByTypeAndCodeName(t *testing.T) {
+	normal := &gamedatamodels.SkillTemplate{
+		ID:         1001,
+		CodeName:   "SKILL200043",
+		Type:       float64(gamedataTypeClose),
+		TargetType: 4,
+		TargetNum:  1,
+	}
+	if got := buildSkillInfoFromGamedata(normal).Template.SkillEffID; got != domaincombat.DefaultImpactEffectID {
+		t.Fatalf("normal attack SkillEffID = %d, want %d", got, domaincombat.DefaultImpactEffectID)
+	}
+
+	magic := &gamedatamodels.SkillTemplate{
 		ID:         12345,
 		Name:       "Test",
 		Type:       float64(gamedataTypeMagic),
+		TargetType: 4,
+		TargetNum:  1,
 		SkillEffID: 0,
 	}
-	info := buildSkillInfoFromGamedata(tpl)
-	if info.Template.SkillEffID != 2080130010008 {
-		t.Fatalf("SkillEffID = %d, want fallback 2080130010008", info.Template.SkillEffID)
+	if got := buildSkillInfoFromGamedata(magic).Template.SkillEffID; got != 2080130000313 {
+		t.Fatalf("magic SkillEffID = %d, want 2080130000313", got)
 	}
-}
 
-func TestBuildSkillInfoFromGamedata_NoFallbackForNonDamage(t *testing.T) {
-	tpl := &gamedatamodels.SkillTemplate{
-		ID:         12345,
+	buff := &gamedatamodels.SkillTemplate{
+		ID:         12346,
 		Type:       float64(gamedataTypeStateAdd),
+		TargetType: 8,
+		TargetNum:  1,
 		SkillEffID: 0,
 	}
-	info := buildSkillInfoFromGamedata(tpl)
-	if info.Template.SkillEffID != 0 {
-		t.Fatalf("SkillEffID = %d, want 0 (state-add has no default effect)", info.Template.SkillEffID)
+	if got := buildSkillInfoFromGamedata(buff).Template.SkillEffID; got != 2080130000417 {
+		t.Fatalf("state-add ally SkillEffID = %d, want 2080130000417", got)
 	}
 }

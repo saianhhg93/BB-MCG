@@ -27,8 +27,6 @@ const (
 	gamedataTypeFuncHurt    = 8
 	gamedataTypeFuncRecover = 9
 	gamedataTypeDefender    = 10
-
-	defaultObservedImpactEffect = 2080130010008
 )
 
 var (
@@ -69,20 +67,12 @@ func (a *GamedataSkillAdapter) GetSkillInfo(skillID int) *combat.SkillInfo {
 }
 
 func buildSkillInfoFromGamedata(tpl *gamedatamodels.SkillTemplate) *combat.SkillInfo {
-	skillEffID := int(tpl.SkillEffID)
-	if skillEffID == 0 {
-		skillEffID = resolveSkillEffectID(int(tpl.Type))
-	}
 	st := &skill.SkillTemplate{
 		ID:            int(tpl.ID),
 		Name:          tpl.Name,
 		SkillType:     mapSkillType(int(tpl.Type)),
 		TargetType:    mapTargetType(int(tpl.TargetType)),
 		AttackCount:   resolveAttackCount(tpl.AttackNum),
-		FrontEffID:    int(tpl.FrontEffID),
-		AttackEffID:   int(tpl.AttackEffID),
-		SkillEffID:    skillEffID,
-		BulletID:      int(tpl.BulletID),
 		BaseDamage:    0,
 		Multiplier:    resolveDescriptionMultiplier(tpl.Description),
 		MPCost:        int(tpl.UseMP),
@@ -92,6 +82,7 @@ func buildSkillInfoFromGamedata(tpl *gamedatamodels.SkillTemplate) *combat.Skill
 		RequiredLevel: int(tpl.ReqLevel),
 		Description:   tpl.Description,
 	}
+	applySkillEffects(st, tpl)
 
 	if st.Multiplier <= 0 {
 		st.Multiplier = 1.0
@@ -362,19 +353,6 @@ func resolveAttackCount(attackNum float64) int {
 		return 1
 	}
 	return int(attackNum)
-}
-
-func resolveSkillEffectID(gamedataType int) int {
-	switch gamedataType {
-	case gamedataTypeClose,
-		gamedataTypeRemote,
-		gamedataTypeMagic,
-		gamedataTypeMagicBullet,
-		gamedataTypeFuncHurt:
-		return defaultObservedImpactEffect
-	default:
-		return 0
-	}
 }
 
 func mapSkillRange(gamedataType int) int {
