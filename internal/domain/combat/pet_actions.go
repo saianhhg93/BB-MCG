@@ -23,6 +23,12 @@ type CatchResult struct {
 	PetID     int64
 	Rate      int
 	SelfCatch int
+	Notice    string
+}
+
+type CatchNotice struct {
+	CharacterID int64
+	Message     string
 }
 
 func buildCatchActions(round int, actor *Participant, target *Participant, result CatchResult) []*BattleAction {

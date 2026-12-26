@@ -52,17 +52,28 @@ func (h *Handler) SyncRoundPetStates(ctx context.Context, battle *combatdomain.B
 }
 
 func (h *Handler) SendRoundSideEffects(_ *combatdomain.Battle, result *combatdomain.RoundResult, callerID string, callerConn *rtmp.Connection) {
-	if result == nil || len(result.ItemChanges) == 0 {
+	if result == nil {
 		return
 	}
-	byOwner := make(map[int64][]combatdomain.ItemInventoryChange)
-	for _, ch := range result.ItemChanges {
-		byOwner[ch.OwnerID] = append(byOwner[ch.OwnerID], ch)
+	if len(result.ItemChanges) > 0 {
+		byOwner := make(map[int64][]combatdomain.ItemInventoryChange)
+		for _, ch := range result.ItemChanges {
+			byOwner[ch.OwnerID] = append(byOwner[ch.OwnerID], ch)
+		}
+		for ownerID, changes := range byOwner {
+			ownerKey := strconv.FormatInt(ownerID, 10)
+			conn := h.resolveCharacterConn(ownerKey, callerID, callerConn)
+			sendRoundItemChanges(conn, changes)
+		}
 	}
-	for ownerID, changes := range byOwner {
-		ownerKey := strconv.FormatInt(ownerID, 10)
-		conn := h.resolveCharacterConn(ownerKey, callerID, callerConn)
-		sendRoundItemChanges(conn, changes)
+	for _, notice := range result.CatchNotices {
+		if notice.Message == "" {
+			continue
+		}
+		ownerKey := strconv.FormatInt(notice.CharacterID, 10)
+		if conn := h.resolveCharacterConn(ownerKey, callerID, callerConn); conn != nil {
+			_ = conn.SendCallback("onSystemMidMsg", notice.Message)
+		}
 	}
 }
 

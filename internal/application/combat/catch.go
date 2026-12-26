@@ -4,13 +4,22 @@ package combat
 
 import (
 	"context"
+	"errors"
 	"math"
 	"math/rand"
 	"strconv"
 
 	domaincombat "mcgame-server/internal/domain/combat"
+	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
+)
+
+const (
+	catchMsgNotCatchable = "Quái này không thể bắt."
+	catchMsgLevelTooHigh = "Pet cao hơn bạn 5 cấp, không thể bắt!"
+	catchMsgPetBagFull   = "Pet đã đầy!"
+	catchMsgSaveFailed   = "Bắt pet không thành công, vui lòng thử lại."
 )
 
 type combatCatchHandler struct {
@@ -57,6 +66,8 @@ func (h *combatCatchHandler) AttemptCatch(req domaincombat.CatchRequest) domainc
 
 	difficulty := int(creatureTpl.Catchable)
 	if difficulty <= 0 {
+		baseResult.Rate = -1
+		baseResult.Notice = catchMsgNotCatchable
 		return baseResult
 	}
 
@@ -65,11 +76,15 @@ func (h *combatCatchHandler) AttemptCatch(req domaincombat.CatchRequest) domainc
 		creatureLevel = int(creatureTpl.UseLv)
 	}
 	if creatureLevel > char.Level+5 {
+		baseResult.Rate = -1
+		baseResult.Notice = catchMsgLevelTooHigh
 		return baseResult
 	}
 
 	hasCapacity, err := h.service.petService.HasPetCapacity(context.Background(), charID, 1)
 	if err != nil || !hasCapacity {
+		baseResult.Rate = -1
+		baseResult.Notice = catchMsgPetBagFull
 		return baseResult
 	}
 
@@ -94,6 +109,12 @@ func (h *combatCatchHandler) AttemptCatch(req domaincombat.CatchRequest) domainc
 				zap.Int64("character_id", charID),
 				zap.Int64("creature_id", req.CreatureEntityID),
 				zap.Error(err))
+		}
+		baseResult.Rate = -1
+		if errors.Is(err, pkgerrors.ErrInventoryFull) {
+			baseResult.Notice = catchMsgPetBagFull
+		} else {
+			baseResult.Notice = catchMsgSaveFailed
 		}
 		return baseResult
 	}

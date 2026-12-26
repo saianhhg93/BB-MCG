@@ -394,6 +394,12 @@ func (tp *TurnProcessor) executeCatch(actor *Participant, cmd *BattleCommand) []
 		})
 	}
 
+	if catchResult.Notice != "" {
+		tp.catchNotices = append(tp.catchNotices, CatchNotice{
+			CharacterID: actor.EntityID,
+			Message:     catchResult.Notice,
+		})
+	}
 	if catchResult.Success && catchResult.PetID > 0 {
 		tp.battle.AddPetReward(PetReward{
 			CharacterID: actor.EntityID,

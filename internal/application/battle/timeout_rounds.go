@@ -150,6 +150,15 @@ func (s *Service) sendRoundSideEffects(conn ConnectionSender, participantID stri
 		}
 		_ = sender.SendCallback("onUpChaSlotStackNum", float64(ch.ItemID), float64(ch.StackCount), float64(ch.SID))
 	}
+	for _, notice := range result.CatchNotices {
+		if notice.Message == "" {
+			continue
+		}
+		ownerKey := strconv.FormatInt(notice.CharacterID, 10)
+		if sender := s.resolveSideEffectConn(ownerKey, participantID, conn); sender != nil {
+			_ = sender.SendCallback("onSystemMidMsg", notice.Message)
+		}
+	}
 }
 
 func (s *Service) resolveSideEffectConn(ownerKey string, participantID string, fallback ConnectionSender) ConnectionSender {
