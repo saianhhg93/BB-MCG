@@ -281,3 +281,60 @@ func TestFIX74_GuardRandomStrikePetArtifactAndDefaults(t *testing.T) {
 	}
 	_ = enemies
 }
+
+func TestFIX74_RemainingModesPlaybackContract(t *testing.T) {
+	b, allies, enemies := newFix74SupportBattle(2, 2)
+	enemies[1].DebuffResistPct = 100
+	pet := NewParticipant("pet_1", "Pet", SidePlayer, false)
+	pet.EntityType, pet.EntityID, pet.Position, pet.OwnerID = ParticipantTypePet, 1, 15, allies[0].EntityID
+	pet.MaxHP, pet.CurrentHP, pet.MaxMP, pet.CurrentMP, pet.Speed, pet.Level, pet.IsAlive = 1000, 700, 1000, 1000, 90, 50, true
+	b.AddParticipant(pet)
+
+	mkSk := func(id int, st domainskill.SkillType, hit, bullet, gfe int) *domainskill.SkillTemplate {
+		return &domainskill.SkillTemplate{
+			ID: id, Name: "Mode", SkillType: st, TargetType: domainskill.TargetTypeSingle,
+			FrontEffID: 2080130010007, SkillEffID: hit, BulletID: bullet, GlobalEffID: gfe, GlobalEffMS: 460,
+			Multiplier: 1.0, Range: 2,
+		}
+	}
+	harm := &BuffSpec{ID: 88, Name: "Down", Status: StatusNormal, Harmful: true, HasIcon: true}
+	help := &BuffSpec{ID: 89, Name: "Up", Status: StatusNormal, HasIcon: true}
+	getter := &fakeSkillGetter{infos: map[int]*SkillInfo{
+		14001: {Template: mkSk(14001, domainskill.SkillTypePhysical, 2080130000320, 2080130000407, 2080130000403), Class: &ClassSkillProfile{Mode: ClassSkillDamageWithHPCost, Target: TargetEnemy, DamageMult: 1.0, HPCost: 0.05}},
+		14002: {Template: mkSk(14002, domainskill.SkillTypeMagic, 2080130000457, 2080130000435, 2080130000403), Artifact: &ArtifactSkillProfile{Class: ArtifactSkillDamage, Target: TargetEnemy, MinMult: 1.0, MaxMult: 1.0}},
+		14003: {Template: mkSk(14003, domainskill.SkillTypeDebuff, 2080130000311, 0, 2080130000403), Artifact: &ArtifactSkillProfile{Class: ArtifactSkillSupport, Target: TargetAllEnemy, Buff: harm, BuffRate: 100, BuffRounds: 2}},
+		14004: {Template: mkSk(14004, domainskill.SkillTypeHeal, 2080130010014, 0, 2080130000433), Pet: &PetSkillProfile{Class: PetSkillHeal, Target: TargetAllTeam, HealTargetMaxPct: 10}},
+		14005: {Template: mkSk(14005, domainskill.SkillTypeBuff, 2080130010012, 0, 2080130000433), Pet: &PetSkillProfile{Class: PetSkillSupport, Target: TargetAllTeam, Buffs: []*BuffSpec{help}, BuffRate: 100, BuffRounds: 2}},
+		14006: {Template: mkSk(14006, domainskill.SkillTypeBuff, 2080130000010, 0, 2080130000433), Pet: &PetSkillProfile{Class: PetSkillCleanse, Target: TargetAllTeam, CleanseChance: 100}},
+		14007: {Template: mkSk(14007, domainskill.SkillTypeHeal, 2080130000318, 0, 2080130000433), Pet: &PetSkillProfile{Class: PetSkillRevive, Target: TargetTeam, HealTargetMaxPct: 30}},
+	}}
+	tp := NewTurnProcessor(b, getter)
+	tp.rng = rand.New(rand.NewSource(7))
+
+	for _, id := range []int{14001, 14002, 14003} {
+		acts := tp.executeSkill(allies[0], &BattleCommand{ActorID: allies[0].ID, TargetID: enemies[0].ID, ActionType: ClientActionSkill, SkillID: id})
+		assertPlaybackContract(t, BuildPlaybackRounds(acts))
+		if id == 14003 {
+			op, tg := countSkillEffOn(acts, 2080130000311)
+			if op != 0 || tg[enemies[0].ID] != 1 || tg[enemies[1].ID] != 0 {
+				t.Fatalf("artifact support debuff op=%d tg=%v", op, tg)
+			}
+		}
+	}
+	for _, id := range []int{14004, 14005, 14006} {
+		acts := tp.executeSkill(pet, &BattleCommand{ActorID: pet.ID, TargetID: allies[0].ID, ActionType: ClientActionSkill, SkillID: id})
+		assertPlaybackContract(t, BuildPlaybackRounds(acts))
+	}
+	allies[1].CurrentHP, allies[1].IsAlive = 0, false
+	revActs := tp.executeSkill(pet, &BattleCommand{ActorID: pet.ID, TargetID: allies[1].ID, ActionType: ClientActionSkill, SkillID: 14007})
+	assertPlaybackContract(t, BuildPlaybackRounds(revActs))
+	foundReborn := false
+	for _, a := range revActs {
+		if a.SourceState != nil && a.SourceState["reborn"] != nil && a.SourceState["skillEff"] == 2080130000318 {
+			foundReborn = true
+		}
+	}
+	if !foundReborn {
+		t.Fatal("pet revive must carry skillEff on reborn action")
+	}
+}
