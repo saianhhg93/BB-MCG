@@ -5,10 +5,17 @@ package combat
 
 func BuildPlaybackRounds(actions []*BattleAction) [][]map[string]interface{} {
 	rounds := make([][]map[string]interface{}, 0, len(actions))
+	seenGlobal := make(map[globalEffectKey]bool)
 
 	for index := 0; index < len(actions); {
 		if segments, nextIndex, ok := collectMultiTargetSkillCluster(actions, index); ok {
-			rounds = append(rounds, buildMultiTargetSkillRounds(segments)...)
+			rounds = append(rounds, buildMultiTargetSkillRounds(segments, seenGlobal)...)
+			index = nextIndex
+			continue
+		}
+
+		if segment, nextIndex, ok := collectSingleSkillEffectSegment(actions, index); ok {
+			rounds = append(rounds, buildMultiTargetSkillRounds([]multiTargetSkillSegment{segment}, seenGlobal)...)
 			index = nextIndex
 			continue
 		}
@@ -73,6 +80,9 @@ func collectMultiTargetSkillCluster(actions []*BattleAction, start int) ([]multi
 		if !matchesMultiTargetSkillOpener(first, opener) {
 			break
 		}
+		if _, dup := uniqueTargets[opener.TargetID]; dup {
+			break
+		}
 
 		segment := multiTargetSkillSegment{opener: opener}
 		uniqueTargets[opener.TargetID] = struct{}{}
@@ -107,7 +117,8 @@ func matchesMultiTargetSkillOpener(first *BattleAction, candidate *BattleAction)
 		candidate.Round == first.Round &&
 		candidate.ActorID == first.ActorID &&
 		candidate.ActorPosition == first.ActorPosition &&
-		candidate.SkillID == first.SkillID
+		candidate.SkillID == first.SkillID &&
+		candidate.SkillName == first.SkillName
 }
 
 func isClusterHurtAction(opener *BattleAction, candidate *BattleAction) bool {
@@ -131,16 +142,23 @@ func isClusterFollowAction(opener *BattleAction, candidate *BattleAction) bool {
 		candidate.ActorPosition == opener.TargetPosition
 }
 
-func buildMultiTargetSkillRounds(segments []multiTargetSkillSegment) [][]map[string]interface{} {
-	rounds := make([][]map[string]interface{}, 0, len(segments)+2)
+func buildMultiTargetSkillRounds(segments []multiTargetSkillSegment, seenGlobal map[globalEffectKey]bool) [][]map[string]interface{} {
+	rounds := make([][]map[string]interface{}, 0, len(segments)+3)
 
 	openerDTO, ok := playbackDTO(segments[0].opener)
 	if ok {
 		openerDTO["tSObj"] = map[string]interface{}{}
-		castSource := cloneStateMap(openerDTO["sSObj"])
-		delete(castSource, "bullet")
-		openerDTO["sSObj"] = castSource
+		stripStandaloneEffectFields(openerDTO)
 		rounds = append(rounds, []map[string]interface{}{openerDTO})
+	}
+
+	for _, segment := range segments {
+		if globalDTO, ok := buildGlobalFrontPlaybackDTO(segment.opener, seenGlobal); ok {
+			rounds = append(rounds, []map[string]interface{}{globalDTO})
+		}
+		if globalDTO, ok := buildGlobalBackPlaybackDTO(segment.opener, seenGlobal); ok {
+			rounds = append(rounds, []map[string]interface{}{globalDTO})
+		}
 	}
 
 	projectileRound := make([]map[string]interface{}, 0, len(segments))
@@ -204,6 +222,9 @@ func buildMultiTargetSkillRounds(segments []multiTargetSkillSegment) [][]map[str
 }
 
 func buildProjectilePlaybackDTO(opener *BattleAction) (map[string]interface{}, bool) {
+	if opener == nil || opener.TargetPosition < 0 {
+		return nil, false
+	}
 	openerDTO, ok := playbackDTO(opener)
 	if !ok {
 		return nil, false
@@ -250,6 +271,9 @@ func playbackDTO(action *BattleAction) (map[string]interface{}, bool) {
 func extractHurtPlaybackState(openerDTO map[string]interface{}) map[string]interface{} {
 	targetState := cloneStateMap(openerDTO["tSObj"])
 	delete(targetState, "attackEff")
+	delete(targetState, "bullet")
+	delete(targetState, "gfe")
+	delete(targetState, "gbe")
 	return targetState
 }
 

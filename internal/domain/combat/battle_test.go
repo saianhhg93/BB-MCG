@@ -1299,7 +1299,6 @@ func TestBuildPlaybackRounds_SingleTargetSkillKeepsPairedSkillAndHurt(t *testing
 					TargetType: domainskill.TargetTypeSingle,
 					FrontEffID: 3004001,
 					SkillEffID: 3001002,
-					BulletID:   3003001,
 					BaseDamage: 20,
 					Multiplier: 1.0,
 					MPCost:     5,

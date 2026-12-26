@@ -1,5 +1,5 @@
 // FIX_45 regression tests: every action of a round must be playable to its end on the client.
-// Behaviour 11500 never reports its end, so it may only appear with a bullet aimed at a target.
+// Updated in FIX_74 to simulate the client's exact step completion counter (BattleStage.as:830).
 package combat
 
 import (
@@ -25,16 +25,67 @@ func fix45Battle() (*Battle, *Participant, *Participant, *Participant) {
 	return b, player, pet, enemy
 }
 
-func assertPlayable(t *testing.T, actions []*BattleAction) {
+func assertPlaybackContract(t *testing.T, rounds [][]map[string]interface{}) {
 	t.Helper()
-	for _, step := range BuildPlaybackRounds(actions) {
-		for _, dto := range step {
-			state, _ := dto["sSObj"].(map[string]interface{})
-			if dto["bid"] == 11500 && (state["bullet"] == nil || dto["tid"] == -1) {
-				t.Fatalf("action never ends on the client: %v", dto)
+	for stepIdx, step := range rounds {
+		completions := 0
+		for actionIdx, dto := range step {
+			sSObj, _ := dto["sSObj"].(map[string]interface{})
+			tSObj, _ := dto["tSObj"].(map[string]interface{})
+			for _, forbidden := range []string{"buffEff", "backEff"} {
+				if _, ok := sSObj[forbidden]; ok {
+					t.Fatalf("step %d action %d: forbidden field %q in sSObj: %v", stepIdx, actionIdx, forbidden, dto)
+				}
+				if _, ok := tSObj[forbidden]; ok {
+					t.Fatalf("step %d action %d: forbidden field %q in tSObj: %v", stepIdx, actionIdx, forbidden, dto)
+				}
+			}
+			bid, _ := dto["bid"].(int)
+			delay, _ := dto["delay"].(int)
+			tid, _ := dto["tid"].(int)
+			specials := 0
+			hasBullet, hasGlobal := false, false
+			for _, m := range []map[string]interface{}{sSObj, tSObj} {
+				if v, ok := m["bullet"]; ok && v != nil {
+					specials++
+					hasBullet = true
+				}
+				if v, ok := m["gfe"]; ok && v != nil {
+					specials++
+					hasGlobal = true
+				}
+				if v, ok := m["gbe"]; ok && v != nil {
+					specials++
+					hasGlobal = true
+				}
+			}
+			if bid != 11500 {
+				if specials != 0 {
+					t.Fatalf("step %d action %d: bid=%d must not carry bullet/gfe/gbe: %v", stepIdx, actionIdx, bid, dto)
+				}
+				completions++
+			} else {
+				if specials != 1 {
+					t.Fatalf("step %d action %d: bid=11500 must carry exactly 1 bullet/gfe/gbe, got %d: %v", stepIdx, actionIdx, specials, dto)
+				}
+				if hasBullet && tid < 0 {
+					t.Fatalf("step %d action %d: bullet tid=%d must be >= 0: %v", stepIdx, actionIdx, tid, dto)
+				}
+				if hasGlobal && delay <= 0 {
+					t.Fatalf("step %d action %d: global effect delay=%d must be > 0: %v", stepIdx, actionIdx, delay, dto)
+				}
+				completions += specials
 			}
 		}
+		if completions != len(step) {
+			t.Fatalf("step %d: completions=%d != len(step)=%d: %v", stepIdx, completions, len(step), step)
+		}
 	}
+}
+
+func assertPlayable(t *testing.T, actions []*BattleAction) {
+	t.Helper()
+	assertPlaybackContract(t, BuildPlaybackRounds(actions))
 }
 
 func TestFix45PetCommandsWithoutPetStayPlayable(t *testing.T) {

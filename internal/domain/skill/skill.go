@@ -47,6 +47,8 @@ type SkillTemplate struct {
 	AttackEffID   int
 	SkillEffID    int
 	BulletID      int
+	GlobalEffID   int
+	GlobalEffMS   int
 	BaseDamage    int
 	Multiplier    float64
 	MPCost        int

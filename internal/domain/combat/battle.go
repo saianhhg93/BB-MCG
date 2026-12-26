@@ -311,6 +311,7 @@ type BattleAction struct {
 	AttackEffID      int
 	SkillEffID       int
 	GlobalFrontEffID int
+	GlobalEffMS      int
 	GlobalBackEffID  int
 	BulletID         int
 	Effects          []string

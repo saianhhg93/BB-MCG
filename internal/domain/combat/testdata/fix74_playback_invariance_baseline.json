@@ -1,0 +1,503 @@
+[
+  {
+    "name": "melee_normal",
+    "rounds": [
+      [
+        {
+          "bid": 10110,
+          "delay": 100,
+          "sSObj": {},
+          "sid": 10,
+          "tSObj": {},
+          "tid": 0
+        }
+      ],
+      [
+        {
+          "bid": 1,
+          "delay": 200,
+          "sSObj": {},
+          "sid": 10,
+          "tSObj": {},
+          "tid": 0
+        }
+      ],
+      [
+        {
+          "bid": 3,
+          "delay": 400,
+          "sSObj": {},
+          "sid": 10,
+          "tSObj": {
+            "attackEff": 2080130010008,
+            "hHp": 400
+          },
+          "tid": 0
+        },
+        {
+          "bid": 5,
+          "delay": 100,
+          "sSObj": {},
+          "sid": 0,
+          "tSObj": {},
+          "tid": 10
+        }
+      ],
+      [
+        {
+          "bid": 0,
+          "delay": 0,
+          "sSObj": {},
+          "sid": 0,
+          "tSObj": {},
+          "tid": 0
+        }
+      ],
+      [
+        {
+          "bid": 10080,
+          "delay": 0,
+          "sSObj": {},
+          "sid": 10,
+          "tSObj": {},
+          "tid": 10
+        }
+      ],
+      [
+        {
+          "bid": 10100,
+          "delay": 300,
+          "sSObj": {},
+          "sid": 10,
+          "tSObj": {},
+          "tid": 10
+        }
+      ]
+    ]
+  },
+  {
+    "name": "single_magic",
+    "rounds": [
+      [
+        {
+          "bid": 7,
+          "delay": 500,
+          "sSObj": {
+            "frontEff": 3004001,
+            "skill": "Fireball",
+            "uMp": 90
+          },
+          "sid": 10,
+          "tSObj": {
+            "hHp": 350,
+            "skillEff": 3001002
+          },
+          "tid": 0
+        },
+        {
+          "bid": 5,
+          "delay": 100,
+          "sSObj": {},
+          "sid": 0,
+          "tSObj": {},
+          "tid": 10
+        }
+      ],
+      [
+        {
+          "bid": 0,
+          "delay": 0,
+          "sSObj": {},
+          "sid": 0,
+          "tSObj": {},
+          "tid": 0
+        }
+      ],
+      [
+        {
+          "bid": 10100,
+          "delay": 300,
+          "sSObj": {},
+          "sid": 10,
+          "tSObj": {},
+          "tid": 10
+        }
+      ]
+    ]
+  },
+  {
+    "name": "aoe_3_targets_with_kill",
+    "rounds": [
+      [
+        {
+          "bid": 7,
+          "delay": 500,
+          "sSObj": {
+            "skill": "Wave",
+            "uMp": 70
+          },
+          "sid": 10,
+          "tSObj": {},
+          "tid": 0
+        }
+      ],
+      [
+        {
+          "bid": 5,
+          "delay": 100,
+          "sSObj": {
+            "hHp": 400,
+            "skillEff": 3001002
+          },
+          "sid": 0,
+          "tSObj": {},
+          "tid": 10
+        },
+        {
+          "bid": 5,
+          "delay": 100,
+          "sSObj": {
+            "hHp": 390,
+            "skillEff": 3001002
+          },
+          "sid": 2,
+          "tSObj": {},
+          "tid": 10
+        },
+        {
+          "bid": 5,
+          "delay": 100,
+          "sSObj": {
+            "hHp": 410,
+            "skillEff": 3001002
+          },
+          "sid": 4,
+          "tSObj": {},
+          "tid": 10
+        }
+      ],
+      [
+        {
+          "bid": 0,
+          "delay": 0,
+          "sSObj": {},
+          "sid": 0,
+          "tSObj": {},
+          "tid": 0
+        },
+        {
+          "bid": 0,
+          "delay": 0,
+          "sSObj": {},
+          "sid": 2,
+          "tSObj": {},
+          "tid": 2
+        },
+        {
+          "bid": 10120,
+          "delay": 200,
+          "sSObj": {},
+          "sid": 4,
+          "tSObj": {},
+          "tid": 4
+        }
+      ],
+      [
+        {
+          "bid": 10100,
+          "delay": 300,
+          "sSObj": {},
+          "sid": 10,
+          "tSObj": {},
+          "tid": 10
+        }
+      ]
+    ]
+  },
+  {
+    "name": "heal",
+    "rounds": [
+      [
+        {
+          "bid": 7,
+          "delay": 400,
+          "sSObj": {
+            "skill": "Heal",
+            "uMp": 70
+          },
+          "sid": 10,
+          "tSObj": {
+            "rHp": 480
+          },
+          "tid": 10
+        }
+      ],
+      [
+        {
+          "bid": 10100,
+          "delay": 300,
+          "sSObj": {},
+          "sid": 10,
+          "tSObj": {},
+          "tid": 10
+        }
+      ]
+    ]
+  },
+  {
+    "name": "buff",
+    "rounds": [
+      [
+        {
+          "bid": 7,
+          "delay": 400,
+          "sSObj": {
+            "skill": "Shield",
+            "uMp": 85
+          },
+          "sid": 10,
+          "tSObj": {},
+          "tid": 10
+        }
+      ],
+      [
+        {
+          "bid": 0,
+          "delay": 0,
+          "sSObj": {
+            "buffAdd": {
+              "id": 10
+            }
+          },
+          "sid": 10,
+          "tSObj": {},
+          "tid": 10
+        }
+      ],
+      [
+        {
+          "bid": 10100,
+          "delay": 300,
+          "sSObj": {},
+          "sid": 10,
+          "tSObj": {},
+          "tid": 10
+        }
+      ]
+    ]
+  },
+  {
+    "name": "defended",
+    "rounds": [
+      [
+        {
+          "bid": 7,
+          "delay": 500,
+          "sSObj": {
+            "skill": "Bolt",
+            "uMp": 90
+          },
+          "sid": 10,
+          "tSObj": {
+            "hHp": 450
+          },
+          "tid": 0
+        },
+        {
+          "bid": 6,
+          "delay": 0,
+          "sSObj": {},
+          "sid": 0,
+          "tSObj": {},
+          "tid": 10
+        }
+      ],
+      [
+        {
+          "bid": 0,
+          "delay": 0,
+          "sSObj": {},
+          "sid": 0,
+          "tSObj": {},
+          "tid": 0
+        }
+      ],
+      [
+        {
+          "bid": 10100,
+          "delay": 300,
+          "sSObj": {},
+          "sid": 10,
+          "tSObj": {},
+          "tid": 10
+        }
+      ]
+    ]
+  },
+  {
+    "name": "miss",
+    "rounds": [
+      [
+        {
+          "bid": 7,
+          "delay": 500,
+          "sSObj": {
+            "skill": "Bolt",
+            "uMp": 90
+          },
+          "sid": 10,
+          "tSObj": {},
+          "tid": 0
+        }
+      ],
+      [
+        {
+          "bid": 10100,
+          "delay": 300,
+          "sSObj": {},
+          "sid": 10,
+          "tSObj": {},
+          "tid": 10
+        }
+      ]
+    ]
+  },
+  {
+    "name": "combo_and_counter",
+    "rounds": [
+      [
+        {
+          "bid": 3,
+          "delay": 400,
+          "sSObj": {},
+          "sid": 10,
+          "tSObj": {
+            "attackEff": 2080130010008,
+            "hHp": 380
+          },
+          "tid": 0
+        },
+        {
+          "bid": 5,
+          "delay": 100,
+          "sSObj": {},
+          "sid": 0,
+          "tSObj": {},
+          "tid": 10
+        }
+      ],
+      [
+        {
+          "bid": 0,
+          "delay": 0,
+          "sSObj": {},
+          "sid": 0,
+          "tSObj": {},
+          "tid": 0
+        }
+      ],
+      [
+        {
+          "bid": 3,
+          "delay": 400,
+          "sSObj": {},
+          "sid": 10,
+          "tSObj": {
+            "attackEff": 2080130010008,
+            "hHp": 308
+          },
+          "tid": 0
+        },
+        {
+          "bid": 5,
+          "delay": 100,
+          "sSObj": {},
+          "sid": 0,
+          "tSObj": {},
+          "tid": 10
+        }
+      ],
+      [
+        {
+          "bid": 0,
+          "delay": 0,
+          "sSObj": {},
+          "sid": 0,
+          "tSObj": {},
+          "tid": 0
+        }
+      ],
+      [
+        {
+          "bid": 10110,
+          "delay": 100,
+          "sSObj": {},
+          "sid": 0,
+          "tSObj": {},
+          "tid": 10
+        }
+      ],
+      [
+        {
+          "bid": 1,
+          "delay": 200,
+          "sSObj": {},
+          "sid": 0,
+          "tSObj": {},
+          "tid": 10
+        }
+      ],
+      [
+        {
+          "bid": 3,
+          "delay": 400,
+          "sSObj": {},
+          "sid": 0,
+          "tSObj": {
+            "attackEff": 2080130010008,
+            "hHp": 440
+          },
+          "tid": 10
+        },
+        {
+          "bid": 5,
+          "delay": 100,
+          "sSObj": {},
+          "sid": 10,
+          "tSObj": {},
+          "tid": 0
+        }
+      ],
+      [
+        {
+          "bid": 0,
+          "delay": 0,
+          "sSObj": {},
+          "sid": 10,
+          "tSObj": {},
+          "tid": 10
+        }
+      ],
+      [
+        {
+          "bid": 10080,
+          "delay": 0,
+          "sSObj": {},
+          "sid": 0,
+          "tSObj": {},
+          "tid": 0
+        }
+      ],
+      [
+        {
+          "bid": 10100,
+          "delay": 300,
+          "sSObj": {},
+          "sid": 0,
+          "tSObj": {},
+          "tid": 0
+        }
+      ]
+    ]
+  }
+]

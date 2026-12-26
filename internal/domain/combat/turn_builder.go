@@ -133,6 +133,9 @@ func (tp *TurnProcessor) buildDamageActions(
 			AttackEffID:    resolveActionAttackEffect(actionType, sk),
 			BulletID:       skillBulletEffect(sk),
 		}
+		if actionType == ActionTypeSkill && hitIndex == 0 {
+			hitAction.GlobalFrontEffID, hitAction.GlobalEffMS = skillGlobalEffect(sk)
+		}
 		if !needsMovement && hitIndex == 0 {
 			hitAction.SkillName = skillName
 			hitAction.FrontEffID = skillFrontEffect(sk)
@@ -284,7 +287,7 @@ func skillFrontEffect(sk *skill.SkillTemplate) int {
 
 func resolveActionAttackEffect(actionType ActionType, sk *skill.SkillTemplate) int {
 	if actionType == ActionTypeAttack {
-		return 2080130010008
+		return DefaultImpactEffectID
 	}
 	if sk == nil {
 		return 0
