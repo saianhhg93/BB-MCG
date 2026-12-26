@@ -73,12 +73,12 @@ var instanceExitSpecs = []instanceExitSpec{
 	{
 		NPCID: 1742, Name: "Thợ Săn Muỗi",
 		TargetMap: 67, TargetName: "Vĩnh Dạ Cảng",
-		Prompt: "Bạn đang ở trong Phụ Bản Quỷ Hút Máu. Bạn có muốn quay về Vĩnh Dạ Cảng không?",
+		Prompt: "Bạn đang ở trong Phụ Bản Quỷ Hút Máu. Bạn có muốn quay về Vĩnh Dạ Cảng không?", KeepQuests: true,
 	},
 	{
 		NPCID: 2412, Name: "Huyền Nội Lão Nhân",
 		TargetMap: 88, TargetName: "Thiên Không Thành",
-		Prompt: "Chào mừng đến Thế Giới Số. Bạn muốn quay về Thiên Không Thành bất cứ lúc nào cũng được.",
+		Prompt: "Chào mừng đến Thế Giới Số. Bạn muốn quay về Thiên Không Thành bất cứ lúc nào cũng được.", KeepQuests: true,
 	},
 	{
 		NPCID: 2486, Name: "Bậc Thầy Cơ Quan",

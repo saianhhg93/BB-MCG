@@ -1,0 +1,951 @@
+{
+  "boss_quest_ids": [
+    1940,
+    1943,
+    1945,
+    1947,
+    4549,
+    4589,
+    4595,
+    4606,
+    4618,
+    4635,
+    4740,
+    4772,
+    5315,
+    31526,
+    31592,
+    31593,
+    31595,
+    31607,
+    31609,
+    50329,
+    50330,
+    50331,
+    50376
+  ],
+  "quests": [
+    {
+      "id": 50,
+      "name": "Đánh Bại Kê Vương",
+      "type": 1,
+      "min_level": 5,
+      "start_npc": 430,
+      "finish_npc": 430,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 645,
+      "name": "Thăng Cấp Trung Cấp 3-2",
+      "type": 1,
+      "min_level": 40,
+      "start_npc": 600,
+      "finish_npc": 600,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 1940,
+      "name": "Tái Xuất Truyền Thuyết 11-4",
+      "type": 4,
+      "min_level": 120,
+      "start_npc": 1840,
+      "finish_npc": 1840,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 1943,
+      "name": "Tái Xuất Truyền Thuyết 11-8",
+      "type": 4,
+      "min_level": 120,
+      "start_npc": 1841,
+      "finish_npc": 1843,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 1945,
+      "name": "Tái Xuất Truyền Thuyết 11-10",
+      "type": 4,
+      "min_level": 120,
+      "start_npc": 1844,
+      "finish_npc": 1844,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 1947,
+      "name": "Tái Xuất Truyền Thuyết 11-6",
+      "type": 4,
+      "min_level": 120,
+      "start_npc": 310,
+      "finish_npc": 310,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 3165,
+      "name": "Nhiệm Vụ Rèn Luyện Cấp 5",
+      "type": 10,
+      "min_level": 5,
+      "start_npc": 143,
+      "finish_npc": 143,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 4549,
+      "name": "Vùng Đất Bị Lãng Quên 14-5",
+      "type": 4,
+      "min_level": 111,
+      "start_npc": 1126,
+      "finish_npc": 941,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 4589,
+      "name": "Quyến Cố Chi Lộ 13-7",
+      "type": 4,
+      "min_level": 120,
+      "start_npc": 1126,
+      "finish_npc": 1126,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 4595,
+      "name": "Quyến Cố Chi Lộ 13-13",
+      "type": 4,
+      "min_level": 120,
+      "start_npc": 936,
+      "finish_npc": 936,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 4606,
+      "name": "Lại Phải So Tài",
+      "type": 2,
+      "min_level": 121,
+      "start_npc": 128,
+      "finish_npc": 128,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 4618,
+      "name": "Đoạn Cốc Thần Bí",
+      "type": 2,
+      "min_level": 121,
+      "start_npc": 447,
+      "finish_npc": 541,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 4635,
+      "name": "Lòng Người Đáng Sợ",
+      "type": 2,
+      "min_level": 121,
+      "start_npc": 1131,
+      "finish_npc": 1131,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 4740,
+      "name": "Trợ Giúp Của Ác Ma 11-9",
+      "type": 4,
+      "min_level": 126,
+      "start_npc": 272,
+      "finish_npc": 272,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 4772,
+      "name": "Nhận Được Bản Vẽ B",
+      "type": 2,
+      "min_level": 131,
+      "start_npc": 1168,
+      "finish_npc": 1168,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 5315,
+      "name": "Chuyển Sinh Lộ 8-6",
+      "type": 10,
+      "min_level": 200,
+      "start_npc": 272,
+      "finish_npc": 272,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 31526,
+      "name": "Cứu Giúp Đại Lục!",
+      "type": 4,
+      "min_level": 150,
+      "start_npc": 272,
+      "finish_npc": 272,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 31592,
+      "name": "Áo Giáp Dũng  Sĩ",
+      "type": 2,
+      "min_level": 1,
+      "start_npc": 1875,
+      "finish_npc": 1875,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 31593,
+      "name": "Binh Đao Ảnh Võ",
+      "type": 2,
+      "min_level": 1,
+      "start_npc": 1876,
+      "finish_npc": 1876,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 31595,
+      "name": "Bảo Vệ Nguồn Cội",
+      "type": 2,
+      "min_level": 1,
+      "start_npc": 1849,
+      "finish_npc": 1872,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 31607,
+      "name": "Vùng Đất Truyền Thuyết 16-10",
+      "type": 4,
+      "min_level": 4,
+      "start_npc": 1851,
+      "finish_npc": 1851,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 31609,
+      "name": "Vùng Đất Truyền Thuyết 16-12",
+      "type": 4,
+      "min_level": 4,
+      "start_npc": 1852,
+      "finish_npc": 1852,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 50329,
+      "name": "Đánh Bại Thiên Không Cự Long",
+      "type": 2,
+      "min_level": 151,
+      "start_npc": 2400,
+      "finish_npc": 2400,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 50330,
+      "name": "Đánh Bại Á Long Siêu Cấp",
+      "type": 2,
+      "min_level": 151,
+      "start_npc": 2400,
+      "finish_npc": 2400,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 50331,
+      "name": "Đánh Bại Thần Long Siêu Cấp",
+      "type": 2,
+      "min_level": 151,
+      "start_npc": 2400,
+      "finish_npc": 2400,
+      "sub_type": "-1",
+      "gender": 2
+    },
+    {
+      "id": 50376,
+      "name": "Thiên Không Tầm Bảo 12-12",
+      "type": 4,
+      "min_level": 151,
+      "start_npc": 2400,
+      "finish_npc": 2400,
+      "sub_type": "-1",
+      "gender": 2
+    }
+  ],
+  "requires": [
+    {
+      "id": 886,
+      "qid": 50,
+      "kind": 2,
+      "type": 12,
+      "item_id": 157,
+      "num": 1,
+      "q": 1
+    },
+    {
+      "id": 956,
+      "qid": 645,
+      "kind": 2,
+      "type": 12,
+      "item_id": 94,
+      "num": 1,
+      "q": 1
+    },
+    {
+      "id": 957,
+      "qid": 645,
+      "kind": 2,
+      "type": 12,
+      "item_id": 96,
+      "num": 1,
+      "q": 1
+    },
+    {
+      "id": 958,
+      "qid": 645,
+      "kind": 2,
+      "type": 12,
+      "item_id": 99,
+      "num": 1,
+      "q": 1
+    },
+    {
+      "id": 959,
+      "qid": 645,
+      "kind": 2,
+      "type": 12,
+      "item_id": 216,
+      "num": 1,
+      "q": 1
+    },
+    {
+      "id": 960,
+      "qid": 645,
+      "kind": 2,
+      "type": 12,
+      "item_id": 92,
+      "num": 1,
+      "q": 1
+    },
+    {
+      "id": 8201,
+      "qid": 645,
+      "kind": 2,
+      "type": 12,
+      "item_id": 330,
+      "num": 1,
+      "q": 1
+    },
+    {
+      "id": 8325,
+      "qid": 1940,
+      "kind": 2,
+      "type": 12,
+      "item_id": 1346,
+      "num": 1,
+      "q": -1
+    },
+    {
+      "id": 8342,
+      "qid": 1943,
+      "kind": 2,
+      "type": 12,
+      "item_id": 1347,
+      "num": 1,
+      "q": -1
+    },
+    {
+      "id": 8333,
+      "qid": 1945,
+      "kind": 2,
+      "type": 12,
+      "item_id": 1128,
+      "num": 1,
+      "q": -1
+    },
+    {
+      "id": 8334,
+      "qid": 1947,
+      "kind": 2,
+      "type": 12,
+      "item_id": 1358,
+      "num": 1,
+      "q": -1
+    },
+    {
+      "id": 2958,
+      "qid": 3165,
+      "kind": 2,
+      "type": 12,
+      "item_id": 126,
+      "num": 1,
+      "q": 1
+    },
+    {
+      "id": 4586,
+      "qid": 4549,
+      "kind": 2,
+      "type": 12,
+      "item_id": 620,
+      "num": 1,
+      "q": 1
+    },
+    {
+      "id": 4600,
+      "qid": 4589,
+      "kind": 2,
+      "type": 12,
+      "item_id": 746,
+      "num": 1,
+      "q": 1
+    },
+    {
+      "id": 4603,
+      "qid": 4595,
+      "kind": 2,
+      "type": 12,
+      "item_id": 748,
+      "num": 1,
+      "q": 1
+    },
+    {
+      "id": 4621,
+      "qid": 4606,
+      "kind": 2,
+      "type": 12,
+      "item_id": 501,
+      "num": 1,
+      "q": 1
+    },
+    {
+      "id": 4640,
+      "qid": 4618,
+      "kind": 2,
+      "type": 12,
+      "item_id": 750,
+      "num": 2,
+      "q": 1
+    },
+    {
+      "id": 4641,
+      "qid": 4635,
+      "kind": 2,
+      "type": 12,
+      "item_id": 751,
+      "num": 1,
+      "q": 1
+    },
+    {
+      "id": 4889,
+      "qid": 4740,
+      "kind": 2,
+      "type": 12,
+      "item_id": 1926,
+      "num": 1,
+      "q": 1
+    },
+    {
+      "id": 5112,
+      "qid": 4772,
+      "kind": 2,
+      "type": 12,
+      "item_id": 831,
+      "num": 1,
+      "q": 1
+    },
+    {
+      "id": 8100,
+      "qid": 5315,
+      "kind": 2,
+      "type": 12,
+      "item_id": 1128,
+      "num": 1,
+      "q": -1
+    },
+    {
+      "id": 8282,
+      "qid": 31526,
+      "kind": 2,
+      "type": 12,
+      "item_id": 2012,
+      "num": 1,
+      "q": -1
+    },
+    {
+      "id": 8283,
+      "qid": 31526,
+      "kind": 2,
+      "type": 12,
+      "item_id": 2013,
+      "num": 1,
+      "q": -1
+    },
+    {
+      "id": 8374,
+      "qid": 31592,
+      "kind": 2,
+      "type": 12,
+      "item_id": 1345,
+      "num": 1,
+      "q": -1
+    },
+    {
+      "id": 8375,
+      "qid": 31593,
+      "kind": 2,
+      "type": 12,
+      "item_id": 1344,
+      "num": 1,
+      "q": -1
+    },
+    {
+      "id": 8394,
+      "qid": 31595,
+      "kind": 2,
+      "type": 12,
+      "item_id": 1349,
+      "num": 1,
+      "q": -1
+    },
+    {
+      "id": 8391,
+      "qid": 31607,
+      "kind": 2,
+      "type": 12,
+      "item_id": 1350,
+      "num": 1,
+      "q": -1
+    },
+    {
+      "id": 8392,
+      "qid": 31609,
+      "kind": 2,
+      "type": 12,
+      "item_id": 1351,
+      "num": 1,
+      "q": -1
+    },
+    {
+      "id": 8811,
+      "qid": 50329,
+      "kind": 2,
+      "type": 12,
+      "item_id": 2151,
+      "num": 1,
+      "q": 1
+    },
+    {
+      "id": 8812,
+      "qid": 50330,
+      "kind": 2,
+      "type": 12,
+      "item_id": 2152,
+      "num": 1,
+      "q": 1
+    },
+    {
+      "id": 8813,
+      "qid": 50331,
+      "kind": 2,
+      "type": 12,
+      "item_id": 2153,
+      "num": 1,
+      "q": 1
+    },
+    {
+      "id": 8829,
+      "qid": 50376,
+      "kind": 2,
+      "type": 12,
+      "item_id": 2181,
+      "num": 1,
+      "q": 1
+    }
+  ],
+  "npcs": [
+    {
+      "id": 128,
+      "name": "Hỏa Ma Vương",
+      "type": 20,
+      "pos_map_id": 21,
+      "sub_type": "3090|3302"
+    },
+    {
+      "id": 143,
+      "name": "Chiêu Tài Mao",
+      "type": 10,
+      "pos_map_id": 3,
+      "sub_type": "3165|3166|3167|3168|3169|3170|3171|3172|3173|3174|3175|3176|3177|3178|3179|3180|50377"
+    },
+    {
+      "id": 272,
+      "name": "Tộc Trưởng Bối Tư",
+      "type": 1,
+      "pos_map_id": 9,
+      "sub_type": "-1"
+    },
+    {
+      "id": 310,
+      "name": "Đạo Sư Bàn Địa",
+      "type": 11,
+      "pos_map_id": 12,
+      "sub_type": "3-0"
+    },
+    {
+      "id": 430,
+      "name": "Sứ Giả Viên",
+      "type": 8,
+      "pos_map_id": 3,
+      "sub_type": "-1"
+    },
+    {
+      "id": 447,
+      "name": "Thợ Săn A Phàm",
+      "type": 1,
+      "pos_map_id": 31,
+      "sub_type": "-1"
+    },
+    {
+      "id": 475,
+      "name": "Kê Vương",
+      "type": 20,
+      "pos_map_id": 3,
+      "sub_type": "50|5418|5419"
+    },
+    {
+      "id": 541,
+      "name": "Thành Chủ Tiên Lạp",
+      "type": 1,
+      "pos_map_id": 31,
+      "sub_type": "-1"
+    },
+    {
+      "id": 572,
+      "name": "Bang Chủ Răng Cửa",
+      "type": 20,
+      "pos_map_id": 2,
+      "sub_type": "56"
+    },
+    {
+      "id": 600,
+      "name": " Khảo Quan Trung Cấp",
+      "type": 19,
+      "pos_map_id": 31,
+      "sub_type": null
+    },
+    {
+      "id": 936,
+      "name": "Vệ Sĩ Quyến Cố",
+      "type": 19,
+      "pos_map_id": 30,
+      "sub_type": "-1"
+    },
+    {
+      "id": 941,
+      "name": "Lãnh Chúa Phệ Nhật",
+      "type": 20,
+      "pos_map_id": 36,
+      "sub_type": "3711"
+    },
+    {
+      "id": 1126,
+      "name": "Sứ Giả Thần Thánh",
+      "type": 20,
+      "pos_map_id": 36,
+      "sub_type": "4543"
+    },
+    {
+      "id": 1131,
+      "name": "Nô Lệ",
+      "type": 19,
+      "pos_map_id": 43,
+      "sub_type": "-1"
+    },
+    {
+      "id": 1168,
+      "name": "Tiểu Tinh Linh Mị Hoặc",
+      "type": 1,
+      "pos_map_id": 56,
+      "sub_type": "-1"
+    },
+    {
+      "id": 1840,
+      "name": "Vị Khách Thần Bí",
+      "type": 19,
+      "pos_map_id": 56,
+      "sub_type": "-1"
+    },
+    {
+      "id": 1841,
+      "name": "Võ Sĩ Tinh Anh Thánh Đường",
+      "type": 1,
+      "pos_map_id": 71,
+      "sub_type": "-1"
+    },
+    {
+      "id": 1843,
+      "name": "Võ Sĩ Tinh Anh Thánh Đường",
+      "type": 1,
+      "pos_map_id": 71,
+      "sub_type": "-1"
+    },
+    {
+      "id": 1844,
+      "name": "Công Chúa Tuyết Liên",
+      "type": 1,
+      "pos_map_id": 71,
+      "sub_type": "-1"
+    },
+    {
+      "id": 1849,
+      "name": "Thống Lĩnh Chiến Sĩ Thánh Đường",
+      "type": 1,
+      "pos_map_id": 71,
+      "sub_type": "-1"
+    },
+    {
+      "id": 1851,
+      "name": "Gia Tộc Mê Muội",
+      "type": 1,
+      "pos_map_id": 525,
+      "sub_type": "-1"
+    },
+    {
+      "id": 1852,
+      "name": "Hải Yêu",
+      "type": 1,
+      "pos_map_id": 525,
+      "sub_type": "-1"
+    },
+    {
+      "id": 1872,
+      "name": "Chu Ma Vương",
+      "type": 1,
+      "pos_map_id": 525,
+      "sub_type": "-1"
+    },
+    {
+      "id": 1875,
+      "name": "Thạch Bia Đổ Nát",
+      "type": 19,
+      "pos_map_id": 43,
+      "sub_type": "-1"
+    },
+    {
+      "id": 1876,
+      "name": "Ảo Ảnh Đen Tối",
+      "type": 19,
+      "pos_map_id": 20,
+      "sub_type": "-1"
+    },
+    {
+      "id": 2400,
+      "name": "Thành Chủ Thiên Không Thành",
+      "type": 1,
+      "pos_map_id": 88,
+      "sub_type": "-1"
+    }
+  ],
+  "creatures": [
+    {
+      "id": 92,
+      "name": "Khảo Quan Liêu Vân",
+      "element": 0,
+      "class_id": 7
+    },
+    {
+      "id": 94,
+      "name": "Khảo Quan Thiên Khung",
+      "element": 0,
+      "class_id": 7
+    },
+    {
+      "id": 96,
+      "name": "Khảo Quan Linh Vũ",
+      "element": 0,
+      "class_id": 7
+    },
+    {
+      "id": 99,
+      "name": "Khảo Quan Bàn Địa",
+      "element": 0,
+      "class_id": 7
+    },
+    {
+      "id": 126,
+      "name": "Chiêu Tài Mao",
+      "element": 0,
+      "class_id": 7
+    },
+    {
+      "id": 157,
+      "name": "Kê Vương",
+      "element": 0,
+      "class_id": 7
+    },
+    {
+      "id": 216,
+      "name": "Khảo Quan Huyền Lâm",
+      "element": 0,
+      "class_id": 7
+    },
+    {
+      "id": 330,
+      "name": "Khảo Quan Lưu Hỏa",
+      "element": 0,
+      "class_id": 7
+    },
+    {
+      "id": 501,
+      "name": "Hỏa Ma Vương",
+      "element": 0,
+      "class_id": 7
+    },
+    {
+      "id": 620,
+      "name": "Lãnh Chúa Phệ Nhật",
+      "element": 0,
+      "class_id": 7
+    },
+    {
+      "id": 746,
+      "name": "Phân Thân Sứ Giả",
+      "element": 0,
+      "class_id": 7
+    },
+    {
+      "id": 748,
+      "name": "Người Khảo Nghiệm",
+      "element": 0,
+      "class_id": 7
+    },
+    {
+      "id": 750,
+      "name": "Tà Quỷ",
+      "element": 0,
+      "class_id": 7
+    },
+    {
+      "id": 751,
+      "name": "Chiến Cuồng",
+      "element": 0,
+      "class_id": 7
+    },
+    {
+      "id": 831,
+      "name": "Tung Hỏa Quái",
+      "element": 0,
+      "class_id": 7
+    },
+    {
+      "id": 1128,
+      "name": "Ma Tâm【BOSS 3 Chuyển Sinh】",
+      "element": 0,
+      "class_id": 7
+    },
+    {
+      "id": 1344,
+      "name": "Kagemusha",
+      "element": 0,
+      "class_id": 7
+    },
+    {
+      "id": 1345,
+      "name": "Dũng Sĩ Bị Lãng Quên",
+      "element": 0,
+      "class_id": 7
+    },
+    {
+      "id": 1346,
+      "name": "Võ Sĩ Tinh Anh Thánh Đường",
+      "element": 0,
+      "class_id": 2
+    },
+    {
+      "id": 1347,
+      "name": "Thủ Lĩnh Ác Ma",
+      "element": 0,
+      "class_id": 2
+    },
+    {
+      "id": 1349,
+      "name": "Nguyên Soái Ác Ma",
+      "element": 0,
+      "class_id": 2
+    },
+    {
+      "id": 1350,
+      "name": "Sinh Vật Hải Dương",
+      "element": 0,
+      "class_id": 2
+    },
+    {
+      "id": 1351,
+      "name": "Hải Yêu",
+      "element": 0,
+      "class_id": 2
+    },
+    {
+      "id": 1358,
+      "name": "Đệ Tử Trưởng Lão Bàn Địa",
+      "element": 0,
+      "class_id": 7
+    },
+    {
+      "id": 1926,
+      "name": "Avatar【Sổ Tay Ma Thú】",
+      "element": 2,
+      "class_id": 4
+    },
+    {
+      "id": 2012,
+      "name": "Mehdi Urboss【Sổ Tay Ma Thú】",
+      "element": 1,
+      "class_id": 1
+    },
+    {
+      "id": 2013,
+      "name": "Fernando【Sổ Tay Ma Thú】",
+      "element": 1,
+      "class_id": 1
+    },
+    {
+      "id": 2151,
+      "name": "Thiên Không Cự Long",
+      "element": 0,
+      "class_id": 7
+    },
+    {
+      "id": 2152,
+      "name": "Á Long Siêu Cấp",
+      "element": 0,
+      "class_id": 7
+    },
+    {
+      "id": 2153,
+      "name": "Thần Long Siêu Cấp",
+      "element": 0,
+      "class_id": 7
+    },
+    {
+      "id": 2181,
+      "name": "Kho Báu Trên Không",
+      "element": 0,
+      "class_id": 7
+    }
+  ]
+}

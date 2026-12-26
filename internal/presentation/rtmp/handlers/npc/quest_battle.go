@@ -27,13 +27,17 @@ func (h *Handler) tryHandleQuestBattleNPCClick(ctx *rtmp.RPCContext, characterID
 		return false, nil, nil
 	}
 
-	questIDs := npcTemplate.ParsePipeDelimitedInts(npcTemplate.SubType)
+	questIDs := filterPositiveInts(npcTemplate.ParsePipeDelimitedInts(npcTemplate.SubType))
 
 	matchedQuestID, creatureIDs, ok := h.resolveQuestBattleCreatureIDs(ctx.Context, characterID, npcID, questIDs)
 	if !ok || len(creatureIDs) == 0 {
 		return false, nil, nil
 	}
 
+	return h.startQuestBattleForQuest(ctx, characterID, matchedQuestID, creatureIDs)
+}
+
+func (h *Handler) startQuestBattleForQuest(ctx *rtmp.RPCContext, characterID int64, matchedQuestID int, creatureIDs []int) (bool, interface{}, error) {
 	encounterLevel := h.questEncounterLevel(matchedQuestID)
 
 	enemyTemplates := make([]appcombat.NPCTemplateData, 0, len(creatureIDs))
@@ -157,6 +161,7 @@ func isQuestBattleNPCType(npcType creature.NPCType) bool {
 }
 
 func (h *Handler) questBattleMatchesNPC(questID, npcID int, questIDs []int) bool {
+	questIDs = filterPositiveInts(questIDs)
 	if len(questIDs) > 0 {
 		return slices.Contains(questIDs, questID)
 	}

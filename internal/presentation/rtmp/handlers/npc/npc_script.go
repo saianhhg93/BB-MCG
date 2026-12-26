@@ -173,6 +173,9 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		return nil, nil
 	}
 
+	if handled, err := h.handleBossQuestBattleScript(ctx, characterID, funcID); handled || err != nil {
+		return nil, err
+	}
 	if strings.HasPrefix(funcID, "farm_map_1_") {
 		if err := h.teleportToMap(ctx, characterID, 57); err != nil {
 			return nil, err
@@ -188,7 +191,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if strings.HasPrefix(funcID, "farm_quests_") {
 		idStr := funcID[len("farm_quests_"):]
 		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", npcID, "Hiện chưa có nhiệm vụ nông trường mới.")
+		h.sendOpenNPCInteraction(ctx, characterID, npcID)
 		return nil, nil
 	}
 	if handled, err := h.handleFarmScriptAction(ctx, characterID, funcID); handled || err != nil {
@@ -481,7 +484,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 			h.logger.Error("Failed to send openShopById callback", zap.Error(err))
 		}
 	case "related_quests_280":
-		ctx.Connection.SendCallback("onNpcMsg", 280, "Hiện chưa có nhiệm vụ nào.")
+		h.sendOpenNPCInteraction(ctx, characterID, 280)
 	case "clan_training_ask":
 		ctx.Connection.SendCallback("onNpcMsg", 1153, "Bạn chưa khiêu chiến nhiệm vụ tu hành của gia tộc này, hãy đến gặp Trưởng Lão Vô")
 	case "view_battle":
@@ -585,12 +588,14 @@ Sau khi tinh linh ở trạng thái {Thủ hộ} thì có thể tăng 5 thuộc 
 5.Nếu trong quá trình phát thưởng, người chơi không online có thể đến kênh 3 tìm ta nhận thưởng bổ sung!`
 		ctx.Connection.SendCallback("a", info)
 	case "view_quest_937":
-		ctx.Connection.SendCallback("onNpcMsg", 937, "Nghe nói làm cận vệ ở Quyến Cố Thành được trả lương rất khá.")
+		h.sendOpenNPCInteraction(ctx, characterID, 937)
 	case "exchange_250", "exchange_25":
 		ctx.Connection.SendCallback("onNpcMsg", 937, "Tính năng đang phát triển")
 	case "view_spirit_points":
 		ctx.Connection.SendCallback("a", "Điểm thần tu 100")
-	case "quest_spirit_929", "auto_spirit_929":
+	case "quest_spirit_929":
+		h.sendOpenNPCInteraction(ctx, characterID, 929)
+	case "auto_spirit_929":
 		ctx.Connection.SendCallback("onNpcMsg", 929, "Tính năng đang phát triển")
 	case "hlvt_start":
 		if err := h.teleportToMap(ctx, characterID, 79); err != nil {
