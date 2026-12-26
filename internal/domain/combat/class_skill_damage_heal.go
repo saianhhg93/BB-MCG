@@ -294,9 +294,7 @@ func (tp *TurnProcessor) executeClassHeal(actor *Participant, cmd *BattleCommand
 		if profile.Buff != nil {
 			tp.addShownEffect(target.ID, newBuffEffect(profile.Buff, max(profile.BuffRounds, 1), actor), state)
 		}
-		if len(state) > 0 {
-			actions = append(actions, tp.stateAction(target, state))
-		}
+		actions = tp.appendSupportStateAction(actions, actor, target, info.Template, state)
 	}
 	return append(actions, buildTurnBackAction(tp.battle.CurrentRound, actor))
 }

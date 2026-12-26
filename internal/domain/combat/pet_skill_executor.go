@@ -52,11 +52,10 @@ func (tp *TurnProcessor) executePetSkill(actor *Participant, cmd *BattleCommand,
 	if profile.Class == PetSkillDamage {
 		return tp.petDamage(cast)
 	}
-	actions := []*BattleAction{cast.opener()}
+	actions := []*BattleAction{tp.petSkillOpener(cast)}
 	for _, target := range cast.targets {
-		if state := tp.petSupport(cast, target); len(state) > 0 {
-			actions = append(actions, tp.stateAction(target, state))
-		}
+		state := tp.petSupport(cast, target)
+		actions = tp.appendSupportStateAction(actions, actor, target, info.Template, state)
 	}
 	if cast.swallowed > 0 {
 		state := map[string]interface{}{}
@@ -70,13 +69,25 @@ func (tp *TurnProcessor) executePetSkill(actor *Participant, cmd *BattleCommand,
 	return append(actions, tp.casterActions(cast, false)...)
 }
 
-func (c *petSkillCast) opener() *BattleAction {
+func (tp *TurnProcessor) petSkillOpener(c *petSkillCast) *BattleAction {
 	sk := c.info.Template
 	first := c.targets[0]
+	globalEffID, globalEffMS := skillGlobalEffect(sk)
 	return &BattleAction{
-		ActorID: c.actor.ID, ActorPosition: c.actor.Position, TargetID: first.ID, TargetPosition: first.Position,
-		ActionType: ActionTypeSkill, BehaviorID: 7, SkillID: c.cmd.SkillID, SkillType: skillTypeOfTemplate(sk),
-		SkillName: sk.Name, FrontEffID: sk.FrontEffID, SkillEffID: sk.SkillEffID, SourceState: c.cost,
+		Round:            tp.battle.CurrentRound,
+		ActorID:          c.actor.ID,
+		ActorPosition:    c.actor.Position,
+		TargetID:         first.ID,
+		TargetPosition:   first.Position,
+		ActionType:       ActionTypeSkill,
+		BehaviorID:       7,
+		SkillID:          c.cmd.SkillID,
+		SkillType:        skillTypeOfTemplate(sk),
+		SkillName:        sk.Name,
+		FrontEffID:       sk.FrontEffID,
+		GlobalFrontEffID: globalEffID,
+		GlobalEffMS:      globalEffMS,
+		SourceState:      c.cost,
 	}
 }
 

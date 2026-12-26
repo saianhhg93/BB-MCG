@@ -55,16 +55,14 @@ func TestFIX74_PlaybackMatrixContract(t *testing.T) {
 		{"permille_magic", domainskill.SkillTypeMagic, 2, true},
 	}
 
+	prevPermille := usePermilleV2
+	t.Cleanup(func() { usePermilleV2 = prevPermille })
 	for _, ec := range effectCases {
 		for _, targetCount := range []int{1, 3} {
 			for _, outcome := range outcomes {
 				for _, pattern := range patterns {
 					for _, mode := range modes {
-						if mode.permille {
-							t.Setenv("COMBAT_PERMILLE_V2", "1")
-						} else {
-							t.Setenv("COMBAT_PERMILLE_V2", "0")
-						}
+						usePermilleV2 = mode.permille
 						hp := 5000
 						if outcome == "kill" {
 							hp = 10

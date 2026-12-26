@@ -189,10 +189,12 @@ func (tp *TurnProcessor) executeHealSkill(actor *Participant, cmd *BattleCommand
 		targets = []*Participant{actor}
 	}
 
+	globalEffID, globalEffMS := skillGlobalEffect(sk)
+	effID := skillImpactEffect(sk)
 	actions := make([]*BattleAction, 0, len(targets))
-	for _, target := range targets {
+	for i, target := range targets {
 		heal := tp.heal(target, CalculateHealing(tp.effective(actor), sk))
-		actions = append(actions, &BattleAction{
+		act := &BattleAction{
 			Round:          tp.battle.CurrentRound,
 			ActorID:        actor.ID,
 			ActorPosition:  actor.Position,
@@ -204,8 +206,15 @@ func (tp *TurnProcessor) executeHealSkill(actor *Participant, cmd *BattleCommand
 			SkillType:      skillTypeOfTemplate(sk),
 			Damage:         -heal,
 			TargetNewHP:    target.CurrentHP,
+			SkillEffID:     effID,
 			SkillName:      sk.Name,
-		})
+		}
+		if i == 0 {
+			act.FrontEffID = sk.FrontEffID
+			act.GlobalFrontEffID = globalEffID
+			act.GlobalEffMS = globalEffMS
+		}
+		actions = append(actions, act)
 	}
 	if shouldTurnBackAfterStationarySkill(sk, false) {
 		actions = append(actions, buildTurnBackAction(tp.battle.CurrentRound, actor))
@@ -251,9 +260,11 @@ func (tp *TurnProcessor) executeBuffOrDebuffSkill(actor *Participant, cmd *Battl
 		landed = tp.applySkillBuff(actor, targets, &copied)
 	}
 
+	globalEffID, globalEffMS := skillGlobalEffect(sk)
+	effID := skillImpactEffect(sk)
 	actions := make([]*BattleAction, 0, len(targets))
-	for _, target := range targets {
-		actions = append(actions, &BattleAction{
+	for i, target := range targets {
+		act := &BattleAction{
 			Round:          tp.battle.CurrentRound,
 			ActorID:        actor.ID,
 			ActorPosition:  actor.Position,
@@ -266,7 +277,26 @@ func (tp *TurnProcessor) executeBuffOrDebuffSkill(actor *Participant, cmd *Battl
 			Damage:         0,
 			TargetNewHP:    target.CurrentHP,
 			SkillName:      sk.Name,
-		})
+		}
+		if i == 0 {
+			act.FrontEffID = sk.FrontEffID
+			act.GlobalFrontEffID = globalEffID
+			act.GlobalEffMS = globalEffMS
+		}
+		if target.Side == actor.Side {
+			act.SkillEffID = effID
+		}
+		actions = append(actions, act)
+	}
+	if effID > 0 {
+		for _, act := range landed {
+			if target := tp.battle.GetParticipant(act.ActorID); target != nil && target.Side != actor.Side {
+				if act.SourceState == nil {
+					act.SourceState = map[string]interface{}{}
+				}
+				act.SourceState["skillEff"] = effID
+			}
+		}
 	}
 	actions = append(actions, landed...)
 	if shouldTurnBackAfterStationarySkill(sk, false) {

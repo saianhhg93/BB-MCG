@@ -130,20 +130,22 @@ func (tp *TurnProcessor) executeArtifactSupport(
 ) []*BattleAction {
 	profile := info.Artifact
 	sk := info.Template
+	globalEffID, globalEffMS := skillGlobalEffect(sk)
 	opener := &BattleAction{
-		Round:          tp.battle.CurrentRound,
-		ActorID:        actor.ID,
-		ActorPosition:  actor.Position,
-		TargetID:       targets[0].ID,
-		TargetPosition: targets[0].Position,
-		ActionType:     ActionTypeSkill,
-		BehaviorID:     7,
-		SkillID:        cmd.SkillID,
-		SkillType:      skillTypeOfTemplate(sk),
-		SkillName:      sk.Name,
-		FrontEffID:     sk.FrontEffID,
-		SkillEffID:     sk.SkillEffID,
-		SourceState:    cost,
+		Round:            tp.battle.CurrentRound,
+		ActorID:          actor.ID,
+		ActorPosition:    actor.Position,
+		TargetID:         targets[0].ID,
+		TargetPosition:   targets[0].Position,
+		ActionType:       ActionTypeSkill,
+		BehaviorID:       7,
+		SkillID:          cmd.SkillID,
+		SkillType:        skillTypeOfTemplate(sk),
+		SkillName:        sk.Name,
+		FrontEffID:       sk.FrontEffID,
+		GlobalFrontEffID: globalEffID,
+		GlobalEffMS:      globalEffMS,
+		SourceState:      cost,
 	}
 	actions := []*BattleAction{opener}
 
@@ -171,9 +173,7 @@ func (tp *TurnProcessor) executeArtifactSupport(
 				tp.addShownEffect(target.ID, newBuffEffect(spec, profile.BuffRounds, actor), state)
 			}
 		}
-		if len(state) > 0 {
-			actions = append(actions, tp.stateAction(target, state))
-		}
+		actions = tp.appendSupportStateAction(actions, actor, target, info.Template, state)
 	}
 
 	actions = append(actions, buildTurnBackAction(tp.battle.CurrentRound, actor))

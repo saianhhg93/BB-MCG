@@ -51,20 +51,22 @@ func (tp *TurnProcessor) executeClassSkill(actor *Participant, cmd *BattleComman
 
 func (tp *TurnProcessor) classSkillOpener(actor, first *Participant, cmd *BattleCommand, info *SkillInfo, cost map[string]interface{}) *BattleAction {
 	sk := info.Template
+	globalEffID, globalEffMS := skillGlobalEffect(sk)
 	return &BattleAction{
-		Round:          tp.battle.CurrentRound,
-		ActorID:        actor.ID,
-		ActorPosition:  actor.Position,
-		TargetID:       first.ID,
-		TargetPosition: first.Position,
-		ActionType:     ActionTypeSkill,
-		BehaviorID:     7,
-		SkillID:        cmd.SkillID,
-		SkillType:      skillTypeOfTemplate(sk),
-		SkillName:      sk.Name,
-		FrontEffID:     sk.FrontEffID,
-		SkillEffID:     sk.SkillEffID,
-		SourceState:    cost,
+		Round:            tp.battle.CurrentRound,
+		ActorID:          actor.ID,
+		ActorPosition:    actor.Position,
+		TargetID:         first.ID,
+		TargetPosition:   first.Position,
+		ActionType:       ActionTypeSkill,
+		BehaviorID:       7,
+		SkillID:          cmd.SkillID,
+		SkillType:        skillTypeOfTemplate(sk),
+		SkillName:        sk.Name,
+		FrontEffID:       sk.FrontEffID,
+		GlobalFrontEffID: globalEffID,
+		GlobalEffMS:      globalEffMS,
+		SourceState:      cost,
 	}
 }
 
@@ -126,9 +128,7 @@ func (tp *TurnProcessor) executeClassCleanse(actor *Participant, cmd *BattleComm
 		if profile.Buff != nil && (profile.BuffRate <= 0 || tp.classBuffLandsOn(actor, target, profile.BuffRate, profile.Buff.Harmful)) {
 			tp.addShownEffect(target.ID, newBuffEffect(profile.Buff, profile.BuffRounds, actor), state)
 		}
-		if len(state) > 0 {
-			actions = append(actions, tp.stateAction(target, state))
-		}
+		actions = tp.appendSupportStateAction(actions, actor, target, info.Template, state)
 	}
 	return append(actions, buildTurnBackAction(tp.battle.CurrentRound, actor))
 }
@@ -164,11 +164,9 @@ func (tp *TurnProcessor) executeClassRevive(actor *Participant, cmd *BattleComma
 	if profile.Buff != nil {
 		tp.addShownEffect(target.ID, newBuffEffect(profile.Buff, profile.BuffRounds, actor), state)
 	}
-	return []*BattleAction{
-		tp.classSkillOpener(actor, target, cmd, info, cost),
-		tp.stateAction(target, state),
-		buildTurnBackAction(tp.battle.CurrentRound, actor),
-	}
+	actions := []*BattleAction{tp.classSkillOpener(actor, target, cmd, info, cost)}
+	actions = tp.appendSupportStateAction(actions, actor, target, info.Template, state)
+	return append(actions, buildTurnBackAction(tp.battle.CurrentRound, actor))
 }
 
 func (tp *TurnProcessor) executeClassHealCleanse(actor *Participant, cmd *BattleCommand, info *SkillInfo) []*BattleAction {
@@ -203,9 +201,7 @@ func (tp *TurnProcessor) executeClassHealCleanse(actor *Participant, cmd *Battle
 				state[k] = v
 			}
 		}
-		if len(state) > 0 {
-			actions = append(actions, tp.stateAction(target, state))
-		}
+		actions = tp.appendSupportStateAction(actions, actor, target, info.Template, state)
 	}
 	return append(actions, buildTurnBackAction(tp.battle.CurrentRound, actor))
 }
@@ -244,9 +240,7 @@ func (tp *TurnProcessor) executeClassBuff(actor *Participant, cmd *BattleCommand
 		if profile.Buff != nil && (profile.BuffRate <= 0 || tp.classBuffLandsOn(actor, target, profile.BuffRate, profile.Buff.Harmful)) {
 			tp.addShownEffect(target.ID, newBuffEffect(profile.Buff, profile.BuffRounds, actor), state)
 		}
-		if len(state) > 0 {
-			actions = append(actions, tp.stateAction(target, state))
-		}
+		actions = tp.appendSupportStateAction(actions, actor, target, info.Template, state)
 	}
 	return append(actions, buildTurnBackAction(tp.battle.CurrentRound, actor))
 }
@@ -274,8 +268,13 @@ func (tp *TurnProcessor) executeClassGuard(actor *Participant, cmd *BattleComman
 	eff.GuardTargetID = guarded.ID
 	state := tp.addShownEffect(actor.ID, eff, nil)
 	actions := []*BattleAction{tp.classSkillOpener(actor, guarded, cmd, info, cost)}
-	if len(state) > 0 {
-		actions = append(actions, tp.stateAction(actor, state))
+	if guarded.ID == actor.ID {
+		actions = tp.appendSupportStateAction(actions, actor, actor, info.Template, state)
+	} else {
+		if len(state) > 0 {
+			actions = append(actions, tp.stateAction(actor, state))
+		}
+		actions = tp.appendSupportStateAction(actions, actor, guarded, info.Template, nil)
 	}
 	return append(actions, buildTurnBackAction(tp.battle.CurrentRound, actor))
 }
@@ -295,9 +294,8 @@ func (tp *TurnProcessor) executeClassBerserkSoul(actor *Participant, cmd *Battle
 		if !target.IsAlive {
 			continue
 		}
-		if state := tp.addShownEffect(target.ID, newBuffEffect(profile.Buff, profile.BuffRounds, actor), nil); len(state) > 0 {
-			actions = append(actions, tp.stateAction(target, state))
-		}
+		state := tp.addShownEffect(target.ID, newBuffEffect(profile.Buff, profile.BuffRounds, actor), nil)
+		actions = tp.appendSupportStateAction(actions, actor, target, info.Template, state)
 	}
 	alive := float64(len(tp.battle.GetAliveParticipants(actor.Side)))
 	if alive > 0 {
@@ -321,11 +319,11 @@ func (tp *TurnProcessor) executeClassRandomStrike(actor *Participant, cmd *Battl
 	profile := info.Class
 	cost := profile.pay(actor)
 	actions := []*BattleAction{tp.classSkillOpener(actor, actor, cmd, info, cost)}
+	var selfState map[string]interface{}
 	if profile.Buff != nil {
-		if state := tp.addShownEffect(actor.ID, newBuffEffect(profile.Buff, max(profile.BuffRounds, 1), actor), nil); len(state) > 0 {
-			actions = append(actions, tp.stateAction(actor, state))
-		}
+		selfState = tp.addShownEffect(actor.ID, newBuffEffect(profile.Buff, max(profile.BuffRounds, 1), actor), nil)
 	}
+	actions = tp.appendSupportStateAction(actions, actor, actor, info.Template, selfState)
 	if tp.roll100() < profile.RandomStrikeChance {
 		var choices []int
 		for _, sid := range actor.LearnedSkillIDs {
@@ -375,7 +373,7 @@ func (tp *TurnProcessor) executeClassDrainMP(actor *Participant, cmd *BattleComm
 		drain := min(int(math.Round(raw)), maxDrain)
 		if drain > 0 {
 			target.CurrentMP -= drain
-			actions = append(actions, tp.stateAction(target, map[string]interface{}{"hMp": target.CurrentMP}))
+			actions = tp.appendSupportStateAction(actions, actor, target, info.Template, map[string]interface{}{"hMp": target.CurrentMP})
 		}
 	}
 	return append(actions, buildTurnBackAction(tp.battle.CurrentRound, actor))
