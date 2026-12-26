@@ -53,6 +53,7 @@ type Service struct {
 	guildMembership   GuildMembership
 	loopBossSummonsMu sync.Mutex
 	loopBossSummons   map[int64]*LoopBossSummon
+	charLocks         sync.Map
 }
 
 type dailyCounter struct {
@@ -618,29 +619,8 @@ func (s *Service) CanAcceptQuest(ctx context.Context, charID int64, questID int)
 }
 
 func (s *Service) AcceptQuest(ctx context.Context, charID int64, questID int, objectives []quest.Objective) (*quest.QuestProgress, error) {
-	canAccept, reason, err := s.CanAcceptQuest(ctx, charID, questID)
-	if err != nil {
-		return nil, err
-	}
-	if !canAccept {
-		s.logger.Debug("Cannot accept quest",
-			zap.Int64("character_id", charID),
-			zap.Int("quest_id", questID),
-			zap.String("reason", reason))
-		return nil, pkgerrors.ErrInvalidInput
-	}
-
-	qp := quest.NewQuestProgress(charID, questID, objectives)
-
-	if err := s.questRepo.Save(ctx, qp); err != nil {
-		return nil, err
-	}
-
-	s.logger.Info("Quest accepted",
-		zap.Int64("character_id", charID),
-		zap.Int("quest_id", questID))
-
-	return qp, nil
+	qp, _, _, _, err := s.AcceptQuestWithResult(ctx, charID, questID, objectives)
+	return qp, err
 }
 
 func (s *Service) AcceptQuestFromNPC(ctx context.Context, charID int64, questID int, npcID int, objectives []quest.Objective) (*quest.QuestProgress, error) {
@@ -1700,6 +1680,11 @@ func (s *Service) LoadCallBoard(ctx context.Context, charID int64) ([]*models.Qu
 			// Note: If all cached quests are active, list is empty. Fallback will generate new/empty list logic.
 			// But usually we just return what remains.
 			if len(list) > 0 {
+				filteredIDs := make([]int, 0, len(list))
+				for _, tpl := range list {
+					filteredIDs = append(filteredIDs, int(tpl.ID))
+				}
+				s.SaveCallBoardSession(charID, filteredIDs)
 				return list, nil
 			}
 			// If Cache exists but all taken -> Return empty list to force refresh or empty view?

@@ -52,50 +52,6 @@ func (h *Handler) sendAddQuestCallback(ctx *rtmp.RPCContext, charID int64, qp *d
 	}
 }
 
-func (h *Handler) getDefaultObjectives(questID int) []domainquest.Objective {
-	switch {
-	case questID < 100:
-		return []domainquest.Objective{{Type: domainquest.ObjectiveTalkToNPC, Target: questID, Current: 0, Required: 1}}
-	case questID < 1000:
-		return []domainquest.Objective{{Type: domainquest.ObjectiveKillMonster, Target: questID % 100, Current: 0, Required: 10}}
-	case questID < 2000:
-		return []domainquest.Objective{{Type: domainquest.ObjectiveCollectItem, Target: questID % 100, Current: 0, Required: 5}}
-	default:
-		return []domainquest.Objective{
-			{Type: domainquest.ObjectiveKillMonster, Target: 1, Current: 0, Required: 5},
-			{Type: domainquest.ObjectiveCollectItem, Target: 1, Current: 0, Required: 3},
-		}
-	}
-}
-
-func (h *Handler) parseObjectives(objList []interface{}) []domainquest.Objective {
-	objectives := make([]domainquest.Objective, 0, len(objList))
-	for _, obj := range objList {
-		objMap, ok := obj.(map[string]interface{})
-		if !ok {
-			continue
-		}
-
-		objective := domainquest.Objective{}
-		if t, ok := objMap["type"].(float64); ok {
-			objective.Type = domainquest.ObjectiveType(int(t))
-		}
-		if target, ok := objMap["target"].(float64); ok {
-			objective.Target = int(target)
-		}
-		if current, ok := objMap["current"].(float64); ok {
-			objective.Current = int(current)
-		}
-		if required, ok := objMap["required"].(float64); ok {
-			objective.Required = int(required)
-		}
-
-		objectives = append(objectives, objective)
-	}
-
-	return objectives
-}
-
 func getCurrencyAmount(c *domainchar.Character, key string) float64 {
 	switch key {
 	case "money":

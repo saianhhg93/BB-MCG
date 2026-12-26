@@ -1,0 +1,254 @@
+package quest
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"sync"
+
+	"mcgame-server/internal/domain/character"
+	"mcgame-server/internal/domain/quest"
+	"mcgame-server/internal/gamedata/models"
+	pkgerrors "mcgame-server/pkg/errors"
+
+	"go.uber.org/zap"
+)
+
+const (
+	MsgFeatureNotOpen   = "Tính năng này chưa mở."
+	MsgAreaNotOpen      = "Khu vực này hiện chưa mở."
+	MsgNotEnoughBindSil = "Không đủ bạc khóa."
+	MsgNotEnoughSilver  = "Không đủ bạc."
+	MsgNotEnoughBindGld = "Không đủ vàng khóa."
+	MsgNotEnoughGold    = "Không đủ vàng."
+	MsgQuestNotReady    = "Chưa hoàn thành mục tiêu nhiệm vụ."
+	MsgChooseOneReward  = "Hãy chọn 1 phần thưởng."
+	MsgBagFull          = "Túi đồ đã đầy, hãy dọn chỗ trống trước khi trả nhiệm vụ."
+	MsgPetSlotsFull     = "Số lượng thú cưng đã đạt tối đa."
+)
+
+var closedAreaTicketQuests = map[int]bool{
+	3979:  true,
+	4702:  true,
+	50332: true,
+}
+
+type QuestRuleError struct {
+	Message string
+}
+
+func (e *QuestRuleError) Error() string {
+	return e.Message
+}
+
+func RuleErrorMessage(err error) string {
+	if err == nil {
+		return ""
+	}
+	var ruleErr *QuestRuleError
+	if errors.As(err, &ruleErr) && ruleErr.Message != "" {
+		return ruleErr.Message
+	}
+	switch {
+	case errors.Is(err, pkgerrors.ErrInventoryFull):
+		return MsgBagFull
+	case errors.Is(err, pkgerrors.ErrInsufficientFunds):
+		return MsgNotEnoughSilver
+	default:
+		return "Không thể thực hiện yêu cầu nhiệm vụ này."
+	}
+}
+
+func (s *Service) lockChar(charID int64) func() {
+	v, _ := s.charLocks.LoadOrStore(charID, &sync.Mutex{})
+	mu := v.(*sync.Mutex)
+	mu.Lock()
+	return mu.Unlock
+}
+
+func translateCanAcceptReason(reason string) string {
+	switch {
+	case strings.Contains(reason, "not found"):
+		return "Không tìm thấy thông tin nhiệm vụ."
+	case strings.Contains(reason, "already in progress"):
+		return "Bạn đã nhận nhiệm vụ này rồi."
+	case strings.Contains(reason, "already completed"):
+		return "Bạn đã hoàn thành nhiệm vụ này rồi."
+	case strings.Contains(reason, "Level too low"):
+		return "Cấp độ chưa đủ để nhận nhiệm vụ này."
+	case strings.Contains(reason, "Level too high"):
+		return "Cấp độ đã vượt quá giới hạn nhiệm vụ."
+	case strings.Contains(reason, "Gender"):
+		return "Giới tính không phù hợp với nhiệm vụ."
+	case strings.Contains(reason, "Class"):
+		return "Nghề nghiệp không phù hợp với nhiệm vụ."
+	case strings.Contains(reason, "Prerequisite"):
+		return "Chưa hoàn thành nhiệm vụ tiền đề."
+	default:
+		return "Chưa đủ điều kiện nhận nhiệm vụ."
+	}
+}
+
+func (s *Service) checkAcceptFeeEligibility(char *character.Character, questTpl *models.QuestTemplate) (feeType int, feeAmount int64, err error) {
+	if questTpl == nil {
+		return 0, 0, nil
+	}
+	questID := int(questTpl.ID)
+	if closedAreaTicketQuests[questID] {
+		return 0, 0, &QuestRuleError{Message: MsgAreaNotOpen}
+	}
+	rt := int(questTpl.Rt)
+	rn := int64(questTpl.Rn)
+	if rt <= 0 || rn <= 0 {
+		return 0, 0, nil
+	}
+	switch rt {
+	case 1:
+		if char != nil && char.MoneyBind < rn {
+			return rt, rn, &QuestRuleError{Message: fmt.Sprintf("Không đủ ngân phiếu, cần %d.", rn)}
+		}
+		return rt, rn, nil
+	case 2:
+		if char != nil && char.Money < rn {
+			return rt, rn, &QuestRuleError{Message: fmt.Sprintf("Không đủ bạc, cần %d.", rn)}
+		}
+		return rt, rn, nil
+	case 3:
+		if char != nil && char.GoldBind < rn {
+			return rt, rn, &QuestRuleError{Message: fmt.Sprintf("Không đủ kim phiếu, cần %d.", rn)}
+		}
+		return rt, rn, nil
+	case 4:
+		if char != nil && char.Gold < rn {
+			return rt, rn, &QuestRuleError{Message: fmt.Sprintf("Không đủ vàng, cần %d.", rn)}
+		}
+		return rt, rn, nil
+	case 10:
+		if int(questTpl.Type) == 6 {
+			return 0, 0, &QuestRuleError{Message: MsgFeatureNotOpen}
+		}
+		if s.logger != nil {
+			s.logger.Info("Allowing rt=10 non-type-6 quest without fee (T1)",
+				zap.Int("quest_id", questID),
+				zap.Int("quest_type", int(questTpl.Type)),
+				zap.Int64("rn", rn))
+		}
+		return 0, 0, nil
+	case 13:
+		return 0, 0, &QuestRuleError{Message: MsgFeatureNotOpen}
+	default:
+		return 0, 0, &QuestRuleError{Message: MsgFeatureNotOpen}
+	}
+}
+
+func applyAcceptFee(char *character.Character, rt int, amount int64) bool {
+	if char == nil || amount <= 0 {
+		return false
+	}
+	switch rt {
+	case 1:
+		_, err := char.DeductBasicCurrency(character.BasicCurrencyMoneyBind, amount)
+		return err == nil
+	case 2:
+		_, err := char.DeductBasicCurrency(character.BasicCurrencyMoney, amount)
+		return err == nil
+	case 3:
+		_, err := char.DeductBasicCurrency(character.BasicCurrencyGoldBind, amount)
+		return err == nil
+	case 4:
+		_, err := char.DeductBasicCurrency(character.BasicCurrencyGold, amount)
+		return err == nil
+	default:
+		return false
+	}
+}
+
+func refundAcceptFee(char *character.Character, rt int, amount int64) {
+	if char == nil || amount <= 0 {
+		return
+	}
+	switch rt {
+	case 1:
+		_, _ = char.AddBasicCurrency(character.BasicCurrencyMoneyBind, amount)
+	case 2:
+		_, _ = char.AddBasicCurrency(character.BasicCurrencyMoney, amount)
+	case 3:
+		_, _ = char.AddBasicCurrency(character.BasicCurrencyGoldBind, amount)
+	case 4:
+		_, _ = char.AddBasicCurrency(character.BasicCurrencyGold, amount)
+	}
+}
+
+func (s *Service) AcceptQuestWithResult(ctx context.Context, charID int64, questID int, objectives []quest.Objective) (*quest.QuestProgress, *character.Character, int, int64, error) {
+	unlock := s.lockChar(charID)
+	defer unlock()
+
+	if closedAreaTicketQuests[questID] {
+		return nil, nil, 0, 0, &QuestRuleError{Message: MsgAreaNotOpen}
+	}
+
+	canAccept, reason, err := s.CanAcceptQuest(ctx, charID, questID)
+	if err != nil {
+		return nil, nil, 0, 0, err
+	}
+	if !canAccept {
+		if s.logger != nil {
+			s.logger.Debug("Cannot accept quest",
+				zap.Int64("character_id", charID),
+				zap.Int("quest_id", questID),
+				zap.String("reason", reason))
+		}
+		return nil, nil, 0, 0, &QuestRuleError{Message: translateCanAcceptReason(reason)}
+	}
+
+	var questTpl *models.QuestTemplate
+	if s.gameDataManager != nil {
+		questTpl = s.gameDataManager.GetQuest(questID)
+	}
+
+	var char *character.Character
+	feeType := 0
+	feeAmount := int64(0)
+	if questTpl != nil && int(questTpl.Rt) > 0 && questTpl.Rn > 0 {
+		if s.charRepo != nil {
+			char, err = s.charRepo.FindByID(ctx, charID)
+			if err != nil {
+				return nil, nil, 0, 0, err
+			}
+		}
+		feeType, feeAmount, err = s.checkAcceptFeeEligibility(char, questTpl)
+		if err != nil {
+			return nil, nil, 0, 0, err
+		}
+	}
+
+	charged := false
+	if feeType > 0 && feeAmount > 0 && char != nil && s.charRepo != nil {
+		if !applyAcceptFee(char, feeType, feeAmount) {
+			return nil, nil, 0, 0, &QuestRuleError{Message: MsgNotEnoughSilver}
+		}
+		if err := s.charRepo.Update(ctx, char); err != nil {
+			refundAcceptFee(char, feeType, feeAmount)
+			return nil, nil, 0, 0, err
+		}
+		charged = true
+	}
+
+	qp := quest.NewQuestProgress(charID, questID, objectives)
+	if err := s.questRepo.Save(ctx, qp); err != nil {
+		if charged && char != nil && s.charRepo != nil {
+			refundAcceptFee(char, feeType, feeAmount)
+			_ = s.charRepo.Update(ctx, char)
+		}
+		return nil, nil, 0, 0, err
+	}
+
+	if s.logger != nil {
+		s.logger.Info("Quest accepted",
+			zap.Int64("character_id", charID),
+			zap.Int("quest_id", questID))
+	}
+
+	return qp, char, feeType, feeAmount, nil
+}

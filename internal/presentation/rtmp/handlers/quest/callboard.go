@@ -32,22 +32,17 @@ func (h *Handler) TakeCBQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	h.logger.Info("TakeCBQuest called", zap.Int64("character_id", characterID), zap.Int("s_index", sIndex))
 
 	questID, err := h.questService.GetCallBoardQuestID(characterID, sIndex+1)
-	if err != nil {
-		h.logger.Warn("TakeCBQuest: Cache miss/invalid, attempting reload", zap.Error(err))
-		availableQuests, loadErr := h.questService.LoadCallBoard(ctx.Context, characterID)
-		if loadErr == nil && len(availableQuests) > 0 && sIndex >= 0 && sIndex < len(availableQuests) {
-			questID = int(availableQuests[sIndex].ID)
+	if err != nil || questID == 0 {
+		h.logger.Warn("TakeCBQuest: CallBoard snapshot miss/invalid", zap.Error(err))
+		if ctx.Connection != nil {
+			_ = ctx.Connection.SendCallback("onSystemMidMsg", "Bảng treo thưởng đã đổi, hãy mở lại.")
 		}
-	}
-
-	if questID == 0 {
-		h.logger.Error("TakeCBQuest: Could not resolve quest ID")
 		return map[string]interface{}{"f": false}, nil
 	}
 
 	h.logger.Info("Resolved CallBoard quest", zap.Int("s_index", sIndex), zap.Int("resolved_id", questID))
 
-	qp, err := h.questService.AcceptQuest(ctx.Context, characterID, questID, h.getDefaultObjectives(questID))
+	qp, err := h.questService.AcceptQuest(ctx.Context, characterID, questID, h.questService.GetInitialObjectives(questID))
 	if err != nil {
 		h.logger.Error("Failed to accept CB quest", zap.Error(err))
 		return map[string]interface{}{"f": false}, nil

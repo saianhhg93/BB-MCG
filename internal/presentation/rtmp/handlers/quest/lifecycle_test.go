@@ -442,13 +442,8 @@ func TestTakeBuildQuest_GrantsConfiguredQuestStartItems(t *testing.T) {
 	if err != nil {
 		t.Fatalf("take build quest: %v", err)
 	}
-
-	resultMap, ok := result.(map[string]interface{})
-	if !ok {
-		t.Fatalf("expected map result, got %T", result)
-	}
-	if flag, ok := resultMap["flag"].(bool); !ok || !flag {
-		t.Fatalf("expected success flag, got %#v", resultMap["flag"])
+	if result != nil {
+		t.Fatalf("expected nil result on TakeBuildQuest success, got %#v", result)
 	}
 
 	items, err := itemRepo.FindByCharacterAndSlotType(context.Background(), 1, domainitem.SlotTypeQuestBag)

@@ -50,9 +50,21 @@ func (h *Handler) TakeQuest(ctx *rtmp.RPCContext, args []interface{}) (interface
 		npcID = value
 	}
 
-	qp, err := h.questService.AcceptQuest(ctx.Context, characterID, questID, h.questService.GetInitialObjectives(questID))
+	if tpl := h.questService.GetQuestTemplate(questID); tpl != nil && (int(tpl.Type) == 7 || int(tpl.Type) == 9) {
+		return map[string]interface{}{"flag": false, "info": "Không thể nhận loại nhiệm vụ này qua đường dẫn trực tiếp."}, nil
+	}
+
+	qp, char, _, feeAmount, err := h.questService.AcceptQuestWithResult(ctx.Context, characterID, questID, h.questService.GetInitialObjectives(questID))
 	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
+		return map[string]interface{}{"flag": false, "info": appquest.RuleErrorMessage(err)}, nil
+	}
+	if feeAmount > 0 && char != nil && ctx.Connection != nil {
+		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
+			"moneyBind": char.MoneyBind,
+			"money":     char.Money,
+			"goldBind":  char.GoldBind,
+			"gold":      char.Gold,
+		})
 	}
 
 	h.logger.Info("Quest accepted", zap.Int64("character_id", characterID), zap.Int("quest_id", questID))
@@ -87,7 +99,7 @@ func (h *Handler) TakeQuest(ctx *rtmp.RPCContext, args []interface{}) (interface
 }
 
 func (h *Handler) TakeBuildQuest(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if len(args) < 2 {
+	if len(args) < 1 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 
@@ -95,32 +107,63 @@ func (h *Handler) TakeBuildQuest(ctx *rtmp.RPCContext, args []interface{}) (inte
 	if err != nil {
 		return nil, err
 	}
-	questID, err := parseIntArg(args[0])
-	if err != nil {
-		return nil, err
+
+	questID := 0
+	npcID := 0
+	switch v := args[0].(type) {
+	case map[string]interface{}:
+		if val, ok := v["id"]; ok {
+			questID, _ = parseIntArg(val)
+		} else if val, ok := v["i"]; ok {
+			questID, _ = parseIntArg(val)
+		}
+		if val, ok := v["nid"]; ok {
+			npcID, _ = parseIntArg(val)
+		} else if val, ok := v["npcId"]; ok {
+			npcID, _ = parseIntArg(val)
+		} else if val, ok := v["npcID"]; ok {
+			npcID, _ = parseIntArg(val)
+		}
+		if len(args) >= 2 && npcID == 0 {
+			if parsed, pErr := parseIntArg(args[1]); pErr == nil {
+				npcID = parsed
+			}
+		}
+	default:
+		if len(args) < 2 {
+			return nil, pkgerrors.ErrInvalidArgs
+		}
+		questID, err = parseIntArg(args[0])
+		if err != nil {
+			return nil, err
+		}
+		npcID, err = parseIntArg(args[1])
+		if err != nil {
+			return nil, err
+		}
 	}
-	npcID, err := parseIntArg(args[1])
-	if err != nil {
-		return nil, err
+	if questID <= 0 {
+		return map[string]interface{}{"flag": false, "info": "Không tìm thấy thông tin nhiệm vụ."}, nil
 	}
 
 	objectives := h.questService.GetInitialObjectives(questID)
-	if len(args) >= 3 {
-		if list, ok := args[2].([]interface{}); ok {
-			objectives = h.parseObjectives(list)
-		}
-	}
 
-	qp, err := h.questService.AcceptQuestFromNPC(ctx.Context, characterID, questID, npcID, objectives)
+	qp, char, _, feeAmount, err := h.questService.AcceptQuestWithResult(ctx.Context, characterID, questID, objectives)
 	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
+		return map[string]interface{}{"flag": false, "info": appquest.RuleErrorMessage(err)}, nil
+	}
+	if feeAmount > 0 && char != nil && ctx.Connection != nil {
+		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
+			"moneyBind": char.MoneyBind,
+			"money":     char.Money,
+			"goldBind":  char.GoldBind,
+			"gold":      char.Gold,
+		})
 	}
 
 	h.logger.Info("Quest accepted from NPC", zap.Int64("character_id", characterID), zap.Int("quest_id", questID), zap.Int("npc_id", npcID))
 	h.sendAddQuestCallback(ctx, characterID, qp)
 	h.grantQuestStartItems(ctx, characterID, questID)
-
-	activeQuests, _ := h.questService.GetActiveQuests(ctx.Context, characterID)
 
 	if h.questNotify != nil {
 		questTemplate := h.questService.GetQuestTemplate(questID)
@@ -141,7 +184,7 @@ func (h *Handler) TakeBuildQuest(ctx *rtmp.RPCContext, args []interface{}) (inte
 		}
 	}
 
-	return map[string]interface{}{"flag": true, "qn": len(activeQuests)}, nil
+	return nil, nil
 }
 
 func (h *Handler) resolveQuestStartGrants(questID int) []questStartItemGrant {
