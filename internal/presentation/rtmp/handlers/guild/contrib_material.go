@@ -11,6 +11,8 @@ import (
 	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
+
+	"go.uber.org/zap"
 )
 
 const (
@@ -87,6 +89,7 @@ func (h *Handler) ContribMaterial(ctx *rtmp.RPCContext, args []interface{}) (int
 		return nil, pkgerrors.ErrCharacterNotFound
 	}
 
+	origItem := *itemData
 	updatedItem, deleted, err := h.itemService.ConsumeItemStackByID(ctx.Context, characterID, slotID, countValue)
 	if err != nil {
 		return nil, err
@@ -94,11 +97,42 @@ func (h *Handler) ContribMaterial(ctx *rtmp.RPCContext, args []interface{}) (int
 
 	warehouseSlot, err := h.guildService.AddWarehouseMaterial(ctx.Context, guildItem.ID, materialTemplateID, guildMaterialCount)
 	if err != nil {
+		if restoreErr := h.itemService.RestoreConsumedStack(ctx.Context, characterID, &origItem, countValue, deleted); restoreErr != nil && h.logger != nil {
+			h.logger.Warn("Failed to restore material after warehouse error",
+				zap.Int64("character_id", characterID),
+				zap.Int64("slot_id", slotID),
+				zap.Int("count", countValue),
+				zap.Error(restoreErr))
+		}
 		return nil, guildError(err)
 	}
 
 	updatedGuild, err := h.guildService.AddContribution(ctx.Context, guildItem.ID, characterID, 0, 0, int64(personalContrib))
 	if err != nil {
+		if warehouseSlot != nil {
+			if warehouseSlot.StackCount <= guildMaterialCount {
+				if rbErr := h.guildService.RemoveWarehouseSlot(ctx.Context, guildItem.ID, warehouseSlot.ID); rbErr != nil && h.logger != nil {
+					h.logger.Warn("Failed to remove warehouse slot on contrib rollback",
+						zap.Int64("guild_id", guildItem.ID),
+						zap.Int64("slot_id", warehouseSlot.ID),
+						zap.Error(rbErr))
+				}
+			} else {
+				if rbErr := h.guildService.UpdateWarehouseSlot(ctx.Context, guildItem.ID, warehouseSlot.ID, warehouseSlot.SlotIndex, warehouseSlot.StackCount-guildMaterialCount); rbErr != nil && h.logger != nil {
+					h.logger.Warn("Failed to revert warehouse stack on contrib rollback",
+						zap.Int64("guild_id", guildItem.ID),
+						zap.Int64("slot_id", warehouseSlot.ID),
+						zap.Error(rbErr))
+				}
+			}
+		}
+		if restoreErr := h.itemService.RestoreConsumedStack(ctx.Context, characterID, &origItem, countValue, deleted); restoreErr != nil && h.logger != nil {
+			h.logger.Warn("Failed to restore material after contribution error",
+				zap.Int64("character_id", characterID),
+				zap.Int64("slot_id", slotID),
+				zap.Int("count", countValue),
+				zap.Error(restoreErr))
+		}
 		return nil, guildError(err)
 	}
 	if updatedChar, chErr := h.charService.GetByID(ctx.Context, characterID); chErr == nil && updatedChar != nil {

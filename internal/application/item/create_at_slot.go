@@ -44,3 +44,21 @@ func (s *Service) AddItemWithBindAndColorAtSlot(ctx context.Context, charID int6
 
 	return it, nil
 }
+
+func (s *Service) RestoreConsumedStack(ctx context.Context, charID int64, snapshot *domainitem.Item, count int, wasDeleted bool) error {
+	if s == nil || s.itemRepo == nil || count <= 0 || snapshot == nil {
+		return nil
+	}
+	if !wasDeleted && snapshot.ID > 0 {
+		existing, err := s.itemRepo.FindByID(ctx, snapshot.ID)
+		if err == nil && existing != nil && existing.CharacterID == charID {
+			existing.StackCount += count
+			return s.itemRepo.Update(ctx, existing)
+		}
+	}
+	_, err := s.AddItemWithBindAndColorAtSlot(ctx, charID, snapshot.TemplateID, snapshot.ItemType, count, snapshot.IsBound, snapshot.ColorCode, snapshot.SlotType, snapshot.SlotIndex)
+	if pkgerrors.Is(err, pkgerrors.ErrSlotOccupied) {
+		_, err = s.AddItemWithBindAndColor(ctx, charID, snapshot.TemplateID, snapshot.ItemType, count, snapshot.IsBound, snapshot.ColorCode)
+	}
+	return err
+}
