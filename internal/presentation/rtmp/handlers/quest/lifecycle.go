@@ -360,9 +360,8 @@ func (h *Handler) FinishQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 				loopID, _ := loopInfo["id"].(int)
 				round, _ := loopInfo["ft"].(int)
 				h.eventBus.EmitLoopQuestFinished(ctx.Context, characterID, int64(questID), loopID, round)
-			} else {
-				h.eventBus.EmitQuestFinished(ctx.Context, characterID, int64(questID))
 			}
+			h.eventBus.EmitQuestFinished(ctx.Context, characterID, int64(questID))
 		}
 		if _, ok := rewards["activePet"].(map[string]interface{}); ok && h.petService != nil {
 			pet, err := h.petService.GetActivePet(ctx.Context, characterID)

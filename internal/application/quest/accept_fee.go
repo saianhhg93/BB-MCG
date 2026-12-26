@@ -350,7 +350,7 @@ func (s *Service) AcceptQuestWithFeeInfo(ctx context.Context, charID int64, ques
 	}
 	if saveErr != nil {
 		if isCallBoard {
-			_ = s.clearCallBoardActive(ctx, charID, questID)
+			_ = s.revertCallBoardAccepted(ctx, charID, questID)
 		}
 		refund()
 		return nil, nil, emptyFee, saveErr

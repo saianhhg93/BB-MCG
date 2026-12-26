@@ -154,6 +154,10 @@ func (r *cbItemRepo) UpdateStack(_ context.Context, id int64, count int) error {
 	return nil
 }
 
+func (r *cbItemRepo) FindEquipped(context.Context, int64) ([]*domainitem.Item, error) {
+	return nil, nil
+}
+
 func TestFIX77B_CallBoardPersistRefreshColorsAndRewards(t *testing.T) {
 	ctx := context.Background()
 	quests := []models.QuestTemplate{

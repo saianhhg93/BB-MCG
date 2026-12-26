@@ -109,6 +109,7 @@ func (s *Service) SaveCallBoardSession(charID int64, questIDs []int) {
 		slots = append(slots, callBoardSlot{ID: id, Color: 0, Taken: false})
 	}
 	st.Quests = slots
+	st.Issued = len(slots) > 0
 	_ = s.saveCallBoardState(ctx, charID, st)
 }
 
@@ -165,7 +166,10 @@ func (s *Service) LoadCallBoard(ctx context.Context, charID int64) ([]*models.Qu
 	if err != nil {
 		return nil, err
 	}
-	if len(st.Quests) > 0 && s.gameDataManager != nil {
+	if st.Issued {
+		if s.gameDataManager == nil {
+			return []*models.QuestTemplate{}, nil
+		}
 		activeQuests, _ := s.questRepo.FindActiveByCharacter(ctx, charID)
 		activeMap := make(map[int]bool, len(activeQuests))
 		for _, q := range activeQuests {
@@ -184,11 +188,10 @@ func (s *Service) LoadCallBoard(ctx context.Context, charID int64) ([]*models.Qu
 			kept = append(kept, slot)
 			list = append(list, tpl)
 		}
-		if len(list) > 0 {
-			st.Quests = kept
-			_ = s.saveCallBoardState(ctx, charID, st)
-			return list, nil
-		}
+		st.Quests = kept
+		st.Issued = true
+		_ = s.saveCallBoardState(ctx, charID, st)
+		return list, nil
 	}
 
 	var char *character.Character
@@ -210,6 +213,7 @@ func (s *Service) LoadCallBoard(ctx context.Context, charID int64) ([]*models.Qu
 		slots = append(slots, callBoardSlot{ID: int(q.ID), Color: s.rollCallBoardColor()})
 	}
 	st.Quests = slots
+	st.Issued = len(slots) > 0
 	if err := s.saveCallBoardState(ctx, charID, st); err != nil {
 		return nil, err
 	}
@@ -271,6 +275,7 @@ func (s *Service) RefreshCallBoard(ctx context.Context, charID int64, refreshTyp
 		})
 	}
 	st.Quests = slots
+	st.Issued = true
 	st.Refreshes++
 	if err := s.saveCallBoardState(ctx, charID, st); err != nil {
 		_, _ = s.itemService.AddItemWithBind(ctx, charID, itemID, pkgitem.ItemTypeConsumable, 1, itemConsumed.IsBound)
@@ -330,5 +335,28 @@ func (s *Service) clearCallBoardActive(ctx context.Context, charID int64, questI
 		return nil
 	}
 	delete(st.Active, key)
+	return s.saveCallBoardState(ctx, charID, st)
+}
+
+func (s *Service) revertCallBoardAccepted(ctx context.Context, charID int64, questID int) error {
+	st, err := s.loadCallBoardState(ctx, charID)
+	if err != nil {
+		return err
+	}
+	changed := false
+	key := strconv.Itoa(questID)
+	if _, exists := st.Active[key]; exists {
+		delete(st.Active, key)
+		changed = true
+	}
+	for i := range st.Quests {
+		if st.Quests[i].ID == questID && st.Quests[i].Taken {
+			st.Quests[i].Taken = false
+			changed = true
+		}
+	}
+	if !changed {
+		return nil
+	}
 	return s.saveCallBoardState(ctx, charID, st)
 }

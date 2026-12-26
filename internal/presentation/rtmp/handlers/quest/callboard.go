@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strconv"
 
+	appquest "mcgame-server/internal/application/quest"
 	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
@@ -45,6 +46,9 @@ func (h *Handler) TakeCBQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	qp, err := h.questService.AcceptQuest(ctx.Context, characterID, questID, h.questService.GetInitialObjectives(questID))
 	if err != nil {
 		h.logger.Error("Failed to accept CB quest", zap.Error(err))
+		if ctx.Connection != nil {
+			_ = ctx.Connection.SendCallback("onSystemMidMsg", appquest.RuleErrorMessage(err))
+		}
 		return map[string]interface{}{"f": false}, nil
 	}
 

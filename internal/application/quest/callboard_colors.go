@@ -19,6 +19,7 @@ type callBoardSlot struct {
 
 type callBoardState struct {
 	Day       string          `json:"day"`
+	Issued    bool            `json:"issued"`
 	Quests    []callBoardSlot `json:"quests"`
 	Refreshes int             `json:"refreshes"`
 	Active    map[string]int  `json:"active"`
@@ -64,8 +65,11 @@ func (s *Service) loadCallBoardState(ctx context.Context, charID int64) (*callBo
 	}
 	if st.Day != today {
 		st.Day = today
+		st.Issued = false
 		st.Quests = nil
 		st.Refreshes = 0
+	} else if !st.Issued && (len(st.Quests) > 0 || st.Refreshes > 0) {
+		st.Issued = true
 	}
 	return st, nil
 }

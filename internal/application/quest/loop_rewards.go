@@ -5,6 +5,7 @@ package quest
 import (
 	"context"
 	"math"
+	"math/rand"
 	"strconv"
 	"time"
 
@@ -89,7 +90,7 @@ func (s *Service) roll(n int) int {
 		}
 		return v
 	}
-	return int(s.now().UnixNano()%int64(n)+int64(n)) % n
+	return rand.Intn(n)
 }
 
 func CalcLoopRoundRewards(loopID, level, round int) LoopRoundReward {

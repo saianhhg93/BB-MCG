@@ -6,6 +6,7 @@ import (
 
 	"mcgame-server/internal/application/item"
 	"mcgame-server/internal/domain/character"
+	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/domain/quest"
 	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/gamedata/predef"
@@ -104,6 +105,14 @@ func (s *Service) CompleteQuestWithChoice(ctx context.Context, charID int64, que
 		return nil, nil, wrapRollbackErr(err, ledger)
 	}
 
+	var activePetSnap *domainpet.Pet
+	if s.petService != nil {
+		if ap, pErr := s.petService.GetActivePet(ctx, charID); pErr == nil && ap != nil {
+			cp := *ap
+			activePetSnap = &cp
+		}
+	}
+
 	rewards, grantedPetIDs, err := s.applySelectedRewardsWithLedger(ctx, ledger, charID, questID, qp.CompletionCount, selectedAwards)
 	if err != nil {
 		if ledger != nil {
@@ -112,6 +121,9 @@ func (s *Service) CompleteQuestWithChoice(ctx context.Context, charID int64, que
 		if s.petService != nil {
 			for _, pid := range grantedPetIDs {
 				_ = s.petService.DeletePet(ctx, charID, pid)
+			}
+			if activePetSnap != nil {
+				_ = s.petService.RestorePetState(ctx, charID, activePetSnap)
 			}
 		}
 		if s.charRepo != nil && char != nil {
@@ -132,6 +144,9 @@ func (s *Service) CompleteQuestWithChoice(ctx context.Context, charID int64, que
 			if s.petService != nil {
 				for _, pid := range grantedPetIDs {
 					_ = s.petService.DeletePet(ctx, charID, pid)
+				}
+				if activePetSnap != nil {
+					_ = s.petService.RestorePetState(ctx, charID, activePetSnap)
 				}
 			}
 			if s.charRepo != nil && char != nil {

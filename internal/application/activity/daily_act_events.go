@@ -99,6 +99,11 @@ func (s *DailyActService) OnBattleEnded(_ context.Context, _ int64, _ int, _ boo
 }
 
 func (s *DailyActService) OnQuestFinished(ctx context.Context, charID, questID int64) error {
+	if s.gameData != nil && questID > 0 {
+		if q := s.gameData.GetQuest(int(questID)); q != nil && int(q.Type) == 7 {
+			return nil
+		}
+	}
 	taskID := s.classifyQuestDiaryTask(int(questID), 0)
 	if taskID == "" {
 		return nil

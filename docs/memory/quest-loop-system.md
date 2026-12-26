@@ -115,5 +115,5 @@ Per `docs/plans/2026-07-05_01_LOOP_BOSS_SUMMON.md`. Makes the 5 Trị An/Trừ M
   - `lid 7` (*Thần Tu*): `0` EXP nhân vật & pet; cộng `level × 100 × hệ số D1` điểm thần tu (`CurrencySpirituality = 241`).
   - `lid 9` (*200 Vòng*): dùng `k%10`, nhân `1 + 0,05 × (k/10)`; bỏ cộng EXP nhân thêm cũ trong `loop_milestone.go`.
 - **Reset theo ngày (`A2`):** `lid 2, 4, 5, 6, 16` chặn nhận lại nếu `TakeDateMs` trong hôm nay (`pkg/gametime`), cả khi huỷ giữa chừng. `lid 7` giữ `600s`, `lid 9` giữ `72h`.
-- **Phí nhận 200 Vòng (`A3`):** `level × 1.000` bạc trong `TakeLoopWithFee` (thu 1 lần, lỗi hoàn bạc, gửi `onUPP {"money"}` và thông báo).
-- **Quà mốc (`loop_milestones_table.go`, `A4`):** bốc 1 lần trước `ledger.Room`, hỗ trợ *Ấn Chương Bất Khuất* (`339–349`, cấp cao nhất `<= char.Level`) và hoàn tác đủ túi, ấn chương, tiền, Chiến tích, điểm thần tu, EXP nhân vật và **EXP pet** (`RestorePetState`).
+- **Phí nhận 200 Vòng (`A3`, `FIX_77_R1` `N5`):** `level × 1.000` bạc trong `TakeLoopWithFee` (thu 1 lần, lỗi hoàn bạc, gửi `onUPP {"money"}` và thông báo). Nếu `grantLoopChild` lỗi thì khôi phục đúng trạng thái vòng trước đó (không để `take_date_ms` mới khoá 200 Vòng `72h` hay vòng ngày tới mai).
+- **Quà mốc (`loop_milestones_table.go`, `A4`, `FIX_77_R1` `N1`):** bốc 1 lần bằng `rand.Intn` (`Service.roll`) trước `ledger.Room`, hỗ trợ *Ấn Chương Bất Khuất* (`339–349`, cấp cao nhất `<= char.Level`) và hoàn tác đủ túi, ấn chương, tiền, Chiến tích, điểm thần tu, EXP nhân vật và **EXP pet** (`RestorePetState`).

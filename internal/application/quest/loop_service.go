@@ -178,6 +178,17 @@ func (s *Service) TakeLoopWithFee(ctx context.Context, charID int64, lid int) (*
 		}
 	}
 
+	var prevState *quest.LoopState
+	if existingStates, gErr := s.loopRepo.GetAll(ctx, charID); gErr == nil {
+		for _, st := range existingStates {
+			if st != nil && st.LoopID == lid {
+				cp := *st
+				prevState = &cp
+				break
+			}
+		}
+	}
+
 	state := quest.NewLoopState(charID, lid, s.nowMs())
 	state.ActiveQuestID = int(child.ID)
 	saved, err := s.loopRepo.Upsert(ctx, state)
@@ -188,7 +199,12 @@ func (s *Service) TakeLoopWithFee(ctx context.Context, charID int64, lid int) (*
 
 	qp, err := s.grantLoopChild(ctx, charID, int(child.ID))
 	if err != nil {
-		_, _ = s.loopRepo.Deactivate(ctx, charID, lid)
+		if prevState != nil {
+			prevCopy := *prevState
+			_, _ = s.loopRepo.Upsert(ctx, &prevCopy)
+		} else {
+			_, _ = s.loopRepo.Upsert(ctx, &quest.LoopState{CharacterID: charID, LoopID: lid})
+		}
 		refundFee()
 		return nil, nil, nil, 0, err
 	}

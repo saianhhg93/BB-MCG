@@ -914,6 +914,9 @@ func (s *Service) GetLoopQuestStartTime(questType int) int64 {
 }
 
 func (s *Service) AbandonQuest(ctx context.Context, charID int64, questID int) error {
+	unlock := s.lockChar(charID)
+	defer unlock()
+
 	if s.gameDataManager != nil {
 		if questTpl := s.gameDataManager.GetQuest(questID); questTpl != nil && int(questTpl.Type) == predef.QuestTypeNewbie {
 			return pkgerrors.ErrQuestNotAvailable
