@@ -63,6 +63,7 @@ type Connection struct {
 	creatureTemplateWaiters map[int][]chan struct{}
 	loadedSkillTemplates    map[int]bool
 	skillTemplateWaiters    map[int][]chan struct{}
+	npcQuestStates          map[int]int
 }
 
 type SessionContext struct {
@@ -139,6 +140,9 @@ func (c *Connection) Close() {
 		if c.netConn != nil {
 			_ = c.netConn.Close()
 		}
+		c.mutex.Lock()
+		c.npcQuestStates = nil
+		c.mutex.Unlock()
 	})
 }
 
@@ -262,8 +266,39 @@ func (c *Connection) SetProtocol(protocol string) {
 func (c *Connection) SetSceneInfo(mapID int, characterID int64) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
+	if c.currentMapID != mapID {
+		c.npcQuestStates = nil
+	}
 	c.currentMapID = mapID
 	c.characterIDNum = characterID
+}
+
+func (c *Connection) ShouldSendNpcQuestState(npcID, state int) bool {
+	if c == nil || npcID <= 0 {
+		return false
+	}
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	if c.npcQuestStates == nil {
+		c.npcQuestStates = make(map[int]int)
+	}
+	if prev, ok := c.npcQuestStates[npcID]; ok && prev == state {
+		return false
+	}
+	c.npcQuestStates[npcID] = state
+	return true
+}
+
+func (c *Connection) RecordNpcQuestState(npcID, state int) {
+	if c == nil || npcID <= 0 {
+		return
+	}
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	if c.npcQuestStates == nil {
+		c.npcQuestStates = make(map[int]int)
+	}
+	c.npcQuestStates[npcID] = state
 }
 
 func (c *Connection) GetSceneInfo() (int, int64) {

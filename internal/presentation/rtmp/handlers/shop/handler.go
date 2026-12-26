@@ -88,6 +88,6 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 
 func (h *Handler) checkQuestUpdates(ctx *rtmp.RPCContext, characterID int64) {
 	if h.questNotify != nil {
-		h.questNotify.PushQuestProgress(ctx, characterID)
+		h.questNotify.PushCollectQuestNpcStates(ctx, characterID)
 	}
 }

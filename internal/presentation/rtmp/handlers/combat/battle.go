@@ -354,6 +354,15 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 			}, nil
 		}
 		if !firstClaim {
+			ctx.Connection.ClearBattle()
+			_ = ctx.Connection.SendCallback("onSetCharState", map[string]interface{}{
+				"cid":   ctx.CharacterID,
+				"state": clientCharStateNormal,
+			})
+			h.broadcastSceneCharState(ctx.Connection, ctx.CharacterID, clientCharStateNormal)
+			if ctx.Connection.IsWebSocket() {
+				return nil, nil
+			}
 			return map[string]interface{}{
 				"success": true,
 				"rewards": map[string]interface{}{

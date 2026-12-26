@@ -63,6 +63,57 @@ func (h *QuestNotifyHelper) PushQuestProgress(ctx *rtmp.RPCContext, charID int64
 	}
 }
 
+func (h *QuestNotifyHelper) PushCollectQuestNpcStates(ctx *rtmp.RPCContext, charID int64) {
+	if h.questService == nil || h.gameData == nil || ctx == nil || ctx.Connection == nil {
+		return
+	}
+	activeQuests, err := h.questService.GetActiveQuests(ctx.Context, charID)
+	if err != nil {
+		h.logger.Warn("Failed to get active quests for collect state push", zap.Error(err))
+		return
+	}
+	seenNPCs := make(map[int]bool)
+	for _, qp := range activeQuests {
+		if !appquest.HasCollectObjective(qp) {
+			continue
+		}
+		questTemplate := h.gameData.GetQuest(qp.QuestID)
+		if questTemplate == nil {
+			continue
+		}
+		finishNPC := int(questTemplate.FinishNPC)
+		if finishNPC <= 0 || seenNPCs[finishNPC] {
+			continue
+		}
+		seenNPCs[finishNPC] = true
+		state := h.calculateNpcQuestStateInMemory(ctx, charID, finishNPC, activeQuests)
+		if ctx.Connection.ShouldSendNpcQuestState(finishNPC, state) {
+			if err := ctx.Connection.SendCallback("onSetNpcState", finishNPC, state); err != nil {
+				h.logger.Warn("Failed to push collect NPC state callback", zap.Int("npc_id", finishNPC), zap.Error(err))
+			}
+		}
+	}
+}
+
+func (h *QuestNotifyHelper) calculateNpcQuestStateInMemory(ctx *rtmp.RPCContext, charID int64, npcID int, activeQuests []*domainquest.QuestProgress) int {
+	bestState := -1
+	activeQuestIDs := make(map[int]bool, len(activeQuests))
+	for _, qp := range activeQuests {
+		activeQuestIDs[qp.QuestID] = true
+		questTemplate := h.gameData.GetQuest(qp.QuestID)
+		if questTemplate == nil || int(questTemplate.FinishNPC) != npcID {
+			continue
+		}
+		if h.questService.EvaluateQuestCompleteInMemory(ctx.Context, qp) {
+			return 104
+		}
+		if bestState == -1 {
+			bestState = 103
+		}
+	}
+	return h.resolveAcceptableNpcState(ctx, charID, npcID, activeQuestIDs, bestState)
+}
+
 func (h *QuestNotifyHelper) PushNpcQuestStates(ctx *rtmp.RPCContext, charID int64, npcIDs []int) {
 	if h.questService == nil || h.gameData == nil {
 		return
@@ -77,6 +128,9 @@ func (h *QuestNotifyHelper) PushNpcQuestStates(ctx *rtmp.RPCContext, charID int6
 
 	for npcID := range uniqueNpcs {
 		state := h.CalculateNpcQuestState(ctx, charID, npcID)
+		if ctx.Connection != nil {
+			ctx.Connection.RecordNpcQuestState(npcID, state)
+		}
 		if err := ctx.Connection.SendCallback("onSetNpcState", npcID, state); err != nil {
 			h.logger.Warn("Failed to push NPC state callback", zap.Int("npc_id", npcID), zap.Error(err))
 		}
@@ -126,6 +180,10 @@ func (h *QuestNotifyHelper) CalculateNpcQuestState(ctx *rtmp.RPCContext, charID 
 		}
 	}
 
+	return h.resolveAcceptableNpcState(ctx, charID, npcID, activeQuestIDs, bestState)
+}
+
+func (h *QuestNotifyHelper) resolveAcceptableNpcState(ctx *rtmp.RPCContext, charID int64, npcID int, activeQuestIDs map[int]bool, bestState int) int {
 	char, err := h.questService.GetCharacter(ctx.Context, charID)
 	if err != nil {
 		return bestState
