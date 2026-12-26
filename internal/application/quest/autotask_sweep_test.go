@@ -93,16 +93,16 @@ func TestAutoTaskAndSweepFlow(t *testing.T) {
 		t.Fatalf("GetAutoTaskAward failed: claimed=%v exp=%d", claimed, c.Experience)
 	}
 
-	initStar := svc.InitSweepPanel(2, 5, 3)
-	if initStar["taskId"] != 105 {
-		t.Fatalf("expected star taskId 105, got %v", initStar["taskId"])
+	initStar := svc.InitSweepPanelForChar(ctx, 33, 2, 5, 3)
+	if initStar["taskId"] != 105 || initStar["snum"] != 0 || initStar["smax"] != 5 {
+		t.Fatalf("expected star taskId 105 snum=0 smax=5, got %#v", initStar)
 	}
 	sweepRes, _ := svc.StartSweep(ctx, 33, 105, false, 5, 2)
 	if sweepRes["taskId"] != 105 {
 		t.Fatalf("StartSweep failed: %#v", sweepRes)
 	}
 	finRes, _, okFin := svc.FinishSweep(ctx, 33, 105, true)
-	if !okFin || finRes["flag"] != true || c.Gold != 175 {
+	if !okFin || finRes["flag"] != true || c.Gold != 182 {
 		t.Fatalf("FinishSweep gold buyout failed: ok=%v gold=%d res=%#v", okFin, c.Gold, finRes)
 	}
 }

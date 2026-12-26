@@ -9,6 +9,7 @@ import (
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/infrastructure/rtmp"
+	"mcgame-server/pkg/gametime"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -56,11 +57,28 @@ func TestDXDGetInGateAndSceneEnterFlashAndH5(t *testing.T) {
 }
 
 func TestInitNineFloorPanelReadsFeatureNineFloor(t *testing.T) {
-	h, ctx, _ := newTestInstanceHarness(t, false)
-	h.charRepo.(*instHandlerCharRepo).c.Level = 135
-	_, _ = h.AttachThisFloorBoss(ctx, []interface{}{float64(1)})
-	_, _ = h.AttachThisFloorBoss(ctx, []interface{}{float64(2)})
+	c := domainchar.NewCharacter(uuid.New(), "NineHero", 1, 0)
+	c.ID, c.Level = 77, 135
+	charRepo := &instHandlerCharRepo{c: c}
+	featRepo := &instHandlerFeatureRepo{states: map[string]*domainfeature.CharacterFeatureState{}}
+	svc := appinstance.NewService(featRepo, charRepo, nil, zap.NewNop())
+	h := NewHandler(svc, charRepo, rtmp.NewSceneManager(), nil)
+	tr := &instHandlerTransport{}
+	conn := rtmp.NewConnection(1, nil, nil, zap.NewNop())
+	conn.SetSceneInfo(9, c.ID)
+	conn.SetTransport(tr)
+	ctx := &rtmp.RPCContext{Context: context.Background(), ConnID: 1, CharacterID: "77", Connection: conn}
 
+	_, _ = h.AttachThisFloorBoss(ctx, []interface{}{float64(1)})
+	if featRepo.states[domainfeature.FeatureNineFloor] != nil {
+		t.Fatalf("closed AttachThisFloorBoss must not mutate FeatureNineFloor")
+	}
+
+	featRepo.states[domainfeature.FeatureNineFloor] = &domainfeature.CharacterFeatureState{
+		CharacterID: c.ID,
+		FeatureKey:  domainfeature.FeatureNineFloor,
+		State:       map[string]interface{}{"day": gametime.DayKey(gametime.Now()), "f": 2, "claimed": 0, "digits": "12"},
+	}
 	res, err := h.InitNineFloorPanel(ctx, nil)
 	if err != nil {
 		t.Fatalf("InitNineFloorPanel err=%v", err)

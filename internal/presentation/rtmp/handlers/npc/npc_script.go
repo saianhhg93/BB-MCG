@@ -12,7 +12,6 @@ import (
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
-	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -274,18 +273,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if strings.HasPrefix(funcID, "chu_ma_dien_enter_") {
 		idStr := funcID[len("chu_ma_dien_enter_"):]
 		npcID, _ := strconv.Atoi(idStr)
-
-		now := gametime.Now()
-		hour := now.Hour()
-		minute := now.Minute()
-
-		if hour == 13 && minute >= 0 && minute <= 5 {
-			if err := h.teleportToMap(ctx, characterID, 2005); err != nil {
-				return nil, err
-			}
-		} else {
-			ctx.Connection.SendCallback("onNpcMsg", npcID, "13:00-13:05 mỗi ngày đến kênh 7 để vào Chu Ma Điện!")
-		}
+		ctx.Connection.SendCallback("onNpcMsg", npcID, "Khu vực này hiện chưa mở.")
 		return nil, nil
 	}
 
@@ -341,23 +329,21 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if strings.HasPrefix(funcID, "hmt_challenge_start_") {
 		idStr := funcID[len("hmt_challenge_start_"):]
 		npcID, _ := strconv.Atoi(idStr)
-		options := []map[string]interface{}{
-			{"label": "Ok", "func": fmt.Sprintf("hmt_tele_515_%d", npcID)},
-			{"label": "Hủy", "func": fmt.Sprintf("hmt_cancel_%d", npcID)},
-		}
-		ctx.Connection.SendCallback("onList", npcID, "Khiêu chiến Ảo Ma Tháp", "Bạn có muốn vào Ảo Ma Tháp không?", options)
+		ctx.Connection.SendCallback("onNpcMsg", npcID, "Khu vực này hiện chưa mở.")
 		return nil, nil
 	}
 
 	if strings.HasPrefix(funcID, "hmt_tele_515_") {
-		if err := h.teleportToMap(ctx, characterID, 515); err != nil {
-			return nil, err
-		}
+		idStr := funcID[len("hmt_tele_515_"):]
+		npcID, _ := strconv.Atoi(idStr)
+		ctx.Connection.SendCallback("onNpcMsg", npcID, "Khu vực này hiện chưa mở.")
 		return nil, nil
 	}
 
 	if strings.HasPrefix(funcID, "hmt_reset_confirm_") {
-		ctx.Connection.SendCallback("resetHMTAlert", 999)
+		idStr := funcID[len("hmt_reset_confirm_"):]
+		npcID, _ := strconv.Atoi(idStr)
+		ctx.Connection.SendCallback("onNpcMsg", npcID, "Tính năng này chưa mở.")
 		return nil, nil
 	}
 
@@ -405,14 +391,16 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	}
 
 	if strings.HasPrefix(funcID, "park_enter_") {
-		if err := h.teleportToMap(ctx, characterID, 515); err != nil {
-			return nil, err
-		}
+		idStr := funcID[len("park_enter_"):]
+		npcID, _ := strconv.Atoi(idStr)
+		ctx.Connection.SendCallback("onNpcMsg", npcID, "Khu vực này hiện chưa mở.")
 		return nil, nil
 	}
 
 	if strings.HasPrefix(funcID, "park_status_") {
-		ctx.Connection.SendCallback("a", "Tiến độ lễ hội công viên trên không : Ải thứ 1")
+		idStr := funcID[len("park_status_"):]
+		npcID, _ := strconv.Atoi(idStr)
+		ctx.Connection.SendCallback("onNpcMsg", npcID, "Khu vực này hiện chưa mở.")
 		return nil, nil
 	}
 

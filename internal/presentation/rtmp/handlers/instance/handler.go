@@ -70,6 +70,10 @@ func (h *Handler) DotaGotoMap(ctx *rtmp.RPCContext, _ []interface{}) (interface{
 	if ctx == nil || ctx.Connection == nil || h.service == nil {
 		return nil, nil
 	}
+	if !appinstance.DotaOpen() {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", appinstance.FeatureNotOpenMessage)
+		return nil, nil
+	}
 	charID := ctx.Connection.GetCharacterID()
 	ok, dotaData, panelData := h.service.DotaGotoMap(ctx.Context, charID)
 	if !ok {
@@ -88,6 +92,10 @@ func (h *Handler) DotaGotoMap(ctx *rtmp.RPCContext, _ []interface{}) (interface{
 
 func (h *Handler) DotaPlayerVSNPC(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if ctx == nil || ctx.Connection == nil || h.service == nil || len(args) < 1 {
+		return nil, nil
+	}
+	if !appinstance.DotaOpen() {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", appinstance.FeatureNotOpenMessage)
 		return nil, nil
 	}
 	idx, ok := parseInstInt(args[0])
@@ -113,6 +121,10 @@ func (h *Handler) AttachThisFloorBoss(ctx *rtmp.RPCContext, args []interface{}) 
 	if ctx == nil || ctx.Connection == nil || h.service == nil || len(args) < 1 {
 		return nil, nil
 	}
+	if !appinstance.NineFloorOpen() {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", appinstance.FeatureNotOpenMessage)
+		return nil, nil
+	}
 	floor, ok := parseInstInt(args[0])
 	if !ok {
 		return nil, nil
@@ -132,6 +144,10 @@ func (h *Handler) AttachThisFloorBoss(ctx *rtmp.RPCContext, args []interface{}) 
 
 func (h *Handler) GetNineBossAward(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if ctx == nil || ctx.Connection == nil || h.service == nil {
+		return map[string]interface{}{"f": 0, "df": map[string]interface{}{"1": 0, "2": "", "3": appinstance.NineFloorDailyMax}}, nil
+	}
+	if !appinstance.NineFloorOpen() {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", appinstance.FeatureNotOpenMessage)
 		return map[string]interface{}{"f": 0, "df": map[string]interface{}{"1": 0, "2": "", "3": appinstance.NineFloorDailyMax}}, nil
 	}
 	floorID, awardType := 9, 2

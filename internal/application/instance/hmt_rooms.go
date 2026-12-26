@@ -8,6 +8,7 @@
 //   - lev: room tier (level / 100, capped 4); now: server ms.
 //   - nmldata only while the caller cultivates in the public room, advdata only while
 //     the caller holds an advanced seat, awd only while a reward is pending.
+//
 // The client timer counts up from st (ms). Rewards accrue per full 10-minute block
 // (public cap 9h = 54 blocks, advanced cap 6h = 36 blocks); a partial block is lost
 // on cancel. A pending reward must be claimed before cultivating again and cannot be
@@ -283,6 +284,9 @@ func (s *Service) EnterHMTAdvRoom(ctx context.Context, charID int64, seatNum int
 }
 
 func (s *Service) ResetHMTProgress(ctx context.Context, charID int64) (*domainchar.Character, bool) {
+	if !HMTResetOpen() {
+		return nil, false
+	}
 	char := s.loadHMTChar(ctx, charID)
 	if char == nil {
 		return nil, false

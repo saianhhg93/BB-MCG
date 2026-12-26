@@ -120,7 +120,7 @@ func (h *Handler) InitTaskSweepPanelByClient(ctx *rtmp.RPCContext, args []interf
 			taskType = v
 		}
 	}
-	payload := h.autoTaskSweep.InitSweepPanel(taskIndex, subID, taskType)
+	payload := h.autoTaskSweep.InitSweepPanelForChar(ctx.Context, ctx.Connection.GetCharacterID(), taskIndex, subID, taskType)
 	_ = ctx.Connection.SendCallback("initTaskSweepPanel", payload)
 	return nil, nil
 }
@@ -173,8 +173,11 @@ func (h *Handler) TaskSweepEnd(ctx *rtmp.RPCContext, args []interface{}) (interf
 	return nil, nil
 }
 
-func (h *Handler) TaskSweepLeftTimeCheck(_ *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
-	return map[string]interface{}{"gold": 0}, nil
+func (h *Handler) TaskSweepLeftTimeCheck(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	if ctx == nil || ctx.Connection == nil || h.autoTaskSweep == nil {
+		return map[string]interface{}{"gold": 0}, nil
+	}
+	return h.autoTaskSweep.TaskSweepLeftTimeCheck(ctx.Context, ctx.Connection.GetCharacterID()), nil
 }
 
 func (h *Handler) TaskFinishByGold(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -182,9 +185,31 @@ func (h *Handler) TaskFinishByGold(ctx *rtmp.RPCContext, args []interface{}) (in
 		return nil, nil
 	}
 	taskID, _ := parseAutoInt(args[0])
-	res, char, ok := h.autoTaskSweep.FinishSweep(ctx.Context, ctx.Connection.GetCharacterID(), taskID, true)
+	mode := 1
+	if len(args) >= 2 {
+		if v, ok := parseAutoInt(args[1]); ok {
+			mode = v
+		}
+	}
+	battleCount := 0
+	if len(args) >= 3 {
+		if v, ok := parseAutoInt(args[2]); ok {
+			battleCount = v
+		}
+	}
+	taskIndex := 0
+	if len(args) >= 4 {
+		if v, ok := parseAutoInt(args[3]); ok {
+			taskIndex = v
+		}
+	}
+	useBook := false
+	if len(args) >= 5 {
+		useBook, _ = args[4].(bool)
+	}
+	res, char, ok := h.autoTaskSweep.TaskFinishByGold(ctx.Context, ctx.Connection.GetCharacterID(), taskID, mode, battleCount, taskIndex, useBook)
 	if !ok {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Vàng không đủ để hoàn thành quét phụ bản.")
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Không đủ điều kiện hoặc vàng không đủ để hoàn thành quét phụ bản.")
 		return nil, nil
 	}
 	if char != nil {

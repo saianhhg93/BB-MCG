@@ -1,7 +1,10 @@
 // Dota panel data and rank/win/loss reward handlers moved cleanly to instance package (FIX_28).
 package instance
 
-import "mcgame-server/internal/infrastructure/rtmp"
+import (
+	appinstance "mcgame-server/internal/application/instance"
+	"mcgame-server/internal/infrastructure/rtmp"
+)
 
 func (h *Handler) DotaGetPanelData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
 	if ctx == nil || ctx.Connection == nil || h.service == nil {
@@ -26,6 +29,10 @@ func (h *Handler) DotaGetLossAward(ctx *rtmp.RPCContext, _ []interface{}) (inter
 
 func (h *Handler) handleDotaAward(ctx *rtmp.RPCContext, kind string) (interface{}, error) {
 	if ctx == nil || ctx.Connection == nil || h.service == nil {
+		return false, nil
+	}
+	if !appinstance.DotaOpen() {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", appinstance.FeatureNotOpenMessage)
 		return false, nil
 	}
 	char, ok := h.service.ClaimDotaAward(ctx.Context, ctx.Connection.GetCharacterID(), kind)

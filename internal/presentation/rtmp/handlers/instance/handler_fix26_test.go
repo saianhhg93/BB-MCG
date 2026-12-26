@@ -168,18 +168,17 @@ func TestTrialsHandlersFlashAndH5(t *testing.T) {
 		}
 
 		startRes, err := h.TrialsStart(ctx, []interface{}{float64(1)})
-		if err != nil || startRes != true {
-			t.Fatalf("ws=%v TrialsStart res=%v err=%v", ws, startRes, err)
+		if err != nil || startRes != false {
+			t.Fatalf("ws=%v TrialsStart res=%v err=%v, want false", ws, startRes, err)
 		}
 		if _, bad := tr.findCmd("onChangeScene"); bad {
 			t.Fatalf("ws=%v TrialsStart must not send onChangeScene", ws)
 		}
-		if _, ok := tr.findCmd("onSceneEnter"); !ok {
-			t.Fatalf("ws=%v TrialsStart must send onSceneEnter", ws)
+		if _, bad := tr.findCmd("onSceneEnter"); bad {
+			t.Fatalf("ws=%v closed TrialsStart must not send onSceneEnter", ws)
 		}
-		patchCmd, ok := tr.findCmd("onUpdateTrialsCharData")
-		if !ok || patchCmd.args[0].(map[string]interface{})["nf"] != 1 {
-			t.Fatalf("ws=%v TrialsStart patch missing nf=1: %+v", ws, patchCmd)
+		if _, ok := tr.findCmd("onSystemMidMsg"); !ok {
+			t.Fatalf("ws=%v closed TrialsStart must send onSystemMidMsg", ws)
 		}
 
 		tr.reset()

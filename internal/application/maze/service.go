@@ -242,7 +242,7 @@ func (s *Service) AnswerQuestion(ctx context.Context, charID int64, answerNum, r
 		return nil
 	}
 	st := s.loadDayState(ctx, charID)
-	if !boolFromMap(st, "questionPending") {
+	if !boolFromMap(st, "inMaze") || !boolFromMap(st, "questionPending") {
 		return nil
 	}
 	st["questionPending"] = false
@@ -251,11 +251,13 @@ func (s *Service) AnswerQuestion(ctx context.Context, charID int64, answerNum, r
 	if err != nil || char == nil {
 		return nil
 	}
-	if rightNum > 0 {
-		_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, 3000)
-		char.GainExperience(5000)
-		_ = s.charRepo.Update(ctx, char)
+	expectedRight := intFromMap(st, "questionAnswer", 0)
+	if expectedRight <= 0 || rightNum != expectedRight {
+		return char
 	}
+	_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, 3000)
+	char.GainExperience(5000)
+	_ = s.charRepo.Update(ctx, char)
 	return char
 }
 

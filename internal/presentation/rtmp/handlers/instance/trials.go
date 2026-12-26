@@ -33,6 +33,10 @@ func (h *Handler) TrialsStart(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	if ctx == nil || ctx.Connection == nil || h.service == nil || len(args) < 1 {
 		return false, nil
 	}
+	if !appinstance.TrialsOpen() {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", appinstance.FeatureNotOpenMessage)
+		return false, nil
+	}
 	floor, ok := parseInstInt(args[0])
 	if !ok {
 		return false, nil
@@ -68,6 +72,10 @@ func (h *Handler) TrialsAwardTake(ctx *rtmp.RPCContext, _ []interface{}) (interf
 	if ctx == nil || ctx.Connection == nil || h.service == nil {
 		return false, nil
 	}
+	if !appinstance.TrialsOpen() {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", appinstance.FeatureNotOpenMessage)
+		return false, nil
+	}
 	weekKey, ok := h.service.TrialsAwardTake(ctx.Context, ctx.Connection.GetCharacterID())
 	if !ok {
 		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Bạn đã nhận thưởng tuần Thí Luyện này rồi.")
@@ -80,6 +88,10 @@ func (h *Handler) TrialsAwardTake(ctx *rtmp.RPCContext, _ []interface{}) (interf
 
 func (h *Handler) TrialsFirstKillAwardTake(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if ctx == nil || ctx.Connection == nil || h.service == nil || len(args) < 1 {
+		return false, nil
+	}
+	if !appinstance.TrialsOpen() {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", appinstance.FeatureNotOpenMessage)
 		return false, nil
 	}
 	floor, ok := parseInstInt(args[0])

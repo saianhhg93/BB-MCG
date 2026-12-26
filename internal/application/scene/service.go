@@ -234,6 +234,40 @@ type TeleportDestination struct {
 	Y     int
 }
 
+func (s *Service) GetTeleportDestinationFromMap(sourceGateID, currentMapID int) (*TeleportDestination, error) {
+	if s.gameDataManager == nil {
+		return nil, nil
+	}
+	sourceGate := s.gameDataManager.GetSceneItemInstance(sourceGateID)
+	if sourceGate == nil {
+		s.logger.Warn("Source gate not found",
+			zap.Int("source_gate_id", sourceGateID))
+		return nil, nil
+	}
+	if currentMapID > 0 && int(sourceGate.PosMapID) > 0 && int(sourceGate.PosMapID) != currentMapID {
+		s.logger.Warn("Source gate does not belong to current map",
+			zap.Int("source_gate_id", sourceGateID),
+			zap.Int("gate_map_id", int(sourceGate.PosMapID)),
+			zap.Int("current_map_id", currentMapID))
+		return nil, nil
+	}
+	dest, err := s.GetTeleportDestination(sourceGateID)
+	if err != nil || dest == nil {
+		return dest, err
+	}
+	if IsClosedEmptyMap(dest.MapID) {
+		s.logger.Warn("Blocked teleport to closed empty map",
+			zap.Int("source_gate_id", sourceGateID),
+			zap.Int("dest_map_id", dest.MapID))
+		return nil, nil
+	}
+	return dest, nil
+}
+
+func IsClosedEmptyMap(mapID int) bool {
+	return mapID == 515 || mapID == 578 || mapID == 2005
+}
+
 func (s *Service) GetTeleportDestination(sourceGateID int) (*TeleportDestination, error) {
 	if s.gameDataManager == nil {
 		s.logger.Warn("Game data manager not set, cannot lookup teleport destination")

@@ -7,6 +7,7 @@
 package instance
 
 import (
+	appinstance "mcgame-server/internal/application/instance"
 	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/infrastructure/rtmp"
 )
@@ -87,6 +88,10 @@ func (h *Handler) EnterAdvRoom(ctx *rtmp.RPCContext, args []interface{}) (interf
 
 func (h *Handler) OnResetHMTProgress(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
 	if ctx == nil || ctx.Connection == nil || h.service == nil {
+		return nil, nil
+	}
+	if !appinstance.HMTResetOpen() {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", appinstance.FeatureNotOpenMessage)
 		return nil, nil
 	}
 	_, ok := h.service.ResetHMTProgress(ctx.Context, ctx.Connection.GetCharacterID())

@@ -1,12 +1,13 @@
-// Task catalog specs and Task Sweep init, start, cancel, and finish/gold buyout methods.
 package quest
 
 import (
 	"context"
-	"fmt"
+	"math"
 
 	"mcgame-server/internal/domain/character"
 )
+
+const TaskSweepDailyLimit = 5
 
 var autoTaskCatalog = map[int]AutoTaskSpec{
 	1:   {1, "Mê Huyễn Động", 1, 6, 180000, 100000, 9, 45000, 15000},
@@ -41,32 +42,99 @@ var autoTaskCatalog = map[int]AutoTaskSpec{
 	112: {112, "Tinh Giới Cung 12", 3, 5, 180000, 0, 15, 180000, 25000},
 }
 
+func LookupAutoTaskSpecStrict(taskID int) (AutoTaskSpec, bool) {
+	sp, ok := autoTaskCatalog[taskID]
+	return sp, ok
+}
+
 func LookupTaskSpec(taskID int) AutoTaskSpec {
-	if sp, ok := autoTaskCatalog[taskID]; ok {
-		return sp
+	return autoTaskCatalog[taskID]
+}
+
+func CalcSweepGold(spec AutoTaskSpec, rounds int) int {
+	if spec.Type == 3 {
+		if rounds <= 0 {
+			rounds = spec.BattleCount
+		}
+		gold := int(math.Ceil((float64(spec.DurationMs*int64(rounds)) / 60000.0) * 0.5))
+		if gold < 1 {
+			return 1
+		}
+		return gold
 	}
-	return AutoTaskSpec{
-		ID:          taskID,
-		Name:        fmt.Sprintf("Nhiệm Vụ %d", taskID),
-		Type:        1,
-		BattleCount: 6,
-		DurationMs:  AutoTaskDefaultDuration,
-		SilverCost:  100000,
-		GoldCost:    10,
-		ExpReward:   50000,
-		MoneyReward: 15000,
+	if spec.GoldCost < 1 {
+		return 1
 	}
+	return int(spec.GoldCost)
+}
+
+func CalcSweepRemainingGold(spec AutoTaskSpec, rounds int, elapsedMs int64) int {
+	baseGold := CalcSweepGold(spec, rounds)
+	totalMs := spec.DurationMs * int64(rounds)
+	if totalMs <= 0 {
+		return 1
+	}
+	if elapsedMs < 0 {
+		elapsedMs = 0
+	}
+	remainingMs := totalMs - elapsedMs
+	if remainingMs <= 0 {
+		return 1
+	}
+	gold := int(math.Ceil(float64(baseGold) * float64(remainingMs) / float64(totalMs)))
+	if gold < 1 {
+		return 1
+	}
+	return gold
+}
+
+func resolveSweepRoundsAndQuota(spec AutoTaskSpec, requested int) (rounds int, quotaCost int, ok bool) {
+	if spec.Type == 3 {
+		if requested <= 0 || requested > TaskSweepDailyLimit {
+			return 0, 0, false
+		}
+		return requested, requested, true
+	}
+	return spec.BattleCount, 1, true
+}
+
+func scaleSweepReward(base int64, spec AutoTaskSpec, rounds int) int64 {
+	if spec.BattleCount <= 0 || rounds <= 0 {
+		return base
+	}
+	return base * int64(rounds) / int64(spec.BattleCount)
 }
 
 func (s *AutoTaskSweepService) InitSweepPanel(taskIndex, subID, taskType int) map[string]interface{} {
+	return s.InitSweepPanelForChar(context.Background(), 0, taskIndex, subID, taskType)
+}
+
+func (s *AutoTaskSweepService) InitSweepPanelForChar(ctx context.Context, charID int64, taskIndex, subID, taskType int) map[string]interface{} {
 	taskID := subID
 	if taskType == 3 && subID < 100 {
 		taskID = 100 + subID
 	}
-	if taskID <= 0 {
+	spec, ok := LookupAutoTaskSpecStrict(taskID)
+	if !ok {
 		taskID = 1
+		spec = autoTaskCatalog[1]
 	}
-	spec := LookupTaskSpec(taskID)
+	usedToday := 0
+	elapsedMs := int64(0)
+	if charID > 0 {
+		unlock := s.lockChar(charID)
+		st := s.loadDayState(ctx, charID, 120)
+		usedToday = atInt(st, "sweepUsedToday", 0)
+		if atInt(st, "sweepTaskId", 0) == taskID {
+			if startMs := atInt64(st, "sweepStartMs", 0); startMs > 0 {
+				elapsedMs = s.nowFn().UnixMilli() - startMs
+				if elapsedMs <= 0 {
+					elapsedMs = 1
+				}
+			}
+		}
+		unlock()
+	}
 	return map[string]interface{}{
 		"id":          taskID,
 		"taskId":      taskID,
@@ -75,12 +143,12 @@ func (s *AutoTaskSweepService) InitSweepPanel(taskIndex, subID, taskType int) ma
 		"taskIndex":   taskIndex,
 		"battleCount": spec.BattleCount,
 		"time":        spec.DurationMs,
-		"st":          0,
+		"st":          float64(elapsedMs),
 		"needBagNum":  1,
 		"money":       spec.SilverCost,
-		"gold":        spec.GoldCost,
-		"smax":        5,
-		"snum":        5,
+		"gold":        int64(CalcSweepGold(spec, spec.BattleCount)),
+		"smax":        TaskSweepDailyLimit,
+		"snum":        usedToday,
 		"type":        subID,
 		"exp":         spec.ExpReward,
 		"num":         20,
@@ -88,41 +156,79 @@ func (s *AutoTaskSweepService) InitSweepPanel(taskIndex, subID, taskType int) ma
 }
 
 func (s *AutoTaskSweepService) StartSweep(ctx context.Context, charID int64, taskID int, useBook bool, count, taskIndex int) (map[string]interface{}, *character.Character) {
-	spec := LookupTaskSpec(taskID)
-	if count <= 0 {
-		count = spec.BattleCount
+	spec, ok := LookupAutoTaskSpecStrict(taskID)
+	if !ok || charID <= 0 {
+		return map[string]interface{}{"taskId": 0}, nil
 	}
+	rounds, quotaCost, ok := resolveSweepRoundsAndQuota(spec, count)
+	if !ok {
+		return map[string]interface{}{"taskId": 0}, nil
+	}
+
+	unlock := s.lockChar(charID)
+	defer unlock()
+
+	st := s.loadDayState(ctx, charID, 120)
+	if atInt(st, "sweepTaskId", 0) > 0 {
+		return map[string]interface{}{"taskId": 0}, nil
+	}
+	usedToday := atInt(st, "sweepUsedToday", 0)
+	if usedToday+quotaCost > TaskSweepDailyLimit {
+		return map[string]interface{}{"taskId": 0}, nil
+	}
+
 	var char *character.Character
-	if s.charRepo != nil && charID > 0 {
-		if c, err := s.charRepo.FindByID(ctx, charID); err == nil && c != nil {
-			if spec.SilverCost > 0 && !deductAutoSilver(c, spec.SilverCost) {
+	if s.charRepo != nil {
+		c, err := s.charRepo.FindByID(ctx, charID)
+		if err != nil || c == nil {
+			return map[string]interface{}{"taskId": 0}, nil
+		}
+		if spec.SilverCost > 0 && c.MoneyBind+c.Money < spec.SilverCost {
+			return map[string]interface{}{"taskId": 0}, c
+		}
+		if useBook && s.itemConsumer != nil {
+			if !s.itemConsumer.ConsumeBagTemplate(ctx, charID, AutoTaskItemTemplateID, 1) {
 				return map[string]interface{}{"taskId": 0}, c
 			}
-			if useBook && s.itemConsumer != nil {
-				_ = s.itemConsumer.ConsumeBagTemplate(ctx, charID, AutoTaskItemTemplateID, 1)
-			}
-			_ = s.charRepo.Update(ctx, c)
-			char = c
 		}
+		if spec.SilverCost > 0 && !deductAutoSilver(c, spec.SilverCost) {
+			return map[string]interface{}{"taskId": 0}, c
+		}
+		if err := s.charRepo.Update(ctx, c); err != nil {
+			return map[string]interface{}{"taskId": 0}, c
+		}
+		char = c
 	}
-	st := s.loadDayState(ctx, charID, 120)
+
+	startMs := s.nowFn().UnixMilli()
 	st["sweepTaskId"] = taskID
-	st["sweepCount"] = count
+	st["sweepRounds"] = rounds
+	st["sweepCount"] = rounds
 	st["sweepIndex"] = taskIndex
+	st["sweepStartMs"] = startMs
+	st["sweepUseBook"] = useBook
+	st["sweepUsedToday"] = usedToday + quotaCost
 	s.saveState(ctx, charID, st)
+
 	return map[string]interface{}{
-		"taskId":   taskID,
-		"id":       taskID,
-		"taskName": spec.Name,
-		"st":       0,
+		"taskId":      taskID,
+		"id":          taskID,
+		"taskName":    spec.Name,
+		"battleCount": rounds,
+		"st":          float64(1),
 	}, char
 }
 
 func (s *AutoTaskSweepService) CancelSweep(ctx context.Context, charID int64, taskID int) map[string]interface{} {
+	unlock := s.lockChar(charID)
+	defer unlock()
+
 	spec := LookupTaskSpec(taskID)
 	st := s.loadDayState(ctx, charID, 120)
-	st["sweepTaskId"] = 0
-	s.saveState(ctx, charID, st)
+	if atInt(st, "sweepTaskId", 0) == taskID {
+		s.clearActiveSweep(st)
+		s.saveState(ctx, charID, st)
+	}
 	return map[string]interface{}{
 		"flag":   true,
 		"taskId": taskID,
@@ -132,30 +238,156 @@ func (s *AutoTaskSweepService) CancelSweep(ctx context.Context, charID int64, ta
 }
 
 func (s *AutoTaskSweepService) FinishSweep(ctx context.Context, charID int64, taskID int, goldBuyout bool) (map[string]interface{}, *character.Character, bool) {
-	spec := LookupTaskSpec(taskID)
-	var char *character.Character
-	if s.charRepo != nil && charID > 0 {
-		if c, err := s.charRepo.FindByID(ctx, charID); err == nil && c != nil {
-			if goldBuyout {
-				if _, err := c.DeductBasicCurrency(character.BasicCurrencyGold, spec.GoldCost); err != nil {
-					return map[string]interface{}{"flag": false}, c, false
-				}
-			}
-			c.GainExperience(spec.ExpReward)
-			_, _ = c.AddBasicCurrency(character.BasicCurrencyMoneyBind, spec.MoneyReward)
-			_ = s.charRepo.Update(ctx, c)
-			char = c
-		}
+	if goldBuyout {
+		return s.TaskFinishByGold(ctx, charID, taskID, 1, 0, 0, false)
 	}
+	spec, ok := LookupAutoTaskSpecStrict(taskID)
+	if !ok || charID <= 0 {
+		return map[string]interface{}{"flag": false}, nil, false
+	}
+
+	unlock := s.lockChar(charID)
+	defer unlock()
+
 	st := s.loadDayState(ctx, charID, 120)
-	st["sweepTaskId"] = 0
+	if atInt(st, "sweepTaskId", 0) != taskID {
+		return map[string]interface{}{"flag": false}, nil, false
+	}
+	rounds := atInt(st, "sweepRounds", spec.BattleCount)
+	startMs := atInt64(st, "sweepStartMs", 0)
+	needMs := spec.DurationMs * int64(rounds)
+	if startMs <= 0 || s.nowFn().UnixMilli()-startMs < needMs-AutoTaskTimeToleranceMs {
+		return map[string]interface{}{"flag": false}, nil, false
+	}
+
+	expAdd := scaleSweepReward(spec.ExpReward, spec, rounds)
+	moneyAdd := scaleSweepReward(spec.MoneyReward, spec, rounds)
+	var char *character.Character
+	if s.charRepo != nil {
+		c, err := s.charRepo.FindByID(ctx, charID)
+		if err != nil || c == nil {
+			return map[string]interface{}{"flag": false}, nil, false
+		}
+		c.GainExperience(expAdd)
+		_, _ = c.AddBasicCurrency(character.BasicCurrencyMoneyBind, moneyAdd)
+		if err := s.charRepo.Update(ctx, c); err != nil {
+			return map[string]interface{}{"flag": false}, c, false
+		}
+		char = c
+	}
+
+	s.clearActiveSweep(st)
 	s.saveState(ctx, charID, st)
 	return map[string]interface{}{
 		"flag":     true,
 		"taskId":   taskID,
 		"id":       taskID,
 		"type":     spec.Type,
-		"expAdd":   spec.ExpReward,
-		"moneyAdd": spec.MoneyReward,
+		"expAdd":   expAdd,
+		"moneyAdd": moneyAdd,
 	}, char, true
+}
+
+func (s *AutoTaskSweepService) TaskSweepLeftTimeCheck(ctx context.Context, charID int64) map[string]interface{} {
+	if charID <= 0 {
+		return map[string]interface{}{"gold": 0}
+	}
+	unlock := s.lockChar(charID)
+	defer unlock()
+
+	st := s.loadDayState(ctx, charID, 120)
+	taskID := atInt(st, "sweepTaskId", 0)
+	spec, ok := LookupAutoTaskSpecStrict(taskID)
+	if !ok {
+		return map[string]interface{}{"gold": 0}
+	}
+	rounds := atInt(st, "sweepRounds", spec.BattleCount)
+	startMs := atInt64(st, "sweepStartMs", 0)
+	elapsedMs := s.nowFn().UnixMilli() - startMs
+	return map[string]interface{}{"gold": CalcSweepRemainingGold(spec, rounds, elapsedMs)}
+}
+
+func (s *AutoTaskSweepService) TaskFinishByGold(ctx context.Context, charID int64, taskID, mode, battleCount, taskIndex int, useBook bool) (map[string]interface{}, *character.Character, bool) {
+	spec, ok := LookupAutoTaskSpecStrict(taskID)
+	if !ok || charID <= 0 {
+		return map[string]interface{}{"flag": false}, nil, false
+	}
+	unlock := s.lockChar(charID)
+	defer unlock()
+
+	st := s.loadDayState(ctx, charID, 120)
+	var rounds, quotaCost, goldCost int
+	switch mode {
+	case 1:
+		if atInt(st, "sweepTaskId", 0) != taskID {
+			return map[string]interface{}{"flag": false}, nil, false
+		}
+		rounds = atInt(st, "sweepRounds", spec.BattleCount)
+		elapsedMs := s.nowFn().UnixMilli() - atInt64(st, "sweepStartMs", 0)
+		goldCost = CalcSweepRemainingGold(spec, rounds, elapsedMs)
+	case 2:
+		if atInt(st, "sweepTaskId", 0) > 0 {
+			return map[string]interface{}{"flag": false}, nil, false
+		}
+		var okRounds bool
+		rounds, quotaCost, okRounds = resolveSweepRoundsAndQuota(spec, battleCount)
+		if !okRounds {
+			return map[string]interface{}{"flag": false}, nil, false
+		}
+		usedToday := atInt(st, "sweepUsedToday", 0)
+		if usedToday+quotaCost > TaskSweepDailyLimit {
+			return map[string]interface{}{"flag": false}, nil, false
+		}
+		goldCost = CalcSweepGold(spec, rounds)
+	default:
+		return map[string]interface{}{"flag": false}, nil, false
+	}
+
+	expAdd := scaleSweepReward(spec.ExpReward, spec, rounds)
+	moneyAdd := scaleSweepReward(spec.MoneyReward, spec, rounds)
+	var char *character.Character
+	if s.charRepo != nil {
+		c, err := s.charRepo.FindByID(ctx, charID)
+		if err != nil || c == nil {
+			return map[string]interface{}{"flag": false}, nil, false
+		}
+		if _, err := c.DeductBasicCurrency(character.BasicCurrencyGold, int64(goldCost)); err != nil {
+			return map[string]interface{}{"flag": false}, c, false
+		}
+		if mode == 2 && useBook && s.itemConsumer != nil {
+			if !s.itemConsumer.ConsumeBagTemplate(ctx, charID, AutoTaskItemTemplateID, 1) {
+				return map[string]interface{}{"flag": false}, c, false
+			}
+		}
+		c.GainExperience(expAdd)
+		_, _ = c.AddBasicCurrency(character.BasicCurrencyMoneyBind, moneyAdd)
+		if err := s.charRepo.Update(ctx, c); err != nil {
+			return map[string]interface{}{"flag": false}, c, false
+		}
+		char = c
+	}
+
+	if mode == 2 {
+		st["sweepUsedToday"] = atInt(st, "sweepUsedToday", 0) + quotaCost
+		st["sweepIndex"] = taskIndex
+	}
+	s.clearActiveSweep(st)
+	s.saveState(ctx, charID, st)
+	return map[string]interface{}{
+		"flag":     true,
+		"taskId":   taskID,
+		"id":       taskID,
+		"type":     spec.Type,
+		"expAdd":   expAdd,
+		"moneyAdd": moneyAdd,
+		"goldCost": goldCost,
+	}, char, true
+}
+
+func (s *AutoTaskSweepService) clearActiveSweep(st map[string]interface{}) {
+	st["sweepTaskId"] = 0
+	st["sweepRounds"] = 0
+	st["sweepCount"] = 0
+	st["sweepStartMs"] = int64(0)
+	st["sweepUseBook"] = false
 }

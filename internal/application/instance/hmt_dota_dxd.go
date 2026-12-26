@@ -68,6 +68,9 @@ func (s *Service) DotaBuildPanelData(ctx context.Context, charID int64) map[stri
 }
 
 func (s *Service) DotaGotoMap(ctx context.Context, charID int64) (bool, map[string]interface{}, map[string]interface{}) {
+	if !DotaOpen() {
+		return false, nil, nil
+	}
 	if s.charRepo == nil || charID <= 0 {
 		return false, nil, nil
 	}
@@ -100,6 +103,9 @@ func (s *Service) DotaGotoMap(ctx context.Context, charID int64) (bool, map[stri
 }
 
 func (s *Service) ClaimDotaAward(ctx context.Context, charID int64, kind string) (*domainchar.Character, bool) {
+	if !DotaOpen() {
+		return nil, false
+	}
 	if s.charRepo == nil || charID <= 0 {
 		return nil, false
 	}
@@ -137,6 +143,9 @@ func (s *Service) ClaimDotaAward(ctx context.Context, charID int64, kind string)
 }
 
 func (s *Service) DotaAttackNPC(ctx context.Context, charID int64, npcIndex int) (map[string]interface{}, map[string]interface{}, bool) {
+	if !DotaOpen() {
+		return nil, nil, false
+	}
 	if npcIndex <= 0 || charID <= 0 {
 		return nil, nil, false
 	}
@@ -161,7 +170,6 @@ func (s *Service) DotaAttackNPC(ctx context.Context, charID int64, npcIndex int)
 	}
 	return npcEnd, syncData, true
 }
-
 
 func (s *Service) RegisterDXD(ctx context.Context, charID int64, accept bool) (*domainchar.Character, bool, string) {
 	if !accept {

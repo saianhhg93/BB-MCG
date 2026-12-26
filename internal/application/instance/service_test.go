@@ -17,7 +17,9 @@ type instCharRepo struct {
 	c *domainchar.Character
 }
 
-func (r *instCharRepo) FindByID(context.Context, int64) (*domainchar.Character, error) { return r.c, nil }
+func (r *instCharRepo) FindByID(context.Context, int64) (*domainchar.Character, error) {
+	return r.c, nil
+}
 func (r *instCharRepo) Update(_ context.Context, c *domainchar.Character) error {
 	r.c = c
 	return nil
@@ -31,7 +33,9 @@ type instFeatureRepo struct {
 func (r *instFeatureRepo) GetCharacterProgression(context.Context, int64) (*domainfeature.CharacterProgression, error) {
 	return nil, nil
 }
-func (r *instFeatureRepo) UpsertCharacterSoulProgression(context.Context, int64, int, int64) error { return nil }
+func (r *instFeatureRepo) UpsertCharacterSoulProgression(context.Context, int64, int, int64) error {
+	return nil
+}
 func (r *instFeatureRepo) ListCharacterFeatureStates(_ context.Context, _ int64) ([]*domainfeature.CharacterFeatureState, error) {
 	var out []*domainfeature.CharacterFeatureState
 	for _, st := range r.states {
@@ -76,30 +80,29 @@ func TestInstanceModesContracts(t *testing.T) {
 	svc := NewService(feat, &instCharRepo{c: c}, items, zap.NewNop())
 	ctx := context.Background()
 
-	okDota, dotaData, _ := svc.DotaGotoMap(ctx, 15)
-	if !okDota || dotaData["tData"] == nil {
-		t.Fatalf("DotaGotoMap failed")
+	okDota, _, _ := svc.DotaGotoMap(ctx, 15)
+	if okDota {
+		t.Fatalf("DotaGotoMap must be blocked while closed")
 	}
-	if _, _, ok := svc.DotaAttackNPC(ctx, 15, 1001); !ok {
-		t.Fatalf("DotaAttackNPC failed")
-	}
-
-	mapID, _, _, started := svc.TrialsStart(ctx, 15, 1)
-	if !started || mapID != 558 {
-		t.Fatalf("TrialsStart expected map 558, got %d started=%v", mapID, started)
-	}
-	if _, ok := svc.TrialsFirstKillAwardTake(ctx, 15, 1); !ok || items.granted[4725] != 1 {
-		t.Fatalf("TrialsFirstKillAwardTake failed: granted=%#v", items.granted)
-	}
-	if _, ok := svc.TrialsAwardTake(ctx, 15); !ok || items.granted[4730] != 1 {
-		t.Fatalf("TrialsAwardTake failed: granted=%#v", items.granted)
+	if _, _, ok := svc.DotaAttackNPC(ctx, 15, 1001); ok {
+		t.Fatalf("DotaAttackNPC must be blocked while closed")
 	}
 
-	if _, ok := svc.AttachNineFloorBoss(ctx, 15, 1); !ok {
-		t.Fatalf("AttachNineFloorBoss failed")
+	if _, _, _, started := svc.TrialsStart(ctx, 15, 1); started {
+		t.Fatalf("TrialsStart must be blocked while closed")
 	}
-	if _, nineRes, ok := svc.GetNineBossAward(ctx, 15, 10, 1); !ok || c.Gold != 80 || nineRes["f"] != 1 {
-		t.Fatalf("GetNineBossAward direct gold failed: gold=%d res=%#v", c.Gold, nineRes)
+	if _, ok := svc.TrialsFirstKillAwardTake(ctx, 15, 1); ok || len(items.granted) != 0 {
+		t.Fatalf("TrialsFirstKillAwardTake must be blocked while closed: granted=%#v", items.granted)
+	}
+	if _, ok := svc.TrialsAwardTake(ctx, 15); ok || len(items.granted) != 0 {
+		t.Fatalf("TrialsAwardTake must be blocked while closed: granted=%#v", items.granted)
+	}
+
+	if _, ok := svc.AttachNineFloorBoss(ctx, 15, 1); ok {
+		t.Fatalf("AttachNineFloorBoss must be blocked while closed")
+	}
+	if _, _, ok := svc.GetNineBossAward(ctx, 15, 10, 1); ok || c.Gold != 100 {
+		t.Fatalf("GetNineBossAward must be blocked while closed: gold=%d", c.Gold)
 	}
 
 	baseNow := time.Date(2026, 12, 18, 10, 0, 0, 0, time.FixedZone("ICT", 7*3600))

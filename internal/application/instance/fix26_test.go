@@ -149,13 +149,20 @@ func TestTrialsPanelInitAndWeeklyReset(t *testing.T) {
 	}
 
 	_, _, _, ok := svc.TrialsStart(ctx, c.ID, 1)
-	if !ok {
-		t.Fatalf("TrialsStart failed")
+	if ok {
+		t.Fatalf("TrialsStart must be blocked when TrialsOpen() is false")
 	}
-	if got := svc.TrialsPanelInit(ctx, c.ID)["n"]; got != 1 {
-		t.Fatalf("n = %v, want 1 after TrialsStart", got)
+	if got := svc.TrialsPanelInit(ctx, c.ID)["n"]; got != 0 {
+		t.Fatalf("n = %v, want 0 after blocked TrialsStart", got)
 	}
 
+	if feat.states[domainfeature.FeatureTrials] == nil {
+		feat.states[domainfeature.FeatureTrials] = &domainfeature.CharacterFeatureState{
+			CharacterID: c.ID,
+			FeatureKey:  domainfeature.FeatureTrials,
+			State:       map[string]interface{}{"n": 2},
+		}
+	}
 	feat.states[domainfeature.FeatureTrials].State["nf"] = 0
 	if got := svc.TrialsPanelInit(ctx, c.ID)["nf"]; got != 1 {
 		t.Fatalf("nf=0 must clamp to 1, got %v", got)
@@ -164,6 +171,7 @@ func TestTrialsPanelInitAndWeeklyReset(t *testing.T) {
 	if got := svc.TrialsPanelInit(ctx, c.ID)["nf"]; got != 5 {
 		t.Fatalf("nf=99 must clamp to 5, got %v", got)
 	}
+	feat.states[domainfeature.FeatureTrials].State["n"] = 2
 
 	curNow = curNow.AddDate(0, 0, 7)
 	reset := svc.TrialsPanelInit(ctx, c.ID)

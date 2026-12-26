@@ -1,9 +1,9 @@
-// Auto Task and Task Sweep service handling daily auto-task quotas, queues, buyouts, and sweeps.
 package quest
 
 import (
 	"context"
 	"strconv"
+	"sync"
 	"time"
 
 	"mcgame-server/internal/domain/character"
@@ -15,6 +15,7 @@ const (
 	AutoTaskGoldCompleteCost = 10
 	AutoTaskItemTemplateID   = 3630
 	AutoTaskDefaultDuration  = int64(180000)
+	AutoTaskTimeToleranceMs  = int64(3000)
 	CultivationSilverCost    = int64(200000)
 )
 
@@ -31,10 +32,11 @@ type AutoTaskSpec struct {
 }
 
 type AutoTaskSweepService struct {
-	featureRepo domainfeature.Repository
-	charRepo    character.Repository
+	featureRepo  domainfeature.Repository
+	charRepo     character.Repository
 	itemConsumer AutoTaskItemConsumer
-	nowFn       func() time.Time
+	nowFn        func() time.Time
+	charLocks    sync.Map
 }
 
 type AutoTaskItemConsumer interface {
@@ -50,27 +52,53 @@ func NewAutoTaskSweepService(featureRepo domainfeature.Repository, charRepo char
 	}
 }
 
+func (s *AutoTaskSweepService) lockChar(charID int64) func() {
+	v, _ := s.charLocks.LoadOrStore(charID, &sync.Mutex{})
+	mu := v.(*sync.Mutex)
+	mu.Lock()
+	return mu.Unlock
+}
+
 func (s *AutoTaskSweepService) StartAutoTask(ctx context.Context, charID int64, tid int) (map[string]interface{}, *character.Character, bool) {
-	if tid < 1 || tid > 16 || s.charRepo == nil || charID <= 0 {
+	spec, ok := LookupAutoTaskSpecStrict(tid)
+	if !ok || spec.Type != 1 || s.charRepo == nil || charID <= 0 {
 		return s.BuildAutoTaskWire(ctx, charID), nil, false
 	}
+	unlock := s.lockChar(charID)
+	defer unlock()
+
 	char, err := s.charRepo.FindByID(ctx, charID)
 	if err != nil || char == nil {
-		return s.BuildAutoTaskWire(ctx, charID), nil, false
+		return s.buildAutoTaskWireUnlocked(ctx, charID), nil, false
 	}
 	st := s.loadDayState(ctx, charID, char.Level)
+	tidKey := strconv.Itoa(tid)
+	if atInt(st, "activeId", 0) == tid {
+		return s.wireFromState(st), char, false
+	}
+	if atBoolMap(st, "queue")[tidKey] != nil {
+		return s.wireFromState(st), char, false
+	}
+	if atBoolMap(st, "finish")[tidKey] != nil {
+		return s.wireFromState(st), char, false
+	}
+	if spec.SilverCost > 0 && char.MoneyBind+char.Money < spec.SilverCost {
+		return s.wireFromState(st), char, false
+	}
+
 	todayNum := atInt(st, "todayNum", 2)
 	useNum := atInt(st, "useNum", 0)
 	if useNum >= todayNum {
 		if s.itemConsumer == nil || !s.itemConsumer.ConsumeBagTemplate(ctx, charID, AutoTaskItemTemplateID, 1) {
-			return s.BuildAutoTaskWire(ctx, charID), char, false
+			return s.wireFromState(st), char, false
 		}
 	}
-	spec := LookupTaskSpec(tid)
 	if !deductAutoSilver(char, spec.SilverCost) {
-		return s.BuildAutoTaskWire(ctx, charID), char, false
+		return s.wireFromState(st), char, false
 	}
-	_ = s.charRepo.Update(ctx, char)
+	if err := s.charRepo.Update(ctx, char); err != nil {
+		return s.wireFromState(st), char, false
+	}
 	if useNum < todayNum {
 		st["useNum"] = useNum + 1
 	}
@@ -81,14 +109,17 @@ func (s *AutoTaskSweepService) StartAutoTask(ctx context.Context, charID int64, 
 		st["activeSt"] = s.nowFn().UnixMilli()
 	} else {
 		q := atBoolMap(st, "queue")
-		q[strconv.Itoa(tid)] = 1
+		q[tidKey] = 1
 		st["queue"] = q
 	}
 	s.saveState(ctx, charID, st)
-	return s.BuildAutoTaskWire(ctx, charID), char, true
+	return s.wireFromState(st), char, true
 }
 
 func (s *AutoTaskSweepService) CancelAutoTask(ctx context.Context, charID int64, tid int) map[string]interface{} {
+	unlock := s.lockChar(charID)
+	defer unlock()
+
 	st := s.loadDayState(ctx, charID, 120)
 	if atInt(st, "activeId", 0) == tid {
 		st["activeId"] = 0
@@ -100,48 +131,82 @@ func (s *AutoTaskSweepService) CancelAutoTask(ctx context.Context, charID int64,
 		st["queue"] = q
 	}
 	s.saveState(ctx, charID, st)
-	return s.BuildAutoTaskWire(ctx, charID)
+	return s.wireFromState(st)
 }
 
 func (s *AutoTaskSweepService) CompleteAutoTask(ctx context.Context, charID int64, tid int) map[string]interface{} {
+	unlock := s.lockChar(charID)
+	defer unlock()
+
 	st := s.loadDayState(ctx, charID, 120)
+	spec, ok := LookupAutoTaskSpecStrict(tid)
+	if !ok || atInt(st, "activeId", 0) != tid {
+		return s.wireFromState(st)
+	}
+	activeSt := atInt64(st, "activeSt", 0)
+	if activeSt <= 0 || s.nowFn().UnixMilli()-activeSt < spec.DurationMs-AutoTaskTimeToleranceMs {
+		return s.wireFromState(st)
+	}
 	fin := atBoolMap(st, "finish")
 	fin[strconv.Itoa(tid)] = 1
 	st["finish"] = fin
-	if atInt(st, "activeId", 0) == tid {
-		st["activeId"] = 0
-		st["activeSt"] = int64(0)
-		s.promoteQueue(st)
-	}
+	st["activeId"] = 0
+	st["activeSt"] = int64(0)
+	s.promoteQueue(st)
 	s.saveState(ctx, charID, st)
-	return s.BuildAutoTaskWire(ctx, charID)
+	return s.wireFromState(st)
 }
 
 func (s *AutoTaskSweepService) CompleteByGold(ctx context.Context, charID int64, tid int, preview bool) (int, map[string]interface{}, *character.Character, bool) {
-	if preview {
-		return AutoTaskGoldCompleteCost, nil, nil, true
-	}
 	if s.charRepo == nil || charID <= 0 {
 		return 0, s.BuildAutoTaskWire(ctx, charID), nil, false
 	}
+	unlock := s.lockChar(charID)
+	defer unlock()
+
+	st := s.loadDayState(ctx, charID, 120)
+	if atInt(st, "activeId", 0) != tid {
+		return 0, s.wireFromState(st), nil, false
+	}
+	if preview {
+		return AutoTaskGoldCompleteCost, nil, nil, true
+	}
 	char, err := s.charRepo.FindByID(ctx, charID)
 	if err != nil || char == nil {
-		return 0, s.BuildAutoTaskWire(ctx, charID), nil, false
+		return 0, s.wireFromState(st), nil, false
 	}
 	if _, err := char.DeductBasicCurrency(character.BasicCurrencyGold, AutoTaskGoldCompleteCost); err != nil {
-		return 0, s.BuildAutoTaskWire(ctx, charID), char, false
+		return 0, s.wireFromState(st), char, false
 	}
-	_ = s.charRepo.Update(ctx, char)
-	wire := s.CompleteAutoTask(ctx, charID, tid)
-	return AutoTaskGoldCompleteCost, wire, char, true
+	if err := s.charRepo.Update(ctx, char); err != nil {
+		return 0, s.wireFromState(st), char, false
+	}
+	fin := atBoolMap(st, "finish")
+	fin[strconv.Itoa(tid)] = 1
+	st["finish"] = fin
+	st["activeId"] = 0
+	st["activeSt"] = int64(0)
+	s.promoteQueue(st)
+	s.saveState(ctx, charID, st)
+	return AutoTaskGoldCompleteCost, s.wireFromState(st), char, true
 }
 
 func (s *AutoTaskSweepService) GetAutoTaskAward(ctx context.Context, charID int64, tid int) (map[string]interface{}, *character.Character, bool) {
+	unlock := s.lockChar(charID)
+	defer unlock()
+
 	st := s.loadDayState(ctx, charID, 120)
 	fin := atBoolMap(st, "finish")
 	key := strconv.Itoa(tid)
 	if fin[key] == nil {
-		return s.BuildAutoTaskWire(ctx, charID), nil, false
+		return s.wireFromState(st), nil, false
+	}
+	spec, ok := LookupAutoTaskSpecStrict(tid)
+	if !ok {
+		delete(fin, key)
+		st["finish"] = fin
+		s.saveState(ctx, charID, st)
+		return s.wireFromState(st), nil, false
 	}
 	delete(fin, key)
 	st["finish"] = fin
@@ -149,18 +214,27 @@ func (s *AutoTaskSweepService) GetAutoTaskAward(ctx context.Context, charID int6
 	var char *character.Character
 	if s.charRepo != nil && charID > 0 {
 		if c, err := s.charRepo.FindByID(ctx, charID); err == nil && c != nil {
-			spec := LookupTaskSpec(tid)
 			c.GainExperience(spec.ExpReward)
 			_, _ = c.AddBasicCurrency(character.BasicCurrencyMoneyBind, spec.MoneyReward)
 			_ = s.charRepo.Update(ctx, c)
 			char = c
 		}
 	}
-	return s.BuildAutoTaskWire(ctx, charID), char, true
+	return s.wireFromState(st), char, true
 }
 
 func (s *AutoTaskSweepService) BuildAutoTaskWire(ctx context.Context, charID int64) map[string]interface{} {
+	unlock := s.lockChar(charID)
+	defer unlock()
+	return s.buildAutoTaskWireUnlocked(ctx, charID)
+}
+
+func (s *AutoTaskSweepService) buildAutoTaskWireUnlocked(ctx context.Context, charID int64) map[string]interface{} {
 	st := s.loadDayState(ctx, charID, 120)
+	return s.wireFromState(st)
+}
+
+func (s *AutoTaskSweepService) wireFromState(st map[string]interface{}) map[string]interface{} {
 	activeID := atInt(st, "activeId", 0)
 	activeSt := atInt64(st, "activeSt", 0)
 	var activeObj interface{}
@@ -199,11 +273,13 @@ func (s *AutoTaskSweepService) loadDayState(ctx context.Context, charID int64, l
 		quota = 2
 	}
 	out := map[string]interface{}{
-		"day":      today,
-		"todayNum": quota,
-		"useNum":   0,
-		"queue":    map[string]interface{}{},
-		"finish":   map[string]interface{}{},
+		"day":            today,
+		"todayNum":       quota,
+		"useNum":         0,
+		"queue":          map[string]interface{}{},
+		"finish":         map[string]interface{}{},
+		"sweepDate":      today,
+		"sweepUsedToday": 0,
 	}
 	if s.featureRepo == nil || charID <= 0 {
 		return out
@@ -211,11 +287,18 @@ func (s *AutoTaskSweepService) loadDayState(ctx context.Context, charID int64, l
 	if list, err := s.featureRepo.ListCharacterFeatureStates(ctx, charID); err == nil {
 		for _, st := range list {
 			if st != nil && st.FeatureKey == domainfeature.FeatureAutoTask {
-				if savedDay, _ := st.State["day"].(string); savedDay == today {
-					for k, v := range st.State {
-						out[k] = v
+				savedDay, _ := st.State["day"].(string)
+				for k, v := range st.State {
+					if savedDay != today && (k == "useNum" || k == "todayNum") {
+						continue
 					}
+					out[k] = v
 				}
+				if savedSweepDay, _ := st.State["sweepDate"].(string); savedSweepDay != today {
+					out["sweepDate"] = today
+					out["sweepUsedToday"] = 0
+				}
+				out["day"] = today
 				break
 			}
 		}

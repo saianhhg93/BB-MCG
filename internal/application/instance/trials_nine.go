@@ -47,6 +47,9 @@ func (s *Service) TrialsWeekKey() string {
 }
 
 func (s *Service) TrialsStart(ctx context.Context, charID int64, floor int) (int, map[string]interface{}, map[string]interface{}, bool) {
+	if !TrialsOpen() {
+		return 0, nil, nil, false
+	}
 	if floor < 1 || floor > 5 || charID <= 0 {
 		return 0, nil, nil, false
 	}
@@ -105,6 +108,9 @@ func (s *Service) TrialsOut(ctx context.Context, charID int64) {
 }
 
 func (s *Service) TrialsAwardTake(ctx context.Context, charID int64) (string, bool) {
+	if !TrialsOpen() {
+		return "", false
+	}
 	st := s.loadFeatureMap(ctx, charID, domainfeature.FeatureTrials)
 	weekKey := s.TrialsWeekKey()
 	if curAt, ok := st["at"].(string); ok && curAt == weekKey {
@@ -125,6 +131,9 @@ func (s *Service) TrialsAwardTake(ctx context.Context, charID int64) (string, bo
 }
 
 func (s *Service) TrialsFirstKillAwardTake(ctx context.Context, charID int64, floor int) (map[string]interface{}, bool) {
+	if !TrialsOpen() {
+		return nil, false
+	}
 	if floor < 1 || floor > 5 || charID <= 0 {
 		return nil, false
 	}
@@ -191,6 +200,9 @@ func (s *Service) InitNineFloorPanel(ctx context.Context, charID int64) map[stri
 }
 
 func (s *Service) AttachNineFloorBoss(ctx context.Context, charID int64, floor int) (int, bool) {
+	if !NineFloorOpen() {
+		return 0, false
+	}
 	if floor < 1 || floor > NineFloorMax || charID <= 0 || s.charRepo == nil {
 		return 0, false
 	}
@@ -224,6 +236,9 @@ func (s *Service) AttachNineFloorBoss(ctx context.Context, charID int64, floor i
 }
 
 func (s *Service) GetNineBossAward(ctx context.Context, charID int64, floorID, awardType int) (*domainchar.Character, map[string]interface{}, bool) {
+	if !NineFloorOpen() {
+		return nil, s.buildNineFloorPayload(0, 0, ""), false
+	}
 	if charID <= 0 || s.charRepo == nil {
 		return nil, s.buildNineFloorPayload(0, 0, ""), false
 	}
