@@ -1,8 +1,9 @@
-// DailyAct session online-time tracking and EventBus task listeners.
+// DailyAct session online-time tracking and EventBus task listeners (updated FIX_77 D2, D3).
 package activity
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
 
@@ -82,11 +83,15 @@ func (s *DailyActService) RecordTask(ctx context.Context, charID int64, taskID s
 	return nil
 }
 
-func (s *DailyActService) OnMonsterKilled(ctx context.Context, charID, _ int64, count int) error {
-	if err := s.RecordTask(ctx, charID, "30", count); err != nil {
-		return err
+func (s *DailyActService) OnMonsterKilled(_ context.Context, _, _ int64, _ int) error {
+	return nil
+}
+
+func (s *DailyActService) RecordEventMonsterKill(ctx context.Context, charID int64, taskID string, count int) error {
+	if taskID != "30" && taskID != "31" {
+		return fmt.Errorf("unsupported event monster task %q", taskID)
 	}
-	return s.RecordTask(ctx, charID, "31", count)
+	return s.RecordTask(ctx, charID, taskID, count)
 }
 
 func (s *DailyActService) OnBattleEnded(_ context.Context, _ int64, _ int, _ bool) error {
@@ -94,14 +99,22 @@ func (s *DailyActService) OnBattleEnded(_ context.Context, _ int64, _ int, _ boo
 }
 
 func (s *DailyActService) OnQuestFinished(ctx context.Context, charID, questID int64) error {
-	taskID := s.classifyQuestDiaryTask(int(questID))
+	taskID := s.classifyQuestDiaryTask(int(questID), 0)
 	if taskID == "" {
 		return nil
 	}
 	return s.RecordTask(ctx, charID, taskID, 1)
 }
 
-func (s *DailyActService) classifyQuestDiaryTask(questID int) string {
+func (s *DailyActService) OnLoopQuestFinished(ctx context.Context, charID, questID int64, _ int, round int) error {
+	taskID := s.classifyQuestDiaryTask(int(questID), round)
+	if taskID == "" {
+		return nil
+	}
+	return s.RecordTask(ctx, charID, taskID, 1)
+}
+
+func (s *DailyActService) classifyQuestDiaryTask(questID int, loopRound int) string {
 	if s.gameData == nil || questID <= 0 {
 		return ""
 	}
@@ -109,33 +122,51 @@ func (s *DailyActService) classifyQuestDiaryTask(questID int) string {
 	if q == nil {
 		return ""
 	}
+	switch int(q.Type) {
+	case 3:
+		return "1"
+	case 9:
+		return "2"
+	case 7:
+		switch q.SubType {
+		case "7-6":
+			return "3"
+		case "7-7":
+			return "4"
+		case "7-2":
+			return "5"
+		case "7-4":
+			return "19"
+		case "7-5":
+			return "20"
+		case "7-16":
+			return "17"
+		case "7-9":
+			switch loopRound {
+			case 50:
+				return "13"
+			case 100:
+				return "14"
+			case 150:
+				return "15"
+			case 200:
+				return "16"
+			default:
+				return ""
+			}
+		default:
+			return ""
+		}
+	}
+
 	lowerName := strings.ToLower(q.Name)
 	switch {
-	case strings.Contains(lowerName, "gia tộc"):
-		return "1"
-	case strings.Contains(lowerName, "treo thưởng"):
-		return "2"
-	case strings.Contains(lowerName, "tu hành"):
-		return "3"
-	case strings.Contains(lowerName, "thần tu"):
-		return "4"
-	case strings.Contains(lowerName, "bang hội"):
-		return "5"
 	case strings.Contains(lowerName, "hồ đông huyền") || int(q.FinishNPC) == 280:
-		if strings.Contains(lowerName, "pet") {
-			return "20"
-		}
 		return "6"
 	case strings.Contains(lowerName, "tiệm thuốc") || int(q.FinishNPC) == 412:
 		return "7"
 	case strings.Contains(lowerName, "nông trường") || int(q.FinishNPC) == 1263:
 		return "8"
-	case strings.Contains(lowerName, "trừ ma") || int(q.FinishNPC) == 3:
-		return "17"
-	case strings.Contains(lowerName, "trị an") || int(q.FinishNPC) == 277:
-		return "19"
-	case strings.Contains(lowerName, "rèn luyện pet"):
-		return "20"
 	default:
 		return ""
 	}

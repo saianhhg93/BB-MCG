@@ -1007,6 +1007,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		log,
 	)
 	dailyActService.SetBroadcaster(rtmpServer)
+	itemService.SetDailyActPointGranter(dailyActService)
 	activityHandler.SetDailyActService(dailyActService)
 	petArenaHandler.SetPPVEReplayProvider(ppveService)
 	petArenaHandler.SetDailyActRecorder(dailyActService)

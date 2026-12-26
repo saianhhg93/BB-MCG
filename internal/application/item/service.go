@@ -67,6 +67,10 @@ type MonsterHeartGranter interface {
 	AddHeartToBag(ctx context.Context, charID int64, heartType, heartTemplateID, count int) (map[string]interface{}, error)
 }
 
+type DailyActPointGranter interface {
+	AddActivityPoints(ctx context.Context, charID int64, points int) (int, error)
+}
+
 type Service struct {
 	itemRepo              item.Repository
 	characterLocks        sync.Map
@@ -84,6 +88,7 @@ type Service struct {
 	monsterHeartGranter   MonsterHeartGranter
 	petTalentStoneGranter PetTalentStoneGranter
 	petGearStoneGranter   PetGearStoneGranter
+	dailyActGranter       DailyActPointGranter
 	charBonusProvider     CharacterBonusProvider
 	extraBonusProviders   []CharacterBonusProvider
 	gameDataRec           *gamedata.Manager

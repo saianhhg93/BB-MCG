@@ -88,11 +88,27 @@ func (s *DailyActService) GetState(ctx context.Context, characterID int64) (map[
 
 	out := make(map[string]interface{}, len(rec.TaskCounts)+2)
 	for taskID, count := range rec.TaskCounts {
+		if _, err := strconv.Atoi(taskID); err != nil {
+			continue
+		}
 		out[taskID] = int64(count)
 	}
 	out["act"] = int64(rec.VitalityPoints)
 	out["ad"] = rec.AwardClaimed
 	return out, nil
+}
+
+func (s *DailyActService) AddActivityPoints(ctx context.Context, charID int64, points int) (int, error) {
+	if s == nil || s.repo == nil || charID <= 0 || points <= 0 {
+		return 0, fmt.Errorf("invalid daily act points %d", points)
+	}
+	day := s.today()
+	newCount, vitality, _, err := s.repo.IncrementTask(ctx, charID, day, "item", 1, points)
+	if err != nil {
+		return 0, err
+	}
+	s.broadcastUpdate(charID, "item", newCount, vitality, points)
+	return vitality, nil
 }
 
 func (s *DailyActService) GetTodayOnlineSeconds(ctx context.Context, characterID int64) (int64, error) {

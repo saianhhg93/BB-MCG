@@ -33,6 +33,10 @@ type QuestFinishedListener interface {
 	OnQuestFinished(ctx context.Context, charID, questID int64) error
 }
 
+type LoopQuestFinishedListener interface {
+	OnLoopQuestFinished(ctx context.Context, charID, questID int64, loopID, round int) error
+}
+
 type GearStrengthenedListener interface {
 	OnGearStrengthened(ctx context.Context, charID int64, slot, level int) error
 }
@@ -42,15 +46,16 @@ type LoginListener interface {
 }
 
 type Bus struct {
-	logger                 *zap.Logger
-	monsterKilledListeners []MonsterKilledListener
-	itemAcquiredListeners  []ItemAcquiredListener
-	itemUsedListeners      []ItemUsedListener
-	levelUpListeners       []LevelUpListener
-	battleEndedListeners   []BattleEndedListener
-	questFinishedListeners []QuestFinishedListener
-	gearStrengthListeners  []GearStrengthenedListener
-	loginListeners         []LoginListener
+	logger                     *zap.Logger
+	monsterKilledListeners     []MonsterKilledListener
+	itemAcquiredListeners      []ItemAcquiredListener
+	itemUsedListeners          []ItemUsedListener
+	levelUpListeners           []LevelUpListener
+	battleEndedListeners       []BattleEndedListener
+	questFinishedListeners     []QuestFinishedListener
+	loopQuestFinishedListeners []LoopQuestFinishedListener
+	gearStrengthListeners      []GearStrengthenedListener
+	loginListeners             []LoginListener
 }
 
 func NewBus(logger *zap.Logger) *Bus {
@@ -83,6 +88,9 @@ func (b *Bus) Register(listener interface{}) {
 	}
 	if typed, ok := listener.(QuestFinishedListener); ok {
 		b.questFinishedListeners = append(b.questFinishedListeners, typed)
+	}
+	if typed, ok := listener.(LoopQuestFinishedListener); ok {
+		b.loopQuestFinishedListeners = append(b.loopQuestFinishedListeners, typed)
 	}
 	if typed, ok := listener.(GearStrengthenedListener); ok {
 		b.gearStrengthListeners = append(b.gearStrengthListeners, typed)
@@ -160,6 +168,18 @@ func (b *Bus) EmitQuestFinished(ctx context.Context, charID, questID int64) {
 	for _, listener := range b.questFinishedListeners {
 		if err := listener.OnQuestFinished(ctx, charID, questID); err != nil {
 			b.logError("quest_finished", charID, err)
+		}
+	}
+}
+
+func (b *Bus) EmitLoopQuestFinished(ctx context.Context, charID, questID int64, loopID, round int) {
+	if b == nil {
+		return
+	}
+
+	for _, listener := range b.loopQuestFinishedListeners {
+		if err := listener.OnLoopQuestFinished(ctx, charID, questID, loopID, round); err != nil {
+			b.logError("loop_quest_finished", charID, err)
 		}
 	}
 }
