@@ -97,3 +97,10 @@ See `quest-battle-rules.md`.
 ## FIX_57 Notes (2026-12-25)
 - `onAddChaQuest` needs `{d, qid, st, qn}` with the quest row in `d` and `d.data`; both clients read `d.data`. Build it only with `quest.AddQuestPayload(s)`, which skips quests without a template. A bare DTO gives #1010 on Flash.
 - Instance progress is in [instance-runs.md](instance-runs.md).
+
+## FIX_66 Notes (2026-12-26)
+- Shop `checkQuestUpdates` uses `PushCollectQuestNpcStates` (`EvaluateQuestCompleteInMemory`, read-only bag count, per-connection `npcQuestStates` cache cleared on map change/disconnect) — never emits `onAddChaQuest`.
+- `AcceptQuest` / `AcceptQuestWithResult` (`accept_fee.go`) enforces `rt=1/2/3/4` fees (refunding on save failure, pushing `onUPP`), blocks closed-area tickets (`3979, 4702, 50332`) with `"Khu vực này hiện chưa mở."`, allows the 25 `rt=10` non-type-6 quests free with log (`T1`), and blocks the 27 `rt=10/13` type-6 exchange quests with `"Tính năng này chưa mở."`. Insufficient-funds errors use `"Không đủ {loại tiền}, cần {số}."`.
+- `TakeQuest` rejects `type=7` and `type=9` directly; `TakeBuildQuest` accepts object `{"id","nid"}`, drops `parseObjectives`, and returns `nil` on success; `TakeCBQuest` drops `getDefaultObjectives` and cache-miss fallback (`"Bảng treo thưởng đã đổi, hãy mở lại."`), while `LoadCallBoard` persists the filtered snapshot.
+- `CompleteQuestWithChoice` (`complete_quest.go`, `complete_rewards.go`) enforces `at=1/2/3` (`at=2` requires exact `s`, `at=3` filters by `ReqClass`), validates templates/bag/pet slots before mutating, consumes collect items via `item.Ledger.Take`, rolls back consumed/granted items + pets + char + quest on any error, deletes submitted pets last, and returns `{"flag": false, "info": "<Vietnamese>"}`.
+- Unmasked 9 NPCs for quests: `280`, `421`, `489`, `929` (`quest_spirit_929` split from `auto_spirit_929`), `1227`, `1742` (`KeepQuests: true`), `937`, `2412` (`KeepQuests: true`), `1637`.

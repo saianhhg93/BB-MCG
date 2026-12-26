@@ -16,3 +16,8 @@ Code: `internal/application/instancerun/run.go` (rules and progress), `handlers/
 - A click on an instance monster also counts for an active quest on that NPC.
 - Assumed, not found in the data: which stone belongs to which stele (from the trigram elements), some NPC positions, and monster levels and EXP. The seed header lists them.
 - Not built: chests 1625, 2488..2491, 2497, 2506, 2510, NPCs 2494 and 1623, guards 2501..2505 and 2511.
+
+## FIX_66 Feature Gates & Map Validation (2026-12-26)
+- `internal/application/instance/feature_gate.go` gates `Trials`, `NineFloor`, `Dota`, and `HMTReset` (`false` by default, returning `"Tính năng này chưa mở."` without mutating state, gold, or items). `TrialsOut` and read-only panel inits stay open. `ResetHMTProgress` already contains the ready-to-open 999g/weekly/no-active-room/no-pending-award logic.
+- `scene.Service.GetTeleportDestinationFromMap` verifies `sourceGate.PosMapID` matches the player's current map and blocks teleports into closed empty maps `515`, `578`, `2005`.
+- Empty-map doors (`hmt_challenge_start_`, `hmt_tele_515_`, `hmt_reset_confirm_`, `park_enter_`, `park_status_`, `chu_ma_dien_enter_`, `ao_ma_thap`, `the_gioi_so`) return `"Tính năng này chưa mở."` before deducting any ticket or gold.

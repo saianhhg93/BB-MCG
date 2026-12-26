@@ -17,3 +17,9 @@ The level enters the HP formula in two places: the cubic level multiplier `level
 Worked example: quest `645` "Thăng Cấp Trung Cấp 3-2" has `MinLevel=40`, so encounter level = 20. The six Khảo Quan bosses (cids 92/94/96/99/216/330) drop from ~358k–1.2M HP (under the old `use_lv=120/200` path at player Lv 40) to ~4.4k–7.8k HP. The cubic level term dominates: `20³/1000 = 8` vs `120³/1000 = 1728` and `200³/1000 = 8000`, which is why the formerly-stronger `use_lv=200` bosses normalize closer to their `use_lv=120` peers under the new rule.
 
 The rule applies to **every** quest-battle NPC click in `tryHandleQuestBattleNPCClick`, not just quest 645 — any quest using `NPCTypeQuestBattle`, `NPCTypeBattle`, or `NPCTypeStoryBattle` is sized this way. Changing the divisor (currently `/2`) or the floor (currently `1`) only requires editing `questEncounterLevel` in `internal/presentation/rtmp/handlers/npc/quest_battle.go`.
+
+## FIX_66 Notes (2026-12-26)
+- `EndBattle` (`handlers/combat/battle.go`) no longer emits duplicate `onAddChaQuest` before `onUpdateQuestKill` (`Q2`).
+- `Battle.ClaimBattleEnd` + `HasPlayerParticipant` (`domain/combat/battle.go`) guarantee each player participant claims `battlePlayEnd` rewards/quest kills/events exactly once; replays clean up client battle state without double-granting, and outsiders are rejected (`Q12`).
+- `quest_boss_override.go` enables the 23 boss quests dynamically from `gamedata` (`StartNPC`, `FinishNPC`, `MinLevel`, `quest_require` kind=2): NPC types `10/19/20` start battle immediately; types `1/11` present `"Khiêu chiến: {tên}"` + `"Nhiệm vụ"` and re-validate active quest, incomplete kill target, NPC, and map on `boss_quest_battle_<npcID>_<questID>`.
+- `questBattleMatchesNPC` filters non-positive values (`"-1"`, `"0"`) out of `sub_type` before matching, preserving exact behavior for positive `sub_type` NPCs (`50, 645, 3165`).
