@@ -62,6 +62,7 @@ func (a *GamedataSkillAdapter) GetSkillInfo(skillID int) *combat.SkillInfo {
 	attachArtifactProfile(a.manager, info, tpl)
 	attachPetProfile(a.manager, info, tpl)
 	attachClassProfile(a.manager, info, tpl)
+	attachCreatureDebuff(a.manager, info, tpl)
 	info.TurnProc = petTurnProc(a.manager, tpl)
 	populateSkillTickEffects(info)
 	return info

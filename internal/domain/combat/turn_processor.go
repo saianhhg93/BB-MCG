@@ -83,21 +83,22 @@ type TurnProcessor struct {
 }
 
 type SkillInfo struct {
-	Template     *skill.SkillTemplate
-	Kind         int
-	CombatTarget TargetType
-	AreaType     AreaType
-	AreaSize     int
-	BuffID       int
-	BuffIconID   int
-	BuffEffect   StatusEffectType
-	BuffRate     float64
-	BuffDuration int
-	TickEffID    int
-	Pet          *PetSkillProfile
-	Artifact     *ArtifactSkillProfile
-	Class        *ClassSkillProfile
-	TurnProc     *TurnProc
+	Template       *skill.SkillTemplate
+	Kind           int
+	CombatTarget   TargetType
+	AreaType       AreaType
+	AreaSize       int
+	BuffID         int
+	BuffIconID     int
+	BuffEffect     StatusEffectType
+	BuffRate       float64
+	BuffDuration   int
+	TickEffID      int
+	Pet            *PetSkillProfile
+	Artifact       *ArtifactSkillProfile
+	Class          *ClassSkillProfile
+	CreatureDebuff *BuffSpec
+	TurnProc       *TurnProc
 }
 
 type SkillGetter interface {

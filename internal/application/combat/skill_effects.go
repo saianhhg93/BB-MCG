@@ -76,4 +76,5 @@ func populateSkillTickEffects(info *domaincombat.SkillInfo) {
 	if info.TurnProc != nil {
 		assignBuffTickEffect(info.TurnProc.Buff)
 	}
+	assignBuffTickEffect(info.CreatureDebuff)
 }

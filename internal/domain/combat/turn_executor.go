@@ -250,7 +250,9 @@ func (tp *TurnProcessor) executeBuffOrDebuffSkill(actor *Participant, cmd *Battl
 	}
 
 	var landed []*BattleAction
-	if info.BuffID > 0 || info.BuffEffect != StatusNormal {
+	if actor.isCreatureActor() && info.CreatureDebuff != nil {
+		landed = tp.applyCreatureDebuff(actor, targets, info)
+	} else if info.BuffID > 0 || info.BuffEffect != StatusNormal {
 		rate := info.BuffRate
 		if rate <= 0 {
 			rate = 1.0
