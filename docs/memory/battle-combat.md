@@ -73,13 +73,50 @@ The current backend skill-system slice is driven by seeded gamedata plus per-cha
 
 ## Battle Animation Effects
 
-Effect constants (in `internal/domain/combat/battle_effect.go`): `BS_FRONT_EFFECT` = `"frontEff"`, `BS_ATTACK_EFFECT` = `"attackEff"`, `BS_SKILL_EFFECT` = `"skillEff"`, `BS_BULLET` = `"bullet"`, `BS_GLOBAL_FRONT_EFFECT` = `"gfe"`, `BS_GLOBAL_BACK_EFFECT` = `"gbe"`.
+Updated in `FIX_74` (2026-12-26). The previous notes about a `data_tbl_skill_effect` table, a `battle_effect.go` file, and `3000001–3005999` ID ranges were inaccurate and are replaced below.
 
-Database table `data.data_tbl_skill_effect`: columns `id`, `skill_id`, `cast_effect` (default 3000001), `hit_effect` (default 3001002), `bullet_effect` (default 0), `aoe_effect` (default 0), `buff_effect` (default 0).
+### Client playback completion contract (`BattleStage.as:830`)
 
-Effect resource ID ranges: 3000001-3000999 (Attack), 3001001-3001999 (Hit/impact), 3002001-3002999 (Buff), 3003001-3003999 (Bullet), 3004001-3004999 (Cast/front), 3005001-3005999 (Back).
+`onBattlePlayList` is a slice of sequential steps; actions inside one step run in parallel. The client initializes `_actionCount = step.length` and decrements it once per completion signal before advancing:
 
-Client callback format (`onBattlePlayList`): Actions contain `sSObj` with `frontEff` and `bullet` fields, and `tSObj` with `skillEff` and `hHp` fields.
+- A normal action (`bid != 11500`) reports completion **once**.
+- `bid = 11500` does **not** report completion by itself.
+- Each `bullet`, `gfe`, or `gbe` field adds **one** completion signal (`bullet` on arrival; `gfe`/`gbe` immediately).
+- Therefore `bullet`, `gfe`, and `gbe` must **only** appear on `bid = 11500` actions, with **exactly one** field per action. `bullet` requires `tid >= 0`; `gfe`/`gbe` requires `delay > 0` to hold the stage so the hit does not overlap the effect.
+- `sSObj` renders on `sid`, `tSObj` renders on `tid`. Self-executed hurt/idle actions carry per-target effects in `sSObj`. `buffEff` and `backEff` are ignored by both clients and are never emitted.
+
+### Step splitting (`internal/domain/combat/playback_rounds.go`, `playback_effects.go`)
+
+`BuildPlaybackRounds` splits any skill opener carrying `BulletID > 0`, `GlobalFrontEffID > 0`, or `GlobalBackEffID > 0` (including single-target, multi-hit, combo, extra-shot, and pet-repeat hits) through the shared `buildMultiTargetSkillRounds` path:
+
+1. **Cast** (`bid = 7` or `3`, `tSObj = {}`, standalone fields stripped)
+2. **Global** (`sid = tid = actorPos`, `bid = 11500`, `sSObj = {gfe}` or `{gbe}`, `delay = GlobalEffMS`, deduplicated once per `(Round, ActorID, ActorPosition, SkillID, effID)`)
+3. **Bullet** (one `bid = 11500` action per target, `sSObj = {bullet}`, skipped if `tid < 0`)
+4. **Hurt / Settled** (`hHp`, `cri`, `skillEff` in `sSObj` strictly after its own bullet step)
+5. **Follow** (`idle` or `die`)
+
+Skills with neither bullet nor global effect follow the exact legacy playback sequence (verified by `testdata/fix74_playback_invariance_baseline.json`).
+
+### Support skill effects (`internal/domain/combat/support_effects.go`)
+
+- Support openers (class, pet, artifact) carry `FrontEffID` and `GlobalFrontEffID`/`GlobalEffMS` only — never `SkillEffID`.
+- Per-target `skillEff` lives on each target's `stateAction` via `appendSupportStateAction`: allies (including self) always receive `skillEff` even with no HP/buff change; enemies receive `skillEff` only when a state change actually landed (resisted debuffs stay silent).
+- Exceptions: `executeClassGuard` places `skillEff` on the guarded ally; `executeClassRandomStrike` places `skillEff` once on the caster before invoking the chosen sub-skill.
+
+### Effect resolver (`internal/application/combat/effectmap/`)
+
+`skill_effects.json` is embedded via `go:embed`. It is a **BB-MCG design mapping** (159 class skill groups, 6 elements, 14 types using 69 cataloged Flash/H5 codes), **not** original game server data. The `name` field in JSON is strictly informational and never read at runtime.
+
+Priority order (stops at first match):
+1. `skills[code_name]` (selecting `elements[element]` when present)
+2. `elements[element]` for damage types `{1, 2, 3, 4, 8, 23}` and `element` `1..6` (`area` when `target_num >= 2`, else `single`; keeps `bullet` only for types `2` and `4`)
+3. `types[type]` (`enemy` for `target_type` in `{4, 5, 6, 7, 11}`, else `ally`; paired with `single`/`area`)
+4. Fallback: damage types use `domaincombat.DefaultImpactEffectID` (`2080130010008`), others empty.
+
+Post-rules and DB overrides (`internal/application/combat/skill_effects.go`):
+- `target_num < 2` strips `global` and `global_ms`.
+- Passive skills (`kind == 2`) receive zero visual effects.
+- `front_eff_id`, `skill_eff_id`, `bullet_id` override per field independently: `> 0` uses DB value, `== 0` uses table, `< 0` suppresses (`0`). `attack_eff_id` passes through directly from DB. Global effects come strictly from the table.
 
 ## BattleService (Background Worker)
 
