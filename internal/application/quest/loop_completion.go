@@ -144,7 +144,6 @@ func (s *Service) completeLoopChildQuestUnlocked(ctx context.Context, charID int
 	}
 
 	prevState := *state
-	prevQP := *qp
 	newFt := state.Ft + 1
 
 	questTpl := s.gameDataManager.GetQuest(questID)
@@ -201,7 +200,10 @@ func (s *Service) completeLoopChildQuestUnlocked(ctx context.Context, charID int
 	}
 
 	var grantedPetIDs []int64
-	rollbackAll := func(restoreQP, restoreLoop bool) {
+	rollbackAll := func(restoreLoop bool, deleteNextQPID int64) {
+		if deleteNextQPID > 0 {
+			_ = s.questRepo.Delete(ctx, deleteNextQPID)
+		}
 		if ledger != nil {
 			_ = ledger.Undo(ctx)
 		}
@@ -218,26 +220,18 @@ func (s *Service) completeLoopChildQuestUnlocked(ctx context.Context, charID int
 			stCopy := prevState
 			_, _ = s.loopRepo.Upsert(ctx, &stCopy)
 		}
-		if restoreQP {
-			qpCopy := prevQP
-			_ = s.questRepo.Save(ctx, &qpCopy)
-		}
 	}
 
 	rewards, grantedPetIDs, err := s.applySelectedRewardsWithLedger(ctx, ledger, charID, questID, qp.CompletionCount, selectedAwards)
 	if err != nil {
-		rollbackAll(false, false)
+		rollbackAll(false, 0)
 		return nil, nil, wrapRollbackErr(err, ledger)
 	}
 	if rewards == nil {
 		rewards = make(map[string]interface{})
 	}
 	if err := s.applyLoopMilestoneBonusWithLedger(ctx, ledger, charID, state.LoopID, newFt, rewards); err != nil {
-		rollbackAll(false, false)
-		return nil, nil, wrapRollbackErr(err, ledger)
-	}
-	if err := s.questRepo.Delete(ctx, qp.ID); err != nil {
-		rollbackAll(false, false)
+		rollbackAll(false, 0)
 		return nil, nil, wrapRollbackErr(err, ledger)
 	}
 
@@ -250,26 +244,42 @@ func (s *Service) completeLoopChildQuestUnlocked(ctx context.Context, charID int
 	}
 
 	var nextQP *quest.QuestProgress
+	var createdNextQPID int64
+	reusedSameRow := false
 	if newFt < int(loopTpl.Num) {
 		child := s.pickNextChild(ctx, charID, state.LoopID, questID)
 		if child == nil {
 			s.logger.Warn("No eligible next loop child; ending cycle early",
 				zap.Int64("character_id", charID), zap.Int("loop_id", state.LoopID))
 			if _, err := s.loopRepo.Deactivate(ctx, charID, state.LoopID); err != nil {
-				rollbackAll(true, false)
+				rollbackAll(false, 0)
 				return nil, nil, wrapRollbackErr(err, ledger)
 			}
 		} else {
 			state.Ft = newFt
 			state.ActiveQuestID = int(child.ID)
 			if _, err := s.loopRepo.Upsert(ctx, state); err != nil {
-				rollbackAll(true, false)
+				rollbackAll(false, 0)
 				return nil, nil, wrapRollbackErr(err, ledger)
 			}
-			nextQP, err = s.grantLoopChild(ctx, charID, int(child.ID))
-			if err != nil {
-				rollbackAll(true, true)
-				return nil, nil, wrapRollbackErr(err, ledger)
+			if int(child.ID) == questID {
+				resetQP := quest.NewQuestProgress(charID, int(child.ID), s.GetInitialObjectives(int(child.ID)))
+				resetQP.ID = qp.ID
+				if err := s.questRepo.Update(ctx, resetQP); err != nil {
+					rollbackAll(true, 0)
+					return nil, nil, wrapRollbackErr(err, ledger)
+				}
+				nextQP = resetQP
+				reusedSameRow = true
+			} else {
+				nextQP, err = s.grantLoopChild(ctx, charID, int(child.ID))
+				if err != nil {
+					rollbackAll(true, 0)
+					return nil, nil, wrapRollbackErr(err, ledger)
+				}
+				if nextQP != nil {
+					createdNextQPID = nextQP.ID
+				}
 			}
 			if int(child.FinishNPC) > 0 {
 				npcIDs = append(npcIDs, int(child.FinishNPC))
@@ -277,7 +287,14 @@ func (s *Service) completeLoopChildQuestUnlocked(ctx context.Context, charID int
 		}
 	} else {
 		if _, err := s.loopRepo.Deactivate(ctx, charID, state.LoopID); err != nil {
-			rollbackAll(true, false)
+			rollbackAll(false, 0)
+			return nil, nil, wrapRollbackErr(err, ledger)
+		}
+	}
+
+	if !reusedSameRow {
+		if err := s.questRepo.Delete(ctx, qp.ID); err != nil {
+			rollbackAll(true, createdNextQPID)
 			return nil, nil, wrapRollbackErr(err, ledger)
 		}
 	}

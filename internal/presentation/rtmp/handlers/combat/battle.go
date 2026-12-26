@@ -343,7 +343,11 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 		}, nil
 	}
 
-	h.closeActiveBattle(ctx.Context, battle)
+	callerID := int64(0)
+	if parseErr == nil {
+		callerID = characterID
+	}
+	h.closeActiveBattle(ctx.Context, battle, callerID)
 
 	if parseErr == nil {
 		allowed, firstClaim := battle.ClaimBattleEnd(characterID)

@@ -98,6 +98,12 @@ func makeR1PvPBattle(id string, teamA, teamB []int64, winner combatdomain.Side) 
 	return b
 }
 
+type r2NoopBattleLogRepo struct {
+	combatdomain.BattleLogRepository
+}
+
+func (r2NoopBattleLogRepo) Save(context.Context, *combatdomain.Battle) error { return nil }
+
 func newR1PvPHandler(b *combatdomain.Battle, ids []int64) (*Handler, *r1CharRepo, *r1EventBus) {
 	chars := make(map[int64]*domainchar.Character, len(ids))
 	for _, id := range ids {
@@ -106,7 +112,7 @@ func newR1PvPHandler(b *combatdomain.Battle, ids []int64) (*Handler, *r1CharRepo
 	charRepo := &r1CharRepo{chars: chars}
 	battleRepo := postgres.NewInMemoryBattleRepository()
 	_ = battleRepo.Store(b)
-	combatSvc := appcombat.NewService(battleRepo, nil, nil, charRepo, nil, &handlerTestPetRepo{}, zap.NewNop())
+	combatSvc := appcombat.NewService(battleRepo, r2NoopBattleLogRepo{}, nil, charRepo, nil, &handlerTestPetRepo{}, zap.NewNop())
 	listener := &r1EventBus{}
 	bus := appevents.NewBus(zap.NewNop())
 	bus.Register(listener)
@@ -212,5 +218,72 @@ func TestFIX66R1_N1_LateReplayDoesNotClearNewBattleAndOutsiderClearsStaleConn(t 
 	}
 	if !trOut.hasMethod("onSetCharState") {
 		t.Fatalf("outsider with stale conn must receive onSetCharState")
+	}
+}
+
+func TestFIX66R2_N11_ActivePvPEarlyEndCallerAlwaysLoses(t *testing.T) {
+	newActivePvP := func(id string) *combatdomain.Battle {
+		started := time.Now().Add(-5 * time.Second)
+		b := combatdomain.NewBattle(combatdomain.BattleTypePVP, 9)
+		b.ID = id
+		b.State = combatdomain.BattleStateActive
+		b.StartedAt = &started
+		pA := combatdomain.NewParticipant("7", "A", combatdomain.SidePlayer, false)
+		pA.EntityID, pA.EntityType, pA.CurrentHP, pA.MaxHP, pA.IsAlive = 7, combatdomain.ParticipantTypeCharacter, 500, 1000, true
+		pB := combatdomain.NewParticipant("8", "B", combatdomain.SideEnemy, false)
+		pB.EntityID, pB.EntityType, pB.CurrentHP, pB.MaxHP, pB.IsAlive = 8, combatdomain.ParticipantTypeCharacter, 500, 1000, true
+		b.AddParticipant(pA)
+		b.AddParticipant(pB)
+		return b
+	}
+
+	bEnemyCalls := newActivePvP("b-r2-pvp-enemy-early")
+	h1, _, bus1 := newR1PvPHandler(bEnemyCalls, []int64{7, 8})
+	ctx8, _ := newR1RPCContext("8", bEnemyCalls.ID)
+	if _, err := h1.EndBattle(ctx8, []interface{}{bEnemyCalls.ID}); err != nil {
+		t.Fatalf("enemy early EndBattle err=%v", err)
+	}
+	if bEnemyCalls.Result == nil || bEnemyCalls.Result.WinnerSide != combatdomain.SidePlayer {
+		t.Fatalf("SideEnemy calling early must lose (winner=SidePlayer), got %#v", bEnemyCalls.Result)
+	}
+	if len(bus1.battleEnded) != 1 || bus1.battleEnded[0].won {
+		t.Fatalf("SideEnemy calling early must get won=false, got %#v", bus1.battleEnded)
+	}
+
+	bPlayerCalls := newActivePvP("b-r2-pvp-player-early")
+	h2, _, bus2 := newR1PvPHandler(bPlayerCalls, []int64{7, 8})
+	ctx7, _ := newR1RPCContext("7", bPlayerCalls.ID)
+	if _, err := h2.EndBattle(ctx7, []interface{}{bPlayerCalls.ID}); err != nil {
+		t.Fatalf("player early EndBattle err=%v", err)
+	}
+	if bPlayerCalls.Result == nil || bPlayerCalls.Result.WinnerSide != combatdomain.SideEnemy {
+		t.Fatalf("SidePlayer calling early must lose (winner=SideEnemy), got %#v", bPlayerCalls.Result)
+	}
+	if len(bus2.battleEnded) != 1 || bus2.battleEnded[0].won {
+		t.Fatalf("SidePlayer calling early must get won=false, got %#v", bus2.battleEnded)
+	}
+
+	bPVE := combatdomain.NewBattle(combatdomain.BattleTypePVE, 9)
+	bPVE.ID = "b-r2-pve-early"
+	bPVE.State = combatdomain.BattleStateActive
+	pH := combatdomain.NewParticipant("7", "Hero", combatdomain.SidePlayer, false)
+	pH.EntityID, pH.EntityType, pH.CurrentHP, pH.MaxHP, pH.IsAlive = 7, combatdomain.ParticipantTypeCharacter, 500, 1000, true
+	pM := combatdomain.NewParticipant("m1", "Mob", combatdomain.SideEnemy, true)
+	pM.EntityID, pM.EntityType, pM.CurrentHP, pM.MaxHP, pM.IsAlive = 100, combatdomain.ParticipantTypeCreature, 500, 1000, true
+	bPVE.AddParticipant(pH)
+	bPVE.AddParticipant(pM)
+	h3, _, bus3 := newR1PvPHandler(bPVE, []int64{7})
+	ctxPVE, _ := newR1RPCContext("7", bPVE.ID)
+	_, _ = h3.EndBattle(ctxPVE, []interface{}{bPVE.ID})
+	if bPVE.Result == nil || bPVE.Result.WinnerSide != combatdomain.SideEnemy || len(bus3.battleEnded) != 1 || bus3.battleEnded[0].won {
+		t.Fatalf("PVE early end must lose, result=%#v events=%#v", bPVE.Result, bus3.battleEnded)
+	}
+
+	bDecided := makeR1PvPBattle("b-r2-pvp-decided", []int64{7}, []int64{8}, combatdomain.SideEnemy)
+	h4, _, bus4 := newR1PvPHandler(bDecided, []int64{7, 8})
+	ctxW, _ := newR1RPCContext("8", bDecided.ID)
+	_, _ = h4.EndBattle(ctxW, []interface{}{bDecided.ID})
+	if bDecided.Result.WinnerSide != combatdomain.SideEnemy || len(bus4.battleEnded) != 1 || !bus4.battleEnded[0].won {
+		t.Fatalf("decided PvP must keep real winner SideEnemy, result=%#v events=%#v", bDecided.Result, bus4.battleEnded)
 	}
 }

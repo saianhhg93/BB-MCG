@@ -155,10 +155,16 @@ func TestFIX66R1_N5_BagFullRollbackPushesNewItemIDToClient(t *testing.T) {
 	sawAddNew := false
 	for _, call := range tr.calls {
 		if call.method == "onAddCharactorSlot" {
-			sawAddNew = true
+			if len(call.args) > 0 {
+				if dto, ok := call.args[0].(map[string]interface{}); ok {
+					if idVal, ok := dto["id"]; ok && (idVal == wantNewID || idVal == int(wantNewID) || idVal == float64(wantNewID)) {
+						sawAddNew = true
+					}
+				}
+			}
 		}
 	}
 	if !sawAddNew {
-		t.Fatalf("expected onAddCharactorSlot push for recreated item ID %d, calls=%#v", wantNewID, tr.calls)
+		t.Fatalf("expected onAddCharactorSlot push carrying new item ID %d (old=%d), calls=%#v", wantNewID, oldCollectID, tr.calls)
 	}
 }

@@ -137,7 +137,7 @@ func orphanedBattleResult(battle *combatdomain.Battle) int {
 	return 0
 }
 
-func (h *Handler) closeActiveBattle(ctx context.Context, battle *combatdomain.Battle) {
+func (h *Handler) closeActiveBattle(ctx context.Context, battle *combatdomain.Battle, callerID int64) {
 	defer battle.LockRound()()
 	if !battle.IsActive() {
 		return
@@ -145,6 +145,11 @@ func (h *Handler) closeActiveBattle(ctx context.Context, battle *combatdomain.Ba
 	ended, winner := battle.CheckVictory()
 	if !ended {
 		winner = combatdomain.SideEnemy
+		if callerID > 0 {
+			if side, ok := battle.ParticipantSide(callerID); ok && side == combatdomain.SideEnemy {
+				winner = combatdomain.SidePlayer
+			}
+		}
 	}
 	h.combatService.EndBattle(ctx, battle, winner)
 }
