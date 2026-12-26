@@ -121,15 +121,23 @@ func (s *AutoTaskSweepService) InitSweepPanelForChar(ctx context.Context, charID
 	}
 	usedToday := 0
 	elapsedMs := int64(0)
+	displayRounds := spec.BattleCount
 	if charID > 0 {
 		unlock := s.lockChar(charID)
 		st := s.loadDayState(ctx, charID, 120)
 		usedToday = atInt(st, "sweepUsedToday", 0)
 		if atInt(st, "sweepTaskId", 0) == taskID {
+			if savedRounds := atInt(st, "sweepRounds", 0); savedRounds > 0 {
+				displayRounds = savedRounds
+			}
+			totalMs := spec.DurationMs * int64(displayRounds)
 			if startMs := atInt64(st, "sweepStartMs", 0); startMs > 0 {
 				elapsedMs = s.nowFn().UnixMilli() - startMs
 				if elapsedMs <= 0 {
 					elapsedMs = 1
+				}
+				if maxSt := totalMs - 2000; maxSt > 0 && elapsedMs > maxSt {
+					elapsedMs = maxSt
 				}
 			}
 		}
@@ -141,12 +149,12 @@ func (s *AutoTaskSweepService) InitSweepPanelForChar(ctx context.Context, charID
 		"taskName":    spec.Name,
 		"taskType":    taskType,
 		"taskIndex":   taskIndex,
-		"battleCount": spec.BattleCount,
+		"battleCount": displayRounds,
 		"time":        spec.DurationMs,
 		"st":          float64(elapsedMs),
 		"needBagNum":  1,
 		"money":       spec.SilverCost,
-		"gold":        int64(CalcSweepGold(spec, spec.BattleCount)),
+		"gold":        int64(CalcSweepGold(spec, displayRounds)),
 		"smax":        TaskSweepDailyLimit,
 		"snum":        usedToday,
 		"type":        subID,

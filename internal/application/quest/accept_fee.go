@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 
+	"mcgame-server/internal/application/item"
 	"mcgame-server/internal/domain/character"
 	"mcgame-server/internal/domain/quest"
 	"mcgame-server/internal/gamedata/models"
@@ -16,16 +17,13 @@ import (
 )
 
 const (
-	MsgFeatureNotOpen   = "Tính năng này chưa mở."
-	MsgAreaNotOpen      = "Khu vực này hiện chưa mở."
-	MsgNotEnoughBindSil = "Không đủ bạc khóa."
-	MsgNotEnoughSilver  = "Không đủ bạc."
-	MsgNotEnoughBindGld = "Không đủ vàng khóa."
-	MsgNotEnoughGold    = "Không đủ vàng."
-	MsgQuestNotReady    = "Chưa hoàn thành mục tiêu nhiệm vụ."
-	MsgChooseOneReward  = "Hãy chọn 1 phần thưởng."
-	MsgBagFull          = "Túi đồ đã đầy, hãy dọn chỗ trống trước khi trả nhiệm vụ."
-	MsgPetSlotsFull     = "Số lượng thú cưng đã đạt tối đa."
+	MsgFeatureNotOpen  = "Tính năng này chưa mở."
+	MsgAreaNotOpen     = "Khu vực này hiện chưa mở."
+	MsgNotEnoughSilver = "Không đủ bạc."
+	MsgQuestNotReady   = "Chưa hoàn thành mục tiêu nhiệm vụ."
+	MsgChooseOneReward = "Hãy chọn 1 phần thưởng."
+	MsgBagFull         = "Túi đồ đã đầy, hãy dọn chỗ trống trước khi trả nhiệm vụ."
+	MsgPetSlotsFull    = "Số lượng thú cưng đã đạt tối đa."
 )
 
 var closedAreaTicketQuests = map[int]bool{
@@ -45,6 +43,34 @@ func (e *QuestRuleError) Error() string {
 
 func (e *QuestRuleError) Unwrap() error {
 	return e.Err
+}
+
+type QuestRollbackError struct {
+	Err    error
+	Ledger *item.Ledger
+}
+
+func (e *QuestRollbackError) Error() string {
+	return e.Err.Error()
+}
+
+func (e *QuestRollbackError) Unwrap() error {
+	return e.Err
+}
+
+func ExtractRollbackLedger(err error) *item.Ledger {
+	var rb *QuestRollbackError
+	if errors.As(err, &rb) {
+		return rb.Ledger
+	}
+	return nil
+}
+
+func wrapRollbackErr(err error, ledger *item.Ledger) error {
+	if err == nil || ledger == nil {
+		return err
+	}
+	return &QuestRollbackError{Err: err, Ledger: ledger}
 }
 
 func RuleErrorMessage(err error) string {

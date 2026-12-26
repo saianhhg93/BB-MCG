@@ -326,6 +326,13 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 		h.logger.Warn("Rejected battlePlayEnd for non-participant",
 			zap.String("battle_id", battleID),
 			zap.Int64("char_id", characterID))
+		if ctx.Connection != nil && ctx.Connection.GetBattleID() == battleID {
+			ctx.Connection.ClearBattle()
+			_ = ctx.Connection.SendCallback("onSetCharState", map[string]interface{}{
+				"cid":   ctx.CharacterID,
+				"state": clientCharStateNormal,
+			})
+		}
 		return map[string]interface{}{
 			"success": false,
 			"rewards": map[string]interface{}{
@@ -344,6 +351,13 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 			h.logger.Warn("Rejected battlePlayEnd for non-participant or active battle",
 				zap.String("battle_id", battleID),
 				zap.Int64("char_id", characterID))
+			if ctx.Connection != nil && ctx.Connection.GetBattleID() == battleID {
+				ctx.Connection.ClearBattle()
+				_ = ctx.Connection.SendCallback("onSetCharState", map[string]interface{}{
+					"cid":   ctx.CharacterID,
+					"state": clientCharStateNormal,
+				})
+			}
 			return map[string]interface{}{
 				"success": false,
 				"rewards": map[string]interface{}{
@@ -354,12 +368,17 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 			}, nil
 		}
 		if !firstClaim {
-			ctx.Connection.ClearBattle()
-			_ = ctx.Connection.SendCallback("onSetCharState", map[string]interface{}{
-				"cid":   ctx.CharacterID,
-				"state": clientCharStateNormal,
-			})
-			h.broadcastSceneCharState(ctx.Connection, ctx.CharacterID, clientCharStateNormal)
+			if ctx.Connection != nil {
+				curBattleID := ctx.Connection.GetBattleID()
+				if curBattleID == "" || curBattleID == battleID {
+					ctx.Connection.ClearBattle()
+					_ = ctx.Connection.SendCallback("onSetCharState", map[string]interface{}{
+						"cid":   ctx.CharacterID,
+						"state": clientCharStateNormal,
+					})
+					h.broadcastSceneCharState(ctx.Connection, ctx.CharacterID, clientCharStateNormal)
+				}
+			}
 			if ctx.Connection.IsWebSocket() {
 				return nil, nil
 			}
@@ -394,14 +413,19 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 					zap.Error(err))
 			}
 		}
-		if h.instanceVictory != nil && battle.Result != nil && battle.Result.WinnerSide == combatdomain.SidePlayer {
+		callerSide, hasSide := battle.ParticipantSide(characterID)
+		callerWon := battle.Result != nil && hasSide && battle.Result.WinnerSide == callerSide
+		if h.instanceVictory != nil && callerWon && callerSide == combatdomain.SidePlayer {
 			h.instanceVictory.OnInstanceBattleWon(ctx, characterID, battle)
 		}
 		if h.eventBus != nil {
-			won := battle.Result != nil && battle.Result.WinnerSide == combatdomain.SidePlayer
-			h.eventBus.EmitBattleEnded(ctx.Context, characterID, int(battle.BattleType), won)
-			if won {
-				for _, enemy := range battle.GetParticipantsBySide(combatdomain.SideEnemy) {
+			h.eventBus.EmitBattleEnded(ctx.Context, characterID, int(battle.BattleType), callerWon)
+			if callerWon {
+				opposingSide := combatdomain.SideEnemy
+				if callerSide == combatdomain.SideEnemy {
+					opposingSide = combatdomain.SidePlayer
+				}
+				for _, enemy := range battle.GetParticipantsBySide(opposingSide) {
 					if enemy != nil && enemy.EntityType == combatdomain.ParticipantTypeCreature {
 						h.eventBus.EmitMonsterKilled(ctx.Context, characterID, enemy.EntityID, 1)
 					}

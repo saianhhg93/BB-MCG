@@ -909,17 +909,22 @@ func (b *Battle) IsActive() bool {
 }
 
 func (b *Battle) HasPlayerParticipant(charID int64) bool {
+	_, ok := b.ParticipantSide(charID)
+	return ok
+}
+
+func (b *Battle) ParticipantSide(charID int64) (Side, bool) {
 	if b == nil || charID <= 0 {
-		return false
+		return 0, false
 	}
 	b.mu.RLock()
 	defer b.mu.RUnlock()
 	for _, p := range b.Participants {
-		if p != nil && p.Side == SidePlayer && !p.IsNPC && (p.EntityType == ParticipantTypeCharacter || p.EntityType == 0) && p.EntityID == charID {
-			return true
+		if p != nil && !p.IsNPC && (p.EntityType == ParticipantTypeCharacter || p.EntityType == 0) && p.EntityID == charID {
+			return p.Side, true
 		}
 	}
-	return false
+	return 0, false
 }
 
 func (b *Battle) ClaimBattleEnd(charID int64) (allowed bool, firstClaim bool) {

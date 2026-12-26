@@ -25,44 +25,6 @@ func NewQuestNotifyHelper(qs *appquest.Service, gd *gamedata.Manager, logger *za
 	}
 }
 
-func (h *QuestNotifyHelper) PushQuestProgress(ctx *rtmp.RPCContext, charID int64) {
-	if h.questService == nil {
-		return
-	}
-
-	activeQuests, err := h.questService.GetActiveQuests(ctx.Context, charID)
-	if err != nil {
-		h.logger.Warn("Failed to get active quests for push", zap.Error(err))
-		return
-	}
-
-	finishNPCs := make([]int, 0)
-	seenNPCs := make(map[int]bool)
-
-	for _, qp := range activeQuests {
-		if payload, ok := h.questService.AddQuestPayload(ctx.Context, qp, len(activeQuests)); ok {
-			if err := ctx.Connection.SendCallback("onAddChaQuest", payload); err != nil {
-				h.logger.Warn("Failed to push quest progress callback", zap.Int("quest_id", qp.QuestID), zap.Error(err))
-			}
-		}
-
-		if qp.IsComplete() && h.gameData != nil {
-			questTemplate := h.gameData.GetQuest(qp.QuestID)
-			if questTemplate != nil {
-				finishNPC := int(questTemplate.FinishNPC)
-				if finishNPC > 0 && !seenNPCs[finishNPC] {
-					seenNPCs[finishNPC] = true
-					finishNPCs = append(finishNPCs, finishNPC)
-				}
-			}
-		}
-	}
-
-	if len(finishNPCs) > 0 {
-		h.PushNpcQuestStates(ctx, charID, finishNPCs)
-	}
-}
-
 func (h *QuestNotifyHelper) PushCollectQuestNpcStates(ctx *rtmp.RPCContext, charID int64) {
 	if h.questService == nil || h.gameData == nil || ctx == nil || ctx.Connection == nil {
 		return

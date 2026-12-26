@@ -31,20 +31,3 @@ func (s *Service) AddQuestPayload(ctx context.Context, qp *quest.QuestProgress, 
 	payload["qn"] = activeCount
 	return payload, true
 }
-
-func (s *Service) AddQuestPayloads(ctx context.Context, charID int64, quests []*quest.QuestProgress) []map[string]interface{} {
-	if len(quests) == 0 {
-		return nil
-	}
-	count := len(quests)
-	if active, err := s.GetActiveQuests(ctx, charID); err == nil {
-		count = len(active)
-	}
-	payloads := make([]map[string]interface{}, 0, len(quests))
-	for _, qp := range quests {
-		if payload, ok := s.AddQuestPayload(ctx, qp, count); ok {
-			payloads = append(payloads, payload)
-		}
-	}
-	return payloads
-}

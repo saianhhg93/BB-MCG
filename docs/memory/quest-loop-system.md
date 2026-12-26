@@ -101,6 +101,7 @@ Per `docs/plans/2026-07-05_01_LOOP_BOSS_SUMMON.md`. Makes the 5 Trị An/Trừ M
 ## FIX_66 Update (2026-12-26)
 - `completeLoopChildQuestUnlocked` shares the same character lock, pre-check, `item.Ledger` consumption/rollback, and last-step submit-pet deletion as `CompleteQuestWithChoice`.
 - Loop milestone item ID changed from `1624` to `4837` (*Bảo Rương Thần Bí*). `applyLoopMilestoneBonus` now appends to `[]map[string]interface{}` for `notifiedItems` (preserving existing entries), uses `BuildClientItemDTO` for `rewards["items"]`, and routes bonus EXP through `char.GainExperience` so level-ups fire normally.
+- **`FIX_66_R1` (`N4`, `N6`):** Milestone `4837` for `state.Ft + 1` is extracted into `loop_milestone.go`, pre-checked in `grants` before `ledger.Room`, and granted via `ledger.Give`. `completeLoopChildQuestUnlocked` rolls back ledger, granted pets, character, quest progress, and loop state on `Delete`, `Upsert`, `grantLoopChild`, or `Deactivate` errors, and defers `ClearLoopBossSummon`, submit-pet deletion, and `GrantGuildLoopReward` until after loop state is persisted.
 
 ## FIX_28 Update (2026-12-18)
 - Added `FeatureLoopBossSummon = "loop_boss_summon"` in `domain/statfeature/statfeature.go` and persisted `LoopBossSummon` into `CharacterFeatureState.State` (`quest/loop_boss.go`), lazy-loading in `ActiveLoopBossForScene` across server restarts.

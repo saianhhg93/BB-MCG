@@ -284,6 +284,9 @@ func (h *Handler) FinishQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 
 	_, rewards, err := h.questService.CompleteQuestWithChoice(ctx.Context, characterID, questID, selectedAwardID)
 	if err != nil {
+		if rollbackLedger := appquest.ExtractRollbackLedger(err); rollbackLedger != nil && h.itemService != nil && ctx.Connection != nil {
+			rtmputils.SendLedger(ctx.Connection, rollbackLedger, h.itemService.BuildClientItemDTO)
+		}
 		return map[string]interface{}{"flag": false, "info": appquest.RuleErrorMessage(err)}, nil
 	}
 
