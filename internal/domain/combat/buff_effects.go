@@ -159,6 +159,7 @@ func (tp *TurnProcessor) effective(p *Participant) *Participant {
 		for _, prop := range effect.Buff.Props {
 			copied.addBuffProp(p, prop, effect.Buff.Percent)
 		}
+		copied.addMissingHPAttack(p, effect.Buff)
 		if effect.Buff.ResiDefyBonus != 0 {
 			copied.ResiDefyPct = max(resolvePctStat(copied.ResiDefyPct, copied.ResiDefy)+effect.Buff.ResiDefyBonus, 0)
 		}

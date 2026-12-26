@@ -289,3 +289,9 @@ Files changed: internal/domain/combat/battle.go, turn_builder.go, turn_executor.
 - Miễn Tử (`death_immune.go`): once per battle a lethal hit, reflection or DoT tick deals 0, chance `RebornPct - BreakRebornPct`. The `reborn` state goes in its own action, never beside `hHp`. The old `Service.ExecuteAction` path does not have it.
 - Giảm ST Cuối (`FinalCutPhyPct`/`FinalCutMagPct`) multiplies after ReduceHurt, capped at 75%.
 - Details: [`FIX_69`](../FIX_69_DECO_RUNES_CHAR_AND_PET_STATS_AUDIT.md)
+
+### `FIX_76` Additions (2026-12-26): active fairy skills
+
+- `Participant.FairySkills` holds the five places of the guarding fairy's list; `fairyTurn` casts at the end of `beginActorTurn`, `onHitEffects` runs in `executeCommand` before the reactions.
+- `BuffSpec.OnHit` (chance, debuff, damage tick, lifesteal) and `LostHPStep` / `AttackPerLostHP` are new. Fights without a guarding fairy draw no extra random numbers.
+- See [Fairy](fairy-system.md).

@@ -16,6 +16,7 @@ type Handler struct {
 	gameData     *gamedatamanager.Manager
 	guildService *appguild.Service
 	itemService  *appitem.Service
+	pets         petViewer
 	logger       *zap.Logger
 }
 

@@ -53,6 +53,7 @@ func (s *Service) AggregateCharacterStatBonuses(ctx context.Context, charID int6
 	s.applyMysteryTreasureBonus(&bonuses, featureStates[domainfeature.FeatureMysteryTreasure])
 	s.applyDecoCharacterBonus(&bonuses, featureStates[domainfeature.FeatureDecoHole])
 	s.applyMYTCBonus(ctx, charID, &bonuses, featureStates[domainfeature.FeatureEventsPhase6C])
+	s.applyFairyBonus(&bonuses, featureStates[domainfeature.FeatureFairy])
 
 	return bonuses
 }

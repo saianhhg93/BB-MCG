@@ -156,6 +156,7 @@ type Participant struct {
 	TurnSP                 int
 	Agility                int
 	LearnedSkillIDs        []int
+	FairySkills            []*FairySkill
 	SkillRampCounts        map[int]int
 	ElementChain           *ElementChainState
 	ElementChainDamageMult float64

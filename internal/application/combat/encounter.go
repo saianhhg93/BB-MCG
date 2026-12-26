@@ -565,6 +565,7 @@ func (s *Service) buildPlayerParticipant(ctx context.Context, charID int64, posi
 	}
 	s.applyArtifactEffects(ctx, player, charID)
 	s.applyPlayerClassPassives(ctx, player, charID)
+	s.applyFairySkills(ctx, player, charID, char.ClassID)
 	player.EntityType = combat.ParticipantTypeCharacter
 	player.EntityID = charID
 	player.Position = position

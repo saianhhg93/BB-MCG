@@ -72,6 +72,7 @@ type Service struct {
 	expBuffs           ExpBuffProvider
 	classPassives      ClassPassiveProvider
 	guildPassives      GuildPassiveProvider
+	fairySkills        FairySkillProvider
 	artifactEffects    ArtifactEffectProvider
 	nowFn              func() time.Time
 	logger             *zap.Logger

@@ -149,6 +149,20 @@ func (s *Service) GetPetDetail(ctx context.Context, charID int64, petID int64) (
 	return s.getPetAndValidate(ctx, charID, petID)
 }
 
+func (s *Service) GetPetForDisplay(ctx context.Context, petID int64) (*domainpet.Pet, error) {
+	if s == nil || s.petRepo == nil {
+		return nil, pkgerrors.ErrNotFound
+	}
+	p, err := s.petRepo.FindByID(ctx, petID)
+	if err != nil {
+		return nil, err
+	}
+	if p == nil {
+		return nil, pkgerrors.ErrNotFound
+	}
+	return s.enrichPetPreservingVitals(ctx, p.Clone()), nil
+}
+
 func (s *Service) GetFollowingPet(ctx context.Context, charID int64) (*domainpet.Pet, error) {
 	p, err := s.petRepo.FindFollowingPet(ctx, charID)
 	if err != nil || p == nil {

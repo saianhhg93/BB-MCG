@@ -1,38 +1,28 @@
 // Open-sourced by BaoLT
 
-// Fairy client cost/cap tables copied verbatim from GamePredef.as (contract
-// costTables). FairyLevelExp / FairyGrowExp are CUMULATIVE thresholds: index i is
-// the total exp/gexp required to reach level i+1, so the current level is the
-// highest index whose threshold is met (FairyLogic.expToLv / gexpToLv).
+// Fairy costs and item tables. The level tables live in domain/fairy.
 //
-// Currency / item costs (FairyManagerPanel currencies):
+//	fairyGrowUp prices are in grow.go.
+//	setFairyResList costs 550 gold (FAIRY_MANAGER_PANEL_U[93]). The looks 15 and 16 cost one item instead and 8, 9, 12, 13
+//	  and 14 are not for sale (H5 FAIRY_SKIN_ITEM_COST and FAIRY_SKIN_NO_PURCHASE).
+//	addFairyExp eats Quả Tinh Linh 3390/3391/3392; the exp of each is stated in its TBL_ITEM_TEMPLATE info.
+//	upFairySkill uses item 3583 (1 book lv1->2, 3 books lv2->3); the chain of a skill lives in TBL_SKILL.
 //
-//	fairyGrowUp type0 = 50000 Money(silver); type1 = 5 Gold; type2 = the 20x batch,
-//	  charging 5 Gold per cultivation actually performed (capped at 20, stops early
-//	  on out-of-gold / no daily cultivations left / grow-level cap). The client's
-//	  FAIRY_MANAGER_PANEL_U[78] "780 vàng" tooltip disagrees with the per-call
-//	  moneyCost=5 in FairyFuncCanvas.as; the per-call cost is authoritative.
-//	setFairyResList (skin unlock) = 550 Gold.
-//	addFairyExp consumes Quả Tinh Linh fruit items 3390/3391/3392; per-fruit exp is
-//	  in FairyExpFruitGain (3390=225, 3391=300, 3392=400, from TBL_ITEM_TEMPLATE info).
-//	upFairySkill consumes ITEM_FAIRY_SKILL_UP_ITEM=3583 (1 book lv1->2, 3 books
-//	  lv2->3); the per-skill level/upgrade chain lives in TBL_SKILL.
-//
-// SkillItemToTblSkill maps the item template id of a fairy skill-book to the
-// level-1 TBL_SKILL row id for that skill (22 entries, authoritative). OnSkill
-// stores this mapped id in skillFlag so that the Flash client can read the displayed
-// level via getGameData(TBL_SKILL, skillFlag[sN]).level.
+// SkillItemToTblSkill maps a fairy skill book to the level-1 TBL_SKILL row of its skill (22 books, item type 521). The
+// clients read name, icon and level of a learned skill from that row.
 package fairy
 
+import domainfairy "mcgame-server/internal/domain/fairy"
+
 const (
-	FairyMaxLevel  = 20
-	FairyGrowLevel = 50
+	FairyMaxLevel  = domainfairy.MaxLevel
+	FairyGrowLevel = domainfairy.MaxGrowLevel
 
 	GrowTypeMoney      = 0
 	GrowTypeGold       = 1
 	GrowTypeGoldBatch  = 2
-	GrowCostMoney      = 50000
-	GrowCostGold       = 5
+	GrowCostMoney      = 100000
+	GrowCostGold       = 39
 	GrowBatchMultiple  = 20
 	SkinUnlockGoldCost = 550
 
@@ -66,20 +56,11 @@ var SkillItemToTblSkill = map[int]int{
 }
 
 var (
-	FairyLevelExp = []int64{
-		1, 50, 250, 700, 1500, 2750, 4550, 7000, 10200, 14250,
-		19250, 25300, 32500, 40950, 50750, 62000, 74800, 89250, 105450, 123500,
-	}
+	FairyLevelExp = domainfairy.LevelExp
+	FairyGrowExp  = domainfairy.GrowExp
 
-	FairyGrowExp = []int64{
-		500, 1500, 3500, 7000, 12500, 20500, 31500, 46000, 64500, 87500,
-		115500, 149000, 188500, 234500, 287500, 348000, 416500, 493500, 579500, 675000,
-		780500, 896500, 1023500, 1162000, 1312500, 1475500, 1651500, 1841000, 2044500, 2262500,
-		2495500, 2744000, 3008500, 3289500, 3587500, 3903000, 4236500, 4588500, 4959500, 5350000,
-		5760500, 6191500, 6643500, 7117000, 7612500, 8130500, 8671500, 9236000, 9824500, 10437500,
-	}
-
-	FairyColorEffect = []int{20, 25, 30, 35, 40}
+	skinItemCost  = map[int]int{15: 6885, 16: 6907}
+	skinNotOnSale = map[int]bool{8: true, 9: true, 12: true, 13: true, 14: true}
 
 	FairyExpFruitGain = map[int]int64{
 		3390: 225,
@@ -87,29 +68,6 @@ var (
 		3392: 400,
 	}
 )
-
-func cumulativeLevel(exp int64, table []int64, cap int) int {
-	lv := 0
-	for i, threshold := range table {
-		if exp >= threshold {
-			lv = i + 1
-		} else {
-			break
-		}
-	}
-	if lv > cap {
-		lv = cap
-	}
-	return lv
-}
-
-func expToLv(exp int64) int {
-	return cumulativeLevel(exp, FairyLevelExp, FairyMaxLevel)
-}
-
-func gexpToLv(gexp int64) int {
-	return cumulativeLevel(gexp, FairyGrowExp, FairyGrowLevel)
-}
 
 func isExpFruit(templateID int) bool {
 	_, ok := FairyExpFruitGain[templateID]

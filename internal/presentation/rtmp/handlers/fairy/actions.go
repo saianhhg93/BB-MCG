@@ -42,6 +42,9 @@ func (h *Handler) GrowUp(ctx *rtmp.RPCContext, args []interface{}) (interface{},
 		h.logger.Warn("fairyGrowUp failed", zap.Int64("char_id", charID), zap.Error(err))
 		return map[string]interface{}{"f": false, "code": code}, nil
 	}
+	h.pushSpent(ctx, charID, res.SpentKey, res.Spent, res.SpentLeft)
+	h.pushFairyValue(ctx, fairyID, "gexp", res.Fairy.Gexp)
+	h.pushStatsIfGuarding(ctx, charID, res.Fairy)
 	return map[string]interface{}{"f": true, "exp": res.Exp, "cri": res.Cri, "gnum": res.Gnum}, nil
 }
 
@@ -65,6 +68,9 @@ func (h *Handler) Raise(ctx *rtmp.RPCContext, args []interface{}) (interface{}, 
 		h.logger.Warn("fairyRaise failed", zap.Int64("char_id", charID), zap.Error(err))
 		return map[string]interface{}{"f": false, "code": code}, nil
 	}
+	h.pushItems(ctx, res.Changed)
+	h.pushFairyValue(ctx, fairyID, "doh", int64(res.Fairy.Doh))
+	h.pushStatsIfGuarding(ctx, charID, res.Fairy)
 	return map[string]interface{}{"f": true, "num": res.Num}, nil
 }
 
@@ -88,27 +94,34 @@ func (h *Handler) AddExp(ctx *rtmp.RPCContext, args []interface{}) (interface{},
 		h.logger.Warn("addFairyExp failed", zap.Int64("char_id", charID), zap.Error(err))
 		return map[string]interface{}{"f": false, "code": code}, nil
 	}
+	h.pushItems(ctx, res.Changed)
+	h.pushFairyValue(ctx, fairyID, "exp", res.Fairy.Exp)
+	h.pushStatsIfGuarding(ctx, charID, res.Fairy)
 	return map[string]interface{}{"f": true, "num": res.Num, "en": res.En}, nil
 }
 
 func (h *Handler) OnSkill(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	charID, ok := charIDFromCtx(ctx)
 	if !ok {
-		return map[string]interface{}{"flag": false, "sindex": 2}, nil
+		return map[string]interface{}{"flag": false, "sindex": 1}, nil
 	}
 	fairyID, ok1 := int64Arg(args, 0)
 	skillBookSlotID, ok2 := int64Arg(args, 1)
 	if !ok1 || !ok2 {
-		return map[string]interface{}{"flag": false, "sindex": 2}, nil
+		return map[string]interface{}{"flag": false, "sindex": 1}, nil
 	}
 	res, err := h.service.OnSkill(ctx.Context, charID, fairyID, skillBookSlotID)
 	if err != nil {
-		sindex := 2
+		sindex := 1
 		if res != nil {
 			sindex = res.Code
 		}
 		h.logger.Warn("onSkill failed", zap.Int64("char_id", charID), zap.Error(err))
 		return map[string]interface{}{"flag": false, "sindex": sindex}, nil
+	}
+	h.pushItems(ctx, res.Changed)
+	if res.Guarding {
+		h.pushOwnerStats(ctx, charID)
 	}
 	return skillWire(res), nil
 }
@@ -131,6 +144,10 @@ func (h *Handler) UpSkill(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		}
 		h.logger.Warn("upFairySkill failed", zap.Int64("char_id", charID), zap.Error(err))
 		return map[string]interface{}{"flag": false, "sindex": sindex}, nil
+	}
+	h.pushItems(ctx, res.Changed)
+	if res.Guarding {
+		h.pushOwnerStats(ctx, charID)
 	}
 	return skillWire(res), nil
 }

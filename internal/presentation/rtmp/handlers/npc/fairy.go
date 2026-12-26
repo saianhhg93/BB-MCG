@@ -98,6 +98,11 @@ func (h *Handler) buyFairy(ctx *rtmp.RPCContext, tid int) {
 		}
 		return
 	}
+	if h.charService != nil {
+		if char, err := h.charService.GetByID(ctx.Context, charID); err == nil && char != nil {
+			ctx.Connection.SendCallback("onMinusMoney", float64(charID), "gold", float64(appfairy.FairyBuyGoldCost), float64(char.Gold))
+		}
+	}
 	ctx.Connection.SendCallback("onAddFairy", dto)
 	ctx.Connection.SendCallback("onNpcMsg", fairyNpcID, "Mua Tinh Linh thành công")
 }

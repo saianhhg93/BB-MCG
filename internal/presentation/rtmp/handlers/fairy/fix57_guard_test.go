@@ -105,7 +105,7 @@ func TestFix57_GuardingFairyFollowsWithItsModel(t *testing.T) {
 			if got[len(got)-1] != on || len(seen) != 1 || seen[0] != on {
 				t.Fatalf("%s fairy %d: self %v other %v", kind, tid, got, seen)
 			}
-			if tid > 1 && (len(got) != 3 || got[0] != fmt.Sprintf("[onUpdateFairy %d state 0]", tid-1)) {
+			if tid > 1 && (len(got) != 4 || got[1] != fmt.Sprintf("[onUpdateFairy %d binded 1]", tid) || got[0] != fmt.Sprintf("[onUpdateFairy %d state 0]", tid-1)) {
 				t.Fatalf("%s fairy %d: previous one not rested: %v", kind, tid, got)
 			}
 		}

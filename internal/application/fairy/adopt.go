@@ -6,7 +6,7 @@
 // client appends it to the roster by id and refreshes, with no initCharFairy
 // re-fetch. One instance per template id: a duplicate adopt is refused so the free
 // angel fairy can be granted exactly once. Base stats come from the template (the
-// new instance starts at level 1 / grow level 0); daily counters are initialised via
+// new instance starts at level 1 and grow level 1); daily counters are initialised via
 // refreshDaily so the immediate onAddFairy DTO and the login roster agree.
 //
 // BuyFairy is the paid variant for the server-owned "buy_other_fairy" NPC option:
@@ -29,6 +29,7 @@ const FreeFairyTid = 1
 var ErrFairyAlreadyOwned = errors.New("tinh linh: đã sở hữu tinh linh này")
 
 func (s *Service) Adopt(ctx context.Context, charID int64, tid int) (map[string]interface{}, error) {
+	defer s.lock(charID)()
 	if tid <= 0 {
 		return nil, ErrFairyMissing
 	}
@@ -108,6 +109,7 @@ func (s *Service) PurchasableFairies() []PurchasableFairy {
 }
 
 func (s *Service) BuyFairy(ctx context.Context, charID int64, tid int) (map[string]interface{}, error) {
+	defer s.lock(charID)()
 	if tid <= 0 || tid == FreeFairyTid {
 		return nil, ErrFairyMissing
 	}

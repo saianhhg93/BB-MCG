@@ -1,121 +1,105 @@
 // Open-sourced by BaoLT
 
-// Fairy cultivation / feeding operations: fairyGrowUp (grow exp), fairyRaise
-// (satiety via a crafting material) and addFairyExp (level exp via fruit items).
+// Nuôi dưỡng (fairyGrowUp). Prices and crits are the ones both clients print on the buttons and in the confirmation
+// (FAIRY_MANAGER_PANEL_U 50, 51, 52, 56 and 78):
 //
-// fairyGrowUp adds growth exp (gexp); the result `exp` is the total gexp gained
-// this call, `cri` is the crit tier of the last cultivation (0 normal, 1 small,
-// 2 big) and `gnum` the remaining daily cultivations. type0 spends 50000 Money and
-// always rolls normal; type1 spends 5 Gold for one cultivation and may crit; type2
-// is the 20x batch — it repeats the gold cultivation up to GrowBatchMultiple times,
-// charging 5 Gold per iteration actually run and stopping early on out-of-gold, no
-// daily cultivations left, or the grow-level cap (only the first iteration's
-// shortfall is an error; a partial batch still commits what it ran). Gold is
-// deducted in-memory then persisted (Update) before the gexp grant (saveState) —
-// consume-then-credit. The per-call base gain is data-grounded against FairyGrowExp
-// and always clamped so gexp never exceeds the cap — corruption-safe.
+//	type 0  100000 silver, may roll a small crit;
+//	type 1  39 gold, may roll a small or a big crit;
+//	type 2  780 gold for 20 cultivations at 39 gold, paid only for the cultivations that ran.
 //
-// addFairyExp consumes fruit items 3390/3391/3392 from the passed slot ids and adds
-// their per-fruit exp (FairyExpFruitGain) to the fairy, clamped to the level cap;
-// `num` is the number of fruits consumed and `en` the remaining daily feeds.
+// The clients test 50000 silver or 5 gold before they send the call; those are only a first filter, the server answers
+// "rmb" when the printed price cannot be paid. A small crit gives ten times the growth points and a big crit one grow
+// level. No client table holds the points of a plain cultivation or the crit chances, so those are server numbers: a
+// plain one gives a twentieth of the current grow level, which keeps a small crit (half a level) below a big one.
+//
+// The answer is {f, exp: points gained, cri: best crit of the call, gnum: cultivations left today}.
 package fairy
 
 import (
 	"context"
-	"math/rand"
 
-	domainitem "mcgame-server/internal/domain/item"
+	domainfairy "mcgame-server/internal/domain/fairy"
 )
 
 const (
-	growBaseDivisor = 20
-	growMinGain     = 1
-
-	raiseSatietyGain = 100
-	satietyMax       = 10000
+	growPointShare   = 20
+	smallCritTimes   = 10
+	bigCritChance    = 5
+	smallCritChance  = 15
+	critNone         = 0
+	critSmall        = 1
+	critBig          = 2
+	growCodeNoMoney  = "rmb"
+	growCodeMaxLevel = "lv"
+	growCodeNoTries  = "out"
 )
 
 type GrowResult struct {
-	F    bool
-	Exp  int64
-	Cri  int
-	Gnum int
-	Code string
-}
-
-type RaiseResult struct {
-	F    bool
-	Num  int
-	Code string
-}
-
-type AddExpResult struct {
-	F    bool
-	Num  int
-	En   int
-	Code string
+	F          bool
+	Exp        int64
+	Cri        int
+	Gnum       int
+	Code       string
+	Fairy      *Fairy
+	SpentKey   string
+	Spent      int64
+	SpentLeft  int64
+	Iterations int
 }
 
 func (s *Service) GrowUp(ctx context.Context, charID, fairyID int64, growType int) (*GrowResult, error) {
 	if growType != GrowTypeMoney && growType != GrowTypeGold && growType != GrowTypeGoldBatch {
-		return &GrowResult{F: false, Code: "out"}, ErrInvalidGrowType
+		return &GrowResult{Code: growCodeNoTries}, ErrInvalidGrowType
 	}
+	defer s.lock(charID)()
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
 	f, ok := state.fairy(fairyID)
 	if !ok {
-		return &GrowResult{F: false, Code: "out"}, ErrFairyMissing
+		return &GrowResult{Code: growCodeNoTries}, ErrFairyMissing
 	}
 	s.refreshDaily(f)
-	if gexpToLv(f.Gexp) >= FairyGrowLevel {
-		return &GrowResult{F: false, Code: "lv"}, ErrMaxGrowLevel
+	if domainfairy.GrowLevel(f.Gexp) >= FairyGrowLevel {
+		return &GrowResult{Code: growCodeMaxLevel}, ErrMaxGrowLevel
 	}
 	if f.Gnum <= 0 {
-		return &GrowResult{F: false, Code: "out"}, ErrNoCultivations
+		return &GrowResult{Code: growCodeNoTries}, ErrNoCultivations
 	}
-
 	char, err := s.loadChar(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
 
-	maxIter := 1
-	if growType == GrowTypeGoldBatch {
-		maxIter = GrowBatchMultiple
+	planned, price, purse, key, short := 1, int64(GrowCostGold), char.Gold, "gold", ErrInsufficientGold
+	switch growType {
+	case GrowTypeMoney:
+		price, purse, key, short = GrowCostMoney, char.Money, "money", ErrInsufficientMoney
+	case GrowTypeGoldBatch:
+		planned = min(GrowBatchMultiple, f.Gnum)
+	}
+	if purse < price*int64(planned) {
+		return &GrowResult{Code: growCodeNoMoney}, short
 	}
 
-	var total int64
-	lastCri := 0
-	done := 0
-	for i := 0; i < maxIter; i++ {
-		if f.Gnum <= 0 || gexpToLv(f.Gexp) >= FairyGrowLevel {
-			break
-		}
-		if growType == GrowTypeMoney {
-			if err := deductMoney(char, GrowCostMoney); err != nil {
-				return &GrowResult{F: false, Code: "rmb"}, err
-			}
-		} else if err := deductGold(char, GrowCostGold); err != nil {
-			if done == 0 {
-				return &GrowResult{F: false, Code: "rmb"}, err
-			}
-			break
-		}
-		cri := 0
-		if growType != GrowTypeMoney {
-			cri = rollCrit()
-		}
-		gain := growGain(f.Gexp, cri)
-		f.Gexp = clampInt64(f.Gexp+gain, 0, FairyGrowExp[len(FairyGrowExp)-1])
+	result := &GrowResult{F: true, Fairy: f, SpentKey: key}
+	for result.Iterations < planned && domainfairy.GrowLevel(f.Gexp) < FairyGrowLevel {
+		crit := rollCrit(s.roll(100), growType != GrowTypeMoney)
+		before := f.Gexp
+		f.Gexp = domainfairy.NormalizeGrowExp(before + growGain(before, crit))
 		f.Gnum--
-		total += gain
-		lastCri = cri
-		done++
+		result.Exp += f.Gexp - before
+		result.Cri = max(result.Cri, crit)
+		result.Iterations++
 	}
-	if done == 0 {
-		return &GrowResult{F: false, Code: "out"}, ErrNoCultivations
+	result.Gnum = f.Gnum
+	result.Spent = price * int64(result.Iterations)
+	result.SpentLeft = purse - result.Spent
+	if key == "money" {
+		char.Money = result.SpentLeft
+	} else {
+		char.Gold = result.SpentLeft
 	}
 	if err := s.charRepo.Update(ctx, char); err != nil {
 		return nil, err
@@ -123,144 +107,31 @@ func (s *Service) GrowUp(ctx context.Context, charID, fairyID int64, growType in
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return nil, err
 	}
-	return &GrowResult{F: true, Exp: total, Cri: lastCri, Gnum: f.Gnum}, nil
+	return result, nil
 }
 
-func (s *Service) Raise(ctx context.Context, charID, fairyID, itemSlotID int64, qty int) (*RaiseResult, error) {
-	state, err := s.loadState(ctx, charID)
-	if err != nil {
-		return nil, err
-	}
-	f, ok := state.fairy(fairyID)
-	if !ok {
-		return &RaiseResult{F: false, Code: "item"}, ErrFairyMissing
-	}
-	if f.Doh >= satietyMax {
-		return &RaiseResult{F: false, Code: "full"}, ErrSatietyFull
-	}
-	if qty <= 0 {
-		qty = 1
-	}
-	item, err := s.items.GetItemByID(ctx, charID, itemSlotID)
-	if err != nil {
-		return nil, err
-	}
-	if item == nil {
-		return &RaiseResult{F: false, Code: "item"}, ErrItemNotFound
-	}
-	rest, _, err := s.items.ConsumeItemStackByID(ctx, charID, itemSlotID, qty)
-	if err != nil {
-		return &RaiseResult{F: false, Code: "num"}, err
-	}
-	f.Doh = clampInt(f.Doh+raiseSatietyGain*qty, 0, satietyMax)
-	if err := s.saveState(ctx, charID, state); err != nil {
-		return nil, err
-	}
-	return &RaiseResult{F: true, Num: stackCount(rest)}, nil
-}
-
-func (s *Service) AddExp(ctx context.Context, charID, fairyID int64, slotIDs []int64, qty int) (*AddExpResult, error) {
-	state, err := s.loadState(ctx, charID)
-	if err != nil {
-		return nil, err
-	}
-	f, ok := state.fairy(fairyID)
-	if !ok {
-		return &AddExpResult{F: false, Code: "item"}, ErrFairyMissing
-	}
-	s.refreshDaily(f)
-	if expToLv(f.Exp) >= FairyMaxLevel {
-		return &AddExpResult{F: false, Code: "max"}, ErrMaxLevel
-	}
-	if f.En <= 0 {
-		return &AddExpResult{F: false, Code: "out"}, ErrNoFeeds
-	}
-	if qty <= 0 {
-		qty = 1
-	}
-
-	consumed := 0
-	for _, slotID := range slotIDs {
-		if f.En <= 0 || expToLv(f.Exp) >= FairyMaxLevel {
-			break
-		}
-		item, err := s.items.GetItemByID(ctx, charID, slotID)
-		if err != nil || item == nil || !isExpFruit(item.TemplateID) {
-			continue
-		}
-		if _, _, err := s.items.ConsumeItemStackByID(ctx, charID, slotID, qty); err != nil {
-			continue
-		}
-		add := fruitExpForTemplate(item.TemplateID) * int64(qty)
-		f.Exp = clampInt64(f.Exp+add, 0, FairyLevelExp[len(FairyLevelExp)-1])
-		consumed += qty
-		f.En--
-	}
-	if consumed == 0 {
-		return &AddExpResult{F: false, Code: "item"}, ErrItemNotFound
-	}
-	if err := s.saveState(ctx, charID, state); err != nil {
-		return nil, err
-	}
-	return &AddExpResult{F: true, Num: consumed, En: f.En}, nil
-}
-
-func growGain(gexp int64, cri int) int64 {
-	next := FairyGrowExp[0]
-	lv := gexpToLv(gexp)
-	if lv < len(FairyGrowExp) {
-		next = FairyGrowExp[lv]
-	} else {
-		next = FairyGrowExp[len(FairyGrowExp)-1]
-	}
-	gain := next / growBaseDivisor
-	if gain < growMinGain {
-		gain = growMinGain
-	}
-	switch cri {
-	case 1:
-		gain *= 2
-	case 2:
-		gain *= 3
-	}
-	return gain
-}
-
-func rollCrit() int {
-	r := rand.Intn(100)
-	switch {
-	case r < 5:
-		return 2
-	case r < 20:
-		return 1
+func growGain(gexp int64, crit int) int64 {
+	level := min(max(domainfairy.GrowLevel(gexp), 1), len(FairyGrowExp)-1)
+	span := FairyGrowExp[level] - FairyGrowExp[level-1]
+	switch crit {
+	case critBig:
+		return span
+	case critSmall:
+		return span / growPointShare * smallCritTimes
 	default:
-		return 0
+		return span / growPointShare
 	}
 }
 
-func stackCount(item *domainitem.Item) int {
-	if item == nil {
-		return 0
+func rollCrit(roll int, paidWithGold bool) int {
+	if paidWithGold {
+		if roll < bigCritChance {
+			return critBig
+		}
+		roll -= bigCritChance
 	}
-	return item.StackCount
-}
-
-func clampInt(v, lo, hi int) int {
-	if v < lo {
-		return lo
+	if roll < smallCritChance {
+		return critSmall
 	}
-	if v > hi {
-		return hi
-	}
-	return v
-}
-
-func clampInt64(v, lo, hi int64) int64 {
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
+	return critNone
 }

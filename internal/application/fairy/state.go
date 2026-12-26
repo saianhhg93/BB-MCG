@@ -17,38 +17,33 @@
 // per-day counters flag.gnum (cultivations) and flag.en (fruit feeds); the client
 // only reads gnum/en so the extra key is harmless.
 //
-// Skin state persists separately under feature_key='fairy_skin' as
-// {"actFairy":<tid int>, "actFairyList":"<pipe-delimited tids>"}; served verbatim
-// by getFairyResAndList.
+// A roster saved before FIX_76 may hold exp 0 or gexp 0, which the clients draw as -1/49 and -500/1000. Loading lifts
+// every value to the start of its level 1 and marks the fairy as healed, so the next save stores the repaired numbers.
 package fairy
 
 import (
-	"sort"
 	"strconv"
-	"strings"
+
+	domainfairy "mcgame-server/internal/domain/fairy"
 )
 
 const (
 	rosterStateKey = "fairy"
-	skinStateKey   = "fairy_skin"
 
 	flagGnumKey  = "gnum"
 	flagEnKey    = "en"
 	flagResetKey = "rs"
 
-	skinActKey     = "actFairy"
-	skinListKey    = "actFairyList"
-	skinListSep    = "|"
 	skillConfigSel = "select"
 )
 
 type Fairy struct {
-	ID    int64
-	Tid   int
-	Name  string
-	Exp   int64
-	Gexp  int64
-	Doh   int
+	ID   int64
+	Tid  int
+	Name string
+	Exp  int64
+	Gexp int64
+	Doh  int
 
 	Sta   float64
 	StaG  float64
@@ -70,10 +65,21 @@ type Fairy struct {
 	ResetDay  string
 	SkillFlag map[string]int
 	Config    map[string]interface{}
+
+	healed bool
 }
 
 func newFairy(id int64) *Fairy {
-	return &Fairy{ID: id, SkillFlag: map[string]int{}, Config: map[string]interface{}{}}
+	return &Fairy{
+		ID: id, Exp: domainfairy.StartExp, Gexp: domainfairy.StartGrowExp,
+		SkillFlag: map[string]int{}, Config: map[string]interface{}{},
+	}
+}
+
+func (f *Fairy) normalize() {
+	exp, gexp, doh := domainfairy.NormalizeExp(f.Exp), domainfairy.NormalizeGrowExp(f.Gexp), domainfairy.NormalizeSatiety(f.Doh)
+	f.healed = f.healed || exp != f.Exp || gexp != f.Gexp || doh != f.Doh
+	f.Exp, f.Gexp, f.Doh = exp, gexp, doh
 }
 
 type State struct {
@@ -172,6 +178,7 @@ func fairyFromMap(id int64, m map[string]interface{}) *Fairy {
 	if cfg, ok := m["skillConfig"].(map[string]interface{}); ok {
 		f.Config = cfg
 	}
+	f.normalize()
 	return f
 }
 
@@ -200,25 +207,25 @@ func (f *Fairy) toWire() map[string]interface{} {
 		cfg = map[string]interface{}{}
 	}
 	return map[string]interface{}{
-		"id":    f.ID,
-		"tid":   f.Tid,
-		"name":  f.Name,
-		"exp":   f.Exp,
-		"gexp":  f.Gexp,
-		"doh":   f.Doh,
-		"sta":   f.Sta,
-		"staG":  f.StaG,
-		"ste":   f.Ste,
-		"steG":  f.SteG,
-		"agi":   f.Agi,
-		"agiG":  f.AgiG,
-		"inte":  f.Inte,
-		"inteG": f.InteG,
-		"ener":  f.Ener,
-		"enerG": f.EnerG,
-		"cc":    f.Cc,
+		"id":     f.ID,
+		"tid":    f.Tid,
+		"name":   f.Name,
+		"exp":    f.Exp,
+		"gexp":   f.Gexp,
+		"doh":    f.Doh,
+		"sta":    f.Sta,
+		"staG":   f.StaG,
+		"ste":    f.Ste,
+		"steG":   f.SteG,
+		"agi":    f.Agi,
+		"agiG":   f.AgiG,
+		"inte":   f.Inte,
+		"inteG":  f.InteG,
+		"ener":   f.Ener,
+		"enerG":  f.EnerG,
+		"cc":     f.Cc,
 		"binded": f.Binded,
-		"state": f.State,
+		"state":  f.State,
 		"flag": map[string]interface{}{
 			flagGnumKey:  f.Gnum,
 			flagEnKey:    f.En,
@@ -227,83 +234,6 @@ func (f *Fairy) toWire() map[string]interface{} {
 		"skillFlag":   skillFlag,
 		"skillConfig": cfg,
 	}
-}
-
-type SkinState struct {
-	ActFairy int
-	List     []int
-}
-
-func defaultSkinState() *SkinState {
-	return &SkinState{List: []int{}}
-}
-
-func skinStateFromMap(raw map[string]interface{}) *SkinState {
-	st := defaultSkinState()
-	if len(raw) == 0 {
-		return st
-	}
-	inner, ok := raw[skinStateKey].(map[string]interface{})
-	if !ok {
-		inner = raw
-	}
-	if v, ok := intFrom(inner[skinActKey]); ok {
-		st.ActFairy = v
-	}
-	if v, ok := inner[skinListKey].(string); ok {
-		st.List = parseTidList(v)
-	}
-	return st
-}
-
-func (st *SkinState) toWire() map[string]interface{} {
-	return map[string]interface{}{
-		skinActKey:  st.ActFairy,
-		skinListKey: joinTidList(st.List),
-	}
-}
-
-func (st *SkinState) toPersist() map[string]interface{} {
-	return map[string]interface{}{skinStateKey: st.toWire()}
-}
-
-func (st *SkinState) has(tid int) bool {
-	for _, v := range st.List {
-		if v == tid {
-			return true
-		}
-	}
-	return false
-}
-
-func (st *SkinState) add(tid int) {
-	if st.has(tid) {
-		return
-	}
-	st.List = append(st.List, tid)
-	sort.Ints(st.List)
-}
-
-func parseTidList(s string) []int {
-	out := []int{}
-	for _, part := range strings.Split(s, skinListSep) {
-		part = strings.TrimSpace(part)
-		if part == "" {
-			continue
-		}
-		if v, err := strconv.Atoi(part); err == nil {
-			out = append(out, v)
-		}
-	}
-	return out
-}
-
-func joinTidList(list []int) string {
-	parts := make([]string, 0, len(list))
-	for _, v := range list {
-		parts = append(parts, strconv.Itoa(v))
-	}
-	return strings.Join(parts, skinListSep)
 }
 
 func intFrom(v interface{}) (int, bool) {

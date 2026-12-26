@@ -37,16 +37,12 @@ func (h *Handler) GetDataConfig(ctx *rtmp.RPCContext, args []interface{}) (inter
 		return nil, err
 	}
 
+	if tableType == petInstanceTable && recordID > 0 {
+		return h.petConfig(ctx, recordID), nil
+	}
+
 	tableName, ok := models.TableIDToName[tableType]
 	if !ok {
-		if tableType == 39 {
-			h.logger.Info("GetDataConfig: providing empty response for TBL_PET (39)", zap.Uint32("conn_id", ctx.ConnID))
-			return map[string]interface{}{
-				"type": tableType,
-				"data": []interface{}{},
-			}, nil
-		}
-
 		h.logger.Warn("GetDataConfig: unknown table type",
 			zap.Uint32("conn_id", ctx.ConnID),
 			zap.Int("table_type", tableType),

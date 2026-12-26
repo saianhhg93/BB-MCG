@@ -239,3 +239,7 @@ User: "continue to solve the blocked". 6-agent research workflow re-verified eve
 - `addFlatKeepingDecimals` (`statfeature/prop_bonus.go`) sends the fraction of Chính Xác and Né through `FinalAdds` 8 and 9.
 - Pet props 59/60 stay 59/60 in `AddFeatureFloat`; they used to become 15/16.
 - Details: [`FIX_69`](../FIX_69_DECO_RUNES_CHAR_AND_PET_STATS_AUDIT.md)
+
+## Guarding fairy (`FIX_76`)
+
+`fairy_bonus.go` adds the five attributes and the passive skills of the guarding fairy inside `AggregateCharacterStatBonuses`, so login, `onUPP`, `onInitViewProp` and battle all use the same numbers. See [Fairy](fairy-system.md).

@@ -13,6 +13,7 @@ import (
 
 func (tp *TurnProcessor) executeCommand(actor *Participant, cmd *BattleCommand) []*BattleAction {
 	actions := tp.runCommand(actor, tp.tauntedCommand(actor, cmd))
+	actions = append(actions, tp.onHitEffects(actor, actions)...)
 	return append(actions, tp.takeReactions()...)
 }
 

@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	appitem "mcgame-server/internal/application/item"
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	domainfeature "mcgame-server/internal/domain/statfeature"
@@ -126,17 +127,17 @@ func (p *fakeItemPort) ConsumeItemStackByID(ctx context.Context, charID int64, i
 	}
 	return it, false, nil
 }
-func (p *fakeItemPort) ConsumeItemsByTemplateID(ctx context.Context, charID int64, templateID int, count int) (bool, error) {
+func (p *fakeItemPort) ConsumeCarriedItemsByTemplateID(ctx context.Context, charID int64, templateID int, count int) ([]appitem.InventoryChange, error) {
 	it := p.byTemplate[templateID]
 	if it == nil || it.StackCount < count {
-		return false, nil
+		return nil, errors.New("not enough items")
 	}
 	p.consumedByTemplate = append(p.consumedByTemplate, templateID)
 	it.StackCount -= count
 	if it.StackCount <= 0 {
 		delete(p.byTemplate, templateID)
 	}
-	return true, nil
+	return []appitem.InventoryChange{{Item: it, Deleted: it.StackCount <= 0}}, nil
 }
 func (p *fakeItemPort) AddItemWithBind(ctx context.Context, charID int64, templateID int, itemType domainitem.ItemType, stackCount int, isBound bool) (*domainitem.Item, error) {
 	p.added = append(p.added, templateID)
@@ -158,6 +159,7 @@ func newTestService(char *domainchar.Character) (*Service, *fakeFeatureRepo, *fa
 	clock := &fakeClock{t: time.Date(2026, 6, 14, 12, 0, 0, 0, time.UTC)}
 	svc := NewService(repo, charRepo, items, nil, zap.NewNop())
 	svc.clock = clock
+	svc.roll = func(int) int { return 99 }
 	return svc, repo, charRepo, items, clock
 }
 
@@ -372,26 +374,28 @@ func TestGrowUp_GoldBatch_RunsUpToTwentyAndChargesEach(t *testing.T) {
 	}
 }
 
-func TestGrowUp_GoldBatch_StopsWhenGoldRunsOut(t *testing.T) {
-	char := &domainchar.Character{ID: 1, Gold: 12}
-	svc, repo, charRepo, _, _ := newTestService(char)
-	f := newFairy(7)
-	f.ResetDay = "2026-06-14"
-	f.Gnum = GrowBatchMultiple
-	seedFairy(t, repo, 1, f)
+func TestGrowUp_GoldBatch_NeedsThePriceOfEveryPlannedRun(t *testing.T) {
+	for _, tc := range []struct {
+		gold int64
+		ok   bool
+	}{{3*GrowCostGold - 1, false}, {3 * GrowCostGold, true}} {
+		char := &domainchar.Character{ID: 1, Gold: tc.gold}
+		svc, repo, charRepo, _, _ := newTestService(char)
+		f := newFairy(7)
+		f.ResetDay = "2026-06-14"
+		f.Gnum = 3
+		seedFairy(t, repo, 1, f)
 
-	res, err := svc.GrowUp(context.Background(), 1, 7, GrowTypeGoldBatch)
-	if err != nil {
-		t.Fatalf("GrowUp partial batch: %v", err)
-	}
-	if !res.F {
-		t.Fatalf("partial batch not applied: %+v", res)
-	}
-	if charRepo.chars[1].Gold != 12-2*GrowCostGold {
-		t.Fatalf("gold after partial batch = %d, want %d", charRepo.chars[1].Gold, 12-2*GrowCostGold)
-	}
-	if res.Gnum != GrowBatchMultiple-2 {
-		t.Fatalf("gnum after partial batch = %d, want %d", res.Gnum, GrowBatchMultiple-2)
+		res, err := svc.GrowUp(context.Background(), 1, 7, GrowTypeGoldBatch)
+		if tc.ok {
+			if err != nil || !res.F || res.Gnum != 0 || res.Iterations != 3 || charRepo.chars[1].Gold != 0 {
+				t.Fatalf("batch of three: %+v %v gold %d", res, err, charRepo.chars[1].Gold)
+			}
+			continue
+		}
+		if !errors.Is(err, ErrInsufficientGold) || res.Code != "rmb" || charRepo.chars[1].Gold != tc.gold {
+			t.Fatalf("short batch: %+v %v gold %d", res, err, charRepo.chars[1].Gold)
+		}
 	}
 }
 
@@ -441,8 +445,8 @@ func TestAddExp_ConsumesFruitAndAddsExp(t *testing.T) {
 	}
 	state := stateFromMap(repo.charStates[1][0].State)
 	g, _ := state.fairy(7)
-	if g.Exp != FairyExpFruitGain[3390] {
-		t.Fatalf("exp after feed = %d, want %d", g.Exp, FairyExpFruitGain[3390])
+	if g.Exp != 1+FairyExpFruitGain[3390] {
+		t.Fatalf("exp after feed = %d, want %d", g.Exp, 1+FairyExpFruitGain[3390])
 	}
 }
 
@@ -463,8 +467,8 @@ func TestAddExp_PerFruitMagnitudes(t *testing.T) {
 			t.Fatalf("AddExp fruit %d not applied: %+v", tid, res)
 		}
 		g, _ := stateFromMap(repo.charStates[1][0].State).fairy(7)
-		if g.Exp != want {
-			t.Fatalf("fruit %d exp = %d, want %d", tid, g.Exp, want)
+		if g.Exp != 1+want {
+			t.Fatalf("fruit %d exp = %d, want %d", tid, g.Exp, 1+want)
 		}
 	}
 }
@@ -625,19 +629,16 @@ func TestUpSkill_ErrorOnUnlearnedSlot(t *testing.T) {
 	}
 }
 
-func TestUpSkill_NoSkillData_EchoesCurrentID(t *testing.T) {
-	svc, repo, _, _, _ := newTestService(&domainchar.Character{ID: 1})
+func TestUpSkill_NoSkillData_Refuses(t *testing.T) {
+	svc, repo, _, items, _ := newTestService(&domainchar.Character{ID: 1})
 	f := newFairy(7)
 	f.ResetDay = "2026-06-14"
 	f.SkillFlag["s1"] = 5917
 	seedFairy(t, repo, 1, f)
 
 	res, err := svc.UpSkill(context.Background(), 1, 7, 1)
-	if err != nil {
-		t.Fatalf("UpSkill no skill data: %v", err)
-	}
-	if !res.Flag || res.Sindex != "s1" || res.Skill != 5917 {
-		t.Fatalf("UpSkill result (no skill data): %+v", res)
+	if !errors.Is(err, ErrSkillFailed) || res.Flag || res.Code != 2 || len(items.consumedByTemplate) != 0 {
+		t.Fatalf("UpSkill result (no skill data): %+v %v", res, err)
 	}
 }
 
@@ -686,36 +687,37 @@ func TestDelete_RemovesFairy(t *testing.T) {
 func TestSkin_UnlockActivateRoundTrip(t *testing.T) {
 	char := &domainchar.Character{ID: 1, Gold: 1000}
 	svc, _, charRepo, _, _ := newTestService(char)
+	svc.gameData = loadFairyTemplates(t, 5)
 	ctx := context.Background()
 
-	res, err := svc.SetResList(ctx, 1, 15)
+	res, err := svc.SetResList(ctx, 1, 5)
 	if err != nil {
 		t.Fatalf("SetResList: %v", err)
 	}
-	if res["actFairyList"].(string) != "15" {
-		t.Fatalf("actFairyList = %v, want '15'", res["actFairyList"])
+	if res.State["actFairyList"].(string) != "5" {
+		t.Fatalf("actFairyList = %v, want '5'", res.State["actFairyList"])
 	}
 	if charRepo.chars[1].Gold != 1000-SkinUnlockGoldCost {
 		t.Fatalf("gold after skin unlock = %d, want %d", charRepo.chars[1].Gold, 1000-SkinUnlockGoldCost)
 	}
 
-	if _, err := svc.SetResList(ctx, 1, 15); !errors.Is(err, ErrSkinOwned) {
+	if _, err := svc.SetResList(ctx, 1, 5); !errors.Is(err, ErrSkinOwned) {
 		t.Fatalf("re-unlock: want ErrSkinOwned, got %v", err)
 	}
 
-	act, err := svc.SetRes(ctx, 1, 15, SetFairyResShow)
+	act, err := svc.SetRes(ctx, 1, 5, SetFairyResShow)
 	if err != nil {
 		t.Fatalf("SetRes show: %v", err)
 	}
-	if act.Type != SetFairyResShow || act.Tid != 15 {
+	if act.Type != SetFairyResShow || act.Tid != 5 {
 		t.Fatalf("setRes result: %+v", act)
 	}
 	list, err := svc.GetResAndList(ctx, 1)
 	if err != nil {
 		t.Fatalf("GetResAndList: %v", err)
 	}
-	if list["actFairy"].(int) != 15 {
-		t.Fatalf("actFairy = %v, want 15", list["actFairy"])
+	if list["actFairy"].(int) != 5 {
+		t.Fatalf("actFairy = %v, want 5", list["actFairy"])
 	}
 
 	if _, err := svc.SetRes(ctx, 1, 99, SetFairyResShow); !errors.Is(err, ErrSkinNotOwned) {

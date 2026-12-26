@@ -1,163 +1,175 @@
 // Open-sourced by BaoLT
 
-// Fairy skill / state / lifecycle operations.
+// Kỹ Năng / Học skill.
 //
-//	onSkill            teach a skill from a Bí Kíp Tinh Linh item -> {flag,id,sindex,skill}
-//	                   stores the level-1 TBL_SKILL id (via SkillItemToTblSkill map)
-//	upFairySkill       upgrade a learned skill 1->2->3 via TBL_SKILL chain;
-//	                   consumes ITEM_FAIRY_SKILL_UP_ITEM=3583 (1 book lv1->2, 3 books lv2->3)
-//	fairySkillConfigChange store the active skill config (fire-and-forget, no push)
-//	changeFairyState and delFairy are in guard.go
+//	onSkill(fairyId, slotId)          learns the skill of a book -> {flag,id,sindex,skill}
+//	upFairySkill(fairyId, index)      raises a learned skill 1->2->3 with item 3583 (1 book, then 3)
+//	fairySkillConfigChange(id, cfg)   stores the battle order {select, "0".."2": {c0..c4}}
 //
-// skillIndex (int, 1-based = tab*4 + N where N=button 1..4) maps to the persisted
-// skillFlag key as sindex = "s"+skillIndex (range s1..s20). The integer->sN mapping
-// comes from FairySkillCanvas.as: upSkill(N) with skillIndex = selectedTabIndex*4 + N.
-// nextSkillSlot iterates s1..s20 to find the first empty slot.
+// index counts from 1 over the five tabs (tab*4 + button) and is stored as "s1".."s20". A refused call carries the
+// number the clients turn into a message in sindex: 1 "Học kỹ năng thất bại", 2 "Thăng cấp kỹ năng thất bại".
+// Learning needs the grow level written in the book's req_level (FairySkillCanvas.as) and a skill can be known only once,
+// whatever its level. Neither client has a call to remove, lock or replace a learned skill.
 package fairy
 
 import (
 	"context"
 	"errors"
 	"strconv"
+
+	domainfairy "mcgame-server/internal/domain/fairy"
+	domainitem "mcgame-server/internal/domain/item"
 )
 
 const (
 	ItemFairySkillUpItem = 3583
 
-	skillMaxLevel = 3
+	skillMaxLevel   = 3
+	skillSlots      = 20
+	codeLearnFailed = 1
+	codeRaiseFailed = 2
 )
 
 var ErrSkillMaxLevel = errors.New("tinh linh: kỹ năng đã đạt cấp tối đa")
 
 type SkillResult struct {
-	Flag   bool
-	ID     int64
-	Sindex string
-	Skill  int
-	Code   int
+	Flag     bool
+	ID       int64
+	Sindex   string
+	Skill    int
+	Code     int
+	Guarding bool
+	Changed  []*domainitem.Item
 }
 
 func skillIndexToSindex(skillIndex int) string {
-	if skillIndex < 1 {
-		skillIndex = 1
+	return "s" + strconv.Itoa(max(skillIndex, 1))
+}
+
+func (s *Service) sameSkill(a, b int) bool {
+	if a == b {
+		return true
 	}
-	return "s" + strconv.Itoa(skillIndex)
+	if s.skillData == nil || a <= 0 || b <= 0 {
+		return false
+	}
+	first, second := s.skillData.GetSkill(a), s.skillData.GetSkill(b)
+	return first != nil && second != nil && first.CodeName != "" && first.CodeName == second.CodeName
+}
+
+func (s *Service) bookGrowLevel(templateID int) int {
+	if s.gameData == nil {
+		return 0
+	}
+	if tpl := s.gameData.GetItem(templateID); tpl != nil {
+		return int(tpl.ReqLevel)
+	}
+	return 0
 }
 
 func (s *Service) OnSkill(ctx context.Context, charID, fairyID, skillBookSlotID int64) (*SkillResult, error) {
+	defer s.lock(charID)()
+	refused := &SkillResult{Code: codeLearnFailed}
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
 	f, ok := state.fairy(fairyID)
 	if !ok {
-		return &SkillResult{Flag: false, Code: 2}, ErrFairyMissing
+		return refused, ErrFairyMissing
 	}
-	item, err := s.items.GetItemByID(ctx, charID, skillBookSlotID)
-	if err != nil {
-		return nil, err
-	}
+	item := s.bagItem(ctx, charID, skillBookSlotID)
 	if item == nil {
-		return &SkillResult{Flag: false, Code: 2}, ErrItemNotFound
+		return refused, ErrItemNotFound
 	}
 	skillID, mapped := SkillItemToTblSkill[item.TemplateID]
 	if !mapped {
-		return &SkillResult{Flag: false, Code: 2}, ErrItemNotFound
+		return refused, ErrItemNotFound
+	}
+	if domainfairy.GrowLevel(f.Gexp) < s.bookGrowLevel(item.TemplateID) {
+		return refused, ErrGrowLevelLow
 	}
 	for _, learned := range f.SkillFlag {
-		if learned == skillID {
-			return &SkillResult{Flag: false, Code: 1}, ErrSkillDuplicate
+		if s.sameSkill(learned, skillID) {
+			return refused, ErrSkillDuplicate
 		}
 	}
-	sindex := s.nextSkillSlot(f)
+	sindex := nextSkillSlot(f)
 	if sindex == "" {
-		return &SkillResult{Flag: false, Code: 2}, ErrSkillFailed
+		return refused, ErrSkillFailed
 	}
-	if _, _, err := s.items.ConsumeItemStackByID(ctx, charID, skillBookSlotID, 1); err != nil {
-		return &SkillResult{Flag: false, Code: 2}, err
+	rest, _, err := s.items.ConsumeItemStackByID(ctx, charID, skillBookSlotID, 1)
+	if err != nil {
+		return refused, err
 	}
 	f.SkillFlag[sindex] = skillID
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return nil, err
 	}
-	return &SkillResult{Flag: true, ID: fairyID, Sindex: sindex, Skill: skillID}, nil
+	return &SkillResult{
+		Flag: true, ID: fairyID, Sindex: sindex, Skill: skillID,
+		Guarding: f.State == fairyStateGuard, Changed: []*domainitem.Item{rest},
+	}, nil
+}
+
+func (s *Service) nextSkillLevel(currentID int) (next, books int, err error) {
+	current := s.skillData.GetSkill(currentID)
+	if current == nil {
+		return 0, 0, ErrSkillFailed
+	}
+	level := int(current.Level)
+	if level >= skillMaxLevel {
+		return 0, 0, ErrSkillMaxLevel
+	}
+	books = 1
+	if level == 2 {
+		books = 3
+	}
+	for _, sk := range s.skillData.GetAllSkills() {
+		if sk.CodeName == current.CodeName && int(sk.Level) == level+1 {
+			return int(sk.ID), books, nil
+		}
+	}
+	return 0, 0, ErrSkillFailed
 }
 
 func (s *Service) UpSkill(ctx context.Context, charID, fairyID int64, skillIndex int) (*SkillResult, error) {
+	defer s.lock(charID)()
+	refused := &SkillResult{Code: codeRaiseFailed}
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
 	f, ok := state.fairy(fairyID)
 	if !ok {
-		return &SkillResult{Flag: false, Code: 2}, ErrFairyMissing
-	}
-	if skillIndex < 1 || skillIndex > 20 {
-		return &SkillResult{Flag: false, Code: 2}, ErrSkillFailed
+		return refused, ErrFairyMissing
 	}
 	sindex := skillIndexToSindex(skillIndex)
-	currentID, exists := f.SkillFlag[sindex]
-	if !exists {
-		return &SkillResult{Flag: false, Code: 2}, ErrSkillFailed
+	currentID := f.SkillFlag[sindex]
+	if skillIndex < 1 || skillIndex > skillSlots || currentID <= 0 || s.skillData == nil {
+		return refused, ErrSkillFailed
 	}
-	if s.skillData == nil {
-		return &SkillResult{Flag: true, ID: fairyID, Sindex: sindex, Skill: currentID}, nil
-	}
-	cur := s.skillData.GetSkill(currentID)
-	if cur == nil {
-		return &SkillResult{Flag: false, Code: 2}, ErrSkillFailed
-	}
-	if int(cur.Level) >= skillMaxLevel {
-		return &SkillResult{Flag: false, Code: 3}, ErrSkillMaxLevel
-	}
-	newID := 0
-	for _, sk := range s.skillData.GetAllSkills() {
-		if sk.CodeName == cur.CodeName && int(sk.Level) == int(cur.Level)+1 {
-			newID = int(sk.ID)
-			break
-		}
-	}
-	if newID == 0 {
-		return &SkillResult{Flag: false, Code: 2}, ErrSkillFailed
-	}
-	bookCount := 1
-	if int(cur.Level) == 2 {
-		bookCount = 3
-	}
-	ok2, err := s.items.ConsumeItemsByTemplateID(ctx, charID, ItemFairySkillUpItem, bookCount)
+	newID, books, err := s.nextSkillLevel(currentID)
 	if err != nil {
-		return &SkillResult{Flag: false, Code: 2}, err
+		return refused, err
 	}
-	if !ok2 {
-		return &SkillResult{Flag: false, Code: 2}, ErrSkillFailed
+	changes, err := s.items.ConsumeCarriedItemsByTemplateID(ctx, charID, ItemFairySkillUpItem, books)
+	if err != nil {
+		return refused, err
 	}
 	f.SkillFlag[sindex] = newID
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return nil, err
 	}
-	return &SkillResult{Flag: true, ID: fairyID, Sindex: sindex, Skill: newID}, nil
+	return &SkillResult{
+		Flag: true, ID: fairyID, Sindex: sindex, Skill: newID,
+		Guarding: f.State == fairyStateGuard, Changed: changedItems(changes),
+	}, nil
 }
 
-func (s *Service) SetSkillConfig(ctx context.Context, charID, fairyID int64, config map[string]interface{}) error {
-	state, err := s.loadState(ctx, charID)
-	if err != nil {
-		return err
-	}
-	f, ok := state.fairy(fairyID)
-	if !ok {
-		return ErrFairyMissing
-	}
-	if config == nil {
-		config = map[string]interface{}{}
-	}
-	f.Config = config
-	return s.saveState(ctx, charID, state)
-}
-
-func (s *Service) nextSkillSlot(f *Fairy) string {
-	for i := 0; i < 20; i++ {
-		key := "s" + strconv.Itoa(i+1)
-		if _, ok := f.SkillFlag[key]; !ok {
+func nextSkillSlot(f *Fairy) string {
+	for i := 1; i <= skillSlots; i++ {
+		if key := skillIndexToSindex(i); f.SkillFlag[key] <= 0 {
 			return key
 		}
 	}

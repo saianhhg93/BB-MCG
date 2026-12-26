@@ -27,6 +27,13 @@ func (h *Handler) GetDataPackageClient(ctx *rtmp.RPCContext, args []interface{})
 		zap.Int("table_type", tableType),
 		zap.Int("record_id", recordID))
 
+	if tableType == petInstanceTable {
+		if answer := h.petPackage(ctx, recordID); answer != nil {
+			return answer, nil
+		}
+		return nil, pkgerrors.ErrNotFound
+	}
+
 	tableName, ok := models.TableIDToName[tableType]
 	if !ok {
 		return nil, fmt.Errorf("unknown table type: %d", tableType)

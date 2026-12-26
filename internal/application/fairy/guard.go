@@ -6,13 +6,19 @@
 //
 // All 22 fairy models (NPC_CRE_300001..300022) exist in frontend/s/res with both base and _NEW variants, so every fairy
 // template guards with its own model code.
+//
+// The first activation binds the fairy; the clients ask for that ("được kích hoạt mặc định là khóa") while binded is 0.
 package fairy
 
-import "context"
+import (
+	"context"
+
+	domainfairy "mcgame-server/internal/domain/fairy"
+)
 
 const (
-	fairyStateRest  = 0
-	fairyStateGuard = 1
+	fairyStateRest  = domainfairy.StateRest
+	fairyStateGuard = domainfairy.StateGuard
 )
 
 type StateChange struct {
@@ -21,6 +27,7 @@ type StateChange struct {
 	State   int
 	ResCode int64
 	Rested  []int64
+	Bound   bool
 }
 
 func (s *State) guarding() *Fairy {
@@ -54,6 +61,7 @@ func (s *Service) guardResCode(ctx context.Context, charID int64, tid int) int64
 }
 
 func (s *Service) ChangeState(ctx context.Context, charID, fairyID int64, newState int) (*StateChange, error) {
+	defer s.lock(charID)()
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return nil, err
@@ -66,6 +74,8 @@ func (s *Service) ChangeState(ctx context.Context, charID, fairyID int64, newSta
 	if newState == fairyStateGuard {
 		change.State = fairyStateGuard
 		change.ResCode = s.guardResCode(ctx, charID, f.Tid)
+		change.Bound = f.Binded == 0
+		f.Binded = 1
 		for id, other := range state.Fairies {
 			if other != nil && id != fairyID && other.State == fairyStateGuard {
 				other.State = fairyStateRest
@@ -81,6 +91,7 @@ func (s *Service) ChangeState(ctx context.Context, charID, fairyID int64, newSta
 }
 
 func (s *Service) Delete(ctx context.Context, charID, fairyID int64) (wasGuarding bool, err error) {
+	defer s.lock(charID)()
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return false, err

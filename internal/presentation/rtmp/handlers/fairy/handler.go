@@ -10,7 +10,9 @@
 // Null-responder RPCs return (nil,nil) and push named callbacks: changeFairyState ->
 // onFairyOn {cid,fairy:{resCode}} (state=1) or onFairyOff cid (state=0), plus
 // onUpdateFairy {id,'state',value}; delFairy -> onDelFairy id;
-// fairySkillConfigChange stores config silently (no push).
+// fairySkillConfigChange stores config silently (no push). push.go lists what every call pushes besides its answer.
+//
+// Flash sends an Array argument as an ECMA array and H5 as a strict array; both are read through rtmputils.
 package fairy
 
 import (
@@ -18,6 +20,7 @@ import (
 
 	appfairy "mcgame-server/internal/application/fairy"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
 	"go.uber.org/zap"
 )
@@ -25,6 +28,8 @@ import (
 type Handler struct {
 	service      *appfairy.Service
 	sceneManager *rtmp.SceneManager
+	itemService  rtmputils.StatRefreshService
+	chars        characterLoader
 	logger       *zap.Logger
 }
 
@@ -111,10 +116,7 @@ func int64SliceArg(args []interface{}, idx int) []int64 {
 	if idx < 0 || idx >= len(args) {
 		return nil
 	}
-	raw, ok := args[idx].([]interface{})
-	if !ok {
-		return nil
-	}
+	raw := rtmputils.AMFArrayValues(args[idx])
 	out := make([]int64, 0, len(raw))
 	for _, item := range raw {
 		switch v := item.(type) {
@@ -133,14 +135,20 @@ func int64SliceArg(args []interface{}, idx int) []int64 {
 	return out
 }
 
-func mapArg(args []interface{}, idx int) map[string]interface{} {
+func configArg(args []interface{}, idx int) map[string]interface{} {
 	if idx < 0 || idx >= len(args) {
 		return nil
 	}
-	if m, ok := args[idx].(map[string]interface{}); ok {
-		return m
+	config := rtmputils.NormalizeAMFMap(args[idx])
+	plain := make(map[string]interface{}, len(config))
+	for key, value := range config {
+		if nested := rtmputils.NormalizeAMFMap(value); nested != nil {
+			plain[key] = nested
+			continue
+		}
+		plain[key] = value
 	}
-	return nil
+	return plain
 }
 
 func (h *Handler) push(ctx *rtmp.RPCContext, method string, payload ...interface{}) {

@@ -371,3 +371,10 @@ Open questions (combat-resolution stub):
 - `domain/pet/rate_bonuses.go` holds the rate rows. They keep decimals; do not round them.
 - `ToDTO` and `ToSceneDTO` add Kháng Debuff and Debuff Chính Xác to the control rows on the outgoing copy only.
 - Details: [`FIX_69`](../FIX_69_DECO_RUNES_CHAR_AND_PET_STATS_AUDIT.md)
+
+## Pet tooltip data (`FIX_76`)
+
+- The tooltip of Flash asks `gdc(39, petId)` and links ask `getDataPackageClient(39, petId)`; it reads `close`, `life`, `att*`, `apt*`, `skill1..15` from the **root** of `data`.
+- The stored row (`player.get_pet_client`) has none of `close`, `life`, `att*`, and keeps skills inside `property`. Both RPCs therefore answer from `petService.GetPetForDisplay` + `Pet.ToDTO()` (`handlers/gamedata/pet_instance.go`), for pets of any player.
+- `envo` ("aptStrengthEvolution:12,...") is added only when the pet has evolved.
+- Flash drops its cached pet row by itself (`Slot.checkDelay`, `PetFuncPanel`), so no extra push is needed after a change.

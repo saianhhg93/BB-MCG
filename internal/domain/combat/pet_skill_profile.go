@@ -5,6 +5,7 @@
 //   - BuffSpec.Status is the client battle state; StatusNormal means the buff only changes numbers.
 //   - TurnProc is a passive skill that may put its buff on the pet itself each time the pet is about to act.
 //   - BuffSpec.PoolMPPct is a shield that takes that share of the bearer's maximum MP in damage, of one kind (PoolMagic).
+//   - BuffSpec.AttackPerLostHP is the attack percentage gained for every LostHPStep percent of HP lost.
 //   - BuffSpec.HasIcon is false for buffs the Flash client has no row for: sending those stops its playback.
 package combat
 
@@ -83,6 +84,9 @@ type BuffSpec struct {
 	ResiDefyBonus               float64
 	ResiCritBonus               float64
 	TickMissingHPBonusPct       float64
+	LostHPStep                  float64
+	AttackPerLostHP             float64
+	OnHit                       *OnHitEffect
 }
 
 type TurnProc struct {

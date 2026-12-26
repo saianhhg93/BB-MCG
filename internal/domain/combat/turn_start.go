@@ -65,7 +65,8 @@ func (tp *TurnProcessor) beginActorTurn(actor *Participant) ([]*BattleAction, bo
 		}
 		return append(actions, blocked), false
 	}
-	return append(actions, tp.turnProcs(actor)...), true
+	actions = append(actions, tp.turnProcs(actor)...)
+	return append(actions, tp.fairyTurn(actor)...), true
 }
 
 func selfAction(round int, actor *Participant, actionType ActionType) *BattleAction {

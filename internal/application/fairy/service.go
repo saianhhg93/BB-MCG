@@ -8,21 +8,20 @@
 //	                  upFairySkill, getFairyResAndList, setFairyRes, setFairyResList
 //	push (null responder): changeFairyState, delFairy, fairySkillConfigChange
 //
-// Fruits / skill-books / raise-materials are consumed from the normal item bag via
-// ItemPort. Currency deductions (Money silver, Gold) mutate char + charRepo.Update
-// without a separate currency push, matching stoneseal/soul/mount; the client
-// reconciles on its next sync. Template stats for fairy templates are not looked up;
-// all stat fields come from the persisted instance, which is the shape initCharFairy
-// serves. Skill upgrade data (TBL_SKILL chains) are resolved via FairySkillData,
-// injected after construction via SetSkillData; if nil, UpSkill degrades safely.
+// Every change is loaded, checked and saved under a lock of the character, so two calls sent at once cannot use the same
+// item or daily try twice. Items are taken before the reward is saved. Results name the changed item stacks, the money
+// spent and the fairy, and the handler pushes them: the clients do not work out any of it themselves.
 package fairy
 
 import (
 	"context"
 	"errors"
 	"fmt"
+	"math/rand"
+	"sync"
 	"time"
 
+	appitem "mcgame-server/internal/application/item"
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	domainfeature "mcgame-server/internal/domain/statfeature"
@@ -37,7 +36,7 @@ const (
 	rosterFeatureKey = domainfeature.FeatureFairy
 	skinFeatureKey   = domainfeature.FeatureFairySkin
 
-	dailyCultivations = 10
+	dailyCultivations = 20
 	dailyFruitFeeds   = 10
 )
 
@@ -54,6 +53,8 @@ var (
 	ErrInsufficientMoney = errors.New("tinh linh: không đủ bạc")
 	ErrInvalidGrowType   = errors.New("tinh linh: loại nuôi dưỡng không hợp lệ")
 	ErrSkillDuplicate    = errors.New("tinh linh: đã học kỹ năng này")
+	ErrGrowLevelLow      = errors.New("tinh linh: cấp trưởng thành quá thấp để học kỹ năng này")
+	ErrSkinNotOnSale     = errors.New("tinh linh: ngoại hình không bán")
 	ErrSkillFailed       = errors.New("tinh linh: học kỹ năng thất bại")
 	ErrSkinNotOwned      = errors.New("tinh linh: chưa sở hữu ngoại hình")
 	ErrSkinOwned         = errors.New("tinh linh: đã sở hữu ngoại hình")
@@ -62,7 +63,7 @@ var (
 type ItemPort interface {
 	GetItemByID(ctx context.Context, charID int64, itemID int64) (*domainitem.Item, error)
 	ConsumeItemStackByID(ctx context.Context, charID int64, itemID int64, count int) (*domainitem.Item, bool, error)
-	ConsumeItemsByTemplateID(ctx context.Context, charID int64, templateID int, count int) (bool, error)
+	ConsumeCarriedItemsByTemplateID(ctx context.Context, charID int64, templateID int, count int) ([]appitem.InventoryChange, error)
 	AddItemWithBind(ctx context.Context, charID int64, templateID int, itemType domainitem.ItemType, stackCount int, isBound bool) (*domainitem.Item, error)
 	IsDiamondItem(templateID int) bool
 }
@@ -88,6 +89,8 @@ type Service struct {
 	skillData   FairySkillData
 	clock       Clock
 	logger      *zap.Logger
+	roll        func(n int) int
+	locks       sync.Map
 }
 
 func NewService(featureRepo domainfeature.Repository, charRepo domainchar.Repository, items ItemPort, gameData *gamedata.Manager, logger *zap.Logger) *Service {
@@ -101,7 +104,15 @@ func NewService(featureRepo domainfeature.Repository, charRepo domainchar.Reposi
 		gameData:    gameData,
 		clock:       systemClock{},
 		logger:      logger,
+		roll:        rand.Intn,
 	}
+}
+
+func (s *Service) lock(charID int64) func() {
+	held, _ := s.locks.LoadOrStore(charID, &sync.Mutex{})
+	mu := held.(*sync.Mutex)
+	mu.Lock()
+	return mu.Unlock
 }
 
 func (s *Service) SetSkillData(sd FairySkillData) {
@@ -165,13 +176,14 @@ func (s *Service) loadChar(ctx context.Context, charID int64) (*domainchar.Chara
 }
 
 func (s *Service) Roster(ctx context.Context, charID int64) (map[string]interface{}, error) {
+	defer s.lock(charID)()
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
 	changed := false
 	for _, f := range state.Fairies {
-		if s.refreshDaily(f) {
+		if s.refreshDaily(f) || f.healed {
 			changed = true
 		}
 	}
@@ -206,16 +218,5 @@ func deductGold(char *domainchar.Character, amount int) error {
 		return ErrInsufficientGold
 	}
 	char.Gold -= int64(amount)
-	return nil
-}
-
-func deductMoney(char *domainchar.Character, amount int) error {
-	if amount <= 0 {
-		return nil
-	}
-	if char.Money < int64(amount) {
-		return ErrInsufficientMoney
-	}
-	char.Money -= int64(amount)
 	return nil
 }
