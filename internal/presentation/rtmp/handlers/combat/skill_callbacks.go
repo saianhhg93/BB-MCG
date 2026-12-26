@@ -76,10 +76,12 @@ func (h *Handler) pushSkillCharacterRefresh(ctx *rtmp.RPCContext, characterID in
 	prevExpSkill := ctx.Connection.GetExpSkill()
 	ctx.Connection.SetExpSkill(char.Experience)
 	upp := map[string]interface{}{
-		"money":     char.Money,
-		"moneyBind": char.MoneyBind,
-		"gold":      char.Gold,
-		"goldBind":  char.GoldBind,
+		"money":         char.Money,
+		"moneyBind":     char.MoneyBind,
+		"gold":          char.Gold,
+		"goldBind":      char.GoldBind,
+		"guildContrib":  char.GuildContrib,
+		"donateContrib": char.DonateContrib,
 	}
 	if prevExpSkill != char.Experience {
 		upp["expSkill"] = char.Experience

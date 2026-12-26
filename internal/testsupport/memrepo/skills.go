@@ -75,6 +75,18 @@ func (r *Skills) Create(_ context.Context, sk *domainskill.CharacterSkill) error
 	return nil
 }
 
+func (r *Skills) Update(_ context.Context, sk *domainskill.CharacterSkill) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for i := range r.rows {
+		if r.rows[i].ID == sk.ID {
+			r.rows[i] = *sk
+			return nil
+		}
+	}
+	return pkgerrors.ErrNotFound
+}
+
 func (r *Skills) Delete(_ context.Context, id int64) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()

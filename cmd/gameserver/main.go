@@ -684,6 +684,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	questService.SetGuildMembership(guildMembershipAdapter{guildService: guildService})
 	itemService.SetGuildContributionSync(guildService)
 	skillService.SetGuildContributionSync(guildService)
+	skillService.SetGuildSkillProvider(guildSkillAdapter{guildService: guildService})
 	authHandler.SetGuildService(guildService)
 	npcHandler.SetGuildService(guildService)
 	npcHandler.SetMarriageService(marriageService)
@@ -1336,6 +1337,31 @@ func (a guildMembershipAdapter) GrantGuildLoopReward(ctx context.Context, charac
 
 func (a guildMembershipAdapter) SyncMemberContributionDelta(ctx context.Context, characterID int64, normalDelta, donateDelta int64, countInTotal bool) error {
 	return a.guildService.SyncMemberContributionDelta(ctx, characterID, normalDelta, donateDelta, countInTotal)
+}
+
+type guildSkillAdapter struct {
+	guildService *appguild.Service
+}
+
+func (a guildSkillAdapter) GetCharacterGuildSkillContext(ctx context.Context, charID int64) (*appskill.GuildSkillContext, error) {
+	g, _, err := a.guildService.GetGuildByMemberForClient(ctx, charID)
+	if err != nil || g == nil {
+		return nil, err
+	}
+	return &appskill.GuildSkillContext{
+		GuildID:      g.ID,
+		GuildLevel:   g.Level,
+		DevelopedIDs: g.SkillLevels,
+	}, nil
+}
+
+func (a guildSkillAdapter) SpendMemberContribution(ctx context.Context, charID int64, amount int64) (int64, int64, *domainchar.Character, error) {
+	return a.guildService.SpendMemberContribution(ctx, charID, amount)
+}
+
+func (a guildSkillAdapter) RefundMemberContribution(ctx context.Context, charID int64, normalAmount, donateAmount int64) error {
+	_, _, err := a.guildService.AdjustMemberContribution(ctx, charID, normalAmount, donateAmount, false)
+	return err
 }
 
 type runeGameDataAdapter struct {

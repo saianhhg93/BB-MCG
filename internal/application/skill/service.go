@@ -6,8 +6,10 @@ package skill
 import (
 	"context"
 	"strings"
+	"sync"
 
 	domainchar "mcgame-server/internal/domain/character"
+	domainguild "mcgame-server/internal/domain/guild"
 	domainskill "mcgame-server/internal/domain/skill"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
@@ -43,12 +45,14 @@ type SkillGemOwnershipChecker interface {
 }
 
 type Service struct {
-	skillRepo       domainskill.Repository
-	charRepo        CharacterRepository
-	gameData        *gamedata.Manager
-	skillGemChecker SkillGemOwnershipChecker
-	contribSync     GuildContributionSync
-	logger          *zap.Logger
+	skillRepo          domainskill.Repository
+	charRepo           CharacterRepository
+	gameData           *gamedata.Manager
+	skillGemChecker    SkillGemOwnershipChecker
+	contribSync        GuildContributionSync
+	guildSkillProvider GuildSkillProvider
+	guildSkillLocks    sync.Map
+	logger             *zap.Logger
 }
 
 func NewService(skillRepo domainskill.Repository, logger *zap.Logger) *Service {
@@ -72,6 +76,10 @@ func (s *Service) SetSkillGemChecker(checker SkillGemOwnershipChecker) {
 
 func (s *Service) SetGuildContributionSync(sync GuildContributionSync) {
 	s.contribSync = sync
+}
+
+func (s *Service) SetGuildSkillProvider(provider GuildSkillProvider) {
+	s.guildSkillProvider = provider
 }
 
 func (s *Service) GetSkillsForCallback(ctx context.Context, charID int64) ([]map[string]interface{}, error) {
@@ -411,6 +419,9 @@ func (s *Service) validateNormalSkillRequest(ctx context.Context, charID int64, 
 	template := s.skillTemplate(skillID)
 	if template == nil {
 		return nil, nil, pkgerrors.ErrNotFound
+	}
+	if int(template.UseEnv) == domainguild.GuildSkillUseEnv {
+		return nil, nil, pkgerrors.ErrInvalidInput
 	}
 
 	char, err := s.requireCharacter(ctx, charID)
