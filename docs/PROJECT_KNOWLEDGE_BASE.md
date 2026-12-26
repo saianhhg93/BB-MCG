@@ -226,6 +226,8 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 - [Post-Fix Shop & Server Re-Audit (FIX_23)](FIX_23_SHOP_EMPTY_AND_REAUDIT_FIXES.md) — Flash/H5 empty shop fix (`onShopTables`, `st=1..4` tabs, `GetLimitTimeShop`) and full server re-audit ([2026-12-18_02_POST_FIX_SERVER_AND_SHOP_AUDIT.md](research/2026-12-18_02_POST_FIX_SERVER_AND_SHOP_AUDIT.md)).
 - [Flash & H5 Smoke-Test Fixes (FIX_24 – FIX_26)](FIX_26_HMT_PPVE_STH_TRIALS_AND_ACTIVITY_ICONS.md) — `FIX_24` (CardGamePoker, PetSoulPanel, PM callbacks, WorldBoss/Astrology, NewServer EXP floor), `FIX_25` (Flash ID/Email login & full Pet PRS), and `FIX_26` (HMT rooms, Pet PVE `p.s0..s7`, Flash ActivityCanvas `>83` filter, STH `{openflag,group}`, Trials `trialsPanelInit`/`onSceneEnter`).
 - [Activities & Events Full Audit (FEAT_14)](reports/ACTIVITIES_AUDIT.md) — 102-item audit (`86` `data_tbl_activity` slots `0..85` + `16` standalone event systems: `33` full, `54` partial, `15` inactive/broken) alongside Tab 7 Shop Manager, visual Game Systems editors, Vietnamese Player UI, and `BB MCG [N]` channel naming.
+- [Animations & Assets Catalog and Diff](research/ANIMATIONS_CATALOG_AND_DIFF.md) — 7,838-entry Flash/H5/CDN animation & icon catalog (`138` CDN-only, `47` `FIX_60` files, PSV `100063..100068`, MD5 rescode rules).
+- [Systems, Dungeons, Activities, PvP & Bosses Reference](research/SYSTEMS_DUNGEONS_BOSSES_REFERENCE.md) — cross-verified catalog of `11` dungeons, `103` activities, `16` features, `9` PvP modes, `916` boss entries, and `10` remaining open issues (`PASS WITH NOTES`).
 - [Changelog of Fixes](CHANGELOG_FIXES.md) — chronological 6-column log of all `FIX_*` & `FEAT_*` releases through `FIX_26`.
 
 ## Monitoring
