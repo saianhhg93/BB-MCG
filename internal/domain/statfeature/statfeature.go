@@ -66,6 +66,7 @@ const (
 	FeatureSendCombine     = "send_combine"
 	FeatureOnlineRewards   = "online_rewards"
 	FeatureFindBack        = "findback"
+	FeatureCallboard       = "callboard"
 )
 
 type CharacterProgression struct {

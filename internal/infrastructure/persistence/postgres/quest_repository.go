@@ -241,6 +241,25 @@ func (r *QuestRepository) GetCompletedQuestIDsWithDate(ctx context.Context, char
 	return result, rows.Err()
 }
 
+func (r *QuestRepository) CountQuestCompletionsSince(ctx context.Context, characterID int64, since time.Time) (map[int]int, error) {
+	rows, err := r.db.pool.Query(ctx, "select quest_id, count from player.count_quest_completions_since($1, $2)", characterID, since)
+	if err != nil {
+		return nil, pkgerrors.Wrap(err, "failed to count quest completions since")
+	}
+	defer rows.Close()
+
+	result := make(map[int]int)
+	for rows.Next() {
+		var questID int
+		var count int
+		if err := rows.Scan(&questID, &count); err != nil {
+			return nil, pkgerrors.Wrap(err, "failed to scan quest completion count")
+		}
+		result[questID] = count
+	}
+	return result, rows.Err()
+}
+
 func (r *QuestRepository) scanQuestRows(rows pgx.Rows) ([]*quest.QuestProgress, error) {
 	quests := make([]*quest.QuestProgress, 0)
 	for rows.Next() {

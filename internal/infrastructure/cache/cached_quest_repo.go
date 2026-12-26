@@ -23,6 +23,18 @@ func NewCachedQuestRepository(cache *PlayerCache, delegate quest.Repository) *Ca
 
 func (r *CachedQuestRepository) Save(ctx context.Context, progress *quest.QuestProgress) error {
 	if progress.ID == 0 {
+		if existing, err := r.delegate.FindByCharacterAndQuest(ctx, progress.CharacterID, progress.QuestID); err == nil && existing != nil {
+			progress.ID = existing.ID
+			if err := r.delegate.Update(ctx, progress); err != nil {
+				return err
+			}
+			if data := r.cache.GetPlayer(progress.CharacterID); data != nil {
+				data.CancelDeletedQuest(existing.ID)
+				data.AddQuestWithoutDirty(progress)
+			}
+			r.refreshColdQuest(ctx, progress)
+			return nil
+		}
 		if err := r.delegate.Save(ctx, progress); err != nil {
 			return err
 		}
@@ -167,6 +179,7 @@ func (r *CachedQuestRepository) FindAllByCharacter(ctx context.Context, characte
 
 func (r *CachedQuestRepository) Update(ctx context.Context, progress *quest.QuestProgress) error {
 	if data := r.cache.GetPlayer(progress.CharacterID); data != nil {
+		data.CancelDeletedQuest(progress.ID)
 		data.SetQuest(progress)
 	}
 
@@ -179,7 +192,9 @@ func (r *CachedQuestRepository) Update(ctx context.Context, progress *quest.Ques
 	}
 
 	if data := r.cache.GetPlayer(progress.CharacterID); data != nil {
-		return nil
+		if r.cache.coldLoader == nil || r.cache.coldLoader.redisClient != nil {
+			return nil
+		}
 	}
 	return r.delegate.Update(ctx, progress)
 }
@@ -253,4 +268,15 @@ func (r *CachedQuestRepository) GetCompletedQuestIDsWithDate(ctx context.Context
 		return provider.GetCompletedQuestIDsWithDate(ctx, characterID)
 	}
 	return map[int]time.Time{}, nil
+}
+
+type completionCountDelegate interface {
+	CountQuestCompletionsSince(ctx context.Context, characterID int64, since time.Time) (map[int]int, error)
+}
+
+func (r *CachedQuestRepository) CountQuestCompletionsSince(ctx context.Context, characterID int64, since time.Time) (map[int]int, error) {
+	if counter, ok := r.delegate.(completionCountDelegate); ok {
+		return counter.CountQuestCompletionsSince(ctx, characterID, since)
+	}
+	return map[int]int{}, nil
 }

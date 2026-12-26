@@ -1,31 +1,127 @@
-// Dynamic CallBoard bounty color assignment for NPC 568/569 and Đông Huyền Lệnh Kỳ items.
+// Dynamic CallBoard bounty color roll and Đông Huyền Lệnh Kỳ refresh spec resolver.
 package quest
 
 import (
+	"context"
+	"encoding/json"
 	"math/rand"
 	"sync"
+
+	domainfeature "mcgame-server/internal/domain/statfeature"
+	"mcgame-server/pkg/gametime"
 )
 
-type CallBoardColorStore struct {
-	mu     sync.RWMutex
-	byChar map[int64]map[int]int
-	rollFn func(int) int
+type callBoardSlot struct {
+	ID    int  `json:"id"`
+	Color int  `json:"color"`
+	Taken bool `json:"taken"`
 }
 
-var defaultCallBoardColors = &CallBoardColorStore{
-	byChar: make(map[int64]map[int]int),
+type callBoardState struct {
+	Day       string          `json:"day"`
+	Quests    []callBoardSlot `json:"quests"`
+	Refreshes int             `json:"refreshes"`
+	Active    map[string]int  `json:"active"`
 }
+
+func (s *Service) loadCallBoardState(ctx context.Context, charID int64) (*callBoardState, error) {
+	today := gametime.DayKey(s.now())
+	st := &callBoardState{
+		Day:    today,
+		Active: map[string]int{},
+	}
+	if s.featureRepo != nil {
+		rows, err := s.featureRepo.ListCharacterFeatureStates(ctx, charID)
+		if err != nil {
+			return nil, err
+		}
+		for _, row := range rows {
+			if row == nil || row.FeatureKey != domainfeature.FeatureCallboard || row.State == nil {
+				continue
+			}
+			raw, err := json.Marshal(row.State)
+			if err != nil {
+				return nil, err
+			}
+			_ = json.Unmarshal(raw, st)
+			break
+		}
+	} else if s.callBoardMem != nil {
+		s.callBoardMemMu.Lock()
+		if saved := s.callBoardMem[charID]; saved != nil {
+			cp := *saved
+			cp.Quests = append([]callBoardSlot(nil), saved.Quests...)
+			cp.Active = make(map[string]int, len(saved.Active))
+			for k, v := range saved.Active {
+				cp.Active[k] = v
+			}
+			st = &cp
+		}
+		s.callBoardMemMu.Unlock()
+	}
+	if st.Active == nil {
+		st.Active = map[string]int{}
+	}
+	if st.Day != today {
+		st.Day = today
+		st.Quests = nil
+		st.Refreshes = 0
+	}
+	return st, nil
+}
+
+func (s *Service) saveCallBoardState(ctx context.Context, charID int64, st *callBoardState) error {
+	if st == nil {
+		return nil
+	}
+	if st.Active == nil {
+		st.Active = map[string]int{}
+	}
+	if s.featureRepo != nil {
+		raw, err := json.Marshal(st)
+		if err != nil {
+			return err
+		}
+		var m map[string]interface{}
+		if err := json.Unmarshal(raw, &m); err != nil {
+			return err
+		}
+		return s.featureRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
+			CharacterID: charID,
+			FeatureKey:  domainfeature.FeatureCallboard,
+			State:       m,
+		})
+	}
+	s.callBoardMemMu.Lock()
+	if s.callBoardMem == nil {
+		s.callBoardMem = make(map[int64]*callBoardState)
+	}
+	cp := *st
+	cp.Quests = append([]callBoardSlot(nil), st.Quests...)
+	cp.Active = make(map[string]int, len(st.Active))
+	for k, v := range st.Active {
+		cp.Active[k] = v
+	}
+	s.callBoardMem[charID] = &cp
+	s.callBoardMemMu.Unlock()
+	return nil
+}
+
+var (
+	callBoardRollMu sync.RWMutex
+	callBoardRollFn func(int) int
+)
 
 func SetCallBoardRollFunc(fn func(int) int) {
-	defaultCallBoardColors.mu.Lock()
-	defer defaultCallBoardColors.mu.Unlock()
-	defaultCallBoardColors.rollFn = fn
+	callBoardRollMu.Lock()
+	defer callBoardRollMu.Unlock()
+	callBoardRollFn = fn
 }
 
 func rollRandomCallBoardColor() int {
-	defaultCallBoardColors.mu.RLock()
-	fn := defaultCallBoardColors.rollFn
-	defaultCallBoardColors.mu.RUnlock()
+	callBoardRollMu.RLock()
+	fn := callBoardRollFn
+	callBoardRollMu.RUnlock()
 	roll := 0
 	if fn != nil {
 		roll = fn(100)
@@ -58,25 +154,4 @@ func resolveCallBoardRefreshSpec(refreshType int) (itemID int, fixedColor int, i
 	default:
 		return 0, 0, false, false
 	}
-}
-
-func (s *Service) SaveCallBoardColors(charID int64, colors map[int]int) {
-	copied := make(map[int]int, len(colors))
-	for k, v := range colors {
-		copied[k] = v
-	}
-	defaultCallBoardColors.mu.Lock()
-	defaultCallBoardColors.byChar[charID] = copied
-	defaultCallBoardColors.mu.Unlock()
-}
-
-func (s *Service) GetCallBoardColorOrDefault(charID int64, questID int, fallback int) int {
-	defaultCallBoardColors.mu.RLock()
-	m := defaultCallBoardColors.byChar[charID]
-	color, ok := m[questID]
-	defaultCallBoardColors.mu.RUnlock()
-	if ok {
-		return color
-	}
-	return fallback
 }

@@ -36,10 +36,10 @@ func (s *Service) applySelectedRewardsWithLedger(ctx context.Context, ledger *it
 			totalExp = int64(questTpl.AwardExpRe)
 		}
 		if int(questTpl.Type) == predef.QuestTypeCallboard {
-			color := s.GetCallBoardColorOrDefault(charID, int(questTpl.ID), int(questTpl.Color))
+			color := s.GetCallBoardColorOrDefault(charID, int(questTpl.ID), 0)
 			multiplier := predef.CallboardMultiplier(color)
 			totalExp = int64(float64(totalExp) * multiplier)
-			totalMoney = int64(float64(questTpl.MoneyNum) * multiplier)
+			totalMoney = 0
 		}
 	}
 	_ = completionCount

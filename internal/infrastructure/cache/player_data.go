@@ -327,6 +327,18 @@ func (p *PlayerData) DeleteQuest(id int64) {
 	p.deletedQuests = append(p.deletedQuests, id)
 }
 
+func (p *PlayerData) CancelDeletedQuest(id int64) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	kept := p.deletedQuests[:0]
+	for _, did := range p.deletedQuests {
+		if did != id {
+			kept = append(kept, did)
+		}
+	}
+	p.deletedQuests = kept
+}
+
 func (p *PlayerData) AddQuestWithoutDirty(q *quest.QuestProgress) {
 	p.mu.Lock()
 	defer p.mu.Unlock()

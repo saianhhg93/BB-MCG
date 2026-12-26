@@ -11,6 +11,7 @@ import (
 	"mcgame-server/internal/domain/character"
 	"mcgame-server/internal/domain/quest"
 	"mcgame-server/internal/gamedata/models"
+	"mcgame-server/internal/gamedata/predef"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
@@ -237,6 +238,16 @@ func (s *Service) AcceptQuestWithResult(ctx context.Context, charID int64, quest
 	if s.gameDataManager != nil {
 		questTpl = s.gameDataManager.GetQuest(questID)
 	}
+	isCallBoard := questTpl != nil && int(questTpl.Type) == predef.QuestTypeCallboard
+	if isCallBoard {
+		activeCount, cErr := s.countActiveCallBoardQuests(ctx, charID)
+		if cErr != nil {
+			return nil, nil, 0, 0, cErr
+		}
+		if activeCount >= MaxCallBoardActiveQuests {
+			return nil, nil, 0, 0, &QuestRuleError{Message: MsgCallBoardLimitReached}
+		}
+	}
 
 	var char *character.Character
 	feeType := 0
@@ -266,13 +277,35 @@ func (s *Service) AcceptQuestWithResult(ctx context.Context, charID int64, quest
 		charged = true
 	}
 
-	qp := quest.NewQuestProgress(charID, questID, objectives)
-	if err := s.questRepo.Save(ctx, qp); err != nil {
+	refund := func() {
 		if charged && char != nil && s.charRepo != nil {
 			refundAcceptFee(char, feeType, feeAmount)
 			_ = s.charRepo.Update(ctx, char)
 		}
-		return nil, nil, 0, 0, err
+	}
+	if isCallBoard {
+		if err := s.recordCallBoardAccepted(ctx, charID, questID); err != nil {
+			refund()
+			return nil, nil, 0, 0, err
+		}
+	}
+
+	qp := quest.NewQuestProgress(charID, questID, objectives)
+	existing, findErr := s.questRepo.FindByCharacterAndQuest(ctx, charID, questID)
+	var saveErr error
+	if findErr == nil && existing != nil && existing.Status != quest.QuestStatusActive {
+		qp.ID = existing.ID
+		qp.CompletionCount = existing.CompletionCount
+		saveErr = s.questRepo.Update(ctx, qp)
+	} else {
+		saveErr = s.questRepo.Save(ctx, qp)
+	}
+	if saveErr != nil {
+		if isCallBoard {
+			_ = s.clearCallBoardActive(ctx, charID, questID)
+		}
+		refund()
+		return nil, nil, 0, 0, saveErr
 	}
 
 	if s.logger != nil {

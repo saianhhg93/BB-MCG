@@ -65,6 +65,13 @@ func (s *Service) CompleteQuestWithChoice(ctx context.Context, charID int64, que
 	if err != nil {
 		return nil, nil, err
 	}
+	var callBoardExtras []item.BagGrant
+	isCallBoard := questTpl != nil && int(questTpl.Type) == predef.QuestTypeCallboard
+	if isCallBoard {
+		color := s.GetCallBoardColorOrDefault(charID, questID, 0)
+		callBoardExtras = rollCallBoardExtraGrants(color, s.roll)
+		grants = append(grants, callBoardExtras...)
+	}
 	victimPetIDs, err := s.selectSubmitPetVictims(ctx, qp)
 	if err != nil {
 		return nil, nil, err
@@ -117,6 +124,27 @@ func (s *Service) CompleteQuestWithChoice(ctx context.Context, charID int64, que
 		return nil, nil, wrapRollbackErr(err, ledger)
 	}
 
+	if len(callBoardExtras) > 0 && ledger != nil && s.itemService != nil {
+		if _, err := s.applyLoopMilestoneBonusWithLedger(ctx, ledger, charID, callBoardExtras, 0, rewards); err != nil {
+			if ledger != nil {
+				_ = ledger.Undo(ctx)
+			}
+			if s.petService != nil {
+				for _, pid := range grantedPetIDs {
+					_ = s.petService.DeletePet(ctx, charID, pid)
+				}
+			}
+			if s.charRepo != nil && char != nil {
+				restore := charSnap
+				_ = s.charRepo.Update(ctx, &restore)
+			}
+			qp.Status = prevStatus
+			qp.CompletionCount = prevCount
+			_ = s.questRepo.Update(ctx, qp)
+			return nil, nil, wrapRollbackErr(err, ledger)
+		}
+	}
+
 	deletedPetIDs := make([]int64, 0, len(victimPetIDs))
 	if s.petService != nil {
 		for _, pid := range victimPetIDs {
@@ -146,11 +174,14 @@ func (s *Service) CompleteQuestWithChoice(ctx context.Context, charID int64, que
 	if err := s.questRepo.RecordHistory(ctx, history); err != nil && s.logger != nil {
 		s.logger.Warn("Failed to record quest history", zap.Error(err))
 	}
-	if questTpl != nil && int(questTpl.Type) == predef.QuestTypeDaily {
+	if questTpl != nil && (int(questTpl.Type) == predef.QuestTypeDaily || int(questTpl.Type) == predef.QuestTypeCallboard) {
 		if err := s.questRepo.Delete(ctx, qp.ID); err != nil && s.logger != nil {
 			s.logger.Warn("Failed to reset daily quest for re-take",
 				zap.Int64("character_id", charID), zap.Int("quest_id", questID), zap.Error(err))
 		}
+	}
+	if isCallBoard {
+		_ = s.clearCallBoardActive(ctx, charID, questID)
 	}
 	return qp, rewards, nil
 }

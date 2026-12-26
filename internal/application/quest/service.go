@@ -8,7 +8,6 @@ package quest
 import (
 	"context"
 	"errors"
-	"math/rand"
 	"sort"
 	"strconv"
 	"strings"
@@ -46,8 +45,8 @@ type Service struct {
 	charRepo          character.Repository
 	itemService       *item.Service
 	petService        *apppet.Service // Added
-	callBoardCache    sync.Map
-	refreshCounts     sync.Map
+	callBoardMemMu    sync.Mutex
+	callBoardMem      map[int64]*callBoardState
 	loopRepo          quest.LoopRepository
 	featureRepo       domainfeature.Repository
 	guildMembership   GuildMembership
@@ -57,11 +56,6 @@ type Service struct {
 	loopBossSummonsMu sync.Mutex
 	loopBossSummons   map[int64]*LoopBossSummon
 	charLocks         sync.Map
-}
-
-type dailyCounter struct {
-	date  string
-	count int
 }
 
 func NewService(questRepo quest.Repository, logger *zap.Logger) *Service {
@@ -238,8 +232,10 @@ func (s *Service) EnrichQuestDTO(ctx context.Context, qp *quest.QuestProgress) m
 		return dto
 	}
 
-	// Use color from template if available
 	dto["c"] = int(questTpl.Color)
+	if int(questTpl.Type) == predef.QuestTypeCallboard {
+		dto["c"] = s.GetCallBoardColorOrDefault(qp.CharacterID, qp.QuestID, 0)
+	}
 
 	// Construct data map with camelCase keys for client
 	data := make(map[string]interface{})
@@ -431,78 +427,6 @@ func (s *Service) GetInitialObjectives(questID int) []quest.Objective {
 		objectives = append(objectives, obj)
 	}
 	return objectives
-}
-
-func (s *Service) GetAvailableQuestsForCallBoard(ctx context.Context, charID int64, level int) ([]*models.QuestTemplate, error) {
-	if s.gameDataManager == nil {
-		return nil, errors.New("game data manager not set")
-	}
-
-	allQuests := s.gameDataManager.GetAllQuests()
-	availableQuests := make([]*models.QuestTemplate, 0)
-
-	// Get active and completed quests to filter them out
-	activeQuests, err := s.questRepo.FindActiveByCharacter(ctx, charID)
-	if err != nil {
-		return nil, err
-	}
-
-	activeQuestIDs := make(map[int]bool)
-	for _, q := range activeQuests {
-		activeQuestIDs[q.QuestID] = true
-	}
-
-	completedIDs, err := s.GetCompletedQuestIDs(ctx, charID)
-	if err != nil {
-		return nil, err
-	}
-
-	completedQuestMap := make(map[int]bool)
-	for _, id := range completedIDs {
-		completedQuestMap[id] = true
-	}
-
-	for _, q := range allQuests {
-		// Filter logic:
-		// 1. Level requirement
-		// 2. Not already active
-		// 3. Not completed (unless repeatable - but keeping simple for now)
-		// 4. Ideally check class requirement too, but ignoring for now
-
-		// Skip if level out of range
-		if level < int(q.MinLevel) || (q.MaxLevel > 0 && level > int(q.MaxLevel)) {
-			continue
-		}
-
-		// Skip if already active
-		if activeQuestIDs[int(q.ID)] {
-			continue
-		}
-
-		// Skip if already completed
-		if completedQuestMap[int(q.ID)] {
-			continue
-		}
-
-		// Filter by SubType (Call Board Quests only)
-		// if q.SubType != "-1" {
-		// 	continue
-		// }
-
-		// Filter by Type 9 (Call Board / Bounty)
-		if int(q.Type) != 9 {
-			continue
-		}
-
-		// For CallBoard, we might only want quests with specific Type or explicit display.
-		// For now, let's limit to a reasonable number, say 10 max
-		availableQuests = append(availableQuests, q)
-		if len(availableQuests) >= 10 {
-			break
-		}
-	}
-
-	return availableQuests, nil
 }
 
 func (s *Service) GetAvailableQuestsForNpc(ctx context.Context, charID int64, npcID int) ([]*models.QuestTemplate, error) {
@@ -1007,6 +931,11 @@ func (s *Service) AbandonQuest(ctx context.Context, charID int64, questID int) e
 	if err := s.questRepo.Delete(ctx, qp.ID); err != nil {
 		return err
 	}
+	if s.gameDataManager != nil {
+		if questTpl := s.gameDataManager.GetQuest(questID); questTpl != nil && int(questTpl.Type) == predef.QuestTypeCallboard {
+			_ = s.clearCallBoardActive(ctx, charID, questID)
+		}
+	}
 
 	s.logger.Info("Quest abandoned",
 		zap.Int64("character_id", charID),
@@ -1447,246 +1376,4 @@ func (s *Service) calculateRewards(questID int) map[string]interface{} {
 		"money": questID * 50,
 		"items": []map[string]interface{}{},
 	}
-}
-
-// RefreshCallBoard consumes a Call Board refresh item and returns a new list of quests from DB.
-// refreshType: 0=1330, 1=1331, 2=1332, 3=1333, 4=1335
-func (s *Service) RefreshCallBoard(ctx context.Context, charID int64, refreshType int) (*pkgitem.Item, map[string]interface{}, error) {
-	itemID, fixedColor, isRandom, ok := resolveCallBoardRefreshSpec(refreshType)
-	if !ok {
-		return nil, nil, pkgerrors.ErrInvalidArgs
-	}
-
-	// Check Limit
-	if !s.checkDailyRefreshLimit(charID) {
-		return nil, map[string]interface{}{
-			"f": false,
-			"t": 1, // Error type 1: Daily limit reached
-		}, nil
-	}
-
-	// Consume Item
-	itemConsumed, err := s.itemService.ConsumeItemByTemplateID(ctx, charID, itemID)
-	if err != nil {
-		return nil, nil, err
-	}
-	if itemConsumed == nil {
-		// Item not found
-		return nil, map[string]interface{}{
-			"f": false,
-			"t": 2, // Error type 2: Not enough items
-		}, nil
-	}
-
-	// Increment Limit
-	s.incrementDailyRefreshLimit(charID)
-
-	// Find Matching Quests from DB
-	if s.gameDataManager == nil {
-		return nil, nil, errors.New("gameDataManager not set")
-	}
-
-	// Get Character for Level check
-	// char, err := s.charRepo.FindByID(ctx, charID)
-	// if err != nil {
-	// 	return nil, nil, err
-	// }
-
-	allQuests := s.gameDataManager.GetAllQuests()
-	candidateQuests := make([]*models.QuestTemplate, 0)
-
-	// Get active quests to filter out
-	activeQuests, err := s.questRepo.FindActiveByCharacter(ctx, charID)
-	activeIDs := make(map[int]bool)
-	if err == nil {
-		for _, q := range activeQuests {
-			activeIDs[q.QuestID] = true
-		}
-	}
-
-	for _, q := range allQuests {
-		if activeIDs[int(q.ID)] {
-			continue
-		}
-		if int(q.Type) != 9 {
-			continue
-		}
-		candidateQuests = append(candidateQuests, q)
-	}
-
-	// Shuffle and pick 10
-	rand.Shuffle(len(candidateQuests), func(i, j int) {
-		candidateQuests[i], candidateQuests[j] = candidateQuests[j], candidateQuests[i]
-	})
-
-	limit := 10
-	if len(candidateQuests) < limit {
-		limit = len(candidateQuests)
-	}
-
-	questList := make([]map[string]interface{}, 0)
-	cachedIDs := make([]int, 0)
-	cachedColors := make(map[int]int, limit)
-
-	for i := 0; i < limit; i++ {
-		q := candidateQuests[i]
-		sIndex := i + 1
-		qColor := fixedColor
-		if isRandom {
-			qColor = rollRandomCallBoardColor()
-		}
-		cachedIDs = append(cachedIDs, int(q.ID))
-		cachedColors[int(q.ID)] = qColor
-		questList = append(questList, map[string]interface{}{
-			"id":     int(q.ID),
-			"qid":    strconv.Itoa(int(q.ID)),
-			"state":  102,
-			"sIndex": sIndex,
-			"c":      qColor,
-			"data":   q.ToDTO(),
-		})
-	}
-
-	s.SaveCallBoardSession(charID, cachedIDs)
-	s.SaveCallBoardColors(charID, cachedColors)
-
-	s.logger.Info("RefreshCallBoard success",
-		zap.Int("candidates_found", len(candidateQuests)),
-		zap.Int("returned", limit),
-		zap.Int("refresh_type", refreshType))
-
-	return itemConsumed, map[string]interface{}{
-		"f":    true,
-		"n":    10,
-		"data": questList,
-	}, nil
-}
-
-func (s *Service) SaveCallBoardSession(charID int64, questIDs []int) {
-	s.callBoardCache.Store(charID, questIDs)
-}
-
-func (s *Service) GetCallBoardQuestID(charID int64, sIndex int) (int, error) {
-	val, ok := s.callBoardCache.Load(charID)
-	if !ok {
-		return 0, pkgerrors.ErrNotFound
-	}
-	ids, ok := val.([]int)
-	if !ok {
-		return 0, pkgerrors.ErrSystemError
-	}
-	// sIndex is 1-based
-	if sIndex < 1 || sIndex > len(ids) {
-		return 0, pkgerrors.ErrInvalidArgs
-	}
-	return ids[sIndex-1], nil
-}
-
-func (s *Service) LoadCallBoard(ctx context.Context, charID int64) ([]*models.QuestTemplate, error) {
-	// 1. Check Cache
-	val, ok := s.callBoardCache.Load(charID)
-	if ok {
-		ids, valid := val.([]int)
-		if valid && len(ids) > 0 {
-			// Get Active Quests to filter
-			activeQuests, _ := s.questRepo.FindActiveByCharacter(ctx, charID)
-			activeMap := make(map[int]bool)
-			for _, q := range activeQuests {
-				activeMap[q.QuestID] = true
-			}
-
-			// Load templates
-			list := make([]*models.QuestTemplate, 0)
-			if s.gameDataManager != nil {
-				for _, id := range ids {
-					if activeMap[id] {
-						continue
-					}
-					tpl := s.gameDataManager.GetQuest(id)
-					if tpl != nil {
-						list = append(list, tpl)
-					}
-				}
-			}
-			// Only return if we found templates, otherwise fallback to regenerate
-			// Note: If all cached quests are active, list is empty. Fallback will generate new/empty list logic.
-			// But usually we just return what remains.
-			if len(list) > 0 {
-				filteredIDs := make([]int, 0, len(list))
-				for _, tpl := range list {
-					filteredIDs = append(filteredIDs, int(tpl.ID))
-				}
-				s.SaveCallBoardSession(charID, filteredIDs)
-				return list, nil
-			}
-			// If Cache exists but all taken -> Return empty list to force refresh or empty view?
-			// If we return nil, it falls back to Generate New.
-			// CallBoard Logic: If you take all quests, do you get new ones immediately?
-			// Usually No. You wait for refresh.
-			// So returning empty list is correct behavior for session.
-			// But code below falls back if return is nil/empty?
-			// The original code returned list if len > 0. If 0, it falls through to Generate New.
-			// This effectively AUTO-REFRESHES if you take all cached quests.
-			// Is this desired?
-			// If yes, keep it. If no, return empty list.
-			// Let's assume Auto-fill is nice feature for now, or keep existing behavior.
-			// BUT: Generate New will likely pick the SAME quests if they are the only ones available and not active check fails?
-			// Actually GenerateNew calls GetAvailable... which checks Active. So it won't pick them again.
-			// It will pick DIFFERENT quests.
-			// If no different quests, it returns empty.
-			// So falling through is SAFE.
-		}
-	}
-
-	// 2. Generate New (Fallback)
-	char, err := s.charRepo.FindByID(ctx, charID)
-	if err != nil {
-		return nil, err
-	}
-
-	list, err := s.GetAvailableQuestsForCallBoard(ctx, charID, char.Level)
-	if err != nil {
-		return nil, err
-	}
-
-	ids := make([]int, 0, len(list))
-	colors := make(map[int]int, len(list))
-	for _, q := range list {
-		ids = append(ids, int(q.ID))
-		colors[int(q.ID)] = rollRandomCallBoardColor()
-	}
-	s.SaveCallBoardSession(charID, ids)
-	s.SaveCallBoardColors(charID, colors)
-
-	return list, nil
-}
-
-func (s *Service) checkDailyRefreshLimit(charID int64) bool {
-	now := gametime.DayKey(gametime.Now())
-	val, ok := s.refreshCounts.Load(charID)
-	if !ok {
-		return true
-	}
-	counter := val.(*dailyCounter)
-	if counter.date != now {
-		return true // New day, allow
-	}
-	return counter.count < 4
-}
-
-func (s *Service) incrementDailyRefreshLimit(charID int64) {
-	now := gametime.DayKey(gametime.Now())
-	val, ok := s.refreshCounts.Load(charID)
-	var counter *dailyCounter
-	if !ok {
-		counter = &dailyCounter{date: now, count: 0}
-		s.refreshCounts.Store(charID, counter)
-	} else {
-		counter = val.(*dailyCounter)
-		if counter.date != now {
-			counter.date = now
-			counter.count = 0
-		}
-	}
-	counter.count++
 }
