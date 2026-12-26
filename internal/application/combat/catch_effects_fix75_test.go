@@ -73,9 +73,9 @@ func newFIX75CatchEnv(t *testing.T, catchable int, creLv int, charLv int, full b
 	b := domaincombat.NewBattle(domaincombat.BattleTypePVE, 1)
 	b.Start()
 	player := domaincombat.NewParticipant("1", "Hero", domaincombat.SidePlayer, false)
-	player.EntityType, player.EntityID, player.Position, player.Level, player.IsAlive = domaincombat.ParticipantTypeCharacter, 1, 10, charLv, true
+	player.EntityType, player.EntityID, player.Position, player.Level, player.Speed, player.IsAlive = domaincombat.ParticipantTypeCharacter, 1, 10, charLv, 100, true
 	enemy := domaincombat.NewParticipant("e1", "Slime", domaincombat.SideEnemy, true)
-	enemy.EntityType, enemy.EntityID, enemy.Position, enemy.Level = domaincombat.ParticipantTypeCreature, 100, 0, creLv
+	enemy.EntityType, enemy.EntityID, enemy.Position, enemy.Level, enemy.Speed = domaincombat.ParticipantTypeCreature, 100, 0, creLv, 10
 	enemy.MaxHP, enemy.CurrentHP, enemy.IsAlive = 100, 10, true
 	b.AddParticipant(player)
 	b.AddParticipant(enemy)

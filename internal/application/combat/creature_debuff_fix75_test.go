@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	domaincombat "mcgame-server/internal/domain/combat"
+	domainskill "mcgame-server/internal/domain/skill"
 	"mcgame-server/internal/gamedata"
 	gamedatamodels "mcgame-server/internal/gamedata/models"
 
@@ -281,15 +282,114 @@ func TestFIX75E_RateScalingResist10TargetsSleepAndNonCreature(t *testing.T) {
 		t.Fatal("expected sleep buff to expire after 1 round")
 	}
 
-	bChar, charActor, targetsChar := newFIX75DebuffBattle(domaincombat.ParticipantTypeCharacter, false, 1)
-	infoChar := adapter.GetSkillInfo(sleepID)
-	infoChar.BuffRate = 1.0
-	infoChar.BuffEffect = domaincombat.StatusNormal
-	infoChar.BuffID = 0
-	tpChar := domaincombat.NewTurnProcessor(bChar, &fix75SingleSkillAdapter{id: sleepID, info: infoChar})
-	tpChar.SetCommand(&domaincombat.BattleCommand{ActorID: charActor.ID, TargetID: targetsChar[0].ID, ActionType: domaincombat.ClientActionSkill, SkillID: sleepID})
-	tpChar.ProcessNextActor()
-	if bChar.StatusManager.HasEffect(targetsChar[0].ID, domaincombat.StatusSleep) {
-		t.Fatal("character actor must not enter CreatureDebuff path")
+	for _, actorType := range []domaincombat.ParticipantType{domaincombat.ParticipantTypeCharacter, domaincombat.ParticipantTypePet} {
+		for _, skillID := range []int{sleepID, 3152} {
+			bNC, actorNC, targetsNC := newFIX75DebuffBattle(actorType, false, 1)
+			infoNC := adapter.GetSkillInfo(skillID)
+			if infoNC == nil || infoNC.BuffID <= 0 || infoNC.CreatureDebuff == nil {
+				t.Fatalf("skill %d missing real BuffID or CreatureDebuff", skillID)
+			}
+			infoNC.BuffRate = 1.0
+			tpNC := domaincombat.NewTurnProcessor(bNC, &fix75SingleSkillAdapter{id: skillID, info: infoNC})
+			tpNC.SetCommand(&domaincombat.BattleCommand{ActorID: actorNC.ID, TargetID: targetsNC[0].ID, ActionType: domaincombat.ClientActionSkill, SkillID: skillID})
+			tpNC.ProcessNextActor()
+			if effs := bNC.StatusManager.GetEffects(targetsNC[0].ID); len(effs) != 0 {
+				t.Fatalf("actorType=%v skill=%d must not enter CreatureDebuff path, got %+v", actorType, skillID, effs)
+			}
+		}
+	}
+}
+
+type fix75MultiSkillAdapter struct {
+	skills map[int]*domaincombat.SkillInfo
+}
+
+func (a *fix75MultiSkillAdapter) GetSkillInfo(id int) *domaincombat.SkillInfo { return a.skills[id] }
+func (a *fix75MultiSkillAdapter) GetCreatureSkillIDs(int) []int               { return nil }
+
+func TestFIX75E_RepresentativeDebuffCombatEffects(t *testing.T) {
+	adapter, _ := loadFIX75CreatureDebuffAdapter(t)
+	forced := func(id int) *domaincombat.SkillInfo {
+		info := adapter.GetSkillInfo(id)
+		if info == nil || info.CreatureDebuff == nil {
+			t.Fatalf("skill %d missing CreatureDebuff", id)
+		}
+		info.BuffRate = 1.0
+		return info
+	}
+
+	b3152, boss3152, ps3152 := newFIX75DebuffBattle(domaincombat.ParticipantTypeCreature, true, 1)
+	tp3152 := domaincombat.NewTurnProcessor(b3152, &fix75SingleSkillAdapter{id: 3152, info: forced(3152)})
+	tp3152.SetCommand(&domaincombat.BattleCommand{ActorID: boss3152.ID, TargetID: ps3152[0].ID, ActionType: domaincombat.ClientActionSkill, SkillID: 3152})
+	tp3152.ProcessNextActor()
+	tr3152 := b3152.StatusManager.ProcessTurnStart(ps3152[0].ID, ps3152[0])
+	if tr3152.HPChange != -1000 || tr3152.TickEffID <= 0 {
+		t.Fatalf("skill 3152 turn tick = hp:%d tickEff:%d, want -1000 and >0", tr3152.HPChange, tr3152.TickEffID)
+	}
+
+	b3485, boss3485, ps3485 := newFIX75DebuffBattle(domaincombat.ParticipantTypeCreature, true, 1)
+	tp3485 := domaincombat.NewTurnProcessor(b3485, &fix75SingleSkillAdapter{id: 3485, info: forced(3485)})
+	tp3485.SetCommand(&domaincombat.BattleCommand{ActorID: boss3485.ID, TargetID: ps3485[0].ID, ActionType: domaincombat.ClientActionSkill, SkillID: 3485})
+	tp3485.ProcessNextActor()
+	tr3485 := b3485.StatusManager.ProcessTurnStart(ps3485[0].ID, ps3485[0])
+	if tr3485.MPChange != -180 {
+		t.Fatalf("skill 3485 MP tick = %d, want -180", tr3485.MPChange)
+	}
+
+	b2054, boss2054, ps2054 := newFIX75DebuffBattle(domaincombat.ParticipantTypeCreature, true, 1)
+	p2054 := ps2054[0]
+	p2054.Attack, p2054.Hit, p2054.Critical, p2054.Combo, p2054.Speed = 1000, 1000, 0, 0, 200
+	boss2054.Defense, boss2054.Dodge, boss2054.MaxHP, boss2054.CurrentHP = 0, 0, 10000, 10000
+	atkInfo := &domaincombat.SkillInfo{Template: &domainskill.SkillTemplate{ID: 1001, Name: "Attack", SkillType: domainskill.SkillTypePhysical, Multiplier: 1.0}}
+	adapt2054 := &fix75MultiSkillAdapter{skills: map[int]*domaincombat.SkillInfo{1001: atkInfo, 2054: forced(2054)}}
+	tp2054Before := domaincombat.NewTurnProcessor(b2054, adapt2054)
+	tp2054Before.SetCommand(&domaincombat.BattleCommand{ActorID: p2054.ID, TargetID: boss2054.ID, ActionType: domaincombat.ClientActionAttack})
+	tp2054Before.ProcessNextActor()
+	beforeDmg := 10000 - boss2054.CurrentHP
+	boss2054.CurrentHP, boss2054.Speed = 10000, 300
+	tp2054 := domaincombat.NewTurnProcessor(b2054, adapt2054)
+	tp2054.SetCommand(&domaincombat.BattleCommand{ActorID: boss2054.ID, TargetID: p2054.ID, ActionType: domaincombat.ClientActionSkill, SkillID: 2054})
+	tp2054.SetCommand(&domaincombat.BattleCommand{ActorID: p2054.ID, TargetID: boss2054.ID, ActionType: domaincombat.ClientActionAttack})
+	tp2054.ProcessNextActor()
+	eff2054 := b2054.StatusManager.GetEffects(p2054.ID)
+	if len(eff2054) == 0 || eff2054[0].Buff == nil || len(eff2054[0].Buff.Props) == 0 || eff2054[0].Buff.Props[0].Value != -92 {
+		t.Fatalf("skill 2054 expected -92%% phys atk prop, got %+v", eff2054)
+	}
+	tp2054.ProcessNextActor()
+	afterDmg := 10000 - boss2054.CurrentHP
+	if beforeDmg <= 500 || afterDmg <= 0 || afterDmg >= beforeDmg/5 {
+		t.Fatalf("skill 2054 damage before=%d after=%d, expected >500 dropping below 1/5", beforeDmg, afterDmg)
+	}
+
+	b3603, boss3603, ps3603 := newFIX75DebuffBattle(domaincombat.ParticipantTypeCreature, true, 1)
+	tp3603 := domaincombat.NewTurnProcessor(b3603, &fix75MultiSkillAdapter{skills: map[int]*domaincombat.SkillInfo{1001: atkInfo, 3603: forced(3603)}})
+	tp3603.SetCommand(&domaincombat.BattleCommand{ActorID: boss3603.ID, TargetID: ps3603[0].ID, ActionType: domaincombat.ClientActionSkill, SkillID: 3603})
+	tp3603.SetCommand(&domaincombat.BattleCommand{ActorID: ps3603[0].ID, TargetID: boss3603.ID, ActionType: domaincombat.ClientActionAttack})
+	tp3603.ProcessNextActor()
+	if b3603.StatusManager.CanAct(ps3603[0].ID) {
+		t.Fatalf("skill 3603 must prevent target from acting, effects=%+v", b3603.StatusManager.GetEffects(ps3603[0].ID))
+	}
+	tp3603.ProcessNextActor()
+	if boss3603.CurrentHP != boss3603.MaxHP {
+		t.Fatalf("skill 3603 target must lose turn, boss HP=%d/%d", boss3603.CurrentHP, boss3603.MaxHP)
+	}
+
+	b5561, boss5561, ps5561 := newFIX75DebuffBattle(domaincombat.ParticipantTypeCreature, true, 1)
+	ps5561[0].CurrentHP = 5000
+	healInfo := &domaincombat.SkillInfo{
+		Template:     &domainskill.SkillTemplate{ID: 99901, Name: "TestHeal", SkillType: domainskill.SkillTypeHeal, Multiplier: 1.0, BaseDamage: 500},
+		CombatTarget: domaincombat.TargetSelf,
+	}
+	tp5561 := domaincombat.NewTurnProcessor(b5561, &fix75MultiSkillAdapter{skills: map[int]*domaincombat.SkillInfo{5561: forced(5561), 99901: healInfo}})
+	tp5561.SetCommand(&domaincombat.BattleCommand{ActorID: boss5561.ID, TargetID: ps5561[0].ID, ActionType: domaincombat.ClientActionSkill, SkillID: 5561})
+	tp5561.SetCommand(&domaincombat.BattleCommand{ActorID: ps5561[0].ID, TargetID: ps5561[0].ID, ActionType: domaincombat.ClientActionSkill, SkillID: 99901})
+	tp5561.ProcessNextActor()
+	eff5561 := b5561.StatusManager.GetEffects(ps5561[0].ID)
+	if len(eff5561) == 0 || eff5561[0].Buff == nil || !eff5561[0].Buff.NoHeal {
+		t.Fatalf("skill 5561 expected NoHeal=true, got %+v", eff5561)
+	}
+	tp5561.ProcessNextActor()
+	if ps5561[0].CurrentHP != 5000 {
+		t.Fatalf("skill 5561 must block healing, HP=%d want 5000", ps5561[0].CurrentHP)
 	}
 }

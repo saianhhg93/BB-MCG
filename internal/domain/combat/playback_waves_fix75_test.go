@@ -233,3 +233,121 @@ func TestFIX75A_MissAndInterveningActionBreak(t *testing.T) {
 		t.Fatalf("intervening counter was reordered: counterIdx=%d t2Idx=%d", counterIdx, t2Idx)
 	}
 }
+
+type fix75WaveSkillGetter struct {
+	info *SkillInfo
+}
+
+func (g fix75WaveSkillGetter) GetSkillInfo(id int) *SkillInfo {
+	if g.info != nil && g.info.Template != nil && g.info.Template.ID == id {
+		return g.info
+	}
+	return nil
+}
+
+func (g fix75WaveSkillGetter) GetCreatureSkillIDs(int) []int { return nil }
+
+func TestFIX75A_RealBuilderAssignsHitIndexLegacyAndPermille(t *testing.T) {
+	prev := usePermilleV2
+	t.Cleanup(func() { usePermilleV2 = prev })
+
+	for _, permille := range []bool{false, true} {
+		usePermilleV2 = permille
+		b := NewBattle(BattleTypePVE, 1)
+		b.Start()
+
+		caster := NewParticipant("1", "Mage", SidePlayer, false)
+		caster.EntityType, caster.EntityID, caster.Position = ParticipantTypeCharacter, 1, 10
+		caster.MaxHP, caster.CurrentHP, caster.MaxMP, caster.CurrentMP = 5000, 5000, 1000, 1000
+		caster.Attack, caster.MagicAttack, caster.Hit, caster.Speed, caster.Level, caster.IsAlive = 500, 500, 1000, 100, 50, true
+
+		e1 := NewParticipant("e1", "Mob1", SideEnemy, true)
+		e1.EntityType, e1.EntityID, e1.Position = ParticipantTypeCreature, 101, 0
+		e1.MaxHP, e1.CurrentHP, e1.Defense, e1.MagicDefense, e1.Dodge, e1.Speed, e1.Level, e1.IsAlive = 10000, 10000, 50, 50, 0, 10, 50, true
+
+		e2 := NewParticipant("e2", "Mob2", SideEnemy, true)
+		e2.EntityType, e2.EntityID, e2.Position = ParticipantTypeCreature, 102, 1
+		e2.MaxHP, e2.CurrentHP, e2.Defense, e2.MagicDefense, e2.Dodge, e2.Speed, e2.Level, e2.IsAlive = 10000, 10000, 50, 50, 0, 10, 50, true
+
+		b.AddParticipant(caster)
+		b.AddParticipant(e1)
+		b.AddParticipant(e2)
+
+		info := &SkillInfo{
+			Template: &domainskill.SkillTemplate{
+				ID:          8899,
+				Name:        "WaveTest",
+				SkillType:   domainskill.SkillTypeMagic,
+				AttackCount: 3,
+				Multiplier:  1.0,
+				FrontEffID:  2080130010007,
+				SkillEffID:  2080130000422,
+				BulletID:    2080130100005,
+				GlobalEffID: 2080130000403,
+				GlobalEffMS: 460,
+			},
+			CombatTarget: TargetAllEnemy,
+			AreaType:     AreaNone,
+		}
+		tp := NewTurnProcessor(b, fix75WaveSkillGetter{info: info})
+		tp.SetCommand(&BattleCommand{ActorID: caster.ID, TargetID: e1.ID, ActionType: ClientActionSkill, SkillID: 8899})
+		res := tp.ProcessNextActor()
+
+		gotHits := map[string][]int{}
+		for _, act := range res.Actions {
+			if act.ActionType == ActionTypeSkill {
+				gotHits[act.TargetID] = append(gotHits[act.TargetID], act.HitIndex)
+			}
+		}
+		for _, tid := range []string{"e1", "e2"} {
+			seq := gotHits[tid]
+			if len(seq) != 3 || seq[0] != 0 || seq[1] != 1 || seq[2] != 2 {
+				t.Fatalf("permille=%v target=%s HitIndex=%v, want [0 1 2]", permille, tid, seq)
+			}
+		}
+
+		rounds := BuildPlaybackRounds(res.Actions)
+		assertPlaybackContract(t, rounds)
+
+		castSteps, bulletSteps, hurtSteps, gfeCount := 0, 0, 0, 0
+		for _, step := range rounds {
+			isCast, isBullet, isHurt := false, false, false
+			seenHurt := map[int]bool{}
+			for _, dto := range step {
+				s, _ := dto["sSObj"].(map[string]interface{})
+				if dto["bid"] == 7 {
+					isCast = true
+				}
+				if s["gfe"] != nil {
+					gfeCount++
+				}
+				if s["bullet"] != nil {
+					isBullet = true
+				}
+				if _, ok := s["hHp"]; ok {
+					isHurt = true
+					sid, _ := dto["sid"].(int)
+					if seenHurt[sid] {
+						t.Fatalf("permille=%v pos %d hit twice in one hurt step", permille, sid)
+					}
+					seenHurt[sid] = true
+				}
+			}
+			if isCast {
+				castSteps++
+			}
+			if isBullet {
+				bulletSteps++
+			}
+			if isHurt {
+				hurtSteps++
+				if len(seenHurt) != 2 {
+					t.Fatalf("permille=%v hurt step hit %d targets, want 2", permille, len(seenHurt))
+				}
+			}
+		}
+		if castSteps != 3 || bulletSteps != 3 || hurtSteps != 3 || gfeCount != 1 {
+			t.Fatalf("permille=%v steps cast=%d bullet=%d hurt=%d gfe=%d, want 3/3/3/1", permille, castSteps, bulletSteps, hurtSteps, gfeCount)
+		}
+	}
+}
