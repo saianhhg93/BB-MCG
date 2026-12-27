@@ -145,6 +145,9 @@ func (s *Service) OnStageBattleEnd(
 		return
 	}
 	rewardPct := FullPercent
+	if run == nil {
+		run, _ = s.GetRun(ev.InstanceRunID)
+	}
 	if run != nil {
 		rewardPct = spec.DifficultyAt(run.Difficulty).RewardPct
 	}
