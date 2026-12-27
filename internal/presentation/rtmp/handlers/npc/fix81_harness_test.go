@@ -2,6 +2,7 @@
 package npc_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -9,6 +10,7 @@ import (
 	"testing"
 
 	"mcgame-server/internal/application/dungeonrun"
+	combatdomain "mcgame-server/internal/domain/combat"
 )
 
 func loadFix81Data(t *testing.T, h *dtHarness) {
@@ -65,6 +67,31 @@ func (d *dungeonTrip) spawnID(cid int64, npcID int) int {
 		d.t.Fatalf("npc %d is not standing for player %d on map %d; heard %v", npcID, cid, d.mapOf(cid), d.said(cid))
 	}
 	return copies[0].ID
+}
+
+func (d *dungeonTrip) openBattle(cid int64, npcID int) *combatdomain.Battle {
+	d.t.Helper()
+	res, _ := d.touch(cid, npcID).(map[string]interface{})
+	id, _ := res["battleId"].(string)
+	battle, err := d.bRepo.GetByID(id)
+	if err != nil || battle == nil {
+		d.t.Fatalf("npc %d: no battle in %v; heard %v", npcID, res, d.said(cid))
+	}
+	return battle
+}
+
+func (d *dungeonTrip) closeBattle(ids ...int64) {
+	d.t.Helper()
+	battle, err := d.combatSvc.GetPlayerBattle(ids[0])
+	if err != nil || battle == nil {
+		d.t.Fatalf("no battle to close: %v", err)
+	}
+	d.combatSvc.EndBattle(context.Background(), battle, combatdomain.SidePlayer)
+	for _, id := range ids {
+		if _, err := d.combatH.EndBattle(d.ctx(id), []interface{}{battle.ID}); err != nil {
+			d.t.Fatal(err)
+		}
+	}
 }
 
 func (d *dungeonTrip) beat(npcIDs ...int) {
@@ -159,4 +186,3 @@ func rosters(t *testing.T, fn func(t *testing.T, ids ...int64)) {
 }
 
 func spawnKey(sp dungeonrun.Spawn) string { return strconv.Itoa(sp.ID) }
-

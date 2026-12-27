@@ -77,6 +77,16 @@ var instanceExitSpecs = []instanceExitSpec{
 		Prompt: "Bạn đang ở trong Phụ Bản Quỷ Hút Máu. Bạn có muốn quay về Vĩnh Dạ Cảng không?", KeepQuests: true,
 	},
 	{
+		NPCID: 1743, Name: "Cổng Lạc Viên",
+		TargetMap: 67, TargetName: "Vĩnh Dạ Cảng",
+		Prompt: "Quân Đoàn Muỗi đã bị đánh bại. Đừng quên Bảo Rương Lạc Viên gần Thợ Săn Muỗi trước khi rời đi.",
+	},
+	{
+		NPCID: 1745, Name: "Sứ Giả Tiếp Đón",
+		TargetMap: 67, TargetName: "Vĩnh Dạ Cảng",
+		Prompt: "Lạc Viên đã yên bình trở lại. Bạn có muốn rời khỏi đây không?",
+	},
+	{
 		NPCID: 2412, Name: "Huyền Nội Lão Nhân",
 		TargetMap: 88, TargetName: "Thiên Không Thành",
 		Prompt: "Chào mừng đến Thế Giới Số. Bạn muốn quay về Thiên Không Thành bất cứ lúc nào cũng được.", KeepQuests: true,
@@ -248,7 +258,7 @@ func exitLabelForSpec(spec *instanceExitSpec) string {
 func (h *Handler) enterClassicInstance(ctx *rtmp.RPCContext, characterID int64, npcID int, spec *classicInstanceSpec) error {
 	if spec != nil && h.dungeonRuns != nil {
 		if runSpec, ok := dungeonrun.SpecByKey(spec.Key); ok {
-			return h.enterDungeon(ctx, characterID, npcID, runSpec, false)
+			return h.enterDungeonAt(ctx, characterID, npcID, runSpec, spec.Difficulty, false)
 		}
 	}
 	if spec != nil && (spec.TargetMap == 515 || spec.TargetMap == 578 || spec.TargetMap == 2005) {

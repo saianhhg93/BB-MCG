@@ -21,6 +21,7 @@ type classicInstanceSpec struct {
 	TicketID   int
 	TicketName string
 	TargetMap  int
+	Difficulty int
 }
 
 var classicInstances = []classicInstanceSpec{

@@ -43,14 +43,19 @@ func (h *Handler) tryHandleDungeonClick(ctx *rtmp.RPCContext, charID int64, npcI
 }
 
 func (h *Handler) handleDungeonScript(ctx *rtmp.RPCContext, charID int64, funcID string) (bool, error) {
-	if rest, ok := strings.CutPrefix(funcID, dungeonConfirmPrefix); ok {
-		npcPart, key, _ := strings.Cut(rest, "_")
+	for prefix, confirmed := range map[string]bool{dungeonConfirmPrefix: true, dungeonLevelPrefix: false} {
+		rest, ok := strings.CutPrefix(funcID, prefix)
+		if !ok {
+			continue
+		}
+		npcPart, raw, _ := strings.Cut(rest, "_")
 		npcID, err := strconv.Atoi(npcPart)
+		key, difficulty := splitDungeonKey(raw)
 		spec, found := dungeonrun.SpecByKey(key)
 		if err != nil || !found || h.dungeonRuns == nil {
 			return true, nil
 		}
-		return true, h.enterDungeon(ctx, charID, npcID, spec, true)
+		return true, h.enterDungeonAt(ctx, charID, npcID, spec, difficulty, confirmed)
 	}
 	if strings.HasPrefix(funcID, dungeonFightPrefix) {
 		spec, rule, ok := dungeonrun.BattleByNPC(parseTrailingNPCID(funcID, dungeonFightPrefix, 0))

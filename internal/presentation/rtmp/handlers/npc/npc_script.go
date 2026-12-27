@@ -268,6 +268,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		spec := classicInstanceSpec{
 			Key: "quy_hut_mau", Name: "Quỷ Hút Máu",
 			MinLevel: 120, TicketID: 3444, TicketName: "Thư Cầu Cứu Kỳ Quái", TargetMap: 69,
+			Difficulty: int(funcID[len("quy_hut_mau_")] - '0'),
 		}
 		if err := h.enterClassicInstance(ctx, characterID, npcID, &spec); err != nil {
 			return nil, err

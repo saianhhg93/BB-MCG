@@ -21,7 +21,7 @@ func (h *Handler) SetDungeonRunService(svc *dungeonrun.Service) {
 	h.dungeonRuns = svc
 }
 
-func (h *Handler) enterDungeon(ctx *rtmp.RPCContext, callerID int64, npcID int, spec dungeonrun.DungeonSpec, confirmed bool) error {
+func (h *Handler) enterDungeon(ctx *rtmp.RPCContext, callerID int64, npcID int, spec dungeonrun.DungeonSpec, difficulty int, confirmed bool) error {
 	if h.dungeonRuns == nil {
 		_ = ctx.Connection.SendCallback("onNpcMsg", npcID, "Hệ thống phiên phó bản chưa sẵn sàng.")
 		return nil
@@ -129,7 +129,7 @@ func (h *Handler) enterDungeon(ctx *rtmp.RPCContext, callerID int64, npcID int, 
 		for _, m := range members {
 			names[m.id] = m.char.Name
 		}
-		if stop := h.confirmRewardedEntry(ctx, npcID, spec, memberIDs, names); stop {
+		if stop := h.confirmRewardedEntry(ctx, npcID, spec, difficulty, memberIDs, names); stop {
 			return nil
 		}
 	}
@@ -173,7 +173,7 @@ func (h *Handler) enterDungeon(ctx *rtmp.RPCContext, callerID int64, npcID int, 
 		}
 	}
 
-	run, err := h.dungeonRuns.CreateRun(ctx.Context, spec, callerID, callerChannel, 1, memberIDs)
+	run, err := h.dungeonRuns.CreateRun(ctx.Context, spec, callerID, callerChannel, difficulty, memberIDs)
 	if err != nil {
 		rollbackTickets()
 		_ = ctx.Connection.SendCallback("onNpcMsg", npcID, "Không thể tạo phiên phó bản, đã hoàn lại vé.")
@@ -218,7 +218,7 @@ func (h *Handler) enterDungeon(ctx *rtmp.RPCContext, callerID int64, npcID int, 
 	return nil
 }
 
-func (h *Handler) confirmRewardedEntry(ctx *rtmp.RPCContext, npcID int, spec dungeonrun.DungeonSpec, memberIDs []int64, names map[int64]string) bool {
+func (h *Handler) confirmRewardedEntry(ctx *rtmp.RPCContext, npcID int, spec dungeonrun.DungeonSpec, difficulty int, memberIDs []int64, names map[int64]string) bool {
 	rewarded, err := h.dungeonRuns.RewardedToday(ctx.Context, spec, memberIDs)
 	if err != nil {
 		h.logger.Error("dungeon daily reward lookup failed", zap.String("dungeon", spec.Key), zap.Error(err))
@@ -234,7 +234,7 @@ func (h *Handler) confirmRewardedEntry(ctx *rtmp.RPCContext, npcID int, spec dun
 	}
 	content := fmt.Sprintf("Hôm nay đã nhận thưởng boss cuối %s: %s. Những người này vẫn vào được nhưng sẽ không nhận thêm thưởng boss cuối. Vẫn vào chứ?", spec.Name, strings.Join(list, ", "))
 	options := []map[string]interface{}{
-		{"label": "Vẫn vào", "func": fmt.Sprintf("%s%d_%s", dungeonConfirmPrefix, npcID, spec.Key)},
+		{"label": "Vẫn vào", "func": fmt.Sprintf("%s%d_%s", dungeonConfirmPrefix, npcID, dungeonKeyWithLevel(spec, difficulty))},
 		{"label": "Để sau", "func": fmt.Sprintf("inst_door_close_%d", npcID)},
 	}
 	if err := ctx.Connection.SendCallbackSync("onList", npcID, spec.Name, content, options); err != nil {
