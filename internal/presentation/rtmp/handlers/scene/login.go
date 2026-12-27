@@ -306,7 +306,7 @@ func (h *Handler) CreateChars(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return nil, nil
 	}
 
-	channelCharIDs := h.sceneManager.GetSceneCharacterIDs(ctx.Connection.GetChannelID(), newMapID)
+	channelCharIDs := h.sceneManager.GetSceneCharacterIDs(ctx.Connection.GetChannelID(), newMapID, ctx.Connection.GetInstanceRunID())
 	result := make(map[string]interface{}, len(nearbyChars)+1)
 
 	selfData := h.sceneService.GetCharacterForClient(char)

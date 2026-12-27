@@ -129,7 +129,7 @@ func (h *Handler) broadcastTitleUpdate(ctx *rtmp.RPCContext, charID int64, title
 
 	channelID := ctx.Connection.GetChannelID()
 	titleUpdate := map[string]interface{}{"cid": charID, "tid": titleID}
-	h.sceneManager.BroadcastToScene(channelID, currentMapID, 0, callback, titleUpdate)
+	h.sceneManager.BroadcastToSceneInstance(channelID, currentMapID, ctx.Connection.GetInstanceRunID(), 0, callback, titleUpdate)
 
 	h.logger.Debug(message,
 		zap.Int64("character_id", charID),

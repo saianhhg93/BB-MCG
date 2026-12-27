@@ -78,7 +78,7 @@ type spyCall struct {
 	payload  map[string]interface{}
 }
 
-func (b *broadcastSpy) BroadcastToScene(_, _ int, _ uint32, callback string, args ...any) {
+func (b *broadcastSpy) BroadcastToSceneInstance(_, _ int, _ int64, _ uint32, callback string, args ...any) {
 	call := spyCall{callback: callback}
 	if len(args) == 1 {
 		if m, ok := args[0].(map[string]interface{}); ok {

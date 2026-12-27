@@ -224,7 +224,7 @@ func (h *Handler) applySocialPrank(
 	}
 
 	targetMapID, _ := targetConn.GetSceneInfo()
-	if currentMapID <= 0 || targetMapID != currentMapID {
+	if currentMapID <= 0 || targetMapID != currentMapID || targetConn.GetInstanceRunID() != ctx.Connection.GetInstanceRunID() {
 		return nil, nil
 	}
 
@@ -244,7 +244,7 @@ func (h *Handler) applySocialPrank(
 	}
 
 	if h.sceneManager != nil {
-		h.sceneManager.BroadcastToScene(ctx.Connection.GetChannelID(), currentMapID, 0, "onExcludeRedMsg", payload)
+		h.sceneManager.BroadcastToSceneInstance(ctx.Connection.GetChannelID(), currentMapID, ctx.Connection.GetInstanceRunID(), 0, "onExcludeRedMsg", payload)
 	} else {
 		_ = ctx.Connection.SendCallback("onExcludeRedMsg", payload)
 		_ = targetConn.SendCallback("onExcludeRedMsg", payload)

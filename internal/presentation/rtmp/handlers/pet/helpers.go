@@ -203,7 +203,7 @@ func (h *Handler) sendPetSceneCallback(ctx *rtmp.RPCContext, callback string, ar
 	channelID := ctx.Connection.GetChannelID()
 
 	if h.sceneManager != nil && channelID > 0 && mapID > 0 {
-		h.sceneManager.BroadcastToScene(channelID, mapID, 0, callback, args...)
+		h.sceneManager.BroadcastToSceneInstance(channelID, mapID, ctx.Connection.GetInstanceRunID(), 0, callback, args...)
 		return
 	}
 

@@ -316,9 +316,10 @@ func (h *Handler) consumeGlobalSpeaker(ctx *rtmp.RPCContext, characterID int64, 
 
 func (h *Handler) broadcastChat(ctx *rtmp.RPCContext, channelID int, roomID int, characterID int64, chatData map[string]any) {
 	connChannelID := ctx.Connection.GetChannelID()
+	instanceID := ctx.Connection.GetInstanceRunID()
 	switch channelID {
 	case ChatChannelLocal:
-		h.sceneManager.BroadcastToScene(connChannelID, roomID, 0, "onSay", chatData)
+		h.sceneManager.BroadcastToSceneInstance(connChannelID, roomID, instanceID, 0, "onSay", chatData)
 	case ChatChannelGlobal:
 		h.rtmpServer.BroadcastToAll("onSay", chatData)
 	case ChatChannelGuild:
@@ -328,7 +329,7 @@ func (h *Handler) broadcastChat(ctx *rtmp.RPCContext, channelID int, roomID int,
 	case ChatChannelTop:
 		h.rtmpServer.BroadcastToAll("onSay", chatData)
 	default:
-		h.sceneManager.BroadcastToScene(connChannelID, roomID, 0, "onSay", chatData)
+		h.sceneManager.BroadcastToSceneInstance(connChannelID, roomID, instanceID, 0, "onSay", chatData)
 	}
 }
 

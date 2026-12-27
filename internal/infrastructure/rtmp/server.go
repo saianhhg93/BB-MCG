@@ -274,22 +274,28 @@ func (s *Server) RemoveConnection(connID uint32) {
 			}
 
 			if roomID > 0 && charID > 0 {
+				instanceID := conn.GetInstanceRunID()
 				s.logger.Info("Player disconnecting from room",
 					zap.Uint32("conn_id", connID),
 					zap.Int("channel_id", channelID),
 					zap.Int("room_id", roomID),
+					zap.Int64("instance_id", instanceID),
 					zap.Int64("char_id", charID),
-					zap.Int("room_players_before", s.sceneManager.GetScenePlayerCount(channelID, roomID)))
+					zap.Int("room_players_before", s.sceneManager.GetScenePlayerCountForInstance(channelID, roomID, instanceID)))
 
 				s.sceneManager.RemoveFromScene(channelID, roomID, connID)
-				s.sceneManager.BroadcastToScene(channelID, roomID, 0, "onCharLeaveScene", charID)
+				s.sceneManager.BroadcastToSceneInstance(channelID, roomID, instanceID, 0, "onCharLeaveScene", charID)
+				s.sceneManager.ForgetConnection(connID)
 
 				s.logger.Info("Player removed from room on disconnect",
 					zap.Uint32("conn_id", connID),
 					zap.Int("channel_id", channelID),
 					zap.Int("room_id", roomID),
+					zap.Int64("instance_id", instanceID),
 					zap.Int64("char_id", charID),
-					zap.Int("room_players_after", s.sceneManager.GetScenePlayerCount(channelID, roomID)))
+					zap.Int("room_players_after", s.sceneManager.GetScenePlayerCountForInstance(channelID, roomID, instanceID)))
+			} else {
+				s.sceneManager.ForgetConnection(connID)
 			}
 		}
 	}

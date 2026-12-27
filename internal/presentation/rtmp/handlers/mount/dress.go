@@ -31,7 +31,7 @@ type DismountAppearance interface {
 }
 
 type SceneBroadcaster interface {
-	BroadcastToScene(channelID, mapID int, excludeConnID uint32, callback string, args ...any)
+	BroadcastToSceneInstance(channelID, mapID int, instanceID int64, excludeConnID uint32, callback string, args ...any)
 }
 
 func (h *Handler) SetSceneBroadcaster(b SceneBroadcaster) {
@@ -179,5 +179,5 @@ func (h *Handler) broadcastScene(ctx *rtmp.RPCContext, callback string, payload 
 	}
 	channelID := ctx.Connection.GetChannelID()
 	mapID, _ := ctx.Connection.GetSceneInfo()
-	h.scene.BroadcastToScene(channelID, mapID, 0, callback, payload)
+	h.scene.BroadcastToSceneInstance(channelID, mapID, ctx.Connection.GetInstanceRunID(), 0, callback, payload)
 }

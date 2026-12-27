@@ -49,6 +49,7 @@ type Connection struct {
 	closeOnce               sync.Once
 	currentMapID            int
 	currentChannelID        int
+	instanceRunID           int64
 	characterIDNum          int64
 	viewedFarmCharacterID   int64
 	lastGuildBuildID        int
@@ -335,6 +336,27 @@ func (c *Connection) GetChannelID() int {
 	c.mutex.RLock()
 	defer c.mutex.RUnlock()
 	return c.currentChannelID
+}
+
+func (c *Connection) SetInstanceRunID(runID int64) {
+	if c == nil {
+		return
+	}
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	if runID < 0 {
+		runID = 0
+	}
+	c.instanceRunID = runID
+}
+
+func (c *Connection) GetInstanceRunID() int64 {
+	if c == nil {
+		return 0
+	}
+	c.mutex.RLock()
+	defer c.mutex.RUnlock()
+	return c.instanceRunID
 }
 
 func (c *Connection) SetLastGuildBuildContext(buildID int, buildType int) {
