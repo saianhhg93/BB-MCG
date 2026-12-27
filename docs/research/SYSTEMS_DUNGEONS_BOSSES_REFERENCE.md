@@ -37,12 +37,12 @@
 |---|---|---|---|---|---|
 | `classic_instances` | Phó bản thường | `500,505,510,515,517,69` | `KHỚP` | `handlers/npc/classic_instances.go` | `tham-hiem-phu-ban/185` |
 | `star_instance` | Phó bản Sao (`十二星宫`) | `war_map` (12x12) | `KHỚP` | `application/starinstance/service.go` | `thap-nhi-tinh-cung/324` |
-| `endless_corridor` | Hành Lang Vô Tận | 8 tầng (`2293..2308`) | `KHỚP` | `handlers/npc/classic_instances.go` | `TRANG RỖNG` (`389`) |
+| `endless_corridor` | Hành Lang Vô Tận | 8 tầng (`79..86`, `2293..2308`) | `KHỚP` *(FIX_79)* | `application/stagerun/corridor.go`, `handlers/npc/corridor.go` | `TRANG RỖNG` (`389`) |
 | `maze` | Mê Trận (`迷阵`, ID `27`) | `maze_map` | **`KHỚP`** *(sửa)* | `handlers/maze/handler.go` | `tham-hiem-me-tran/491` |
 | `me_huyen_dong` | Mê Huyễn Động | `2003,2004` (`copy_flag=3`) | `KHỚP` | `application/instancerun/run.go` | `me-huyen-dong/189` |
 | `tham_hiem_di_tich` | Thám Hiểm Di Tích (`遗迹探险`) | `582..588` (7 tầng) | `LỆCH` | `application/instancerun/run.go` | `TRANG RỖNG` (`1658`) |
-| `trials` | Vùng Đất Thí Luyện (`试炼之地`, ID `43`) | `558..562` | `LỆCH` | `handlers/instance/trials.go` | `KHÔNG CÓ NGUỒN` *(bỏ link `489` — B6)* |
-| `nine_floor_boss` | Cửu Tầng Boss (ID `13`) | 9 tầng | `LỆCH` | `handlers/instance/handler.go` | `kiep-nan-vo-uu/259` |
+| `trials` | Vùng Đất Thí Luyện (`试炼之地`, ID `43`) | `561,559,558,560,576` *(K6)* | `KHỚP` *(FIX_79)* | `application/instance/trials_run.go`, `handlers/instance/trials.go`, `handlers/npc/trials.go` | `KHÔNG CÓ NGUỒN` *(bỏ link `489` — B6)* |
+| `nine_floor_boss` | Cửu Tầng Boss (ID `13`) | 9 tầng (`1823..1831`) | `KHỚP` *(FIX_79)* | `application/instance/nine_floor.go`, `handlers/instance/nine_floor.go` | `kiep-nan-vo-uu/259` |
 | `cross_contention` | Viễn Chinh Vô Ưu (`无忧远征`, ID `34`) | cứ điểm | **`KHỚP`** *(sửa DB `0/1`)* | `application/crosspk/contention.go` | `vo-uu-vien-chinh/837` |
 | `hmt` | Huyễn Ma Tháp (`幻魔塔`, ID `81`) | phòng thường/cao cấp | `KHỚP` | `handlers/instance/hmt.go` | `KHÔNG CÓ NGUỒN` *(bỏ link `194` — B6)* |
 | `sunken_city` | Thành Phố Chìm Đắm (ID `85`) | `621..645` (5 ải) | `LỆCH` | `application/sunken/service.go` | `KHÔNG CÓ NGUỒN` |
