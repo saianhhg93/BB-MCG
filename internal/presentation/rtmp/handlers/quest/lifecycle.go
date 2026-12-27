@@ -414,6 +414,7 @@ func (h *Handler) FinishQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 			spTotal, _ := rewards["spiritualityTotal"].(int64)
 			_ = ctx.Connection.SendCallback("onAddMoney", float64(characterID), "spirituality", float64(spDelta), float64(spTotal))
 			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"spirituality": char.Spirituality})
+			rtmputils.SendInitViewProp(ctx, h.itemService, char)
 		}
 		if notices, ok := rewards["notices"].([]string); ok {
 			for _, msg := range notices {

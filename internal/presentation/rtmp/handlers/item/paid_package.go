@@ -12,6 +12,7 @@ import (
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
@@ -192,6 +193,7 @@ func (h *Handler) openPackageBatch(ctx *rtmp.RPCContext, char *domainchar.Charac
 	sid := int(box.CalculateSID())
 	templateID := box.TemplateID
 	opened := 0
+	needInitViewProp := false
 	var openErr error
 	for ; opened < count; opened++ {
 		_, result, err := h.itemService.UseItem(ctx.Context, char, box.ID, &appitem.UseContext{})
@@ -202,6 +204,10 @@ func (h *Handler) openPackageBatch(ctx *rtmp.RPCContext, char *domainchar.Charac
 		if opened < count-1 {
 			delete(result, "message")
 		}
+		if resultNeedsInitViewProp(result) {
+			needInitViewProp = true
+		}
+		result["defer_init_view_prop"] = true
 		h.sendEffectCallbacks(ctx, result, char)
 	}
 	if opened == 0 {
@@ -210,6 +216,9 @@ func (h *Handler) openPackageBatch(ctx *rtmp.RPCContext, char *domainchar.Charac
 	}
 	if err := h.charService.Update(ctx.Context, char); err != nil {
 		h.logger.Error("Failed to update character after opening packages", zap.Error(err))
+	}
+	if needInitViewProp {
+		rtmputils.SendInitViewProp(ctx, h.itemService, char)
 	}
 	if openErr != nil {
 		h.notifyPackageError(ctx, openErr)

@@ -160,9 +160,15 @@ func (h *Handler) push(ctx *rtmp.RPCContext, out *appmw.Outcome) {
 	if out.SkillsChanged {
 		h.pushMWSkillUpdate(ctx, charID)
 	}
-	if out.Worn {
-		if char, err := h.charService.GetByID(ctx.Context, charID); err == nil {
-			h.refreshStats(ctx, char)
+	_, hasSpirit := out.Wallet["spirituality"]
+	if out.Worn || hasSpirit {
+		if char, err := h.charService.GetByID(ctx.Context, charID); err == nil && char != nil {
+			if out.Worn {
+				h.refreshStats(ctx, char)
+			}
+			if hasSpirit {
+				utils.SendInitViewProp(ctx, h.itemService, char)
+			}
 		}
 	}
 }
