@@ -19,7 +19,9 @@ func (h *Handler) MagicWeaponStage(ctx *rtmp.RPCContext, args []interface{}) (in
 	}
 	h.push(ctx, res.Outcome)
 	text := "Bổ sung năng lượng thất bại, tỉ lệ thành công lần sau tăng lên!"
-	if res.Success {
+	if res.Calibrated {
+		text = "Đã đưa Thần khí về đúng mốc, lần sau sẽ tính phí như hiển thị."
+	} else if res.Success {
 		text = "Bổ sung năng lượng thành công!"
 	}
 	return map[string]interface{}{

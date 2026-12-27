@@ -2,6 +2,8 @@
 package magicweapon
 
 import (
+	"fmt"
+
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
 )
@@ -25,8 +27,12 @@ func (h *Handler) MagicWeaponAllRepair(ctx *rtmp.RPCContext, args []interface{})
 	if !ok || len(args) < 2 {
 		return nil, nil
 	}
-	for _, out := range h.mwService.RepairAll(ctx.Context, charID, unwrapInt64Array(args[0]), unwrapInt64Array(args[1])) {
+	done, missing := h.mwService.RepairAll(ctx.Context, charID, unwrapInt64Array(args[0]), unwrapInt64Array(args[1]))
+	for _, out := range done {
 		h.push(ctx, out)
+	}
+	if missing > 0 {
+		h.notify(ctx, fmt.Sprintf("Không đủ đá, còn %d Thần khí chưa sửa.", missing))
 	}
 	return nil, nil
 }
