@@ -8,6 +8,7 @@ import (
 
 	"mcgame-server/internal/application/dungeonrun"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
 	"go.uber.org/zap"
 )
@@ -15,6 +16,8 @@ import (
 const (
 	dungeonConfirmPrefix = "dungeon_confirm_"
 	dungeonFightPrefix   = "dungeon_fight_"
+	dungeonKeyPrefix     = "dungeon_key_"
+	dungeonTryPrefix     = "dungeon_try_"
 
 	npcStateAcceptable = 102
 	npcStateReturnable = 104
@@ -25,7 +28,16 @@ func (h *Handler) tryHandleDungeonClick(ctx *rtmp.RPCContext, charID int64, npcI
 		return true, resp, err
 	}
 	if spec, gate, ok := dungeonrun.GateByNPC(npcID); ok {
-		return true, nil, h.clickDungeonGate(ctx, charID, spec, gate)
+		return true, nil, h.clickDungeonGate(ctx, charID, spec, gate, false)
+	}
+	if spec, action, ok := dungeonrun.ActionByNPC(npcID); ok && action.Kind != dungeonrun.ActionQuestShard {
+		return true, nil, h.clickDungeonAction(ctx, charID, npcID, spec, action)
+	}
+	if h.dungeonRuns != nil {
+		if _, hidden := h.dungeonRuns.HiddenNPCs(charID, h.currentMap(ctx, charID))[npcID]; hidden {
+			h.dungeonNote(ctx, "Hãy đánh bại tất cả thủ lĩnh trước.")
+			return true, nil, nil
+		}
 	}
 	return false, nil, nil
 }
@@ -48,6 +60,27 @@ func (h *Handler) handleDungeonScript(ctx *rtmp.RPCContext, charID int64, funcID
 		_, err := h.startDungeonBattle(ctx, charID, spec, rule)
 		return true, err
 	}
+	if strings.HasPrefix(funcID, dungeonQuizPrefix) {
+		h.answerDungeonQuestion(ctx, charID, funcID)
+		return true, nil
+	}
+	for prefix, open := range map[string]func(dungeonrun.DungeonSpec, dungeonrun.GateRule) error{
+		dungeonTryPrefix: func(spec dungeonrun.DungeonSpec, gate dungeonrun.GateRule) error {
+			return h.clickDungeonGate(ctx, charID, spec, gate, true)
+		},
+		dungeonKeyPrefix: func(spec dungeonrun.DungeonSpec, gate dungeonrun.GateRule) error {
+			return h.openGateWithKey(ctx, charID, spec, gate)
+		},
+	} {
+		if !strings.HasPrefix(funcID, prefix) {
+			continue
+		}
+		spec, gate, ok := dungeonrun.GateByNPC(parseTrailingNPCID(funcID, prefix, 0))
+		if !ok {
+			return true, nil
+		}
+		return true, open(spec, gate)
+	}
 	return false, nil
 }
 
@@ -60,13 +93,33 @@ func (h *Handler) completedQuestLookup() dungeonrun.CompletedLookup {
 	}
 }
 
-func (h *Handler) clickDungeonGate(ctx *rtmp.RPCContext, charID int64, spec dungeonrun.DungeonSpec, gate dungeonrun.GateRule) error {
+func (h *Handler) gateRun(ctx *rtmp.RPCContext, charID int64, spec dungeonrun.DungeonSpec, gate dungeonrun.GateRule) (*dungeonrun.Run, bool) {
 	if h.currentMap(ctx, charID) != gate.MapID {
 		h.dungeonNote(ctx, "Bạn không đứng cùng bản đồ với cổng này.")
-		return nil
+		return nil, false
 	}
 	if h.dungeonRuns == nil {
 		h.dungeonNote(ctx, "Hệ thống phiên phó bản chưa sẵn sàng.")
+		return nil, false
+	}
+	run, ok := h.dungeonRuns.ActiveRunForChar(charID)
+	if !ok || run.Dungeon != spec.Key {
+		h.dungeonNote(ctx, "Bạn không thuộc phiên phó bản hợp lệ.")
+		return nil, false
+	}
+	if ctx.Connection.IsInBattle() {
+		h.dungeonNote(ctx, "Bạn đang trong trận đấu.")
+		return nil, false
+	}
+	return run, true
+}
+
+func (h *Handler) clickDungeonGate(ctx *rtmp.RPCContext, charID int64, spec dungeonrun.DungeonSpec, gate dungeonrun.GateRule, skipKey bool) error {
+	run, ok := h.gateRun(ctx, charID, spec, gate)
+	if !ok {
+		return nil
+	}
+	if !skipKey && gate.KeyItemID > 0 && !run.Progress.OpenedGates[gate.GateID] && h.offerGateKey(ctx, charID, gate) {
 		return nil
 	}
 	res := h.dungeonRuns.TryGate(ctx.Context, charID, gate.MapID, gate.GateID, h.completedQuestLookup())
@@ -78,6 +131,46 @@ func (h *Handler) clickDungeonGate(ctx *rtmp.RPCContext, charID int64, spec dung
 		return nil
 	}
 	return h.teleportToMap(ctx, charID, gate.ToMap)
+}
+
+func (h *Handler) offerGateKey(ctx *rtmp.RPCContext, charID int64, gate dungeonrun.GateRule) bool {
+	if h.itemService == nil {
+		return false
+	}
+	if has, err := h.hasBagTicket(ctx.Context, charID, gate.KeyItemID); err != nil || !has {
+		return false
+	}
+	options := []map[string]interface{}{
+		{"label": "Dùng " + gate.KeyItemName, "func": dungeonKeyPrefix + strconv.Itoa(gate.GateID)},
+		{"label": "Đi thử không dùng chìa", "func": dungeonTryPrefix + strconv.Itoa(gate.GateID)},
+		{"label": "Ở lại", "func": "inst_door_close_" + strconv.Itoa(gate.GateID)},
+	}
+	content := "Chỉ một trong các cổng của tầng này dẫn tới tầng tiếp theo. Dùng [" + gate.KeyItemName + "] thì chắc chắn qua được."
+	if err := ctx.Connection.SendCallbackSync("onList", gate.GateID, h.npcDisplayName(gate.GateID), content, options); err != nil {
+		h.logger.Error("Failed to send gate key onList", zap.Int("npc_id", gate.GateID), zap.Error(err))
+	}
+	return true
+}
+
+func (h *Handler) openGateWithKey(ctx *rtmp.RPCContext, charID int64, spec dungeonrun.DungeonSpec, gate dungeonrun.GateRule) error {
+	run, ok := h.gateRun(ctx, charID, spec, gate)
+	if !ok || gate.KeyItemID <= 0 || h.itemService == nil {
+		return nil
+	}
+	if run.Progress.OpenedGates[gate.GateID] {
+		return h.teleportToMap(ctx, charID, gate.ToMap)
+	}
+	ledger, err := h.takeTicketLedger(ctx.Context, charID, gate.KeyItemID)
+	if err != nil {
+		h.dungeonNote(ctx, "Bạn không có ["+gate.KeyItemName+"].")
+		return nil
+	}
+	if err := h.teleportToMap(ctx, charID, gate.ToMap); err != nil {
+		h.undoLedger(ctx, charID, ledger)
+		return err
+	}
+	rtmputils.SendLedgerBagUpdates(ctx.Context, ctx.Connection, h.itemService, charID, ledger.Drain())
+	return nil
 }
 
 func (h *Handler) teleportToMap(ctx *rtmp.RPCContext, characterID int64, mapID int) error {

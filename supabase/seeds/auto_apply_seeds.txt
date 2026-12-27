@@ -35,3 +35,4 @@ apply zzz_fix78_spirit_items.sql
 apply zzz_fix79_stage_rewards.sql
 apply zzz_fix84_orphan_quest_rows.sql
 apply zzz_fix80a_desert_treasure.sql
+apply zzz_fix80b_dungeons.sql

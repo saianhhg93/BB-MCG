@@ -91,7 +91,7 @@ func (s *DungeonRewardService) settleOwed(ctx context.Context, conn *rtmp.Connec
 }
 
 func (s *DungeonRewardService) giveOwedItem(ctx context.Context, conn *rtmp.Connection, charID int64, templateID int) error {
-	grant := appitem.BagGrant{TemplateID: templateID, ItemType: domainitem.ItemTypeConsumable, Count: 1, IsBound: true}
+	grant := appitem.BagGrant{TemplateID: templateID, ItemType: domainitem.ItemTypeConsumable, Count: 1}
 	unlock := s.itemSvc.LockCharacter(charID)
 	ledger := s.itemSvc.OpenLedger(charID)
 	err := ledger.Room(ctx, grant)

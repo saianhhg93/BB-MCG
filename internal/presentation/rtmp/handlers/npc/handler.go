@@ -59,6 +59,8 @@ type Handler struct {
 	scheduleBoss        *appscheduleboss.Service
 	instanceRuns        *instancerun.Service
 	dungeonRuns         *dungeonrun.Service
+	dungeonChests       dungeonChestPayer
+	quizDesk            quizDesk
 	corridorService     *stagerun.CorridorService
 	stageCombat         StageCombatStarter
 	trialsTrainer       TrialsTrainerHandler

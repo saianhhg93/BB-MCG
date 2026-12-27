@@ -116,6 +116,16 @@ var instanceExitSpecs = []instanceExitSpec{
 		TargetMap: dungeonrun.DesertTreasureExitMap, TargetName: "phó bản",
 		Prompt: "Bạn đang ở Tầng 5 Kho Báu Đại Mạc.", KeepQuests: true,
 	},
+	{
+		NPCID: 966, Name: "Phù Thủy Phương Bắc",
+		TargetMap: 35, TargetName: "phó bản",
+		Prompt: "Bạn đang ở Tầng 1 Lục Tiên Cảnh.", KeepQuests: true,
+	},
+	{
+		NPCID: 983, Name: "Phù Thủy Phương Nam",
+		TargetMap: 35, TargetName: "phó bản",
+		Prompt: "Bạn đang ở Tầng 5 Lục Tiên Cảnh.", KeepQuests: true,
+	},
 }
 
 func findInstanceDoorByNPC(npcID int) *instanceDoorSpec {

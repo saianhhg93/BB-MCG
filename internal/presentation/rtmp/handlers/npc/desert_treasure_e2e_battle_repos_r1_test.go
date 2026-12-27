@@ -128,7 +128,17 @@ func (r *dtMemRunRepo) CreateRun(_ context.Context, d string, l int64, ch, diff 
 	r.runs[r.nextID] = run
 	return r.nextID, nil
 }
-func (r *dtMemRunRepo) ListActiveRuns(context.Context) ([]*dungeonrun.Run, error) { return nil, nil }
+func (r *dtMemRunRepo) ListActiveRuns(context.Context) ([]*dungeonrun.Run, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var out []*dungeonrun.Run
+	for _, run := range r.runs {
+		if run.Status == dungeonrun.RunStatusActive {
+			out = append(out, run.Clone())
+		}
+	}
+	return out, nil
+}
 func (r *dtMemRunRepo) UpdateProgress(_ context.Context, id int64, p dungeonrun.Progress) (bool, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

@@ -44,6 +44,7 @@ type dtHarness struct {
 	groupRepo *dtMemGroupRepo
 	questRepo *dtMemQuestRepo
 	bRepo     *dtMemBattleRepo
+	runRepo   *dtMemRunRepo
 	runSvc    *dungeonrun.Service
 	charSvc   *appchar.Service
 	itemSvc   *appitem.Service
@@ -99,14 +100,16 @@ func newDTHarness(t *testing.T, charIDs []int64, startMap int) *dtHarness {
 	srv := infrartmp.NewServer(config.RTMPConfig{}, logger, nil)
 	sceneMgr := srv.GetSceneManager()
 	stageDispatcher := stagerun.NewDispatcher()
-	stageDispatcher.Register(dungeonrun.StageKeyDesertTreasure, func(ctx context.Context, ev appcombat.StageBattleResult) {
-		runSvc.OnStageBattleEnd(ctx, ev, func(c context.Context, cid int64) int {
-			if ch, err := charSvc.GetByID(c, cid); err == nil && ch != nil {
-				return ch.Level
-			}
-			return 60
-		}, func() float64 { return 0.25 })
-	})
+	for _, spec := range dungeonrun.AllSpecs() {
+		stageDispatcher.Register(spec.StageKey, func(ctx context.Context, ev appcombat.StageBattleResult) {
+			runSvc.OnStageBattleEnd(ctx, ev, func(c context.Context, cid int64) int {
+				if ch, err := charSvc.GetByID(c, cid); err == nil && ch != nil {
+					return ch.Level
+				}
+				return 60
+			}, func() float64 { return 0.25 })
+		})
+	}
 	combatSvc.SetStageBattleRecorder(stageDispatcher)
 
 	combatH := combathandler.NewHandler(combatSvc, sceneSvc, charSvc, nil, questSvc, sceneMgr, nil, logger)
@@ -135,6 +138,7 @@ func newDTHarness(t *testing.T, charIDs []int64, startMap int) *dtHarness {
 	npcH.SetCombatService(combatSvc)
 	npcH.SetStageCombatStarter(combatH)
 	npcH.SetDungeonRunService(runSvc)
+	npcH.SetDungeonChestPayer(rewardSvc)
 	npcH.SetRTMPServer(srv)
 	npcH.SetGameDataManager(gd)
 
@@ -144,6 +148,8 @@ func newDTHarness(t *testing.T, charIDs []int64, startMap int) *dtHarness {
 	sceneH.SetGameDataManager(gd)
 	sceneH.SetRTMPServer(srv)
 	sceneH.SetDungeonRuns(runSvc)
+	sceneH.SetCharacterNPCFilter(runSvc)
+	life.SetNPCListPusher(sceneH)
 
 	questH := questhandler.NewHandler(questSvc, logger)
 	questH.SetCharacterService(charSvc)
@@ -193,7 +199,7 @@ func newDTHarness(t *testing.T, charIDs []int64, startMap int) *dtHarness {
 
 	return &dtHarness{
 		t: t, gd: gd, charRepo: charRepo, itemRepo: itemRepo, groupRepo: groupRepo,
-		questRepo: questRepo, bRepo: bRepo, runSvc: runSvc, charSvc: charSvc,
+		questRepo: questRepo, bRepo: bRepo, runRepo: runRepo, runSvc: runSvc, charSvc: charSvc,
 		itemSvc: itemSvc, questSvc: questSvc, combatSvc: combatSvc, sceneMgr: sceneMgr,
 		srv: srv, life: life, npcH: npcH, sceneH: sceneH, questH: questH,
 		combatH: combatH, groupH: groupH, authH: authH, itemH: itemH,
