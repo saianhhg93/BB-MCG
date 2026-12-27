@@ -73,6 +73,7 @@ func (h *Handler) GroupGiveLeader(ctx *rtmp.RPCContext, args []interface{}) (int
 
 	h.broadcastGroupJoined(ctx.Context, g)
 	h.broadcastGroupGiveLeader(ctx.Context, g, leaderID, oldLeaderChar.Name, newLeaderID, newLeaderChar.Name, wasAFK)
+	h.notifyDungeonLeaderChanged(ctx.Context, leaderID, newLeaderID)
 
 	h.logger.Info("GroupGiveLeader: successfully transferred leadership",
 		zap.Int64("old_leader_id", leaderID),

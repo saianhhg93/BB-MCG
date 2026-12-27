@@ -122,6 +122,7 @@ type Handler struct {
 	returnLoginRecorder ReturnLoginRecorder
 	stagePreLoginHook   func(ctx *rtmp.RPCContext, char *domainchar.Character)
 	stageLoginHook      func(ctx *rtmp.RPCContext, char *domainchar.Character)
+	dungeonLineLeave    DungeonLineLeaveHook
 	artifactSkills      ArtifactSkillSyncer
 	logger              *zap.Logger
 }

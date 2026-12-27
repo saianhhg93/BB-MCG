@@ -9,6 +9,7 @@ import (
 
 	appchar "mcgame-server/internal/application/character"
 	appcombat "mcgame-server/internal/application/combat"
+	"mcgame-server/internal/application/dungeonrun"
 	appfairy "mcgame-server/internal/application/fairy"
 	appfarm "mcgame-server/internal/application/farm"
 	appgroup "mcgame-server/internal/application/group"
@@ -57,6 +58,7 @@ type Handler struct {
 	lottoService        *applotto.Service
 	scheduleBoss        *appscheduleboss.Service
 	instanceRuns        *instancerun.Service
+	dungeonRuns         *dungeonrun.Service
 	corridorService     *stagerun.CorridorService
 	stageCombat         StageCombatStarter
 	trialsTrainer       TrialsTrainerHandler

@@ -214,8 +214,10 @@ func (h *Handler) KickRoomMember(ctx *rtmp.RPCContext, args []interface{}) (inte
 
 	if updatedRoom == nil && oldGroup != nil {
 		h.broadcastGroupDismiss(ctx.Context, oldGroup)
+		h.notifyDungeonDisbandExceptSurvivor(ctx.Context, oldGroup, targetID, "Bạn đã bị mời khỏi phòng nên được đưa ra khỏi phó bản.")
 	} else if updatedRoom != nil {
 		h.broadcastGroupJoined(ctx.Context, updatedRoom)
+		h.notifyDungeonMemberLeft(ctx.Context, targetID, "Bạn đã bị mời khỏi phòng nên được đưa ra khỏi phó bản.")
 	}
 
 	return nil, nil
@@ -252,8 +254,10 @@ func (h *Handler) LeaveRoom(ctx *rtmp.RPCContext, args []interface{}) (interface
 
 	if updatedRoom == nil && oldGroup != nil {
 		h.broadcastGroupDismiss(ctx.Context, oldGroup)
+		h.notifyDungeonDisbandExceptSurvivor(ctx.Context, oldGroup, memberID, "Bạn đã rời phòng nên được đưa ra khỏi phó bản.")
 	} else if updatedRoom != nil {
 		h.broadcastGroupJoined(ctx.Context, updatedRoom)
+		h.notifyDungeonMemberLeft(ctx.Context, memberID, "Bạn đã rời phòng nên được đưa ra khỏi phó bản.")
 	}
 
 	return nil, nil
@@ -301,6 +305,7 @@ func (h *Handler) SetRoomHost(ctx *rtmp.RPCContext, args []interface{}) (interfa
 
 	h.broadcastGroupJoined(ctx.Context, updatedRoom)
 	h.broadcastGroupGiveLeader(ctx.Context, updatedRoom, leaderID, oldLeaderChar.Name, newLeaderID, newLeaderChar.Name, wasAFK)
+	h.notifyDungeonLeaderChanged(ctx.Context, leaderID, newLeaderID)
 	for _, member := range updatedRoom.Members {
 		_ = h.sendCallbackToCharacter(member.CharID, "onSetRoomHost", int(newLeaderID))
 	}

@@ -238,6 +238,13 @@ func (s *Server) GetConnection(connID uint32) *Connection {
 	return nil
 }
 
+func (s *Server) RegisterConnection(conn *Connection) {
+	if s == nil || conn == nil {
+		return
+	}
+	s.sessions.Store(conn.ID, conn)
+}
+
 func (s *Server) BroadcastToAll(method string, data interface{}) {
 	s.sessions.Range(func(key, value interface{}) bool {
 		if conn, ok := value.(*Connection); ok {

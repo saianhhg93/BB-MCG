@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"mcgame-server/internal/application/dungeonrun"
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	redisstore "mcgame-server/internal/infrastructure/persistence/redis"
@@ -111,6 +112,15 @@ func (h *Handler) UseTrack(ctx *rtmp.RPCContext, args []interface{}) (interface{
 
 	targetConn := h.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(targetChar.ID, 10))
 	if targetConn == nil || targetConn.GetChannelID() != ctx.Connection.GetChannelID() {
+		_ = ctx.Connection.SendCallback("onTrack", false)
+		return nil, nil
+	}
+	targetMapID, _ := targetConn.GetSceneInfo()
+	if targetMapID <= 0 {
+		targetMapID = targetChar.MapID
+	}
+	if dungeonrun.IsDungeonMap(targetMapID) {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Không thể theo dấu vào phó bản.")
 		_ = ctx.Connection.SendCallback("onTrack", false)
 		return nil, nil
 	}

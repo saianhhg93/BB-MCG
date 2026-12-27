@@ -233,6 +233,10 @@ func (h *Handler) ToMovable(ctx *rtmp.RPCContext, args []interface{}) (interface
 		return nil, pkgerrors.ErrInvalidTeleport
 	}
 
+	if resp, blocked := h.rejectDungeonToMovable(ctx, oldRoomID, targetMapID); blocked {
+		return resp, nil
+	}
+
 	isRoomChange := oldRoomID != targetMapID
 
 	h.logger.Info("ToMovable teleport",

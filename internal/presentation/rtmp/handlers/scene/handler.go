@@ -31,6 +31,7 @@ type Handler struct {
 	questService        *appquest.Service
 	groupService        *appgroup.Service
 	scheduleBoss        *appsb.Service
+	dungeonGates        DungeonGateChecker
 	npcFilter           characterNPCFilter
 	guildBuildState     guildBuildStateProvider
 	activityHandler     onlineRewardSender

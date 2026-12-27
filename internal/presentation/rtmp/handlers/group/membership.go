@@ -30,8 +30,10 @@ func (h *Handler) GroupLeave(ctx *rtmp.RPCContext, args []interface{}) (interfac
 
 	if g == nil && oldGroup != nil {
 		h.broadcastGroupDismiss(ctx.Context, oldGroup)
+		h.notifyDungeonDisbandExceptSurvivor(ctx.Context, oldGroup, memberID, "Bạn đã rời nhóm nên được đưa ra khỏi phó bản.")
 	} else if g != nil {
 		h.broadcastGroupLeave(ctx.Context, g, memberID, memberChar.Name, memberID)
+		h.notifyDungeonMemberLeft(ctx.Context, memberID, "Bạn đã rời nhóm nên được đưa ra khỏi phó bản.")
 	}
 
 	return successGroupResponse(g), nil
@@ -92,6 +94,7 @@ func (h *Handler) GroupKick(ctx *rtmp.RPCContext, args []interface{}) (interface
 
 	if g == nil && oldGroup != nil {
 		h.broadcastGroupDismiss(ctx.Context, oldGroup)
+		h.notifyDungeonDisbandExceptSurvivor(ctx.Context, oldGroup, targetID, "Bạn đã bị mời khỏi nhóm nên được đưa ra khỏi phó bản.")
 
 		h.logger.Info("GroupKick: group disbanded after kick (only 1 member left)",
 			zap.Int64("leader_id", leaderID),
@@ -102,6 +105,7 @@ func (h *Handler) GroupKick(ctx *rtmp.RPCContext, args []interface{}) (interface
 
 	if g != nil {
 		h.broadcastGroupLeave(ctx.Context, g, targetID, targetChar.Name, targetID)
+		h.notifyDungeonMemberLeft(ctx.Context, targetID, "Bạn đã bị mời khỏi nhóm nên được đưa ra khỏi phó bản.")
 	}
 
 	h.logger.Info("GroupKick: successfully kicked member",

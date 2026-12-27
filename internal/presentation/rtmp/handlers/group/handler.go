@@ -22,6 +22,7 @@ type Handler struct {
 	sceneManager   *rtmp.SceneManager
 	petService     *apppet.Service
 	rtmpServer     *rtmp.Server
+	dungeonHooks   DungeonGroupHooks
 	sendCallbackFn func(conn *rtmp.Connection, method string, args ...interface{}) error
 	lookupConnFn   func(characterID string) *rtmp.Connection
 }

@@ -47,6 +47,10 @@ func (d *GroupTransportDeps) FollowLeaderToMap(ctx context.Context, leaderID int
 	}
 
 	movedAny := false
+	var leaderRunID int64
+	if leaderConn := d.LookupConn(strconv.FormatInt(leaderID, 10)); leaderConn != nil {
+		leaderRunID = leaderConn.GetInstanceRunID()
+	}
 
 	for _, member := range groupInfo.Members {
 		if member.CharID == leaderID || member.AFK {
@@ -54,6 +58,9 @@ func (d *GroupTransportDeps) FollowLeaderToMap(ctx context.Context, leaderID int
 		}
 		conn := d.LookupConn(strconv.FormatInt(member.CharID, 10))
 		if conn == nil {
+			continue
+		}
+		if conn.GetInstanceRunID() != leaderRunID {
 			continue
 		}
 		if conn.IsInBattle() {

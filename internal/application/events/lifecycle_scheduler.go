@@ -28,6 +28,7 @@ type LifecycleScheduler struct {
 	bloodyBattle LifecycleTicker
 	magicKing    LifecycleTicker
 	dxd          LifecycleTicker
+	dungeonRuns  LifecycleTicker
 	sunken       SunkenTimeoutTracker
 	onSunkenExit func(charID int64)
 	trials       TrialsTimeoutTracker
@@ -70,6 +71,10 @@ func (s *LifecycleScheduler) SetOnSunkenExit(fn func(charID int64)) {
 
 func (s *LifecycleScheduler) SetDXDLifecycle(d LifecycleTicker) {
 	s.dxd = d
+}
+
+func (s *LifecycleScheduler) SetDungeonRunLifecycle(d LifecycleTicker) {
+	s.dungeonRuns = d
 }
 
 func (s *LifecycleScheduler) SetTrialsLifecycle(tracker TrialsTimeoutTracker, onExit func(ctx context.Context, charID int64)) {
@@ -125,6 +130,9 @@ func (s *LifecycleScheduler) TickOnce(ctx context.Context) {
 	}
 	if s.dxd != nil {
 		s.dxd.Tick(ctx, now)
+	}
+	if s.dungeonRuns != nil {
+		s.dungeonRuns.Tick(ctx, now)
 	}
 	if s.sunken != nil {
 		expired := s.sunken.ExpireTimedOutRuns(ctx, now)

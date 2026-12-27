@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strconv"
 
+	"mcgame-server/internal/application/dungeonrun"
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -45,6 +46,11 @@ func (h *Handler) returnFromAFKRemote(ctx *rtmp.RPCContext) (interface{}, error)
 	targetMapID, targetX, targetY, targetLine, err := h.resolveGroupLeaderReturnPoint(ctx, g.LeaderID)
 	if err != nil {
 		return map[string]interface{}{"success": false, "error": err.Error()}, nil
+	}
+
+	if dungeonrun.IsDungeonMap(targetMapID) {
+		_ = h.sendCallback(ctx.Connection, "onMidNote", "Không thể hồi nhóm vào phó bản.")
+		return map[string]interface{}{"success": false, "error": "cannot return into dungeon map"}, nil
 	}
 
 	if err := h.consumeReturnTeamItem(ctx, charID); err != nil {

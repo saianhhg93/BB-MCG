@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"mcgame-server/internal/application/dungeonrun"
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
@@ -105,6 +106,16 @@ var instanceExitSpecs = []instanceExitSpec{
 		TargetMap: 33, TargetName: "Lạp Tuyết Địa",
 		Prompt: "Mê Huyễn Động đã yên bình trở lại. Bạn có muốn rời khỏi đây không?",
 	},
+	{
+		NPCID: 190, Name: "Thủ Hoang Nhân Tầng 1",
+		TargetMap: dungeonrun.DesertTreasureExitMap, TargetName: "phó bản",
+		Prompt: "Bạn đang ở Tầng 1 Kho Báu Đại Mạc.", KeepQuests: true,
+	},
+	{
+		NPCID: 194, Name: "Quỷ Kính",
+		TargetMap: dungeonrun.DesertTreasureExitMap, TargetName: "phó bản",
+		Prompt: "Bạn đang ở Tầng 5 Kho Báu Đại Mạc.", KeepQuests: true,
+	},
 }
 
 func findInstanceDoorByNPC(npcID int) *instanceDoorSpec {
@@ -159,7 +170,7 @@ func (h *Handler) tryHandleInstanceDoorClick(ctx *rtmp.RPCContext, npcID int) bo
 			}
 		}
 		options := []map[string]interface{}{
-			{"label": fmt.Sprintf("Quay về %s", exitSpec.TargetName), "func": fmt.Sprintf("inst_exit_%d", npcID)},
+			{"label": exitLabelForSpec(exitSpec), "func": fmt.Sprintf("inst_exit_%d", npcID)},
 			{"label": "Ở lại", "func": fmt.Sprintf("inst_door_close_%d", npcID)},
 		}
 		if exitSpec.KeepQuests {
@@ -204,7 +215,20 @@ func (h *Handler) handleInstanceDoorScript(ctx *rtmp.RPCContext, characterID int
 	return true, h.enterClassicInstance(ctx, characterID, door.NPCID, &spec)
 }
 
+func exitLabelForSpec(spec *instanceExitSpec) string {
+	if spec != nil && (spec.NPCID == 190 || spec.NPCID == 194) {
+		return "Rời phó bản"
+	}
+	if spec == nil {
+		return "Rời đi"
+	}
+	return fmt.Sprintf("Quay về %s", spec.TargetName)
+}
+
 func (h *Handler) enterClassicInstance(ctx *rtmp.RPCContext, characterID int64, npcID int, spec *classicInstanceSpec) error {
+	if spec != nil && spec.Key == dungeonrun.DesertTreasureKey && h.dungeonRuns != nil {
+		return h.enterDesertTreasure(ctx, characterID, npcID)
+	}
 	if spec != nil && (spec.TargetMap == 515 || spec.TargetMap == 578 || spec.TargetMap == 2005) {
 		_ = ctx.Connection.SendCallback("onNpcMsg", npcID, "Tính năng này chưa mở.")
 		return nil

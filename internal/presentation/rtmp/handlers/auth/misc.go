@@ -85,6 +85,7 @@ func (h *Handler) ChangeLine(ctx *rtmp.RPCContext, args []interface{}) (interfac
 
 	oldChannelID := ctx.Connection.GetChannelID()
 	mapID, charID := ctx.Connection.GetSceneInfo()
+	mapID = h.leaveDungeonBeforeChannelChange(ctx, oldChannelID, newLineID, mapID, charID)
 
 	h.logger.Info("ChangeLine: switching channel",
 		zap.Uint32("conn_id", ctx.ConnID),
