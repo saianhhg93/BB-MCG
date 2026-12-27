@@ -56,8 +56,8 @@ var instanceDoorSpecs = []instanceDoorSpec{
 	},
 	{
 		NPCID: 2513, Key: "tham_hiem_di_tich", Name: "Thám Hiểm Di Tích",
-		MinLevel: 60, TicketID: 0, TicketName: "", TargetMap: 582,
-		Prompt: "Ta phát hiện 1 đường hầm vào di tích cổ xưa (cấp 60 trở lên có thể tiến vào).",
+		MinLevel: 50, TicketID: 6104, TicketName: "Bản Đồ Di Tích", TargetMap: 582,
+		Prompt: "Ta phát hiện 1 đường hầm vào di tích cổ xưa. Yêu cầu cấp 50 và mang theo [Bản Đồ Di Tích].",
 	},
 }
 
@@ -263,6 +263,5 @@ func (h *Handler) enterClassicInstance(ctx *rtmp.RPCContext, characterID int64, 
 			return nil
 		}
 	}
-	h.beginInstanceRun(ctx, characterID, spec.TargetMap)
 	return h.teleportToMap(ctx, characterID, spec.TargetMap)
 }

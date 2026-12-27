@@ -131,9 +131,6 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 	if handled, response, err := h.tryHandleDungeonClick(ctx, characterID, npcID); handled || err != nil {
 		return response, err
 	}
-	if handled, response, err := h.tryHandleInstanceRunClick(ctx, characterID, npcID); handled || err != nil {
-		return response, err
-	}
 	if handled, response, err := h.tryHandleBossQuestOverrideClick(ctx, characterID, npcID); handled || err != nil {
 		return response, err
 	}

@@ -46,7 +46,6 @@ import (
 	appguildpassive "mcgame-server/internal/application/guildpassive"
 	appheiyaoshi "mcgame-server/internal/application/heiyaoshi"
 	appinstance "mcgame-server/internal/application/instance"
-	"mcgame-server/internal/application/instancerun"
 	appitem "mcgame-server/internal/application/item"
 	applotto "mcgame-server/internal/application/lotto"
 	appmagiccrystal "mcgame-server/internal/application/magiccrystal"
@@ -826,9 +825,6 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	fairyHandler.RegisterHandlers(dispatcher)
 	npcHandler.SetFairyService(fairyService)
 	npcHandler.SetScheduleBossService(sbService)
-	instanceRuns := instancerun.NewService()
-	npcHandler.SetInstanceRuns(instanceRuns, sceneHandler)
-	combatHandler.SetInstanceVictoryRecorder(npcHandler)
 
 	mysteryTreasureService := appmystre.NewService(statFeatureRepo, log)
 	mysteryTreasureService.SetChipBagProvider(runeService)
@@ -1146,7 +1142,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	npcHandler.SetDungeonRunService(dungeonRunService)
 	npcHandler.SetDungeonChestPayer(dungeonRewardService)
 	sceneHandler.SetDungeonRuns(dungeonRunService)
-	sceneHandler.SetCharacterNPCFilter(dungeonRunService, instanceRuns)
+	sceneHandler.SetCharacterNPCFilter(dungeonRunService)
 	dungeonLifecycle.SetNPCListPusher(sceneHandler)
 	questHandler.SetDungeonRuns(dungeonRunService)
 	groupHandler.SetDungeonGroupHooks(dungeonLifecycle)

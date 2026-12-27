@@ -34,7 +34,6 @@ type buffLister interface {
 }
 
 type Handler struct {
-	instanceVictory     instanceVictoryRecorder
 	stagePlayEnd        StagePlayEndHook
 	postBattleClear     func(ctx context.Context, charID int64)
 	combatService       *appcombat.Service

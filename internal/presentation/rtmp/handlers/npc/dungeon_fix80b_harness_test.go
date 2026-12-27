@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"mcgame-server/internal/application/dungeonrun"
+	appitem "mcgame-server/internal/application/item"
 	domainitem "mcgame-server/internal/domain/item"
 	domainquest "mcgame-server/internal/domain/quest"
 	"mcgame-server/internal/gamedata/models"
@@ -192,4 +193,8 @@ func (d *dungeonTrip) moneyBind(cid int64) int64 {
 		d.t.Fatal(err)
 	}
 	return ch.MoneyBind
+}
+
+func (d *dungeonTrip) bagHasRoom(cid int64) bool {
+	return d.itemSvc.OpenLedger(cid).Room(context.Background(), appitem.BagGrant{TemplateID: 6099, ItemType: domainitem.ItemTypeConsumable, Count: 1}) == nil
 }

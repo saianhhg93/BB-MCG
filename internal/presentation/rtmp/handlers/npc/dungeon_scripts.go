@@ -222,3 +222,25 @@ func (h *Handler) returnToFloorStart(ctx *rtmp.RPCContext, charID int64, mapID i
 	}
 	return h.relocateOnMap(ctx, charID, mapID)
 }
+
+func (h *Handler) currentMap(ctx *rtmp.RPCContext, charID int64) int {
+	if ctx.Connection != nil {
+		if mapID, _ := ctx.Connection.GetSceneInfo(); mapID != 0 {
+			return mapID
+		}
+	}
+	if char, err := h.charService.GetByID(ctx.Context, charID); err == nil && char != nil {
+		return char.MapID
+	}
+	return 0
+}
+
+func (h *Handler) connectionOf(ctx *rtmp.RPCContext, charID, ownerID int64) *rtmp.Connection {
+	if charID == ownerID {
+		return ctx.Connection
+	}
+	if h.rtmpServer == nil {
+		return nil
+	}
+	return h.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(charID, 10))
+}

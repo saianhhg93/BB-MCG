@@ -14,7 +14,6 @@ import (
 	appfarm "mcgame-server/internal/application/farm"
 	appgroup "mcgame-server/internal/application/group"
 	appguild "mcgame-server/internal/application/guild"
-	"mcgame-server/internal/application/instancerun"
 	appitem "mcgame-server/internal/application/item"
 	applotto "mcgame-server/internal/application/lotto"
 	appmarriage "mcgame-server/internal/application/marriage"
@@ -57,14 +56,12 @@ type Handler struct {
 	marriageService     *appmarriage.Service
 	lottoService        *applotto.Service
 	scheduleBoss        *appscheduleboss.Service
-	instanceRuns        *instancerun.Service
 	dungeonRuns         *dungeonrun.Service
 	dungeonChests       dungeonChestPayer
 	quizDesk            quizDesk
 	corridorService     *stagerun.CorridorService
 	stageCombat         StageCombatStarter
 	trialsTrainer       TrialsTrainerHandler
-	npcLists            npcListPusher
 	accountRepo         auth.AccountRepository
 	farmHarvestMu       sync.Mutex
 	farmHarvests        map[uint32]*farmHarvestTask

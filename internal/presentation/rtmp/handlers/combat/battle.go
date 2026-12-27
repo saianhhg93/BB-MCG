@@ -429,9 +429,6 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 		}
 		callerSide, hasSide := battle.ParticipantSide(characterID)
 		callerWon := battle.Result != nil && hasSide && battle.Result.WinnerSide == callerSide
-		if h.instanceVictory != nil && callerWon && callerSide == combatdomain.SidePlayer {
-			h.instanceVictory.OnInstanceBattleWon(ctx, characterID, battle)
-		}
 		if h.stagePlayEnd != nil && battle.BossCtx != nil && battle.BossCtx.Source == "stage" {
 			h.stagePlayEnd.OnStageBattlePlayEnd(ctx, characterID, battle)
 		}
