@@ -17,22 +17,6 @@ var gateTargetMapFallback = map[int]int{
 	1422: 503,
 	1423: 500,
 	1424: 502,
-	1427: 502,
-	1428: 502,
-	1429: 502,
-	1430: 502,
-	1431: 502,
-	1432: 502,
-	1433: 502,
-	1434: 502,
-	1435: 502,
-	1436: 502,
-	1437: 502,
-	1438: 502,
-	1439: 502,
-	1440: 502,
-	1441: 502,
-	1442: 502,
 	1453: 2001,
 	1455: 2000,
 	1456: 9,
@@ -76,9 +60,38 @@ var gateTargetMapFallback = map[int]int{
 	3594: 603,
 }
 
+var pairedGateFallback = map[int]int{
+	1427: 1428,
+	1428: 1427,
+	1429: 1430,
+	1430: 1429,
+	1431: 1432,
+	1432: 1431,
+	1433: 1434,
+	1434: 1433,
+	1435: 1436,
+	1436: 1435,
+	1437: 1438,
+	1438: 1437,
+	1439: 1440,
+	1440: 1439,
+	1441: 1442,
+	1442: 1441,
+}
+
 func (s *Service) resolveFallbackTeleportDestination(sourceGate *models.SceneitemInstanceTemplate) *TeleportDestination {
 	if sourceGate == nil || s.gameDataManager == nil {
 		return nil
+	}
+
+	if destGateID, ok := pairedGateFallback[int(sourceGate.ID)]; ok {
+		if destGate := s.gameDataManager.GetSceneItemInstance(destGateID); destGate != nil && int(destGate.PosMapID) > 0 {
+			return &TeleportDestination{
+				MapID: int(destGate.PosMapID),
+				X:     int(destGate.PosX) + 100,
+				Y:     int(destGate.PosY) + 100,
+			}
+		}
 	}
 
 	targetMapID := gateTargetMapFallback[int(sourceGate.ID)]

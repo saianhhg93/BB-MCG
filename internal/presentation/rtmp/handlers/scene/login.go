@@ -201,6 +201,10 @@ func (h *Handler) SceneChange(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 
+	if !h.checkDungeonSceneChange(ctx, characterID, oldRoomID, gateID) {
+		return nil, nil
+	}
+
 	newRoomID := dest.MapID
 
 	h.logger.Info("Scene change - room transition starting",

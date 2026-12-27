@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"mcgame-server/internal/application/dungeonrun"
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -135,6 +136,9 @@ func (h *Handler) OnProductReady(ctx *rtmp.RPCContext, args []interface{}) (inte
 
 	if npcID == 0 {
 		return nil, pkgerrors.ErrInvalidArgs
+	}
+	if dungeonrun.IsDesertTreasureChestNPC(npcID) {
+		return "e", nil
 	}
 
 	npc := h.gameData.GetNPC(npcID)

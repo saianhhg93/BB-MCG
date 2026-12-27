@@ -328,6 +328,9 @@ func (s *Service) MarkLeft(ctx context.Context, runID, charID int64) (LeaveResul
 	if notifyFn != nil && notifyRun != nil {
 		notifyFn(notifyRun, res.OldLeaderID, res.NewLeaderID)
 	}
+	if res.LeaderChanged && res.NewLeaderID > 0 {
+		s.unlockGatesForNewLeader(ctx, runID, res.NewLeaderID)
+	}
 	return res, nil
 }
 
@@ -354,6 +357,9 @@ func (s *Service) TransferLeader(ctx context.Context, runID, newLeaderID int64) 
 	s.mu.Unlock()
 	if notifyFn != nil && notifyRun != nil {
 		notifyFn(notifyRun, oldLeaderID, newLeaderID)
+	}
+	if oldLeaderID != newLeaderID {
+		s.unlockGatesForNewLeader(ctx, runID, newLeaderID)
 	}
 	return true, nil
 }

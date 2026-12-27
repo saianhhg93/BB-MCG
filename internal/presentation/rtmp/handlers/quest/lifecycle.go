@@ -319,6 +319,9 @@ func (h *Handler) FinishQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	if msg, ok := h.validateClassQuestFinishMap(ctx, characterID, questID); !ok {
 		return map[string]interface{}{"flag": false, "info": msg}, nil
 	}
+	if msg, ok := h.validateDungeonQuestFinish(ctx, characterID, questID); !ok {
+		return map[string]interface{}{"flag": false, "info": msg}, nil
+	}
 
 	_, rewards, err := h.questService.CompleteQuestWithChoice(ctx.Context, characterID, questID, selectedAwardID)
 	if err != nil {

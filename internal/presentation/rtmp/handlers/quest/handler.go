@@ -4,6 +4,7 @@ package quest
 
 import (
 	appchar "mcgame-server/internal/application/character"
+	"mcgame-server/internal/application/dungeonrun"
 	appevents "mcgame-server/internal/application/events"
 	appitem "mcgame-server/internal/application/item"
 	apppet "mcgame-server/internal/application/pet"
@@ -17,6 +18,7 @@ import (
 type Handler struct {
 	questService    *appquest.Service
 	autoTaskSweep   *appquest.AutoTaskSweepService
+	dungeonRuns     *dungeonrun.Service
 	charService     *appchar.Service
 	itemService     *appitem.Service
 	petService      *apppet.Service
