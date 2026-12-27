@@ -1,0 +1,1082 @@
+[
+  {
+    "skill_id": 4795,
+    "mode": "legacy",
+    "actions": 4,
+    "target_hp": 9537,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4796,
+    "mode": "legacy",
+    "actions": 4,
+    "target_hp": 9530,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4797,
+    "mode": "legacy",
+    "actions": 4,
+    "target_hp": 9551,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4798,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4799,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4801,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4802,
+    "mode": "legacy",
+    "actions": 6,
+    "target_hp": 9532,
+    "target_mp": 1000,
+    "target_sp": 200,
+    "actor_mp": 2000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4803,
+    "mode": "legacy",
+    "actions": 6,
+    "target_hp": 9515,
+    "target_mp": 600,
+    "target_sp": 200,
+    "actor_mp": 2000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4804,
+    "mode": "legacy",
+    "actions": 6,
+    "target_hp": 9527,
+    "target_mp": 200,
+    "target_sp": 200,
+    "actor_mp": 2000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4805,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4806,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4807,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4808,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4809,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4810,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4811,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4812,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4813,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4814,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4815,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4816,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4821,
+    "mode": "legacy",
+    "actions": 4,
+    "target_hp": 8638,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4822,
+    "mode": "legacy",
+    "actions": 4,
+    "target_hp": 9126,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4823,
+    "mode": "legacy",
+    "actions": 4,
+    "target_hp": 9165,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4824,
+    "mode": "legacy",
+    "actions": 4,
+    "target_hp": 8062,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4825,
+    "mode": "legacy",
+    "actions": 4,
+    "target_hp": 8688,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4826,
+    "mode": "legacy",
+    "actions": 4,
+    "target_hp": 9042,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4831,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4832,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4833,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4840,
+    "mode": "legacy",
+    "actions": 5,
+    "target_hp": 9557,
+    "target_mp": 2000,
+    "target_sp": 150,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4841,
+    "mode": "legacy",
+    "actions": 5,
+    "target_hp": 9562,
+    "target_mp": 2000,
+    "target_sp": 125,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4842,
+    "mode": "legacy",
+    "actions": 5,
+    "target_hp": 9576,
+    "target_mp": 2000,
+    "target_sp": 100,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4857,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4858,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4859,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4861,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4864,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4866,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4867,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4868,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4869,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4870,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4871,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4872,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4877,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4878,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4879,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4881,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4882,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4883,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4887,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4888,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4889,
+    "mode": "legacy",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4795,
+    "mode": "permille",
+    "actions": 4,
+    "target_hp": 9593,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4796,
+    "mode": "permille",
+    "actions": 4,
+    "target_hp": 9522,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4797,
+    "mode": "permille",
+    "actions": 4,
+    "target_hp": 9562,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4798,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4799,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4801,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4802,
+    "mode": "permille",
+    "actions": 6,
+    "target_hp": 9579,
+    "target_mp": 1000,
+    "target_sp": 200,
+    "actor_mp": 2000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4803,
+    "mode": "permille",
+    "actions": 6,
+    "target_hp": 9581,
+    "target_mp": 600,
+    "target_sp": 200,
+    "actor_mp": 2000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4804,
+    "mode": "permille",
+    "actions": 6,
+    "target_hp": 9560,
+    "target_mp": 200,
+    "target_sp": 200,
+    "actor_mp": 2000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4805,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4806,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4807,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4808,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4809,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4810,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4811,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4812,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4813,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4814,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4815,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4816,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4821,
+    "mode": "permille",
+    "actions": 4,
+    "target_hp": 8927,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4822,
+    "mode": "permille",
+    "actions": 4,
+    "target_hp": 9039,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4823,
+    "mode": "permille",
+    "actions": 4,
+    "target_hp": 9288,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4824,
+    "mode": "permille",
+    "actions": 4,
+    "target_hp": 8604,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4825,
+    "mode": "permille",
+    "actions": 4,
+    "target_hp": 8666,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4826,
+    "mode": "permille",
+    "actions": 4,
+    "target_hp": 8819,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4831,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4832,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4833,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4840,
+    "mode": "permille",
+    "actions": 5,
+    "target_hp": 9581,
+    "target_mp": 2000,
+    "target_sp": 150,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4841,
+    "mode": "permille",
+    "actions": 5,
+    "target_hp": 9522,
+    "target_mp": 2000,
+    "target_sp": 125,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4842,
+    "mode": "permille",
+    "actions": 5,
+    "target_hp": 9558,
+    "target_mp": 2000,
+    "target_sp": 100,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4857,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4858,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4859,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4861,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4864,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4866,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4867,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4868,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4869,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4870,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4871,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4872,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4877,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4878,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4879,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4881,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4882,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4883,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4887,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4888,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  },
+  {
+    "skill_id": 4889,
+    "mode": "permille",
+    "actions": 3,
+    "target_hp": 10000,
+    "target_mp": 2000,
+    "target_sp": 200,
+    "actor_mp": 1000,
+    "actor_sp": 190
+  }
+]

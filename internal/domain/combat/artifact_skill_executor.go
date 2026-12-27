@@ -74,7 +74,8 @@ func (tp *TurnProcessor) executeArtifactDamage(
 		tp.ignoreDefend = false
 		actions = append(actions, dmgActions...)
 
-		if profile.DrainMaxMPPct > 0 && target.IsAlive && target.MaxMP > 0 && target.CurrentMP > 0 {
+		hit := artifactDamageHitTarget(dmgActions, actor.ID, target.ID)
+		if hit && profile.DrainMaxMPPct > 0 && target.IsAlive && target.MaxMP > 0 && target.CurrentMP > 0 {
 			pct := profile.DrainMaxMPPct
 			if profile.BossHalf && target.BossFlag > 0 {
 				pct *= 0.5
@@ -88,7 +89,7 @@ func (tp *TurnProcessor) executeArtifactDamage(
 			}
 		}
 
-		if profile.DrainSPFlat > 0 && target.IsAlive {
+		if hit && profile.DrainSPFlat > 0 && target.IsAlive {
 			nextSP := max(target.CurrentSP-profile.DrainSPFlat, 0)
 			if nextSP != target.CurrentSP {
 				target.CurrentSP = nextSP
@@ -182,4 +183,16 @@ func (tp *TurnProcessor) executeArtifactSupport(
 
 func (tp *TurnProcessor) artifactLandsOn(caster, target *Participant, ratePct float64, harmful bool) bool {
 	return tp.debuffLandsOn(caster, target, ratePct, harmful)
+}
+
+func artifactDamageHitTarget(actions []*BattleAction, actorID, targetID string) bool {
+	for _, a := range actions {
+		if a == nil {
+			continue
+		}
+		if a.ActionType == ActionTypeSkill && a.ActorID == actorID && a.TargetID == targetID && !a.IsMiss {
+			return true
+		}
+	}
+	return false
 }
