@@ -3,17 +3,14 @@ package quest
 
 import (
 	"context"
-	"encoding/json"
 	"sort"
 
 	"mcgame-server/internal/domain/character"
 	"mcgame-server/internal/domain/creature"
 	"mcgame-server/internal/domain/quest"
-	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/gamedata/predef"
-	"mcgame-server/pkg/gametime"
 )
 
 const (
@@ -42,13 +39,6 @@ var classQuestCategoryOrder = []ClassQuestCategory{
 	ClassQuestCatPet,
 	ClassQuestCatPatrol,
 	ClassQuestCatTraitor,
-}
-
-type classQuestState struct {
-	Day   string `json:"day"`
-	N     int    `json:"n"`
-	D     int    `json:"d"`
-	Offer int    `json:"offer"`
 }
 
 type ClassQuestPeek struct {
@@ -142,73 +132,6 @@ func (s *Service) FindClassMasterNPC(classID int) *models.NpcTemplate {
 
 func (s *Service) EffectiveFinishNPC(questTpl *models.QuestTemplate, classID int) int {
 	return EffectiveFinishNPC(s.gameDataManager, questTpl, classID)
-}
-
-func (s *Service) loadClassQuestState(ctx context.Context, charID int64) (*classQuestState, error) {
-	today := gametime.DayKey(s.now())
-	st := &classQuestState{Day: today}
-	if s.featureRepo != nil {
-		rows, err := s.featureRepo.ListCharacterFeatureStates(ctx, charID)
-		if err != nil {
-			return nil, err
-		}
-		for _, row := range rows {
-			if row == nil || row.FeatureKey != domainfeature.FeatureClassQuest || row.State == nil {
-				continue
-			}
-			raw, err := json.Marshal(row.State)
-			if err != nil {
-				return nil, err
-			}
-			if err := json.Unmarshal(raw, st); err != nil {
-				return nil, err
-			}
-			break
-		}
-	} else {
-		s.classQuestMemMu.Lock()
-		if saved := s.classQuestMem[charID]; saved != nil {
-			cp := *saved
-			st = &cp
-		}
-		s.classQuestMemMu.Unlock()
-	}
-	if st.Day != today {
-		st.Day = today
-		st.N = 0
-		st.D = 0
-		st.Offer = 0
-	}
-	return st, nil
-}
-
-func (s *Service) saveClassQuestState(ctx context.Context, charID int64, st *classQuestState) error {
-	if st == nil {
-		return nil
-	}
-	if s.featureRepo != nil {
-		raw, err := json.Marshal(st)
-		if err != nil {
-			return err
-		}
-		var m map[string]interface{}
-		if err := json.Unmarshal(raw, &m); err != nil {
-			return err
-		}
-		return s.featureRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
-			CharacterID: charID,
-			FeatureKey:  domainfeature.FeatureClassQuest,
-			State:       m,
-		})
-	}
-	s.classQuestMemMu.Lock()
-	if s.classQuestMem == nil {
-		s.classQuestMem = make(map[int64]*classQuestState)
-	}
-	cp := *st
-	s.classQuestMem[charID] = &cp
-	s.classQuestMemMu.Unlock()
-	return nil
 }
 
 func (s *Service) findActiveClassQuestUnlocked(ctx context.Context, charID int64) (*quest.QuestProgress, error) {

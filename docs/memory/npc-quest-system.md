@@ -118,4 +118,20 @@ See `quest-battle-rules.md`.
 - **Nhận lại theo ngày (B4) & `lm` (B5):** `type=9` xử lý giống `type=6` trong `GetCompletedQuestIDs` và xoá dòng `character_quests` khi trả xong. `CachedQuestRepository.Save` và `Update` huỷ `deletedQuests` và cập nhật thẳng xuống DB khi `coldLoader != nil && redisClient == nil`. `type=6` có `lm` trong `1..10` dùng `player.count_quest_completions_since(char, todayStart)` (các giá trị khác giữ `1`/ngày).
 - **Phí nhận `rt=10` (C4) & `rt=13` (D1):**
   - `rt=10` trừ `CurrencyExpBattle` (`242`) cho 25 nhiệm vụ tạm miễn phí + 7 nhiệm vụ `type=6` (`1669, 1670, 1671, 1662, 5191, 5192, 5193`). Giữ đóng `1102`.
+
+## FIX_84 — Nhiệm vụ gia tộc (`type=3`) & Dọn 123 dòng mồ côi
+- **Trạng thái ngày (`FeatureClassQuest = "class_quest"`):** `{day, n, d, offer}` trong `internal/application/quest/class_quest.go` (không nuốt lỗi JSON/DB; từ chối thao tác khi đọc/ghi lỗi). Reset về 0 theo `gametime.DayKey`.
+- **Ánh xạ Đạo Sư (`A1`, `Q5`):** `FindClassMasterNPC(gd, classID)` tìm NPC `type=11` có `class_id == char.ClassID` (không viết cứng ID). `EffectiveFinishNPC` quy đổi `finish_npc=-1` thành Đạo Sư của mình ở mọi chỗ so NPC (`npc_interaction`, `notify`, `combat/battle`, `FinishQuest`, `EnrichQuestDTO.pos`/`fName`), nhưng **giữ `data["finishNpc"] = -1`** gửi về client.
+- **Nhận nhiệm vụ (`M29`, `M30`, `Q1`, `Q2`, `Q7`):**
+  - 10 lượt/ngày (`n` tăng lúc nhận, không hoàn khi bỏ, tối đa 1 nhiệm vụ `type=3` đang giữ).
+  - Bốc loại trước với tỉ lệ ngang nhau (`Visit` `6001–6018`, `Herb` `6051–6056`, `Supply` `6101–6184`, `Pet` `6401–6557`, `Patrol` `6701–6714`, `Traitor` `6801–6806`), loại trừ 12 mã `6139, 6174–6184` (`Q7`). Giữ `offer` tới khi nhận hoặc sang ngày (`Q1`).
+  - `tryHandleClassMasterClick` + `handleClassQuestOfferScript` (`npc/class_quest_npc.go`) thay `tryHandleNPC489`; giữ nguyên nhiệm vụ loại khác của Đạo Sư; gửi `onClassQuest({flag, data}, npcId)`.
+  - `TakeQuest` / `TakeBuildQuest` kiểm map Đạo Sư và `AcceptQuestWithFeeInfo` bắt buộc khớp `offer`, `n < 10`, không giữ nhiệm vụ `type=3` khác.
+- **Trả, thưởng, làm lại theo ngày (`B1–B4`, `Q3`, `Q4`, `Q6`):**
+  - `FinishQuest` kiểm map NPC trả thực tế phía server (chặn trả từ xa cả nhiệm vụ Thăm Hỏi `6001–6018`).
+  - `type=3` nằm trong `isDailyResetQuestType`, xoá dòng tiến độ khi trả xong, nhận lại vào ngày hôm sau.
+  - Hệ số thưởng lấy từ `min(d, 9)` (số nhiệm vụ đã xong trong ngày, **không** dùng `QuestN`); `CalcClassQuestExp` / `CalcClassQuestMoney` kẹp cấp trên 160 về `160`. `QuestN` vẫn tăng như cũ.
+- **Dược liệu (`C`):** `npc/class_herb.go` xử lý 6 NPC `1681–1686 → 3260–3265` với khoá theo nhân vật, phát qua `item.Ledger`, không vượt quá số cần, đẩy `PushCollectQuestNpcStates` khi đủ món.
+- **Tuần Tra & Phản Đồ (`D`):** `npc/class_quest_battle.go` mở menu `onList` với script `class_quest_battle_<npc>_<quest>`, đánh 1 con/trận (`min_level / 2`), kiểm lại map/Đạo Sư/nhiệm vụ khi chọn, không nới `bossQuestOverrideIDs`.
+- **Dữ liệu (`E1–E2`):** Seed idempotent `supabase/seeds/zzz_fix84_orphan_quest_rows.sql` xoá 123 dòng mồ côi (`120` `quest_require`, `2` `quest_award`, `1` `quest_pre`), đăng ký trong `auto_apply_seeds.txt`. Test canh DB `TestFIX84E_QuestDataIntegrityNoOrphans` (`postgres/fix84_quest_integrity_test.go`).
   - `rt=13` trừ điểm năng nổ trong ngày (`player.spend_character_daily_act` / `player.refund_character_daily_act`, hoàn về đúng ngày đã trừ khi lỗi lưu nhiệm vụ). Mở 20 nhiệm vụ đổi kim phiếu (`2769–2778`, `3155–3164`).
