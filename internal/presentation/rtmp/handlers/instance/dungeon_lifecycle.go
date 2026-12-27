@@ -121,7 +121,7 @@ func (d *DungeonLifecycle) OnGroupMemberRemoved(ctx context.Context, charID int6
 		_ = conn.SendCallback("onSystemMidMsg", "Bạn đã rời nhóm, sẽ được đưa ra khỏi phó bản sau khi kết thúc trận đấu.")
 		return
 	}
-	d.evictPlayer(ctx, run.ID, charID, conn, reason)
+	d.evictPlayer(ctx, run.ID, charID, conn, reason, true)
 }
 
 func (d *DungeonLifecycle) OnGroupLeaderChanged(ctx context.Context, oldLeaderID, newLeaderID int64) {
@@ -185,11 +185,17 @@ func (d *DungeonLifecycle) EvictForChannelChange(ctx context.Context, conn *rtmp
 	return true, safeMap, safeX, safeY
 }
 
-func (d *DungeonLifecycle) evictPlayer(ctx context.Context, runID, charID int64, conn *rtmp.Connection, reason string) {
+func (d *DungeonLifecycle) evictPlayer(ctx context.Context, runID, charID int64, conn *rtmp.Connection, reason string, notifyLeader bool) {
 	safeMap := dungeonrun.SafeReturnMapID
 	safeX, safeY := d.safePoint(safeMap)
 	if runID > 0 {
-		if _, err := d.runs.MarkLeft(ctx, runID, charID); err != nil {
+		var err error
+		if notifyLeader {
+			_, err = d.runs.MarkLeft(ctx, runID, charID)
+		} else {
+			_, err = d.runs.MarkLeftSilent(ctx, runID, charID)
+		}
+		if err != nil {
 			d.logger.Error("dungeon evict MarkLeft failed", zap.Int64("run_id", runID), zap.Int64("char_id", charID), zap.Error(err))
 		}
 	}
@@ -294,18 +300,24 @@ func (d *DungeonLifecycle) HandlePostLogin(ctx *rtmp.RPCContext, char *domaincha
 }
 
 func (d *DungeonLifecycle) FlushPendingEvictAfterBattle(ctx context.Context, charID int64) {
-	if d == nil || d.runs == nil || !d.runs.HasPendingEvict(charID) {
+	if d == nil || d.runs == nil || charID <= 0 {
 		return
 	}
 	conn := d.lookupConn(charID)
 	if conn != nil && conn.IsInBattle() {
 		return
 	}
-	var runID int64
-	if r, ok := d.runs.ActiveRunForChar(charID); ok && r != nil {
-		runID = r.ID
+	if d.runs.HasPendingEvict(charID) {
+		var runID int64
+		if r, ok := d.runs.ActiveRunForChar(charID); ok && r != nil {
+			runID = r.ID
+		}
+		d.evictPlayer(ctx, runID, charID, conn, "Bạn đã rời nhóm nên được đưa ra khỏi phó bản.", true)
+		return
 	}
-	d.evictPlayer(ctx, runID, charID, conn, "Bạn đã rời nhóm nên được đưa ra khỏi phó bản.")
+	if r, ok := d.runs.ActiveRunForChar(charID); ok && r != nil && !d.runs.Now().Before(r.EndAt) {
+		d.evictPlayer(ctx, r.ID, charID, conn, "Đã hết thời gian phiên phó bản, bạn được đưa về Đông Huyền Thành.", false)
+	}
 }
 
 func (d *DungeonLifecycle) Tick(ctx context.Context, now time.Time) {
@@ -360,6 +372,6 @@ func (d *DungeonLifecycle) expireRun(ctx context.Context, run *dungeonrun.Run) {
 		if conn != nil && conn.IsInBattle() {
 			continue
 		}
-		d.evictPlayer(ctx, run.ID, mid, conn, "Đã hết thời gian phiên phó bản, bạn được đưa về Đông Huyền Thành.")
+		d.evictPlayer(ctx, run.ID, mid, conn, "Đã hết thời gian phiên phó bản, bạn được đưa về Đông Huyền Thành.", false)
 	}
 }

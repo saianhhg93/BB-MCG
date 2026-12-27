@@ -384,6 +384,9 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 					h.broadcastSceneCharState(ctx.Connection, ctx.CharacterID, clientCharStateNormal)
 				}
 			}
+			if h.postBattleClear != nil {
+				h.postBattleClear(ctx.Context, characterID)
+			}
 			if ctx.Connection.IsWebSocket() {
 				return nil, nil
 			}
@@ -606,6 +609,9 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 	h.broadcastSceneCharState(ctx.Connection, ctx.CharacterID, clientCharStateNormal)
 	ctx.Connection.SetRandomEncounterCooldown(ctx.Timestamp.Add(randomEncounterCooldown))
 	h.combatService.AckBattleCleanup(battleID, characterID)
+	if parseErr == nil && h.postBattleClear != nil {
+		h.postBattleClear(ctx.Context, characterID)
+	}
 
 	h.logger.Info("Battle play ended",
 		zap.String("battle_id", battleID),

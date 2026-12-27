@@ -4,8 +4,8 @@ package instance
 import (
 	"context"
 
-	appinstance "mcgame-server/internal/application/instance"
 	"mcgame-server/internal/application/dungeonrun"
+	appinstance "mcgame-server/internal/application/instance"
 	"mcgame-server/internal/application/stagerun"
 	domainchar "mcgame-server/internal/domain/character"
 	combatdomain "mcgame-server/internal/domain/combat"
@@ -27,9 +27,6 @@ func (h *Handler) OnStageBattlePlayEnd(ctx *rtmp.RPCContext, charID int64, battl
 					_ = ctx.Connection.SendCallback("onSystemMidMsg", notice)
 				}
 			}
-		}
-		if h.dungeonLife != nil {
-			h.dungeonLife.FlushPendingEvictAfterBattle(ctx.Context, charID)
 		}
 	case stagerun.StageCorridor:
 		if h.corridorSvc != nil {

@@ -1,7 +1,46 @@
-// Pending reward state transitions and deferred post-battle eviction helpers for dungeonrun.Service.
+// Pending reward state transitions, per-run progress mutex, and deferred eviction helpers for dungeonrun.Service.
 package dungeonrun
 
-import "context"
+import (
+	"context"
+	"sync"
+
+	"go.uber.org/zap"
+)
+
+func (s *Service) log() *zap.Logger {
+	s.mu.RLock()
+	l := s.logger
+	s.mu.RUnlock()
+	if l == nil {
+		return zap.NewNop()
+	}
+	return l
+}
+
+func (s *Service) lockRun(runID int64) func() {
+	s.mu.Lock()
+	if s.runLocks == nil {
+		s.runLocks = make(map[int64]*sync.Mutex)
+	}
+	rmu, ok := s.runLocks[runID]
+	if !ok {
+		rmu = &sync.Mutex{}
+		s.runLocks[runID] = rmu
+	}
+	s.mu.Unlock()
+	rmu.Lock()
+	return rmu.Unlock
+}
+
+func (s *Service) runLeaderID(runID int64) int64 {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if cur, ok := s.runs[runID]; ok && cur != nil {
+		return cur.LeaderID
+	}
+	return 0
+}
 
 func (s *Service) SetPendingReward(ctx context.Context, runID, charID int64, reward PendingReward) (bool, error) {
 	if s.repo == nil {
@@ -98,4 +137,61 @@ func (s *Service) PendingEvictCharIDs() []int64 {
 		out = append(out, cid)
 	}
 	return out
+}
+
+func (s *Service) TransferLeader(ctx context.Context, runID, newLeaderID int64) (bool, error) {
+	if s.repo == nil {
+		return false, ErrRunNotFound
+	}
+	ok, err := s.repo.SetLeader(ctx, runID, newLeaderID)
+	if err != nil || !ok {
+		return ok, err
+	}
+	var oldLeaderID int64
+	var notifyRun *Run
+	var notifyFn func(run *Run, oldLeaderID, newLeaderID int64)
+	s.mu.Lock()
+	if cur, exists := s.runs[runID]; exists && cur != nil {
+		oldLeaderID = cur.LeaderID
+		cur.LeaderID = newLeaderID
+		if oldLeaderID != newLeaderID {
+			notifyRun = cur.Clone()
+			notifyFn = s.onLeaderChange
+		}
+	}
+	s.mu.Unlock()
+	if notifyFn != nil && notifyRun != nil {
+		notifyFn(notifyRun, oldLeaderID, newLeaderID)
+	}
+	if oldLeaderID != newLeaderID {
+		s.unlockGatesForNewLeader(ctx, runID, newLeaderID)
+	}
+	return true, nil
+}
+
+func (s *Service) EndRun(ctx context.Context, runID int64) (bool, error) {
+	if s.repo == nil {
+		return false, ErrRunNotFound
+	}
+	ok, err := s.repo.EndRun(ctx, runID)
+	if err != nil {
+		return false, err
+	}
+	s.mu.Lock()
+	if cur, exists := s.runs[runID]; exists && cur != nil {
+		cur.Status = RunStatusEnded
+		for cid, m := range cur.Members {
+			if m != nil {
+				m.Status = MemberStatusLeft
+			}
+			delete(s.pendingEvict, cid)
+			if s.charToRun[cid] == runID {
+				delete(s.charToRun, cid)
+			}
+		}
+		delete(s.runs, runID)
+		delete(s.runLocks, runID)
+	}
+	s.mu.Unlock()
+	return ok, nil
 }

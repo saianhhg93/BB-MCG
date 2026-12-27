@@ -122,7 +122,7 @@ func (s *Service) OnQuestFinished(ctx context.Context, charID, questID int64) er
 			p.QuestFinishes[qid] = append(p.QuestFinishes[qid], charID)
 			changed = true
 		}
-		if charID == run.LeaderID {
+		if charID == s.runLeaderID(run.ID) {
 			for gateID, rule := range DesertTreasureLockedGates {
 				if rule.QuestID == qid && !p.OpenedGates[gateID] {
 					if p.OpenedGates == nil {

@@ -227,3 +227,53 @@ func TestDungeonLifecycle_ReconnectWarningsAndTimeout(t *testing.T) {
 		t.Fatalf("player should be evicted to map 9 after battle ends: run=%d map=%d", c1.GetInstanceRunID(), cRepo.chars[1].MapID)
 	}
 }
+
+func TestDungeonLifecycle_ExpireRunDoesNotSpamLeaderChangeNotices(t *testing.T) {
+	logger := zaptest.NewLogger(t)
+	now := time.Date(2026, 12, 27, 12, 0, 0, 0, time.UTC)
+	dRepo := &lifeMemDungeonRepo{runs: make(map[int64]*dungeonrun.Run)}
+	runs := dungeonrun.NewService(dRepo)
+	runs.SetClock(func() time.Time { return now })
+
+	cRepo := &lifeMemCharRepo{chars: map[int64]*domainchar.Character{
+		1: {ID: 1, Name: "L1", MapID: 500},
+		2: {ID: 2, Name: "M2", MapID: 500},
+		3: {ID: 3, Name: "M3", MapID: 500},
+	}}
+	sm := infrartmp.NewSceneManager()
+	srv := infrartmp.NewServer(config.RTMPConfig{}, logger, nil)
+	life := NewDungeonLifecycle(runs, appchar.NewService(cRepo, logger), appscene.NewService(cRepo, nil, nil, nil, logger), sm, srv, logger)
+
+	spec, _ := dungeonrun.SpecByKey(dungeonrun.DesertTreasureKey)
+	run, err := runs.CreateRun(context.Background(), spec, 1, 1, 1, []int64{1, 2, 3})
+	if err != nil {
+		t.Fatalf("CreateRun: %v", err)
+	}
+
+	spies := map[int64]*lifeSpyTransport{}
+	for _, cid := range []int64{1, 2, 3} {
+		conn := infrartmp.NewConnection(uint32(cid), nil, nil, logger)
+		spy := &lifeSpyTransport{}
+		spies[cid] = spy
+		conn.SetTransport(spy)
+		conn.SetChannelID(1)
+		conn.SetSession("s", "a", "u")
+		conn.SetCharacter(string(rune('0' + cid)))
+		conn.SetSceneInfo(500, cid)
+		conn.SetInstanceRunID(run.ID)
+		sm.AddToScene(1, 500, conn)
+		srv.RegisterConnection(conn)
+	}
+
+	now = run.EndAt.Add(time.Second)
+	life.Tick(context.Background(), now)
+
+	for _, cid := range []int64{1, 2, 3} {
+		if n := spies[cid].countMsg("trưởng nhóm mới"); n != 0 {
+			t.Fatalf("expireRun must not send leader-change notices, char %d got %d", cid, n)
+		}
+		if cRepo.chars[cid].MapID != 9 {
+			t.Fatalf("expected char %d evicted to map 9, got %d", cid, cRepo.chars[cid].MapID)
+		}
+	}
+}

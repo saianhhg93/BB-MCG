@@ -201,3 +201,68 @@ func TestDesertTreasureBattle_GroupRosterM35Q3AndQ8(t *testing.T) {
 		t.Fatal("Q8: killed Bồi Táng Phẩm 898 must be rejected")
 	}
 }
+
+func TestDesertTreasureBattle_DeadLeaderRejected(t *testing.T) {
+	logger := zaptest.NewLogger(t)
+	gd := gamedata.NewManager(nil, logger)
+	rawC324, _ := json.Marshal(models.CreatureTemplate{ID: 324, Name: "Bất Hủ Vương", Life: 3500, GrowBase: 1, AttStrength: 900, AttAgility: 200, AttStamina: 600, AttIntelligence: 300, AttEnergy: 200, AptStrength: 4000, AptAgility: 3000, AptStamina: 3000, AptIntelligence: 3500, AptEnergy: 3500})
+	rawNC684, _ := json.Marshal(models.NpcCreatureTemplate{ID: 1451, Nid: 684, Cid: 324, Level: 60, BossFlag: 1})
+	_ = gd.GetCache().LoadTable(models.TableCreature, []json.RawMessage{rawC324})
+	_ = gd.GetCache().LoadTable(models.TableNpcCreature, []json.RawMessage{rawNC684})
+
+	charRepo := &dtTestCharRepo{chars: map[int64]*domainchar.Character{
+		1: {ID: 1, Name: "DeadLeader", Level: 60, CurrentHP: 0, MapID: 500},
+		2: {ID: 2, Name: "AliveMember", Level: 60, CurrentHP: 1000, MapID: 500},
+	}}
+	dSvc := dungeonrun.NewService(&npcMemDungeonRepo{runs: map[int64]*dungeonrun.Run{}})
+	spec, _ := dungeonrun.SpecByKey(dungeonrun.DesertTreasureKey)
+	_, _ = dSvc.CreateRun(context.Background(), spec, 1, 1, 1, []int64{1, 2})
+
+	bRepo := newSpyDTBattleRepo()
+	combatSvc := appcombat.NewService(bRepo, nil, nil, charRepo, nil, &dtEmptyPetRepo{}, logger)
+	combatSvc.SetGameDataManager(gd)
+	starter := &realDTStageStarter{svc: combatSvc}
+
+	srv := infrartmp.NewServer(config.RTMPConfig{}, logger, nil)
+	h := NewHandler(nil, appchar.NewService(charRepo, logger), nil, infrartmp.NewSceneManager(), nil, logger)
+	h.SetCombatService(combatSvc)
+	h.SetStageCombatStarter(starter)
+	h.SetDungeonRunService(dSvc)
+	h.SetRTMPServer(srv)
+	h.SetGameDataManager(gd)
+
+	leaderSpy := &spyNPCTransport{}
+	c1 := infrartmp.NewConnection(1, nil, nil, logger)
+	c1.SetTransport(leaderSpy)
+	c1.SetChannelID(1)
+	c1.SetSession("s1", "a1", "u1")
+	c1.SetCharacter("1")
+	c1.SetSceneInfo(500, 1)
+	srv.RegisterConnection(c1)
+
+	c2 := infrartmp.NewConnection(2, nil, nil, logger)
+	c2.SetTransport(&spyNPCTransport{})
+	c2.SetChannelID(1)
+	c2.SetSession("s2", "a2", "u2")
+	c2.SetCharacter("2")
+	c2.SetSceneInfo(500, 2)
+	srv.RegisterConnection(c2)
+
+	ctx1 := &infrartmp.RPCContext{Context: context.Background(), ConnID: 1, CharacterID: "1", Connection: c1}
+	handled, _, err := h.tryHandleDesertTreasureBattleClick(ctx1, 1, 684)
+	if !handled || err != nil {
+		t.Fatalf("unexpected result: handled=%v err=%v", handled, err)
+	}
+	if starter.last != nil {
+		t.Fatalf("dead leader must not start battle or pull alive member in, roster=%v", starter.roster)
+	}
+	gotMsg := false
+	for _, m := range leaderSpy.msgs {
+		if m.method == "onSystemMidMsg" {
+			gotMsg = true
+		}
+	}
+	if !gotMsg {
+		t.Fatalf("expected onSystemMidMsg explaining dead leader cannot start battle, got %+v", leaderSpy.msgs)
+	}
+}

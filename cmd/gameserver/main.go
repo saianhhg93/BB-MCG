@@ -1132,6 +1132,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	dungeonRunRepo := postgres.NewDungeonRunRepository(gameDb)
 	dungeonRunService := appdungeonrun.NewService(dungeonRunRepo)
+	dungeonRunService.SetLogger(log)
 	if loadedRuns, err := dungeonRunService.LoadActiveRuns(context.Background()); err != nil {
 		log.Error("Failed to load active dungeon runs on startup", zap.Error(err))
 	} else {
@@ -1141,6 +1142,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	dungeonLifecycle := instancehandler.NewDungeonLifecycle(dungeonRunService, charService, sceneService, rtmpServer.GetSceneManager(), rtmpServer, log)
 	dungeonLifecycle.SetRewardFlusher(dungeonRewardService)
 	instanceHandler.SetDungeonLifecycle(dungeonLifecycle, dungeonRewardService)
+	combatHandler.SetPostBattleClearHook(dungeonLifecycle.FlushPendingEvictAfterBattle)
 	rtmpServer.GetSceneManager().SetInstanceHooks(dungeonRunService.IsRunMap, dungeonLifecycle.OnSceneLeaveRun)
 	npcHandler.SetDungeonRunService(dungeonRunService)
 	sceneHandler.SetDungeonRuns(dungeonRunService)

@@ -378,3 +378,85 @@ func TestDesertTreasureEntry_MissingTicketAndRollback(t *testing.T) {
 		}
 	}
 }
+
+func TestDesertTreasureEntry_RollbackPreservesBoundAndSyncsSlots(t *testing.T) {
+	logger := zaptest.NewLogger(t)
+	charRepo := &dtTestCharRepo{chars: map[int64]*domainchar.Character{
+		1: {ID: 1, Name: "Leader", Level: 60, MapID: 14},
+		2: {ID: 2, Name: "Alice", Level: 65, MapID: 14},
+	}}
+	charSvc := appchar.NewService(charRepo, logger)
+	sceneSvc := appscene.NewService(charRepo, nil, nil, nil, logger)
+	sm := infrartmp.NewSceneManager()
+	srv := infrartmp.NewServer(config.RTMPConfig{}, logger, nil)
+
+	itemRepo := newDTTestItemRepo()
+	_ = itemRepo.Create(context.Background(), &domainitem.Item{
+		CharacterID: 1, TemplateID: 293, ItemType: domainitem.ItemTypeConsumable, StackCount: 1, IsBound: true, SlotType: domainitem.SlotTypeBag, SlotIndex: 2,
+	})
+	_ = itemRepo.Create(context.Background(), &domainitem.Item{
+		CharacterID: 2, TemplateID: 293, ItemType: domainitem.ItemTypeConsumable, StackCount: 2, IsBound: true, SlotType: domainitem.SlotTypeBag, SlotIndex: 4,
+	})
+	itemSvc := appitem.NewService(itemRepo, logger)
+
+	g := &domaingroup.Group{
+		ID:       10,
+		LeaderID: 1,
+		Members:  []domaingroup.Member{{CharID: 1, IsLeader: true}, {CharID: 2}},
+	}
+	dRepo := &npcMemDungeonRepo{failCreate: true, runs: make(map[int64]*dungeonrun.Run)}
+	h := NewHandler(sceneSvc, charSvc, nil, sm, nil, logger)
+	h.SetItemService(itemSvc)
+	h.SetGroupService(appgroup.NewService(&staticGroupRepo{group: g}))
+	h.SetRTMPServer(srv)
+	h.SetDungeonRunService(dungeonrun.NewService(dRepo))
+
+	spies := map[int64]*spyNPCTransport{}
+	for _, cid := range []int64{1, 2} {
+		conn := infrartmp.NewConnection(uint32(cid), nil, nil, logger)
+		spy := &spyNPCTransport{}
+		spies[cid] = spy
+		conn.SetTransport(spy)
+		conn.SetChannelID(1)
+		conn.SetSession("s", "a", "u")
+		conn.SetCharacter(strconv.FormatInt(cid, 10))
+		conn.SetSceneInfo(14, cid)
+		sm.AddToScene(1, 14, conn)
+		srv.RegisterConnection(conn)
+	}
+
+	ctx := &infrartmp.RPCContext{Context: context.Background(), ConnID: 1, CharacterID: "1", Connection: srv.GetConnection(1)}
+	if err := h.enterDesertTreasure(ctx, 1, 198); err != nil {
+		t.Fatalf("enterDesertTreasure err: %v", err)
+	}
+
+	it1, _ := itemSvc.GetInventory(context.Background(), 1)
+	if len(it1) != 1 || !it1[0].IsBound || it1[0].StackCount != 1 || it1[0].SlotIndex != 2 {
+		t.Fatalf("leader ticket rollback mismatch: %+v", it1)
+	}
+	it2, _ := itemSvc.GetInventory(context.Background(), 2)
+	if len(it2) != 1 || !it2[0].IsBound || it2[0].StackCount != 2 || it2[0].SlotIndex != 4 {
+		t.Fatalf("member ticket rollback mismatch: %+v", it2)
+	}
+	hasDel1, hasAdd1 := false, false
+	for _, m := range spies[1].msgs {
+		if m.method == "onDelCharactorSlot" {
+			hasDel1 = true
+		}
+		if m.method == "onAddCharactorSlot" {
+			hasAdd1 = true
+		}
+	}
+	if !hasDel1 || !hasAdd1 {
+		t.Fatalf("leader rollback must delete old slot and re-add restored item, got %+v", spies[1].msgs)
+	}
+	hasAdd2 := false
+	for _, m := range spies[2].msgs {
+		if m.method == "onAddCharactorSlot" {
+			hasAdd2 = true
+		}
+	}
+	if hasAdd2 {
+		t.Fatalf("member stack=2 rollback must not add extra slot, got %+v", spies[2].msgs)
+	}
+}

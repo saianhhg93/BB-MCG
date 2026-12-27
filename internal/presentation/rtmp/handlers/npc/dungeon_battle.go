@@ -48,6 +48,28 @@ func (h *Handler) tryHandleDesertTreasureBattleClick(ctx *rtmp.RPCContext, chara
 		}
 	}
 
+	if ctx.Connection == nil || ctx.Connection.IsInBattle() {
+		if ctx.Connection != nil {
+			_ = ctx.Connection.SendCallback("onSystemMidMsg", "Bạn đang trong trận đấu, không thể khiêu chiến.")
+		}
+		return true, nil, nil
+	}
+	if afkMap[characterID] {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Bạn đang tạm rời nhóm, không thể khiêu chiến.")
+		return true, nil, nil
+	}
+	if h.charService != nil {
+		leaderChar, lErr := h.charService.GetByID(ctx.Context, characterID)
+		if lErr != nil || leaderChar == nil {
+			_ = ctx.Connection.SendCallback("onSystemMidMsg", "Không thể kiểm tra trạng thái nhân vật.")
+			return true, nil, nil
+		}
+		if leaderChar.CurrentHP <= 0 {
+			_ = ctx.Connection.SendCallback("onSystemMidMsg", "Bạn đã hết máu, hãy hồi phục trước khi khiêu chiến.")
+			return true, nil, nil
+		}
+	}
+
 	activeMembers := make([]*dungeonrun.Member, 0, len(run.Members))
 	for _, m := range run.Members {
 		if m != nil && m.Status == dungeonrun.MemberStatusIn {

@@ -7,6 +7,8 @@ import (
 
 	appcombat "mcgame-server/internal/application/combat"
 	"mcgame-server/internal/gamedata/predef"
+
+	"go.uber.org/zap"
 )
 
 const (
@@ -165,7 +167,7 @@ func (s *Service) OnStageBattleEnd(
 	if rollFn == nil {
 		rollFn = rand.Float64
 	}
-	_, _ = s.MutateProgress(ctx, ev.InstanceRunID, func(p *Progress) bool {
+	if _, err := s.MutateProgress(ctx, ev.InstanceRunID, func(p *Progress) bool {
 		if IsDesertTreasureTreasureNPC(ev.BossNID) {
 			if p.KilledTreasures == nil {
 				p.KilledTreasures = make(map[int]bool)
@@ -187,7 +189,13 @@ func (s *Service) OnStageBattleEnd(
 			return true
 		}
 		return false
-	})
+	}); err != nil {
+		s.log().Error("desert treasure battle progress update failed",
+			zap.Int64("run_id", ev.InstanceRunID),
+			zap.Int("npc_id", ev.BossNID),
+			zap.String("stage_key", ev.StageKey),
+			zap.Error(err))
+	}
 
 	if ev.BossNID == DesertTreasurePharaohNPCID {
 		for _, charID := range ev.PlayerIDs {
@@ -201,7 +209,13 @@ func (s *Service) OnStageBattleEnd(
 				}
 			}
 			reward := CalcDesertTreasurePharaohReward(lv, rollFn())
-			_, _ = s.SetPendingReward(ctx, ev.InstanceRunID, charID, reward)
+			if _, err := s.SetPendingReward(ctx, ev.InstanceRunID, charID, reward); err != nil {
+				s.log().Error("desert treasure pending reward persist failed",
+					zap.Int64("run_id", ev.InstanceRunID),
+					zap.Int("npc_id", ev.BossNID),
+					zap.Int64("char_id", charID),
+					zap.Error(err))
+			}
 		}
 	}
 }

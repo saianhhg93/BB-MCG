@@ -7,13 +7,17 @@ import (
 	"time"
 
 	"mcgame-server/pkg/gametime"
+
+	"go.uber.org/zap"
 )
 
 type Service struct {
 	repo           Repository
 	clock          func() time.Time
+	logger         *zap.Logger
 	mu             sync.RWMutex
 	runs           map[int64]*Run
+	runLocks       map[int64]*sync.Mutex
 	charToRun      map[int64]int64
 	entryInFlight  map[int64]bool
 	pendingEvict   map[int64]bool
@@ -24,11 +28,22 @@ func NewService(repo Repository) *Service {
 	return &Service{
 		repo:          repo,
 		clock:         gametime.Now,
+		logger:        zap.NewNop(),
 		runs:          make(map[int64]*Run),
+		runLocks:      make(map[int64]*sync.Mutex),
 		charToRun:     make(map[int64]int64),
 		entryInFlight: make(map[int64]bool),
 		pendingEvict:  make(map[int64]bool),
 	}
+}
+
+func (s *Service) SetLogger(logger *zap.Logger) {
+	if logger == nil {
+		logger = zap.NewNop()
+	}
+	s.mu.Lock()
+	s.logger = logger
+	s.mu.Unlock()
 }
 
 func (s *Service) SetClock(fn func() time.Time) {
@@ -239,6 +254,9 @@ func (s *Service) IsRunMap(runID int64, mapID int) bool {
 }
 
 func (s *Service) MutateProgress(ctx context.Context, runID int64, fn func(p *Progress) bool) (*Run, error) {
+	unlockRun := s.lockRun(runID)
+	defer unlockRun()
+
 	s.mu.RLock()
 	r, ok := s.runs[runID]
 	if !ok || r == nil || r.Status != RunStatusActive {
@@ -278,6 +296,14 @@ func (s *Service) GetRunOrErr(runID int64) (*Run, error) {
 }
 
 func (s *Service) MarkLeft(ctx context.Context, runID, charID int64) (LeaveResult, error) {
+	return s.markLeft(ctx, runID, charID, true)
+}
+
+func (s *Service) MarkLeftSilent(ctx context.Context, runID, charID int64) (LeaveResult, error) {
+	return s.markLeft(ctx, runID, charID, false)
+}
+
+func (s *Service) markLeft(ctx context.Context, runID, charID int64, notify bool) (LeaveResult, error) {
 	var res LeaveResult
 	if s.repo == nil {
 		return res, ErrRunNotFound
@@ -316,11 +342,14 @@ func (s *Service) MarkLeft(ctx context.Context, runID, charID int64) (LeaveResul
 				}
 			}
 			delete(s.runs, runID)
+			delete(s.runLocks, runID)
 		} else if marked && newLeaderID > 0 && cur.LeaderID != newLeaderID {
 			res.LeaderChanged = true
 			cur.LeaderID = newLeaderID
-			notifyRun = cur.Clone()
-			notifyFn = s.onLeaderChange
+			if notify {
+				notifyRun = cur.Clone()
+				notifyFn = s.onLeaderChange
+			}
 		}
 	}
 	s.mu.Unlock()
@@ -332,60 +361,4 @@ func (s *Service) MarkLeft(ctx context.Context, runID, charID int64) (LeaveResul
 		s.unlockGatesForNewLeader(ctx, runID, res.NewLeaderID)
 	}
 	return res, nil
-}
-
-func (s *Service) TransferLeader(ctx context.Context, runID, newLeaderID int64) (bool, error) {
-	if s.repo == nil {
-		return false, ErrRunNotFound
-	}
-	ok, err := s.repo.SetLeader(ctx, runID, newLeaderID)
-	if err != nil || !ok {
-		return ok, err
-	}
-	var oldLeaderID int64
-	var notifyRun *Run
-	var notifyFn func(run *Run, oldLeaderID, newLeaderID int64)
-	s.mu.Lock()
-	if cur, exists := s.runs[runID]; exists && cur != nil {
-		oldLeaderID = cur.LeaderID
-		cur.LeaderID = newLeaderID
-		if oldLeaderID != newLeaderID {
-			notifyRun = cur.Clone()
-			notifyFn = s.onLeaderChange
-		}
-	}
-	s.mu.Unlock()
-	if notifyFn != nil && notifyRun != nil {
-		notifyFn(notifyRun, oldLeaderID, newLeaderID)
-	}
-	if oldLeaderID != newLeaderID {
-		s.unlockGatesForNewLeader(ctx, runID, newLeaderID)
-	}
-	return true, nil
-}
-
-func (s *Service) EndRun(ctx context.Context, runID int64) (bool, error) {
-	if s.repo == nil {
-		return false, ErrRunNotFound
-	}
-	ok, err := s.repo.EndRun(ctx, runID)
-	if err != nil {
-		return false, err
-	}
-	s.mu.Lock()
-	if cur, exists := s.runs[runID]; exists && cur != nil {
-		cur.Status = RunStatusEnded
-		for cid, m := range cur.Members {
-			if m != nil {
-				m.Status = MemberStatusLeft
-			}
-			delete(s.pendingEvict, cid)
-			if s.charToRun[cid] == runID {
-				delete(s.charToRun, cid)
-			}
-		}
-		delete(s.runs, runID)
-	}
-	s.mu.Unlock()
-	return ok, nil
 }

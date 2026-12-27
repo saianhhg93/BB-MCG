@@ -19,6 +19,10 @@ func (h *Handler) SetStagePlayEndHook(hook StagePlayEndHook) {
 	h.stagePlayEnd = hook
 }
 
+func (h *Handler) SetPostBattleClearHook(fn func(ctx context.Context, charID int64)) {
+	h.postBattleClear = fn
+}
+
 func (h *Handler) ResolveStageRoster(ctx context.Context, callerID int64, mapID int) (inGroup bool, isLeader bool, isAFK bool, chars []*domainchar.Character, err error) {
 	if h.groupService != nil {
 		if group, gErr := h.groupService.GetGroupByMember(ctx, callerID); gErr == nil && group != nil {

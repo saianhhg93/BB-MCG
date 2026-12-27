@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"mcgame-server/internal/application/dungeonrun"
+	appitem "mcgame-server/internal/application/item"
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -128,51 +129,41 @@ func (h *Handler) enterDesertTreasure(ctx *rtmp.RPCContext, callerID int64, npcI
 		return nil
 	}
 
-	type ticketTxn struct {
+	type ticketLedgerTxn struct {
 		charID int64
 		conn   *rtmp.Connection
-		itemID int64
-		sid    int64
-		rem    int
-		del    bool
+		ledger *appitem.Ledger
 	}
-	var consumed []ticketTxn
+	var taken []ticketLedgerTxn
 	rollbackTickets := func() {
 		if h.itemService == nil {
 			return
 		}
-		for i := len(consumed) - 1; i >= 0; i-- {
-			tx := consumed[i]
+		for i := len(taken) - 1; i >= 0; i-- {
+			tx := taken[i]
 			unlock := h.itemService.LockCharacter(tx.charID)
-			added, addErr := h.itemService.AddItemToSlot(ctx.Context, tx.charID, spec.TicketID, domainitem.ItemTypeConsumable, 1, false, domainitem.SlotTypeBag)
+			undoErr := tx.ledger.Undo(ctx.Context)
+			changes := tx.ledger.Drain()
 			unlock()
-			if addErr != nil {
-				h.logger.Error("desert treasure ticket rollback failed", zap.Int64("char_id", tx.charID), zap.Error(addErr))
-				continue
+			if undoErr != nil {
+				h.logger.Error("desert treasure ticket rollback failed", zap.Int64("char_id", tx.charID), zap.Error(undoErr))
 			}
-			if tx.conn != nil && added != nil {
-				if dto := h.itemService.BuildClientItemDTO(added); dto != nil {
-					_ = tx.conn.SendCallback("onAddCharactorSlot", dto)
-				}
-			}
+			rtmputils.SendLedgerBagUpdates(ctx.Context, tx.conn, h.itemService, tx.charID, changes)
 		}
 	}
 
 	if h.itemService != nil && spec.TicketID > 0 {
 		for _, m := range members {
-			tx, err := h.consumeTicketQuiet(ctx.Context, m.id, spec.TicketID)
+			ledger, err := h.takeTicketLedger(ctx.Context, m.id, spec.TicketID)
 			if err != nil {
 				rollbackTickets()
 				_ = ctx.Connection.SendCallback("onNpcMsg", npcID, fmt.Sprintf("Không thể trừ vé [%s] của %s.", spec.TicketName, m.char.Name))
 				return nil
 			}
-			consumed = append(consumed, ticketTxn{
+			taken = append(taken, ticketLedgerTxn{
 				charID: m.id,
 				conn:   m.conn,
-				itemID: tx.itemID,
-				sid:    tx.sid,
-				rem:    tx.rem,
-				del:    tx.del,
+				ledger: ledger,
 			})
 		}
 	}
@@ -184,15 +175,9 @@ func (h *Handler) enterDesertTreasure(ctx *rtmp.RPCContext, callerID int64, npcI
 		return nil
 	}
 
-	for _, tx := range consumed {
-		if tx.conn == nil {
-			continue
-		}
-		if tx.del {
-			_ = tx.conn.SendCallback("onDelCharactorSlot", float64(tx.itemID), float64(tx.sid))
-		} else {
-			_ = tx.conn.SendCallback("onUpChaSlotStackNum", float64(tx.itemID), float64(tx.rem), float64(tx.sid))
-		}
+	for _, tx := range taken {
+		changes := tx.ledger.Drain()
+		rtmputils.SendLedgerBagUpdates(ctx.Context, tx.conn, h.itemService, tx.charID, changes)
 	}
 
 	safeX, safeY := h.sceneService.GetSafePoint(spec.EntryMap)
@@ -228,13 +213,6 @@ func (h *Handler) enterDesertTreasure(ctx *rtmp.RPCContext, callerID int64, npcI
 	return nil
 }
 
-type quietTicketResult struct {
-	itemID int64
-	sid    int64
-	rem    int
-	del    bool
-}
-
 func (h *Handler) hasBagTicket(ctx context.Context, charID int64, templateID int) (bool, error) {
 	items, err := h.itemService.GetInventory(ctx, charID)
 	if err != nil {
@@ -248,27 +226,21 @@ func (h *Handler) hasBagTicket(ctx context.Context, charID int64, templateID int
 	return false, nil
 }
 
-func (h *Handler) consumeTicketQuiet(ctx context.Context, charID int64, templateID int) (quietTicketResult, error) {
+func (h *Handler) takeTicketLedger(ctx context.Context, charID int64, templateID int) (*appitem.Ledger, error) {
 	defer h.itemService.LockCharacter(charID)()
 	items, err := h.itemService.GetInventory(ctx, charID)
 	if err != nil {
-		return quietTicketResult{}, err
+		return nil, err
 	}
 	for _, it := range items {
 		if it == nil || it.TemplateID != templateID || it.StackCount <= 0 || it.SlotType != domainitem.SlotTypeBag {
 			continue
 		}
-		itemID, sid := it.ID, it.CalculateSID()
-		updated, deleted, err := h.itemService.ConsumeItemStackByID(ctx, charID, itemID, 1)
-		if err != nil {
-			return quietTicketResult{}, err
+		ledger := h.itemService.OpenLedger(charID)
+		if err := ledger.Take(ctx, it.ID, 1); err != nil {
+			return nil, err
 		}
-		rem := 0
-		if updated != nil {
-			rem = updated.StackCount
-			sid = updated.CalculateSID()
-		}
-		return quietTicketResult{itemID: itemID, sid: int64(sid), rem: rem, del: deleted}, nil
+		return ledger, nil
 	}
-	return quietTicketResult{}, fmt.Errorf("ticket %d not found", templateID)
+	return nil, fmt.Errorf("ticket %d not found", templateID)
 }
