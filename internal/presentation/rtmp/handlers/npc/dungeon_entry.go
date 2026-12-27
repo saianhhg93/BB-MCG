@@ -1,4 +1,4 @@
-// Dungeon run entry validation, atomic ticket consumption with rollback, and party teleport for Desert Treasure.
+// Dungeon run entry validation, atomic ticket consumption with rollback, and party teleport for every declared dungeon.
 package npc
 
 import (
@@ -21,12 +21,7 @@ func (h *Handler) SetDungeonRunService(svc *dungeonrun.Service) {
 	h.dungeonRuns = svc
 }
 
-func (h *Handler) enterDesertTreasure(ctx *rtmp.RPCContext, callerID int64, npcID int) error {
-	spec, ok := dungeonrun.SpecByKey(dungeonrun.DesertTreasureKey)
-	if !ok {
-		_ = ctx.Connection.SendCallback("onNpcMsg", npcID, "Phó bản Kho Báu Đại Mạc chưa được cấu hình.")
-		return nil
-	}
+func (h *Handler) enterDungeon(ctx *rtmp.RPCContext, callerID int64, npcID int, spec dungeonrun.DungeonSpec, confirmed bool) error {
 	if h.dungeonRuns == nil {
 		_ = ctx.Connection.SendCallback("onNpcMsg", npcID, "Hệ thống phiên phó bản chưa sẵn sàng.")
 		return nil
@@ -42,7 +37,7 @@ func (h *Handler) enterDesertTreasure(ctx *rtmp.RPCContext, callerID int64, npcI
 		}
 		if g != nil {
 			if g.LeaderID != callerID {
-				_ = ctx.Connection.SendCallback("onNpcMsg", npcID, "Chỉ trưởng nhóm mới có thể dẫn đội vào Kho Báu Đại Mạc.")
+				_ = ctx.Connection.SendCallback("onNpcMsg", npcID, fmt.Sprintf("Chỉ trưởng nhóm mới có thể dẫn đội vào %s.", spec.Name))
 				return nil
 			}
 			memberIDs = make([]int64, 0, len(g.Members))
@@ -129,6 +124,16 @@ func (h *Handler) enterDesertTreasure(ctx *rtmp.RPCContext, callerID int64, npcI
 		return nil
 	}
 
+	if !confirmed {
+		names := make(map[int64]string, len(members))
+		for _, m := range members {
+			names[m.id] = m.char.Name
+		}
+		if stop := h.confirmRewardedEntry(ctx, npcID, spec, memberIDs, names); stop {
+			return nil
+		}
+	}
+
 	type ticketLedgerTxn struct {
 		charID int64
 		conn   *rtmp.Connection
@@ -146,7 +151,7 @@ func (h *Handler) enterDesertTreasure(ctx *rtmp.RPCContext, callerID int64, npcI
 			changes := tx.ledger.Drain()
 			unlock()
 			if undoErr != nil {
-				h.logger.Error("desert treasure ticket rollback failed", zap.Int64("char_id", tx.charID), zap.Error(undoErr))
+				h.logger.Error("dungeon ticket rollback failed", zap.Int64("char_id", tx.charID), zap.Error(undoErr))
 			}
 			rtmputils.SendLedgerBagUpdates(ctx.Context, tx.conn, h.itemService, tx.charID, changes)
 		}
@@ -194,7 +199,7 @@ func (h *Handler) enterDesertTreasure(ctx *rtmp.RPCContext, callerID int64, npcI
 			h.sceneManager.AddToScene(callerChannel, spec.EntryMap, m.conn)
 		}
 		if err := h.charService.UpdatePosition(ctx.Context, m.id, domainchar.Position{MapID: spec.EntryMap, X: safeX, Y: safeY}); err != nil {
-			h.logger.Error("desert treasure entry update pos failed", zap.Int64("char_id", m.id), zap.Error(err))
+			h.logger.Error("dungeon entry update pos failed", zap.Int64("char_id", m.id), zap.Error(err))
 		}
 		_ = rtmputils.UpsertSocialPresence(ctx.Context, h.presenceStore, m.id, m.char.Name, spec.EntryMap, safeX, safeY, callerChannel)
 		_ = h.sendSceneResetCallbacks(m.conn)
@@ -211,6 +216,31 @@ func (h *Handler) enterDesertTreasure(ctx *rtmp.RPCContext, callerID int64, npcI
 		h.sceneManager.BroadcastToScene(callerChannel, spec.EntryMap, m.conn.ID, "onScenePlayerEntered", playerData)
 	}
 	return nil
+}
+
+func (h *Handler) confirmRewardedEntry(ctx *rtmp.RPCContext, npcID int, spec dungeonrun.DungeonSpec, memberIDs []int64, names map[int64]string) bool {
+	rewarded, err := h.dungeonRuns.RewardedToday(ctx.Context, spec, memberIDs)
+	if err != nil {
+		h.logger.Error("dungeon daily reward lookup failed", zap.String("dungeon", spec.Key), zap.Error(err))
+		_ = ctx.Connection.SendCallback("onNpcMsg", npcID, "Không thể kiểm tra thưởng trong ngày, vui lòng thử lại.")
+		return true
+	}
+	if len(rewarded) == 0 {
+		return false
+	}
+	list := make([]string, 0, len(rewarded))
+	for _, id := range rewarded {
+		list = append(list, names[id])
+	}
+	content := fmt.Sprintf("Hôm nay đã nhận thưởng boss cuối %s: %s. Những người này vẫn vào được nhưng sẽ không nhận thêm thưởng boss cuối. Vẫn vào chứ?", spec.Name, strings.Join(list, ", "))
+	options := []map[string]interface{}{
+		{"label": "Vẫn vào", "func": fmt.Sprintf("%s%d_%s", dungeonConfirmPrefix, npcID, spec.Key)},
+		{"label": "Để sau", "func": fmt.Sprintf("inst_door_close_%d", npcID)},
+	}
+	if err := ctx.Connection.SendCallbackSync("onList", npcID, spec.Name, content, options); err != nil {
+		h.logger.Error("Failed to send dungeon confirm onList", zap.Int("npc_id", npcID), zap.Error(err))
+	}
+	return true
 }
 
 func (h *Handler) hasBagTicket(ctx context.Context, charID int64, templateID int) (bool, error) {

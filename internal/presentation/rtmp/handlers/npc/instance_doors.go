@@ -216,7 +216,7 @@ func (h *Handler) handleInstanceDoorScript(ctx *rtmp.RPCContext, characterID int
 }
 
 func exitLabelForSpec(spec *instanceExitSpec) string {
-	if spec != nil && (spec.NPCID == 190 || spec.NPCID == 194) {
+	if spec != nil && spec.TargetName == "phó bản" {
 		return "Rời phó bản"
 	}
 	if spec == nil {
@@ -226,8 +226,10 @@ func exitLabelForSpec(spec *instanceExitSpec) string {
 }
 
 func (h *Handler) enterClassicInstance(ctx *rtmp.RPCContext, characterID int64, npcID int, spec *classicInstanceSpec) error {
-	if spec != nil && spec.Key == dungeonrun.DesertTreasureKey && h.dungeonRuns != nil {
-		return h.enterDesertTreasure(ctx, characterID, npcID)
+	if spec != nil && h.dungeonRuns != nil {
+		if runSpec, ok := dungeonrun.SpecByKey(spec.Key); ok {
+			return h.enterDungeon(ctx, characterID, npcID, runSpec, false)
+		}
 	}
 	if spec != nil && (spec.TargetMap == 515 || spec.TargetMap == 578 || spec.TargetMap == 2005) {
 		_ = ctx.Connection.SendCallback("onNpcMsg", npcID, "Tính năng này chưa mở.")

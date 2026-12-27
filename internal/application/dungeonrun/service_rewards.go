@@ -18,19 +18,30 @@ func (s *Service) log() *zap.Logger {
 	return l
 }
 
+type runLock struct {
+	mu   sync.Mutex
+	refs int
+}
+
 func (s *Service) lockRun(runID int64) func() {
 	s.mu.Lock()
-	if s.runLocks == nil {
-		s.runLocks = make(map[int64]*sync.Mutex)
-	}
-	rmu, ok := s.runLocks[runID]
+	lock, ok := s.runLocks[runID]
 	if !ok {
-		rmu = &sync.Mutex{}
-		s.runLocks[runID] = rmu
+		lock = &runLock{}
+		s.runLocks[runID] = lock
 	}
+	lock.refs++
 	s.mu.Unlock()
-	rmu.Lock()
-	return rmu.Unlock
+	lock.mu.Lock()
+	return func() {
+		lock.mu.Unlock()
+		s.mu.Lock()
+		lock.refs--
+		if lock.refs == 0 {
+			delete(s.runLocks, runID)
+		}
+		s.mu.Unlock()
+	}
 }
 
 func (s *Service) runLeaderID(runID int64) int64 {
@@ -50,15 +61,19 @@ func (s *Service) SetPendingReward(ctx context.Context, runID, charID int64, rew
 	if err != nil || !ok {
 		return ok, err
 	}
+	s.cachePendingReward(runID, charID, reward)
+	return true, nil
+}
+
+func (s *Service) cachePendingReward(runID, charID int64, reward PendingReward) {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	if cur, exists := s.runs[runID]; exists && cur != nil {
 		if m, mExists := cur.Members[charID]; mExists && m != nil {
 			m.RewardState = RewardStatePending
 			m.Reward = reward
 		}
 	}
-	s.mu.Unlock()
-	return true, nil
 }
 
 func (s *Service) ClaimPendingReward(ctx context.Context, runID, charID int64) (bool, error) {
@@ -190,7 +205,6 @@ func (s *Service) EndRun(ctx context.Context, runID int64) (bool, error) {
 			}
 		}
 		delete(s.runs, runID)
-		delete(s.runLocks, runID)
 	}
 	s.mu.Unlock()
 	return ok, nil

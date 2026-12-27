@@ -106,6 +106,9 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		return nil, err
 	}
 
+	if handled, err := h.handleDungeonScript(ctx, characterID, funcID); handled || err != nil {
+		return nil, err
+	}
 	if handled, err := h.handleClassicInstanceScript(ctx, characterID, funcID); handled || err != nil {
 		return nil, err
 	}
@@ -565,7 +568,7 @@ Sau khi tinh linh ở trạng thái {Thủ hộ} thì có thể tăng 5 thuộc 
 	return nil, nil
 }
 
-func (h *Handler) teleportToMap(ctx *rtmp.RPCContext, characterID int64, mapID int) error {
+func (h *Handler) moveCharacterToMap(ctx *rtmp.RPCContext, characterID int64, mapID int) error {
 	safeX, safeY := h.sceneService.GetSafePoint(mapID)
 
 	char, err := h.charService.GetByID(ctx.Context, characterID)
@@ -606,8 +609,6 @@ func (h *Handler) teleportToMap(ctx *rtmp.RPCContext, characterID int64, mapID i
 		char.PosY = safeY
 		playerData := h.sceneService.GetCharacterForClient(char)
 		h.sceneManager.BroadcastToScene(channelID, mapID, ctx.ConnID, "onScenePlayerEntered", playerData)
-
-		h.groupTransportDeps().FollowLeaderToMap(ctx.Context, characterID, oldRoomID, mapID, safeX, safeY)
 	}
 	return nil
 }

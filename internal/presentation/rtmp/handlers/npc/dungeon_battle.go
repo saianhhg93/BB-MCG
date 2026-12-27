@@ -1,8 +1,10 @@
-// Desert Treasure boss (684..689) and Bồi Táng Phẩm (898..908) battle entry with group roster, Q3/Q8, and M35 scaling.
+// Battle entry for every NPC a dungeon declares as a battle: run and leader checks, roster, re-fight rules, stat scaling.
 package npc
 
 import (
 	"context"
+	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 
@@ -13,96 +15,134 @@ import (
 	"go.uber.org/zap"
 )
 
-func (h *Handler) tryHandleDesertTreasureBattleClick(ctx *rtmp.RPCContext, characterID int64, npcID int) (bool, interface{}, error) {
-	expectedMap, isDT := dungeonrun.DesertTreasureEncounterMap(npcID)
-	if !isDT {
+func (h *Handler) dungeonNote(ctx *rtmp.RPCContext, msg string) {
+	if ctx.Connection != nil && msg != "" {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", msg)
+	}
+}
+
+func (h *Handler) tryHandleDungeonBattleClick(ctx *rtmp.RPCContext, characterID int64, npcID int) (bool, interface{}, error) {
+	spec, rule, ok := dungeonrun.BattleByNPC(npcID)
+	if !ok {
 		return false, nil, nil
 	}
-	curMap := h.currentMap(ctx, characterID)
-	if curMap != expectedMap {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Bạn không đứng cùng bản đồ với mục tiêu này.")
-		return true, nil, nil
+	if rule.QuestNPC && h.currentMap(ctx, characterID) == rule.MapID {
+		return h.clickDungeonQuestBoss(ctx, characterID, spec, rule)
+	}
+	resp, err := h.startDungeonBattle(ctx, characterID, spec, rule)
+	return true, resp, err
+}
+
+func (h *Handler) startDungeonBattle(ctx *rtmp.RPCContext, characterID int64, spec dungeonrun.DungeonSpec, rule dungeonrun.BattleRule) (interface{}, error) {
+	if h.currentMap(ctx, characterID) != rule.MapID {
+		h.dungeonNote(ctx, "Bạn không đứng cùng bản đồ với mục tiêu này.")
+		return nil, nil
 	}
 	if h.dungeonRuns == nil || h.combatService == nil || h.stageCombat == nil {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Hệ thống chiến đấu phó bản chưa sẵn sàng.")
-		return true, nil, nil
+		h.dungeonNote(ctx, "Hệ thống chiến đấu phó bản chưa sẵn sàng.")
+		return nil, nil
 	}
 	run, ok := h.dungeonRuns.ActiveRunForChar(characterID)
-	if !ok || run == nil || run.Dungeon != dungeonrun.DesertTreasureKey {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Bạn cần ở trong phiên Kho Báu Đại Mạc để khiêu chiến.")
-		return true, nil, nil
+	if !ok || run == nil || run.Dungeon != spec.Key {
+		h.dungeonNote(ctx, fmt.Sprintf("Bạn cần ở trong phiên %s để khiêu chiến.", spec.Name))
+		return nil, nil
 	}
 	if run.LeaderID != characterID {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Chỉ trưởng nhóm mới có thể phát động trận đấu này.")
-		return true, nil, nil
+		h.dungeonNote(ctx, "Chỉ trưởng nhóm mới có thể phát động trận đấu này.")
+		return nil, nil
 	}
-
-	afkMap := map[int64]bool{}
-	if h.groupService != nil {
-		if g, gErr := h.groupService.GetGroupByMember(ctx.Context, characterID); gErr == nil && g != nil {
-			for _, m := range g.Members {
-				if m.AFK {
-					afkMap[m.CharID] = true
-				}
-			}
-		}
-	}
-
 	if ctx.Connection == nil || ctx.Connection.IsInBattle() {
-		if ctx.Connection != nil {
-			_ = ctx.Connection.SendCallback("onSystemMidMsg", "Bạn đang trong trận đấu, không thể khiêu chiến.")
-		}
-		return true, nil, nil
+		h.dungeonNote(ctx, "Bạn đang trong trận đấu, không thể khiêu chiến.")
+		return nil, nil
 	}
-	if afkMap[characterID] {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Bạn đang tạm rời nhóm, không thể khiêu chiến.")
-		return true, nil, nil
+	afk := h.afkMembers(ctx.Context, characterID)
+	if afk[characterID] {
+		h.dungeonNote(ctx, "Bạn đang tạm rời nhóm, không thể khiêu chiến.")
+		return nil, nil
 	}
 	if h.charService != nil {
 		leaderChar, lErr := h.charService.GetByID(ctx.Context, characterID)
 		if lErr != nil || leaderChar == nil {
-			_ = ctx.Connection.SendCallback("onSystemMidMsg", "Không thể kiểm tra trạng thái nhân vật.")
-			return true, nil, nil
+			h.dungeonNote(ctx, "Không thể kiểm tra trạng thái nhân vật.")
+			return nil, nil
 		}
 		if leaderChar.CurrentHP <= 0 {
-			_ = ctx.Connection.SendCallback("onSystemMidMsg", "Bạn đã hết máu, hãy hồi phục trước khi khiêu chiến.")
-			return true, nil, nil
+			h.dungeonNote(ctx, "Bạn đã hết máu, hãy hồi phục trước khi khiêu chiến.")
+			return nil, nil
 		}
 	}
+	roster := h.dungeonRoster(ctx, run, characterID, rule.MapID, afk)
+	if len(roster) == 0 {
+		h.dungeonNote(ctx, "Không có thành viên nào đủ điều kiện vào trận.")
+		return nil, nil
+	}
+	if reason := h.dungeonBattleBlocked(ctx.Context, run, rule, roster); reason != "" {
+		h.dungeonNote(ctx, reason)
+		return nil, nil
+	}
 
-	activeMembers := make([]*dungeonrun.Member, 0, len(run.Members))
+	enemyTemplates, _, err := h.combatService.BuildNPCTemplatesForCharacter(ctx.Context, characterID, rule.NPCID)
+	if err != nil || len(enemyTemplates) == 0 {
+		if err != nil {
+			h.logger.Warn("dungeon build templates failed", zap.Int("npc_id", rule.NPCID), zap.Error(err))
+		}
+		h.dungeonNote(ctx, "Không thể khởi tạo đội hình quái.")
+		return nil, nil
+	}
+	scaled := dungeonrun.ApplyEncounterScale(rule.NPCID, enemyTemplates)
+	bossCtx := &combatdomain.BossContext{
+		BossNID:       rule.NPCID,
+		Source:        "stage",
+		StageKey:      spec.StageKey,
+		InstanceRunID: run.ID,
+	}
+	battle, startErr := h.stageCombat.StartStageBattle(ctx.Context, roster, rule.MapID, ctx.Connection.GetChannelID(), scaled, ctx.Connection.IsPlayerInFront(), bossCtx)
+	if startErr != nil {
+		return rtmp.ErrorToResponse(startErr), nil
+	}
+	return map[string]interface{}{
+		"success":    true,
+		"battleId":   battle.ID,
+		"battleData": battle.ToDTO(),
+	}, nil
+}
+
+func (h *Handler) afkMembers(ctx context.Context, characterID int64) map[int64]bool {
+	afk := map[int64]bool{}
+	if h.groupService == nil {
+		return afk
+	}
+	if g, err := h.groupService.GetGroupByMember(ctx, characterID); err == nil && g != nil {
+		for _, m := range g.Members {
+			if m.AFK {
+				afk[m.CharID] = true
+			}
+		}
+	}
+	return afk
+}
+
+func (h *Handler) dungeonRoster(ctx *rtmp.RPCContext, run *dungeonrun.Run, leaderID int64, mapID int, afk map[int64]bool) []int64 {
+	active := make([]*dungeonrun.Member, 0, len(run.Members))
 	for _, m := range run.Members {
-		if m != nil && m.Status == dungeonrun.MemberStatusIn {
-			activeMembers = append(activeMembers, m)
+		if m != nil && m.Status == dungeonrun.MemberStatusIn && !afk[m.CharacterID] {
+			active = append(active, m)
 		}
 	}
-	sort.Slice(activeMembers, func(i, j int) bool {
-		if activeMembers[i].CharacterID == characterID {
-			return true
+	sort.Slice(active, func(i, j int) bool {
+		if (active[i].CharacterID == leaderID) != (active[j].CharacterID == leaderID) {
+			return active[i].CharacterID == leaderID
 		}
-		if activeMembers[j].CharacterID == characterID {
-			return false
-		}
-		return activeMembers[i].JoinOrder < activeMembers[j].JoinOrder
+		return active[i].JoinOrder < active[j].JoinOrder
 	})
-
-	roster := make([]int64, 0, len(activeMembers))
-	for _, member := range activeMembers {
+	roster := make([]int64, 0, len(active))
+	for _, member := range active {
 		mid := member.CharacterID
-		if afkMap[mid] {
-			continue
-		}
-		var conn *rtmp.Connection
-		if mid == characterID {
-			conn = ctx.Connection
-		} else if h.rtmpServer != nil {
-			conn = h.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(mid, 10))
-		}
+		conn := h.connectionOf(ctx, mid, leaderID)
 		if conn == nil || conn.IsInBattle() {
 			continue
 		}
-		mMap, _ := conn.GetSceneInfo()
-		if mMap != expectedMap {
+		if mMap, _ := conn.GetSceneInfo(); mMap != mapID {
 			continue
 		}
 		if h.charService != nil {
@@ -112,49 +152,50 @@ func (h *Handler) tryHandleDesertTreasureBattleClick(ctx *rtmp.RPCContext, chara
 		}
 		roster = append(roster, mid)
 	}
-	if len(roster) == 0 {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Không có thành viên nào đủ điều kiện vào trận.")
-		return true, nil, nil
-	}
+	return roster
+}
 
-	if dungeonrun.IsDesertTreasureTreasureNPC(npcID) {
-		if run.Progress.KilledTreasures[npcID] {
-			_ = ctx.Connection.SendCallback("onSystemMidMsg", "Bồi Táng Phẩm này đã bị tiêu diệt trong phiên hiện tại.")
-			return true, nil, nil
+func (h *Handler) dungeonBattleBlocked(ctx context.Context, run *dungeonrun.Run, rule dungeonrun.BattleRule, roster []int64) string {
+	if rule.Treasure {
+		if run.Progress.KilledTreasures[rule.NPCID] {
+			return "Bồi Táng Phẩm này đã bị tiêu diệt trong phiên hiện tại."
 		}
-	} else if meta, isBoss := dungeonrun.DesertTreasureBosses[npcID]; isBoss {
-		if run.Progress.KilledBosses[npcID] && !h.rosterNeedsBossQuestKill(ctx.Context, roster, meta.QuestID, meta.CreatureID) {
-			_ = ctx.Connection.SendCallback("onSystemMidMsg", "Boss này đã bị đánh bại trong phiên hiện tại.")
-			return true, nil, nil
+		return ""
+	}
+	if !run.Progress.AllDone(rule.Needs) {
+		return "Mục tiêu này chưa xuất hiện, hãy hạ các thủ lĩnh trước nó."
+	}
+	if run.Progress.KilledBosses[rule.NPCID] {
+		if h.rosterMayRefight(ctx, run, rule, roster) {
+			return ""
+		}
+		return "Boss này đã bị đánh bại trong phiên hiện tại."
+	}
+	switch rule.Start {
+	case dungeonrun.StartIfRosterDoing:
+		if !slices.ContainsFunc(roster, func(id int64) bool { return h.isDoingQuest(ctx, id, rule.QuestID) }) {
+			return "Chưa có ai trong đội nhận nhiệm vụ của thủ lĩnh này."
+		}
+	case dungeonrun.StartIfLeaderDoingOrDone:
+		if !h.isDoingQuest(ctx, run.LeaderID, rule.QuestID) && !h.finishedQuestToday(ctx, run.LeaderID, rule.QuestID) {
+			return "Trưởng nhóm cần nhận nhiệm vụ của thủ lĩnh này trước."
 		}
 	}
+	return ""
+}
 
-	enemyTemplates, _, err := h.combatService.BuildNPCTemplatesForCharacter(ctx.Context, characterID, npcID)
-	if err != nil || len(enemyTemplates) == 0 {
-		if err != nil {
-			h.logger.Warn("desert treasure build templates failed", zap.Int("npc_id", npcID), zap.Error(err))
+func (h *Handler) rosterMayRefight(ctx context.Context, run *dungeonrun.Run, rule dungeonrun.BattleRule, roster []int64) bool {
+	for _, id := range roster {
+		if run.Progress.Owes(rule.NPCID, id) {
+			return true
 		}
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Không thể khởi tạo đội hình quái.")
-		return true, nil, nil
+		if rule.RefightItem > 0 && h.isDoingQuest(ctx, id, rule.QuestID) {
+			if have, err := h.countBagItem(ctx, id, rule.RefightItem); err == nil && have < rule.RefightQty {
+				return true
+			}
+		}
 	}
-	scaled := dungeonrun.ApplyDesertTreasureM35(npcID, enemyTemplates)
-	channelID := ctx.Connection.GetChannelID()
-	playerInFront := ctx.Connection.IsPlayerInFront()
-	bossCtx := &combatdomain.BossContext{
-		BossNID:       npcID,
-		Source:        "stage",
-		StageKey:      dungeonrun.StageKeyDesertTreasure,
-		InstanceRunID: run.ID,
-	}
-	battle, startErr := h.stageCombat.StartStageBattle(ctx.Context, roster, expectedMap, channelID, scaled, playerInFront, bossCtx)
-	if startErr != nil {
-		return true, rtmp.ErrorToResponse(startErr), nil
-	}
-	return true, map[string]interface{}{
-		"success":    true,
-		"battleId":   battle.ID,
-		"battleData": battle.ToDTO(),
-	}, nil
+	return h.rosterNeedsBossQuestKill(ctx, roster, rule.QuestID, rule.CreatureID)
 }
 
 func (h *Handler) rosterNeedsBossQuestKill(ctx context.Context, roster []int64, questID, creatureID int) bool {
@@ -179,4 +220,58 @@ func (h *Handler) rosterNeedsBossQuestKill(ctx context.Context, roster []int64, 
 		}
 	}
 	return false
+}
+
+func (h *Handler) isDoingQuest(ctx context.Context, charID int64, questID int) bool {
+	if h.questService == nil || questID <= 0 {
+		return false
+	}
+	qp, err := h.questService.GetQuestProgress(ctx, charID, questID)
+	return err == nil && qp != nil && qp.Status == 0
+}
+
+func (h *Handler) finishedQuestToday(ctx context.Context, charID int64, questID int) bool {
+	if h.questService == nil {
+		return false
+	}
+	ids, err := h.questService.GetCompletedQuestIDs(ctx, charID)
+	return err == nil && slices.Contains(ids, questID)
+}
+
+func (h *Handler) clickDungeonQuestBoss(ctx *rtmp.RPCContext, characterID int64, spec dungeonrun.DungeonSpec, rule dungeonrun.BattleRule) (bool, interface{}, error) {
+	questReady := h.buildNPCInteractionData(ctx.Context, characterID, rule.NPCID).npcState
+	hasDialog := questReady == npcStateAcceptable || questReady == npcStateReturnable
+	canFight := false
+	if h.dungeonRuns != nil {
+		if run, ok := h.dungeonRuns.ActiveRunForChar(characterID); ok && run.Dungeon == spec.Key && run.LeaderID == characterID {
+			roster := h.dungeonRoster(ctx, run, characterID, rule.MapID, h.afkMembers(ctx.Context, characterID))
+			canFight = len(roster) > 0 && h.dungeonBattleBlocked(ctx.Context, run, rule, roster) == ""
+		}
+	}
+	if hasDialog && canFight {
+		name := h.npcDisplayName(rule.NPCID)
+		options := []map[string]interface{}{
+			{"label": "Khiêu chiến", "func": fmt.Sprintf("%s%d", dungeonFightPrefix, rule.NPCID)},
+			{"label": "Nhiệm vụ", "func": npcInteractionFuncID(rule.NPCID)},
+		}
+		if err := ctx.Connection.SendCallbackSync("onList", rule.NPCID, name, "Ngươi đến đây để làm gì?", options); err != nil {
+			h.logger.Error("Failed to send dungeon boss onList", zap.Int("npc_id", rule.NPCID), zap.Error(err))
+		}
+		return true, nil, nil
+	}
+	if hasDialog || !h.isDoingQuest(ctx.Context, characterID, rule.QuestID) && !canFight {
+		h.sendOpenNPCInteraction(ctx, characterID, rule.NPCID)
+		return true, nil, nil
+	}
+	resp, err := h.startDungeonBattle(ctx, characterID, spec, rule)
+	return true, resp, err
+}
+
+func (h *Handler) npcDisplayName(npcID int) string {
+	if h.gameData != nil {
+		if npc := h.gameData.GetNPC(npcID); npc != nil && npc.Name != "" {
+			return npc.Name
+		}
+	}
+	return "NPC " + strconv.Itoa(npcID)
 }

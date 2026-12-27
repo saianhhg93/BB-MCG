@@ -137,7 +137,7 @@ func (h *Handler) OnProductReady(ctx *rtmp.RPCContext, args []interface{}) (inte
 	if npcID == 0 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-	if dungeonrun.IsDesertTreasureChestNPC(npcID) {
+	if _, _, declared := dungeonrun.ActionByNPC(npcID); declared {
 		return "e", nil
 	}
 

@@ -19,15 +19,11 @@ func (h *Handler) OnStageBattlePlayEnd(ctx *rtmp.RPCContext, charID int64, battl
 	if h == nil || ctx == nil || ctx.Connection == nil || battle == nil || battle.BossCtx == nil {
 		return
 	}
+	if spec, ok := dungeonrun.SpecByStageKey(battle.BossCtx.StageKey); ok {
+		h.onDungeonBattlePlayEnd(ctx, charID, spec, battle.BossCtx)
+		return
+	}
 	switch battle.BossCtx.StageKey {
-	case dungeonrun.StageKeyDesertTreasure:
-		if h.dungeonRewards != nil && h.charRepo != nil {
-			if ch, err := h.charRepo.FindByID(ctx.Context, charID); err == nil && ch != nil {
-				if bagFull, notice := h.dungeonRewards.FlushPendingForChar(ctx.Context, ctx.Connection, ch, true); bagFull && notice != "" {
-					_ = ctx.Connection.SendCallback("onSystemMidMsg", notice)
-				}
-			}
-		}
 	case stagerun.StageCorridor:
 		if h.corridorSvc != nil {
 			res, err := h.corridorSvc.FlushPending(ctx.Context, charID)

@@ -49,7 +49,7 @@ func TestDesertTreasureE3_RealDBStatsTable(t *testing.T) {
 		c.ID = int64(cid)
 		raw := appcombat.CalculateCreatureStats(&c, lv)
 		raw.ID = cid
-		scaled := dungeonrun.ApplyDesertTreasureM35(nid, []appcombat.NPCTemplateData{raw})[0]
+		scaled := dungeonrun.ApplyEncounterScale(nid, []appcombat.NPCTemplateData{raw})[0]
 		t.Log(fmt.Sprintf("| %d | %d | %s | %d | %d | %d → %d | %d → %d | %d → %d | %d → %d | %d → %d |",
 			nid, cid, c.Name, lv, cnt,
 			raw.Life, scaled.Life,

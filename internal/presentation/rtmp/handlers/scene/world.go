@@ -70,10 +70,7 @@ func (h *Handler) buildNPCList(ctx context.Context, characterID int64, mapID, ch
 		}
 	}
 
-	var private map[int]struct{}
-	if h.npcFilter != nil {
-		private = h.npcFilter.HiddenNPCs(characterID, mapID)
-	}
+	private := h.privateNPCs(characterID, mapID)
 
 	var activeBuildExt map[int]bool
 	if mapID == 49 && h.guildBuildState != nil {

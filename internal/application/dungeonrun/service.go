@@ -17,11 +17,12 @@ type Service struct {
 	logger         *zap.Logger
 	mu             sync.RWMutex
 	runs           map[int64]*Run
-	runLocks       map[int64]*sync.Mutex
+	runLocks       map[int64]*runLock
 	charToRun      map[int64]int64
 	entryInFlight  map[int64]bool
 	pendingEvict   map[int64]bool
 	onLeaderChange func(run *Run, oldLeaderID, newLeaderID int64)
+	onVisibility   VisibilityCallback
 }
 
 func NewService(repo Repository) *Service {
@@ -30,7 +31,7 @@ func NewService(repo Repository) *Service {
 		clock:         gametime.Now,
 		logger:        zap.NewNop(),
 		runs:          make(map[int64]*Run),
-		runLocks:      make(map[int64]*sync.Mutex),
+		runLocks:      make(map[int64]*runLock),
 		charToRun:     make(map[int64]int64),
 		entryInFlight: make(map[int64]bool),
 		pendingEvict:  make(map[int64]bool),
@@ -158,6 +159,20 @@ func (s *Service) CreateRun(ctx context.Context, spec DungeonSpec, leaderID int6
 		return nil, err
 	}
 
+	progress := Progress{}
+	if s.drawRandomGates(spec, &progress) {
+		saved, uErr := s.repo.UpdateProgress(ctx, runID, progress)
+		if uErr == nil && !saved {
+			uErr = ErrRunNotFound
+		}
+		if uErr != nil {
+			if _, endErr := s.repo.EndRun(ctx, runID); endErr != nil {
+				s.log().Error("dungeon run without progress not closed", zap.Int64("run_id", runID), zap.Error(endErr))
+			}
+			return nil, uErr
+		}
+	}
+
 	run := &Run{
 		ID:         runID,
 		Dungeon:    spec.Key,
@@ -167,7 +182,7 @@ func (s *Service) CreateRun(ctx context.Context, spec DungeonSpec, leaderID int6
 		StartedAt:  now,
 		EndAt:      endAt,
 		Status:     RunStatusActive,
-		Progress:   Progress{},
+		Progress:   progress,
 		Members:    make(map[int64]*Member, len(dedup)),
 	}
 	for i, id := range dedup {
@@ -254,6 +269,14 @@ func (s *Service) IsRunMap(runID int64, mapID int) bool {
 }
 
 func (s *Service) MutateProgress(ctx context.Context, runID int64, fn func(p *Progress) bool) (*Run, error) {
+	run, before, err := s.mutateLocked(ctx, runID, fn)
+	if err == nil {
+		s.notifyVisibility(before, run)
+	}
+	return run, err
+}
+
+func (s *Service) mutateLocked(ctx context.Context, runID int64, fn func(p *Progress) bool) (*Run, *Progress, error) {
 	unlockRun := s.lockRun(runID)
 	defer unlockRun()
 
@@ -261,21 +284,23 @@ func (s *Service) MutateProgress(ctx context.Context, runID int64, fn func(p *Pr
 	r, ok := s.runs[runID]
 	if !ok || r == nil || r.Status != RunStatusActive {
 		s.mu.RUnlock()
-		return nil, ErrRunNotFound
+		return nil, nil, ErrRunNotFound
 	}
 	next := r.Progress.Clone()
+	before := r.Progress.Clone()
 	s.mu.RUnlock()
 
 	if !fn(&next) {
-		return s.GetRunOrErr(runID)
+		run, err := s.GetRunOrErr(runID)
+		return run, nil, err
 	}
 
 	updated, err := s.repo.UpdateProgress(ctx, runID, next)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if !updated {
-		return nil, ErrRunNotFound
+		return nil, nil, ErrRunNotFound
 	}
 
 	s.mu.Lock()
@@ -284,7 +309,7 @@ func (s *Service) MutateProgress(ctx context.Context, runID int64, fn func(p *Pr
 		r = cur.Clone()
 	}
 	s.mu.Unlock()
-	return r, nil
+	return r, &before, nil
 }
 
 func (s *Service) GetRunOrErr(runID int64) (*Run, error) {
@@ -342,7 +367,6 @@ func (s *Service) markLeft(ctx context.Context, runID, charID int64, notify bool
 				}
 			}
 			delete(s.runs, runID)
-			delete(s.runLocks, runID)
 		} else if marked && newLeaderID > 0 && cur.LeaderID != newLeaderID {
 			res.LeaderChanged = true
 			cur.LeaderID = newLeaderID

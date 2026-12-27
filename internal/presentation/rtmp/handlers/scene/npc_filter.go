@@ -7,6 +7,7 @@ package scene
 
 import (
 	"context"
+	"maps"
 	"strconv"
 
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -18,8 +19,16 @@ type characterNPCFilter interface {
 	HiddenNPCs(charID int64, mapID int) map[int]struct{}
 }
 
-func (h *Handler) SetCharacterNPCFilter(filter characterNPCFilter) {
-	h.npcFilter = filter
+func (h *Handler) SetCharacterNPCFilter(filters ...characterNPCFilter) {
+	h.npcFilters = filters
+}
+
+func (h *Handler) privateNPCs(charID int64, mapID int) map[int]struct{} {
+	hidden := make(map[int]struct{})
+	for _, filter := range h.npcFilters {
+		maps.Copy(hidden, filter.HiddenNPCs(charID, mapID))
+	}
+	return hidden
 }
 
 func (h *Handler) PushNPCList(ctx context.Context, conn *rtmp.Connection, charID int64, mapID int, revealed map[int]struct{}) {
@@ -42,10 +51,15 @@ func (h *Handler) PushNPCList(ctx context.Context, conn *rtmp.Connection, charID
 
 func onlyRevealed(list map[string]interface{}, revealed map[int]struct{}) map[string]interface{} {
 	out := make(map[string]interface{}, len(revealed))
-	for id := range revealed {
-		key := strconv.Itoa(id)
-		if row, ok := list[key]; ok {
-			out[key] = row
+	for key, value := range list {
+		id, _ := strconv.Atoi(key)
+		if row, ok := value.(map[string]interface{}); ok {
+			if nid, ok := row["nid"].(int); ok {
+				id = nid
+			}
+		}
+		if _, found := revealed[id]; found {
+			out[key] = value
 		}
 	}
 	return out

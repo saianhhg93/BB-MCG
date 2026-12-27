@@ -4,6 +4,7 @@ package dungeonrun
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sort"
 	"sync"
 	"testing"
@@ -15,6 +16,39 @@ type memRepo struct {
 	nextID  int64
 	runs    map[int64]*Run
 	failAdd bool
+	daily   map[string]bool
+}
+
+func dailyKey(dungeon, day string, charID int64) string {
+	return fmt.Sprintf("%s|%s|%d", dungeon, day, charID)
+}
+
+func (r *memRepo) SetMemberDailyReward(_ context.Context, runID, charID int64, reward PendingReward, day string) (bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	run := r.runs[runID]
+	if run == nil || run.Members[charID] == nil || run.Members[charID].RewardState != RewardStateNone || r.daily[dailyKey(run.Dungeon, day, charID)] {
+		return false, nil
+	}
+	if r.daily == nil {
+		r.daily = map[string]bool{}
+	}
+	r.daily[dailyKey(run.Dungeon, day, charID)] = true
+	run.Members[charID].RewardState = RewardStatePending
+	run.Members[charID].Reward = reward
+	return true, nil
+}
+
+func (r *memRepo) ListDailyRewarded(_ context.Context, dungeon, day string, charIDs []int64) ([]int64, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var out []int64
+	for _, id := range charIDs {
+		if r.daily[dailyKey(dungeon, day, id)] {
+			out = append(out, id)
+		}
+	}
+	return out, nil
 }
 
 func newMemRepo() *memRepo {

@@ -9,6 +9,11 @@ import (
 	"mcgame-server/internal/gamedata/models"
 )
 
+func calcPharaohReward(level int, roll float64) PendingReward {
+	spec, _ := SpecByKey(DesertTreasureKey)
+	return CalcFinalReward(spec.Final, level, func() float64 { return roll })
+}
+
 func TestDesertTreasureM35_RealDBPharaohValuesAndNonDTUnchanged(t *testing.T) {
 	pharaoh := &models.CreatureTemplate{
 		ID:              321,
@@ -37,7 +42,7 @@ func TestDesertTreasureM35_RealDBPharaohValuesAndNonDTUnchanged(t *testing.T) {
 	rawPharaoh.ID = 321
 	rawGuard.ID = 322
 
-	scaled := ApplyDesertTreasureM35(689, []appcombat.NPCTemplateData{rawPharaoh, rawGuard})
+	scaled := ApplyEncounterScale(689, []appcombat.NPCTemplateData{rawPharaoh, rawGuard})
 	if scaled[0].Life != rawPharaoh.Life*4/100 {
 		t.Fatalf("Pharaoh HP got %d, want %d (raw=%d)", scaled[0].Life, rawPharaoh.Life*4/100, rawPharaoh.Life)
 	}
@@ -57,7 +62,7 @@ func TestDesertTreasureM35_RealDBPharaohValuesAndNonDTUnchanged(t *testing.T) {
 		t.Fatalf("Pharaoh guard Def got %d, want %d (raw=%d)", scaled[1].Defense, rawGuard.Defense*8/100, rawGuard.Defense)
 	}
 
-	nonDT := ApplyDesertTreasureM35(1823, []appcombat.NPCTemplateData{rawPharaoh})
+	nonDT := ApplyEncounterScale(1823, []appcombat.NPCTemplateData{rawPharaoh})
 	if nonDT[0].Life != rawPharaoh.Life || nonDT[0].Attack != rawPharaoh.Attack || nonDT[0].Defense != rawPharaoh.Defense {
 		t.Fatal("non-Desert-Treasure boss stats must not be modified by M35")
 	}
@@ -75,22 +80,22 @@ func TestCalcDesertTreasurePharaohReward_LevelsAndBoundary(t *testing.T) {
 		{120, 2210000, 963745},
 	}
 	for _, tc := range cases {
-		r := CalcDesertTreasurePharaohReward(tc.lv, 0.99)
+		r := calcPharaohReward(tc.lv, 0.99)
 		if r.Exp != tc.exp || r.MoneyBind != tc.money {
 			t.Fatalf("lv %d: got exp=%d money=%d, want exp=%d money=%d", tc.lv, r.Exp, r.MoneyBind, tc.exp, tc.money)
 		}
 	}
-	r160 := CalcDesertTreasurePharaohReward(160, 0.99)
-	r200 := CalcDesertTreasurePharaohReward(200, 0.99)
+	r160 := calcPharaohReward(160, 0.99)
+	r200 := calcPharaohReward(200, 0.99)
 	if r200.Exp != r160.Exp || r200.MoneyBind != r160.MoneyBind {
 		t.Fatalf("level >160 must cap at 160: r160=%+v r200=%+v", r160, r200)
 	}
 
-	win5122 := CalcDesertTreasurePharaohReward(60, 0.4999)
+	win5122 := calcPharaohReward(60, 0.4999)
 	if len(win5122.Items) != 2 || win5122.Items[1].TemplateID != 5122 {
 		t.Fatalf("roll 0.4999 must award 5122, got %+v", win5122.Items)
 	}
-	miss5122 := CalcDesertTreasurePharaohReward(60, 0.5000)
+	miss5122 := calcPharaohReward(60, 0.5000)
 	if len(miss5122.Items) != 1 || miss5122.Items[0].TemplateID != 4673 {
 		t.Fatalf("roll 0.5000 must award only 4673, got %+v", miss5122.Items)
 	}

@@ -146,6 +146,12 @@ func (r *lifeMemDungeonRepo) SetMemberPendingReward(context.Context, int64, int6
 func (r *lifeMemDungeonRepo) ClaimMemberReward(context.Context, int64, int64) (bool, error) {
 	return true, nil
 }
+func (r *lifeMemDungeonRepo) SetMemberDailyReward(ctx context.Context, runID, charID int64, rw dungeonrun.PendingReward, _ string) (bool, error) {
+	return r.SetMemberPendingReward(ctx, runID, charID, rw)
+}
+func (r *lifeMemDungeonRepo) ListDailyRewarded(context.Context, string, string, []int64) ([]int64, error) {
+	return nil, nil
+}
 func (r *lifeMemDungeonRepo) RevertMemberRewardPending(context.Context, int64, int64) (bool, error) {
 	return true, nil
 }

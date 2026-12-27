@@ -80,6 +80,41 @@ type dtMemRunRepo struct {
 	mu     sync.Mutex
 	nextID int64
 	runs   map[int64]*dungeonrun.Run
+	daily  map[string]map[int64]bool
+}
+
+func (r *dtMemRunRepo) SetMemberDailyReward(ctx context.Context, id, cid int64, rw dungeonrun.PendingReward, day string) (bool, error) {
+	r.mu.Lock()
+	key := r.runs[id].Dungeon + day
+	if r.daily[key][cid] {
+		r.mu.Unlock()
+		return false, nil
+	}
+	r.mu.Unlock()
+	ok, err := r.SetMemberPendingReward(ctx, id, cid, rw)
+	if ok {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		if r.daily == nil {
+			r.daily = map[string]map[int64]bool{}
+		}
+		if r.daily[key] == nil {
+			r.daily[key] = map[int64]bool{}
+		}
+		r.daily[key][cid] = true
+	}
+	return ok, err
+}
+func (r *dtMemRunRepo) ListDailyRewarded(_ context.Context, dungeon, day string, ids []int64) ([]int64, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var out []int64
+	for _, id := range ids {
+		if r.daily[dungeon+day][id] {
+			out = append(out, id)
+		}
+	}
+	return out, nil
 }
 
 func (r *dtMemRunRepo) CreateRun(_ context.Context, d string, l int64, ch, diff int, st, en time.Time, mids []int64) (int64, error) {

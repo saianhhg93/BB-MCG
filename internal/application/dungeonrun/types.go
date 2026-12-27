@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
+	"slices"
 	"time"
 )
 
@@ -54,51 +56,44 @@ type Progress struct {
 	AnyChestOpened  bool            `json:"anyChestOpened,omitempty"`
 	OpenedGates     map[int]bool    `json:"openedGates,omitempty"`
 	WarnedMinutes   map[int]bool    `json:"warnedMinutes,omitempty"`
+
+	Wins         map[int]int            `json:"wins,omitempty"`
+	Marks        map[int]bool           `json:"marks,omitempty"`
+	Claims       map[int]map[int64]bool `json:"claims,omitempty"`
+	Owed         map[int]map[int64]bool `json:"owed,omitempty"`
+	CorrectGates map[string]int         `json:"correctGates,omitempty"`
+}
+
+func cloneMemberFlags(src map[int]map[int64]bool) map[int]map[int64]bool {
+	if len(src) == 0 {
+		return nil
+	}
+	out := make(map[int]map[int64]bool, len(src))
+	for id, members := range src {
+		out[id] = maps.Clone(members)
+	}
+	return out
 }
 
 func (p *Progress) Clone() Progress {
 	if p == nil {
 		return Progress{}
 	}
-	out := Progress{
-		AnyChestOpened: p.AnyChestOpened,
-	}
-	if len(p.KilledBosses) > 0 {
-		out.KilledBosses = make(map[int]bool, len(p.KilledBosses))
-		for k, v := range p.KilledBosses {
-			out.KilledBosses[k] = v
-		}
-	}
-	if len(p.KilledTreasures) > 0 {
-		out.KilledTreasures = make(map[int]bool, len(p.KilledTreasures))
-		for k, v := range p.KilledTreasures {
-			out.KilledTreasures[k] = v
-		}
-	}
-	if len(p.QuestFinishes) > 0 {
+	out := *p
+	out.KilledBosses = maps.Clone(p.KilledBosses)
+	out.KilledTreasures = maps.Clone(p.KilledTreasures)
+	out.OpenedChests = maps.Clone(p.OpenedChests)
+	out.OpenedGates = maps.Clone(p.OpenedGates)
+	out.WarnedMinutes = maps.Clone(p.WarnedMinutes)
+	out.Wins = maps.Clone(p.Wins)
+	out.Marks = maps.Clone(p.Marks)
+	out.CorrectGates = maps.Clone(p.CorrectGates)
+	out.Claims = cloneMemberFlags(p.Claims)
+	out.Owed = cloneMemberFlags(p.Owed)
+	if p.QuestFinishes != nil {
 		out.QuestFinishes = make(map[int][]int64, len(p.QuestFinishes))
 		for k, v := range p.QuestFinishes {
-			cp := make([]int64, len(v))
-			copy(cp, v)
-			out.QuestFinishes[k] = cp
-		}
-	}
-	if len(p.OpenedChests) > 0 {
-		out.OpenedChests = make(map[int64]bool, len(p.OpenedChests))
-		for k, v := range p.OpenedChests {
-			out.OpenedChests[k] = v
-		}
-	}
-	if len(p.OpenedGates) > 0 {
-		out.OpenedGates = make(map[int]bool, len(p.OpenedGates))
-		for k, v := range p.OpenedGates {
-			out.OpenedGates[k] = v
-		}
-	}
-	if len(p.WarnedMinutes) > 0 {
-		out.WarnedMinutes = make(map[int]bool, len(p.WarnedMinutes))
-		for k, v := range p.WarnedMinutes {
-			out.WarnedMinutes[k] = v
+			out.QuestFinishes[k] = slices.Clone(v)
 		}
 	}
 	return out
@@ -202,6 +197,8 @@ type Repository interface {
 	SetLeader(ctx context.Context, runID, newLeaderID int64) (bool, error)
 	EndRun(ctx context.Context, runID int64) (bool, error)
 	SetMemberPendingReward(ctx context.Context, runID, charID int64, reward PendingReward) (bool, error)
+	SetMemberDailyReward(ctx context.Context, runID, charID int64, reward PendingReward, day string) (bool, error)
+	ListDailyRewarded(ctx context.Context, dungeon, day string, charIDs []int64) ([]int64, error)
 	ClaimMemberReward(ctx context.Context, runID, charID int64) (bool, error)
 	RevertMemberRewardPending(ctx context.Context, runID, charID int64) (bool, error)
 	ListPendingRewards(ctx context.Context, charID int64) ([]PendingRewardRecord, error)

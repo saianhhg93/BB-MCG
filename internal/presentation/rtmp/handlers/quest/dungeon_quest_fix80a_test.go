@@ -44,6 +44,12 @@ func (r *q9DungeonRepo) SetMemberPendingReward(context.Context, int64, int64, du
 func (r *q9DungeonRepo) ClaimMemberReward(context.Context, int64, int64) (bool, error) {
 	return true, nil
 }
+func (r *q9DungeonRepo) SetMemberDailyReward(ctx context.Context, runID, charID int64, rw dungeonrun.PendingReward, _ string) (bool, error) {
+	return r.SetMemberPendingReward(ctx, runID, charID, rw)
+}
+func (r *q9DungeonRepo) ListDailyRewarded(context.Context, string, string, []int64) ([]int64, error) {
+	return nil, nil
+}
 func (r *q9DungeonRepo) RevertMemberRewardPending(context.Context, int64, int64) (bool, error) {
 	return true, nil
 }

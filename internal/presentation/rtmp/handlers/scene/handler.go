@@ -32,7 +32,7 @@ type Handler struct {
 	groupService        *appgroup.Service
 	scheduleBoss        *appsb.Service
 	dungeonGates        DungeonGateChecker
-	npcFilter           characterNPCFilter
+	npcFilters          []characterNPCFilter
 	guildBuildState     guildBuildStateProvider
 	activityHandler     onlineRewardSender
 	gameData            *gamedata.Manager

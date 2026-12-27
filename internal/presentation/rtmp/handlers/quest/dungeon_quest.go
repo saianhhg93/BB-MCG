@@ -1,4 +1,4 @@
-// Dungeon quest finish validation (Q9): Desert Treasure quests require active run and same map as finish NPC.
+// Dungeon quest finish validation (Q9): quests of a declared dungeon require an active run of it and same map as finish NPC.
 package quest
 
 import (
@@ -11,15 +11,16 @@ func (h *Handler) SetDungeonRuns(svc *dungeonrun.Service) {
 }
 
 func (h *Handler) validateDungeonQuestFinish(ctx *rtmp.RPCContext, charID int64, questID int) (string, bool) {
-	if !dungeonrun.IsDesertTreasureQuest(questID) {
+	spec, ok := dungeonrun.SpecByQuest(questID)
+	if !ok {
 		return "", true
 	}
 	if h.dungeonRuns == nil {
 		return "Không thể xác minh phiên phó bản.", false
 	}
 	run, ok := h.dungeonRuns.ActiveRunForChar(charID)
-	if !ok || run == nil || run.Dungeon != dungeonrun.DesertTreasureKey {
-		return "Cần ở trong phiên Kho Báu Đại Mạc để trả nhiệm vụ này.", false
+	if !ok || run == nil || run.Dungeon != spec.Key {
+		return "Cần ở trong phiên " + spec.Name + " để trả nhiệm vụ này.", false
 	}
 	if h.questService == nil || h.gameDataManager == nil {
 		return "", true
@@ -43,7 +44,7 @@ func (h *Handler) validateDungeonQuestFinish(ctx *rtmp.RPCContext, charID int64,
 		}
 	}
 	if int(npcTpl.PosMapID) > 0 && curMapID != int(npcTpl.PosMapID) {
-		return "Hãy tới cùng bản đồ với NPC trả nhiệm vụ trong Kho Báu Đại Mạc.", false
+		return "Hãy tới cùng bản đồ với NPC trả nhiệm vụ trong " + spec.Name + ".", false
 	}
 	return "", true
 }

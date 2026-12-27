@@ -2,7 +2,6 @@
 package npc
 
 import (
-	"context"
 	"errors"
 
 	"mcgame-server/internal/application/dungeonrun"
@@ -16,7 +15,7 @@ import (
 )
 
 func (h *Handler) tryHandleDesertTreasureChestClick(ctx *rtmp.RPCContext, characterID int64, npcID int) (bool, error) {
-	if !dungeonrun.IsDesertTreasureChestNPC(npcID) {
+	if _, action, ok := dungeonrun.ActionByNPC(npcID); !ok || action.Kind != dungeonrun.ActionQuestShard {
 		return false, nil
 	}
 	curMap := h.currentMap(ctx, characterID)
@@ -98,13 +97,7 @@ func (h *Handler) tryHandleDesertTreasureChestClick(ctx *rtmp.RPCContext, charac
 		return true, nil
 	}
 
-	lookup := func(c context.Context, leaderID int64) ([]int, error) {
-		if h.questService == nil {
-			return nil, dungeonrun.ErrRunNotFound
-		}
-		return h.questService.GetCompletedQuestIDs(c, leaderID)
-	}
-	inQ1, err := h.dungeonRuns.IsGateInQ1State(ctx.Context, run.ID, 1425, lookup)
+	inQ1, err := h.dungeonRuns.IsGateInQ1State(ctx.Context, run.ID, 1425, h.completedQuestLookup())
 	if err == nil && inQ1 {
 		if recErr := h.dungeonRuns.RecordChestOpened(ctx.Context, run.ID, characterID, true); recErr != nil {
 			_ = ctx.Connection.SendCallback("onNpcMsg", npcID, "Không thể lưu trạng thái mở rương, vui lòng thử lại.")

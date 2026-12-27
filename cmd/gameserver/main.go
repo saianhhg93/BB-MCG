@@ -827,7 +827,6 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	npcHandler.SetFairyService(fairyService)
 	npcHandler.SetScheduleBossService(sbService)
 	instanceRuns := instancerun.NewService()
-	sceneHandler.SetCharacterNPCFilter(instanceRuns)
 	npcHandler.SetInstanceRuns(instanceRuns, sceneHandler)
 	combatHandler.SetInstanceVictoryRecorder(npcHandler)
 
@@ -1146,18 +1145,23 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	rtmpServer.GetSceneManager().SetInstanceHooks(dungeonRunService.IsRunMap, dungeonLifecycle.OnSceneLeaveRun)
 	npcHandler.SetDungeonRunService(dungeonRunService)
 	sceneHandler.SetDungeonRuns(dungeonRunService)
+	sceneHandler.SetCharacterNPCFilter(dungeonRunService, instanceRuns)
+	dungeonLifecycle.SetNPCListPusher(sceneHandler)
 	questHandler.SetDungeonRuns(dungeonRunService)
 	groupHandler.SetDungeonGroupHooks(dungeonLifecycle)
 	authHandler.SetDungeonLineLeaveHook(dungeonLifecycle)
 	eventBus.Register(dungeonRunService)
-	stageDispatcher.Register(appdungeonrun.StageKeyDesertTreasure, func(ctx context.Context, ev appcombat.StageBattleResult) {
-		dungeonRunService.OnStageBattleEnd(ctx, ev, func(c context.Context, cid int64) int {
-			if ch, err := charService.GetByID(c, cid); err == nil && ch != nil {
-				return ch.Level
-			}
-			return 60
-		}, nil)
-	})
+	dungeonLevelLookup := func(c context.Context, cid int64) int {
+		if ch, err := charService.GetByID(c, cid); err == nil && ch != nil {
+			return ch.Level
+		}
+		return 0
+	}
+	for _, spec := range appdungeonrun.AllSpecs() {
+		stageDispatcher.Register(spec.StageKey, func(ctx context.Context, ev appcombat.StageBattleResult) {
+			dungeonRunService.OnStageBattleEnd(ctx, ev, dungeonLevelLookup, nil)
+		})
+	}
 	authHandler.SetStagePreLoginHook(func(ctx *rtmp.RPCContext, char *domainchar.Character) {
 		instanceHandler.FlushStagePendingOnLogin(ctx, char)
 		dungeonLifecycle.HandlePreLogin(ctx, char)

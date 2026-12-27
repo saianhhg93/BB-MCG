@@ -1,10 +1,11 @@
-// Atomic Desert Treasure Pharaoh reward flusher (EXP char-only, MoneyBind, and items) with full rollback.
+// Atomic final boss reward flusher for every declared dungeon (EXP char-only, MoneyBind, and items) with full rollback.
 package instance
 
 import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	appchar "mcgame-server/internal/application/character"
 	"mcgame-server/internal/application/dungeonrun"
@@ -41,6 +42,22 @@ func (s *DungeonRewardService) FlushPendingForChar(ctx context.Context, conn *rt
 	if s == nil || s.runs == nil || s.charSvc == nil || s.itemSvc == nil || char == nil || char.ID <= 0 {
 		return false, ""
 	}
+	owedNotice := s.settleOwed(ctx, conn, char, sendCallbacks)
+	bagFull, notice := s.flushRewards(ctx, conn, char, sendCallbacks)
+	if owedNotice != "" {
+		return true, strings.TrimSpace(owedNotice + " " + notice)
+	}
+	return bagFull, notice
+}
+
+func dungeonDisplayName(key string) string {
+	if spec, ok := dungeonrun.SpecByKey(key); ok {
+		return spec.Name
+	}
+	return "phó bản"
+}
+
+func (s *DungeonRewardService) flushRewards(ctx context.Context, conn *rtmp.Connection, char *domainchar.Character, sendCallbacks bool) (bool, string) {
 	records, err := s.runs.ListPendingRewards(ctx, char.ID)
 	if err != nil {
 		s.logger.Error("dungeon ListPendingRewards failed", zap.Int64("char_id", char.ID), zap.Error(err))
@@ -148,7 +165,7 @@ func (s *DungeonRewardService) FlushPendingForChar(ctx context.Context, conn *rt
 			if rec.Reward.Exp > 0 || leveledUp {
 				rtmputils.SendExpAndLevelUpCallbacks(conn, fresh, rec.Reward.Exp, leveledUp)
 			}
-			_ = conn.SendCallback("onSystemMidMsg", fmt.Sprintf("Nhận thưởng Kho Báu Đại Mạc: %d EXP, %d bạc khoá.", rec.Reward.Exp, rec.Reward.MoneyBind))
+			_ = conn.SendCallback("onSystemMidMsg", fmt.Sprintf("Nhận thưởng %s: %d EXP, %d bạc khoá.", dungeonDisplayName(rec.Dungeon), rec.Reward.Exp, rec.Reward.MoneyBind))
 		}
 	}
 	return bagFull, notice

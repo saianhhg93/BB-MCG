@@ -8,6 +8,7 @@ import (
 
 	"mcgame-server/internal/application/dungeonrun"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -146,6 +147,28 @@ func (r *DungeonRunRepository) SetMemberPendingReward(ctx context.Context, runID
 		runID, charID, raw,
 	).Scan(&ok)
 	return ok, err
+}
+
+func (r *DungeonRunRepository) SetMemberDailyReward(ctx context.Context, runID, charID int64, reward dungeonrun.PendingReward, day string) (bool, error) {
+	raw, err := json.Marshal(reward)
+	if err != nil {
+		return false, err
+	}
+	var ok bool
+	err = r.pool.QueryRow(
+		ctx,
+		"select player.set_instance_run_member_daily_reward($1, $2, $3, $4::text::date)",
+		runID, charID, raw, day,
+	).Scan(&ok)
+	return ok, err
+}
+
+func (r *DungeonRunRepository) ListDailyRewarded(ctx context.Context, dungeon, day string, charIDs []int64) ([]int64, error) {
+	rows, err := r.pool.Query(ctx, "select player.list_instance_daily_rewarded($1, $2::text::date, $3)", dungeon, day, charIDs)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[int64])
 }
 
 func (r *DungeonRunRepository) ClaimMemberReward(ctx context.Context, runID, charID int64) (bool, error) {

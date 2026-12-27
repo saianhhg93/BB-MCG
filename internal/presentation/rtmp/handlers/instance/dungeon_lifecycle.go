@@ -22,6 +22,15 @@ type DungeonRewardFlusher interface {
 	FlushPendingForChar(ctx context.Context, conn *rtmp.Connection, char *domainchar.Character, sendCallbacks bool) (bagFull bool, notice string)
 }
 
+type NPCListPusher interface {
+	PushNPCList(ctx context.Context, conn *rtmp.Connection, charID int64, mapID int, revealed map[int]struct{})
+}
+
+type npcListUpdate struct {
+	mapID    int
+	revealed map[int]struct{}
+}
+
 type DungeonLifecycle struct {
 	runs         *dungeonrun.Service
 	charSvc      *appchar.Service
@@ -33,6 +42,9 @@ type DungeonLifecycle struct {
 	warnMinutes  []int
 	noticeMu     sync.Mutex
 	loginNotices map[int64]string
+	npcPusher    NPCListPusher
+	npcMu        sync.Mutex
+	npcQueue     map[int64]npcListUpdate
 }
 
 func NewDungeonLifecycle(
@@ -55,9 +67,11 @@ func NewDungeonLifecycle(
 		logger:       logger,
 		warnMinutes:  []int{10, 5, 1},
 		loginNotices: make(map[int64]string),
+		npcQueue:     make(map[int64]npcListUpdate),
 	}
 	if runs != nil {
 		runs.SetLeaderChangeCallback(d.NotifyLeaderChange)
+		runs.SetVisibilityCallback(d.NotifyVisibility)
 	}
 	return d
 }
@@ -232,6 +246,7 @@ func (d *DungeonLifecycle) HandlePreLogin(ctx *rtmp.RPCContext, char *domainchar
 	if d == nil || d.runs == nil || ctx == nil || ctx.Connection == nil || char == nil {
 		return
 	}
+	d.takeNPCList(char.ID)
 	if d.rewards != nil {
 		if bagFull, notice := d.rewards.FlushPendingForChar(ctx.Context, ctx.Connection, char, false); bagFull && notice != "" {
 			d.setLoginNotice(char.ID, notice)
@@ -317,7 +332,9 @@ func (d *DungeonLifecycle) FlushPendingEvictAfterBattle(ctx context.Context, cha
 	}
 	if r, ok := d.runs.ActiveRunForChar(charID); ok && r != nil && !d.runs.Now().Before(r.EndAt) {
 		d.evictPlayer(ctx, r.ID, charID, conn, "Đã hết thời gian phiên phó bản, bạn được đưa về Đông Huyền Thành.", false)
+		return
 	}
+	d.FlushNPCList(ctx, charID)
 }
 
 func (d *DungeonLifecycle) Tick(ctx context.Context, now time.Time) {

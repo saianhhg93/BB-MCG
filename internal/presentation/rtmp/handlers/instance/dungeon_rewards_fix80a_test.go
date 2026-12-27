@@ -137,6 +137,12 @@ func (r *rewMemDungeonRepo) ClaimMemberReward(_ context.Context, runID, cid int6
 	m.RewardState = dungeonrun.RewardStateClaimed
 	return true, nil
 }
+func (r *rewMemDungeonRepo) SetMemberDailyReward(ctx context.Context, runID, charID int64, rw dungeonrun.PendingReward, _ string) (bool, error) {
+	return r.SetMemberPendingReward(ctx, runID, charID, rw)
+}
+func (r *rewMemDungeonRepo) ListDailyRewarded(context.Context, string, string, []int64) ([]int64, error) {
+	return nil, nil
+}
 func (r *rewMemDungeonRepo) RevertMemberRewardPending(_ context.Context, runID, cid int64) (bool, error) {
 	run, ok := r.runs[runID]
 	if !ok {
@@ -179,7 +185,7 @@ func TestDungeonRewardService_RollbackAndFlush(t *testing.T) {
 	runs.SetClock(func() time.Time { return time.Date(2026, 12, 27, 12, 0, 0, 0, time.UTC) })
 	spec, _ := dungeonrun.SpecByKey(dungeonrun.DesertTreasureKey)
 	run, _ := runs.CreateRun(context.Background(), spec, 1, 1, 1, []int64{1})
-	reward := dungeonrun.CalcDesertTreasurePharaohReward(60, 0.25)
+	reward := dungeonrun.CalcFinalReward(spec.Final, 60, func() float64 { return 0.25 })
 	_, _ = runs.SetPendingReward(context.Background(), run.ID, 1, reward)
 
 	cRepo := &failUpdateCharRepo{

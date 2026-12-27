@@ -1,7 +1,11 @@
 // Dungeon run static specification registry shared across classic and scripted instances.
+// A dungeon declares its gates, battles, NPC actions, quests and final reward; handlers only read these declarations.
 package dungeonrun
 
-import "time"
+import (
+	"sort"
+	"time"
+)
 
 const (
 	DesertTreasureKey        = "kho_bau_dai_mac"
@@ -28,34 +32,49 @@ type DungeonSpec struct {
 	TicketName string
 	MinPlayers int
 	Duration   time.Duration
+
+	QuestIDs    []int
+	Gates       map[int]GateRule
+	Battles     map[int]BattleRule
+	Actions     map[int]ActionRule
+	HiddenUntil map[int]RevealRule
+	Final       *FinalReward
 }
 
-var specRegistry = map[string]DungeonSpec{}
-var mapToSpec = map[int]string{}
-
-func init() {
-	RegisterSpec(DungeonSpec{
-		Key:        DesertTreasureKey,
-		Name:       "Kho Báu Đại Mạc",
-		StageKey:   StageKeyDesertTreasure,
-		Maps:       []int{500, 501, 502, 503, 504},
-		EntryMap:   DesertTreasureEntryMap,
-		ExitMap:    DesertTreasureExitMap,
-		MinLevel:   DesertTreasureMinLevel,
-		TicketID:   DesertTreasureTicketID,
-		TicketName: DesertTreasureTicketName,
-		MinPlayers: DesertTreasureMinPlayers,
-		Duration:   DesertTreasureDuration,
-	})
-}
+var (
+	specRegistry  = map[string]DungeonSpec{}
+	mapToSpec     = map[int]string{}
+	stageToSpec   = map[string]string{}
+	questToSpec   = map[int]string{}
+	battleToSpec  = map[int]string{}
+	npcGateToSpec = map[int]string{}
+	actionToSpec  = map[int]string{}
+)
 
 func RegisterSpec(spec DungeonSpec) {
 	if spec.Key == "" {
 		return
 	}
 	specRegistry[spec.Key] = spec
+	if spec.StageKey != "" {
+		stageToSpec[spec.StageKey] = spec.Key
+	}
 	for _, m := range spec.Maps {
 		mapToSpec[m] = spec.Key
+	}
+	for _, q := range spec.QuestIDs {
+		questToSpec[q] = spec.Key
+	}
+	for npcID := range spec.Battles {
+		battleToSpec[npcID] = spec.Key
+	}
+	for gateID, rule := range spec.Gates {
+		if rule.ToMap > 0 {
+			npcGateToSpec[gateID] = spec.Key
+		}
+	}
+	for npcID := range spec.Actions {
+		actionToSpec[npcID] = spec.Key
 	}
 }
 
@@ -64,12 +83,49 @@ func SpecByKey(key string) (DungeonSpec, bool) {
 	return s, ok
 }
 
-func SpecByMap(mapID int) (DungeonSpec, bool) {
-	key, ok := mapToSpec[mapID]
-	if !ok {
-		return DungeonSpec{}, false
+func AllSpecs() []DungeonSpec {
+	out := make([]DungeonSpec, 0, len(specRegistry))
+	for _, s := range specRegistry {
+		out = append(out, s)
 	}
-	return SpecByKey(key)
+	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
+	return out
+}
+
+func SpecByMap(mapID int) (DungeonSpec, bool) {
+	return SpecByKey(mapToSpec[mapID])
+}
+
+func SpecByStageKey(stageKey string) (DungeonSpec, bool) {
+	return SpecByKey(stageToSpec[stageKey])
+}
+
+func SpecByQuest(questID int) (DungeonSpec, bool) {
+	return SpecByKey(questToSpec[questID])
+}
+
+func BattleByNPC(npcID int) (DungeonSpec, BattleRule, bool) {
+	spec, ok := SpecByKey(battleToSpec[npcID])
+	if !ok {
+		return DungeonSpec{}, BattleRule{}, false
+	}
+	return spec, spec.Battles[npcID], true
+}
+
+func GateByNPC(npcID int) (DungeonSpec, GateRule, bool) {
+	spec, ok := SpecByKey(npcGateToSpec[npcID])
+	if !ok {
+		return DungeonSpec{}, GateRule{}, false
+	}
+	return spec, spec.Gates[npcID], true
+}
+
+func ActionByNPC(npcID int) (DungeonSpec, ActionRule, bool) {
+	spec, ok := SpecByKey(actionToSpec[npcID])
+	if !ok {
+		return DungeonSpec{}, ActionRule{}, false
+	}
+	return spec, spec.Actions[npcID], true
 }
 
 func IsDungeonMap(mapID int) bool {

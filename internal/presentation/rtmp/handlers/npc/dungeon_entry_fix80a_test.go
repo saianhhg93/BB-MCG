@@ -248,6 +248,12 @@ func (r *npcMemDungeonRepo) SetMemberPendingReward(context.Context, int64, int64
 func (r *npcMemDungeonRepo) ClaimMemberReward(context.Context, int64, int64) (bool, error) {
 	return true, nil
 }
+func (r *npcMemDungeonRepo) SetMemberDailyReward(ctx context.Context, runID, charID int64, rw dungeonrun.PendingReward, _ string) (bool, error) {
+	return r.SetMemberPendingReward(ctx, runID, charID, rw)
+}
+func (r *npcMemDungeonRepo) ListDailyRewarded(context.Context, string, string, []int64) ([]int64, error) {
+	return nil, nil
+}
 func (r *npcMemDungeonRepo) RevertMemberRewardPending(context.Context, int64, int64) (bool, error) {
 	return true, nil
 }
@@ -273,6 +279,15 @@ func (r *staticGroupRepo) Update(context.Context, *domaingroup.Group) error { re
 func (r *staticGroupRepo) Delete(context.Context, int64) error              { return nil }
 func (r *staticGroupRepo) ListByMap(context.Context, int) ([]*domaingroup.Group, error) {
 	return nil, nil
+}
+
+func desertSpec(t *testing.T) dungeonrun.DungeonSpec {
+	t.Helper()
+	spec, ok := dungeonrun.SpecByKey(dungeonrun.DesertTreasureKey)
+	if !ok {
+		t.Fatal("desert treasure spec missing")
+	}
+	return spec
 }
 
 func countBagTemplate(t *testing.T, svc *appitem.Service, charID int64, tid int) int {
@@ -344,7 +359,7 @@ func TestDesertTreasureEntry_MissingTicketAndRollback(t *testing.T) {
 	}
 
 	ctx := &infrartmp.RPCContext{Context: context.Background(), ConnID: 1, CharacterID: "1", Connection: srv.GetConnection(1)}
-	if err := h.enterDesertTreasure(ctx, 1, 198); err != nil {
+	if err := h.enterDungeon(ctx, 1, 198, desertSpec(t), false); err != nil {
 		t.Fatalf("enterDesertTreasure err: %v", err)
 	}
 	if countBagTemplate(t, itemSvc, 1, 293) != 1 || countBagTemplate(t, itemSvc, 2, 293) != 1 {
@@ -364,7 +379,7 @@ func TestDesertTreasureEntry_MissingTicketAndRollback(t *testing.T) {
 
 	_, _ = itemSvc.AddItemToSlot(context.Background(), 3, 293, domainitem.ItemTypeConsumable, 1, false, domainitem.SlotTypeBag)
 	dRepo.failCreate = true
-	if err := h.enterDesertTreasure(ctx, 1, 198); err != nil {
+	if err := h.enterDungeon(ctx, 1, 198, desertSpec(t), false); err != nil {
 		t.Fatalf("enterDesertTreasure rollback err: %v", err)
 	}
 	if countBagTemplate(t, itemSvc, 1, 293) != 1 || countBagTemplate(t, itemSvc, 2, 293) != 1 || countBagTemplate(t, itemSvc, 3, 293) != 1 {
@@ -426,7 +441,7 @@ func TestDesertTreasureEntry_RollbackPreservesBoundAndSyncsSlots(t *testing.T) {
 	}
 
 	ctx := &infrartmp.RPCContext{Context: context.Background(), ConnID: 1, CharacterID: "1", Connection: srv.GetConnection(1)}
-	if err := h.enterDesertTreasure(ctx, 1, 198); err != nil {
+	if err := h.enterDungeon(ctx, 1, 198, desertSpec(t), false); err != nil {
 		t.Fatalf("enterDesertTreasure err: %v", err)
 	}
 
