@@ -131,7 +131,13 @@ func TestHutMau_FullBagGetsTheSealItemLater(t *testing.T) {
 	d.finalItems(1, map[int]int{3440: 0})
 	d.touch(1, dungeonrun.HutMauGeneralSealNPCID)
 	d.stands(1, dungeonrun.HutMauGeneralSealNPCID, 1)
-	d.charRepo.chars[1].BagSlots = 200
+	items, err := d.itemSvc.GetInventory(context.Background(), 1)
+	if err != nil || len(items) == 0 {
+		t.Fatalf("bag %v %v", items, err)
+	}
+	if _, _, err := d.itemSvc.ConsumeItemStackByID(context.Background(), 1, items[0].ID, items[0].StackCount); err != nil {
+		t.Fatal(err)
+	}
 	d.touch(1, dungeonrun.HutMauGeneralSealNPCID)
 	d.stands(1, dungeonrun.HutMauGeneralSealNPCID, 0)
 }
