@@ -35,6 +35,7 @@ import (
 	appcrosspk "mcgame-server/internal/application/crosspk"
 	appdailysignin "mcgame-server/internal/application/dailysignin"
 	appdress "mcgame-server/internal/application/dress"
+	appdungeonrun "mcgame-server/internal/application/dungeonrun"
 	appevents "mcgame-server/internal/application/events"
 	appexplorermedal "mcgame-server/internal/application/explorermedal"
 	appfairy "mcgame-server/internal/application/fairy"
@@ -1128,8 +1129,41 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	npcHandler.SetCorridorService(corridorService)
 	npcHandler.SetStageCombatStarter(combatHandler)
 	npcHandler.SetTrialsTrainerHandler(instanceHandler)
-	authHandler.SetStagePreLoginHook(instanceHandler.FlushStagePendingOnLogin)
-	authHandler.SetStageLoginHook(instanceHandler.HandleStageLogin)
+
+	dungeonRunRepo := postgres.NewDungeonRunRepository(gameDb)
+	dungeonRunService := appdungeonrun.NewService(dungeonRunRepo)
+	if loadedRuns, err := dungeonRunService.LoadActiveRuns(context.Background()); err != nil {
+		log.Error("Failed to load active dungeon runs on startup", zap.Error(err))
+	} else {
+		log.Info("Loaded active dungeon runs on startup", zap.Int("count", loadedRuns))
+	}
+	dungeonRewardService := instancehandler.NewDungeonRewardService(dungeonRunService, charService, itemService, log)
+	dungeonLifecycle := instancehandler.NewDungeonLifecycle(dungeonRunService, charService, sceneService, rtmpServer.GetSceneManager(), rtmpServer, log)
+	dungeonLifecycle.SetRewardFlusher(dungeonRewardService)
+	instanceHandler.SetDungeonLifecycle(dungeonLifecycle, dungeonRewardService)
+	rtmpServer.GetSceneManager().SetInstanceHooks(dungeonRunService.IsRunMap, dungeonLifecycle.OnSceneLeaveRun)
+	npcHandler.SetDungeonRunService(dungeonRunService)
+	sceneHandler.SetDungeonRuns(dungeonRunService)
+	questHandler.SetDungeonRuns(dungeonRunService)
+	groupHandler.SetDungeonGroupHooks(dungeonLifecycle)
+	authHandler.SetDungeonLineLeaveHook(dungeonLifecycle)
+	eventBus.Register(dungeonRunService)
+	stageDispatcher.Register(appdungeonrun.StageKeyDesertTreasure, func(ctx context.Context, ev appcombat.StageBattleResult) {
+		dungeonRunService.OnStageBattleEnd(ctx, ev, func(c context.Context, cid int64) int {
+			if ch, err := charService.GetByID(c, cid); err == nil && ch != nil {
+				return ch.Level
+			}
+			return 60
+		}, nil)
+	})
+	authHandler.SetStagePreLoginHook(func(ctx *rtmp.RPCContext, char *domainchar.Character) {
+		instanceHandler.FlushStagePendingOnLogin(ctx, char)
+		dungeonLifecycle.HandlePreLogin(ctx, char)
+	})
+	authHandler.SetStageLoginHook(func(ctx *rtmp.RPCContext, char *domainchar.Character) {
+		instanceHandler.HandleStageLogin(ctx, char)
+		dungeonLifecycle.HandlePostLogin(ctx, char)
+	})
 
 	crossPKService := appcrosspk.NewService(phase5PVPRepo, characterRepo, statFeatureRepo, p5ItemAdapter, log)
 	crossPKHandler := crosspkhandler.NewHandler(crossPKService, groupService, rtmpServer, rtmpServer.GetSceneManager(), combatService.GetBattleReplay)
@@ -1226,6 +1260,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	eventLifecycleScheduler := appevents.NewLifecycleScheduler(worldBossService, bloodyBattleService, magicKingService, sunkenService, log)
 	eventLifecycleScheduler.SetDXDLifecycle(appinstance.NewDXDLifecycle(instanceService, rtmpServer))
+	eventLifecycleScheduler.SetDungeonRunLifecycle(dungeonLifecycle)
 	eventLifecycleScheduler.SetTrialsLifecycle(&trialsTimeoutAdapter{
 		svc:        instanceService,
 		rtmpServer: rtmpServer,

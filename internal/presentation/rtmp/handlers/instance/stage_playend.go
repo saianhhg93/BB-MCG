@@ -5,6 +5,7 @@ import (
 	"context"
 
 	appinstance "mcgame-server/internal/application/instance"
+	"mcgame-server/internal/application/dungeonrun"
 	"mcgame-server/internal/application/stagerun"
 	domainchar "mcgame-server/internal/domain/character"
 	combatdomain "mcgame-server/internal/domain/combat"
@@ -19,6 +20,17 @@ func (h *Handler) OnStageBattlePlayEnd(ctx *rtmp.RPCContext, charID int64, battl
 		return
 	}
 	switch battle.BossCtx.StageKey {
+	case dungeonrun.StageKeyDesertTreasure:
+		if h.dungeonRewards != nil && h.charRepo != nil {
+			if ch, err := h.charRepo.FindByID(ctx.Context, charID); err == nil && ch != nil {
+				if bagFull, notice := h.dungeonRewards.FlushPendingForChar(ctx.Context, ctx.Connection, ch, true); bagFull && notice != "" {
+					_ = ctx.Connection.SendCallback("onSystemMidMsg", notice)
+				}
+			}
+		}
+		if h.dungeonLife != nil {
+			h.dungeonLife.FlushPendingEvictAfterBattle(ctx.Context, charID)
+		}
 	case stagerun.StageCorridor:
 		if h.corridorSvc != nil {
 			res, err := h.corridorSvc.FlushPending(ctx.Context, charID)

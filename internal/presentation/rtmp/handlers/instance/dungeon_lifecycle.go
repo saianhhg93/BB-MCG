@@ -19,7 +19,7 @@ import (
 )
 
 type DungeonRewardFlusher interface {
-	FlushPendingForChar(ctx context.Context, conn *rtmp.Connection, char *domainchar.Character) (bagFull bool, notice string)
+	FlushPendingForChar(ctx context.Context, conn *rtmp.Connection, char *domainchar.Character, sendCallbacks bool) (bagFull bool, notice string)
 }
 
 type DungeonLifecycle struct {
@@ -227,7 +227,7 @@ func (d *DungeonLifecycle) HandlePreLogin(ctx *rtmp.RPCContext, char *domainchar
 		return
 	}
 	if d.rewards != nil {
-		if bagFull, notice := d.rewards.FlushPendingForChar(ctx.Context, ctx.Connection, char); bagFull && notice != "" {
+		if bagFull, notice := d.rewards.FlushPendingForChar(ctx.Context, ctx.Connection, char, false); bagFull && notice != "" {
 			d.setLoginNotice(char.ID, notice)
 		}
 	}

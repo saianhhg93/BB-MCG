@@ -182,13 +182,14 @@ func (s *Service) SetSunkenBattleRecorder(r SunkenBattleRecorder) {
 }
 
 type StageBattleResult struct {
-	BattleID   string
-	StageKey   string
-	StageFloor int
-	BossNID    int
-	PlayerIDs  []int64
-	Won        bool
-	EndedAt    time.Time
+	BattleID      string
+	StageKey      string
+	StageFloor    int
+	BossNID       int
+	InstanceRunID int64
+	PlayerIDs     []int64
+	Won           bool
+	EndedAt       time.Time
 }
 
 type StageBattleRecorder interface {
@@ -697,13 +698,14 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 		}
 		if len(playerCharIDs) > 0 {
 			s.stageRecorder.OnStageBattleEnd(ctx, StageBattleResult{
-				BattleID:   battle.ID,
-				StageKey:   battle.BossCtx.StageKey,
-				StageFloor: battle.BossCtx.StageFloor,
-				BossNID:    battle.BossCtx.BossNID,
-				PlayerIDs:  playerCharIDs,
-				Won:        winner == combat.SidePlayer && !battle.PlayerFled,
-				EndedAt:    s.now(),
+				BattleID:      battle.ID,
+				StageKey:      battle.BossCtx.StageKey,
+				StageFloor:    battle.BossCtx.StageFloor,
+				BossNID:       battle.BossCtx.BossNID,
+				InstanceRunID: battle.BossCtx.InstanceRunID,
+				PlayerIDs:     playerCharIDs,
+				Won:           winner == combat.SidePlayer && !battle.PlayerFled,
+				EndedAt:       s.now(),
 			})
 		}
 	}

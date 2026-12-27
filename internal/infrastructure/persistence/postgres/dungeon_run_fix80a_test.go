@@ -64,7 +64,7 @@ func openFix80ATestPool(t *testing.T) *pgxpool.Pool {
 func TestDungeonRunRepository_ConcurrentClaimAndReload(t *testing.T) {
 	pool := openFix80ATestPool(t)
 	ctx := context.Background()
-	repo := NewDungeonRunRepository(pool)
+	repo := NewDungeonRunRepositoryFromPool(pool)
 
 	now := time.Now().UTC().Truncate(time.Second)
 	endAt := now.Add(180 * time.Minute)

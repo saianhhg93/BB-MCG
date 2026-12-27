@@ -692,11 +692,12 @@ type Battle struct {
 }
 
 type BossContext struct {
-	BossNID    int
-	Source     string
-	Tier       string
-	StageKey   string
-	StageFloor int
+	BossNID       int
+	Source        string
+	Tier          string
+	StageKey      string
+	StageFloor    int
+	InstanceRunID int64
 }
 
 func (b *Battle) MarkStageRecorded() bool {

@@ -33,7 +33,14 @@ type Handler struct {
 	watchStarter     WatchStarter
 	transporter      SceneTransporter
 	dailyActRecorder DailyTaskRecorder
+	dungeonLife      *DungeonLifecycle
+	dungeonRewards   *DungeonRewardService
 	logger           *zap.Logger
+}
+
+func (h *Handler) SetDungeonLifecycle(life *DungeonLifecycle, rewards *DungeonRewardService) {
+	h.dungeonLife = life
+	h.dungeonRewards = rewards
 }
 
 func (h *Handler) SetDailyActRecorder(r DailyTaskRecorder) {

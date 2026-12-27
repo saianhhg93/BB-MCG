@@ -15,7 +15,11 @@ type DungeonRunRepository struct {
 	pool *pgxpool.Pool
 }
 
-func NewDungeonRunRepository(pool *pgxpool.Pool) *DungeonRunRepository {
+func NewDungeonRunRepository(db *Database) *DungeonRunRepository {
+	return &DungeonRunRepository{pool: db.Pool()}
+}
+
+func NewDungeonRunRepositoryFromPool(pool *pgxpool.Pool) *DungeonRunRepository {
 	return &DungeonRunRepository{pool: pool}
 }
 
