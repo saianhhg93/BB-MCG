@@ -120,6 +120,7 @@ type Handler struct {
 	accountRepo         domainauth.AccountRepository
 	socialService       BlacklistProvider
 	returnLoginRecorder ReturnLoginRecorder
+	stagePreLoginHook   func(ctx *rtmp.RPCContext, char *domainchar.Character)
 	stageLoginHook      func(ctx *rtmp.RPCContext, char *domainchar.Character)
 	artifactSkills      ArtifactSkillSyncer
 	logger              *zap.Logger
@@ -217,6 +218,10 @@ func (h *Handler) SetGameDataManager(gd *gamedata.Manager) {
 
 func (h *Handler) SetReturnLoginRecorder(recorder ReturnLoginRecorder) {
 	h.returnLoginRecorder = recorder
+}
+
+func (h *Handler) SetStagePreLoginHook(fn func(ctx *rtmp.RPCContext, char *domainchar.Character)) {
+	h.stagePreLoginHook = fn
 }
 
 func (h *Handler) SetStageLoginHook(fn func(ctx *rtmp.RPCContext, char *domainchar.Character)) {

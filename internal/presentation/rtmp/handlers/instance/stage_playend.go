@@ -10,6 +10,8 @@ import (
 	combatdomain "mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
+
+	"go.uber.org/zap"
 )
 
 func (h *Handler) OnStageBattlePlayEnd(ctx *rtmp.RPCContext, charID int64, battle *combatdomain.Battle) {
@@ -42,15 +44,32 @@ func (h *Handler) OnStageBattlePlayEnd(ctx *rtmp.RPCContext, charID int64, battl
 	}
 }
 
+func (h *Handler) FlushStagePendingOnLogin(ctx *rtmp.RPCContext, char *domainchar.Character) {
+	if h == nil || ctx == nil || char == nil {
+		return
+	}
+	if h.corridorSvc != nil {
+		if _, err := h.corridorSvc.FlushPending(ctx.Context, char.ID); err != nil && h.logger != nil {
+			h.logger.Warn("stage pre-login pending reward flush error",
+				zap.String("stage", stagerun.StageCorridor),
+				zap.Int64("char_id", char.ID),
+				zap.Error(err))
+		}
+	}
+	if h.service != nil {
+		if _, err := h.service.FlushNineFloorPending(ctx.Context, char.ID); err != nil && h.logger != nil {
+			h.logger.Warn("stage pre-login pending reward flush error",
+				zap.String("stage", stagerun.StageNineFloor),
+				zap.Int64("char_id", char.ID),
+				zap.Error(err))
+		}
+	}
+}
+
 func (h *Handler) HandleStageLogin(ctx *rtmp.RPCContext, char *domainchar.Character) {
 	if h == nil || ctx == nil || ctx.Connection == nil || char == nil {
 		return
 	}
-	if h.corridorSvc != nil {
-		res, err := h.corridorSvc.FlushPending(ctx.Context, char.ID)
-		rtmputils.SendStageFlushResult(ctx.Context, ctx.Connection, h.itemSvc, char.ID, res, err, h.logger, stagerun.StageCorridor)
-	}
-	h.flushNineFloorPending(ctx, char.ID)
 	if h.service != nil && stagerun.IsTrialsMap(char.MapID) {
 		res := h.service.ResumeOrEvictTrialsOnLogin(ctx.Context, char.ID, char.MapID)
 		if res.Resume {

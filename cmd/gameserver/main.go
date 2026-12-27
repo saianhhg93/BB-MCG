@@ -1127,6 +1127,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	npcHandler.SetCorridorService(corridorService)
 	npcHandler.SetStageCombatStarter(combatHandler)
 	npcHandler.SetTrialsTrainerHandler(instanceHandler)
+	authHandler.SetStagePreLoginHook(instanceHandler.FlushStagePendingOnLogin)
 	authHandler.SetStageLoginHook(instanceHandler.HandleStageLogin)
 
 	crossPKService := appcrosspk.NewService(phase5PVPRepo, characterRepo, statFeatureRepo, p5ItemAdapter, log)

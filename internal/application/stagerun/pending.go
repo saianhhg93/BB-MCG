@@ -91,8 +91,52 @@ func toBagGrants(items []RewardGrant) []appitem.BagGrant {
 }
 
 func mergeLedgerChanges(dst *appitem.LedgerChanges, src appitem.LedgerChanges) {
-	dst.Stacks = append(dst.Stacks, src.Stacks...)
-	dst.Added = append(dst.Added, src.Added...)
+	for _, st := range src.Stacks {
+		if st.Item == nil {
+			continue
+		}
+		handled := false
+		for i := range dst.Added {
+			if dst.Added[i] != nil && dst.Added[i].ID == st.Item.ID {
+				if st.Deleted || st.Item.StackCount <= 0 {
+					dst.Added = append(dst.Added[:i], dst.Added[i+1:]...)
+				} else {
+					dst.Added[i] = st.Item.Clone()
+				}
+				handled = true
+				break
+			}
+		}
+		if handled {
+			continue
+		}
+		for i := range dst.Stacks {
+			if dst.Stacks[i].Item != nil && dst.Stacks[i].Item.ID == st.Item.ID {
+				dst.Stacks[i] = appitem.InventoryChange{Item: st.Item.Clone(), Deleted: st.Deleted}
+				handled = true
+				break
+			}
+		}
+		if !handled {
+			dst.Stacks = append(dst.Stacks, appitem.InventoryChange{Item: st.Item.Clone(), Deleted: st.Deleted})
+		}
+	}
+	for _, add := range src.Added {
+		if add == nil {
+			continue
+		}
+		replaced := false
+		for i := range dst.Added {
+			if dst.Added[i] != nil && dst.Added[i].ID == add.ID {
+				dst.Added[i] = add.Clone()
+				replaced = true
+				break
+			}
+		}
+		if !replaced {
+			dst.Added = append(dst.Added, add.Clone())
+		}
+	}
 	if src.TempBag {
 		dst.TempBag = true
 	}

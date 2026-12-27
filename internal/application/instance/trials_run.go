@@ -172,7 +172,9 @@ func (s *Service) EnterTrialsFloor(
 		if err != nil {
 			for i := len(saved) - 1; i >= 0; i-- {
 				e := saved[i]
-				if rbErr := s.stateStore.Save(ctx, e.charID, domainfeature.FeatureTrials, e.prev); rbErr != nil && s.logger != nil {
+				if rbErr := s.stateStore.WithLock(e.charID, func() error {
+					return s.stateStore.Save(ctx, e.charID, domainfeature.FeatureTrials, e.prev)
+				}); rbErr != nil && s.logger != nil {
 					s.logger.Error("EnterTrialsFloor rollback failed", zap.Int64("char_id", e.charID), zap.Error(rbErr))
 				}
 			}

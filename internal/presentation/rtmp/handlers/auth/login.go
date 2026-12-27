@@ -155,6 +155,9 @@ func (h *Handler) ChooseCharacter(ctx *rtmp.RPCContext, args []interface{}) (int
 		h.loginEvents.EmitLogin(ctx.Context, char.ID)
 	}
 
+	if h.stagePreLoginHook != nil {
+		h.stagePreLoginHook(ctx, char)
+	}
 	h.sendOnChooseCharactorCallback(ctx, char)
 	if h.stageLoginHook != nil {
 		h.stageLoginHook(ctx, char)

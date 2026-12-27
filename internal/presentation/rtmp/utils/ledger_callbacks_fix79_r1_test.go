@@ -10,9 +10,11 @@ import (
 	appitem "mcgame-server/internal/application/item"
 	"mcgame-server/internal/application/stagerun"
 	domainitem "mcgame-server/internal/domain/item"
+	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/rtmp"
+	"mcgame-server/internal/testsupport/memrepo"
 
 	"go.uber.org/zap"
 )
@@ -118,5 +120,98 @@ func TestFIX79R1_R4_SendStageFlushResultPushesEvenOnError(t *testing.T) {
 	SendStageFlushResult(context.Background(), conn, itemSvc, 1, res, errors.New("second bundle failed"), zap.NewNop(), "corridor")
 	if got := len(tr.all("onAddCharactorSlot")); got != 1 {
 		t.Fatalf("expected 1 onAddCharactorSlot even when flushErr!=nil, got %d", got)
+	}
+}
+
+type ledgerTestFeatureRepo struct {
+	states map[int64]map[string]*domainfeature.CharacterFeatureState
+}
+
+func (r *ledgerTestFeatureRepo) GetCharacterProgression(context.Context, int64) (*domainfeature.CharacterProgression, error) {
+	return nil, nil
+}
+func (r *ledgerTestFeatureRepo) UpsertCharacterSoulProgression(context.Context, int64, int, int64) error {
+	return nil
+}
+func (r *ledgerTestFeatureRepo) ListCharacterFeatureStates(_ context.Context, charID int64) ([]*domainfeature.CharacterFeatureState, error) {
+	var out []*domainfeature.CharacterFeatureState
+	for _, st := range r.states[charID] {
+		out = append(out, &domainfeature.CharacterFeatureState{
+			CharacterID: st.CharacterID,
+			FeatureKey:  st.FeatureKey,
+			State:       stagerun.CloneMap(st.State),
+		})
+	}
+	return out, nil
+}
+func (r *ledgerTestFeatureRepo) UpsertCharacterFeatureState(_ context.Context, st *domainfeature.CharacterFeatureState) error {
+	if r.states[st.CharacterID] == nil {
+		r.states[st.CharacterID] = make(map[string]*domainfeature.CharacterFeatureState)
+	}
+	r.states[st.CharacterID][st.FeatureKey] = &domainfeature.CharacterFeatureState{
+		CharacterID: st.CharacterID,
+		FeatureKey:  st.FeatureKey,
+		State:       stagerun.CloneMap(st.State),
+	}
+	return nil
+}
+func (r *ledgerTestFeatureRepo) ListPetFeatureStates(context.Context, int64) ([]*domainfeature.PetFeatureState, error) {
+	return nil, nil
+}
+func (r *ledgerTestFeatureRepo) UpsertPetFeatureState(context.Context, *domainfeature.PetFeatureState) error {
+	return nil
+}
+func (r *ledgerTestFeatureRepo) GetActiveMount(context.Context, int64) (*domainfeature.ActiveMount, error) {
+	return nil, nil
+}
+func (r *ledgerTestFeatureRepo) PPVEChallengeNextFloor(context.Context, int64, int, int, string) (*domainfeature.PPVEChallengeResult, error) {
+	return nil, nil
+}
+
+func TestFIX79R2_S2_SendStageFlushResultTwoBundlesEmitsSingleAddWithTotal20(t *testing.T) {
+	ctx := context.Background()
+	gm := gamedata.NewManager(nil, zap.NewNop())
+	raw, _ := json.Marshal(models.ItemTemplateTemplate{ID: 3627, Name: "Linh Vu", StackMax: 99999})
+	if err := gm.GetCache().LoadTable(models.TableItemTemplate, []json.RawMessage{raw}); err != nil {
+		t.Fatalf("load item table: %v", err)
+	}
+	itemRepo := memrepo.NewItems()
+	itemSvc := appitem.NewService(itemRepo, zap.NewNop())
+	itemSvc.SetGameDataManager(gm)
+
+	featureRepo := &ledgerTestFeatureRepo{states: make(map[int64]map[string]*domainfeature.CharacterFeatureState)}
+	store := stagerun.NewStateStore(featureRepo)
+	_, err := store.Update(ctx, 301, domainfeature.FeatureNineFloor, func(st map[string]interface{}) (bool, error) {
+		stagerun.QueuePending(st, "nf_1", []stagerun.RewardGrant{{TemplateID: 3627, Qty: 10}})
+		stagerun.QueuePending(st, "nf_2", []stagerun.RewardGrant{{TemplateID: 3627, Qty: 10}})
+		return true, nil
+	})
+	if err != nil {
+		t.Fatalf("queue pending: %v", err)
+	}
+
+	res, flushErr := stagerun.FlushPending(ctx, store, itemSvc, 301, domainfeature.FeatureNineFloor)
+	if flushErr != nil {
+		t.Fatalf("FlushPending error: %v", flushErr)
+	}
+
+	tr := &ledgerTestTransport{}
+	conn := rtmp.NewConnection(1, nil, nil, zap.NewNop())
+	conn.SetTransport(tr)
+	SendStageFlushResult(ctx, conn, itemSvc, 301, res, flushErr, zap.NewNop(), stagerun.StageNineFloor)
+
+	adds := tr.all("onAddCharactorSlot")
+	if len(adds) != 1 {
+		t.Fatalf("expected 1 onAddCharactorSlot, got %d (calls=%+v)", len(adds), tr.calls)
+	}
+	dto, ok := adds[0][0].(map[string]interface{})
+	if !ok {
+		t.Fatalf("onAddCharactorSlot payload type %T", adds[0][0])
+	}
+	if dto["tid"] != 3627 || dto["stackNum"] != 20 {
+		t.Fatalf("onAddCharactorSlot dto tid=%v stackNum=%v, want 3627 and 20", dto["tid"], dto["stackNum"])
+	}
+	if got := len(tr.all("onUpChaSlotStackNum")); got != 0 {
+		t.Fatalf("expected 0 onUpChaSlotStackNum, got %d", got)
 	}
 }
