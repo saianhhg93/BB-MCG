@@ -98,11 +98,8 @@ func TestInstanceModesContracts(t *testing.T) {
 		t.Fatalf("TrialsAwardTake must be blocked while closed: granted=%#v", items.granted)
 	}
 
-	if _, ok := svc.AttachNineFloorBoss(ctx, 15, 1); ok {
-		t.Fatalf("AttachNineFloorBoss must be blocked while closed")
-	}
 	if _, _, ok := svc.GetNineBossAward(ctx, 15, 10, 1); ok || c.Gold != 100 {
-		t.Fatalf("GetNineBossAward must be blocked while closed: gold=%d", c.Gold)
+		t.Fatalf("GetNineBossAward with f=0 must be rejected without charging gold: gold=%d", c.Gold)
 	}
 
 	baseNow := time.Date(2026, 12, 18, 10, 0, 0, 0, time.FixedZone("ICT", 7*3600))

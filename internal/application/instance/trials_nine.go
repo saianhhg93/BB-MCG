@@ -6,9 +6,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
-	"strings"
 
-	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/pkg/gametime"
 )
@@ -19,7 +17,7 @@ const (
 	TrialsTimerMs      = int64(600000)
 	NineFloorMinLevel  = 130
 	NineFloorMax       = 9
-	NineFloorDailyMax  = 3
+	NineFloorDailyMax  = 1
 	NineFloorClaimGold = 20
 )
 
@@ -177,112 +175,6 @@ func (s *Service) TrialsTimerAward(ctx context.Context, charID int64) map[string
 		"num":  float64(rem),
 		"life": readIntFromMap(st, "life", TrialsLivesDefault),
 	}
-}
-
-func (s *Service) InitNineFloorPanel(ctx context.Context, charID int64) map[string]interface{} {
-	if charID <= 0 {
-		return s.buildNineFloorPayload(0, 0, "")
-	}
-	st := s.loadFeatureMap(ctx, charID, domainfeature.FeatureNineFloor)
-	today := gametime.DayKey(s.nowFn())
-	if savedDay, _ := st["day"].(string); savedDay != today {
-		st["day"] = today
-		st["claimed"] = 0
-		st["digits"] = ""
-		s.saveFeatureMap(ctx, charID, domainfeature.FeatureNineFloor, st)
-	}
-	digits, _ := st["digits"].(string)
-	return s.buildNineFloorPayload(
-		readIntFromMap(st, "f", 0),
-		readIntFromMap(st, "claimed", 0),
-		digits,
-	)
-}
-
-func (s *Service) AttachNineFloorBoss(ctx context.Context, charID int64, floor int) (int, bool) {
-	if !NineFloorOpen() {
-		return 0, false
-	}
-	if floor < 1 || floor > NineFloorMax || charID <= 0 || s.charRepo == nil {
-		return 0, false
-	}
-	char, err := s.charRepo.FindByID(ctx, charID)
-	if err != nil || char == nil || char.Level < NineFloorMinLevel {
-		return 0, false
-	}
-	st := s.loadFeatureMap(ctx, charID, domainfeature.FeatureNineFloor)
-	today := gametime.DayKey(s.nowFn())
-	if savedDay, _ := st["day"].(string); savedDay != today {
-		st["day"] = today
-		st["claimed"] = 0
-		st["digits"] = ""
-	}
-	topFloor := readIntFromMap(st, "f", 0)
-	if floor > topFloor+1 {
-		return topFloor, false
-	}
-	if floor > topFloor {
-		topFloor = floor
-	}
-	digits, _ := st["digits"].(string)
-	fToken := strconv.Itoa(floor)
-	if !strings.Contains(digits, fToken) {
-		digits += fToken
-	}
-	st["f"] = topFloor
-	st["digits"] = digits
-	s.saveFeatureMap(ctx, charID, domainfeature.FeatureNineFloor, st)
-	return topFloor, true
-}
-
-func (s *Service) GetNineBossAward(ctx context.Context, charID int64, floorID, awardType int) (*domainchar.Character, map[string]interface{}, bool) {
-	if !NineFloorOpen() {
-		return nil, s.buildNineFloorPayload(0, 0, ""), false
-	}
-	if charID <= 0 || s.charRepo == nil {
-		return nil, s.buildNineFloorPayload(0, 0, ""), false
-	}
-	char, err := s.charRepo.FindByID(ctx, charID)
-	if err != nil || char == nil {
-		return nil, s.buildNineFloorPayload(0, 0, ""), false
-	}
-	st := s.loadFeatureMap(ctx, charID, domainfeature.FeatureNineFloor)
-	today := gametime.DayKey(s.nowFn())
-	if savedDay, _ := st["day"].(string); savedDay != today {
-		st["day"] = today
-		st["claimed"] = 0
-		st["digits"] = ""
-	}
-	topFloor := readIntFromMap(st, "f", 0)
-	claimed := readIntFromMap(st, "claimed", 0)
-	digits, _ := st["digits"].(string)
-
-	ok := false
-	if awardType == 1 && floorID == 10 {
-		if claimed < NineFloorDailyMax {
-			if _, err := char.DeductBasicCurrency(domainchar.BasicCurrencyGold, int64(NineFloorClaimGold)); err == nil {
-				_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, 25000)
-				_ = s.charRepo.Update(ctx, char)
-				claimed++
-				if topFloor < 1 {
-					topFloor = 1
-					digits = "1"
-				}
-				ok = true
-			}
-		}
-	} else if claimed < NineFloorDailyMax && topFloor > 0 {
-		_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, int64(15000*topFloor))
-		_ = s.charRepo.Update(ctx, char)
-		claimed++
-		ok = true
-	}
-
-	st["f"] = topFloor
-	st["claimed"] = claimed
-	st["digits"] = digits
-	s.saveFeatureMap(ctx, charID, domainfeature.FeatureNineFloor, st)
-	return char, s.buildNineFloorPayload(topFloor, claimed, digits), ok
 }
 
 func (s *Service) buildNineFloorPayload(topFloor, claimed int, digits string) map[string]interface{} {

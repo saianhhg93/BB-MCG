@@ -8,6 +8,8 @@ import (
 	"sync"
 	"time"
 
+	appitem "mcgame-server/internal/application/item"
+	"mcgame-server/internal/application/stagerun"
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/pkg/gametime"
@@ -37,15 +39,19 @@ type AwardPair struct {
 }
 
 type Service struct {
-	featureRepo domainfeature.Repository
-	charRepo    CharacterStore
-	itemGranter ItemGranter
-	logger      *zap.Logger
-	mu          sync.RWMutex
-	hmtSeats    map[int]hmtAdvSeat
-	hmtPub      map[int64]hmtAdvSeat
-	portraitFn  PortraitResolver
-	nowFn       func() time.Time
+	featureRepo      domainfeature.Repository
+	charRepo         CharacterStore
+	itemGranter      ItemGranter
+	itemSvc          *appitem.Service
+	stateStore       *stagerun.StateStore
+	dailyActRecorder func(ctx context.Context, charID int64, taskID string, countDelta int) error
+	safePointFn      func(mapID int) (int, int)
+	logger           *zap.Logger
+	mu               sync.RWMutex
+	hmtSeats         map[int]hmtAdvSeat
+	hmtPub           map[int64]hmtAdvSeat
+	portraitFn       PortraitResolver
+	nowFn            func() time.Time
 }
 
 type hmtAdvSeat struct {
@@ -63,11 +69,35 @@ func NewService(featureRepo domainfeature.Repository, charRepo CharacterStore, i
 		featureRepo: featureRepo,
 		charRepo:    charRepo,
 		itemGranter: itemGranter,
+		stateStore:  stagerun.NewStateStore(featureRepo),
 		logger:      logger,
 		hmtSeats:    make(map[int]hmtAdvSeat),
 		hmtPub:      make(map[int64]hmtAdvSeat),
 		nowFn:       gametime.Now,
 	}
+}
+
+func (s *Service) SetItemService(svc *appitem.Service) {
+	s.itemSvc = svc
+}
+
+func (s *Service) SetDailyActRecorder(fn func(ctx context.Context, charID int64, taskID string, countDelta int) error) {
+	s.dailyActRecorder = fn
+}
+
+func (s *Service) SetSafePointResolver(fn func(mapID int) (int, int)) {
+	s.safePointFn = fn
+}
+
+func (s *Service) StateStore() *stagerun.StateStore {
+	return s.stateStore
+}
+
+func (s *Service) safePoint(mapID int) (int, int) {
+	if s.safePointFn != nil {
+		return s.safePointFn(mapID)
+	}
+	return SafeReturnX, SafeReturnY
 }
 
 func (s *Service) loadFeatureMap(ctx context.Context, charID int64, featureKey string) map[string]interface{} {

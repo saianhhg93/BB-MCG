@@ -8,7 +8,7 @@ func TrialsOpen() bool {
 }
 
 func NineFloorOpen() bool {
-	return false
+	return true
 }
 
 func DotaOpen() bool {

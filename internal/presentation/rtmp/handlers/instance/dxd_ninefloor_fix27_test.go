@@ -71,13 +71,13 @@ func TestInitNineFloorPanelReadsFeatureNineFloor(t *testing.T) {
 
 	_, _ = h.AttachThisFloorBoss(ctx, []interface{}{float64(1)})
 	if featRepo.states[domainfeature.FeatureNineFloor] != nil {
-		t.Fatalf("closed AttachThisFloorBoss must not mutate FeatureNineFloor")
+		t.Fatalf("AttachThisFloorBoss without battle win must not mutate FeatureNineFloor")
 	}
 
 	featRepo.states[domainfeature.FeatureNineFloor] = &domainfeature.CharacterFeatureState{
 		CharacterID: c.ID,
 		FeatureKey:  domainfeature.FeatureNineFloor,
-		State:       map[string]interface{}{"day": gametime.DayKey(gametime.Now()), "f": 2, "claimed": 0, "digits": "12"},
+		State:       map[string]interface{}{"v": 2, "day": gametime.DayKey(gametime.Now()), "f": 2, "claimed": 0, "digits": "12"},
 	}
 	res, err := h.InitNineFloorPanel(ctx, nil)
 	if err != nil {

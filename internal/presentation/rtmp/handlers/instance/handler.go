@@ -7,8 +7,13 @@ import (
 	"context"
 
 	appinstance "mcgame-server/internal/application/instance"
+	appitem "mcgame-server/internal/application/item"
+	"mcgame-server/internal/application/stagerun"
 	domainchar "mcgame-server/internal/domain/character"
+	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/infrastructure/rtmp"
+
+	"go.uber.org/zap"
 )
 
 type DailyTaskRecorder interface {
@@ -19,11 +24,16 @@ type WatchStarter func(ctx *rtmp.RPCContext, args []interface{}) (interface{}, e
 
 type Handler struct {
 	service          *appinstance.Service
+	corridorSvc      *stagerun.CorridorService
+	itemSvc          *appitem.Service
+	gameData         *gamedata.Manager
+	stageCombat      StageCombatStarter
 	charRepo         domainchar.Repository
 	sceneManager     *rtmp.SceneManager
 	watchStarter     WatchStarter
 	transporter      SceneTransporter
 	dailyActRecorder DailyTaskRecorder
+	logger           *zap.Logger
 }
 
 func (h *Handler) SetDailyActRecorder(r DailyTaskRecorder) {
@@ -108,66 +118,6 @@ func (h *Handler) DotaPlayerVSNPC(ctx *rtmp.RPCContext, args []interface{}) (int
 		_ = ctx.Connection.SendCallback("onDotaSynchroData", syncData)
 	}
 	return nil, nil
-}
-
-func (h *Handler) InitNineFloorPanel(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.service == nil {
-		return map[string]interface{}{"f": 0, "df": map[string]interface{}{"1": 0, "2": "", "3": appinstance.NineFloorDailyMax}}, nil
-	}
-	return h.service.InitNineFloorPanel(ctx.Context, ctx.Connection.GetCharacterID()), nil
-}
-
-func (h *Handler) AttachThisFloorBoss(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.service == nil || len(args) < 1 {
-		return nil, nil
-	}
-	if !appinstance.NineFloorOpen() {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", appinstance.FeatureNotOpenMessage)
-		return nil, nil
-	}
-	floor, ok := parseInstInt(args[0])
-	if !ok {
-		return nil, nil
-	}
-	topFloor, cleared := h.service.AttachNineFloorBoss(ctx.Context, ctx.Connection.GetCharacterID(), floor)
-	if !cleared {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Cần cấp 130 trở lên và mở khóa tầng trước đó.")
-		return nil, nil
-	}
-	_ = ctx.Connection.SendCallback("onSystemMidMsg", "Khiêu chiến Boss Cửu Tầng thành công.")
-	if h.dailyActRecorder != nil {
-		_ = h.dailyActRecorder.RecordTask(ctx.Context, ctx.Connection.GetCharacterID(), "38", 1)
-	}
-	_ = topFloor
-	return nil, nil
-}
-
-func (h *Handler) GetNineBossAward(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.service == nil {
-		return map[string]interface{}{"f": 0, "df": map[string]interface{}{"1": 0, "2": "", "3": appinstance.NineFloorDailyMax}}, nil
-	}
-	if !appinstance.NineFloorOpen() {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", appinstance.FeatureNotOpenMessage)
-		return map[string]interface{}{"f": 0, "df": map[string]interface{}{"1": 0, "2": "", "3": appinstance.NineFloorDailyMax}}, nil
-	}
-	floorID, awardType := 9, 2
-	if len(args) >= 1 {
-		if v, ok := parseInstInt(args[0]); ok {
-			floorID = v
-		}
-	}
-	if len(args) >= 2 {
-		if v, ok := parseInstInt(args[1]); ok {
-			awardType = v
-		}
-	}
-	char, payload, ok := h.service.GetNineBossAward(ctx.Context, ctx.Connection.GetCharacterID(), floorID, awardType)
-	if !ok {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Không đủ điều kiện hoặc đã hết lượt nhận thưởng Cửu Tầng.")
-	} else if char != nil {
-		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"gold": char.Gold, "moneyBind": char.MoneyBind})
-	}
-	return payload, nil
 }
 
 func (h *Handler) StartWatch(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {

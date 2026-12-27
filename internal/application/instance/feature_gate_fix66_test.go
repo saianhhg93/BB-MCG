@@ -28,12 +28,6 @@ func TestFIX66D3_ClosedInstanceGates(t *testing.T) {
 	if _, ok := svc.TrialsFirstKillAwardTake(ctx, c.ID, 1); ok {
 		t.Fatalf("TrialsFirstKillAwardTake must be closed")
 	}
-	if _, ok := svc.AttachNineFloorBoss(ctx, c.ID, 1); ok {
-		t.Fatalf("AttachNineFloorBoss must be closed")
-	}
-	if _, _, ok := svc.GetNineBossAward(ctx, c.ID, 10, 1); ok {
-		t.Fatalf("GetNineBossAward must be closed")
-	}
 	if ok, _, _ := svc.DotaGotoMap(ctx, c.ID); ok {
 		t.Fatalf("DotaGotoMap must be closed")
 	}
