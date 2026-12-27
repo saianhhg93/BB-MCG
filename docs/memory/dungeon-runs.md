@@ -76,9 +76,54 @@ A dungeon is one `DungeonSpec` registered by `init()` in `internal/application/d
 - Assumed, not found in the data: which stone belongs to which stele, NPC positions on 583–588, guard formations and their EXP (guards and patrol 6000, minions 3000). They live in `zzz_fix80b_dungeons.sql`.
 - Not built: Mê Huyễn chest 1625 and NPC 1623, Di Tích NPC 2494.
 
+## Per-Run NPCs, Objectives and Difficulty (`FIX_81`)
+
+| Field | Meaning |
+|---|---|
+| `Spawns` | NPCs that exist only inside the run: `Points` (one copy each), `Needs`, `GoneWith`, and `Initial` / `PerWin` / `MaxExtra` for copies that multiply |
+| `Battles.Rank` | Formation built from the M40 table in `balance_m40.go` instead of database rows: `CreatureID` and `Followers` give names and looks, creature 2192 at `EnemyLevel` gives the stats |
+| `Actions` | Also `ActionCollect` (`PerClaim` units per copy, shared total `Required`) and `ActionInfo` |
+| `Timed` | Group that must be beaten inside `Window`; required count = `min(members, len(NPCIDs))` |
+| `Hunts` | Ordinary monsters killed on a run map count toward an objective, once per battle |
+| `QuestNeeds` | What the run must have done before a quest can be handed in |
+| `Difficulties` | Stat and final reward percentages chosen at the door |
+
+- **Spawn ids**: `1_000_000_000 + (runID % 1_000_000) * 1000 + index`. A click is accepted only if that copy stands on the player's map in the player's own run. Raw template ids of spawned NPCs, in clicks and in scripts, are refused.
+- **Spawn state** is derived from `Progress` (`Marks`, `Wins`, `KilledBosses`, `Gone` slot bitmask, `DownAt`), so a restart shows the same NPCs. Changes send `onNpcOn` / `onNpcOff` to members on that map; a member in battle gets the difference at `battlePlayEnd`.
+- Ranked battles use M40: percent of the model creature: elite 3% HP and 6% attack, mid boss 4% and 7%, final boss 5% and 8%, defense 8% for all; followers have 30% HP and 50% attack of the leader. Difficulty multiplies HP and attack, never defense.
+- Gates need run progress, not a handed-in quest, so a quest already done that day never locks the run.
+- `combat.MapBattleRecorder` reports every ordinary won battle once. Stage battles are excluded.
+- Expired totems return when the lifecycle tick runs (30 s) or at the next totem win.
+
+## Liệt Diễm Thâm Uyên (Maps 517–520)
+
+- Entry level 90, item 2845, 180 minutes, exit to map 23. Final reward (1581): 10 rounds × 150%, 4673 ×2, 4913 ×8, 50% 5124, once a day.
+- 517: 10 crystals 1561 give 3 shards each toward a shared 30; creatures 954 and 955 add one each. 10 guards 1562 open gate 1563 and chest 1564.
+- 518: 12 patrols 1565 → Carl 1566 → gate 1567. 519: 9 fiends 1569 → Mamun 1578 → gate 1579. 520: 1582 → Abate 1581 → chest 1583 and exit 1584.
+- Quest 5185 counts the shared total, no longer items in the bag, so `zzz_fix81_dungeons.sql` removes the loot rows of item 2825.
+
+## Trở Về Lang Huyệt (Maps 510–514)
+
+- Entry level 100, item 2016, 180 minutes, exit to map 28. Final reward (1065): 10 rounds × 200%, 4673 ×2, 4913 ×10, 50% 5125, once a day.
+- 510: guards 1052–1055 → 5 trees (4 seeds each) → 15 hens → 10 mushrooms (3 each) → gate 1067.
+- 511: totems 1058–1062 within 5 minutes, one per member (at most 5) → gates 1043 (east, 513) and 1044 (west, 512).
+- 513: shaman 1063 is real, 1064 is an illusion and every win adds 2 more, up to 9 extra. 512: 25 goats (creature 718). Both sides open gate 1071 → 514.
+- 514: the real wolf 1065 must fall twice; 1066 is an illusion.
+- Encounters on map 512 give the goat 80% (it was 20%), so a solo player needs about 21 battles.
+- 1070 duplicates 1067 and is not used.
+
+## Quỷ Hút Máu (Map 69)
+
+- Entry level 120, item 3444, 180 minutes, exit to map 67. Three difficulties: stats 100/150/200%, final reward 100/125/150%.
+- Soldiers 1732–1735 → seals 1738 and 1739 (items 3440 from 1734, 3441 from 1735, one per member, each seal takes one) → 1736 and 1737 → king 1740 → legion 1741 → chest 1744 and exits 1743, 1745.
+- Final reward (1741): 10 rounds × 200%, 4673 ×3, 4913 ×12, 50% 5126, once a day whatever the difficulty.
+- A full bag keeps the seal item owed; clicking the seal pays it.
+
+Chosen without a source in the data: positions of trees, hens, mushrooms, the map 519 grid, chests 1564, 1583, 1068 and gates 926, 1071; which soldier gives which seal item; followers of every ranked battle; the goat rate. The "Tự động hoàn thành phụ bản" option is not built.
+
 ## Registering a New Dungeon (`FIX_81` onwards)
 
 1. Declare a `DungeonSpec` in a new file under `internal/application/dungeonrun/` and call `RegisterSpec` from `init()`. `cmd/gameserver/main.go` registers the stage key and callbacks for every spec.
 2. Add the entry door and exits in `internal/presentation/rtmp/handlers/npc/instance_doors.go`; the door `Key` must equal the spec `Key`.
 3. Put data changes in an idempotent seed listed in `supabase/seeds/auto_apply_seeds.txt`.
-4. `TestFix80B_RealDBStatsTable` and `TestFix80B_NPCsStandOnTheirDeclaredMaps` cover the new spec automatically against the compose database.
+4. `TestFix80B_RealDBStatsTable`, `TestFix80B_NPCsStandOnTheirDeclaredMaps` and the `TestFix81_*` tests in the same package cover the new spec automatically against the compose database.
