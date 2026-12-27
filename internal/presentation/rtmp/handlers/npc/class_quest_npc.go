@@ -128,6 +128,10 @@ func (h *Handler) tryHandleClassMasterClick(ctx *rtmp.RPCContext, characterID in
 			_ = ctx.Connection.SendCallbackSync("npcFuncInit", interaction.payload)
 			return true
 		}
+		if !peek.ActiveQuest.IsComplete() && appquest.IsClassBattleQuest(peek.ActiveQuest.QuestID) && qTpl != nil {
+			h.sendClassQuestBattleMenu(ctx, npc, peek.ActiveQuest, qTpl)
+			return true
+		}
 		if interaction.hasQuest {
 			_ = ctx.Connection.SendCallbackSync("npcFuncInit", interaction.payload)
 		} else {
