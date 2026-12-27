@@ -519,6 +519,84 @@ func (s *Service) StartPVEBattleWithRoster(ctx context.Context, charIDs []int64,
 	return battle, nil
 }
 
+func (s *Service) StartStageBattle(
+	ctx context.Context,
+	charIDs []int64,
+	mapID int,
+	channelID int,
+	enemyTemplates []NPCTemplateData,
+	playerInFront bool,
+	bossCtx *combat.BossContext,
+) (*combat.Battle, error) {
+	if len(charIDs) == 0 || len(enemyTemplates) == 0 {
+		return nil, pkgerrors.ErrInvalidInput
+	}
+
+	roster := normalizeBattleRoster(charIDs)
+	for _, charID := range roster {
+		existing, _ := s.battleRepo.GetByParticipant(fmt.Sprintf("%d", charID))
+		if existing != nil && existing.IsActive() {
+			if !s.resolveDefeatedPlayerBattle(ctx, charID, existing) {
+				return nil, pkgerrors.ErrInBattle
+			}
+		}
+	}
+
+	battle := combat.NewBattle(combat.BattleTypePVE, mapID)
+	battle.ChannelID = channelID
+	battle.BossCtx = bossCtx
+	playerPositions, petPositions := playerBattlePositions(playerInFront)
+	if len(roster) > len(playerPositions) {
+		roster = roster[:len(playerPositions)]
+	}
+
+	for index, charID := range roster {
+		player, err := s.buildPlayerParticipant(ctx, charID, playerPositions[index].ToInt())
+		if err != nil {
+			return nil, err
+		}
+		battle.AddParticipant(player)
+		s.addPetParticipant(ctx, battle, charID, petPositions[index].ToInt())
+	}
+
+	enemySlots := make([]combat.BattlePosition, 0, len(combat.EnemyCharPositions)+len(combat.EnemyPetPositions))
+	enemySlots = append(enemySlots, combat.EnemyCharPositions...)
+	enemySlots = append(enemySlots, combat.EnemyPetPositions...)
+
+	for index, npcTemplate := range enemyTemplates {
+		if index >= len(enemySlots) {
+			break
+		}
+		slot := enemySlots[index].ToInt()
+		npcTemplate = NormalizeEncounterTemplateForPlayer(npcTemplate, partyReferenceLevel(battle.Participants))
+		npcLevel := npcTemplate.Level
+		if npcLevel <= 0 {
+			npcLevel = 10
+		}
+		enemy := combat.NewParticipant(fmt.Sprintf("npc_%d", slot), npcTemplate.Name, combat.SideEnemy, true)
+		enemy.Level = npcLevel
+		enemy.EntityType = combat.ParticipantTypeCreature
+		enemy.EntityID = int64(npcTemplate.ID)
+		enemy.ResCode = npcTemplate.ResCode
+		enemy.IconCode = npcTemplate.IconCode
+		enemy.ColorCode = npcTemplate.ColorCode
+		enemy.BossFlag = npcTemplate.BossFlag
+		enemy.WithCloud = npcTemplate.WithCloud
+		enemy.Position = slot
+		applyTemplateStats(enemy, npcTemplate)
+		battle.AddParticipant(enemy)
+	}
+
+	s.applyBattleClassPassives(ctx, battle)
+	battle.Start()
+	s.initBattleFieldID(ctx, battle, roster[0])
+
+	if err := s.battleRepo.Store(battle); err != nil {
+		return nil, err
+	}
+	return battle, nil
+}
+
 func (s *Service) buildPlayerParticipant(ctx context.Context, charID int64, position int) (*combat.Participant, error) {
 	char, err := s.charRepo.FindByID(ctx, charID)
 	if err != nil {

@@ -50,6 +50,7 @@ const (
 	FeatureBloodBag        = "blood_bag"
 	FeatureTrials          = "trials"
 	FeatureNineFloor       = "nine_floor"
+	FeatureCorridor        = "corridor"
 	FeatureHMTXLS          = "hmt_xls"
 	FeatureDota            = "dota"
 	FeatureDXD             = "dxd"

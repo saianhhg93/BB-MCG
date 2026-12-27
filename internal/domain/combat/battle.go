@@ -681,6 +681,7 @@ type Battle struct {
 	Watchers                 []BattleWatcher
 	StatusManager            *StatusEffectManager
 	PendingPetRewards        []PetReward
+	stageRecorded            bool
 	BossCtx                  *BossContext
 	mu                       sync.RWMutex
 	roundMu                  sync.Mutex
@@ -691,9 +692,24 @@ type Battle struct {
 }
 
 type BossContext struct {
-	BossNID int
-	Source  string
-	Tier    string
+	BossNID    int
+	Source     string
+	Tier       string
+	StageKey   string
+	StageFloor int
+}
+
+func (b *Battle) MarkStageRecorded() bool {
+	if b == nil {
+		return false
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.stageRecorded {
+		return false
+	}
+	b.stageRecorded = true
+	return true
 }
 
 func NewBattle(battleType BattleType, mapID int) *Battle {

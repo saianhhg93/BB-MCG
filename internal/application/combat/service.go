@@ -68,6 +68,7 @@ type Service struct {
 	bossLoot           *appbossloot.Service
 	bloodyBattle       BloodyBattleRecorder
 	sunkenBattle       SunkenBattleRecorder
+	stageRecorder      StageBattleRecorder
 	teamPVPEnd         TeamPVPEndRecorder
 	expBuffs           ExpBuffProvider
 	classPassives      ClassPassiveProvider
@@ -178,6 +179,24 @@ type SunkenBattleRecorder interface {
 
 func (s *Service) SetSunkenBattleRecorder(r SunkenBattleRecorder) {
 	s.sunkenBattle = r
+}
+
+type StageBattleResult struct {
+	BattleID   string
+	StageKey   string
+	StageFloor int
+	BossNID    int
+	PlayerIDs  []int64
+	Won        bool
+	EndedAt    time.Time
+}
+
+type StageBattleRecorder interface {
+	OnStageBattleEnd(ctx context.Context, ev StageBattleResult)
+}
+
+func (s *Service) SetStageBattleRecorder(r StageBattleRecorder) {
+	s.stageRecorder = r
 }
 
 func (s *Service) SetNowFunc(fn func() time.Time) {
@@ -667,6 +686,25 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 		}
 		if len(playerCharIDs) > 0 {
 			s.sunkenBattle.OnSunkenBattleEnd(ctx, battle.MapID, playerCharIDs, winner == combat.SidePlayer)
+		}
+	}
+	if battle.BossCtx != nil && battle.BossCtx.Source == "stage" && s.stageRecorder != nil && battle.MarkStageRecorded() {
+		var playerCharIDs []int64
+		for _, p := range battle.GetParticipantsBySide(combat.SidePlayer) {
+			if p != nil && (p.EntityType == combat.ParticipantTypeCharacter || (p.EntityType == 0 && !p.IsNPC)) && p.EntityID > 0 {
+				playerCharIDs = append(playerCharIDs, p.EntityID)
+			}
+		}
+		if len(playerCharIDs) > 0 {
+			s.stageRecorder.OnStageBattleEnd(ctx, StageBattleResult{
+				BattleID:   battle.ID,
+				StageKey:   battle.BossCtx.StageKey,
+				StageFloor: battle.BossCtx.StageFloor,
+				BossNID:    battle.BossCtx.BossNID,
+				PlayerIDs:  playerCharIDs,
+				Won:        winner == combat.SidePlayer && !battle.PlayerFled,
+				EndedAt:    s.now(),
+			})
 		}
 	}
 	if battle.BattleType == combat.BattleTypePVP && s.teamPVPEnd != nil {
