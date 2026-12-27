@@ -104,8 +104,8 @@
 | ID | Hệ thống | Mức | Tóm tắt hiện trạng thực tế |
 |---|---|---|---|
 | `SYS-001` | Activity `84/85` | `HIGH` | Xung đột nghĩa với Lezi `532` (`molitaojin`/`mcadpanel`); giữ nguyên ID BB-MCG |
-| `SYS-004` | Boss DB RI | `MEDIUM` | `12` dòng `map_creature` sai `mid`; `1` dòng `creature_loot` (`5257`) sai `cid=666`; `79` `schedule_boss.map_id=0` |
-| `SYS-005` | Thần Khí | `MEDIUM` | Chủ động nhân vật chưa chạy đủ; đổi màu `6/11/16` vs `4/7/10/13` |
+| `SYS-004` | Boss DB RI | `RESOLVED` | Đã xoá 13 dòng mồ côi (`12` `map_creature` + `creature_loot` `5257`) ở `FIX_61` (`zzz_fix61_orphan_rows.sql`); còn `79` `schedule_boss.map_id=0` (`daily_only`) hợp lệ. `FIX_78` thêm test canh chừng chỉ đọc cho đủ 5 quan hệ |
+| `SYS-005` | Thần Khí | `RESOLVED` | Đổi màu `4/7/10/13`, 18 kỹ năng chủ động / 54 ID & SP bền sau trận xong ở `FIX_61`/`FIX_62`. `FIX_78` hoàn tất đồng bộ `onInitViewProp` điểm thần tu, 8 vật phẩm Thần Tu + giới hạn ngày, chỉnh mốc vòng 8 miễn phí, báo số món thiếu đá `RepairAll`, và chặn hút MP/SP khi đòn trượt |
 | `SYS-006` | Bang Hội Chiến | `MEDIUM` | `GetGuildWarRank` đã đọc DB thật (`0` dòng, hết mock); thiếu trận đấu/scheduler |
 | `SYS-008` | Missing Models | `MEDIUM` | `6` thời trang + `EQUIP_FLY_000045` + `4` tinh linh `300019..300022` (đều `200` trên Lezi → `FIX_60`) |
 | `SYS-009` | Missing Icons | `LOW` | Skill/buff/item/creature + **16 icon trang bị DB đang dùng** (`600405,600406,600408,600600,600602..600613` → `FIX_60`) |

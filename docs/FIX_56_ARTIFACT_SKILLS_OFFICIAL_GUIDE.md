@@ -44,9 +44,8 @@ Mỗi món một kỹ năng. Bậc theo màu: trắng / Trung Cấp / Cao Cấp.
 - Cẩm nang ghi "Tăng % ngăn chặn sát thương". Chọn cách hiểu là xác suất vì mô tả Chiến Phách trong DB ghi "có xác suất ngăn chặn", và thuộc tính 41/42 cũng được dùng cho buff "Xác suất 10% hấp thu sát thương ma pháp".
 
 ## Còn tồn tại
-- **Kỹ năng chủ động của nhân vật chưa chạy đủ hiệu ứng.** Engine chỉ đọc đủ mô tả kỹ năng cho Pet. Với nhân vật, các kỹ năng giảm chỉ số (Khiên Chế, Trấn Áp, Phá Quân, Thiên Khiển, Độc Thần, Trục Tà, Quỷ Phược) chưa đổi chỉ số; Tuyệt Mệnh, Thiên Phệ, Tiêu Lệ chưa có phần kết liễu, hút MP, trừ SP; SP cũng chưa bị trừ khi dùng. Lỗi này có từ trước FIX_55.
-- SP trong trận và hoạt lực nông trại/câu cá đang dùng chung `CurrentSP`, nên Nộ Mục cũng làm đầy hoạt lực.
-- Cẩm nang đổi màu thần khí chính ở cấp 4/7/10/13, server đang đổi ở 6/11/16. Chưa sửa.
+- Đã sửa ở `FIX_61`/`FIX_62`: toàn bộ 18 kỹ năng chủ động / 54 ID, đổi màu thần khí chính ở `4/7/10/13`, và tách SP chiến đấu khỏi hoạt lực (`player.spend_vigor`).
+- Đã sửa ở `FIX_78`: đòn trượt không còn hút MP/SP (`Thiên Phệ`/`Tiêu Lệ`), giữ nguyên việc `Tiêu Lệ` trừ SP thật sau PvP (`Q9`).
 - Món đã có kỹ năng từ FIX_55 giữ nguyên kỹ năng cũ. DB cục bộ không có món nào.
 
 ## Kiểm chứng
