@@ -54,16 +54,26 @@ var BasicGetMoney = [161]int64{
 }
 
 func CalcClassQuestExp(level, completionCount int) int64 {
-	if level < 0 || level > 160 {
+	if level < 0 {
 		level = 0
+	} else if level > 160 {
+		level = 160
+	}
+	if completionCount < 0 {
+		completionCount = 0
 	}
 	idx := completionCount % 10
 	return int64(math.Round(float64(BasicGetExp[level]) * ClassQuestMoneyExpNum[idx] * 10 / 31.5))
 }
 
 func CalcClassQuestMoney(level, completionCount int) int64 {
-	if level < 0 || level > 160 {
+	if level < 0 {
 		level = 0
+	} else if level > 160 {
+		level = 160
+	}
+	if completionCount < 0 {
+		completionCount = 0
 	}
 	idx := completionCount % 10
 	return int64(math.Round(float64(BasicGetMoney[level]) * ClassQuestMoneyExpNum[idx] * 3 / 31.5))

@@ -35,7 +35,7 @@ func questDailyLimit(tpl *models.QuestTemplate) int {
 }
 
 func isDailyResetQuestType(t int) bool {
-	return t == predef.QuestTypeDaily || t == predef.QuestTypeCallboard
+	return t == predef.QuestTypeClass || t == predef.QuestTypeDaily || t == predef.QuestTypeCallboard
 }
 
 func (s *Service) GetCompletedQuestIDs(ctx context.Context, charID int64) ([]int, error) {

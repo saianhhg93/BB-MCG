@@ -2,7 +2,6 @@ package quest
 
 import (
 	"context"
-	"time"
 
 	"mcgame-server/internal/application/item"
 	"mcgame-server/internal/domain/character"
@@ -73,6 +72,19 @@ func (s *Service) CompleteQuestWithChoice(ctx context.Context, charID int64, que
 		callBoardExtras = rollCallBoardExtraGrants(color, s.roll)
 		grants = append(grants, callBoardExtras...)
 	}
+	isClassQuest := questTpl != nil && int(questTpl.Type) == predef.QuestTypeClass
+	var classQuestSt *classQuestState
+	var prevClassQuestSt classQuestState
+	classDoneBefore := 0
+	if isClassQuest {
+		var cqErr error
+		classQuestSt, cqErr = s.loadClassQuestState(ctx, charID)
+		if cqErr != nil {
+			return nil, nil, cqErr
+		}
+		prevClassQuestSt = *classQuestSt
+		classDoneBefore = classQuestSt.D
+	}
 	victimPetIDs, err := s.selectSubmitPetVictims(ctx, qp)
 	if err != nil {
 		return nil, nil, err
@@ -113,7 +125,7 @@ func (s *Service) CompleteQuestWithChoice(ctx context.Context, charID int64, que
 		}
 	}
 
-	rewards, grantedPetIDs, err := s.applySelectedRewardsWithLedger(ctx, ledger, charID, questID, qp.CompletionCount, selectedAwards)
+	rewards, grantedPetIDs, err := s.applySelectedRewardsWithLedger(ctx, ledger, charID, questID, classDoneBefore, selectedAwards)
 	if err != nil {
 		if ledger != nil {
 			_ = ledger.Undo(ctx)
@@ -160,6 +172,32 @@ func (s *Service) CompleteQuestWithChoice(ctx context.Context, charID int64, que
 		}
 	}
 
+	if isClassQuest && classQuestSt != nil {
+		classQuestSt.D++
+		if err := s.saveClassQuestState(ctx, charID, classQuestSt); err != nil {
+			if ledger != nil {
+				_ = ledger.Undo(ctx)
+			}
+			if s.petService != nil {
+				for _, pid := range grantedPetIDs {
+					_ = s.petService.DeletePet(ctx, charID, pid)
+				}
+				if activePetSnap != nil {
+					_ = s.petService.RestorePetState(ctx, charID, activePetSnap)
+				}
+			}
+			if s.charRepo != nil && char != nil {
+				restore := charSnap
+				_ = s.charRepo.Update(ctx, &restore)
+			}
+			qp.Status = prevStatus
+			qp.CompletionCount = prevCount
+			_ = s.questRepo.Update(ctx, qp)
+			_ = s.saveClassQuestState(ctx, charID, &prevClassQuestSt)
+			return nil, nil, wrapRollbackErr(err, ledger)
+		}
+	}
+
 	deletedPetIDs := make([]int64, 0, len(victimPetIDs))
 	if s.petService != nil {
 		for _, pid := range victimPetIDs {
@@ -183,13 +221,13 @@ func (s *Service) CompleteQuestWithChoice(ctx context.Context, charID int64, que
 	history := &quest.QuestHistory{
 		CharacterID:    charID,
 		QuestID:        questID,
-		CompletedAt:    time.Now(),
+		CompletedAt:    s.now(),
 		RewardsClaimed: rewards,
 	}
 	if err := s.questRepo.RecordHistory(ctx, history); err != nil && s.logger != nil {
 		s.logger.Warn("Failed to record quest history", zap.Error(err))
 	}
-	if questTpl != nil && (int(questTpl.Type) == predef.QuestTypeDaily || int(questTpl.Type) == predef.QuestTypeCallboard) {
+	if questTpl != nil && isDailyResetQuestType(int(questTpl.Type)) {
 		if err := s.questRepo.Delete(ctx, qp.ID); err != nil && s.logger != nil {
 			s.logger.Warn("Failed to reset daily quest for re-take",
 				zap.Int64("character_id", charID), zap.Int("quest_id", questID), zap.Error(err))

@@ -316,6 +316,10 @@ func (h *Handler) FinishQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		}
 	}
 
+	if msg, ok := h.validateClassQuestFinishMap(ctx, characterID, questID); !ok {
+		return map[string]interface{}{"flag": false, "info": msg}, nil
+	}
+
 	_, rewards, err := h.questService.CompleteQuestWithChoice(ctx.Context, characterID, questID, selectedAwardID)
 	if err != nil {
 		if rollbackLedger := appquest.ExtractRollbackLedger(err); rollbackLedger != nil && h.itemService != nil && ctx.Connection != nil {
@@ -508,6 +512,21 @@ func (h *Handler) CancelQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 
 	if err := ctx.Connection.SendCallback("onCancelQuest", map[string]interface{}{"flag": true, "qn": len(activeQuests), "qid": strconv.Itoa(questID)}); err != nil {
 		h.logger.Error("CancelQuest: failed to send callback", zap.Error(err))
+	}
+	if h.questNotify != nil {
+		if tpl := h.questService.GetQuestTemplate(questID); tpl != nil && int(tpl.Type) == predef.QuestTypeClass {
+			classID := h.characterClassID(ctx, characterID, nil)
+			var npcIDs []int
+			if master := h.questService.FindClassMasterNPC(classID); master != nil {
+				npcIDs = append(npcIDs, int(master.ID))
+			}
+			if finishNPC := appquest.EffectiveFinishNPC(h.gameDataManager, tpl, classID); finishNPC > 0 {
+				npcIDs = append(npcIDs, finishNPC)
+			}
+			if len(npcIDs) > 0 {
+				h.questNotify.PushNpcQuestStates(ctx, characterID, npcIDs)
+			}
+		}
 	}
 
 	return map[string]interface{}{"flag": true, "qid": questID, "qn": len(activeQuests)}, nil

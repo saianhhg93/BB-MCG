@@ -30,8 +30,18 @@ func (s *Service) applySelectedRewardsWithLedger(ctx context.Context, ledger *it
 	if questTpl != nil {
 		switch int(questTpl.Type) {
 		case predef.QuestTypeClass:
-			totalExp = predef.CalcClassQuestExp(char.Level, char.QuestN)
-			totalMoney = predef.CalcClassQuestMoney(char.Level, char.QuestN)
+			roundIdx := completionCount
+			if roundIdx > 9 {
+				roundIdx = 9
+			} else if roundIdx < 0 {
+				roundIdx = 0
+			}
+			rewardLv := char.Level
+			if rewardLv > 160 {
+				rewardLv = 160
+			}
+			totalExp = predef.CalcClassQuestExp(rewardLv, roundIdx)
+			totalMoney = predef.CalcClassQuestMoney(rewardLv, roundIdx)
 		default:
 			totalExp = int64(questTpl.AwardExpRe)
 		}

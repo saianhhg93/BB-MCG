@@ -50,3 +50,37 @@ func (h *Handler) validateClassQuestAcceptMap(ctx *rtmp.RPCContext, charID int64
 	}
 	return "", true
 }
+
+func (h *Handler) validateClassQuestFinishMap(ctx *rtmp.RPCContext, charID int64, questID int) (string, bool) {
+	if h.questService == nil || h.gameDataManager == nil {
+		return "", true
+	}
+	tpl := h.questService.GetQuestTemplate(questID)
+	if tpl == nil || int(tpl.Type) != predef.QuestTypeClass {
+		return "", true
+	}
+	char, err := h.questService.GetCharacter(ctx.Context, charID)
+	if err != nil || char == nil {
+		return appquest.MsgClassQuestNoClan, false
+	}
+	finishNPCID := appquest.EffectiveFinishNPC(h.gameDataManager, tpl, char.ClassID)
+	npcTpl := h.gameDataManager.GetNPC(finishNPCID)
+	if npcTpl == nil {
+		return appquest.MsgClassQuestNoClan, false
+	}
+	curMapID := 0
+	if ctx != nil && ctx.Connection != nil {
+		curMapID, _ = ctx.Connection.GetSceneInfo()
+	}
+	if curMapID <= 0 {
+		curMapID = char.MapID
+	}
+	if int(npcTpl.PosMapID) > 0 && curMapID != int(npcTpl.PosMapID) {
+		mapName := "bản đồ đích"
+		if mapTpl := h.gameDataManager.GetMap(int(npcTpl.PosMapID)); mapTpl != nil && mapTpl.Name != "" {
+			mapName = mapTpl.Name
+		}
+		return "Hãy tới gặp " + npcTpl.Name + " ở " + mapName + " để trả nhiệm vụ.", false
+	}
+	return "", true
+}

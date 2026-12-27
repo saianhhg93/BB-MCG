@@ -1032,8 +1032,22 @@ func (s *Service) applyRewards(ctx context.Context, charID int64, questID int, c
 		switch questType {
 		case predef.QuestTypeClass:
 			isClassQuest = true
-			totalExp = predef.CalcClassQuestExp(char.Level, char.QuestN)
-			totalMoney = predef.CalcClassQuestMoney(char.Level, char.QuestN)
+			cqSt, cqErr := s.loadClassQuestState(ctx, charID)
+			if cqErr != nil {
+				return nil, cqErr
+			}
+			roundIdx := cqSt.D
+			if roundIdx > 9 {
+				roundIdx = 9
+			} else if roundIdx < 0 {
+				roundIdx = 0
+			}
+			rewardLv := char.Level
+			if rewardLv > 160 {
+				rewardLv = 160
+			}
+			totalExp = predef.CalcClassQuestExp(rewardLv, roundIdx)
+			totalMoney = predef.CalcClassQuestMoney(rewardLv, roundIdx)
 		default:
 			totalExp = int64(questTpl.AwardExpRe)
 		}

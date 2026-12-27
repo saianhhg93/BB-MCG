@@ -612,9 +612,9 @@ func TestApplyRewards_ClassQuestBumpsClassRankAndQuestN(t *testing.T) {
 		t.Fatalf("expected classRankUp = %d, got %d", startRank+1, newCL)
 	}
 
-	expectedExp := predef.CalcClassQuestExp(20, startQuestN)
+	expectedExp := predef.CalcClassQuestExp(20, 0)
 	if got, _ := rewards["exp"].(int64); got != expectedExp {
-		t.Fatalf("expected exp = %d (formula with pre-bump QuestN %d), got %d", expectedExp, startQuestN, got)
+		t.Fatalf("expected exp = %d (formula with daily completed d=0, not QuestN %d), got %d", expectedExp, startQuestN, got)
 	}
 }
 
