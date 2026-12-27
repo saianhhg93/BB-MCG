@@ -6,6 +6,10 @@ import (
 	"mcgame-server/internal/domain/quest"
 )
 
+func CollectObjectiveColorFilter(obj *quest.Objective) int {
+	return collectObjectiveColorFilter(obj)
+}
+
 func HasCollectObjective(qp *quest.QuestProgress) bool {
 	if qp == nil {
 		return false

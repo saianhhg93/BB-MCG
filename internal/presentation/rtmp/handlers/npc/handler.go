@@ -31,6 +31,11 @@ import (
 	"go.uber.org/zap"
 )
 
+type questNotifyPusher interface {
+	PushCollectQuestNpcStates(ctx *rtmp.RPCContext, charID int64)
+	PushNpcQuestStates(ctx *rtmp.RPCContext, charID int64, npcIDs []int)
+}
+
 type Handler struct {
 	sceneService        *appscene.Service
 	charService         *appchar.Service
@@ -65,6 +70,8 @@ type Handler struct {
 	fishingTasks        map[uint32]*fishingTask
 	herbTaskMu          sync.Mutex
 	herbTasks           map[uint32]*herbTask
+	classHerbLocks      sync.Map
+	questNotify         questNotifyPusher
 	groupStateRefresher func(ctx context.Context, groupID int64)
 	logger              *zap.Logger
 }
@@ -110,6 +117,10 @@ func (h *Handler) SetGuildBuildingBridge(bridge guildBuildingBridge) {
 
 func (h *Handler) SetItemService(itemService *appitem.Service) {
 	h.itemService = itemService
+}
+
+func (h *Handler) SetQuestNotifyHelper(helper questNotifyPusher) {
+	h.questNotify = helper
 }
 
 func (h *Handler) SetLottoService(lottoService *applotto.Service) {

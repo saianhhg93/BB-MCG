@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"sync"
 	"testing"
 
 	appcombat "mcgame-server/internal/application/combat"
@@ -53,6 +54,10 @@ type fix66NPCCharRepo struct {
 func (r *fix66NPCCharRepo) FindByID(context.Context, int64) (*domainchar.Character, error) {
 	return r.c, nil
 }
+func (r *fix66NPCCharRepo) Update(_ context.Context, c *domainchar.Character) error {
+	r.c = c
+	return nil
+}
 
 type fix66NPCPetRepo struct {
 	domainpet.Repository
@@ -66,6 +71,7 @@ func (r *fix66NPCPetRepo) FindActiveByCharacter(context.Context, int64) (*domain
 }
 
 type fix66CaptureTransport struct {
+	mu    sync.Mutex
 	calls []fix66Call
 }
 
@@ -75,7 +81,9 @@ type fix66Call struct {
 }
 
 func (t *fix66CaptureTransport) WriteCommand(_ context.Context, method string, args []interface{}) error {
+	t.mu.Lock()
 	t.calls = append(t.calls, fix66Call{method: method, args: args})
+	t.mu.Unlock()
 	return nil
 }
 func (t *fix66CaptureTransport) WriteCommandSync(ctx context.Context, method string, args []interface{}) error {
@@ -86,6 +94,8 @@ func (t *fix66CaptureTransport) WriteError(context.Context, int64, error) error 
 func (t *fix66CaptureTransport) Kind() string                                          { return "mock" }
 func (t *fix66CaptureTransport) Close() error                                          { return nil }
 func (t *fix66CaptureTransport) find(method string) (fix66Call, bool) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
 	for _, c := range t.calls {
 		if c.method == method {
 			return c, true

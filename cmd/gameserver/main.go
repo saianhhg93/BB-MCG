@@ -730,6 +730,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	shopHandler.SetAccountRepository(accountRepo)
 	shopHandler.SetQuestService(questService)
 	shopHandler.SetQuestNotifyHelper(questNotify)
+	npcHandler.SetQuestNotifyHelper(questNotify)
 	shopHandler.RegisterHandlers(dispatcher)
 
 	runeService := apprune.NewService(statFeatureRepo, log)
