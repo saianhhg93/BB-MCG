@@ -99,24 +99,8 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		}
 	}
 
-	if strings.HasPrefix(funcID, "hlvt_next_floor_") {
-		idStr := funcID[len("hlvt_next_floor_"):]
-		id, _ := strconv.Atoi(idStr)
-		targetMap := 0
-		if id >= 2293 && id <= 2299 {
-			targetMap = 80 + (id - 2293)
-		} else if id == 2300 {
-			targetMap = 79
-		}
-
-		if targetMap > 0 {
-			if err := h.teleportToMap(ctx, characterID, targetMap); err != nil {
-				return nil, err
-			}
-		} else {
-			ctx.Connection.SendCallback("onNpcMsg", id, "Tầng này chưa mở hoặc không có đường đi tiếp.")
-		}
-		return nil, nil
+	if handled, err := h.handleCorridorScript(ctx, characterID, funcID); handled || err != nil {
+		return nil, err
 	}
 
 	if handled, err := h.handleClassicInstanceScript(ctx, characterID, funcID); handled || err != nil {
@@ -138,38 +122,6 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	}
 	if funcID == "event_info_1727" {
 		_ = ctx.Connection.SendCallback("onNpcMsg", 1727, "Sự kiện Bóng Đá (World Cup) đang tạm đóng. Bạn có thể xem Shop Đổi Thưởng World Cup bất cứ lúc nào.")
-		return nil, nil
-	}
-
-	if strings.HasPrefix(funcID, "hlvt_explore_more_") {
-		id := parseTrailingNPCID(funcID, "hlvt_explore_more_", 2293)
-		if err := h.handleCorridorExploreMoreScript(ctx, characterID, id); err != nil {
-			return nil, err
-		}
-		return nil, nil
-	}
-
-	if strings.HasPrefix(funcID, "hlvt_boss_current_") {
-		idStr := funcID[len("hlvt_boss_current_"):]
-		id, _ := strconv.Atoi(idStr)
-		floor := id - 2300
-		ctx.Connection.SendCallback("a", fmt.Sprintf("Tầng Boss nhóm khiêu chiến: Tầng %d", floor))
-		return nil, nil
-	}
-
-	if strings.HasPrefix(funcID, "hlvt_kick_out_") {
-		id := parseTrailingNPCID(funcID, "hlvt_kick_out_", 2301)
-		if err := h.handleCorridorBattleScript(ctx, characterID, id); err != nil {
-			return nil, err
-		}
-		return nil, nil
-	}
-
-	if strings.HasPrefix(funcID, "hlvt_continue_") {
-		id := parseTrailingNPCID(funcID, "hlvt_continue_", 2301)
-		if err := h.handleCorridorBattleScript(ctx, characterID, id); err != nil {
-			return nil, err
-		}
 		return nil, nil
 	}
 
@@ -597,42 +549,6 @@ Sau khi tinh linh ở trạng thái {Thủ hộ} thì có thể tăng 5 thuộc 
 		h.sendOpenNPCInteraction(ctx, characterID, 929)
 	case "auto_spirit_929":
 		ctx.Connection.SendCallback("onNpcMsg", 929, "Tính năng đang phát triển")
-	case "hlvt_start":
-		if err := h.teleportToMap(ctx, characterID, 79); err != nil {
-			return nil, err
-		}
-	case "hlvt_prev_progress":
-		ctx.Connection.SendCallback("onSystemSay", "Tầng mới chưa mở, vui lòng quay lại sau")
-	case "hlvt_max_possible":
-		ctx.Connection.SendCallback("a", "Tiến độ nhóm khiêu chiến: Tầng 12")
-	case "hlvt_max_cleared":
-		ctx.Connection.SendCallback("a", "Tiến độ khiêu chiến : Tầng 11")
-	case "hlvt_daily_reward":
-		ctx.Connection.SendCallback("onNpcMsg", 2309, "Hôm nay bạn đã nhận thưởng")
-	case "hlvt_goto_dong_huyen":
-		if err := h.teleportToMap(ctx, characterID, 9); err != nil {
-			return nil, err
-		}
-	case "hlvt_goto_quyen_co":
-		if err := h.teleportToMap(ctx, characterID, 30); err != nil {
-			return nil, err
-		}
-	case "hlvt_one_floor_left":
-		ctx.Connection.SendCallback("onSystemSay", "Vẫn còn 1 tầng nữa đấy")
-	case "hlvt_kick_out":
-		if err := h.handleCorridorBattleScript(ctx, characterID, 2301); err != nil {
-			return nil, err
-		}
-	case "hlvt_boss_current_info":
-		ctx.Connection.SendCallback("a", "Tầng Boss nhóm khiêu chiến: Tầng 1")
-	case "hlvt_continue":
-		if err := h.handleCorridorBattleScript(ctx, characterID, 2301); err != nil {
-			return nil, err
-		}
-	case "hlvt_explore_more":
-		if err := h.handleCorridorExploreMoreScript(ctx, characterID, 2293); err != nil {
-			return nil, err
-		}
 	default:
 		h.logger.Warn("Unknown NPC script function", zap.String("func_id", funcID))
 	}

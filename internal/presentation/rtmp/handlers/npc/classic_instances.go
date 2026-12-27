@@ -33,8 +33,6 @@ var classicInstances = []classicInstanceSpec{
 	{Key: "quy_hut_mau", Name: "Quỷ Hút Máu", MinLevel: 120, TicketID: 3444, TicketName: "Thư Cầu Cứu Kỳ Quái", TargetMap: 69},
 }
 
-var corridorFallbackCreatures = []int{2192, 2193, 2194, 2195, 2214}
-
 func (h *Handler) tryHandleMapBossNPCClick(ctx *rtmp.RPCContext, characterID int64, npcID int) (bool, interface{}, error) {
 	if h.combatService == nil || h.gameData == nil {
 		return false, nil, nil
@@ -155,22 +153,6 @@ func (h *Handler) handleClassicInstanceScript(ctx *rtmp.RPCContext, characterID 
 		return true, nil
 	}
 	return true, h.enterClassicInstance(ctx, characterID, 199, spec)
-}
-
-func (h *Handler) handleCorridorBattleScript(ctx *rtmp.RPCContext, characterID int64, npcID int) error {
-	if npcID < 2301 || npcID > 2308 {
-		npcID = 2301
-	}
-	_, _, err := h.startNPCBattle(ctx, characterID, npcID, corridorFallbackCreatures)
-	return err
-}
-
-func (h *Handler) handleCorridorExploreMoreScript(ctx *rtmp.RPCContext, characterID int64, npcID int) error {
-	targetMap := 79
-	if npcID >= 2293 && npcID <= 2299 {
-		targetMap = 80 + (npcID - 2293)
-	}
-	return h.teleportToMap(ctx, characterID, targetMap)
 }
 
 func parseTrailingNPCID(funcID, prefix string, fallback int) int {

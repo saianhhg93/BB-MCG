@@ -22,6 +22,7 @@ import (
 	appscene "mcgame-server/internal/application/scene"
 	appscheduleboss "mcgame-server/internal/application/scheduleboss"
 	appskill "mcgame-server/internal/application/skill"
+	"mcgame-server/internal/application/stagerun"
 	"mcgame-server/internal/domain/auth"
 	"mcgame-server/internal/gamedata"
 	redisstore "mcgame-server/internal/infrastructure/persistence/redis"
@@ -51,6 +52,8 @@ type Handler struct {
 	lottoService        *applotto.Service
 	scheduleBoss        *appscheduleboss.Service
 	instanceRuns        *instancerun.Service
+	corridorService     *stagerun.CorridorService
+	stageCombat         StageCombatStarter
 	npcLists            npcListPusher
 	accountRepo         auth.AccountRepository
 	farmHarvestMu       sync.Mutex

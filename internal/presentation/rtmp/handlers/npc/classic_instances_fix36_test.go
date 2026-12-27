@@ -18,7 +18,4 @@ func TestClassicInstancesAndCorridorConstants_Fix36(t *testing.T) {
 			t.Fatalf("invalid classic instance spec: %+v", spec)
 		}
 	}
-	if len(corridorFallbackCreatures) == 0 {
-		t.Fatal("expected non-empty corridor fallback creatures")
-	}
 }
