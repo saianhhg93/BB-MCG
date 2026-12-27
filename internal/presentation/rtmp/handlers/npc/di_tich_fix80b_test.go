@@ -162,3 +162,24 @@ func TestDiTich_FullTrip(t *testing.T) {
 	}
 	d.at(42, d.ids...)
 }
+
+func TestDiTich_SteleGivesTheStoneBackWhenNotSaved(t *testing.T) {
+	d := newDiTich(t, 1)
+	d.give(1, 6099, 1)
+	run, _ := d.runSvc.ActiveRunForChar(1)
+	d.runRepo.mu.Lock()
+	saved := d.runRepo.runs[run.ID]
+	delete(d.runRepo.runs, run.ID)
+	d.runRepo.mu.Unlock()
+	d.click(1, 2476)
+	if now, _ := d.runSvc.ActiveRunForChar(1); d.countBagItem(1, 6099) != 1 || now.Progress.Marks[2476] {
+		t.Fatalf("stone lost or stele filled without a save: %v", d.said(1))
+	}
+	d.runRepo.mu.Lock()
+	d.runRepo.runs[run.ID] = saved
+	d.runRepo.mu.Unlock()
+	d.click(1, 2476)
+	if now, _ := d.runSvc.ActiveRunForChar(1); d.countBagItem(1, 6099) != 0 || !now.Progress.Marks[2476] {
+		t.Fatalf("stele not filled on the second try: %v", d.said(1))
+	}
+}

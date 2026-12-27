@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mcgame-server/internal/application/dungeonrun"
+	combatdomain "mcgame-server/internal/domain/combat"
 	domainquest "mcgame-server/internal/domain/quest"
 )
 
@@ -176,5 +177,28 @@ func TestMeHuyen_BossChangesReachEveryMemberOnBothClients(t *testing.T) {
 				t.Fatalf("list on %s: portal %v, keeper %v", protocol, portal, keeper)
 			}
 		})
+	}
+}
+
+func TestMeHuyen_MemberStillInBattleGetsTheNPCListAtPlayEnd(t *testing.T) {
+	d := newDungeonTrip(t, 33, 1, 2)
+	d.enter("me_huyen_dong", meHuyenTicket)
+	before := len(d.all(2, "onCreateNpcs"))
+	res, _ := d.click(1, 1619).(map[string]interface{})
+	battleID, _ := res["battleId"].(string)
+	battle, err := d.bRepo.GetByID(battleID)
+	if err != nil || battle == nil {
+		t.Fatalf("no battle: %v", err)
+	}
+	d.conns[2].SetBattleID(battleID)
+	_ = d.combatSvc.EndBattle(context.Background(), battle, combatdomain.SidePlayer)
+	if got := len(d.all(2, "onCreateNpcs")); got != before {
+		t.Fatal("the NPC list arrived during the battle")
+	}
+	if _, err := d.combatH.EndBattle(d.ctx(2), []interface{}{battleID}); err != nil {
+		t.Fatal(err)
+	}
+	if got := len(d.all(2, "onCreateNpcs")); got != before+1 {
+		t.Fatalf("%d NPC lists after the battle, want 1", got-before)
 	}
 }

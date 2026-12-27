@@ -32,9 +32,6 @@ func (h *Handler) onDungeonBattlePlayEnd(ctx *rtmp.RPCContext, charID int64, spe
 			_ = ctx.Connection.SendCallback("onSystemMidMsg", fmt.Sprintf("Còn %d Vệ Sĩ nữa mới mở được cổng.", left))
 		}
 	}
-	if h.dungeonLife != nil {
-		h.dungeonLife.FlushNPCList(ctx.Context, charID)
-	}
 }
 
 func (s *DungeonRewardService) winsLeft(spec dungeonrun.DungeonSpec, boss *combatdomain.BossContext) int {

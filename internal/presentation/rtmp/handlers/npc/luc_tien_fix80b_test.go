@@ -315,3 +315,26 @@ func TestLucTien_LeaderQuestMenuFightAndDailyReward(t *testing.T) {
 		t.Fatal("the final reward was paid twice in a day")
 	}
 }
+
+func TestLucTien_CollectedItemsFinishTheirQuests(t *testing.T) {
+	d := newLucTien(t, 1)
+	d.onFloor(507)
+	d.completed(1, 3815)
+	d.take(1, 3816, 977)
+	for _, npcID := range []int{973, 996, 997, 1002, 1003} {
+		d.click(1, npcID)
+		d.answer(1, 2)
+	}
+	d.finish(1, 3816)
+	d.onFloor(508)
+	d.take(1, 3817, 981)
+	for _, npcID := range []int{976, 978, 979, 980, 982, 998, 1004, 1005, 1045, 1046} {
+		d.click(1, npcID)
+	}
+	d.finish(1, 3817)
+	if d.countBagItem(1, 1984) != 0 || d.countBagItem(1, 1985) != 0 || d.countBagItem(1, 1979) != 1 || d.countBagItem(1, 1982) != 1 {
+		t.Fatal("quest items or awards are wrong")
+	}
+	d.click(1, 819)
+	d.at(509, 1)
+}

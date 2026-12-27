@@ -68,8 +68,8 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 
 ## Quests, NPCs & Achievements
 
-- [Instance runs](memory/instance-runs.md) — Thám Hiểm Di Tích (582..588) and Mê Huyễn Động (2003, 2004): steles, bosses, portals, per-character NPC list.
-- [Dungeon runs](memory/dungeon-runs.md) — `FIX_80A` persistent party-isolated dungeon sessions (`player.instance_runs` / `instance_run_members`, `SceneManager` isolation, `app/dungeonrun`) and Kho Báu Đại Mạc (maps 500–504, M1–M8/M35/Q1–Q9).
+- [Instance feature gates](memory/instance-runs.md) — closed features (`Dota`, `HMTReset`), blocked empty maps and teleport source checks.
+- [Dungeon runs](memory/dungeon-runs.md) — persistent party-isolated dungeon sessions, the declarative `DungeonSpec` framework, daily final rewards, and Kho Báu Đại Mạc (500–504), Lục Tiên Cảnh (505–509), Thám Hiểm Di Tích (582–588), Mê Huyễn Động (2003, 2004).
 - [Stage runs](memory/stage-runs.md) — `FIX_79` shared `app/stagerun` framework, K1a/K1b/K2 boss tables, Endless Corridor (79–86), Nine Floor Boss (1823–1831), Trials (K6 maps 561/559/558/560/576), D9 `v=2`, and `zzz_fix79_stage_rewards.sql`.
 - [Fairy (Tinh Linh)](memory/fairy-system.md) — levels and attribute formula, feeding, cultivation, skills, looks, guarding, battle skills, pushes.
 - [NPC & Quest System](memory/npc-quest-system.md) — NPC types, healing, quest templates, objective types, visibility filter, questLog injection.

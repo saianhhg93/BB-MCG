@@ -96,7 +96,7 @@ See `quest-battle-rules.md`.
 
 ## FIX_57 Notes (2026-12-25)
 - `onAddChaQuest` needs `{d, qid, st, qn}` with the quest row in `d` and `d.data`; both clients read `d.data`. Build it only with `quest.AddQuestPayload(s)`, which skips quests without a template. A bare DTO gives #1010 on Flash.
-- Instance progress is in [instance-runs.md](instance-runs.md).
+- Instance progress is in [dungeon-runs.md](dungeon-runs.md).
 
 ## FIX_66 Notes (2026-12-26)
 - Shop `checkQuestUpdates` uses `PushCollectQuestNpcStates` (`EvaluateQuestCompleteInMemory`, read-only bag count, per-connection `npcQuestStates` cache cleared on map change/disconnect) — never emits `onAddChaQuest`.
