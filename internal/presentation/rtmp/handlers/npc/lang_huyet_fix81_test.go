@@ -44,6 +44,11 @@ func (d *dungeonTrip) skipTo(mapID int, done ...int) {
 
 func (d *dungeonTrip) huntGoats(goats int) {
 	d.t.Helper()
+	d.huntEnding(goats, combatdomain.SidePlayer, false)
+}
+
+func (d *dungeonTrip) huntEnding(goats int, winner combatdomain.Side, fled bool) {
+	d.t.Helper()
 	enemies := make([]appcombat.NPCTemplateData, goats)
 	for i := range enemies {
 		enemies[i] = appcombat.NPCTemplateData{ID: 718, Name: "Dê Sói", Level: 100, Life: 10, Attack: 1}
@@ -52,8 +57,11 @@ func (d *dungeonTrip) huntGoats(goats int) {
 	if err != nil {
 		d.t.Fatal(err)
 	}
-	d.combatSvc.EndBattle(context.Background(), battle, combatdomain.SidePlayer)
-	d.combatSvc.EndBattle(context.Background(), battle, combatdomain.SidePlayer)
+	if fled {
+		battle.SetPlayerFled()
+	}
+	d.combatSvc.EndBattle(context.Background(), battle, winner)
+	d.combatSvc.EndBattle(context.Background(), battle, winner)
 	if _, err := d.combatH.EndBattle(d.ctx(d.ids[0]), []interface{}{battle.ID}); err != nil {
 		d.t.Fatal(err)
 	}
@@ -117,6 +125,8 @@ func TestLangHuyet_BothSidesOpenFloorFourAndTheRealWolfFallsTwice(t *testing.T) 
 	rosters(t, func(t *testing.T, ids ...int64) {
 		d := enterLangHuyet(t, ids...)
 		d.skipTo(512, dungeonrun.LangHuyetShamanNPCID)
+		d.huntEnding(5, combatdomain.SideEnemy, false)
+		d.huntEnding(5, combatdomain.SidePlayer, true)
 		d.huntGoats(5)
 		d.click(1, dungeonrun.LangHuyetBoarNPCID)
 		if !d.heard(1, "Dê Sói đã hạ: 5/25") {

@@ -42,7 +42,7 @@ func spawnSpec(t *testing.T) DungeonSpec {
 			{NPCID: tGuard, MapID: 991900, Points: three, Needs: []int{tHerb}},
 			{NPCID: tGate, MapID: 991900, Points: at(5, 5), Needs: []int{tGuard}},
 			{NPCID: tBoss, MapID: 991901, Points: at(5, 5)},
-			{NPCID: tFake, MapID: 991901, Points: make([]Point, 10), Initial: 1, PerWin: 2, MaxExtra: 9, GoneWith: []int{tBoss}},
+			{NPCID: tFake, MapID: 991901, Points: make([]Point, 12), Initial: 1, PerWin: 2, MaxExtra: 9, GoneWith: []int{tBoss}},
 			{NPCID: tTotemA, MapID: 991900, Points: at(1, 1)},
 			{NPCID: tTotemB, MapID: 991900, Points: at(2, 2)},
 			{NPCID: tTotemC, MapID: 991900, Points: at(3, 3)},
@@ -267,5 +267,32 @@ func TestFix81_FormationAndRewardFollowDifficulty(t *testing.T) {
 	hard := calcFinalReward(spec.Final, 120, spec.DifficultyAt(3).RewardPct, func() float64 { return 0 })
 	if hard.Exp != full.Exp*150/100 || hard.MoneyBind != full.MoneyBind*150/100 || hard.Items[0].Qty != 18 || hard.Items[1].Qty != 1 {
 		t.Fatalf("full %+v hard %+v", full, hard)
+	}
+}
+
+func TestFix81_OneCopyCountsOnce(t *testing.T) {
+	spec := spawnSpec(t)
+	svc := NewService(newMemRepo())
+	run, err := svc.CreateRun(context.Background(), spec, 1, 1, 1, []int64{1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.MutateProgress(context.Background(), run.ID, func(p *Progress) bool { return setFlag(&p.Marks, tHerb) }); err != nil {
+		t.Fatal(err)
+	}
+	slotWin(svc, spec, run.ID, tGuard, 1, 1)
+	slotWin(svc, spec, run.ID, tGuard, 1, 1)
+	run, _ = svc.GetRun(run.ID)
+	if run.Progress.Wins[tGuard] != 1 {
+		t.Fatalf("%d wins from one copy, want 1", run.Progress.Wins[tGuard])
+	}
+}
+
+func TestFix81_FinalRewardsAreOncePerDay(t *testing.T) {
+	for _, key := range []string{LietDiemKey, LangHuyetKey, HutMauKey} {
+		spec, ok := SpecByKey(key)
+		if !ok || spec.Final == nil || !spec.Final.OncePerDay {
+			t.Errorf("%s: final reward is not limited to once a day", key)
+		}
 	}
 }

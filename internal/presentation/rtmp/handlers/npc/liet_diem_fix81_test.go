@@ -124,9 +124,11 @@ func TestLietDiem_OnlyOwnStandingCopiesAnswer(t *testing.T) {
 	if d.startsBattle(2, dungeonrun.LietDiemGuardNPCID) || d.startsBattle(2, dungeonrun.LietDiemFinalNPCID) {
 		t.Fatal("fought by template id")
 	}
-	d.script(2, "dungeon_fight_1581")
-	if d.conns[2].IsInBattle() {
-		t.Fatal("fought the final boss through a script")
+	for _, script := range []string{"dungeon_fight_1581", "dungeon_fight_1562"} {
+		d.script(2, script)
+		if battle, _ := d.combatSvc.GetPlayerBattle(2); battle != nil || d.conns[2].IsInBattle() {
+			t.Fatalf("%s started a battle", script)
+		}
 	}
 	d.click(2, 1563)
 	d.script(2, "dungeon_try_1563")
@@ -147,10 +149,30 @@ func TestLietDiem_OnlyOwnStandingCopiesAnswer(t *testing.T) {
 	}
 }
 
+func TestLietDiem_OpenGateNeedsAClickOnItsCopy(t *testing.T) {
+	d := enterLietDiem(t, 1)
+	d.beatAll(dungeonrun.LietDiemGuardNPCID, 10)
+	for _, script := range []string{"dungeon_try_1563", "dungeon_key_1563"} {
+		d.script(1, script)
+		d.at(517, 1)
+	}
+	d.gate(1563, 518)
+}
+
 func TestLietDiem_WildMonstersDropShards(t *testing.T) {
 	d := enterLietDiem(t, 1, 2)
 	d.life.OnMapBattleWon(context.Background(), 517, []int64{1, 2}, []int{954, 955, 956})
 	if !d.heard(2, "Tinh Lạp Ma Hóa: 2/30") {
 		t.Fatalf("heard %v", d.said(2))
+	}
+}
+
+func TestLietDiem_MemberOnAnotherFloorIsNotTold(t *testing.T) {
+	d := enterLietDiem(t, 1, 2)
+	d.conns[2].SetSceneInfo(518, 1)
+	crystal := d.standing(1, dungeonrun.LietDiemCrystalNPCID)[0]
+	d.click(1, crystal.ID)
+	if len(d.npcCalls(1, "onNpcOff")) != 1 || len(d.npcCalls(2, "onNpcOff")) != 0 {
+		t.Fatalf("off calls: %v and %v", d.npcCalls(1, "onNpcOff"), d.npcCalls(2, "onNpcOff"))
 	}
 }
