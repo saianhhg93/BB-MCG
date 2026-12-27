@@ -313,6 +313,9 @@ func (tp *TurnProcessor) ProcessRound() *RoundResult {
 	}
 
 	if !result.BattleEnded {
+		tp.endRoundByRules(result)
+	}
+	if !result.BattleEnded {
 		if !tp.battle.NextRound() {
 			result.BattleEnded = true
 			result.Winner = SideEnemy
@@ -324,6 +327,7 @@ func (tp *TurnProcessor) ProcessRound() *RoundResult {
 		zap.Bool("battle_ended", result.BattleEnded),
 		zap.Bool("player_fled", result.PlayerFled))
 
+	tp.keepBodies(result.Actions)
 	result.PetStateOwners = tp.petStateOwnerList()
 	result.ItemChanges = tp.itemChanges
 	result.CatchNotices = tp.catchNotices

@@ -168,6 +168,9 @@ func GetTurnOrder(participants []*Participant) []*Participant {
 }
 
 func SelectRandomTarget(battle *Battle, side Side) *Participant {
+	if target := battle.ruledTarget(side); target != nil {
+		return target
+	}
 	targets := battle.GetAliveParticipants(side)
 	if len(targets) == 0 {
 		return nil
@@ -416,6 +419,9 @@ func GetFrontlineParticipants(battle *Battle, side Side) []*Participant {
 }
 
 func SelectFrontlineTarget(battle *Battle, side Side) *Participant {
+	if target := battle.ruledTarget(side); target != nil {
+		return target
+	}
 	frontline := GetFrontlineParticipants(battle, side)
 	if len(frontline) > 0 {
 		return frontline[rand.Intn(len(frontline))]

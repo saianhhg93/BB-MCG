@@ -588,6 +588,7 @@ func (s *Service) StartStageBattle(
 	}
 
 	s.applyBattleClassPassives(ctx, battle)
+	applyBattleRules(battle)
 	battle.Start()
 	s.initBattleFieldID(ctx, battle, roster[0])
 

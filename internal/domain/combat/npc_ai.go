@@ -25,6 +25,9 @@ func NewNPCAISelector(skillGetter SkillGetter) *NPCAISelector {
 }
 
 func (ai *NPCAISelector) SelectCommand(npc *Participant, battle *Battle) *BattleCommand {
+	if cmd := battle.ruledCommand(npc); cmd != nil {
+		return cmd
+	}
 	return ai.buildAttackCommand(npc, battle)
 }
 

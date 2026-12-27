@@ -192,6 +192,7 @@ type StageBattleResult struct {
 	PlayerIDs     []int64
 	Won           bool
 	EndedAt       time.Time
+	LeadHP        int
 }
 
 type StageBattleRecorder interface {
@@ -710,6 +711,7 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 				PlayerIDs:     playerCharIDs,
 				Won:           winner == combat.SidePlayer && !battle.PlayerFled,
 				EndedAt:       s.now(),
+				LeadHP:        leadEnemyHP(battle),
 			})
 		}
 	}

@@ -56,14 +56,14 @@ func (h *Handler) eligibleBattleRoster(ctx context.Context, initiatorID int64, m
 
 func (h *Handler) buildBattleStartData(battle *combatdomain.Battle) map[string]interface{} {
 	battleDTO := battle.ToDTO()
-	return map[string]interface{}{
+	return withBattleCard(battle, map[string]interface{}{
 		"battleFieldId": battle.BattleFieldID,
 		"cList":         battleDTO["cList"],
 		"guest":         false,
 		"sneakFlag":     0,
 		"bossFlag":      false,
 		"airBattle":     false,
-	}
+	})
 }
 
 func (h *Handler) battlePlayerCharacters(battle *combatdomain.Battle) []*combatdomain.Participant {

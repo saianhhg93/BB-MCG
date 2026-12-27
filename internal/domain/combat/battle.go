@@ -167,6 +167,8 @@ type Participant struct {
 	BlockPhysicalPct       float64
 	BlockMagicPct          float64
 	EffStats               stats.EffectiveStats
+	ReflectPct             int
+	FocusID                string
 }
 
 type ElementChainState struct {
@@ -683,6 +685,7 @@ type Battle struct {
 	PendingPetRewards        []PetReward
 	stageRecorded            bool
 	BossCtx                  *BossContext
+	ruleState                ruleState
 	mu                       sync.RWMutex
 	roundMu                  sync.Mutex
 	claimMu                  sync.Mutex
@@ -699,6 +702,7 @@ type BossContext struct {
 	StageFloor    int
 	InstanceRunID int64
 	SpawnSlot     int
+	Rules         *BattleRules
 }
 
 func (b *Battle) MarkStageRecorded() bool {
@@ -891,7 +895,7 @@ func (b *Battle) NextRound() bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
-	if b.CurrentRound >= MaxRounds {
+	if b.CurrentRound >= b.Rules().RoundLimit() {
 		return false
 	}
 	b.CurrentRound++
@@ -978,6 +982,10 @@ func (b *Battle) IsEnded() bool {
 }
 
 func (b *Battle) CheckVictory() (bool, Side) {
+	return b.verdict(b.standing())
+}
+
+func (b *Battle) standing() (bool, Side) {
 	b.mu.RLock()
 	defer b.mu.RUnlock()
 

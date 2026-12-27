@@ -48,6 +48,9 @@ func (tp *TurnProcessor) buffedDamage(attacker, target *Participant, sk *skill.S
 	if target.blocks(sk != nil && sk.SkillType == skill.SkillTypeMagic) {
 		return 0
 	}
+	if target.ReflectPct > 0 {
+		tp.reflectDamage(attacker, target, damage*target.ReflectPct/100)
+	}
 	active := tp.statusManager.buffs(target.ID)
 	if len(active) == 0 {
 		return damage
