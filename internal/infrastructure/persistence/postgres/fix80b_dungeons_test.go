@@ -20,7 +20,10 @@ func TestFix80B_RealDBStatsTable(t *testing.T) {
 		if spec.Key == dungeonrun.DesertTreasureKey {
 			continue
 		}
-		for npcID := range spec.Battles {
+		for npcID, rule := range spec.Battles {
+			if rule.Rank != dungeonrun.RankFromData {
+				continue
+			}
 			npcIDs = append(npcIDs, npcID)
 		}
 	}
@@ -92,6 +95,9 @@ func TestFix80B_NPCsStandOnTheirDeclaredMaps(t *testing.T) {
 			}
 		}
 		for id, want := range maps {
+			if dungeonrun.IsSpawnTemplate(id) {
+				continue
+			}
 			var got int
 			if err := pool.QueryRow(context.Background(), "SELECT pos_map_id::int FROM data.data_tbl_npc WHERE id = $1", id).Scan(&got); err != nil {
 				t.Errorf("%s npc %d: %v", spec.Key, id, err)

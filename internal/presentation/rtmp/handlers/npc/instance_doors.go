@@ -107,6 +107,16 @@ var instanceExitSpecs = []instanceExitSpec{
 		Prompt: "Mê Huyễn Động đã yên bình trở lại. Bạn có muốn rời khỏi đây không?",
 	},
 	{
+		NPCID: 1560, Name: "Linh Hồn Công Chúa Kamera",
+		TargetMap: 23, TargetName: "Phục Ma Cốc",
+		Prompt: "Liệt Diễm Thâm Uyên rất nguy hiểm. Bạn cần gì ở ta?", KeepQuests: true,
+	},
+	{
+		NPCID: 1584, Name: "Sứ Giả Đón Tiếp",
+		TargetMap: 23, TargetName: "Phục Ma Cốc",
+		Prompt: "Ma Đế Abate đã bị đánh bại. Bạn có muốn rời khỏi Thâm Uyên không?",
+	},
+	{
 		NPCID: 190, Name: "Thủ Hoang Nhân Tầng 1",
 		TargetMap: dungeonrun.DesertTreasureExitMap, TargetName: "phó bản",
 		Prompt: "Bạn đang ở Tầng 1 Kho Báu Đại Mạc.", KeepQuests: true,
