@@ -141,13 +141,13 @@ func (h *Handler) tryHandleClassMasterClick(ctx *rtmp.RPCContext, characterID in
 	}
 
 	if peek.OutOfTurns || !peek.HasEligible {
+		if peek.OutOfTurns {
+			_ = ctx.Connection.SendCallback("onSystemMidMsg", appquest.MsgClassQuestDailyLimit)
+		}
 		if hasOther {
 			_ = ctx.Connection.SendCallbackSync("npcFuncInit", interaction.payload)
 		} else {
 			_ = ctx.Connection.SendCallback("onClassQuest", map[string]interface{}{"flag": 3}, npcID)
-			if peek.OutOfTurns {
-				_ = ctx.Connection.SendCallback("onSystemMidMsg", appquest.MsgClassQuestDailyLimit)
-			}
 		}
 		return true
 	}

@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	appcombat "mcgame-server/internal/application/combat"
 	appquest "mcgame-server/internal/application/quest"
 	"mcgame-server/internal/domain/creature"
 	domainquest "mcgame-server/internal/domain/quest"
@@ -14,6 +15,67 @@ import (
 
 	"go.uber.org/zap"
 )
+
+const (
+	classPatrolHPPercent       = 20
+	classPatrolAttackPercent   = 15
+	classPatrolDefensePercent  = 25
+	classTraitorHPPercent      = 20
+	classTraitorAttackPercent  = 25
+	classTraitorDefensePercent = 25
+)
+
+func scaleClassBattleStat(value, pct int) int {
+	if value <= 0 {
+		return 0
+	}
+	scaled := (value * pct) / 100
+	if scaled < 1 {
+		return 1
+	}
+	return scaled
+}
+
+func applyClassQuestBattleScale(questID int, tpl appcombat.NPCTemplateData) appcombat.NPCTemplateData {
+	cat, ok := appquest.ClassQuestCategoryOf(questID)
+	if !ok {
+		return tpl
+	}
+	hpPct, atkPct, defPct := 0, 0, 0
+	switch cat {
+	case appquest.ClassQuestCatPatrol:
+		hpPct, atkPct, defPct = classPatrolHPPercent, classPatrolAttackPercent, classPatrolDefensePercent
+	case appquest.ClassQuestCatTraitor:
+		hpPct, atkPct, defPct = classTraitorHPPercent, classTraitorAttackPercent, classTraitorDefensePercent
+	default:
+		return tpl
+	}
+	tpl.Life = scaleClassBattleStat(tpl.Life, hpPct)
+	tpl.Attack = scaleClassBattleStat(tpl.Attack, atkPct)
+	tpl.MagicAttack = scaleClassBattleStat(tpl.MagicAttack, atkPct)
+	tpl.Defense = scaleClassBattleStat(tpl.Defense, defPct)
+	tpl.MagicDefense = scaleClassBattleStat(tpl.MagicDefense, defPct)
+	return tpl
+}
+
+func (h *Handler) startClassQuestBattle(ctx *rtmp.RPCContext, characterID int64, questID int, creatureIDs []int) (bool, interface{}, error) {
+	encounterLevel := h.questEncounterLevel(questID)
+	enemyTemplates := make([]appcombat.NPCTemplateData, 0, len(creatureIDs))
+	for _, cid := range creatureIDs {
+		var tpl appcombat.NPCTemplateData
+		var err error
+		if encounterLevel > 0 {
+			tpl, err = h.combatService.BuildCreatureTemplateAtLevel(ctx.Context, characterID, cid, encounterLevel)
+		} else {
+			tpl, err = h.combatService.BuildCreatureTemplateForCharacter(ctx.Context, characterID, cid)
+		}
+		if err != nil {
+			return true, rtmp.ErrorToResponse(err), nil
+		}
+		enemyTemplates = append(enemyTemplates, applyClassQuestBattleScale(questID, tpl))
+	}
+	return h.launchQuestBattle(ctx, characterID, enemyTemplates)
+}
 
 func (h *Handler) sendClassQuestBattleMenu(ctx *rtmp.RPCContext, npcTpl *models.NpcTemplate, qp *domainquest.QuestProgress, qTpl *models.QuestTemplate) {
 	if ctx == nil || ctx.Connection == nil || npcTpl == nil || qp == nil || qTpl == nil {
@@ -96,6 +158,6 @@ func (h *Handler) handleClassQuestBattleScript(ctx *rtmp.RPCContext, characterID
 	if len(targets) == 0 {
 		return true, nil
 	}
-	_, _, startErr := h.startQuestBattleForQuest(ctx, characterID, questID, []int{targets[0]})
+	_, _, startErr := h.startClassQuestBattle(ctx, characterID, questID, []int{targets[0]})
 	return true, startErr
 }

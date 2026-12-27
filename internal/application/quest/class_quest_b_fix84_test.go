@@ -75,9 +75,17 @@ func TestClassQuest_RoundMultiplier(t *testing.T) {
 	svc.SetFeatureStateRepository(featRepo)
 	svc.SetNowFunc(func() time.Time { return now })
 
-	r1, err := svc.applyRewards(context.Background(), char.ID, 6051, 0)
+	_ = featRepo.UpsertCharacterFeatureState(context.Background(), &domainfeature.CharacterFeatureState{
+		CharacterID: char.ID,
+		FeatureKey:  domainfeature.FeatureClassQuest,
+		State:       map[string]interface{}{"day": gametime.DayKey(now), "n": 0, "d": 0, "offer": 6051},
+	})
+	if _, _, _, err := svc.AcceptQuestWithFeeInfo(context.Background(), char.ID, 6051, nil); err != nil {
+		t.Fatalf("round 1 accept: %v", err)
+	}
+	_, r1, err := svc.CompleteQuestWithChoice(context.Background(), char.ID, 6051, 0)
 	if err != nil {
-		t.Fatalf("round 1 applyRewards: %v", err)
+		t.Fatalf("round 1 CompleteQuestWithChoice: %v", err)
 	}
 	wantR1 := predef.CalcClassQuestExp(100, 0)
 	if got := r1["exp"].(int64); got != wantR1 {
@@ -87,15 +95,40 @@ func TestClassQuest_RoundMultiplier(t *testing.T) {
 	_ = featRepo.UpsertCharacterFeatureState(context.Background(), &domainfeature.CharacterFeatureState{
 		CharacterID: char.ID,
 		FeatureKey:  domainfeature.FeatureClassQuest,
-		State:       map[string]interface{}{"day": "2026-12-27", "n": 9, "d": 9, "offer": 0},
+		State:       map[string]interface{}{"day": gametime.DayKey(now), "n": 9, "d": 9, "offer": 6101},
 	})
-	r10, err := svc.applyRewards(context.Background(), char.ID, 6051, 0)
+	if _, _, _, err := svc.AcceptQuestWithFeeInfo(context.Background(), char.ID, 6101, nil); err != nil {
+		t.Fatalf("round 10 accept: %v", err)
+	}
+	_, r10, err := svc.CompleteQuestWithChoice(context.Background(), char.ID, 6101, 0)
 	if err != nil {
-		t.Fatalf("round 10 applyRewards: %v", err)
+		t.Fatalf("round 10 CompleteQuestWithChoice: %v", err)
 	}
 	wantR10 := predef.CalcClassQuestExp(100, 9)
 	if got := r10["exp"].(int64); got != wantR10 {
 		t.Fatalf("round 10 exp = %d, want %d (1.5x)", got, wantR10)
+	}
+
+	char.Level = 200
+	_ = featRepo.UpsertCharacterFeatureState(context.Background(), &domainfeature.CharacterFeatureState{
+		CharacterID: char.ID,
+		FeatureKey:  domainfeature.FeatureClassQuest,
+		State:       map[string]interface{}{"day": gametime.DayKey(now), "n": 0, "d": 0, "offer": 6550},
+	})
+	if _, _, _, err := svc.AcceptQuestWithFeeInfo(context.Background(), char.ID, 6550, nil); err != nil {
+		t.Fatalf("level 200 accept: %v", err)
+	}
+	_, r200, err := svc.CompleteQuestWithChoice(context.Background(), char.ID, 6550, 0)
+	if err != nil {
+		t.Fatalf("level 200 CompleteQuestWithChoice: %v", err)
+	}
+	wantExp160 := predef.CalcClassQuestExp(160, 0)
+	wantMoney160 := predef.CalcClassQuestMoney(160, 0)
+	if got := r200["exp"].(int64); got != wantExp160 {
+		t.Fatalf("level 200 exp = %d, want %d (clamped to 160)", got, wantExp160)
+	}
+	if got := r200["money"].(int64); got != wantMoney160 {
+		t.Fatalf("level 200 money = %d, want %d (clamped to 160)", got, wantMoney160)
 	}
 }
 

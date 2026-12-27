@@ -10,7 +10,6 @@ import (
 	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
-	domainquest "mcgame-server/internal/domain/quest"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
@@ -109,6 +108,7 @@ func newClassQuestSixClanGameData(t *testing.T) *gamedata.Manager {
 		{ID: 6101, Name: "Tìm Vật Tư", Type: 3, StartNPC: -1, FinishNPC: -1, MinLevel: 30, MaxLevel: 160, Gender: 2, ReqClass: "all", MoneyType: 1},
 		{ID: 6139, Name: "Hải Sản Xào", Type: 3, StartNPC: -1, FinishNPC: -1, MinLevel: 30, MaxLevel: 160, Gender: 2, ReqClass: "all", MoneyType: 1},
 		{ID: 6401, Name: "Bắt Pet", Type: 3, StartNPC: -1, FinishNPC: -1, MinLevel: 20, MaxLevel: 160, Gender: 2, ReqClass: "all", MoneyType: 2},
+		{ID: 6550, Name: "Bắt Pet 200", Type: 3, StartNPC: -1, FinishNPC: -1, MinLevel: 200, MaxLevel: 200, Gender: 2, ReqClass: "all", MoneyType: 2},
 		{ID: 6701, Name: "Tuần Tra Gia Tộc", Type: 3, StartNPC: -1, FinishNPC: -1, MinLevel: 20, MaxLevel: 160, Gender: 2, ReqClass: "all", MoneyType: 2},
 		{ID: 6801, Name: "Truy Bắt Phản Đồ", Type: 3, StartNPC: -1, FinishNPC: -1, MinLevel: 80, MaxLevel: 160, Gender: 2, ReqClass: "all", MoneyType: 2},
 	}
@@ -271,5 +271,4 @@ func TestClassQuest_StateErrorKeepsState(t *testing.T) {
 	if _, err := svc.OfferClassQuest(context.Background(), char.ID); err == nil {
 		t.Fatalf("expected OfferClassQuest to reject malformed JSON state")
 	}
-	_ = domainquest.QuestStatusActive
 }

@@ -50,7 +50,13 @@ func newClassBattleGameData(t *testing.T) *gamedata.Manager {
 		}
 		qb, _ := json.Marshal(models.QuestTemplate{ID: int64(qid), Name: "Tuần Tra Gia Tộc", Type: 3, StartNPC: -1, FinishNPC: -1, MinLevel: float64(minLv), MaxLevel: 160, Gender: 2, ReqClass: "all", MoneyType: 2})
 		rb, _ := json.Marshal(models.QuestRequireTemplate{ID: int64(90000 + i), Qid: float64(qid), Kind: 2, Type: 12, ItemID: float64(cid), Num: 2})
-		cb, _ := json.Marshal(models.CreatureTemplate{ID: int64(cid), Name: "Quái Tuần Tra", AttStamina: 160, AttStrength: 250, AttIntelligence: 200, AttAgility: 160, AttEnergy: 200, GrowBase: 1.0, QLevel: 3})
+		cb, _ := json.Marshal(models.CreatureTemplate{
+			ID: int64(cid), Name: "Quái Tuần Tra", Life: 3500,
+			AttStamina: 160, AttStrength: 250, AttIntelligence: 200, AttAgility: 160, AttEnergy: 200,
+			AptStamina: 1800, AptStrength: 2500, AptIntelligence: 2000, AptAgility: 1800, AptEnergy: 2000,
+			PropHit: 100, PropDodge: 0, PropSpeed: 5, PropCritical: 5,
+			GrowBase: 1.0, QLevel: 3,
+		})
 		qRaws = append(qRaws, qb)
 		rRaws = append(rRaws, rb)
 		cRaws = append(cRaws, cb)
@@ -60,7 +66,13 @@ func newClassBattleGameData(t *testing.T) *gamedata.Manager {
 		cid := 635 + i
 		qb, _ := json.Marshal(models.QuestTemplate{ID: int64(qid), Name: "Truy Bắt Phản Đồ", Type: 3, StartNPC: -1, FinishNPC: -1, MinLevel: 80, MaxLevel: 160, Gender: 2, ReqClass: "all", MoneyType: 2})
 		rb, _ := json.Marshal(models.QuestRequireTemplate{ID: int64(91000 + i), Qid: float64(qid), Kind: 2, Type: 12, ItemID: float64(cid), Num: 1})
-		cb, _ := json.Marshal(models.CreatureTemplate{ID: int64(cid), Name: "Phản Đồ Gia Tộc", AttStamina: 250, AttStrength: 150, AttIntelligence: 100, AttAgility: 100, AttEnergy: 100, GrowBase: 1.0, QLevel: 3})
+		cb, _ := json.Marshal(models.CreatureTemplate{
+			ID: int64(cid), Name: "Phản Đồ Gia Tộc", Life: 3500,
+			AttStamina: 250, AttStrength: 150, AttIntelligence: 100, AttAgility: 100, AttEnergy: 100,
+			AptStamina: 2300, AptStrength: 2300, AptIntelligence: 2300, AptAgility: 2300, AptEnergy: 2300,
+			PropHit: 20, PropDodge: 10, PropSpeed: 10, PropCritical: 10,
+			GrowBase: 1.0, QLevel: 3,
+		})
 		qRaws = append(qRaws, qb)
 		rRaws = append(rRaws, rb)
 		cRaws = append(cRaws, cb)
@@ -211,6 +223,105 @@ func TestClassBattle_AllTargetsBuild(t *testing.T) {
 		if tpl.ID != cid || tpl.Life <= 0 {
 			t.Fatalf("quest %d invalid template: %+v", qid, tpl)
 		}
-		t.Logf("qid=%d cid=%d lv=%d hp=%d atk=%d", qid, cid, lv, tpl.Life, tpl.Attack)
+		scaled := applyClassQuestBattleScale(qid, tpl)
+		t.Logf("qid=%d cid=%d lv=%d baseHP=%d hp=%d baseAtk=%d atk=%d baseDef=%d def=%d",
+			qid, cid, lv, tpl.Life, scaled.Life, tpl.Attack, scaled.Attack, tpl.Defense, scaled.Defense)
+	}
+}
+
+func firstEnemy(t *testing.T, b *combatdomain.Battle) *combatdomain.Participant {
+	t.Helper()
+	if b == nil {
+		t.Fatalf("battle is nil")
+	}
+	enemies := b.GetParticipantsBySide(combatdomain.SideEnemy)
+	if len(enemies) == 0 {
+		t.Fatalf("battle %s has no enemy participants", b.ID)
+	}
+	return enemies[0]
+}
+
+func TestFIX84R1_R2_PatrolAndTraitorBattleStatsScaled(t *testing.T) {
+	qpPatrol := &domainquest.QuestProgress{
+		ID: 1, CharacterID: 91, QuestID: 6701, Status: domainquest.QuestStatusActive,
+		Objectives: []domainquest.Objective{{Type: domainquest.ObjectiveKillMonster, Target: 1068, Required: 2, Current: 0}},
+	}
+	h, _, ctx, _ := newClassBattleHarness(t, 4, 32, qpPatrol)
+	basePatrol, err := h.combatService.BuildCreatureTemplateAtLevel(ctx.Context, 91, 1068, h.questEncounterLevel(6701))
+	if err != nil {
+		t.Fatalf("build base patrol: %v", err)
+	}
+	if _, err := h.handleClassQuestBattleScript(ctx, 91, "class_quest_battle_489_6701"); err != nil {
+		t.Fatalf("start patrol battle: %v", err)
+	}
+	bPatrol, _ := h.combatService.GetBattle(ctx.Connection.GetBattleID())
+	ePatrol := firstEnemy(t, bPatrol)
+	if ePatrol.MaxHP != (basePatrol.Life*20)/100 {
+		t.Fatalf("patrol 6701 MaxHP = %d, want %d (20%% of %d)", ePatrol.MaxHP, (basePatrol.Life*20)/100, basePatrol.Life)
+	}
+	if ePatrol.Attack != (basePatrol.Attack*15)/100 {
+		t.Fatalf("patrol 6701 Attack = %d, want %d (15%% of %d)", ePatrol.Attack, (basePatrol.Attack*15)/100, basePatrol.Attack)
+	}
+	if ePatrol.Defense != (basePatrol.Defense*25)/100 {
+		t.Fatalf("patrol 6701 Defense = %d, want %d (25%% of %d)", ePatrol.Defense, (basePatrol.Defense*25)/100, basePatrol.Defense)
+	}
+	if ePatrol.MagicAttack != (basePatrol.MagicAttack*15)/100 {
+		t.Fatalf("patrol 6701 MagicAttack = %d, want %d (15%% of %d)", ePatrol.MagicAttack, (basePatrol.MagicAttack*15)/100, basePatrol.MagicAttack)
+	}
+	if ePatrol.MagicDefense != (basePatrol.MagicDefense*25)/100 {
+		t.Fatalf("patrol 6701 MagicDefense = %d, want %d (25%% of %d)", ePatrol.MagicDefense, (basePatrol.MagicDefense*25)/100, basePatrol.MagicDefense)
+	}
+	if ePatrol.Speed != basePatrol.Speed {
+		t.Fatalf("patrol 6701 Speed changed: got %d, want %d", ePatrol.Speed, basePatrol.Speed)
+	}
+
+	qpTraitor := &domainquest.QuestProgress{
+		ID: 2, CharacterID: 91, QuestID: 6801, Status: domainquest.QuestStatusActive,
+		Objectives: []domainquest.Objective{{Type: domainquest.ObjectiveKillMonster, Target: 635, Required: 1, Current: 0}},
+	}
+	h2, _, ctx2, _ := newClassBattleHarness(t, 4, 32, qpTraitor)
+	baseTraitor, err := h2.combatService.BuildCreatureTemplateAtLevel(ctx2.Context, 91, 635, h2.questEncounterLevel(6801))
+	if err != nil {
+		t.Fatalf("build base traitor: %v", err)
+	}
+	if _, err := h2.handleClassQuestBattleScript(ctx2, 91, "class_quest_battle_489_6801"); err != nil {
+		t.Fatalf("start traitor battle: %v", err)
+	}
+	bTraitor, _ := h2.combatService.GetBattle(ctx2.Connection.GetBattleID())
+	eTraitor := firstEnemy(t, bTraitor)
+	if eTraitor.MaxHP != (baseTraitor.Life*20)/100 {
+		t.Fatalf("traitor 6801 MaxHP = %d, want %d (20%% of %d)", eTraitor.MaxHP, (baseTraitor.Life*20)/100, baseTraitor.Life)
+	}
+	if eTraitor.Attack != (baseTraitor.Attack*25)/100 {
+		t.Fatalf("traitor 6801 Attack = %d, want %d (25%% of %d)", eTraitor.Attack, (baseTraitor.Attack*25)/100, baseTraitor.Attack)
+	}
+	if eTraitor.Defense != (baseTraitor.Defense*25)/100 {
+		t.Fatalf("traitor 6801 Defense = %d, want %d (25%% of %d)", eTraitor.Defense, (baseTraitor.Defense*25)/100, baseTraitor.Defense)
+	}
+	if eTraitor.MagicAttack != (baseTraitor.MagicAttack*25)/100 {
+		t.Fatalf("traitor 6801 MagicAttack = %d, want %d (25%% of %d)", eTraitor.MagicAttack, (baseTraitor.MagicAttack*25)/100, baseTraitor.MagicAttack)
+	}
+	if eTraitor.MagicDefense != (baseTraitor.MagicDefense*25)/100 {
+		t.Fatalf("traitor 6801 MagicDefense = %d, want %d (25%% of %d)", eTraitor.MagicDefense, (baseTraitor.MagicDefense*25)/100, baseTraitor.MagicDefense)
+	}
+	if eTraitor.Speed != baseTraitor.Speed {
+		t.Fatalf("traitor 6801 Speed changed: got %d, want %d", eTraitor.Speed, baseTraitor.Speed)
+	}
+
+	h3, _, ctx3, _ := newClassBattleHarness(t, 4, 32)
+	qb, _ := json.Marshal(models.QuestTemplate{ID: 1940, Name: "FIX66 Boss", Type: 1, MinLevel: 80, Gender: 2})
+	_ = h3.gameData.GetCache().LoadTable(models.TableQuest, []json.RawMessage{qb})
+	baseBoss, err := h3.combatService.BuildCreatureTemplateAtLevel(ctx3.Context, 91, 635, h3.questEncounterLevel(1940))
+	if err != nil {
+		t.Fatalf("build base fix66 boss: %v", err)
+	}
+	if _, _, err := h3.startQuestBattleForQuest(ctx3, 91, 1940, []int{635}); err != nil {
+		t.Fatalf("start fix66 boss battle: %v", err)
+	}
+	bBoss, _ := h3.combatService.GetBattle(ctx3.Connection.GetBattleID())
+	eBoss := firstEnemy(t, bBoss)
+	if eBoss.MaxHP != baseBoss.Life || eBoss.Attack != baseBoss.Attack || eBoss.Defense != baseBoss.Defense {
+		t.Fatalf("FIX_66 boss 1940 stats altered: got HP=%d Atk=%d Def=%d, want HP=%d Atk=%d Def=%d",
+			eBoss.MaxHP, eBoss.Attack, eBoss.Defense, baseBoss.Life, baseBoss.Attack, baseBoss.Defense)
 	}
 }

@@ -4,7 +4,6 @@ package npc_test
 import (
 	"context"
 	"encoding/json"
-	"sync"
 	"testing"
 	"time"
 
@@ -21,208 +20,15 @@ import (
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
-	"mcgame-server/internal/gamedata/predef"
 	"mcgame-server/internal/infrastructure/persistence/postgres"
 	"mcgame-server/internal/infrastructure/rtmp"
 	npchandler "mcgame-server/internal/presentation/rtmp/handlers/npc"
 	questhandler "mcgame-server/internal/presentation/rtmp/handlers/quest"
 	"mcgame-server/internal/testsupport/memrepo"
-	"mcgame-server/pkg/gametime"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
-
-type e2eTransport struct {
-	mu    sync.Mutex
-	calls []e2eCall
-}
-
-type e2eCall struct {
-	method string
-	args   []interface{}
-}
-
-func (t *e2eTransport) WriteCommand(_ context.Context, method string, args []interface{}) error {
-	t.mu.Lock()
-	t.calls = append(t.calls, e2eCall{method: method, args: args})
-	t.mu.Unlock()
-	return nil
-}
-func (t *e2eTransport) WriteCommandSync(ctx context.Context, method string, args []interface{}) error {
-	return t.WriteCommand(ctx, method, args)
-}
-func (t *e2eTransport) WriteResult(context.Context, int64, interface{}) error { return nil }
-func (t *e2eTransport) WriteError(context.Context, int64, error) error        { return nil }
-func (t *e2eTransport) Close() error                                          { return nil }
-func (t *e2eTransport) Kind() string                                          { return "mock" }
-func (t *e2eTransport) count(method string) int {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	n := 0
-	for _, c := range t.calls {
-		if c.method == method {
-			n++
-		}
-	}
-	return n
-}
-
-type e2eQuestRepo struct {
-	domainquest.Repository
-	mu      sync.Mutex
-	active  map[int]*domainquest.QuestProgress
-	history []*domainquest.QuestHistory
-	nextID  int64
-}
-
-func newE2EQuestRepo() *e2eQuestRepo {
-	return &e2eQuestRepo{active: make(map[int]*domainquest.QuestProgress)}
-}
-func (r *e2eQuestRepo) FindActiveByCharacter(context.Context, int64) ([]*domainquest.QuestProgress, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	var out []*domainquest.QuestProgress
-	for _, qp := range r.active {
-		if qp.Status == domainquest.QuestStatusActive {
-			out = append(out, qp)
-		}
-	}
-	return out, nil
-}
-func (r *e2eQuestRepo) FindByCharacterAndQuest(_ context.Context, _ int64, qid int) (*domainquest.QuestProgress, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return r.active[qid], nil
-}
-func (r *e2eQuestRepo) Save(_ context.Context, qp *domainquest.QuestProgress) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.nextID++
-	qp.ID = r.nextID
-	r.active[qp.QuestID] = qp
-	return nil
-}
-func (r *e2eQuestRepo) Update(_ context.Context, qp *domainquest.QuestProgress) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.active[qp.QuestID] = qp
-	return nil
-}
-func (r *e2eQuestRepo) Delete(_ context.Context, id int64) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	for k, qp := range r.active {
-		if qp.ID == id {
-			delete(r.active, k)
-		}
-	}
-	return nil
-}
-func (r *e2eQuestRepo) RecordHistory(_ context.Context, h *domainquest.QuestHistory) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	cp := *h
-	r.history = append(r.history, &cp)
-	return nil
-}
-func (r *e2eQuestRepo) GetCompletedQuestIDs(_ context.Context, charID int64) ([]int, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	var out []int
-	for _, h := range r.history {
-		if h.CharacterID == charID {
-			out = append(out, h.QuestID)
-		}
-	}
-	return out, nil
-}
-func (r *e2eQuestRepo) GetCompletedQuestIDsWithDate(_ context.Context, charID int64) (map[int]time.Time, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	out := make(map[int]time.Time)
-	for _, h := range r.history {
-		if h.CharacterID == charID {
-			out[h.QuestID] = h.CompletedAt
-		}
-	}
-	return out, nil
-}
-
-type e2eFeatureRepo struct {
-	states map[int64]map[string]*domainfeature.CharacterFeatureState
-}
-
-func (r *e2eFeatureRepo) GetCharacterProgression(context.Context, int64) (*domainfeature.CharacterProgression, error) {
-	return nil, nil
-}
-func (r *e2eFeatureRepo) UpsertCharacterSoulProgression(context.Context, int64, int, int64) error {
-	return nil
-}
-func (r *e2eFeatureRepo) ListCharacterFeatureStates(_ context.Context, charID int64) ([]*domainfeature.CharacterFeatureState, error) {
-	var out []*domainfeature.CharacterFeatureState
-	for _, st := range r.states[charID] {
-		out = append(out, st)
-	}
-	return out, nil
-}
-func (r *e2eFeatureRepo) UpsertCharacterFeatureState(_ context.Context, st *domainfeature.CharacterFeatureState) error {
-	if r.states[st.CharacterID] == nil {
-		r.states[st.CharacterID] = make(map[string]*domainfeature.CharacterFeatureState)
-	}
-	r.states[st.CharacterID][st.FeatureKey] = st
-	return nil
-}
-func (r *e2eFeatureRepo) ListPetFeatureStates(context.Context, int64) ([]*domainfeature.PetFeatureState, error) {
-	return nil, nil
-}
-func (r *e2eFeatureRepo) UpsertPetFeatureState(context.Context, *domainfeature.PetFeatureState) error {
-	return nil
-}
-func (r *e2eFeatureRepo) GetActiveMount(context.Context, int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
-}
-func (r *e2eFeatureRepo) PPVEChallengeNextFloor(context.Context, int64, int, int, string) (*domainfeature.PPVEChallengeResult, error) {
-	return nil, nil
-}
-
-type e2ePetRepo struct {
-	domainpet.Repository
-	pets   []*domainpet.Pet
-	nextID int64
-}
-
-func (r *e2ePetRepo) FindByCharacterID(context.Context, int64) ([]*domainpet.Pet, error) {
-	return r.pets, nil
-}
-func (r *e2ePetRepo) FindActiveByCharacter(context.Context, int64) (*domainpet.Pet, error) {
-	return nil, nil
-}
-func (r *e2ePetRepo) FindByID(_ context.Context, id int64) (*domainpet.Pet, error) {
-	for _, p := range r.pets {
-		if p.ID == id {
-			return p, nil
-		}
-	}
-	return nil, nil
-}
-func (r *e2ePetRepo) Delete(_ context.Context, id int64) error {
-	var kept []*domainpet.Pet
-	for _, p := range r.pets {
-		if p.ID != id {
-			kept = append(kept, p)
-		}
-	}
-	r.pets = kept
-	return nil
-}
-
-type e2eBattleLogRepo struct{ combatdomain.BattleLogRepository }
-
-func (e2eBattleLogRepo) Save(context.Context, *combatdomain.Battle) error { return nil }
-func (e2eBattleLogRepo) CreateInitial(context.Context, *combatdomain.Battle) (int64, error) {
-	return 1, nil
-}
 
 func TestClassQuest_AllSixCategoriesEndToEnd(t *testing.T) {
 	gm := gamedata.NewManager(nil, zap.NewNop())
@@ -252,8 +58,20 @@ func TestClassQuest_AllSixCategoriesEndToEnd(t *testing.T) {
 	}
 	for _, c := range []models.CreatureTemplate{
 		{ID: 700, Name: "Thỏ", GrowBase: 1.2, QLevel: 1},
-		{ID: 1068, Name: "Quái Tuần Tra", AttStamina: 160, AttStrength: 250, AttIntelligence: 200, AttAgility: 160, AttEnergy: 200, GrowBase: 1.0, QLevel: 3},
-		{ID: 635, Name: "Phản Đồ", AttStamina: 250, AttStrength: 150, AttIntelligence: 100, AttAgility: 100, AttEnergy: 100, GrowBase: 1.0, QLevel: 3},
+		{
+			ID: 1068, Name: "Quái Tuần Tra", Life: 3500,
+			AttStamina: 160, AttStrength: 250, AttIntelligence: 200, AttAgility: 160, AttEnergy: 200,
+			AptStamina: 1800, AptStrength: 2500, AptIntelligence: 2000, AptAgility: 1800, AptEnergy: 2000,
+			PropHit: 100, PropDodge: 0, PropSpeed: 5, PropCritical: 5,
+			GrowBase: 1.0, QLevel: 3,
+		},
+		{
+			ID: 635, Name: "Phản Đồ", Life: 3500,
+			AttStamina: 250, AttStrength: 150, AttIntelligence: 100, AttAgility: 100, AttEnergy: 100,
+			AptStamina: 2300, AptStrength: 2300, AptIntelligence: 2300, AptAgility: 2300, AptEnergy: 2300,
+			PropHit: 20, PropDodge: 10, PropSpeed: 10, PropCritical: 10,
+			GrowBase: 1.0, QLevel: 3,
+		},
 	} {
 		b, _ := json.Marshal(c)
 		cRaws = append(cRaws, b)
@@ -310,6 +128,8 @@ func TestClassQuest_AllSixCategoriesEndToEnd(t *testing.T) {
 	qs.SetItemService(itemSvc)
 	qs.SetPetService(petSvc)
 	qs.SetFeatureStateRepository(featRepo)
+	qs.SetRNGFunc(func(int) int { return 0 })
+	qs.SetNowFunc(func() time.Time { return time.Date(2026, 12, 27, 10, 0, 0, 0, time.UTC) })
 	cs := appcombat.NewService(postgres.NewInMemoryBattleRepository(), e2eBattleLogRepo{}, nil, charRepo, nil, petRepo, zap.NewNop())
 	cs.SetGameDataManager(gm)
 
@@ -330,30 +150,6 @@ func TestClassQuest_AllSixCategoriesEndToEnd(t *testing.T) {
 	conn.SetTransport(tr)
 	ctx := &rtmp.RPCContext{Context: context.Background(), ConnID: 1, CharacterID: "500", Connection: conn}
 
-	steps := []struct {
-		qid       int
-		finishMap int
-		prepare   func()
-	}{
-		{6001, 3, func() {}},
-		{6051, 32, func() {
-			for _, nid := range []int{1681, 1682, 1683} {
-				_, _ = npcH.ClickNpc(ctx, []interface{}{float64(nid)})
-				_, _ = npcH.ClickNpc(ctx, []interface{}{float64(nid)})
-			}
-		}},
-		{6101, 32, func() {
-			_ = itemRepo.Create(ctx.Context, &domainitem.Item{CharacterID: 500, TemplateID: 500, ItemType: domainitem.ItemTypeConsumable, SlotType: domainitem.SlotTypeBag, SlotIndex: 0, StackCount: 2})
-		}},
-		{6401, 32, func() {}},
-		{6701, 32, func() {
-			_, _ = qs.UpdateObjectiveProgress(ctx.Context, 500, domainquest.ObjectiveKillMonster, 1068, 2)
-		}},
-		{6801, 32, func() {
-			_, _ = qs.UpdateObjectiveProgress(ctx.Context, 500, domainquest.ObjectiveKillMonster, 635, 1)
-		}},
-	}
-
 	directRes, _ := questH.TakeQuest(ctx, []interface{}{float64(6101), float64(489)})
 	if m, ok := directRes.(map[string]interface{}); !ok || m["flag"] != false {
 		t.Fatalf("direct TakeQuest unoffered class quest must fail, got %#v", directRes)
@@ -363,29 +159,88 @@ func TestClassQuest_AllSixCategoriesEndToEnd(t *testing.T) {
 		t.Fatalf("direct TakeBuildQuest unoffered class quest must fail, got %#v", directBuildRes)
 	}
 
-	for round, s := range steps {
-		if s.qid == 6801 {
+	enterAndClear := func(qid, cid, wantHP, wantAtk int) {
+		conn.SetSceneInfo(32, 500)
+		tr.reset()
+		if _, err := npcH.ClickNpc(ctx, []interface{}{float64(489)}); err != nil {
+			t.Fatalf("ClickNpc(489) battle menu err: %v", err)
+		}
+		listCall, ok := tr.findLast("onList")
+		if !ok {
+			t.Fatalf("quest %d expected onList battle menu", qid)
+		}
+		opts := listCall.args[3].([]map[string]interface{})
+		if _, err := npcH.NpcScript(ctx, []interface{}{opts[0]["func"]}); err != nil {
+			t.Fatalf("quest %d NpcScript battle err: %v", qid, err)
+		}
+		bid := conn.GetBattleID()
+		b, _ := cs.GetBattle(bid)
+		if b == nil {
+			t.Fatalf("quest %d battle not started", qid)
+		}
+		enemies := b.GetParticipantsBySide(combatdomain.SideEnemy)
+		if len(enemies) != 1 || enemies[0].MaxHP != wantHP || enemies[0].Attack != wantAtk {
+			t.Fatalf("quest %d unexpected scaled enemy: %+v (want HP=%d Atk=%d)", qid, enemies, wantHP, wantAtk)
+		}
+		_ = cs.EndBattle(ctx.Context, b, combatdomain.SidePlayer)
+		conn.SetBattleID("")
+		_, _ = qs.UpdateObjectiveProgress(ctx.Context, 500, domainquest.ObjectiveKillMonster, cid, 1)
+	}
+
+	wantOrder := []int{6001, 6051, 6101, 6401, 6701, 6801}
+	finishMap := map[int]int{6001: 3, 6051: 32, 6101: 32, 6401: 32, 6701: 32, 6801: 32}
+
+	for round, wantQID := range wantOrder {
+		if wantQID == 6801 {
 			char.Level = 80
 			_ = charRepo.Update(ctx.Context, char)
 		}
 		conn.SetSceneInfo(32, 500)
-		_ = featRepo.UpsertCharacterFeatureState(ctx.Context, &domainfeature.CharacterFeatureState{
-			CharacterID: 500, FeatureKey: domainfeature.FeatureClassQuest,
-			State: map[string]interface{}{"day": gametime.DayKey(time.Now()), "n": round, "d": round, "offer": s.qid},
-		})
-		beforeAdd := tr.count("onAddChaQuest")
-		if _, err := questH.TakeQuest(ctx, []interface{}{float64(s.qid), float64(489)}); err != nil {
-			t.Fatalf("quest %d TakeQuest err: %v", s.qid, err)
+		tr.reset()
+		if _, err := npcH.ClickNpc(ctx, []interface{}{float64(489)}); err != nil {
+			t.Fatalf("round %d ClickNpc(489) err: %v", round+1, err)
 		}
-		if tr.count("onAddChaQuest")-beforeAdd != 1 {
-			t.Fatalf("quest %d expected exactly 1 onAddChaQuest", s.qid)
+		offerCall, ok := tr.findLast("onClassQuest")
+		if !ok {
+			t.Fatalf("round %d expected onClassQuest callback", round+1)
 		}
-		s.prepare()
-		conn.SetSceneInfo(s.finishMap, 500)
-		res, err := questH.FinishQuest(ctx, []interface{}{map[string]interface{}{"i": float64(s.qid)}})
+		offerPayload := offerCall.args[0].(map[string]interface{})
+		if offerPayload["flag"] != 1 {
+			t.Fatalf("round %d expected offer flag 1, got %+v", round+1, offerPayload)
+		}
+		offerData := offerPayload["data"].(map[string]interface{})
+		qid := offerData["qid"].(int)
+		if qid != wantQID {
+			t.Fatalf("round %d rolled quest %d, want %d", round+1, qid, wantQID)
+		}
+
+		tr.reset()
+		if _, err := questH.TakeQuest(ctx, []interface{}{float64(qid), float64(489)}); err != nil {
+			t.Fatalf("quest %d TakeQuest err: %v", qid, err)
+		}
+		if tr.count("onAddChaQuest") != 1 {
+			t.Fatalf("quest %d expected exactly 1 onAddChaQuest", qid)
+		}
+
+		switch qid {
+		case 6051:
+			for _, nid := range []int{1681, 1682, 1683} {
+				_, _ = npcH.ClickNpc(ctx, []interface{}{float64(nid)})
+				_, _ = npcH.ClickNpc(ctx, []interface{}{float64(nid)})
+			}
+		case 6101:
+			_ = itemRepo.Create(ctx.Context, &domainitem.Item{CharacterID: 500, TemplateID: 500, ItemType: domainitem.ItemTypeConsumable, SlotType: domainitem.SlotTypeBag, SlotIndex: 0, StackCount: 2})
+		case 6701:
+			enterAndClear(6701, 1068, 771, 282)
+			enterAndClear(6701, 1068, 771, 282)
+		case 6801:
+			enterAndClear(6801, 635, 12711, 753)
+		}
+
+		conn.SetSceneInfo(finishMap[qid], 500)
+		res, err := questH.FinishQuest(ctx, []interface{}{map[string]interface{}{"i": float64(qid)}})
 		if err != nil || res.(map[string]interface{})["flag"] != true {
-			t.Fatalf("quest %d FinishQuest failed: res=%#v err=%v", s.qid, res, err)
+			t.Fatalf("quest %d FinishQuest failed: res=%#v err=%v", qid, res, err)
 		}
 	}
-	_ = predef.QuestTypeClass
 }

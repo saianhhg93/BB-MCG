@@ -316,7 +316,7 @@ func (s *Service) OfferClassQuest(ctx context.Context, charID int64) (*ClassQues
 	if data, ok := row["data"].(map[string]interface{}); ok {
 		data["color"] = row["c"]
 	}
-	row["clsData"] = map[string]interface{}{"num": st.D}
+	row["clsData"] = map[string]interface{}{"num": min(st.D, 9)}
 	return &ClassQuestOfferResult{
 		Flag:           1,
 		QuestID:        offerID,

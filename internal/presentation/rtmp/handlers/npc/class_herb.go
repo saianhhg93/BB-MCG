@@ -3,7 +3,6 @@ package npc
 
 import (
 	"errors"
-	"sync"
 
 	appitem "mcgame-server/internal/application/item"
 	appquest "mcgame-server/internal/application/quest"
@@ -22,13 +21,6 @@ var classHerbNPCItems = map[int]int{
 	1686: 3265,
 }
 
-func (h *Handler) lockClassHerb(characterID int64) func() {
-	v, _ := h.classHerbLocks.LoadOrStore(characterID, &sync.Mutex{})
-	mu := v.(*sync.Mutex)
-	mu.Lock()
-	return mu.Unlock
-}
-
 func (h *Handler) tryHandleClassHerbNPCClick(ctx *rtmp.RPCContext, characterID int64, npcID int) (bool, error) {
 	herbItemID, ok := classHerbNPCItems[npcID]
 	if !ok {
@@ -38,7 +30,7 @@ func (h *Handler) tryHandleClassHerbNPCClick(ctx *rtmp.RPCContext, characterID i
 		return true, nil
 	}
 
-	unlock := h.lockClassHerb(characterID)
+	unlock := h.itemService.LockCharacter(characterID)
 	activeQuests, err := h.questService.GetActiveQuests(ctx.Context, characterID)
 	if err != nil {
 		unlock()

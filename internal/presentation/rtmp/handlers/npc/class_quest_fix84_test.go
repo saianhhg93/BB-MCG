@@ -5,13 +5,16 @@ import (
 	"context"
 	"encoding/json"
 	"testing"
+	"time"
 
 	appquest "mcgame-server/internal/application/quest"
 	domainchar "mcgame-server/internal/domain/character"
 	domainquest "mcgame-server/internal/domain/quest"
+	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/rtmp"
+	"mcgame-server/pkg/gametime"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -115,4 +118,60 @@ func TestClassQuest_MasterKeepsOtherQuests(t *testing.T) {
 	if _, ok := tr.find("npcFuncInit"); !ok {
 		t.Fatalf("expected npcFuncInit when holding active class quest and master has other quests, calls=%+v", tr.calls)
 	}
+
+	qRepo.active = nil
+	featRepo := &fix84NPCMemFeatureRepo{states: make(map[int64]map[string]*domainfeature.CharacterFeatureState)}
+	now := time.Date(2026, 12, 27, 10, 0, 0, 0, time.UTC)
+	_ = featRepo.UpsertCharacterFeatureState(context.Background(), &domainfeature.CharacterFeatureState{
+		CharacterID: 77,
+		FeatureKey:  domainfeature.FeatureClassQuest,
+		State:       map[string]interface{}{"day": gametime.DayKey(now), "n": 10, "d": 0, "offer": 0},
+	})
+	qs.SetFeatureStateRepository(featRepo)
+	qs.SetNowFunc(func() time.Time { return now })
+	tr.calls = nil
+	h.tryHandleClassMasterClick(ctx, 77, 489)
+	if msg, ok := tr.find("onSystemMidMsg"); !ok || msg.args[0] != appquest.MsgClassQuestDailyLimit {
+		t.Fatalf("expected out-of-turns onSystemMidMsg when master has other quests, calls=%+v", tr.calls)
+	}
+	if _, ok := tr.find("npcFuncInit"); !ok {
+		t.Fatalf("expected npcFuncInit when out-of-turns and master has other quests, calls=%+v", tr.calls)
+	}
+}
+
+type fix84NPCMemFeatureRepo struct {
+	states map[int64]map[string]*domainfeature.CharacterFeatureState
+}
+
+func (r *fix84NPCMemFeatureRepo) GetCharacterProgression(context.Context, int64) (*domainfeature.CharacterProgression, error) {
+	return nil, nil
+}
+func (r *fix84NPCMemFeatureRepo) UpsertCharacterSoulProgression(context.Context, int64, int, int64) error {
+	return nil
+}
+func (r *fix84NPCMemFeatureRepo) ListCharacterFeatureStates(_ context.Context, charID int64) ([]*domainfeature.CharacterFeatureState, error) {
+	var out []*domainfeature.CharacterFeatureState
+	for _, st := range r.states[charID] {
+		out = append(out, st)
+	}
+	return out, nil
+}
+func (r *fix84NPCMemFeatureRepo) UpsertCharacterFeatureState(_ context.Context, st *domainfeature.CharacterFeatureState) error {
+	if r.states[st.CharacterID] == nil {
+		r.states[st.CharacterID] = make(map[string]*domainfeature.CharacterFeatureState)
+	}
+	r.states[st.CharacterID][st.FeatureKey] = st
+	return nil
+}
+func (r *fix84NPCMemFeatureRepo) ListPetFeatureStates(context.Context, int64) ([]*domainfeature.PetFeatureState, error) {
+	return nil, nil
+}
+func (r *fix84NPCMemFeatureRepo) UpsertPetFeatureState(context.Context, *domainfeature.PetFeatureState) error {
+	return nil
+}
+func (r *fix84NPCMemFeatureRepo) GetActiveMount(context.Context, int64) (*domainfeature.ActiveMount, error) {
+	return nil, nil
+}
+func (r *fix84NPCMemFeatureRepo) PPVEChallengeNextFloor(context.Context, int64, int, int, string) (*domainfeature.PPVEChallengeResult, error) {
+	return nil, nil
 }

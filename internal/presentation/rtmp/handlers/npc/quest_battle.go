@@ -55,6 +55,10 @@ func (h *Handler) startQuestBattleForQuest(ctx *rtmp.RPCContext, characterID int
 		enemyTemplates = append(enemyTemplates, tpl)
 	}
 
+	return h.launchQuestBattle(ctx, characterID, enemyTemplates)
+}
+
+func (h *Handler) launchQuestBattle(ctx *rtmp.RPCContext, characterID int64, enemyTemplates []appcombat.NPCTemplateData) (bool, interface{}, error) {
 	mapID := 0
 	channelID := 0
 	playerInFront := true

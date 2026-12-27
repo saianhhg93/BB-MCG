@@ -70,7 +70,6 @@ type Handler struct {
 	fishingTasks        map[uint32]*fishingTask
 	herbTaskMu          sync.Mutex
 	herbTasks           map[uint32]*herbTask
-	classHerbLocks      sync.Map
 	questNotify         questNotifyPusher
 	groupStateRefresher func(ctx context.Context, groupID int64)
 	logger              *zap.Logger

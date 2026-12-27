@@ -240,6 +240,20 @@ func (s *Service) EnrichQuestDTO(ctx context.Context, qp *quest.QuestProgress) m
 	if int(questTpl.Type) == predef.QuestTypeCallboard {
 		dto["c"] = s.GetCallBoardColorOrDefault(qp.CharacterID, qp.QuestID, 0)
 	}
+	if int(questTpl.Type) == predef.QuestTypeClass {
+		num := 0
+		cqSt, cqErr := s.loadClassQuestState(ctx, qp.CharacterID)
+		if cqErr != nil {
+			if s.logger != nil {
+				s.logger.Warn("EnrichQuestDTO: failed to load class quest state",
+					zap.Int64("character_id", qp.CharacterID),
+					zap.Error(cqErr))
+			}
+		} else if cqSt != nil {
+			num = min(cqSt.D, 9)
+		}
+		dto["clsData"] = map[string]interface{}{"num": num}
+	}
 
 	// Construct data map with camelCase keys for client
 	data := make(map[string]interface{})
