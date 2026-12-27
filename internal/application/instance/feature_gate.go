@@ -4,7 +4,7 @@ package instance
 const FeatureNotOpenMessage = "Tính năng này chưa mở."
 
 func TrialsOpen() bool {
-	return false
+	return true
 }
 
 func NineFloorOpen() bool {

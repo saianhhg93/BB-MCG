@@ -1,20 +1,12 @@
-// Open-sourced by BaoLT
-
-// Trials (Vùng Đất Rèn Luyện) panel init and weekly attempt reset (FIX_26).
-// trialsPanelInit is a Responder RPC (Flash TrialsPassMainPanel.initView ->
-// onTrialsPanelInit -> trialsCharDataInit; H5 net.call) and must not push
-// onUpdateTrialsCharData: the Flash onTrialsScordUpdate indexes "trialsBtn0"+nf and an
-// nf of 0 raised #1069 trialsBtn00, while the H5 push handler re-invokes trialsPanelInit.
-// Payload keys mirror trialsCharDataInit: m (max attempts), n (used this week),
-// t (server ms), ut (week key of the attempt counter), kt (floor -> clear week key),
-// a (floor -> first-kill claimed), at (week key of the last weekly award claim),
-// sc (floor -> star score), nf (last floor, always clamped to 1..5).
+// Trials (Vùng Đất Rèn Luyện) panel init and daily attempt reset helpers.
 package instance
 
 import (
 	"context"
 
+	"mcgame-server/internal/application/stagerun"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+	"mcgame-server/pkg/gametime"
 )
 
 const (
@@ -26,42 +18,37 @@ const (
 )
 
 func (s *Service) TrialsPanelInit(ctx context.Context, charID int64) map[string]interface{} {
+	now := s.nowFn()
+	today := gametime.DayKey(now)
+	weekKey := s.TrialsWeekKey()
 	st := map[string]interface{}{}
 	if charID > 0 {
-		st = s.loadFeatureMap(ctx, charID, domainfeature.FeatureTrials)
-		if s.applyTrialsWeeklyReset(st) {
-			s.saveFeatureMap(ctx, charID, domainfeature.FeatureTrials, st)
+		loaded, err := s.stateStore.Update(ctx, charID, domainfeature.FeatureTrials, func(cur map[string]interface{}) (bool, error) {
+			return s.normalizeTrialsState(cur, today, weekKey), nil
+		})
+		if err == nil {
+			st = loaded
 		}
 	}
-	at, _ := st["at"].(string)
+	at := stagerun.ReadString(st, "at")
 	if at == "" {
 		at = trialsEmptyWeek
 	}
-	ut, _ := st[trialsWeekKeyUT].(string)
+	ut := stagerun.ReadString(st, trialsWeekKeyUT)
 	if ut == "" {
-		ut = s.TrialsWeekKey()
+		ut = weekKey
 	}
 	return map[string]interface{}{
 		"m":  TrialsMaxAttempts,
-		"n":  readIntFromMap(st, trialsAttemptKey, 0),
-		"t":  float64(s.nowFn().UnixMilli()),
+		"n":  stagerun.ReadInt(st, trialsAttemptKey, 0),
+		"t":  float64(now.UnixMilli()),
 		"ut": ut,
-		"kt": readStrMap(st, "kt"),
-		"a":  readStrMap(st, "a"),
+		"kt": stagerun.ReadStrMap(st, "kt"),
+		"a":  stagerun.ReadStrMap(st, "a"),
 		"at": at,
-		"sc": readStrMap(st, "sc"),
-		"nf": ClampTrialsFloor(readIntFromMap(st, "nf", trialsMinFloor)),
+		"sc": stagerun.ReadStrMap(st, "sc"),
+		"nf": ClampTrialsFloor(stagerun.ReadInt(st, "nf", trialsMinFloor)),
 	}
-}
-
-func (s *Service) applyTrialsWeeklyReset(st map[string]interface{}) bool {
-	week := s.TrialsWeekKey()
-	if cur, _ := st[trialsWeekKeyUT].(string); cur == week {
-		return false
-	}
-	st[trialsWeekKeyUT] = week
-	st[trialsAttemptKey] = 0
-	return true
 }
 
 func ClampTrialsFloor(floor int) int {

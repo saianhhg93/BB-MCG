@@ -54,6 +54,7 @@ type Handler struct {
 	instanceRuns        *instancerun.Service
 	corridorService     *stagerun.CorridorService
 	stageCombat         StageCombatStarter
+	trialsTrainer       TrialsTrainerHandler
 	npcLists            npcListPusher
 	accountRepo         auth.AccountRepository
 	farmHarvestMu       sync.Mutex

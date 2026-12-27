@@ -19,6 +19,10 @@ type SunkenTimeoutTracker interface {
 	ExpireTimedOutRuns(ctx context.Context, now time.Time) []int64
 }
 
+type TrialsTimeoutTracker interface {
+	ExpireTimedOutRuns(ctx context.Context, now time.Time) []int64
+}
+
 type LifecycleScheduler struct {
 	worldBoss    LifecycleTicker
 	bloodyBattle LifecycleTicker
@@ -26,6 +30,8 @@ type LifecycleScheduler struct {
 	dxd          LifecycleTicker
 	sunken       SunkenTimeoutTracker
 	onSunkenExit func(charID int64)
+	trials       TrialsTimeoutTracker
+	onTrialsExit func(ctx context.Context, charID int64)
 	logger       *zap.Logger
 	interval     time.Duration
 	clock        func() time.Time
@@ -64,6 +70,11 @@ func (s *LifecycleScheduler) SetOnSunkenExit(fn func(charID int64)) {
 
 func (s *LifecycleScheduler) SetDXDLifecycle(d LifecycleTicker) {
 	s.dxd = d
+}
+
+func (s *LifecycleScheduler) SetTrialsLifecycle(tracker TrialsTimeoutTracker, onExit func(ctx context.Context, charID int64)) {
+	s.trials = tracker
+	s.onTrialsExit = onExit
 }
 
 func (s *LifecycleScheduler) WithInterval(d time.Duration) *LifecycleScheduler {
@@ -120,6 +131,14 @@ func (s *LifecycleScheduler) TickOnce(ctx context.Context) {
 		if s.onSunkenExit != nil {
 			for _, cid := range expired {
 				s.onSunkenExit(cid)
+			}
+		}
+	}
+	if s.trials != nil {
+		expired := s.trials.ExpireTimedOutRuns(ctx, now)
+		if s.onTrialsExit != nil {
+			for _, cid := range expired {
+				s.onTrialsExit(ctx, cid)
 			}
 		}
 	}

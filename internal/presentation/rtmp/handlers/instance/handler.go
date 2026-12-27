@@ -60,6 +60,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("trialsPanelInit", h.TrialsPanelInit)
 	dispatcher.Register("trialsOut", h.TrialsOut)
 	dispatcher.Register("trialsAwardTake", h.TrialsAwardTake)
+	dispatcher.Register("trialsAwardTakeByGold", h.TrialsAwardTakeByGold)
 	dispatcher.Register("trialsFirstKillAwardTake", h.TrialsFirstKillAwardTake)
 	dispatcher.Register("trialsTimerAward", h.TrialsTimerAward)
 	dispatcher.Register("attachThisFloorBoss", h.AttachThisFloorBoss)

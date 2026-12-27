@@ -19,14 +19,11 @@ func TestFIX66D3_ClosedInstanceGates(t *testing.T) {
 	svc := NewService(feat, &instCharRepo{c: c}, items, zap.NewNop())
 	ctx := context.Background()
 
-	if _, _, _, ok := svc.TrialsStart(ctx, c.ID, 1); ok {
-		t.Fatalf("TrialsStart must be closed")
+	if !TrialsOpen() || !NineFloorOpen() {
+		t.Fatalf("TrialsOpen and NineFloorOpen must be true in FIX_79")
 	}
-	if _, ok := svc.TrialsAwardTake(ctx, c.ID); ok {
-		t.Fatalf("TrialsAwardTake must be closed")
-	}
-	if _, ok := svc.TrialsFirstKillAwardTake(ctx, c.ID, 1); ok {
-		t.Fatalf("TrialsFirstKillAwardTake must be closed")
+	if DotaOpen() || HMTResetOpen() {
+		t.Fatalf("DotaOpen and HMTResetOpen must remain closed")
 	}
 	if ok, _, _ := svc.DotaGotoMap(ctx, c.ID); ok {
 		t.Fatalf("DotaGotoMap must be closed")

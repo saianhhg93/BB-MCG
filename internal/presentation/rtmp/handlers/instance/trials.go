@@ -1,15 +1,12 @@
-// Open-sourced by BaoLT
-
-// Trials (Vùng Đất Rèn Luyện) RTMP/WebSocket handlers covering panel init,
-// floor entry/exit, weekly/first-kill awards, and active run timer HUD.
-// trialsPanelInit is strictly a Responder RPC and must not push
-// onUpdateTrialsCharData, which triggers #1069 trialsBtn00 on Flash when nf is 0
-// and a refresh loop on H5. Map transitions use transportTo (onSceneEnter).
+// Trials (Vùng Đất Rèn Luyện) RTMP/WebSocket handlers with group entry, atomic rewards, and trialsAwardTakeByGold stub.
 package instance
 
 import (
 	appinstance "mcgame-server/internal/application/instance"
+	"mcgame-server/internal/application/stagerun"
+	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 )
 
 func (h *Handler) TrialsPanelInit(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
@@ -42,18 +39,55 @@ func (h *Handler) TrialsStart(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return false, nil
 	}
 	charID := ctx.Connection.GetCharacterID()
-	targetMap, patch, hud, started := h.service.TrialsStart(ctx.Context, charID, floor)
-	if !started {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Không đủ điều kiện mở tầng Thí Luyện này.")
+	oldMap, _ := ctx.Connection.GetSceneInfo()
+
+	var res *appinstance.TrialsEnterResult
+	var err error
+	if h.stageCombat != nil {
+		inGroup, isLeader, isAFK, chars, rErr := h.stageCombat.ResolveStageRoster(ctx.Context, charID, oldMap)
+		if rErr != nil {
+			_ = ctx.Connection.SendCallback("onSystemMidMsg", "Không thể kiểm tra thành viên nhóm.")
+			return false, nil
+		}
+		if okLeader, msg := stagerun.ValidatePartyLeader(inGroup, isLeader, isAFK); !okLeader {
+			_ = ctx.Connection.SendCallback("onSystemMidMsg", msg)
+			return false, nil
+		}
+		res, err = h.service.EnterTrialsFloor(ctx.Context, chars, floor, h.stageCombat.IsCharacterInBattle)
+	} else {
+		c, cErr := h.charRepo.FindByID(ctx.Context, charID)
+		if cErr != nil || c == nil {
+			return false, nil
+		}
+		res, err = h.service.EnterTrialsFloor(ctx.Context, []*domainchar.Character{c}, floor, nil)
+	}
+	if err != nil {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Không thể vào ải Thí Luyện.")
 		return false, nil
 	}
-	oldMap, _ := ctx.Connection.GetSceneInfo()
-	h.transportTo(ctx, charID, oldMap, targetMap, 500, 500)
-	if h.dailyActRecorder != nil {
-		_ = h.dailyActRecorder.RecordTask(ctx.Context, charID, "38", 1)
+	if res == nil || !res.OK {
+		msg := "Không đủ điều kiện mở tầng Thí Luyện này."
+		if res != nil && res.Notice != "" {
+			msg = res.Notice
+		}
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", msg)
+		return false, nil
 	}
-	_ = ctx.Connection.SendCallback("onUpdateTrialsCharData", patch)
-	_ = ctx.Connection.SendCallback("onUpdateTrialsLifeAndTime", hud)
+
+	for memberID, patch := range res.Patches {
+		memberConn := ctx.Connection
+		if memberID != charID && h.stageCombat != nil {
+			memberConn = h.stageCombat.StageCharacterConn(memberID)
+		}
+		if memberConn == nil {
+			continue
+		}
+		mOldMap, _ := memberConn.GetSceneInfo()
+		mCtx := &rtmp.RPCContext{Context: ctx.Context, ConnID: memberConn.ID, Connection: memberConn}
+		h.transportTo(mCtx, memberID, mOldMap, res.TargetMap, res.SafeX, res.SafeY)
+		_ = memberConn.SendCallback("onUpdateTrialsCharData", patch)
+		_ = memberConn.SendCallback("onUpdateTrialsLifeAndTime", res.HUD)
+	}
 	return true, nil
 }
 
@@ -64,6 +98,7 @@ func (h *Handler) TrialsOut(ctx *rtmp.RPCContext, _ []interface{}) (interface{},
 	charID := ctx.Connection.GetCharacterID()
 	h.service.TrialsOut(ctx.Context, charID)
 	oldMap, _ := ctx.Connection.GetSceneInfo()
+	_ = ctx.Connection.SendCallback("onUpdateTrialsLifeAndTime", map[string]interface{}{"num": float64(0), "life": -1})
 	h.transportTo(ctx, charID, oldMap, appinstance.SafeReturnMapID, appinstance.SafeReturnX, appinstance.SafeReturnY)
 	return true, nil
 }
@@ -76,14 +111,23 @@ func (h *Handler) TrialsAwardTake(ctx *rtmp.RPCContext, _ []interface{}) (interf
 		_ = ctx.Connection.SendCallback("onSystemMidMsg", appinstance.FeatureNotOpenMessage)
 		return false, nil
 	}
-	weekKey, ok := h.service.TrialsAwardTake(ctx.Context, ctx.Connection.GetCharacterID())
-	if !ok {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Bạn đã nhận thưởng tuần Thí Luyện này rồi.")
+	charID := ctx.Connection.GetCharacterID()
+	res := h.service.TrialsAwardTakeDetailed(ctx.Context, charID)
+	if !res.OK {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", res.Notice)
 		return false, nil
 	}
-	_ = ctx.Connection.SendCallback("onUpdateTrialsCharData", map[string]interface{}{"at": weekKey})
-	_ = ctx.Connection.SendCallback("onSystemMidMsg", "Đã nhận phần thưởng tuần Thí Luyện.")
+	rtmputils.SendLedgerBagUpdates(ctx.Context, ctx.Connection, h.itemSvc, charID, res.Changes)
+	_ = ctx.Connection.SendCallback("onUpdateTrialsCharData", map[string]interface{}{"at": res.WeekKey})
+	_ = ctx.Connection.SendCallback("onSystemMidMsg", res.Notice)
 	return true, nil
+}
+
+func (h *Handler) TrialsAwardTakeByGold(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	if ctx != nil && ctx.Connection != nil {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", appinstance.FeatureNotOpenMessage)
+	}
+	return false, nil
 }
 
 func (h *Handler) TrialsFirstKillAwardTake(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -98,13 +142,15 @@ func (h *Handler) TrialsFirstKillAwardTake(ctx *rtmp.RPCContext, args []interfac
 	if !ok {
 		return false, nil
 	}
-	patch, granted := h.service.TrialsFirstKillAwardTake(ctx.Context, ctx.Connection.GetCharacterID(), floor)
-	if !granted {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Chưa đủ điều kiện nhận thưởng vượt tầng lần đầu.")
+	charID := ctx.Connection.GetCharacterID()
+	res := h.service.TrialsFirstKillAwardTakeDetailed(ctx.Context, charID, floor)
+	if !res.OK {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", res.Notice)
 		return false, nil
 	}
-	_ = ctx.Connection.SendCallback("onUpdateTrialsCharData", patch)
-	_ = ctx.Connection.SendCallback("onSystemMidMsg", "Đã nhận thưởng qua ải lần đầu.")
+	rtmputils.SendLedgerBagUpdates(ctx.Context, ctx.Connection, h.itemSvc, charID, res.Changes)
+	_ = ctx.Connection.SendCallback("onUpdateTrialsCharData", res.Patch)
+	_ = ctx.Connection.SendCallback("onSystemMidMsg", res.Notice)
 	return true, nil
 }
 

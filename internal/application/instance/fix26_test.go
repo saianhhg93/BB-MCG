@@ -148,21 +148,17 @@ func TestTrialsPanelInitAndWeeklyReset(t *testing.T) {
 		t.Fatalf("kt/a/sc maps must not be nil: %#v", fresh)
 	}
 
-	_, _, _, ok := svc.TrialsStart(ctx, c.ID, 1)
-	if ok {
-		t.Fatalf("TrialsStart must be blocked when TrialsOpen() is false")
+	targetMap, _, _, ok := svc.TrialsStart(ctx, c.ID, 1)
+	if !ok || targetMap != 561 {
+		t.Fatalf("TrialsStart floor 1 expected ok=true map=561, got ok=%v map=%d", ok, targetMap)
 	}
-	if got := svc.TrialsPanelInit(ctx, c.ID)["n"]; got != 0 {
-		t.Fatalf("n = %v, want 0 after blocked TrialsStart", got)
+	if got := svc.TrialsPanelInit(ctx, c.ID)["n"]; got != 1 {
+		t.Fatalf("n = %v, want 1 after TrialsStart", got)
+	}
+	if kt := svc.TrialsPanelInit(ctx, c.ID)["kt"].(map[string]interface{}); len(kt) != 0 {
+		t.Fatalf("kt must stay empty on enter, got %#v", kt)
 	}
 
-	if feat.states[domainfeature.FeatureTrials] == nil {
-		feat.states[domainfeature.FeatureTrials] = &domainfeature.CharacterFeatureState{
-			CharacterID: c.ID,
-			FeatureKey:  domainfeature.FeatureTrials,
-			State:       map[string]interface{}{"n": 2},
-		}
-	}
 	feat.states[domainfeature.FeatureTrials].State["nf"] = 0
 	if got := svc.TrialsPanelInit(ctx, c.ID)["nf"]; got != 1 {
 		t.Fatalf("nf=0 must clamp to 1, got %v", got)
@@ -173,9 +169,9 @@ func TestTrialsPanelInitAndWeeklyReset(t *testing.T) {
 	}
 	feat.states[domainfeature.FeatureTrials].State["n"] = 2
 
-	curNow = curNow.AddDate(0, 0, 7)
+	curNow = curNow.AddDate(0, 0, 1)
 	reset := svc.TrialsPanelInit(ctx, c.ID)
 	if reset["n"] != 0 {
-		t.Fatalf("weekly reset failed on TrialsPanelInit: n=%v", reset["n"])
+		t.Fatalf("daily reset failed on TrialsPanelInit: n=%v", reset["n"])
 	}
 }

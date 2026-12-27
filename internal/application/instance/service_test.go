@@ -88,14 +88,14 @@ func TestInstanceModesContracts(t *testing.T) {
 		t.Fatalf("DotaAttackNPC must be blocked while closed")
 	}
 
-	if _, _, _, started := svc.TrialsStart(ctx, 15, 1); started {
-		t.Fatalf("TrialsStart must be blocked while closed")
+	if _, _, _, started := svc.TrialsStart(ctx, 15, 1); !started {
+		t.Fatalf("TrialsStart floor 1 must succeed while open")
 	}
 	if _, ok := svc.TrialsFirstKillAwardTake(ctx, 15, 1); ok || len(items.granted) != 0 {
-		t.Fatalf("TrialsFirstKillAwardTake must be blocked while closed: granted=%#v", items.granted)
+		t.Fatalf("TrialsFirstKillAwardTake without battle win must be rejected: granted=%#v", items.granted)
 	}
 	if _, ok := svc.TrialsAwardTake(ctx, 15); ok || len(items.granted) != 0 {
-		t.Fatalf("TrialsAwardTake must be blocked while closed: granted=%#v", items.granted)
+		t.Fatalf("TrialsAwardTake without weekly clear must be rejected: granted=%#v", items.granted)
 	}
 
 	if _, _, ok := svc.GetNineBossAward(ctx, 15, 10, 1); ok || c.Gold != 100 {

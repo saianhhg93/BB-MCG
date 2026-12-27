@@ -99,6 +99,9 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		}
 	}
 
+	if handled, err := h.handleTrialsTrainerScript(ctx, characterID, funcID); handled || err != nil {
+		return nil, err
+	}
 	if handled, err := h.handleCorridorScript(ctx, characterID, funcID); handled || err != nil {
 		return nil, err
 	}

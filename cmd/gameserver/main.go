@@ -77,6 +77,7 @@ import (
 	appsocial "mcgame-server/internal/application/social"
 	appsoul "mcgame-server/internal/application/soul"
 	appsoultrain "mcgame-server/internal/application/soultrain"
+	appstagerun "mcgame-server/internal/application/stagerun"
 	appstar "mcgame-server/internal/application/star"
 	appstarinstance "mcgame-server/internal/application/starinstance"
 	appstatfeature "mcgame-server/internal/application/statfeature"
@@ -1093,6 +1094,9 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	bloodyBattleHandler.RegisterHandlers(dispatcher)
 
 	instanceService := appinstance.NewService(statFeatureRepo, characterRepo, p5ItemAdapter, log)
+	instanceService.SetItemService(itemService)
+	instanceService.SetSafePointResolver(sceneService.GetSafePoint)
+	instanceService.SetDailyActRecorder(dailyActService.RecordTask)
 	instanceService.SetPortraitResolver(func(classID, gender int) int64 {
 		classData := gameDataManager.GetClass(classID)
 		if classData == nil {
@@ -1103,10 +1107,26 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		}
 		return int64(classData.IconCodeMale)
 	})
+	corridorService := appstagerun.NewCorridorService(instanceService.StateStore(), itemService)
+	stageDispatcher := appstagerun.NewDispatcher()
+	stageDispatcher.Register(appstagerun.StageCorridor, corridorService.OnStageBattleEnd)
+	stageDispatcher.Register(appstagerun.StageNineFloor, instanceService.OnNineFloorBattleEnd)
+	stageDispatcher.Register(appstagerun.StageTrials, instanceService.OnTrialsBattleEnd)
+	combatService.SetStageBattleRecorder(stageDispatcher)
 	instanceHandler := instancehandler.NewHandler(instanceService, characterRepo, rtmpServer.GetSceneManager(), combatHandler.WatchBattle)
 	instanceHandler.SetSceneTransporter(sceneHandler)
 	instanceHandler.SetDailyActRecorder(dailyActService)
+	instanceHandler.SetStageCombatStarter(combatHandler)
+	instanceHandler.SetGameDataManager(gameDataManager)
+	instanceHandler.SetItemService(itemService)
+	instanceHandler.SetCorridorService(corridorService)
+	instanceHandler.SetLogger(log)
 	instanceHandler.RegisterHandlers(dispatcher)
+	combatHandler.SetStagePlayEndHook(instanceHandler)
+	npcHandler.SetCorridorService(corridorService)
+	npcHandler.SetStageCombatStarter(combatHandler)
+	npcHandler.SetTrialsTrainerHandler(instanceHandler)
+	authHandler.SetStageLoginHook(instanceHandler.HandleStageLogin)
 
 	crossPKService := appcrosspk.NewService(phase5PVPRepo, characterRepo, statFeatureRepo, p5ItemAdapter, log)
 	crossPKHandler := crosspkhandler.NewHandler(crossPKService, groupService, rtmpServer, rtmpServer.GetSceneManager(), combatService.GetBattleReplay)
@@ -1203,6 +1223,11 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	eventLifecycleScheduler := appevents.NewLifecycleScheduler(worldBossService, bloodyBattleService, magicKingService, sunkenService, log)
 	eventLifecycleScheduler.SetDXDLifecycle(appinstance.NewDXDLifecycle(instanceService, rtmpServer))
+	eventLifecycleScheduler.SetTrialsLifecycle(&trialsTimeoutAdapter{
+		svc:        instanceService,
+		rtmpServer: rtmpServer,
+		inBattle:   combatHandler.IsCharacterInBattle,
+	}, instanceHandler.EvictTimedOutTrialsPlayer)
 	eventLifecycleScheduler.SetOnSunkenExit(func(cid int64) {
 		conn := rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(cid, 10))
 		if conn != nil {

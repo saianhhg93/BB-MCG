@@ -585,6 +585,9 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		return nil, nil
 	}
 
+	if h.tryHandleTrialsTrainerClick(ctx, characterID, npcID) {
+		return nil, nil
+	}
 	if h.tryHandleCorridorNPCClick(ctx, characterID, npcID) {
 		return nil, nil
 	}

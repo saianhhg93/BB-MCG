@@ -156,6 +156,9 @@ func (h *Handler) ChooseCharacter(ctx *rtmp.RPCContext, args []interface{}) (int
 	}
 
 	h.sendOnChooseCharactorCallback(ctx, char)
+	if h.stageLoginHook != nil {
+		h.stageLoginHook(ctx, char)
+	}
 	h.pushPMExpChangeCallbacks(ctx, pmExpChange)
 
 	return nil, nil
