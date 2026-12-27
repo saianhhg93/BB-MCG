@@ -54,8 +54,8 @@ func (r *spyDTBattleRepo) GetAllActive() []*combatdomain.Battle {
 
 type dtEmptyPetRepo struct{}
 
-func (r *dtEmptyPetRepo) Save(context.Context, *domainpet.Pet) error               { return nil }
-func (r *dtEmptyPetRepo) FindByID(context.Context, int64) (*domainpet.Pet, error)  { return nil, nil }
+func (r *dtEmptyPetRepo) Save(context.Context, *domainpet.Pet) error              { return nil }
+func (r *dtEmptyPetRepo) FindByID(context.Context, int64) (*domainpet.Pet, error) { return nil, nil }
 func (r *dtEmptyPetRepo) FindByCharacterID(context.Context, int64) ([]*domainpet.Pet, error) {
 	return nil, nil
 }
