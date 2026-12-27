@@ -6,9 +6,9 @@ import (
 	"context"
 	"testing"
 
+	"go.uber.org/zap"
 	appevents "mcgame-server/internal/application/events"
 	"mcgame-server/internal/gamedata/models"
-	"go.uber.org/zap"
 )
 
 type countItemUsedListener struct {
