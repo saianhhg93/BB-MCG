@@ -11,6 +11,7 @@ import (
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	domainquest "mcgame-server/internal/domain/quest"
+	"mcgame-server/internal/gamedata/predef"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
@@ -54,6 +55,9 @@ func (h *Handler) TakeQuest(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if tpl := h.questService.GetQuestTemplate(questID); tpl != nil && (int(tpl.Type) == 7 || int(tpl.Type) == 9) {
 		return map[string]interface{}{"flag": false, "info": "Không thể nhận loại nhiệm vụ này qua đường dẫn trực tiếp."}, nil
 	}
+	if msg, ok := h.validateClassQuestAcceptMap(ctx, characterID, questID); !ok {
+		return map[string]interface{}{"flag": false, "info": msg}, nil
+	}
 
 	qp, char, feeInfo, err := h.questService.AcceptQuestWithFeeInfo(ctx.Context, characterID, questID, h.questService.GetInitialObjectives(questID))
 	if err != nil {
@@ -90,8 +94,14 @@ func (h *Handler) TakeQuest(ctx *rtmp.RPCContext, args []interface{}) (interface
 			if int(questTemplate.StartNPC) > 0 {
 				uniqueNPCs[int(questTemplate.StartNPC)] = true
 			}
-			if int(questTemplate.FinishNPC) > 0 {
-				uniqueNPCs[int(questTemplate.FinishNPC)] = true
+			classID := h.characterClassID(ctx, characterID, char)
+			if finishNPC := appquest.EffectiveFinishNPC(h.gameDataManager, questTemplate, classID); finishNPC > 0 {
+				uniqueNPCs[finishNPC] = true
+			}
+			if int(questTemplate.Type) == predef.QuestTypeClass {
+				if master := h.questService.FindClassMasterNPC(classID); master != nil {
+					uniqueNPCs[int(master.ID)] = true
+				}
 			}
 		}
 		if len(uniqueNPCs) > 0 {
@@ -153,6 +163,9 @@ func (h *Handler) TakeBuildQuest(ctx *rtmp.RPCContext, args []interface{}) (inte
 	if questID <= 0 {
 		return map[string]interface{}{"flag": false, "info": "Không tìm thấy thông tin nhiệm vụ."}, nil
 	}
+	if msg, ok := h.validateClassQuestAcceptMap(ctx, characterID, questID); !ok {
+		return map[string]interface{}{"flag": false, "info": msg}, nil
+	}
 
 	objectives := h.questService.GetInitialObjectives(questID)
 
@@ -190,8 +203,14 @@ func (h *Handler) TakeBuildQuest(ctx *rtmp.RPCContext, args []interface{}) (inte
 			if int(questTemplate.StartNPC) > 0 && int(questTemplate.StartNPC) != npcID {
 				npcIDs = append(npcIDs, int(questTemplate.StartNPC))
 			}
-			if int(questTemplate.FinishNPC) > 0 && int(questTemplate.FinishNPC) != npcID {
-				npcIDs = append(npcIDs, int(questTemplate.FinishNPC))
+			classID := h.characterClassID(ctx, characterID, char)
+			if finishNPC := appquest.EffectiveFinishNPC(h.gameDataManager, questTemplate, classID); finishNPC > 0 && finishNPC != npcID {
+				npcIDs = append(npcIDs, finishNPC)
+			}
+			if int(questTemplate.Type) == predef.QuestTypeClass {
+				if master := h.questService.FindClassMasterNPC(classID); master != nil && int(master.ID) != npcID {
+					npcIDs = append(npcIDs, int(master.ID))
+				}
 			}
 		}
 		if len(npcIDs) > 0 {

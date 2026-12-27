@@ -378,7 +378,7 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		return nil, nil
 	}
 
-	if h.tryHandleNPC489(ctx, characterID, npcID) {
+	if h.tryHandleClassMasterClick(ctx, characterID, npcID) {
 		return nil, nil
 	}
 

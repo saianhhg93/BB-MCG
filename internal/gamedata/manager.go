@@ -166,6 +166,10 @@ func (m *Manager) GetNPC(id int) *models.NpcTemplate {
 	return m.cache.Load().GetNPC(id)
 }
 
+func (m *Manager) GetAllNPCs() []*models.NpcTemplate {
+	return m.cache.Load().GetAllNPCs()
+}
+
 func (m *Manager) GetNPCsByMapID(mapID int) []*models.NpcTemplate {
 	return m.cache.Load().GetNPCsByMapID(mapID)
 }

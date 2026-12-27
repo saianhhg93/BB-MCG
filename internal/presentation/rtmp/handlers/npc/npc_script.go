@@ -131,6 +131,9 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if handled, err := h.handleBossQuestBattleScript(ctx, characterID, funcID); handled || err != nil {
 		return nil, err
 	}
+	if handled, err := h.handleClassQuestOfferScript(ctx, characterID, funcID); handled || err != nil {
+		return nil, err
+	}
 	if strings.HasPrefix(funcID, "farm_map_1_") {
 		if err := h.teleportToMap(ctx, characterID, 57); err != nil {
 			return nil, err

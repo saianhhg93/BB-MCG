@@ -165,19 +165,6 @@ func (h *Handler) handleBossQuestBattleScript(ctx *rtmp.RPCContext, characterID 
 	return true, nil
 }
 
-func (h *Handler) tryHandleNPC489(ctx *rtmp.RPCContext, characterID int64, npcID int) bool {
-	if npcID != 489 {
-		return false
-	}
-	interaction := h.buildNPCInteractionData(ctx.Context, characterID, 489)
-	if interaction.hasQuest {
-		_ = ctx.Connection.SendCallbackSync("npcFuncInit", interaction.payload)
-		return true
-	}
-	_ = ctx.Connection.SendCallback("onNpcMsg", 489, "Ở đây không có nhiệm vụ gia tộc bạn có thể nhận")
-	return true
-}
-
 func (h *Handler) tryHandleNPC1637(ctx *rtmp.RPCContext, characterID int64, npcID int) bool {
 	if npcID != 1637 {
 		return false

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	appquest "mcgame-server/internal/application/quest"
 	domainchar "mcgame-server/internal/domain/character"
 	combatdomain "mcgame-server/internal/domain/combat"
 	domainquest "mcgame-server/internal/domain/quest"
@@ -399,11 +400,17 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 
 	if parseErr == nil {
 		updatedQuests, questKill := h.collectQuestKillUpdates(ctx.Context, characterID, battle)
+		classID := 0
+		if h.questService != nil {
+			if c, cErr := h.questService.GetCharacter(ctx.Context, characterID); cErr == nil && c != nil {
+				classID = c.ClassID
+			}
+		}
 		for _, questProgress := range updatedQuests {
 			if questProgress.IsComplete() && h.questNotify != nil && h.gameData != nil {
 				questTemplate := h.gameData.GetQuest(questProgress.QuestID)
 				if questTemplate != nil {
-					finishNPC := int(questTemplate.FinishNPC)
+					finishNPC := appquest.EffectiveFinishNPC(h.gameData, questTemplate, classID)
 					if finishNPC > 0 {
 						h.questNotify.PushNpcQuestStates(ctx, characterID, []int{finishNPC})
 					}

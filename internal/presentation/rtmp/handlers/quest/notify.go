@@ -25,6 +25,17 @@ func NewQuestNotifyHelper(qs *appquest.Service, gd *gamedata.Manager, logger *za
 	}
 }
 
+func (h *QuestNotifyHelper) charClassID(ctx *rtmp.RPCContext, charID int64) int {
+	if h.questService == nil || ctx == nil {
+		return 0
+	}
+	char, err := h.questService.GetCharacter(ctx.Context, charID)
+	if err != nil || char == nil {
+		return 0
+	}
+	return char.ClassID
+}
+
 func (h *QuestNotifyHelper) PushCollectQuestNpcStates(ctx *rtmp.RPCContext, charID int64) {
 	if h.questService == nil || h.gameData == nil || ctx == nil || ctx.Connection == nil {
 		return
@@ -34,6 +45,7 @@ func (h *QuestNotifyHelper) PushCollectQuestNpcStates(ctx *rtmp.RPCContext, char
 		h.logger.Warn("Failed to get active quests for collect state push", zap.Error(err))
 		return
 	}
+	classID := h.charClassID(ctx, charID)
 	seenNPCs := make(map[int]bool)
 	for _, qp := range activeQuests {
 		if !appquest.HasCollectObjective(qp) {
@@ -43,7 +55,7 @@ func (h *QuestNotifyHelper) PushCollectQuestNpcStates(ctx *rtmp.RPCContext, char
 		if questTemplate == nil {
 			continue
 		}
-		finishNPC := int(questTemplate.FinishNPC)
+		finishNPC := appquest.EffectiveFinishNPC(h.gameData, questTemplate, classID)
 		if finishNPC <= 0 || seenNPCs[finishNPC] {
 			continue
 		}
@@ -59,11 +71,12 @@ func (h *QuestNotifyHelper) PushCollectQuestNpcStates(ctx *rtmp.RPCContext, char
 
 func (h *QuestNotifyHelper) calculateNpcQuestStateInMemory(ctx *rtmp.RPCContext, charID int64, npcID int, activeQuests []*domainquest.QuestProgress) int {
 	bestState := -1
+	classID := h.charClassID(ctx, charID)
 	activeQuestIDs := make(map[int]bool, len(activeQuests))
 	for _, qp := range activeQuests {
 		activeQuestIDs[qp.QuestID] = true
 		questTemplate := h.gameData.GetQuest(qp.QuestID)
-		if questTemplate == nil || int(questTemplate.FinishNPC) != npcID {
+		if questTemplate == nil || appquest.EffectiveFinishNPC(h.gameData, questTemplate, classID) != npcID {
 			continue
 		}
 		if h.questService.EvaluateQuestCompleteInMemory(ctx.Context, qp) {
@@ -122,6 +135,7 @@ func (h *QuestNotifyHelper) CalculateNpcQuestState(ctx *rtmp.RPCContext, charID 
 	}
 
 	bestState := -1
+	classID := h.charClassID(ctx, charID)
 	activeQuestIDs := make(map[int]bool, len(activeQuests))
 
 	for _, qp := range activeQuests {
@@ -132,7 +146,7 @@ func (h *QuestNotifyHelper) CalculateNpcQuestState(ctx *rtmp.RPCContext, charID 
 			continue
 		}
 
-		if int(questTemplate.FinishNPC) == npcID {
+		if appquest.EffectiveFinishNPC(h.gameData, questTemplate, classID) == npcID {
 			if qp.IsComplete() {
 				return 104
 			}
@@ -174,6 +188,14 @@ func (h *QuestNotifyHelper) resolveAcceptableNpcState(ctx *rtmp.RPCContext, char
 		canAccept, _ := h.questService.CanAcceptQuestWithSnapshot(ctx.Context, char, questTemplate, activeQuestIDs, completedMap)
 		if canAccept {
 			if bestState == -1 || bestState == 103 {
+				bestState = 102
+			}
+		}
+	}
+
+	if bestState == -1 || bestState == 103 {
+		if master := h.questService.FindClassMasterNPC(char.ClassID); master != nil && int(master.ID) == npcID {
+			if h.questService.CanShowClassQuestMarker(ctx.Context, char, activeQuestIDs, completedMap) {
 				bestState = 102
 			}
 		}

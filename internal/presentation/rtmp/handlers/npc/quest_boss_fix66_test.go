@@ -166,7 +166,13 @@ func TestFIX66C1_NineNPCsUnmasked(t *testing.T) {
 	gd := gamedata.NewManager(nil, zap.NewNop())
 	var qRaws, nRaws []json.RawMessage
 	for _, npcID := range []int{280, 421, 489, 929, 937, 1227, 1637} {
-		nb, _ := json.Marshal(models.NpcTemplate{ID: int64(npcID), Name: fmt.Sprintf("NPC %d", npcID), Type: 1, PosMapID: 9})
+		nType := float64(1)
+		nClass := float64(0)
+		if npcID == 489 {
+			nType = float64(creature.NPCTypeClassQuest)
+			nClass = 4
+		}
+		nb, _ := json.Marshal(models.NpcTemplate{ID: int64(npcID), Name: fmt.Sprintf("NPC %d", npcID), Type: nType, ClassID: nClass, PosMapID: 9})
 		nRaws = append(nRaws, nb)
 		qb, _ := json.Marshal(models.QuestTemplate{ID: int64(40000 + npcID), Name: "Q", StartNPC: float64(npcID), FinishNPC: float64(npcID), Gender: 2})
 		qRaws = append(qRaws, qb)
@@ -190,8 +196,8 @@ func TestFIX66C1_NineNPCsUnmasked(t *testing.T) {
 	}
 
 	tr.calls = nil
-	if !h.tryHandleNPC489(ctx, 7, 489) {
-		t.Fatalf("tryHandleNPC489 must handle 489")
+	if !h.tryHandleClassMasterClick(ctx, 7, 489) {
+		t.Fatalf("tryHandleClassMasterClick must handle 489")
 	}
 	if _, ok := tr.find("npcFuncInit"); !ok {
 		t.Fatalf("NPC 489 with quests must open npcFuncInit")
@@ -205,15 +211,22 @@ func TestFIX66C1_NineNPCsUnmasked(t *testing.T) {
 	}
 
 	emptyGD := gamedata.NewManager(nil, zap.NewNop())
+	n489, _ := json.Marshal(models.NpcTemplate{ID: 489, Name: "Đạo Sư Thiên Khung", Type: float64(creature.NPCTypeClassQuest), ClassID: 4, PosMapID: 9})
+	_ = emptyGD.GetCache().LoadTable(models.TableNpc, []json.RawMessage{n489})
 	hEmpty, ctxEmpty, trEmpty := newFix66NPCHarness(emptyGD, nil, 9)
 	if opts := hEmpty.prependQuestOptionIfAvailable(ctxEmpty, 7, 421, []map[string]interface{}{{"label": "Existing", "func": "x"}}); len(opts) != 1 {
 		t.Fatalf("NPC 421 without quests must omit quest option, got %#v", opts)
 	}
-	if !hEmpty.tryHandleNPC489(ctxEmpty, 7, 489) {
-		t.Fatalf("tryHandleNPC489 must handle 489")
+	if !hEmpty.tryHandleClassMasterClick(ctxEmpty, 7, 489) {
+		t.Fatalf("tryHandleClassMasterClick must handle 489")
 	}
-	if call, ok := trEmpty.find("onNpcMsg"); !ok || call.args[1] != "Ở đây không có nhiệm vụ gia tộc bạn có thể nhận" {
-		t.Fatalf("NPC 489 without quests must keep old message, got %#v", trEmpty.calls)
+	call, ok := trEmpty.find("onClassQuest")
+	if !ok {
+		t.Fatalf("NPC 489 without quests must emit onClassQuest flag 3, got %#v", trEmpty.calls)
+	}
+	payload, _ := call.args[0].(map[string]interface{})
+	if payload["flag"] != 3 {
+		t.Fatalf("NPC 489 without quests expected flag 3, got %#v", call.args)
 	}
 }
 

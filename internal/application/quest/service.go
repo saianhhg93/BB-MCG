@@ -47,6 +47,8 @@ type Service struct {
 	petService        *apppet.Service // Added
 	callBoardMemMu    sync.Mutex
 	callBoardMem      map[int64]*callBoardState
+	classQuestMemMu   sync.Mutex
+	classQuestMem     map[int64]*classQuestState
 	loopRepo          quest.LoopRepository
 	featureRepo       domainfeature.Repository
 	guildMembership   GuildMembership
@@ -263,6 +265,13 @@ func (s *Service) EnrichQuestDTO(ctx context.Context, qp *quest.QuestProgress) m
 	// If complete, point to FinishNPC. Otherwise, point to StartNPC or first objective?
 	// Usually client expects "pos" to be the "destination" for navigation.
 	targetNpcID := int(questTpl.FinishNPC)
+	if int(questTpl.Type) == predef.QuestTypeClass && targetNpcID == -1 && s.charRepo != nil {
+		if char, err := s.charRepo.FindByID(ctx, qp.CharacterID); err == nil && char != nil {
+			targetNpcID = s.EffectiveFinishNPC(questTpl, char.ClassID)
+		} else {
+			targetNpcID = 0
+		}
+	}
 	if !qp.IsComplete() && questTpl.StartNPC > 0 {
 		// If we haven't finished, maybe we need to talk to someone else?
 		// But usually it points to FinishNPC once taken.

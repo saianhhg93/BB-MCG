@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	appquest "mcgame-server/internal/application/quest"
 	"mcgame-server/internal/domain/creature"
 )
 
@@ -83,12 +84,13 @@ func (h *Handler) buildNPCInteractionData(ctx context.Context, characterID int64
 
 		activeQuests, questErr := h.questService.GetActiveQuests(ctx, characterID)
 		if questErr == nil {
+			classID := h.characterClassID(ctx, characterID)
 			for _, qp := range activeQuests {
 				if h.gameData == nil || qp.QuestID >= 50400 {
 					continue
 				}
 				qTpl := h.gameData.GetQuest(qp.QuestID)
-				if qTpl == nil || int(qTpl.FinishNPC) != npcID {
+				if qTpl == nil || appquest.EffectiveFinishNPC(h.gameData, qTpl, classID) != npcID {
 					continue
 				}
 

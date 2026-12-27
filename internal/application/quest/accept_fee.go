@@ -269,6 +269,30 @@ func (s *Service) AcceptQuestWithFeeInfo(ctx context.Context, charID int64, ques
 	if s.gameDataManager != nil {
 		questTpl = s.gameDataManager.GetQuest(questID)
 	}
+	isClassQuest := questTpl != nil && int(questTpl.Type) == predef.QuestTypeClass
+	var cqState *classQuestState
+	var prevCQState classQuestState
+	if isClassQuest {
+		activeCQ, cqErr := s.findActiveClassQuestUnlocked(ctx, charID)
+		if cqErr != nil {
+			return nil, nil, emptyFee, cqErr
+		}
+		if activeCQ != nil {
+			return nil, nil, emptyFee, &QuestRuleError{Message: MsgClassQuestAlreadyActive}
+		}
+		cqState, cqErr = s.loadClassQuestState(ctx, charID)
+		if cqErr != nil {
+			return nil, nil, emptyFee, cqErr
+		}
+		if cqState.N >= ClassQuestDailyLimit {
+			return nil, nil, emptyFee, &QuestRuleError{Message: MsgClassQuestDailyLimit}
+		}
+		if cqState.Offer != questID {
+			return nil, nil, emptyFee, &QuestRuleError{Message: MsgClassQuestNotOffered}
+		}
+		prevCQState = *cqState
+	}
+
 	isCallBoard := questTpl != nil && int(questTpl.Type) == predef.QuestTypeCallboard
 	if isCallBoard {
 		activeCount, cErr := s.countActiveCallBoardQuests(ctx, charID)
@@ -331,6 +355,14 @@ func (s *Service) AcceptQuestWithFeeInfo(ctx context.Context, charID int64, ques
 			_ = s.charRepo.Update(ctx, char)
 		}
 	}
+	if isClassQuest && cqState != nil {
+		cqState.N++
+		cqState.Offer = 0
+		if err := s.saveClassQuestState(ctx, charID, cqState); err != nil {
+			refund()
+			return nil, nil, emptyFee, err
+		}
+	}
 	if isCallBoard {
 		if err := s.recordCallBoardAccepted(ctx, charID, questID); err != nil {
 			refund()
@@ -349,6 +381,9 @@ func (s *Service) AcceptQuestWithFeeInfo(ctx context.Context, charID int64, ques
 		saveErr = s.questRepo.Save(ctx, qp)
 	}
 	if saveErr != nil {
+		if isClassQuest {
+			_ = s.saveClassQuestState(ctx, charID, &prevCQState)
+		}
 		if isCallBoard {
 			_ = s.revertCallBoardAccepted(ctx, charID, questID)
 		}
