@@ -3,15 +3,16 @@
 package buff
 
 const (
-	TripleExpBuffID       = 762
-	ConstantEncounterID   = 314
-	FullEnemyFieldBuffID  = 1365
-	propCharacterExpShare = 24
-	propPetExpShare       = 25
+	TripleExpBuffID          = 762
+	ConstantEncounterID      = 314
+	FullEnemyFieldBuffID     = 1365
+	DoubleSpiritualityBuffID = 278
+	propCharacterExpShare    = 24
+	propPetExpShare          = 25
 )
 
 func IsLevellingBookBuff(buffID int) bool {
-	return buffID == TripleExpBuffID || buffID == ConstantEncounterID || buffID == FullEnemyFieldBuffID
+	return buffID == TripleExpBuffID || buffID == ConstantEncounterID || buffID == FullEnemyFieldBuffID || buffID == DoubleSpiritualityBuffID
 }
 
 func IsCharacterExpProp(propID int) bool {

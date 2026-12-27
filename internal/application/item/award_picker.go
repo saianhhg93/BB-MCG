@@ -50,6 +50,11 @@ func (p *awardPicker) Pick(itemID int, awards []*models.ItemAwardTemplate) []*mo
 		pool = append(pool, a)
 	}
 	guaranteed = append(guaranteed, p.rollChances(bonus)...)
+	if chance, ok := awardPoolChance(pool); ok {
+		if chance <= 0 || p.rng == nil || p.rng(1, awardChanceBase) > chance {
+			pool = nil
+		}
+	}
 	pool = p.narrowToGroup(pool)
 	for _, a := range pool {
 		if w := int(a.Rate); w > maxWeight {

@@ -51,6 +51,7 @@ type Service struct {
 	featureRepo       domainfeature.Repository
 	guildMembership   GuildMembership
 	medalGranter      MedalGranter
+	buffChecker       BuffChecker
 	dailyActSpender   DailyActSpender
 	nowFn             func() time.Time
 	rngFn             func(int) int

@@ -7,15 +7,17 @@ package item
 import "mcgame-server/internal/gamedata/models"
 
 const (
-	PetSpecialViewCardID = 7329
-	SpaceWingCertificate = 7280
-	SummonStoneID        = 4059
+	PetSpecialViewCardID  = 7329
+	SpaceWingCertificate  = 7280
+	SummonStoneID         = 4059
+	HonorTitleMedal5919ID = 5919
 )
 
 var usageHints = map[int]string{
-	PetSpecialViewCardID: "Hãy mở bảng Pet, chọn Dị Tướng: dùng 5 Thẻ Kích Hoạt Dị Tướng để kích hoạt dị tướng cho pet.",
-	SpaceWingCertificate: "Chứng Nhận Cánh Du Hành Vũ Trụ chưa mở sử dụng, vật phẩm được giữ nguyên trong túi.",
-	SummonStoneID:        "Hiện không thể triệu hồi quái thú, vật phẩm được giữ nguyên trong túi.",
+	PetSpecialViewCardID:  "Hãy mở bảng Pet, chọn Dị Tướng: dùng 5 Thẻ Kích Hoạt Dị Tướng để kích hoạt dị tướng cho pet.",
+	SpaceWingCertificate:  "Chứng Nhận Cánh Du Hành Vũ Trụ chưa mở sử dụng, vật phẩm được giữ nguyên trong túi.",
+	SummonStoneID:         "Hiện không thể triệu hồi quái thú, vật phẩm được giữ nguyên trong túi.",
+	HonorTitleMedal5919ID: "Danh hiệu Kỳ Tài Dị Năng chưa mở, vật phẩm được giữ nguyên trong túi.",
 }
 
 func usageHintResult(tpl *models.ItemTemplateTemplate) (*ItemEffectResult, bool) {

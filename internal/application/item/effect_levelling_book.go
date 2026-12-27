@@ -24,6 +24,7 @@ var levellingBooks = map[int]levellingBook{
 	1140: {buffID: domainbuff.TripleExpBuffID, duration: time.Hour},
 	329:  {buffID: domainbuff.ConstantEncounterID, duration: time.Hour},
 	2056: {buffID: domainbuff.FullEnemyFieldBuffID, duration: time.Hour},
+	2951: {buffID: domainbuff.DoubleSpiritualityBuffID, duration: time.Hour},
 }
 
 type timedBuffExtender interface {

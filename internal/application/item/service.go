@@ -29,6 +29,7 @@ import (
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -89,6 +90,8 @@ type Service struct {
 	petTalentStoneGranter PetTalentStoneGranter
 	petGearStoneGranter   PetGearStoneGranter
 	dailyActGranter       DailyActPointGranter
+	dailyUseLimiter       DailyUseLimiter
+	nowFn                 func() time.Time
 	charBonusProvider     CharacterBonusProvider
 	extraBonusProviders   []CharacterBonusProvider
 	gameDataRec           *gamedata.Manager
@@ -1169,12 +1172,32 @@ func (s *Service) UseItem(ctx context.Context, char *character.Character, itemID
 		if uctx.EffectiveMaxHP == 0 && uctx.EffectiveMaxMP == 0 {
 			uctx.EffectiveMaxHP, uctx.EffectiveMaxMP = s.computeEffectiveMax(ctx, char)
 		}
+		dailyLimited := false
+		var dailyUseDay time.Time
+		if limit, hasLimit := dailyUseLimits[it.TemplateID]; hasLimit && s.dailyUseLimiter != nil {
+			dailyUseDay = gametime.StartOfDay(s.now())
+			ok, limitErr := s.dailyUseLimiter.ConsumeDailyUse(ctx, char.ID, it.TemplateID, dailyUseDay, limit)
+			if limitErr != nil {
+				return nil, nil, limitErr
+			}
+			if !ok {
+				return nil, nil, &DailyUseLimitError{ItemID: it.TemplateID, Limit: limit}
+			}
+			dailyLimited = true
+		}
+		refundDailyUse := func() {
+			if dailyLimited && s.dailyUseLimiter != nil {
+				_ = s.dailyUseLimiter.RefundDailyUse(ctx, char.ID, it.TemplateID, dailyUseDay, 1)
+			}
+		}
 		effectResult, err := s.applyItemEffect(ctx, uctx, char, it, tpl)
 		if err != nil {
+			refundDailyUse()
 			return nil, nil, err
 		}
 
 		if effectResult.GiftBox != nil {
+			refundDailyUse()
 			result = s.effectResultToMap(effectResult)
 			return it, result, nil
 		}
@@ -1183,13 +1206,17 @@ func (s *Service) UseItem(ctx context.Context, char *character.Character, itemID
 			it.StackCount--
 			if it.StackCount <= 0 {
 				if err := s.itemRepo.Delete(ctx, itemID); err != nil {
+					refundDailyUse()
 					return nil, nil, err
 				}
 			} else {
 				if err := s.itemRepo.UpdateStack(ctx, itemID, it.StackCount); err != nil {
+					refundDailyUse()
 					return nil, nil, err
 				}
 			}
+		} else {
+			refundDailyUse()
 		}
 
 		result = s.effectResultToMap(effectResult)
@@ -1250,7 +1277,9 @@ func (s *Service) applyItemEffect(ctx context.Context, uctx *UseContext, char *c
 }
 
 func (s *Service) effectResultToMap(r *ItemEffectResult) map[string]interface{} {
-	result := map[string]interface{}{}
+	result := map[string]interface{}{
+		"consumed": r.ConsumeItem,
+	}
 	if r.HPHealed > 0 {
 		result["hp_healed"] = r.HPHealed
 	}

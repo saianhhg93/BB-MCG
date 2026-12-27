@@ -134,6 +134,10 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		if h.offerWeakerBuff(ctx, characterID, it.ID, err) {
 			return nil, nil
 		}
+		if msg, limited := appitem.DailyUseLimitMessage(err); limited {
+			h.notify(ctx, msg)
+			return nil, nil
+		}
 		if message, refused := appitem.PetItemRefusalMessage(err); refused {
 			h.notify(ctx, message)
 			return nil, nil
@@ -203,7 +207,9 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 			}
 		}
 		if h.eventBus != nil {
-			h.eventBus.EmitItemUsed(ctx.Context, characterID, int64(usedItem.TemplateID), 1)
+			if consumed, ok := result["consumed"].(bool); !ok || consumed {
+				h.eventBus.EmitItemUsed(ctx.Context, characterID, int64(usedItem.TemplateID), 1)
+			}
 		}
 	}
 

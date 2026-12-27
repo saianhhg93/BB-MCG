@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"time"
 
+	domainbuff "mcgame-server/internal/domain/buff"
 	"mcgame-server/internal/domain/character"
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/gamedata/predef"
@@ -51,6 +52,14 @@ type LoopRoundReward struct {
 	Money        int64
 	Spirituality int64
 	ExpBattle    int64
+}
+
+type BuffChecker interface {
+	HasActiveBuff(ctx context.Context, characterID int64, buffID int) bool
+}
+
+func (s *Service) SetBuffChecker(bc BuffChecker) {
+	s.buffChecker = bc
 }
 
 func (s *Service) SetMedalGranter(mg MedalGranter) {
@@ -166,6 +175,9 @@ func (s *Service) applyLoopRoundRewards(
 				rewards["money"] = lr.Money
 			}
 			if lr.Spirituality > 0 {
+				if loopID == LoopSpiritualityID && s.buffChecker != nil && s.buffChecker.HasActiveBuff(ctx, charID, domainbuff.DoubleSpiritualityBuffID) {
+					lr.Spirituality *= 2
+				}
 				if err := char.AddCurrency(character.CurrencySpirituality, int(lr.Spirituality)); err != nil {
 					return char, nil, err
 				}

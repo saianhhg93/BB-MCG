@@ -36,6 +36,10 @@ func (h *Handler) notify(ctx *rtmp.RPCContext, message string) {
 }
 
 func (h *Handler) notifyPackageError(ctx *rtmp.RPCContext, err error) {
+	if msg, limited := appitem.DailyUseLimitMessage(err); limited {
+		h.notify(ctx, msg)
+		return
+	}
 	switch {
 	case pkgerrors.Is(err, pkgerrors.ErrInventoryFull):
 		h.notify(ctx, "Túi đồ hoặc túi pet không đủ chỗ trống!")
@@ -201,6 +205,10 @@ func (h *Handler) openPackageBatch(ctx *rtmp.RPCContext, char *domainchar.Charac
 			openErr = err
 			break
 		}
+		if consumed, ok := result["consumed"].(bool); ok && !consumed {
+			h.sendEffectCallbacks(ctx, result, char)
+			break
+		}
 		if opened < count-1 {
 			delete(result, "message")
 		}
@@ -211,6 +219,9 @@ func (h *Handler) openPackageBatch(ctx *rtmp.RPCContext, char *domainchar.Charac
 		h.sendEffectCallbacks(ctx, result, char)
 	}
 	if opened == 0 {
+		if openErr == nil {
+			return map[string]interface{}{"success": false, "count": 0}, nil
+		}
 		h.notifyPackageError(ctx, openErr)
 		return rtmp.ErrorToResponse(openErr), nil
 	}

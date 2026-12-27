@@ -28,8 +28,12 @@ const (
 	awardPayloadMin           = "min"
 	awardPayloadMax           = "max"
 	awardPayloadExpireMinutes = "expire_minutes"
+	awardPayloadPerLevelMin   = "per_level_min"
+	awardPayloadPerLevelMax   = "per_level_max"
+	awardPayloadPoolChance    = "pool_chance"
 	awardChanceBase           = 10000
 	petAwardQualityScaleFloor = 5
+	awardMaxCharLevel         = 160
 )
 
 func awardChance(a *models.ItemAwardTemplate) (int, bool) {
@@ -58,6 +62,38 @@ func (p *awardPicker) rollCount(a *models.ItemAwardTemplate) int {
 		return low
 	}
 	return p.rngOrMin(low, high)
+}
+
+func (p *awardPicker) rollCountForLevel(a *models.ItemAwardTemplate, charLevel int) int {
+	if a == nil {
+		return 1
+	}
+	perMin, hasMin := awardPayloadInt(a.Payload, awardPayloadPerLevelMin)
+	perMax, hasMax := awardPayloadInt(a.Payload, awardPayloadPerLevelMax)
+	if !hasMin || !hasMax || perMin <= 0 || perMax < perMin {
+		return p.rollCount(a)
+	}
+	lv := charLevel
+	if lv < 1 {
+		lv = 1
+	}
+	if lv > awardMaxCharLevel {
+		lv = awardMaxCharLevel
+	}
+	low, high := lv*perMin, lv*perMax
+	if low == high {
+		return low
+	}
+	return p.rngOrMin(low, high)
+}
+
+func awardPoolChance(pool []*models.ItemAwardTemplate) (int, bool) {
+	for _, a := range pool {
+		if v, ok := awardPayloadInt(a.Payload, awardPayloadPoolChance); ok {
+			return v, true
+		}
+	}
+	return 0, false
 }
 
 func (p *awardPicker) rollChances(rows []*models.ItemAwardTemplate) []*models.ItemAwardTemplate {

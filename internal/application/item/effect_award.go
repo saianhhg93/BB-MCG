@@ -113,13 +113,17 @@ func (h *awardEffectHandler) Apply(ctx context.Context, uctx *UseContext, char *
 	}
 
 	charClassID := 0
+	charLevel := 1
 	if char != nil {
 		charClassID = char.ClassID
+		if char.Level > 0 {
+			charLevel = char.Level
+		}
 	}
 	if lacksClassReward(awards, charClassID) {
 		return nil, ErrClassRequired
 	}
-	selectedAwards := h.resolveAwards(int(tpl.ID), charClassID, awards)
+	selectedAwards := h.resolveAwardsForLevel(int(tpl.ID), charClassID, charLevel, awards)
 	if err := h.ensureAwardCapacity(ctx, char.ID, selectedAwards); err != nil {
 		return nil, err
 	}
@@ -171,6 +175,10 @@ func filterAwardsByClass(awards []*models.ItemAwardTemplate, charClassID int) []
 }
 
 func (h *awardEffectHandler) resolveAwards(itemID int, charClassID int, awards []*models.ItemAwardTemplate) []resolvedItemAward {
+	return h.resolveAwardsForLevel(itemID, charClassID, 1, awards)
+}
+
+func (h *awardEffectHandler) resolveAwardsForLevel(itemID int, charClassID int, charLevel int, awards []*models.ItemAwardTemplate) []resolvedItemAward {
 	var rng func(minValue, maxValue int) int
 	var log *zap.Logger
 	if h.itemService != nil {
@@ -183,7 +191,7 @@ func (h *awardEffectHandler) resolveAwards(itemID int, charClassID int, awards [
 
 	selectedAwards := make([]resolvedItemAward, 0, len(chosen))
 	for _, award := range chosen {
-		resolved := resolveAwardRow(award, picker.rollCount(award))
+		resolved := resolveAwardRow(award, picker.rollCountForLevel(award, charLevel))
 		resolved.Tier = picker.rollTier(award.Payload)
 		selectedAwards = append(selectedAwards, resolved)
 	}
