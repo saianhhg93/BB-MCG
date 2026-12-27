@@ -19,7 +19,11 @@ import (
 	"go.uber.org/zap"
 )
 
-const owedItemBagFull = "Túi đồ đã đầy, không nhận được bảo thạch. Hãy dọn túi và đánh lại."
+const (
+	owedItemBagFull  = "Túi đồ đã đầy, không nhận được bảo thạch. Hãy dọn túi và đánh lại."
+	owedNamedBagFull = "Túi đồ đã đầy, [%s] được giữ lại. Hãy dọn túi rồi bấm vào phong ấn để nhận."
+	owedItemDefault  = "Bạn nhận được một viên bảo thạch nguyên tố."
+)
 
 func (h *Handler) onDungeonBattlePlayEnd(ctx *rtmp.RPCContext, charID int64, spec dungeonrun.DungeonSpec, boss *combatdomain.BossContext) {
 	if h.dungeonRewards != nil && h.charRepo != nil {
@@ -28,18 +32,10 @@ func (h *Handler) onDungeonBattlePlayEnd(ctx *rtmp.RPCContext, charID int64, spe
 				_ = ctx.Connection.SendCallback("onSystemMidMsg", notice)
 			}
 		}
-		if left := h.dungeonRewards.winsLeft(spec, boss); left > 0 {
-			_ = ctx.Connection.SendCallback("onSystemMidMsg", fmt.Sprintf("Còn %d Vệ Sĩ nữa mới mở được cổng.", left))
+		if notice := h.dungeonRewards.runs.BattleNotice(boss.InstanceRunID, boss.BossNID); notice != "" {
+			_ = ctx.Connection.SendCallback("onSystemMidMsg", notice)
 		}
 	}
-}
-
-func (s *DungeonRewardService) winsLeft(spec dungeonrun.DungeonSpec, boss *combatdomain.BossContext) int {
-	run, ok := s.runs.GetRun(boss.InstanceRunID)
-	if !ok || run.Progress.Wins[boss.BossNID] == 0 {
-		return 0
-	}
-	return spec.Battles[boss.BossNID].WinsNeeded() - run.Progress.Wins[boss.BossNID]
 }
 
 func (s *DungeonRewardService) settleOwed(ctx context.Context, conn *rtmp.Connection, char *domainchar.Character, sendCallbacks bool) string {
@@ -68,7 +64,7 @@ func (s *DungeonRewardService) settleOwed(ctx context.Context, conn *rtmp.Connec
 		}
 		rule := spec.Battles[npcID]
 		if rule.GrantItemID > 0 {
-			err = s.giveOwedItem(ctx, conn, char.ID, rule.GrantItemID)
+			err = s.giveOwedItem(ctx, conn, char.ID, rule)
 		} else {
 			err = s.GiveChestMoney(ctx, conn, char)
 		}
@@ -77,6 +73,9 @@ func (s *DungeonRewardService) settleOwed(ctx context.Context, conn *rtmp.Connec
 		}
 		if errors.Is(err, pkgerrors.ErrInventoryFull) {
 			notice = owedItemBagFull
+			if rule.GrantName != "" {
+				notice = fmt.Sprintf(owedNamedBagFull, rule.GrantName)
+			}
 		} else {
 			s.logger.Error("dungeon owed reward failed", zap.Int64("char_id", char.ID), zap.Int("npc_id", npcID), zap.Error(err))
 		}
@@ -87,8 +86,8 @@ func (s *DungeonRewardService) settleOwed(ctx context.Context, conn *rtmp.Connec
 	return notice
 }
 
-func (s *DungeonRewardService) giveOwedItem(ctx context.Context, conn *rtmp.Connection, charID int64, templateID int) error {
-	grant := appitem.BagGrant{TemplateID: templateID, ItemType: domainitem.ItemTypeConsumable, Count: 1}
+func (s *DungeonRewardService) giveOwedItem(ctx context.Context, conn *rtmp.Connection, charID int64, rule dungeonrun.BattleRule) error {
+	grant := appitem.BagGrant{TemplateID: rule.GrantItemID, ItemType: domainitem.ItemTypeConsumable, Count: 1}
 	unlock := s.itemSvc.LockCharacter(charID)
 	ledger := s.itemSvc.OpenLedger(charID)
 	err := ledger.Room(ctx, grant)
@@ -104,7 +103,11 @@ func (s *DungeonRewardService) giveOwedItem(ctx context.Context, conn *rtmp.Conn
 	}
 	if conn != nil {
 		rtmputils.SendLedgerBagUpdates(ctx, conn, s.itemSvc, charID, changes)
-		_ = conn.SendCallback("onSystemMidMsg", "Bạn nhận được một viên bảo thạch nguyên tố.")
+		msg := owedItemDefault
+		if rule.GrantName != "" {
+			msg = fmt.Sprintf("Bạn nhận được [%s].", rule.GrantName)
+		}
+		_ = conn.SendCallback("onSystemMidMsg", msg)
 	}
 	return nil
 }
@@ -178,7 +181,11 @@ func (d *DungeonLifecycle) takeNPCList(charID int64) (npcListUpdate, bool) {
 }
 
 func (d *DungeonLifecycle) FlushNPCList(ctx context.Context, charID int64) {
-	if d == nil || d.npcPusher == nil {
+	if d == nil {
+		return
+	}
+	d.flushSpawns(charID)
+	if d.npcPusher == nil {
 		return
 	}
 	pending, ok := d.takeNPCList(charID)

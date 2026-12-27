@@ -33,9 +33,10 @@ type dungeonAction struct {
 	spec   dungeonrun.DungeonSpec
 	rule   dungeonrun.ActionRule
 	run    *dungeonrun.Run
+	spawn  *dungeonrun.Spawn
 }
 
-func (h *Handler) clickDungeonAction(ctx *rtmp.RPCContext, charID int64, npcID int, spec dungeonrun.DungeonSpec, rule dungeonrun.ActionRule) error {
+func (h *Handler) clickDungeonAction(ctx *rtmp.RPCContext, charID int64, npcID int, spec dungeonrun.DungeonSpec, rule dungeonrun.ActionRule, spawn *dungeonrun.Spawn) error {
 	if h.dungeonRuns == nil || h.itemService == nil {
 		h.dungeonNote(ctx, "Hệ thống phiên phó bản chưa sẵn sàng.")
 		return nil
@@ -57,7 +58,7 @@ func (h *Handler) clickDungeonAction(ctx *rtmp.RPCContext, charID int64, npcID i
 		h.dungeonNote(ctx, "Hãy đánh bại tất cả thủ lĩnh trước.")
 		return nil
 	}
-	act := dungeonAction{charID: charID, npcID: npcID, spec: spec, rule: rule, run: run}
+	act := dungeonAction{charID: charID, npcID: npcID, spec: spec, rule: rule, run: run, spawn: spawn}
 	switch rule.Kind {
 	case dungeonrun.ActionStele:
 		h.fillDungeonStele(ctx, act)
@@ -67,6 +68,10 @@ func (h *Handler) clickDungeonAction(ctx *rtmp.RPCContext, charID int64, npcID i
 		h.gatherDungeonItem(ctx, act)
 	case dungeonrun.ActionQuiz:
 		h.askDungeonQuestion(ctx, act)
+	case dungeonrun.ActionCollect:
+		h.collectDungeonSpawn(ctx, act)
+	case dungeonrun.ActionInfo:
+		h.describeDungeonGoal(ctx, act)
 	case dungeonrun.ActionScatter:
 		if len(rule.ToMaps) == 0 {
 			return nil
@@ -103,13 +108,20 @@ func (h *Handler) fillDungeonStele(ctx *rtmp.RPCContext, act dungeonAction) {
 		return
 	}
 	name := h.itemDisplayName(act.rule.ItemID)
+	if act.run.Progress.OwesAny(act.charID) {
+		h.settleOwedItems(ctx, act.charID)
+	}
 	have, err := h.hasBagTicket(ctx.Context, act.charID, act.rule.ItemID)
 	if err != nil {
 		_ = ctx.Connection.SendCallback("onNpcMsg", act.npcID, "Không thể kiểm tra túi đồ.")
 		return
 	}
 	if !have {
-		_ = ctx.Connection.SendCallback("onNpcMsg", act.npcID, fmt.Sprintf("Bia đá này hình như thiếu mất [%s]. Hãy đánh bại Quái Nguyên Tố để tìm.", name))
+		missing := act.rule.Missing
+		if missing == "" {
+			missing = fmt.Sprintf("Bia đá này hình như thiếu mất [%s]. Hãy đánh bại Quái Nguyên Tố để tìm.", name)
+		}
+		_ = ctx.Connection.SendCallback("onNpcMsg", act.npcID, missing)
 		return
 	}
 	ledger, err := h.takeTicketLedger(ctx.Context, act.charID, act.rule.ItemID)
@@ -129,7 +141,11 @@ func (h *Handler) fillDungeonStele(ctx *rtmp.RPCContext, act dungeonAction) {
 		return
 	}
 	rtmputils.SendLedgerBagUpdates(ctx.Context, ctx.Connection, h.itemService, act.charID, ledger.Drain())
-	_ = ctx.Connection.SendCallback("onNpcMsg", act.npcID, fmt.Sprintf("Bạn đã khảm [%s] vào bia đá.", name))
+	success := act.rule.Success
+	if success == "" {
+		success = fmt.Sprintf("Bạn đã khảm [%s] vào bia đá.", name)
+	}
+	_ = ctx.Connection.SendCallback("onNpcMsg", act.npcID, success)
 	if cur, ok := h.dungeonRuns.GetRun(act.run.ID); ok && cur.Progress.AllDone(act.rule.Group) {
 		h.dungeonNote(ctx, act.rule.Done)
 	}

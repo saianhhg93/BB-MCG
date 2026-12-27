@@ -39,6 +39,13 @@ type DungeonSpec struct {
 	Actions     map[int]ActionRule
 	HiddenUntil map[int]RevealRule
 	Final       *FinalReward
+
+	EnemyLevel   int
+	Spawns       []SpawnRule
+	Timed        *TimedGroup
+	Hunts        []HuntRule
+	QuestNeeds   map[int]QuestNeed
+	Difficulties []Difficulty
 }
 
 var (
@@ -73,6 +80,7 @@ func RegisterSpec(spec DungeonSpec) {
 			npcGateToSpec[gateID] = spec.Key
 		}
 	}
+	registerSpawns(spec)
 	for npcID := range spec.Actions {
 		actionToSpec[npcID] = spec.Key
 	}

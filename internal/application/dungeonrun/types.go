@@ -62,6 +62,8 @@ type Progress struct {
 	Claims       map[int]map[int64]bool `json:"claims,omitempty"`
 	Owed         map[int]map[int64]bool `json:"owed,omitempty"`
 	CorrectGates map[string]int         `json:"correctGates,omitempty"`
+	Gone         map[int]int64          `json:"gone,omitempty"`
+	DownAt       map[int]int64          `json:"downAt,omitempty"`
 }
 
 func cloneMemberFlags(src map[int]map[int64]bool) map[int]map[int64]bool {
@@ -87,6 +89,8 @@ func (p *Progress) Clone() Progress {
 	out.WarnedMinutes = maps.Clone(p.WarnedMinutes)
 	out.Wins = maps.Clone(p.Wins)
 	out.Marks = maps.Clone(p.Marks)
+	out.Gone = maps.Clone(p.Gone)
+	out.DownAt = maps.Clone(p.DownAt)
 	out.CorrectGates = maps.Clone(p.CorrectGates)
 	out.Claims = cloneMemberFlags(p.Claims)
 	out.Owed = cloneMemberFlags(p.Owed)

@@ -68,6 +68,7 @@ type Service struct {
 	bossLoot           *appbossloot.Service
 	bloodyBattle       BloodyBattleRecorder
 	sunkenBattle       SunkenBattleRecorder
+	mapBattle          MapBattleRecorder
 	stageRecorder      StageBattleRecorder
 	teamPVPEnd         TeamPVPEndRecorder
 	expBuffs           ExpBuffProvider
@@ -187,6 +188,7 @@ type StageBattleResult struct {
 	StageFloor    int
 	BossNID       int
 	InstanceRunID int64
+	SpawnSlot     int
 	PlayerIDs     []int64
 	Won           bool
 	EndedAt       time.Time
@@ -689,6 +691,7 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 			s.sunkenBattle.OnSunkenBattleEnd(ctx, battle.MapID, playerCharIDs, winner == combat.SidePlayer)
 		}
 	}
+	s.recordMapBattleWon(ctx, battle, winner)
 	if battle.BossCtx != nil && battle.BossCtx.Source == "stage" && s.stageRecorder != nil && battle.MarkStageRecorded() {
 		var playerCharIDs []int64
 		for _, p := range battle.GetParticipantsBySide(combat.SidePlayer) {
@@ -703,6 +706,7 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 				StageFloor:    battle.BossCtx.StageFloor,
 				BossNID:       battle.BossCtx.BossNID,
 				InstanceRunID: battle.BossCtx.InstanceRunID,
+				SpawnSlot:     battle.BossCtx.SpawnSlot,
 				PlayerIDs:     playerCharIDs,
 				Won:           winner == combat.SidePlayer && !battle.PlayerFled,
 				EndedAt:       s.now(),

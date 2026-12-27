@@ -45,11 +45,17 @@ type BattleRule struct {
 	RefightItem  int
 	RefightQty   int
 	GrantItemID  int
+	GrantName    string
 	MoneyChance  float64
 	HideWhenDone bool
 	Boss         StatScale
 	Minions      map[int]StatScale
 	OtherMinions StatScale
+	Rank         BattleRank
+	Followers    []int
+	Label        string
+	Hint         string
+	Fake         bool
 }
 
 type ActionKind int
@@ -61,6 +67,8 @@ const (
 	ActionGather
 	ActionQuiz
 	ActionScatter
+	ActionCollect
+	ActionInfo
 )
 
 type ActionRule struct {
@@ -75,6 +83,8 @@ type ActionRule struct {
 	Needs    []int
 	ToMaps   []int
 	Done     string
+	Missing  string
+	Success  string
 }
 
 type RevealRule struct {
@@ -132,6 +142,15 @@ func (p *Progress) ClaimedAll(npcIDs []int, charID int64) bool {
 
 func (p *Progress) Owes(npcID int, charID int64) bool {
 	return p != nil && p.Owed[npcID][charID]
+}
+
+func (p *Progress) OwesAny(charID int64) bool {
+	for npcID := range p.Owed {
+		if p.Owes(npcID, charID) {
+			return true
+		}
+	}
+	return false
 }
 
 func setFlag(m *map[int]bool, id int) bool {

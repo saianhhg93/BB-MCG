@@ -150,6 +150,9 @@ func newDTHarness(t *testing.T, charIDs []int64, startMap int) *dtHarness {
 	sceneH.SetDungeonRuns(runSvc)
 	sceneH.SetCharacterNPCFilter(runSvc)
 	life.SetNPCListPusher(sceneH)
+	sceneH.SetDungeonSpawns(runSvc)
+	life.SetSpawnPayloader(sceneH)
+	combatSvc.SetMapBattleRecorder(life)
 
 	questH := questhandler.NewHandler(questSvc, logger)
 	questH.SetCharacterService(charSvc)

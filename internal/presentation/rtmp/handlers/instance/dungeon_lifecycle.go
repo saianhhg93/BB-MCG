@@ -45,6 +45,9 @@ type DungeonLifecycle struct {
 	npcPusher    NPCListPusher
 	npcMu        sync.Mutex
 	npcQueue     map[int64]npcListUpdate
+	spawnQueue   map[int64]spawnUpdate
+
+	spawnPayloader SpawnPayloader
 }
 
 func NewDungeonLifecycle(
@@ -68,10 +71,12 @@ func NewDungeonLifecycle(
 		warnMinutes:  []int{10, 5, 1},
 		loginNotices: make(map[int64]string),
 		npcQueue:     make(map[int64]npcListUpdate),
+		spawnQueue:   make(map[int64]spawnUpdate),
 	}
 	if runs != nil {
 		runs.SetLeaderChangeCallback(d.NotifyLeaderChange)
 		runs.SetVisibilityCallback(d.NotifyVisibility)
+		runs.SetSpawnCallback(d.NotifySpawns)
 	}
 	return d
 }
@@ -247,6 +252,7 @@ func (d *DungeonLifecycle) HandlePreLogin(ctx *rtmp.RPCContext, char *domainchar
 		return
 	}
 	d.takeNPCList(char.ID)
+	d.takeSpawns(char.ID)
 	if d.rewards != nil {
 		if bagFull, notice := d.rewards.FlushPendingForChar(ctx.Context, ctx.Connection, char, false); bagFull && notice != "" {
 			d.setLoginNotice(char.ID, notice)
@@ -289,31 +295,6 @@ func (d *DungeonLifecycle) HandlePreLogin(ctx *rtmp.RPCContext, char *domainchar
 	}
 }
 
-func (d *DungeonLifecycle) setLoginNotice(charID int64, msg string) {
-	d.noticeMu.Lock()
-	d.loginNotices[charID] = msg
-	d.noticeMu.Unlock()
-}
-
-func (d *DungeonLifecycle) takeLoginNotice(charID int64) (string, bool) {
-	d.noticeMu.Lock()
-	defer d.noticeMu.Unlock()
-	msg, ok := d.loginNotices[charID]
-	if ok {
-		delete(d.loginNotices, charID)
-	}
-	return msg, ok
-}
-
-func (d *DungeonLifecycle) HandlePostLogin(ctx *rtmp.RPCContext, char *domainchar.Character) {
-	if d == nil || ctx == nil || ctx.Connection == nil || char == nil {
-		return
-	}
-	if notice, ok := d.takeLoginNotice(char.ID); ok && notice != "" {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", notice)
-	}
-}
-
 func (d *DungeonLifecycle) FlushPendingEvictAfterBattle(ctx context.Context, charID int64) {
 	if d == nil || d.runs == nil || charID <= 0 {
 		return
@@ -353,6 +334,7 @@ func (d *DungeonLifecycle) Tick(ctx context.Context, now time.Time) {
 			d.expireRun(ctx, run)
 			continue
 		}
+		d.runs.SettleTimed(ctx, run.ID)
 		remain := run.EndAt.Sub(now)
 		for _, mark := range d.warnMinutes {
 			if remain > time.Duration(mark)*time.Minute || run.Progress.WarnedMinutes[mark] {

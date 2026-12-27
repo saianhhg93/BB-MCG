@@ -698,6 +698,7 @@ type BossContext struct {
 	StageKey      string
 	StageFloor    int
 	InstanceRunID int64
+	SpawnSlot     int
 }
 
 func (b *Battle) MarkStageRecorded() bool {

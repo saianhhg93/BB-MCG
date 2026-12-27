@@ -138,12 +138,12 @@ func TestDesertTreasureBattle_GroupRosterM35Q3AndQ8(t *testing.T) {
 	ctxTownConn := infrartmp.NewConnection(99, nil, nil, logger)
 	ctxTownConn.SetTransport(&spyNPCTransport{})
 	ctxTownConn.SetSceneInfo(9, 1)
-	if handled, _, _ := h.tryHandleDungeonBattleClick(&infrartmp.RPCContext{Context: context.Background(), ConnID: 99, CharacterID: "1", Connection: ctxTownConn}, 1, 689); !handled || starter.last != nil {
+	if handled, _, _ := h.tryHandleDungeonBattleClick(&infrartmp.RPCContext{Context: context.Background(), ConnID: 99, CharacterID: "1", Connection: ctxTownConn}, 1, 689, nil); !handled || starter.last != nil {
 		t.Fatal("clickNpc(689) from map 9 must be rejected")
 	}
 
 	ctx500 := &infrartmp.RPCContext{Context: context.Background(), ConnID: 1, CharacterID: "1", Connection: conns[1]}
-	handled, resp, err := h.tryHandleDungeonBattleClick(ctx500, 1, 684)
+	handled, resp, err := h.tryHandleDungeonBattleClick(ctx500, 1, 684, nil)
 	if !handled || err != nil || resp == nil || starter.last == nil {
 		t.Fatalf("leader click 684 failed: handled=%v err=%v resp=%v", handled, err, resp)
 	}
@@ -159,7 +159,7 @@ func TestDesertTreasureBattle_GroupRosterM35Q3AndQ8(t *testing.T) {
 	for _, cid := range []int64{1, 2, 3} {
 		conns[cid].SetSceneInfo(504, cid)
 	}
-	if _, _, err := h.tryHandleDungeonBattleClick(ctx500, 1, 689); err != nil || starter.last == nil {
+	if _, _, err := h.tryHandleDungeonBattleClick(ctx500, 1, 689, nil); err != nil || starter.last == nil {
 		t.Fatalf("leader click 689 on map 504 failed: %v", err)
 	}
 	enemies := starter.last.GetParticipantsBySide(combatdomain.SideEnemy)
@@ -197,7 +197,7 @@ func TestDesertTreasureBattle_GroupRosterM35Q3AndQ8(t *testing.T) {
 	}
 
 	conns[1].SetSceneInfo(501, 1)
-	if _, _, _ = h.tryHandleDungeonBattleClick(ctx500, 1, 898); starter.last != nil {
+	if _, _, _ = h.tryHandleDungeonBattleClick(ctx500, 1, 898, nil); starter.last != nil {
 		t.Fatal("Q8: killed Bồi Táng Phẩm 898 must be rejected")
 	}
 }
@@ -249,7 +249,7 @@ func TestDesertTreasureBattle_DeadLeaderRejected(t *testing.T) {
 	srv.RegisterConnection(c2)
 
 	ctx1 := &infrartmp.RPCContext{Context: context.Background(), ConnID: 1, CharacterID: "1", Connection: c1}
-	handled, _, err := h.tryHandleDungeonBattleClick(ctx1, 1, 684)
+	handled, _, err := h.tryHandleDungeonBattleClick(ctx1, 1, 684, nil)
 	if !handled || err != nil {
 		t.Fatalf("unexpected result: handled=%v err=%v", handled, err)
 	}

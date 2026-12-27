@@ -42,11 +42,15 @@ func (s *Service) notifyVisibility(before *Progress, after *Run) {
 	s.mu.RLock()
 	fn := s.onVisibility
 	s.mu.RUnlock()
-	if fn == nil || before == nil || after == nil {
+	if before == nil || after == nil {
 		return
 	}
 	spec, ok := SpecByKey(after.Dungeon)
 	if !ok {
+		return
+	}
+	s.notifySpawns(spec, before, after)
+	if fn == nil {
 		return
 	}
 	for _, mapID := range spec.Maps {

@@ -22,6 +22,9 @@ func (h *Handler) validateDungeonQuestFinish(ctx *rtmp.RPCContext, charID int64,
 	if !ok || run == nil || run.Dungeon != spec.Key {
 		return "Cần ở trong phiên " + spec.Name + " để trả nhiệm vụ này.", false
 	}
+	if hint, blocked := dungeonrun.QuestBlocked(run, questID); blocked {
+		return hint, false
+	}
 	if h.questService == nil || h.gameDataManager == nil {
 		return "", true
 	}

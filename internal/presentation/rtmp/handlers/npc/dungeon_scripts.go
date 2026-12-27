@@ -23,15 +23,15 @@ const (
 	npcStateReturnable = 104
 )
 
-func (h *Handler) tryHandleDungeonClick(ctx *rtmp.RPCContext, charID int64, npcID int) (bool, interface{}, error) {
-	if handled, resp, err := h.tryHandleDungeonBattleClick(ctx, charID, npcID); handled || err != nil {
+func (h *Handler) tryHandleDungeonClick(ctx *rtmp.RPCContext, charID int64, npcID int, spawn *dungeonrun.Spawn) (bool, interface{}, error) {
+	if handled, resp, err := h.tryHandleDungeonBattleClick(ctx, charID, npcID, spawn); handled || err != nil {
 		return true, resp, err
 	}
 	if spec, gate, ok := dungeonrun.GateByNPC(npcID); ok {
 		return true, nil, h.clickDungeonGate(ctx, charID, spec, gate, false)
 	}
 	if spec, action, ok := dungeonrun.ActionByNPC(npcID); ok && action.Kind != dungeonrun.ActionQuestShard {
-		return true, nil, h.clickDungeonAction(ctx, charID, npcID, spec, action)
+		return true, nil, h.clickDungeonAction(ctx, charID, npcID, spec, action, spawn)
 	}
 	if h.dungeonRuns != nil {
 		if _, hidden := h.dungeonRuns.HiddenNPCs(charID, h.currentMap(ctx, charID))[npcID]; hidden {
@@ -54,10 +54,10 @@ func (h *Handler) handleDungeonScript(ctx *rtmp.RPCContext, charID int64, funcID
 	}
 	if strings.HasPrefix(funcID, dungeonFightPrefix) {
 		spec, rule, ok := dungeonrun.BattleByNPC(parseTrailingNPCID(funcID, dungeonFightPrefix, 0))
-		if !ok {
+		if !ok || dungeonrun.IsSpawnTemplate(rule.NPCID) {
 			return true, nil
 		}
-		_, err := h.startDungeonBattle(ctx, charID, spec, rule)
+		_, err := h.startDungeonBattle(ctx, charID, spec, rule, nil)
 		return true, err
 	}
 	if strings.HasPrefix(funcID, dungeonQuizPrefix) {
@@ -76,7 +76,7 @@ func (h *Handler) handleDungeonScript(ctx *rtmp.RPCContext, charID int64, funcID
 			continue
 		}
 		spec, gate, ok := dungeonrun.GateByNPC(parseTrailingNPCID(funcID, prefix, 0))
-		if !ok {
+		if !ok || dungeonrun.IsSpawnTemplate(gate.GateID) {
 			return true, nil
 		}
 		return true, open(spec, gate)

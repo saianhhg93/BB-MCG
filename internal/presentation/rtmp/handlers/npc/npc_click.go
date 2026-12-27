@@ -128,7 +128,11 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 	if handled, err := h.tryHandleFarmNPCClick(ctx, characterID, npcID); handled || err != nil {
 		return nil, err
 	}
-	if handled, response, err := h.tryHandleDungeonClick(ctx, characterID, npcID); handled || err != nil {
+	npcID, spawn, valid := h.resolveDungeonSpawn(ctx, characterID, npcID)
+	if !valid {
+		return nil, nil
+	}
+	if handled, response, err := h.tryHandleDungeonClick(ctx, characterID, npcID, spawn); handled || err != nil {
 		return response, err
 	}
 	if handled, response, err := h.tryHandleBossQuestOverrideClick(ctx, characterID, npcID); handled || err != nil {

@@ -23,6 +23,7 @@ type Service struct {
 	pendingEvict   map[int64]bool
 	onLeaderChange func(run *Run, oldLeaderID, newLeaderID int64)
 	onVisibility   VisibilityCallback
+	onSpawns       SpawnCallback
 }
 
 func NewService(repo Repository) *Service {
@@ -384,5 +385,6 @@ func (s *Service) markLeft(ctx context.Context, runID, charID int64, notify bool
 	if res.LeaderChanged && res.NewLeaderID > 0 {
 		s.unlockGatesForNewLeader(ctx, runID, res.NewLeaderID)
 	}
+	s.SettleTimed(ctx, runID)
 	return res, nil
 }

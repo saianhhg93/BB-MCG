@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 
+	appcombat "mcgame-server/internal/application/combat"
 	"mcgame-server/internal/application/dungeonrun"
 	combatdomain "mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -21,7 +22,7 @@ func (h *Handler) dungeonNote(ctx *rtmp.RPCContext, msg string) {
 	}
 }
 
-func (h *Handler) tryHandleDungeonBattleClick(ctx *rtmp.RPCContext, characterID int64, npcID int) (bool, interface{}, error) {
+func (h *Handler) tryHandleDungeonBattleClick(ctx *rtmp.RPCContext, characterID int64, npcID int, spawn *dungeonrun.Spawn) (bool, interface{}, error) {
 	spec, rule, ok := dungeonrun.BattleByNPC(npcID)
 	if !ok {
 		return false, nil, nil
@@ -29,11 +30,11 @@ func (h *Handler) tryHandleDungeonBattleClick(ctx *rtmp.RPCContext, characterID 
 	if rule.QuestNPC && h.currentMap(ctx, characterID) == rule.MapID {
 		return h.clickDungeonQuestBoss(ctx, characterID, spec, rule)
 	}
-	resp, err := h.startDungeonBattle(ctx, characterID, spec, rule)
+	resp, err := h.startDungeonBattle(ctx, characterID, spec, rule, spawn)
 	return true, resp, err
 }
 
-func (h *Handler) startDungeonBattle(ctx *rtmp.RPCContext, characterID int64, spec dungeonrun.DungeonSpec, rule dungeonrun.BattleRule) (interface{}, error) {
+func (h *Handler) startDungeonBattle(ctx *rtmp.RPCContext, characterID int64, spec dungeonrun.DungeonSpec, rule dungeonrun.BattleRule, spawn *dungeonrun.Spawn) (interface{}, error) {
 	if h.currentMap(ctx, characterID) != rule.MapID {
 		h.dungeonNote(ctx, "Bạn không đứng cùng bản đồ với mục tiêu này.")
 		return nil, nil
@@ -81,7 +82,7 @@ func (h *Handler) startDungeonBattle(ctx *rtmp.RPCContext, characterID int64, sp
 		return nil, nil
 	}
 
-	enemyTemplates, _, err := h.combatService.BuildNPCTemplatesForCharacter(ctx.Context, characterID, rule.NPCID)
+	enemyTemplates, err := h.dungeonFormation(ctx.Context, characterID, spec, rule, run.Difficulty)
 	if err != nil || len(enemyTemplates) == 0 {
 		if err != nil {
 			h.logger.Warn("dungeon build templates failed", zap.Int("npc_id", rule.NPCID), zap.Error(err))
@@ -89,14 +90,16 @@ func (h *Handler) startDungeonBattle(ctx *rtmp.RPCContext, characterID int64, sp
 		h.dungeonNote(ctx, "Không thể khởi tạo đội hình quái.")
 		return nil, nil
 	}
-	scaled := dungeonrun.ApplyEncounterScale(rule.NPCID, enemyTemplates)
 	bossCtx := &combatdomain.BossContext{
 		BossNID:       rule.NPCID,
 		Source:        "stage",
 		StageKey:      spec.StageKey,
 		InstanceRunID: run.ID,
 	}
-	battle, startErr := h.stageCombat.StartStageBattle(ctx.Context, roster, rule.MapID, ctx.Connection.GetChannelID(), scaled, ctx.Connection.IsPlayerInFront(), bossCtx)
+	if spawn != nil {
+		bossCtx.SpawnSlot = spawn.Slot
+	}
+	battle, startErr := h.stageCombat.StartStageBattle(ctx.Context, roster, rule.MapID, ctx.Connection.GetChannelID(), enemyTemplates, ctx.Connection.IsPlayerInFront(), bossCtx)
 	if startErr != nil {
 		return rtmp.ErrorToResponse(startErr), nil
 	}
@@ -105,6 +108,17 @@ func (h *Handler) startDungeonBattle(ctx *rtmp.RPCContext, characterID int64, sp
 		"battleId":   battle.ID,
 		"battleData": battle.ToDTO(),
 	}, nil
+}
+
+func (h *Handler) dungeonFormation(ctx context.Context, characterID int64, spec dungeonrun.DungeonSpec, rule dungeonrun.BattleRule, difficulty int) ([]appcombat.NPCTemplateData, error) {
+	if rule.Rank != dungeonrun.RankFromData {
+		if h.gameData == nil {
+			return nil, fmt.Errorf("npc %d: game data is not loaded", rule.NPCID)
+		}
+		return dungeonrun.BuildRankedFormation(h.gameData, spec, rule, difficulty)
+	}
+	templates, _, err := h.combatService.BuildNPCTemplatesForCharacter(ctx, characterID, rule.NPCID)
+	return dungeonrun.ApplyEncounterScale(rule.NPCID, templates), err
 }
 
 func (h *Handler) afkMembers(ctx context.Context, characterID int64) map[int64]bool {
@@ -163,6 +177,9 @@ func (h *Handler) dungeonBattleBlocked(ctx context.Context, run *dungeonrun.Run,
 		return ""
 	}
 	if !run.Progress.AllDone(rule.Needs) {
+		if rule.Hint != "" {
+			return rule.Hint
+		}
 		return "Mục tiêu này chưa xuất hiện, hãy hạ các thủ lĩnh trước nó."
 	}
 	if run.Progress.KilledBosses[rule.NPCID] {
@@ -263,7 +280,7 @@ func (h *Handler) clickDungeonQuestBoss(ctx *rtmp.RPCContext, characterID int64,
 		h.sendOpenNPCInteraction(ctx, characterID, rule.NPCID)
 		return true, nil, nil
 	}
-	resp, err := h.startDungeonBattle(ctx, characterID, spec, rule)
+	resp, err := h.startDungeonBattle(ctx, characterID, spec, rule, nil)
 	return true, resp, err
 }
 

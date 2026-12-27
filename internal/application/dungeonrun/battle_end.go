@@ -56,6 +56,10 @@ func ChestMoney(level int) int64 {
 }
 
 func CalcFinalReward(final *FinalReward, level int, rollFn func() float64) PendingReward {
+	return calcFinalReward(final, level, FullPercent, rollFn)
+}
+
+func calcFinalReward(final *FinalReward, level, rewardPct int, rollFn func() float64) PendingReward {
 	var reward PendingReward
 	if final == nil {
 		return reward
@@ -65,13 +69,13 @@ func CalcFinalReward(final *FinalReward, level int, rollFn func() float64) Pendi
 		reward.Exp += predef.CalcClassQuestExp(level, r)
 		reward.MoneyBind += predef.CalcClassQuestMoney(level, r)
 	}
-	reward.Exp = reward.Exp * int64(final.Percent) / 100
-	reward.MoneyBind = reward.MoneyBind * int64(final.Percent) / 100
+	reward.Exp = reward.Exp * int64(final.Percent) / 100 * int64(rewardPct) / 100
+	reward.MoneyBind = reward.MoneyBind * int64(final.Percent) / 100 * int64(rewardPct) / 100
 	for _, drop := range final.Drops {
 		if drop.Rate < 1 && rollFn() >= drop.Rate {
 			continue
 		}
-		reward.Items = append(reward.Items, RewardItem{TemplateID: drop.TemplateID, Qty: drop.Qty, IsBound: drop.IsBound})
+		reward.Items = append(reward.Items, RewardItem{TemplateID: drop.TemplateID, Qty: max(1, drop.Qty*rewardPct/100), IsBound: drop.IsBound})
 	}
 	return reward
 }
@@ -124,9 +128,10 @@ func (s *Service) OnStageBattleEnd(
 	if rollFn == nil {
 		rollFn = rand.Float64
 	}
-	if _, err := s.MutateProgress(ctx, ev.InstanceRunID, func(p *Progress) bool {
-		return recordWin(rule, p, ev.PlayerIDs, rollFn)
-	}); err != nil {
+	run, err := s.MutateProgress(ctx, ev.InstanceRunID, func(p *Progress) bool {
+		return s.recordBattleWin(spec, rule, ev.InstanceRunID, ev.SpawnSlot, p, ev.PlayerIDs, rollFn)
+	})
+	if err != nil {
 		s.log().Error("dungeon battle progress update failed",
 			zap.Int64("run_id", ev.InstanceRunID),
 			zap.Int("npc_id", ev.BossNID),
@@ -135,6 +140,13 @@ func (s *Service) OnStageBattleEnd(
 	}
 	if spec.Final == nil || spec.Final.BossNPCID != ev.BossNID {
 		return
+	}
+	if (err != nil && rule.WinsNeeded() > 1) || (err == nil && !run.Progress.KilledBosses[ev.BossNID]) {
+		return
+	}
+	rewardPct := FullPercent
+	if run != nil {
+		rewardPct = spec.DifficultyAt(run.Difficulty).RewardPct
 	}
 	for _, charID := range ev.PlayerIDs {
 		if charID <= 0 {
@@ -146,7 +158,7 @@ func (s *Service) OnStageBattleEnd(
 				lv = got
 			}
 		}
-		reward := CalcFinalReward(spec.Final, lv, rollFn)
+		reward := calcFinalReward(spec.Final, lv, rewardPct, rollFn)
 		if _, err := s.setFinalReward(ctx, spec, ev.InstanceRunID, charID, reward); err != nil {
 			s.log().Error("dungeon pending reward persist failed",
 				zap.String("dungeon", spec.Key),
