@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 
 	"mcgame-server/internal/application/dungeonrun"
@@ -48,7 +49,7 @@ func (s *DungeonRewardService) settleOwed(ctx context.Context, conn *rtmp.Connec
 		return ""
 	}
 	notice := ""
-	for npcID := range run.Progress.Owed {
+	for _, npcID := range slices.Sorted(maps.Keys(run.Progress.Owed)) {
 		if !run.Progress.Owes(npcID, char.ID) {
 			continue
 		}

@@ -117,6 +117,16 @@ var instanceExitSpecs = []instanceExitSpec{
 		Prompt: "Mê Huyễn Động đã yên bình trở lại. Bạn có muốn rời khỏi đây không?",
 	},
 	{
+		NPCID: 1056, Name: "Vân Lộc Sơn Dân",
+		TargetMap: 28, TargetName: "Vân Lộc Sơn",
+		Prompt: "Yêu quái khắp nơi, ngươi cần gì ở ta?", KeepQuests: true,
+	},
+	{
+		NPCID: 1072, Name: "Sơn Thần Vân Lộc Sơn",
+		TargetMap: 28, TargetName: "Vân Lộc Sơn",
+		Prompt: "Sói Yêu Quái có hai hình bóng, chỉ một là thật. Ngươi cần gì ở ta?", KeepQuests: true,
+	},
+	{
 		NPCID: 1560, Name: "Linh Hồn Công Chúa Kamera",
 		TargetMap: 23, TargetName: "Phục Ma Cốc",
 		Prompt: "Liệt Diễm Thâm Uyên rất nguy hiểm. Bạn cần gì ở ta?", KeepQuests: true,

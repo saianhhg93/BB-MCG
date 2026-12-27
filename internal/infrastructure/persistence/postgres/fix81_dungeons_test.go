@@ -4,6 +4,8 @@ package postgres
 import (
 	"context"
 	"encoding/json"
+	"maps"
+	"slices"
 	"testing"
 
 	appcombat "mcgame-server/internal/application/combat"
@@ -42,7 +44,8 @@ func TestFix81_RealDBStatsTable(t *testing.T) {
 			continue
 		}
 		base := appcombat.CalculateCreatureStats(src.GetCreature(dungeonrun.M40ModelCreatureID), spec.EnemyLevel)
-		for npcID, rule := range spec.Battles {
+		for _, npcID := range slices.Sorted(maps.Keys(spec.Battles)) {
+			rule := spec.Battles[npcID]
 			for level := 1; level <= max(1, len(spec.Difficulties)); level++ {
 				got, err := dungeonrun.BuildRankedFormation(src, spec, rule, level)
 				if err != nil {
@@ -112,5 +115,9 @@ func TestFix81_TemplatesQuestsAndItemsExist(t *testing.T) {
 	var loot int
 	if err := pool.QueryRow(ctx, "SELECT count(*)::int FROM data.data_tbl_creature_loot WHERE qid = 5185").Scan(&loot); err != nil || loot != 0 {
 		t.Errorf("%d loot rows of quest 5185 left (%v)", loot, err)
+	}
+	var goats float64
+	if err := pool.QueryRow(ctx, "SELECT (end_rate - start_rate)::float8 FROM data.data_tbl_map_creature WHERE mid = 512 AND cid = $1", dungeonrun.LangHuyetGoatCreature).Scan(&goats); err != nil || goats != 80 {
+		t.Errorf("goats fill %v%% of the encounters on map 512 (%v)", goats, err)
 	}
 }
