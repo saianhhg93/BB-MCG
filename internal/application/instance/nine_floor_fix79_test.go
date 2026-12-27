@@ -147,10 +147,15 @@ func makeStageItemSvc(repo *stageInstItemRepo) *appitem.Service {
 
 type failingFeatureRepo struct {
 	instFeatureRepo
-	saveErr error
+	saveErr  error
+	failLeft int
 }
 
 func (r *failingFeatureRepo) UpsertCharacterFeatureState(ctx context.Context, st *domainfeature.CharacterFeatureState) error {
+	if r.failLeft > 0 {
+		r.failLeft--
+		return errors.New("transient save err")
+	}
 	if r.saveErr != nil {
 		return r.saveErr
 	}
@@ -242,9 +247,18 @@ func TestFIX79C_NineFloorRealCombatAndRewards(t *testing.T) {
 		t.Fatal("level 129 must be rejected")
 	}
 	c.Level = 140
+	if _, msg, _ := svc.ValidateNineFloorChallenge(ctx, []*domainchar.Character{c}, 69, 0, 1, func(int64) bool { return false }); msg == "" {
+		t.Fatal("map 69 (Quy Hut Mau) must be rejected for NineFloor challenge")
+	}
 	feat.states[domainfeature.FeatureNineFloor].State["f"] = 3
 	if _, msg, _ := svc.ValidateNineFloorChallenge(ctx, []*domainchar.Character{c}, 9, 0, 5, func(int64) bool { return false }); msg == "" {
 		t.Fatal("floor 5 when f=3 must be rejected")
+	}
+	feat.states[domainfeature.FeatureNineFloor].State["f"] = 3
+	feat.failLeft = 1
+	svc.OnNineFloorBattleEnd(ctx, appcombat.StageBattleResult{BattleID: "nr1", StageKey: stagerun.StageNineFloor, StageFloor: 4, PlayerIDs: []int64{c.ID}, Won: true, EndedAt: now})
+	if got := svc.InitNineFloorPanel(ctx, c.ID)["f"]; got != 4 {
+		t.Fatalf("expected NineFloor OnStageBattleEnd retry to persist f=4, got %v", got)
 	}
 }
 

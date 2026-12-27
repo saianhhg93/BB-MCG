@@ -13,13 +13,11 @@ type StageEndHandler func(ctx context.Context, ev appcombat.StageBattleResult)
 
 type Dispatcher struct {
 	mu       sync.Mutex
-	seen     map[string]struct{}
 	handlers map[string]StageEndHandler
 }
 
 func NewDispatcher() *Dispatcher {
 	return &Dispatcher{
-		seen:     make(map[string]struct{}),
 		handlers: make(map[string]StageEndHandler),
 	}
 }
@@ -38,11 +36,6 @@ func (d *Dispatcher) OnStageBattleEnd(ctx context.Context, ev appcombat.StageBat
 		return
 	}
 	d.mu.Lock()
-	if _, dup := d.seen[ev.BattleID]; dup {
-		d.mu.Unlock()
-		return
-	}
-	d.seen[ev.BattleID] = struct{}{}
 	fn := d.handlers[ev.StageKey]
 	d.mu.Unlock()
 

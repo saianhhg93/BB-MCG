@@ -3,6 +3,7 @@ package instance
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -226,4 +227,109 @@ func (r *multiFeatRepo) GetActiveMount(context.Context, int64) (*domainfeature.A
 }
 func (r *multiFeatRepo) PPVEChallengeNextFloor(context.Context, int64, int, int, string) (*domainfeature.PPVEChallengeResult, error) {
 	return nil, nil
+}
+
+type failOnceOrCharFeatRepo struct {
+	multiFeatRepo
+	failCharID int64
+	failCount  int
+}
+
+func (r *failOnceOrCharFeatRepo) UpsertCharacterFeatureState(_ context.Context, st *domainfeature.CharacterFeatureState) error {
+	if r.failCharID != 0 && st.CharacterID == r.failCharID {
+		return errors.New("save failed for member")
+	}
+	if r.failCount > 0 {
+		r.failCount--
+		return errors.New("transient save error")
+	}
+	return r.multiFeatRepo.UpsertCharacterFeatureState(context.Background(), st)
+}
+
+func TestFIX79R1_R3_EnterTrialsFloorRollbackOnSecondMemberError(t *testing.T) {
+	ctx := context.Background()
+	c1 := domainchar.NewCharacter(uuid.New(), "Lead", 1, 0)
+	c1.ID, c1.Level, c1.MapID = 80, 140, 9
+	c2 := domainchar.NewCharacter(uuid.New(), "FailMate", 1, 0)
+	c2.ID, c2.Level, c2.MapID = 81, 140, 9
+
+	feat := &failOnceOrCharFeatRepo{
+		multiFeatRepo: multiFeatRepo{byChar: map[int64]map[string]*domainfeature.CharacterFeatureState{
+			80: {domainfeature.FeatureTrials: {CharacterID: 80, FeatureKey: domainfeature.FeatureTrials, State: map[string]interface{}{"v": 2, "day": "2026-12-27", "ut": "11|21|1", "n": 0, "at": "0|0|0", "kt": map[string]interface{}{}, "sc": map[string]interface{}{}, "a": map[string]interface{}{}}}},
+			81: {domainfeature.FeatureTrials: {CharacterID: 81, FeatureKey: domainfeature.FeatureTrials, State: map[string]interface{}{"v": 2, "day": "2026-12-27", "ut": "11|21|1", "n": 0, "at": "0|0|0", "kt": map[string]interface{}{}, "sc": map[string]interface{}{}, "a": map[string]interface{}{}}}},
+		}},
+		failCharID: 81,
+	}
+	svc := NewService(feat, &multiCharRepo{chars: map[int64]*domainchar.Character{80: c1, 81: c2}}, nil, zap.NewNop())
+	svc.nowFn = func() time.Time { return time.Date(2026, 12, 27, 10, 0, 0, 0, time.FixedZone("ICT", 7*3600)) }
+
+	res, err := svc.EnterTrialsFloor(ctx, []*domainchar.Character{c1, c2}, 1, nil)
+	if err == nil || (res != nil && res.OK) {
+		t.Fatalf("expected error when second member save fails, got res=%+v err=%v", res, err)
+	}
+	st1, _ := svc.stateStore.Load(ctx, 80, domainfeature.FeatureTrials)
+	if got := stagerun.ReadInt(st1, "n", -1); got != 0 {
+		t.Fatalf("first member attempt must be rolled back to 0, got %d", got)
+	}
+	if stagerun.ReadInt(st1, "run", 0) != 0 || st1["endAt"] != nil || st1["life"] != nil {
+		t.Fatalf("first member run/endAt/life must be rolled back, got %+v", st1)
+	}
+	if c1.MapID != 9 {
+		t.Fatalf("first member map must stay 9 on rollback, got %d", c1.MapID)
+	}
+}
+
+func TestFIX79R1_R6_TrialsDoesNotRecordDiary38ButNineFloorDoes(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 12, 27, 10, 0, 0, 0, time.FixedZone("ICT", 7*3600))
+	c1 := domainchar.NewCharacter(uuid.New(), "Hero1", 1, 0)
+	c1.ID, c1.Level, c1.MapID = 80, 140, 9
+	c2 := domainchar.NewCharacter(uuid.New(), "Hero2", 1, 0)
+	c2.ID, c2.Level, c2.MapID = 81, 140, 9
+
+	feat := &multiFeatRepo{byChar: map[int64]map[string]*domainfeature.CharacterFeatureState{}}
+	svc := NewService(feat, &multiCharRepo{chars: map[int64]*domainchar.Character{80: c1, 81: c2}}, nil, zap.NewNop())
+	svc.nowFn = func() time.Time { return now }
+
+	diaryCalls := make(map[int64]int)
+	svc.SetDailyActRecorder(func(_ context.Context, charID int64, taskID string, countDelta int) error {
+		if taskID == "38" {
+			diaryCalls[charID] += countDelta
+		}
+		return nil
+	})
+
+	if _, err := svc.EnterTrialsFloor(ctx, []*domainchar.Character{c1}, 1, nil); err != nil {
+		t.Fatalf("EnterTrialsFloor err=%v", err)
+	}
+	svc.OnTrialsBattleEnd(ctx, appcombat.StageBattleResult{BattleID: "t38", StageKey: stagerun.StageTrials, StageFloor: 1, PlayerIDs: []int64{80}, Won: true, EndedAt: now})
+	if len(diaryCalls) != 0 {
+		t.Fatalf("Trials win must NOT record diary 38, got %+v", diaryCalls)
+	}
+
+	svc.OnNineFloorBattleEnd(ctx, appcombat.StageBattleResult{BattleID: "n38", StageKey: stagerun.StageNineFloor, StageFloor: 1, PlayerIDs: []int64{80, 81}, Won: true, EndedAt: now})
+	if diaryCalls[80] != 1 || diaryCalls[81] != 1 {
+		t.Fatalf("NineFloor win must record diary 38 once per player, got %+v", diaryCalls)
+	}
+}
+
+func TestFIX79R1_R2_TrialsOnStageBattleEndRetriesOnce(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 12, 27, 10, 0, 0, 0, time.FixedZone("ICT", 7*3600))
+	c1 := domainchar.NewCharacter(uuid.New(), "RetryHero", 1, 0)
+	c1.ID, c1.Level, c1.MapID = 82, 140, 9
+	feat := &failOnceOrCharFeatRepo{
+		multiFeatRepo: multiFeatRepo{byChar: map[int64]map[string]*domainfeature.CharacterFeatureState{}},
+	}
+	svc := NewService(feat, &multiCharRepo{chars: map[int64]*domainchar.Character{82: c1}}, nil, zap.NewNop())
+	svc.nowFn = func() time.Time { return now }
+	if _, err := svc.EnterTrialsFloor(ctx, []*domainchar.Character{c1}, 1, nil); err != nil {
+		t.Fatalf("EnterTrialsFloor err=%v", err)
+	}
+	feat.failCount = 1
+	svc.OnTrialsBattleEnd(ctx, appcombat.StageBattleResult{BattleID: "tr1", StageKey: stagerun.StageTrials, StageFloor: 1, PlayerIDs: []int64{82}, Won: true, EndedAt: now})
+	p := svc.TrialsPanelInit(ctx, 82)
+	if _, ok := p["kt"].(map[string]interface{})["1"]; !ok {
+		t.Fatalf("expected retry to save floor 1 clear, got %#v", p)
+	}
 }

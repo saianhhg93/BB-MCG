@@ -1,18 +1,21 @@
-// Shared RTMP bag slot sync helper for atomic item.Ledger changes.
+// Shared RTMP bag slot sync helpers for atomic item.Ledger changes and stage pending reward flushes.
 package utils
 
 import (
 	"context"
 
 	appitem "mcgame-server/internal/application/item"
-	domainitem "mcgame-server/internal/domain/item"
+	"mcgame-server/internal/application/stagerun"
 	"mcgame-server/internal/infrastructure/rtmp"
+
+	"go.uber.org/zap"
 )
 
-func SendLedgerBagUpdates(ctx context.Context, conn *rtmp.Connection, itemSvc *appitem.Service, charID int64, changes appitem.LedgerChanges) {
+func SendLedgerBagUpdates(_ context.Context, conn *rtmp.Connection, itemSvc *appitem.Service, _ int64, changes appitem.LedgerChanges) {
 	if conn == nil || itemSvc == nil {
 		return
 	}
+	SendInventoryChanges(conn, changes.Stacks)
 	for _, it := range changes.Added {
 		if it == nil {
 			continue
@@ -21,29 +24,24 @@ func SendLedgerBagUpdates(ctx context.Context, conn *rtmp.Connection, itemSvc *a
 		if dto == nil {
 			continue
 		}
-		_ = conn.SendCallback("onAddItem", dto)
+		_ = conn.SendCallback("onAddCharactorSlot", dto)
 	}
-	for _, ch := range changes.Stacks {
-		if ch.Item == nil {
-			continue
-		}
-		sid := float64(ch.Item.CalculateSID())
-		if ch.Deleted || ch.Item.StackCount <= 0 {
-			_ = conn.SendCallback("onDelCharactorSlot", float64(ch.Item.ID), sid)
-			continue
-		}
-		_ = conn.SendCallback("onUpdateCharactorSlot", float64(ch.Item.ID), sid, ch.Item.StackCount)
+}
+
+func SendStageFlushResult(ctx context.Context, conn *rtmp.Connection, itemSvc *appitem.Service, charID int64, res *stagerun.FlushResult, flushErr error, logger *zap.Logger, stage string) {
+	if flushErr != nil && logger != nil {
+		logger.Warn("stage pending reward flush error",
+			zap.String("stage", stage),
+			zap.Int64("char_id", charID),
+			zap.Error(flushErr))
 	}
-	if changes.TempBag {
-		if items, err := itemSvc.GetAllItems(ctx, charID); err == nil {
-			tempItems := make([]*domainitem.Item, 0)
-			for _, it := range items {
-				if it != nil && it.SlotType == domainitem.SlotTypeTempBag {
-					tempItems = append(tempItems, it)
-				}
-			}
-			dtos := itemSvc.BuildClientItemDTOList(tempItems)
-			_ = conn.SendCallback("onUpdateTempBag", dtos)
-		}
+	if res == nil {
+		return
+	}
+	if res.GrantedCount > 0 {
+		SendLedgerBagUpdates(ctx, conn, itemSvc, charID, res.Changes)
+	}
+	if res.BagFull && res.Notice != "" && conn != nil {
+		_ = conn.SendCallback("onSystemMidMsg", res.Notice)
 	}
 }

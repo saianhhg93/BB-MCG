@@ -49,15 +49,7 @@ func (h *Handler) flushNineFloorPending(ctx *rtmp.RPCContext, charID int64) {
 		return
 	}
 	res, err := h.service.FlushNineFloorPending(ctx.Context, charID)
-	if err != nil || res == nil {
-		return
-	}
-	if res.GrantedCount > 0 {
-		rtmputils.SendLedgerBagUpdates(ctx.Context, ctx.Connection, h.itemSvc, charID, res.Changes)
-	}
-	if res.BagFull && res.Notice != "" {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", res.Notice)
-	}
+	rtmputils.SendStageFlushResult(ctx.Context, ctx.Connection, h.itemSvc, charID, res, err, h.logger, stagerun.StageNineFloor)
 }
 
 func (h *Handler) InitNineFloorPanel(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
@@ -154,9 +146,7 @@ func (h *Handler) GetNineBossAward(ctx *rtmp.RPCContext, args []interface{}) (in
 	}
 	charID := ctx.Connection.GetCharacterID()
 	res := h.service.ClaimNineFloorAwardDetailed(ctx.Context, charID, floorID, awardType)
-	if res.Flush != nil && res.Flush.GrantedCount > 0 {
-		rtmputils.SendLedgerBagUpdates(ctx.Context, ctx.Connection, h.itemSvc, charID, res.Flush.Changes)
-	}
+	rtmputils.SendStageFlushResult(ctx.Context, ctx.Connection, h.itemSvc, charID, res.Flush, res.FlushErr, h.logger, stagerun.StageNineFloor)
 	if res.OK {
 		rtmputils.SendLedgerBagUpdates(ctx.Context, ctx.Connection, h.itemSvc, charID, res.Changes)
 		if res.GoldChanged && res.Char != nil {

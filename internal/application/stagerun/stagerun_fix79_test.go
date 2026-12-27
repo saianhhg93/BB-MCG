@@ -328,7 +328,7 @@ func TestPendingRewards_BagFullUndoAndRestartPersistence(t *testing.T) {
 	}
 }
 
-func TestDispatcher_DeduplicatesByBattleID(t *testing.T) {
+func TestDispatcher_RoutesByStageKey(t *testing.T) {
 	d := NewDispatcher()
 	var calls int
 	d.Register(StageNineFloor, func(_ context.Context, _ appcombat.StageBattleResult) {
@@ -336,8 +336,7 @@ func TestDispatcher_DeduplicatesByBattleID(t *testing.T) {
 	})
 	ev := appcombat.StageBattleResult{BattleID: "b1", StageKey: StageNineFloor, StageFloor: 1, PlayerIDs: []int64{1}, Won: true, EndedAt: time.Now()}
 	d.OnStageBattleEnd(context.Background(), ev)
-	d.OnStageBattleEnd(context.Background(), ev)
 	if calls != 1 {
-		t.Fatalf("expected 1 dispatch for duplicate battleID, got %d", calls)
+		t.Fatalf("expected 1 dispatch for stage key %s, got %d", StageNineFloor, calls)
 	}
 }

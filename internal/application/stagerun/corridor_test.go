@@ -3,12 +3,27 @@ package stagerun
 
 import (
 	"context"
+	"errors"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	appcombat "mcgame-server/internal/application/combat"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 )
+
+type failOnceSaveRepo struct {
+	*memFeatureRepo
+	failLeft atomic.Int32
+}
+
+func (r *failOnceSaveRepo) UpsertCharacterFeatureState(ctx context.Context, st *domainfeature.CharacterFeatureState) error {
+	if r.failLeft.Add(-1) >= 0 {
+		return errors.New("transient db write error")
+	}
+	return r.memFeatureRepo.UpsertCharacterFeatureState(ctx, st)
+}
 
 func TestCorridorService_ProgressRewardsAndDailyReset(t *testing.T) {
 	ctx := context.Background()
@@ -63,5 +78,43 @@ func TestCorridorService_ProgressRewardsAndDailyReset(t *testing.T) {
 	minTop, acc, err := svc.GroupAccessibleFloor(ctx, []int64{1, 2})
 	if err != nil || minTop != 2 || acc != 3 {
 		t.Fatalf("party (5,2) expected minTop=2 acc=3, got minTop=%d acc=%d err=%v", minTop, acc, err)
+	}
+}
+
+func TestCorridorService_OnStageBattleEndRetriesOnce(t *testing.T) {
+	ctx := context.Background()
+	baseRepo := newMemFeatureRepo()
+	repo := &failOnceSaveRepo{memFeatureRepo: baseRepo}
+	repo.failLeft.Store(1)
+	svc := NewCorridorService(NewStateStore(repo), makeItemSvc(newMemItemRepo(10)))
+	svc.OnStageBattleEnd(ctx, appcombat.StageBattleResult{BattleID: "retry1", StageKey: StageCorridor, StageFloor: 1, PlayerIDs: []int64{9}, Won: true})
+	if top, err := svc.GetProgress(ctx, 9); err != nil || top != 1 {
+		t.Fatalf("expected retry to persist top=1, got top=%d err=%v", top, err)
+	}
+}
+
+func TestCorridorService_Concurrent20DailyClaimsOnlyOneSucceeds(t *testing.T) {
+	ctx := context.Background()
+	repo := newMemFeatureRepo()
+	itemRepo := newMemItemRepo(10)
+	store := NewStateStore(repo)
+	_ = store.Save(ctx, 1, domainfeature.FeatureCorridor, map[string]interface{}{"top": 3})
+	svc := NewCorridorService(store, makeItemSvc(itemRepo))
+
+	var wins atomic.Int32
+	var wg sync.WaitGroup
+	for i := 0; i < 20; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			res, err := svc.ClaimDailyReward(ctx, 1)
+			if err == nil && res != nil && res.BagID == CorridorDailyBoxLow {
+				wins.Add(1)
+			}
+		}()
+	}
+	wg.Wait()
+	if wins.Load() != 1 || itemRepo.countAll() != 1 {
+		t.Fatalf("expected exactly 1 daily bag granted across 20 concurrent claims, wins=%d items=%d", wins.Load(), itemRepo.countAll())
 	}
 }

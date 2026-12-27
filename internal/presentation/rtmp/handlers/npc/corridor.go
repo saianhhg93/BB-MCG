@@ -35,19 +35,7 @@ func (h *Handler) flushCorridorPending(ctx *rtmp.RPCContext, charID int64) {
 		return
 	}
 	res, err := h.corridorService.FlushPending(ctx.Context, charID)
-	if err != nil {
-		h.logger.Warn("corridor flush pending failed", zap.Int64("char_id", charID), zap.Error(err))
-		return
-	}
-	if res == nil {
-		return
-	}
-	if res.GrantedCount > 0 {
-		rtmputils.SendLedgerBagUpdates(ctx.Context, ctx.Connection, h.itemService, charID, res.Changes)
-	}
-	if res.BagFull && res.Notice != "" {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", res.Notice)
-	}
+	rtmputils.SendStageFlushResult(ctx.Context, ctx.Connection, h.itemService, charID, res, err, h.logger, stagerun.StageCorridor)
 }
 
 func (h *Handler) corridorRoster(ctx *rtmp.RPCContext, charID int64) (bool, bool, bool, []*domainchar.Character, error) {
@@ -225,12 +213,12 @@ func (h *Handler) handleCorridorScript(ctx *rtmp.RPCContext, characterID int64, 
 			return true, nil
 		}
 		res, err := h.corridorService.ClaimDailyReward(ctx.Context, characterID)
+		if res != nil {
+			rtmputils.SendStageFlushResult(ctx.Context, ctx.Connection, h.itemService, characterID, res.Flush, err, h.logger, stagerun.StageCorridor)
+		}
 		if err != nil {
 			_ = ctx.Connection.SendCallback("onNpcMsg", 2309, "Không thể nhận thưởng hằng ngày.")
 			return true, nil
-		}
-		if res.Flush != nil && res.Flush.GrantedCount > 0 {
-			rtmputils.SendLedgerBagUpdates(ctx.Context, ctx.Connection, h.itemService, characterID, res.Flush.Changes)
 		}
 		if res.BagID > 0 {
 			rtmputils.SendLedgerBagUpdates(ctx.Context, ctx.Connection, h.itemService, characterID, res.Changes)

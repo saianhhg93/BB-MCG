@@ -98,6 +98,14 @@ func (s *StateStore) Update(ctx context.Context, charID int64, featureKey string
 	return out, err
 }
 
+func (s *StateStore) UpdateWithRetry(ctx context.Context, charID int64, featureKey string, fn func(st map[string]interface{}) (bool, error)) (map[string]interface{}, error) {
+	out, err := s.Update(ctx, charID, featureKey, fn)
+	if err != nil {
+		return s.Update(ctx, charID, featureKey, fn)
+	}
+	return out, nil
+}
+
 func CloneMap(src map[string]interface{}) map[string]interface{} {
 	if src == nil {
 		return make(map[string]interface{})

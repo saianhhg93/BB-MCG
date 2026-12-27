@@ -11,8 +11,9 @@ Shared stage progression framework added in `FIX_79` (reusable by `FIX_80`–`FI
 - `formation.go`: `BuildFormation` validates every boss/minion ID exists in `gamedata.Manager` (no fallback substitution) and sets `BossFlag > 0` on every enemy so `NormalizeEncounterTemplateForPlayer` never downscales.
 - `store.go`: `StateStore` wraps `player.character_stat_features` (`FeatureCorridor = "corridor"`, `FeatureNineFloor = "nine_floor"`, `FeatureTrials = "trials"`) with per-character mutexes. Read/write errors propagate and never overwrite saved state.
 - `pending.go`: Idempotent `pending` reward queue (`FlushPending`) and atomic `GrantAtomic` using `item.Ledger` with rollback on save failure. Bag-full notice: `"Túi đồ đã đầy, quà vượt tầng được giữ lại"`.
-- `recorder.go`: `Dispatcher` deduplicates `combat.Service.EndBattle` callbacks by `battleID`. Only battles with `BossCtx.Source == "stage"` created via `combat.Service.StartStageBattle` record progress.
-- `party.go` / `recorder.go`: Party leader check (`"Chỉ trưởng nhóm mới có thể khiêu chiến"`), `StageMinPlayers = 1`, per-member eligibility errors naming the failing player.
+- `recorder.go`: `Dispatcher` routes `combat.Service.EndBattle` callbacks by `StageKey`. Deduplication lives in `Battle.MarkStageRecorded()` (only battles with `BossCtx.Source == "stage"` created via `combat.Service.StartStageBattle` record progress). Party leader check (`"Chỉ trưởng nhóm mới có thể khiêu chiến"`), `StageMinPlayers = 1`, and per-member eligibility helpers also live in `recorder.go`.
+- `rtmp/utils/ledger_callbacks.go`: `SendLedgerBagUpdates` delegates stack updates to `SendInventoryChanges` (`onUpChaSlotStackNum` / `onDelCharactorSlot`) and emits `onAddCharactorSlot` for new items. `SendStageFlushResult` pushes `res.Changes` whenever `GrantedCount > 0`, even if a later bundle fails, and logs errors.
+- Persistence retry (`FIX_79_R1`): all three `OnStageBattleEnd` hooks use `StateStore.UpdateWithRetry` (retry once + error log with `char_id`, `stage`, `floor`, `battle_id`).
 
 ## Systems
 1. **Hành Lang Vô Tận (`stagerun/corridor.go`, `handlers/npc/corridor.go`):**
@@ -28,8 +29,9 @@ Shared stage progression framework added in `FIX_79` (reusable by `FIX_80`–`FI
    - `TrialsOpen()` is now `true`. `DotaOpen()` and `HMTResetOpen()` stay `false`.
    - K6 maps: F1 `561` (NPC `2098`, 15m), F2 `559` (`2100`, 15m), F3 `558` (`2102`, 20m), F4 `560` (`2099`, 20m), F5 `576` (`2101`, 25m). 3 lives per run.
    - D9 migration (`v = 2`) wipes `kt`, `sc`, `nf`, `n`, `endAt`, `life`, `run` while **preserving `a` and `at`**.
-   - Daily attempt reset (5/day at 00:00 ICT) while preserving weekly `kt`. `kt`/`sc` only update on win before `endAt`. Stars: 70/60/40 for 0/1/2 losses (best kept).
-   - 30s timeout expiry in `events/lifecycle_scheduler.go` (skips active battles) and login resume/evict in `auth/login.go`. `trialsAwardTakeByGold` returns `"Tính năng này chưa mở."`.
+   - Daily attempt reset (5/day at 00:00 ICT) while preserving weekly `kt`. `kt`/`sc` only update on win before `endAt`. Stars: 70/60/40 for 0/1/2 losses (best kept). Does **not** record diary `38` (diary `38` is Kiếp Nạn Vô Ưu only).
+   - `EnterTrialsFloor` persists attempt deductions for the entire party before moving DB positions, rolling back prior members if any save fails.
+   - 30s timeout expiry in `events/lifecycle_scheduler.go` (skips active battles) and login resume/evict in `auth/login.go` (`trials_timer.go`). `trialsAwardTakeByGold` returns `"Tính năng này chưa mở."`.
 
 ## Reward Seed (`supabase/seeds/zzz_fix79_stage_rewards.sql`)
 - Registered in `supabase/seeds/auto_apply_seeds.txt`. Updates 24 items (`4926–4935`, `4725–4734`, `4591–4592`, `4673–4674`) with `guaranteed: true` (86 rows total, idempotent).

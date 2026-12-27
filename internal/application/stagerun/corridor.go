@@ -12,11 +12,14 @@ import (
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	pkgerrors "mcgame-server/pkg/errors"
 	"mcgame-server/pkg/gametime"
+
+	"go.uber.org/zap"
 )
 
 type CorridorService struct {
 	store   *StateStore
 	itemSvc *appitem.Service
+	logger  *zap.Logger
 	nowFn   func() time.Time
 }
 
@@ -31,7 +34,14 @@ func NewCorridorService(store *StateStore, itemSvc *appitem.Service) *CorridorSe
 	return &CorridorService{
 		store:   store,
 		itemSvc: itemSvc,
+		logger:  zap.NewNop(),
 		nowFn:   gametime.Now,
+	}
+}
+
+func (s *CorridorService) SetLogger(l *zap.Logger) {
+	if l != nil {
+		s.logger = l
 	}
 }
 
@@ -89,7 +99,7 @@ func (s *CorridorService) OnStageBattleEnd(ctx context.Context, ev appcombat.Sta
 		if charID <= 0 {
 			continue
 		}
-		_, _ = s.store.Update(ctx, charID, domainfeature.FeatureCorridor, func(st map[string]interface{}) (bool, error) {
+		_, err := s.store.UpdateWithRetry(ctx, charID, domainfeature.FeatureCorridor, func(st map[string]interface{}) (bool, error) {
 			curTop := clampCorridorTop(ReadInt(st, "top", 0))
 			if floor <= curTop {
 				return false, nil
@@ -99,6 +109,14 @@ func (s *CorridorService) OnStageBattleEnd(ctx context.Context, ev appcombat.Sta
 			QueuePending(st, fmt.Sprintf("corridor_first_%d", floor), []RewardGrant{{TemplateID: boxID, Qty: 1}})
 			return true, nil
 		})
+		if err != nil && s.logger != nil {
+			s.logger.Error("stage battle end save failed after retry",
+				zap.Int64("char_id", charID),
+				zap.String("stage", StageCorridor),
+				zap.Int("floor", floor),
+				zap.String("battle_id", ev.BattleID),
+				zap.Error(err))
+		}
 	}
 }
 
@@ -109,10 +127,10 @@ func (s *CorridorService) FlushPending(ctx context.Context, charID int64) (*Flus
 func (s *CorridorService) ClaimDailyReward(ctx context.Context, charID int64) (*CorridorDailyResult, error) {
 	out := &CorridorDailyResult{}
 	flush, err := s.FlushPending(ctx, charID)
-	if err != nil {
-		return nil, err
-	}
 	out.Flush = flush
+	if err != nil {
+		return out, err
+	}
 
 	today := gametime.DayKey(s.now())
 	err = s.store.WithLock(charID, func() error {

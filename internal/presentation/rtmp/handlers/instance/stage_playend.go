@@ -19,14 +19,8 @@ func (h *Handler) OnStageBattlePlayEnd(ctx *rtmp.RPCContext, charID int64, battl
 	switch battle.BossCtx.StageKey {
 	case stagerun.StageCorridor:
 		if h.corridorSvc != nil {
-			if res, err := h.corridorSvc.FlushPending(ctx.Context, charID); err == nil && res != nil {
-				if res.GrantedCount > 0 {
-					rtmputils.SendLedgerBagUpdates(ctx.Context, ctx.Connection, h.itemSvc, charID, res.Changes)
-				}
-				if res.BagFull && res.Notice != "" {
-					_ = ctx.Connection.SendCallback("onSystemMidMsg", res.Notice)
-				}
-			}
+			res, err := h.corridorSvc.FlushPending(ctx.Context, charID)
+			rtmputils.SendStageFlushResult(ctx.Context, ctx.Connection, h.itemSvc, charID, res, err, h.logger, stagerun.StageCorridor)
 		}
 	case stagerun.StageNineFloor:
 		h.flushNineFloorPending(ctx, charID)
@@ -53,14 +47,8 @@ func (h *Handler) HandleStageLogin(ctx *rtmp.RPCContext, char *domainchar.Charac
 		return
 	}
 	if h.corridorSvc != nil {
-		if res, err := h.corridorSvc.FlushPending(ctx.Context, char.ID); err == nil && res != nil {
-			if res.GrantedCount > 0 {
-				rtmputils.SendLedgerBagUpdates(ctx.Context, ctx.Connection, h.itemSvc, char.ID, res.Changes)
-			}
-			if res.BagFull && res.Notice != "" {
-				_ = ctx.Connection.SendCallback("onSystemMidMsg", res.Notice)
-			}
-		}
+		res, err := h.corridorSvc.FlushPending(ctx.Context, char.ID)
+		rtmputils.SendStageFlushResult(ctx.Context, ctx.Connection, h.itemSvc, char.ID, res, err, h.logger, stagerun.StageCorridor)
 	}
 	h.flushNineFloorPending(ctx, char.ID)
 	if h.service != nil && stagerun.IsTrialsMap(char.MapID) {

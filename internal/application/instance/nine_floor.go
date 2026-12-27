@@ -15,6 +15,8 @@ import (
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	pkgerrors "mcgame-server/pkg/errors"
 	"mcgame-server/pkg/gametime"
+
+	"go.uber.org/zap"
 )
 
 const (
@@ -27,6 +29,7 @@ type NineFloorClaimResult struct {
 	Changes     appitem.LedgerChanges
 	GoldChanged bool
 	Flush       *stagerun.FlushResult
+	FlushErr    error
 	Notice      string
 	OK          bool
 }
@@ -36,7 +39,7 @@ func isRestrictedNineFloorMap(mapID int, copyFlag int) bool {
 		return true
 	}
 	switch {
-	case mapID == 78 || mapID == 110:
+	case mapID == 69 || mapID == 78 || mapID == 110:
 		return true
 	case mapID >= 79 && mapID <= 86:
 		return true
@@ -156,7 +159,7 @@ func (s *Service) OnNineFloorBattleEnd(ctx context.Context, ev appcombat.StageBa
 		if charID <= 0 {
 			continue
 		}
-		_, err := s.stateStore.Update(ctx, charID, domainfeature.FeatureNineFloor, func(st map[string]interface{}) (bool, error) {
+		_, err := s.stateStore.UpdateWithRetry(ctx, charID, domainfeature.FeatureNineFloor, func(st map[string]interface{}) (bool, error) {
 			s.normalizeNineFloorState(st, today)
 			topFloor := stagerun.ReadInt(st, "f", 0)
 			if floor > topFloor {
@@ -175,7 +178,18 @@ func (s *Service) OnNineFloorBattleEnd(ctx context.Context, ev appcombat.StageBa
 			}
 			return true, nil
 		})
-		if err == nil && s.dailyActRecorder != nil {
+		if err != nil {
+			if s.logger != nil {
+				s.logger.Error("stage battle end save failed after retry",
+					zap.Int64("char_id", charID),
+					zap.String("stage", stagerun.StageNineFloor),
+					zap.Int("floor", floor),
+					zap.String("battle_id", ev.BattleID),
+					zap.Error(err))
+			}
+			continue
+		}
+		if s.dailyActRecorder != nil {
 			_ = s.dailyActRecorder(ctx, charID, "38", 1)
 		}
 	}
@@ -214,8 +228,9 @@ func (s *Service) ClaimNineFloorAwardDetailed(ctx context.Context, charID int64,
 		out.Notice = "Không tìm thấy nhân vật."
 		return out
 	}
-	flush, _ := s.FlushNineFloorPending(ctx, charID)
+	flush, flushErr := s.FlushNineFloorPending(ctx, charID)
 	out.Flush = flush
+	out.FlushErr = flushErr
 
 	today := gametime.DayKey(s.nowFn())
 	_ = s.stateStore.WithLock(charID, func() error {
@@ -336,21 +351,6 @@ func (s *Service) ClaimNineFloorAwardDetailed(ctx context.Context, charID int64,
 		return nil
 	})
 	return out
-}
-
-func (s *Service) AttachNineFloorBoss(ctx context.Context, charID int64, floor int) (int, bool) {
-	if !NineFloorOpen() || s.charRepo == nil {
-		return 0, false
-	}
-	char, err := s.charRepo.FindByID(ctx, charID)
-	if err != nil || char == nil {
-		return 0, false
-	}
-	_, msg, vErr := s.ValidateNineFloorChallenge(ctx, []*domainchar.Character{char}, char.MapID, 0, floor, nil)
-	if vErr != nil || msg != "" {
-		return 0, false
-	}
-	return floor, true
 }
 
 func (s *Service) GetNineBossAward(ctx context.Context, charID int64, floorID, awardType int) (*domainchar.Character, map[string]interface{}, bool) {
