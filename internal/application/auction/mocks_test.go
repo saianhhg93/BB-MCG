@@ -46,6 +46,41 @@ func (r *memAuctionRepo) ListActive(_ context.Context, _ int) ([]*domainauction.
 	return out, nil
 }
 
+func (r *memAuctionRepo) ListActiveBySeller(_ context.Context, sellerID int64) ([]*domainauction.Auction, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var out []*domainauction.Auction
+	for _, a := range r.auctions {
+		if a.Status == domainauction.StatusActive && a.SellerID == sellerID {
+			cp := *a
+			out = append(out, &cp)
+		}
+	}
+	return out, nil
+}
+
+func (r *memAuctionRepo) GetActiveByID(_ context.Context, auctionID int64) (*domainauction.Auction, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	a, ok := r.auctions[auctionID]
+	if !ok || a.Status != domainauction.StatusActive {
+		return nil, nil
+	}
+	cp := *a
+	return &cp, nil
+}
+
+func (r *memAuctionRepo) GetByID(_ context.Context, auctionID int64) (*domainauction.Auction, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	a, ok := r.auctions[auctionID]
+	if !ok {
+		return nil, nil
+	}
+	cp := *a
+	return &cp, nil
+}
+
 func (r *memAuctionRepo) ListExpiredActiveIDs(_ context.Context, limit int) ([]int64, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

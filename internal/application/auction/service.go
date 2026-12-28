@@ -20,18 +20,21 @@ import (
 )
 
 type ListedRow struct {
-	Auction   *domainauction.Auction
-	ItemName  string
-	ItemKind  int
-	ItemType  int
-	ReqLevel  int
-	ColorCode int
+	Auction      *domainauction.Auction
+	ItemName     string
+	ItemKind     int
+	ItemType     int
+	ReqLevel     int
+	ColorCode    int
+	DisplayColor int
+	IsEquipment  bool
 }
 
 type CreateResult struct {
-	Row        *ListedRow
-	RemovedSID int
-	Seller     *domainchar.Character
+	Row            *ListedRow
+	RemovedSID     int
+	OriginalItemID int64
+	Seller         *domainchar.Character
 }
 
 type BuyoutResult struct {
@@ -78,21 +81,11 @@ func (s *Service) Search(ctx context.Context, filter domainauction.SearchFilter)
 	if err != nil {
 		return 0, nil, err
 	}
-
-	sellerSet := make(map[int64]struct{}, len(auctions))
-	sellerIDs := make([]int64, 0, len(auctions))
-	for _, a := range auctions {
-		if _, exists := sellerSet[a.SellerID]; !exists && a.SellerID > 0 {
-			sellerSet[a.SellerID] = struct{}{}
-			sellerIDs = append(sellerIDs, a.SellerID)
-		}
-	}
-	names, _ := s.repo.GetCharacterNames(ctx, sellerIDs)
+	s.fillParticipantNames(ctx, auctions)
 
 	nameFilter := strings.ToLower(strings.TrimSpace(filter.Name))
 	out := make([]*ListedRow, 0, len(auctions))
 	for _, a := range auctions {
-		a.SellerName = names[a.SellerID]
 		row := s.enrichRow(a)
 		if filter.SellerID > 0 && a.SellerID != filter.SellerID {
 			continue
@@ -115,6 +108,98 @@ func (s *Service) Search(ctx context.Context, filter domainauction.SearchFilter)
 		out = append(out, row)
 	}
 	return s.version.Load(), out, nil
+}
+
+func (s *Service) ListBySeller(ctx context.Context, sellerID int64) ([]*ListedRow, error) {
+	auctions, err := s.repo.ListActiveBySeller(ctx, sellerID)
+	if err != nil {
+		return nil, err
+	}
+	s.fillParticipantNames(ctx, auctions)
+	out := make([]*ListedRow, 0, len(auctions))
+	for _, a := range auctions {
+		out = append(out, s.enrichRow(a))
+	}
+	return out, nil
+}
+
+func (s *Service) GetActiveAuctionItem(ctx context.Context, auctionID int64) (*domainitem.Item, error) {
+	synthID, ok := domainauction.EncodeSyntheticItemID(auctionID)
+	if !ok {
+		return nil, nil
+	}
+	a, err := s.repo.GetActiveByID(ctx, auctionID)
+	if err != nil || a == nil {
+		return nil, err
+	}
+	cleanProps, meta := domainitem.ExtractTransferMeta(a.ItemProperties)
+	itemType := s.resolveItemType(a.TemplateID)
+	if meta.HasItemType {
+		itemType = meta.ItemType
+	}
+	colorCode := meta.ColorCode
+	if !meta.HasColorCode && itemType == domainitem.ItemTypeEquipment && s.gameData != nil {
+		if eq := s.gameData.GetEquipment(a.TemplateID); eq != nil {
+			colorCode = int(eq.ColorCode)
+			if colorCode <= 0 {
+				colorCode = int(eq.Color)
+			}
+		}
+	}
+	it := domainitem.NewItem(0, a.TemplateID, itemType, domainitem.SlotTypeBag, 0)
+	it.ID = synthID
+	it.StackCount = a.StackCount
+	it.IsBound = false
+	it.ColorCode = colorCode
+	if meta.HasStarLevel {
+		it.StarLevel = meta.StarLevel
+	}
+	if meta.HasEnchantLv {
+		it.EnchantLevel = meta.EnchantLevel
+	}
+	if meta.Durability != nil {
+		dur := *meta.Durability
+		it.Durability = &dur
+	}
+	if meta.MaxDurability != nil {
+		maxDur := *meta.MaxDurability
+		it.MaxDurability = &maxDur
+	}
+	if cleanProps != nil {
+		it.Properties = cleanProps
+	} else {
+		it.Properties = map[string]interface{}{}
+	}
+	return it, nil
+}
+
+func (s *Service) fillParticipantNames(ctx context.Context, auctions []*domainauction.Auction) {
+	seen := make(map[int64]struct{}, len(auctions)*2)
+	ids := make([]int64, 0, len(auctions)*2)
+	for _, a := range auctions {
+		if a.SellerID > 0 {
+			if _, ok := seen[a.SellerID]; !ok {
+				seen[a.SellerID] = struct{}{}
+				ids = append(ids, a.SellerID)
+			}
+		}
+		if a.BidderID > 0 {
+			if _, ok := seen[a.BidderID]; !ok {
+				seen[a.BidderID] = struct{}{}
+				ids = append(ids, a.BidderID)
+			}
+		}
+	}
+	if len(ids) == 0 {
+		return
+	}
+	names, _ := s.repo.GetCharacterNames(ctx, ids)
+	for _, a := range auctions {
+		a.SellerName = names[a.SellerID]
+		if a.BidderID > 0 {
+			a.BidderName = names[a.BidderID]
+		}
+	}
 }
 
 func (s *Service) CreateAuction(ctx context.Context, sellerID int64, req domainauction.CreateRequest) (*CreateResult, error) {
@@ -213,7 +298,13 @@ func (s *Service) CreateAuction(ctx context.Context, sellerID int64, req domaina
 		ExpiresAt:      time.Now().Add(time.Duration(req.DurationHrs) * time.Hour),
 		Status:         domainauction.StatusActive,
 	}
-	if _, err := s.repo.Create(ctx, a); err != nil {
+	id, err := s.repo.Create(ctx, a)
+	if err == nil {
+		if _, synthOK := domainauction.EncodeSyntheticItemID(id); !synthOK {
+			err = errors.New("auction id exceeds synthetic range")
+		}
+	}
+	if err != nil {
 		restored, addErr := s.itemService.AddItemWithBindAndColorAtSlot(ctx, sellerID, it.TemplateID, it.ItemType, it.StackCount, it.IsBound, it.ColorCode, it.SlotType, it.SlotIndex)
 		if addErr == nil && restored != nil && len(it.Properties) > 0 {
 			_ = s.itemService.UpdateItemProperties(ctx, restored, it.Properties)
@@ -225,9 +316,10 @@ func (s *Service) CreateAuction(ctx context.Context, sellerID int64, req domaina
 	}
 	s.version.Add(1)
 	return &CreateResult{
-		Row:        s.enrichRow(a),
-		RemovedSID: removedSID,
-		Seller:     seller,
+		Row:            s.enrichRow(a),
+		RemovedSID:     removedSID,
+		OriginalItemID: it.ID,
+		Seller:         seller,
 	}, nil
 }
 

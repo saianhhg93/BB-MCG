@@ -42,6 +42,48 @@ func (r *AuctionRepository) ListActive(ctx context.Context, limit int) ([]*domai
 	return out, rows.Err()
 }
 
+func (r *AuctionRepository) ListActiveBySeller(ctx context.Context, sellerID int64) ([]*domainauction.Auction, error) {
+	rows, err := r.pool.Query(ctx, `select * from player.auctions where seller_id = $1 and status = 0 order by created_at desc limit 200`, sellerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []*domainauction.Auction
+	for rows.Next() {
+		a, scanErr := scanAuctionRow(rows)
+		if scanErr != nil {
+			return nil, scanErr
+		}
+		out = append(out, a)
+	}
+	return out, rows.Err()
+}
+
+func (r *AuctionRepository) GetActiveByID(ctx context.Context, auctionID int64) (*domainauction.Auction, error) {
+	row := r.pool.QueryRow(ctx, `select * from player.auctions where id = $1 and status = 0 limit 1`, auctionID)
+	a, err := scanAuctionRow(row)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return a, nil
+}
+
+func (r *AuctionRepository) GetByID(ctx context.Context, auctionID int64) (*domainauction.Auction, error) {
+	row := r.pool.QueryRow(ctx, `select * from player.auctions where id = $1 limit 1`, auctionID)
+	a, err := scanAuctionRow(row)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return a, nil
+}
+
 func (r *AuctionRepository) ListExpiredActiveIDs(ctx context.Context, limit int) ([]int64, error) {
 	if limit <= 0 {
 		limit = 50

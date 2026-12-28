@@ -5,6 +5,7 @@ package npc
 
 import (
 	"context"
+	"strconv"
 	"sync"
 
 	appchar "mcgame-server/internal/application/character"
@@ -30,6 +31,10 @@ import (
 
 	"go.uber.org/zap"
 )
+
+type auctionListProvider interface {
+	BuildMyAuctionList(ctx context.Context, sellerID int64) (map[string]interface{}, error)
+}
 
 type questNotifyPusher interface {
 	PushCollectQuestNpcStates(ctx *rtmp.RPCContext, charID int64)
@@ -74,8 +79,10 @@ type Handler struct {
 	herbTaskMu          sync.Mutex
 	herbTasks           map[uint32]*herbTask
 	questNotify         questNotifyPusher
+	auctionProvider     auctionListProvider
 	groupStateRefresher func(ctx context.Context, groupID int64)
 	logger              *zap.Logger
+	callbackFn          func(conn *rtmp.Connection, method string, args ...interface{}) error
 }
 
 func NewHandler(sceneService *appscene.Service, charService *appchar.Service, questService *appquest.Service, sceneManager *rtmp.SceneManager, accountRepo auth.AccountRepository, logger *zap.Logger) *Handler {
@@ -123,6 +130,35 @@ func (h *Handler) SetItemService(itemService *appitem.Service) {
 
 func (h *Handler) SetQuestNotifyHelper(helper questNotifyPusher) {
 	h.questNotify = helper
+}
+
+func (h *Handler) SetAuctionProvider(provider auctionListProvider) {
+	h.auctionProvider = provider
+}
+
+func (h *Handler) buildMyAuctionList(ctx *rtmp.RPCContext) map[string]interface{} {
+	if h.auctionProvider == nil || ctx == nil || ctx.CharacterID == "" {
+		return map[string]interface{}{}
+	}
+	charID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
+	if err != nil {
+		return map[string]interface{}{}
+	}
+	list, err := h.auctionProvider.BuildMyAuctionList(ctx.Context, charID)
+	if err != nil || list == nil {
+		if err != nil {
+			h.logger.Warn("Failed to load seller auction list", zap.Int64("char_id", charID), zap.Error(err))
+		}
+		return map[string]interface{}{}
+	}
+	return list
+}
+
+func (h *Handler) sendCallback(conn *rtmp.Connection, method string, args ...interface{}) error {
+	if h.callbackFn != nil {
+		return h.callbackFn(conn, method, args...)
+	}
+	return conn.SendCallback(method, args...)
 }
 
 func (h *Handler) SetLottoService(lottoService *applotto.Service) {

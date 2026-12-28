@@ -7,33 +7,75 @@ import (
 )
 
 func (s *Service) enrichRow(a *domainauction.Auction) *ListedRow {
+	_, meta := domainitem.ExtractTransferMeta(a.ItemProperties)
 	row := &ListedRow{
 		Auction:  a,
 		ItemName: "",
 		ItemKind: 1,
 		ItemType: 28,
 	}
+	isWing := false
+	if meta.HasItemType {
+		row.IsEquipment = meta.ItemType == domainitem.ItemTypeEquipment
+	}
 	if s.gameData != nil {
-		if tpl := s.gameData.GetItem(a.TemplateID); tpl != nil {
+		if meta.HasItemType {
+			if row.IsEquipment {
+				if eq := s.gameData.GetEquipment(a.TemplateID); eq != nil {
+					row.ItemName = eq.Name
+					row.ItemKind = int(eq.Kind)
+					row.ItemType = int(eq.Type)
+					row.ReqLevel = int(eq.ReqLevel)
+					row.ColorCode = int(eq.ColorCode)
+					if row.ColorCode <= 0 {
+						row.ColorCode = int(eq.Color)
+					}
+					isWing = int(eq.Kind) == 13
+				}
+			} else if tpl := s.gameData.GetItem(a.TemplateID); tpl != nil {
+				row.ItemName = tpl.Name
+				row.ItemKind = int(tpl.Kind)
+				row.ItemType = int(tpl.Type)
+				row.ReqLevel = int(tpl.ReqLevel)
+				row.ColorCode = int(tpl.Color)
+			}
+		} else if tpl := s.gameData.GetItem(a.TemplateID); tpl != nil {
 			row.ItemName = tpl.Name
 			row.ItemKind = int(tpl.Kind)
 			row.ItemType = int(tpl.Type)
 			row.ReqLevel = int(tpl.ReqLevel)
 			row.ColorCode = int(tpl.Color)
 		} else if eq := s.gameData.GetEquipment(a.TemplateID); eq != nil {
+			row.IsEquipment = true
 			row.ItemName = eq.Name
 			row.ItemKind = int(eq.Kind)
 			row.ItemType = int(eq.Type)
 			row.ReqLevel = int(eq.ReqLevel)
-			row.ColorCode = int(eq.Color)
+			row.ColorCode = int(eq.ColorCode)
+			if row.ColorCode <= 0 {
+				row.ColorCode = int(eq.Color)
+			}
+			isWing = int(eq.Kind) == 13
 		}
 	}
-	if v, ok := a.ItemProperties["colorCode"]; ok {
-		if c, okNum := v.(float64); okNum {
-			row.ColorCode = int(c)
-		} else if cInt, okInt := v.(int); okInt {
-			row.ColorCode = cInt
+	if meta.HasColorCode {
+		row.ColorCode = meta.ColorCode
+	}
+	if row.IsEquipment {
+		if isWing {
+			wc := row.ColorCode
+			if wc < 0 {
+				wc = 0
+			}
+			if wc > 4 {
+				wc = 4
+			}
+			row.DisplayColor = wc
+		} else {
+			row.DisplayColor = domainitem.EquipmentDisplayColorFromColorCode(row.ColorCode)
 		}
+	} else {
+		row.DisplayColor = row.ColorCode
 	}
 	return row
 }

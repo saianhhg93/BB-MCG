@@ -2,7 +2,10 @@
 package auction
 
 import (
+	"context"
+	"math"
 	"strconv"
+	"time"
 
 	appauction "mcgame-server/internal/application/auction"
 	domainauction "mcgame-server/internal/domain/auction"
@@ -13,8 +16,9 @@ import (
 )
 
 type Handler struct {
-	service *appauction.Service
-	logger  *zap.Logger
+	service    *appauction.Service
+	logger     *zap.Logger
+	callbackFn func(conn *rtmp.Connection, method string, args ...interface{}) error
 }
 
 func NewHandler(service *appauction.Service, logger *zap.Logger) *Handler {
@@ -22,6 +26,28 @@ func NewHandler(service *appauction.Service, logger *zap.Logger) *Handler {
 		logger = zap.NewNop()
 	}
 	return &Handler{service: service, logger: logger}
+}
+
+func (h *Handler) sendCallback(conn *rtmp.Connection, method string, args ...interface{}) error {
+	if h.callbackFn != nil {
+		return h.callbackFn(conn, method, args...)
+	}
+	if conn == nil {
+		return nil
+	}
+	return conn.SendCallback(method, args...)
+}
+
+func (h *Handler) BuildMyAuctionList(ctx context.Context, sellerID int64) (map[string]interface{}, error) {
+	rows, err := h.service.ListBySeller(ctx, sellerID)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]interface{}, len(rows))
+	for _, r := range rows {
+		out[strconv.FormatInt(r.Auction.ID, 10)] = rowToDTO(r)
+	}
+	return out, nil
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
@@ -134,17 +160,26 @@ func (h *Handler) processCreate(ctx *rtmp.RPCContext, charID int64, payload map[
 
 	if ctx != nil && ctx.Connection != nil {
 		if res.RemovedSID > 0 && req.SlotID > 0 {
-			_ = ctx.Connection.SendCallback("onDelCharactorSlot", float64(req.SlotID), res.RemovedSID)
+			_ = h.sendCallback(ctx.Connection, "onDelCharactorSlot", float64(req.SlotID), res.RemovedSID)
 		}
 		if res.Seller != nil {
-			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
+			_ = h.sendCallback(ctx.Connection, "onUPP", map[string]interface{}{
 				"money":     res.Seller.Money,
 				"moneyBind": res.Seller.MoneyBind,
 				"gold":      res.Seller.Gold,
 			})
 		}
 		if res.Row != nil {
-			_ = ctx.Connection.SendCallback("onAddAuction", rowToDTO(res.Row))
+			dto := rowToDTO(res.Row)
+			if res.OriginalItemID > 0 {
+				clearDTO := make(map[string]interface{}, len(dto))
+				for k, v := range dto {
+					clearDTO[k] = v
+				}
+				clearDTO["itemId"] = float64(res.OriginalItemID)
+				_ = h.sendCallback(ctx.Connection, "onAddAuction", clearDTO)
+			}
+			_ = h.sendCallback(ctx.Connection, "onAddAuction", dto)
 		}
 	}
 	return true
@@ -160,11 +195,14 @@ func (h *Handler) CancelAuction(ctx *rtmp.RPCContext, args []interface{}) (inter
 		return false, nil
 	}
 	if _, err := h.service.CancelAuction(ctx.Context, charID, auctionID); err != nil {
-		h.logger.Warn("cancelAuction failed", zap.Int64("char_id", charID), zap.Int64("auction_id", auctionID), zap.Error(err))
+		h.logger.Info("cancelAuction rejected", zap.Int64("char_id", charID), zap.Int64("auction_id", auctionID), zap.Error(err))
+		if ctx != nil && ctx.Connection != nil {
+			_ = h.sendCallback(ctx.Connection, "onSystemMidMsgOrNote", "Không thể hủy đấu giá này.")
+		}
 		return false, nil
 	}
 	if ctx != nil && ctx.Connection != nil {
-		_ = ctx.Connection.SendCallback("onCancelAuction", float64(auctionID))
+		_ = h.sendCallback(ctx.Connection, "onDelAuction", float64(auctionID))
 	}
 	return true, nil
 }
@@ -227,10 +265,20 @@ func rowToDTO(r *appauction.ListedRow) map[string]interface{} {
 	if w, ok := a.ItemProperties["wants"]; ok && w != nil {
 		wants = w
 	}
+	clientTableType := 28
+	if r.IsEquipment {
+		clientTableType = 18
+	}
+	synthID, _ := domainauction.EncodeSyntheticItemID(a.ID)
+	hoursLeft := math.Ceil(time.Until(a.ExpiresAt).Hours())
+	if hoursLeft < 0 {
+		hoursLeft = 0
+	}
 	return map[string]interface{}{
 		"id":          float64(a.ID),
 		"sellerId":    float64(a.SellerID),
 		"wn":          a.SellerName,
+		"pn":          a.BidderName,
 		"name":        r.ItemName,
 		"auctionType": a.CurrencyType,
 		"nowMoney":    float64(nowMoney),
@@ -239,11 +287,15 @@ func rowToDTO(r *appauction.ListedRow) map[string]interface{} {
 		"maxGold":     float64(maxGold),
 		"itemKind":    r.ItemKind,
 		"itemType":    r.ItemType,
-		"itemId":      a.TemplateID,
+		"type":        clientTableType,
+		"tid":         a.TemplateID,
+		"itemId":      float64(synthID),
 		"stackNum":    a.StackCount,
 		"reqLevel":    r.ReqLevel,
+		"color":       r.DisplayColor,
 		"colorCode":   int64(r.ColorCode),
 		"wants":       wants,
+		"lastTime":    hoursLeft,
 		"endTime":     float64(a.ExpiresAt.UnixMilli()),
 	}
 }

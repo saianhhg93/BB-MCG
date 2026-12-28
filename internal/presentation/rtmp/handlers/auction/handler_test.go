@@ -22,6 +22,15 @@ type stubAuctionHandlerRepo struct {
 func (r *stubAuctionHandlerRepo) ListActive(_ context.Context, _ int) ([]*domainauction.Auction, error) {
 	return r.rows, nil
 }
+func (r *stubAuctionHandlerRepo) ListActiveBySeller(_ context.Context, _ int64) ([]*domainauction.Auction, error) {
+	return r.rows, nil
+}
+func (r *stubAuctionHandlerRepo) GetActiveByID(_ context.Context, _ int64) (*domainauction.Auction, error) {
+	return nil, nil
+}
+func (r *stubAuctionHandlerRepo) GetByID(_ context.Context, _ int64) (*domainauction.Auction, error) {
+	return nil, nil
+}
 func (r *stubAuctionHandlerRepo) ListExpiredActiveIDs(_ context.Context, _ int) ([]int64, error) {
 	return nil, nil
 }

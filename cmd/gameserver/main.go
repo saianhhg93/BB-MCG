@@ -1278,6 +1278,8 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	auctionService := appauction.NewService(auctionRepo, characterRepo, itemService, mailService, gameDataManager, log)
 	auctionHandler := auctionhandler.NewHandler(auctionService, log)
 	auctionHandler.RegisterHandlers(dispatcher)
+	npcHandler.SetAuctionProvider(auctionHandler)
+	gamedataHandler.SetAuctionItemViewer(auctionService)
 
 	auctionSweepStop := make(chan struct{})
 	defer close(auctionSweepStop)

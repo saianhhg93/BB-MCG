@@ -17,6 +17,7 @@ type Handler struct {
 	guildService *appguild.Service
 	itemService  *appitem.Service
 	pets         petViewer
+	auctions     auctionItemViewer
 	logger       *zap.Logger
 }
 

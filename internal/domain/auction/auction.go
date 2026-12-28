@@ -29,6 +29,7 @@ type Auction struct {
 	CurrentBid     int64
 	CurrencyType   int
 	BidderID       int64
+	BidderName     string
 	BidCount       int
 	CreatedAt      time.Time
 	ExpiresAt      time.Time
@@ -62,6 +63,9 @@ type CreateRequest struct {
 
 type Repository interface {
 	ListActive(ctx context.Context, limit int) ([]*Auction, error)
+	ListActiveBySeller(ctx context.Context, sellerID int64) ([]*Auction, error)
+	GetActiveByID(ctx context.Context, auctionID int64) (*Auction, error)
+	GetByID(ctx context.Context, auctionID int64) (*Auction, error)
 	ListExpiredActiveIDs(ctx context.Context, limit int) ([]int64, error)
 	GetCharacterNames(ctx context.Context, ids []int64) (map[int64]string, error)
 	Create(ctx context.Context, a *Auction) (int64, error)

@@ -89,9 +89,9 @@ func (h *Handler) NpcFuncClick(ctx *rtmp.RPCContext, args []interface{}) (interf
 				data := map[string]interface{}{
 					"flag":          true,
 					"npcId":         npcID,
-					"myAuctionList": map[string]interface{}{},
+					"myAuctionList": h.buildMyAuctionList(ctx),
 				}
-				if err := ctx.Connection.SendCallback("onInitViewAuctionP", data); err != nil {
+				if err := h.sendCallback(ctx.Connection, "onInitViewAuctionP", data); err != nil {
 					h.logger.Error("Failed to send onInitViewAuctionP", zap.Error(err))
 				}
 				return nil, nil

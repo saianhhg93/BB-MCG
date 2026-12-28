@@ -104,6 +104,20 @@ func (h *Handler) getAllDataConfig(ctx *rtmp.RPCContext, rpcCtx context.Context,
 }
 
 func (h *Handler) getSingleDataConfig(ctx *rtmp.RPCContext, rpcCtx context.Context, repo gamedatastore.Repository, tableType int, tableName string, recordID int) (interface{}, error) {
+	if recordData, handled := h.resolveAuctionInstanceRecord(ctx, rpcCtx, repo, tableType, recordID); handled {
+		if recordData == nil {
+			return map[string]interface{}{
+				"type": tableType,
+				"data": nil,
+			}, nil
+		}
+		return map[string]interface{}{
+			"type":  tableType,
+			"data":  recordData,
+			"index": recordID,
+		}, nil
+	}
+
 	recordJSON, err := h.getCurrentCharacterItemInstanceJSON(ctx, tableType, recordID)
 	if err != nil {
 		return nil, pkgerrors.Wrap(err, "failed to resolve live item instance")

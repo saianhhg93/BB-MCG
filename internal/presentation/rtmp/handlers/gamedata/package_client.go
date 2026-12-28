@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	domainauction "mcgame-server/internal/domain/auction"
 	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
@@ -41,6 +42,24 @@ func (h *Handler) GetDataPackageClient(ctx *rtmp.RPCContext, args []interface{})
 
 	repo := h.gameData.GetRepository()
 	rpcCtx := context.Background()
+
+	if recordData, handled := h.resolveAuctionInstanceRecord(ctx, rpcCtx, repo, tableType, recordID); handled {
+		if recordData == nil {
+			return nil, pkgerrors.ErrNotFound
+		}
+		response := map[string]interface{}{
+			"type": tableType,
+			"inst": recordData,
+			"temp": recordData,
+		}
+		if templateData := loadTemplateRecordData(rpcCtx, repo, tableType, recordData); templateData != nil {
+			response["temp"] = templateData
+		}
+		if _, ok := recordData["t"]; !ok {
+			recordData["t"] = -1
+		}
+		return response, nil
+	}
 
 	recordJSON, err := h.getCurrentCharacterItemInstanceJSON(ctx, tableType, recordID)
 	if err != nil {
@@ -92,6 +111,22 @@ func (h *Handler) GetItemInstF(ctx *rtmp.RPCContext, args []interface{}) (interf
 
 	repo := h.gameData.GetRepository()
 	rpcCtx := context.Background()
+
+	if _, isSynth := domainauction.DecodeSyntheticItemID(int64(itemID)); isSynth {
+		if recordData, handled := h.resolveAuctionInstanceRecord(ctx, rpcCtx, repo, 28, itemID); handled && recordData != nil {
+			if f, ok := recordData["f"]; ok {
+				return f, nil
+			}
+			return "{}", nil
+		}
+		if recordData, handled := h.resolveAuctionInstanceRecord(ctx, rpcCtx, repo, 18, itemID); handled && recordData != nil {
+			if f, ok := recordData["f"]; ok {
+				return f, nil
+			}
+			return "{}", nil
+		}
+		return "{}", nil
+	}
 
 	tableType := 28
 	tableName := models.TableIDToName[tableType]
