@@ -38,9 +38,9 @@ Nhờ đó lỗ hổng gọi thẳng `takeQuest` / `takeBuildQuest` / `finishQue
   - `-1686`: lì xì năm mới (1 lần/nhân vật/đợt, dùng chung 4 mức cấp `1686–1689`, khoá theo `LuckyMoneyBatchDay`).
   - `-1691`: đổi chữ (5 lần/ngày tính chung 2/3/4 chữ: ra `1` túi `1158` / `2` túi `1159` / `4` túi `1160`).
   - `-1762`: nộp 100 kẹo (1 lần/ngày: 1 `Đông Huyền Lệnh Kỳ` `731` + EXP theo `1762–1765`, cộng cho cả pet đang theo).
-- **Thứ tự nguyên tử (`C.4`):** `LockCharacter` → lấy nhân vật → kiểm điều kiện/map `9`/lịch/cấp → `Ledger.Take` từ túi nhiệm vụ + `Room` → `ConsumeDailyUse` → trao đồ/tiền/EXP → `SavePlayer`.
-  - Lỗi DB ở bước `ConsumeDailyUse`: `Undo` đồ, **không** `RefundDailyUse` vì chưa biết DB đã trừ chưa; ghi log `Error`.
-  - Lỗi bước trao đồ/lưu nhân vật: `Undo` đồ, hoàn lại nhân vật và `RefundDailyUse`.
+- **Thứ tự nguyên tử (`R1` / `R2`, thay cho C.4 cũ):** `LockCharacter` → lấy nhân vật → kiểm điều kiện/map `9`/lịch/cấp và **đếm** đủ đồ trong túi nhiệm vụ (chưa trừ) → `Room` → `ConsumeDailyUse` → `Give` → `Take` → tiền/EXP/`Update` → `SavePlayer`.
+  - Hết lượt, túi đầy, hoặc lỗi DB ở bước `ConsumeDailyUse`: chưa đụng vào đồ nên không cần `Undo` (ID và số lượng chồng giữ nguyên); lỗi DB vẫn **không** `RefundDailyUse` và ghi log `Error`.
+  - Lỗi bước `Give`/`Take`/cập nhật nhân vật: `Undo` đồ, hoàn lại nhân vật, `RefundDailyUse`, và trả `Ledger` kèm lỗi (`ExtractRollbackLedger`) để handler gửi `SendLedger` cập nhật lại ID mới cho client. Nếu `Undo` lỗi, ghi log `Error` đủ `character_id`, `action`, `consumed_items`, `granted_items` để bù tay.
   - Lỗi `SavePlayer`: giữ nguyên phần thưởng trong cache, ghi log `Error`.
   - Server sập giữa bước trừ lượt và `SavePlayer`: ưu tiên không nhân đôi quà; tra log `Info` (`Tet claim granted` / `Tet claim refused` với `character_id`, `action`, `reason`) để bù tay.
 

@@ -49,14 +49,14 @@ const (
 )
 
 var (
-	DefaultTetStartAt             = time.Date(2027, 1, 30, 0, 0, 0, 0, gametime.ICT)
-	DefaultTetDropEndAt           = time.Date(2027, 2, 21, 0, 0, 0, 0, gametime.ICT)
-	DefaultTetExchangeEndAt       = time.Date(2027, 2, 24, 0, 0, 0, 0, gametime.ICT)
-	DefaultTetLuckyMoneyBatchDay  = time.Date(2027, 1, 30, 0, 0, 0, 0, gametime.ICT)
-	TetCandyCreatureIDs           = []int{5, 12, 43, 44, 47, 54, 65, 70}
-	TetLuckyMoneyQuestIDs         = []int{1686, 1687, 1688, 1689}
-	TetCandyQuestIDs              = []int{1762, 1763, 1764, 1765}
-	tetCandyCreatureSet           = map[int]bool{5: true, 12: true, 43: true, 44: true, 47: true, 54: true, 65: true, 70: true}
+	DefaultTetStartAt            = time.Date(2027, 1, 30, 0, 0, 0, 0, gametime.ICT)
+	DefaultTetDropEndAt          = time.Date(2027, 2, 21, 0, 0, 0, 0, gametime.ICT)
+	DefaultTetExchangeEndAt      = time.Date(2027, 2, 24, 0, 0, 0, 0, gametime.ICT)
+	DefaultTetLuckyMoneyBatchDay = time.Date(2027, 1, 30, 0, 0, 0, 0, gametime.ICT)
+	TetCandyCreatureIDs          = []int{5, 12, 43, 44, 47, 54, 65, 70}
+	TetLuckyMoneyQuestIDs        = []int{1686, 1687, 1688, 1689}
+	TetCandyQuestIDs             = []int{1762, 1763, 1764, 1765}
+	tetCandyCreatureSet          = map[int]bool{5: true, 12: true, 43: true, 44: true, 47: true, 54: true, 65: true, 70: true}
 )
 
 type TetConfig struct {

@@ -119,6 +119,9 @@ func (h *Handler) execTetClaimScript(ctx *rtmp.RPCContext, characterID int64, fu
 		res, err = h.festivalService.SubmitCandy(ctx.Context, characterID, mapID)
 	}
 	if err != nil {
+		if rollbackLedger := appfestival.ExtractRollbackLedger(err); rollbackLedger != nil && h.itemService != nil && ctx != nil && ctx.Connection != nil {
+			rtmputils.SendLedger(ctx.Connection, rollbackLedger, h.itemService.BuildClientItemDTO)
+		}
 		_ = ctx.Connection.SendCallback("onNpcMsg", appfestival.TetEnvoyNPCID, appfestival.UserMessage(err))
 		return
 	}

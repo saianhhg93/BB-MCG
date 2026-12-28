@@ -49,7 +49,7 @@ func (r *npcTetCharRepo) Update(_ context.Context, c *domainchar.Character) erro
 	r.char = &cp
 	return nil
 }
-func (r *npcTetCharRepo) Delete(_ context.Context, _ int64) error          { return nil }
+func (r *npcTetCharRepo) Delete(_ context.Context, _ int64) error                { return nil }
 func (r *npcTetCharRepo) ExistsByName(_ context.Context, _ string) (bool, error) { return false, nil }
 func (r *npcTetCharRepo) UpdatePosition(_ context.Context, _ int64, _ domainchar.Position) error {
 	return nil

@@ -26,11 +26,11 @@ type tetDropRateStub struct {
 	questMult int
 }
 
-func (r tetDropRateStub) ExpMultiplier() float64       { return 1 }
-func (r tetDropRateStub) DropMultiplier() float64      { return r.dropMult }
-func (r tetDropRateStub) GoldMultiplier() float64      { return 1 }
-func (r tetDropRateStub) QuestDropMultiplier() int     { return r.questMult }
-func (r tetDropRateStub) PetExpShareRatio() float64    { return 0.5 }
+func (r tetDropRateStub) ExpMultiplier() float64    { return 1 }
+func (r tetDropRateStub) DropMultiplier() float64   { return r.dropMult }
+func (r tetDropRateStub) GoldMultiplier() float64   { return 1 }
+func (r tetDropRateStub) QuestDropMultiplier() int  { return r.questMult }
+func (r tetDropRateStub) PetExpShareRatio() float64 { return 0.5 }
 func (r tetDropRateStub) PetCatchRates() PetCatchRateConfig {
 	return DefaultPetCatchRateConfig()
 }
@@ -182,7 +182,7 @@ func (r *tetDropCharRepo) Update(_ context.Context, c *domainchar.Character) err
 	r.chars[cp.ID] = &cp
 	return nil
 }
-func (r *tetDropCharRepo) Delete(_ context.Context, _ int64) error          { return nil }
+func (r *tetDropCharRepo) Delete(_ context.Context, _ int64) error                { return nil }
 func (r *tetDropCharRepo) ExistsByName(_ context.Context, _ string) (bool, error) { return false, nil }
 func (r *tetDropCharRepo) UpdatePosition(_ context.Context, _ int64, _ domainchar.Position) error {
 	return nil

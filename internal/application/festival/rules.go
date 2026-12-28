@@ -11,10 +11,7 @@ import (
 
 func (s *Service) BuildRulesText() string {
 	cfg := s.cfg
-	start := gametime.InICT(cfg.StartAt).Format("02/01/2027")
-	if !cfg.StartAt.IsZero() {
-		start = gametime.InICT(cfg.StartAt).Format("02/01/2006")
-	}
+	start := gametime.InICT(cfg.StartAt).Format("02/01/2006")
 	dropEnd := gametime.InICT(cfg.DropEndAt.Add(-time.Second)).Format("02/01/2006")
 	exchEnd := gametime.InICT(cfg.ExchangeEndAt.Add(-time.Second)).Format("02/01/2006")
 

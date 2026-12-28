@@ -20,9 +20,10 @@ import (
 )
 
 type tetTestCharRepo struct {
-	mu      sync.Mutex
-	chars   map[int64]*domainchar.Character
-	failUpd bool
+	mu       sync.Mutex
+	chars    map[int64]*domainchar.Character
+	failUpd  bool
+	onUpdate func()
 }
 
 func (r *tetTestCharRepo) FindByID(_ context.Context, id int64) (*domainchar.Character, error) {
@@ -54,6 +55,9 @@ func (r *tetTestCharRepo) Create(_ context.Context, c *domainchar.Character) err
 func (r *tetTestCharRepo) Update(_ context.Context, c *domainchar.Character) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.onUpdate != nil {
+		r.onUpdate()
+	}
 	if r.failUpd {
 		return errors.New("char update failed")
 	}
@@ -61,7 +65,7 @@ func (r *tetTestCharRepo) Update(_ context.Context, c *domainchar.Character) err
 	r.chars[cp.ID] = &cp
 	return nil
 }
-func (r *tetTestCharRepo) Delete(_ context.Context, _ int64) error          { return nil }
+func (r *tetTestCharRepo) Delete(_ context.Context, _ int64) error                { return nil }
 func (r *tetTestCharRepo) ExistsByName(_ context.Context, _ string) (bool, error) { return false, nil }
 func (r *tetTestCharRepo) UpdatePosition(_ context.Context, _ int64, _ domainchar.Position) error {
 	return nil
@@ -72,10 +76,12 @@ func (r *tetTestCharRepo) SpendVigor(_ context.Context, _ int64, _ int) (int, in
 }
 
 type tetTestItemRepo struct {
-	mu      sync.Mutex
-	items   map[int64]*domainitem.Item
-	nextID  int64
-	failAdd bool
+	mu            sync.Mutex
+	items         map[int64]*domainitem.Item
+	nextID        int64
+	failAdd       bool
+	failCreateAll bool
+	failDelete    bool
 }
 
 func newTetTestItemRepo() *tetTestItemRepo {
@@ -132,15 +138,14 @@ func (r *tetTestItemRepo) FindBySlot(_ context.Context, charID int64, slotType d
 func (r *tetTestItemRepo) Create(_ context.Context, it *domainitem.Item) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.failCreateAll {
+		return errors.New("create failed")
+	}
 	if r.failAdd && it.SlotType == domainitem.SlotTypeBag {
 		return errors.New("give failed")
 	}
-	if it.ID == 0 {
-		it.ID = r.nextID
-		r.nextID++
-	} else if it.ID >= r.nextID {
-		r.nextID = it.ID + 1
-	}
+	it.ID = r.nextID
+	r.nextID++
 	cp := *it
 	r.items[cp.ID] = &cp
 	return nil
@@ -155,6 +160,10 @@ func (r *tetTestItemRepo) Update(_ context.Context, it *domainitem.Item) error {
 func (r *tetTestItemRepo) Delete(_ context.Context, id int64) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.failDelete {
+		r.failDelete = false
+		return errors.New("delete failed")
+	}
 	delete(r.items, id)
 	return nil
 }

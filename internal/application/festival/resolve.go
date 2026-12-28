@@ -44,6 +44,52 @@ type ClaimResult struct {
 	Ledger        *appitem.Ledger
 }
 
+type RollbackError struct {
+	Err    error
+	Ledger *appitem.Ledger
+}
+
+func (e *RollbackError) Error() string { return e.Err.Error() }
+func (e *RollbackError) Unwrap() error { return e.Err }
+
+func wrapRollbackErr(err error, ledger *appitem.Ledger) error {
+	if err == nil || ledger == nil {
+		return err
+	}
+	return &RollbackError{Err: err, Ledger: ledger}
+}
+
+func ExtractRollbackLedger(err error) *appitem.Ledger {
+	var rb *RollbackError
+	if errors.As(err, &rb) {
+		return rb.Ledger
+	}
+	return nil
+}
+
+func formatRequirementItems(reqs []tetRequirement) []string {
+	out := make([]string, 0, len(reqs))
+	for _, req := range reqs {
+		out = append(out, fmt.Sprintf("%d:%d", req.templateID, req.qty))
+	}
+	return out
+}
+
+func formatGrantItems(grants []appitem.BagGrant) []string {
+	out := make([]string, 0, len(grants))
+	for _, g := range grants {
+		out = append(out, fmt.Sprintf("%d:%d", g.TemplateID, g.Count))
+	}
+	return out
+}
+
+func (s *Service) logRefusal(charID int64, action, reason string) {
+	s.logger.Info("Tet claim refused",
+		zap.Int64("character_id", charID),
+		zap.String("action", action),
+		zap.String("reason", reason))
+}
+
 func (s *Service) resolveLuckyMoneyTemplate(level int) (*models.QuestTemplate, error) {
 	templates := make([]*models.QuestTemplate, 0, len(TetLuckyMoneyQuestIDs))
 	minLv, maxLv := 9999, 0

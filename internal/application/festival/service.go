@@ -243,11 +243,14 @@ func (s *Service) executeClaim(
 		return nil, err
 	}
 
-	ledger := s.itemService.OpenLedger(charID)
+	type takeOp struct {
+		itemID int64
+		qty    int
+	}
+	takeOps := make([]takeOp, 0, len(plan.reqs))
 	for _, req := range plan.reqs {
 		carried, fErr := s.itemService.FindCarriedItemsByTemplate(ctx, charID, req.templateID, 29, -1)
 		if fErr != nil {
-			_ = ledger.Undo(ctx)
 			s.logger.Error("Tet claim failed reading quest bag",
 				zap.Int64("character_id", charID), zap.String("action", action), zap.Error(fErr))
 			return nil, &RuleError{Message: "Không thể kiểm tra vật phẩm trong túi nhiệm vụ.", Err: fErr}
@@ -261,23 +264,18 @@ func (s *Service) executeClaim(
 			if takeQty > remaining {
 				takeQty = remaining
 			}
-			if tErr := ledger.Take(ctx, it.ID, takeQty); tErr != nil {
-				_ = ledger.Undo(ctx)
-				s.logger.Error("Tet claim failed consuming quest bag item",
-					zap.Int64("character_id", charID), zap.String("action", action), zap.Error(tErr))
-				return nil, &RuleError{Message: "Không thể trừ vật phẩm sự kiện.", Err: tErr}
-			}
+			takeOps = append(takeOps, takeOp{itemID: it.ID, qty: takeQty})
 			remaining -= takeQty
 		}
 		if remaining > 0 {
-			_ = ledger.Undo(ctx)
 			s.logRefusal(charID, action, "missing_item")
 			return nil, &RuleError{Message: fmt.Sprintf("Không đủ %s (cần %d).", req.label, req.qty)}
 		}
 	}
+
+	ledger := s.itemService.OpenLedger(charID)
 	if len(plan.grants) > 0 {
 		if rErr := ledger.Room(ctx, plan.grants...); rErr != nil {
-			_ = ledger.Undo(ctx)
 			s.logRefusal(charID, action, "bag_full")
 			return nil, &RuleError{Message: "Túi đồ đã đầy, hãy dọn chỗ trống trước khi đổi quà.", Err: rErr}
 		}
@@ -285,7 +283,6 @@ func (s *Service) executeClaim(
 
 	ok, limErr := s.dailyLimiter.ConsumeDailyUse(ctx, charID, plan.counterKey, plan.counterDay, plan.limit)
 	if limErr != nil {
-		_ = ledger.Undo(ctx)
 		s.logger.Error("Tet claim daily counter DB error; counter NOT refunded",
 			zap.Int64("character_id", charID),
 			zap.String("action", action),
@@ -295,14 +292,20 @@ func (s *Service) executeClaim(
 		return nil, &RuleError{Message: "Hệ thống đang bận, không thể kiểm tra lượt nhận quà. Vui lòng thử lại sau.", Err: limErr}
 	}
 	if !ok {
-		_ = ledger.Undo(ctx)
 		s.logRefusal(charID, action, "limit_reached")
 		return nil, &RuleError{Message: plan.limitMsg}
 	}
 
 	charSnap := *char
 	rollbackStep4 := func() {
-		_ = ledger.Undo(ctx)
+		if uErr := ledger.Undo(ctx); uErr != nil {
+			s.logger.Error("Tet claim Undo failed; manual compensation required",
+				zap.Int64("character_id", charID),
+				zap.String("action", action),
+				zap.Strings("consumed_items", formatRequirementItems(plan.reqs)),
+				zap.Strings("granted_items", formatGrantItems(plan.grants)),
+				zap.Error(uErr))
+		}
 		*char = charSnap
 		if refErr := s.dailyLimiter.RefundDailyUse(ctx, charID, plan.counterKey, plan.counterDay, 1); refErr != nil {
 			s.logger.Error("Tet claim failed refunding daily counter after rollback",
@@ -319,7 +322,15 @@ func (s *Service) executeClaim(
 			rollbackStep4()
 			s.logger.Error("Tet claim failed granting item reward",
 				zap.Int64("character_id", charID), zap.String("action", action), zap.Int("template_id", g.TemplateID), zap.Error(gErr))
-			return nil, &RuleError{Message: "Không thể trao phần thưởng vật phẩm, vui lòng thử lại sau.", Err: gErr}
+			return nil, wrapRollbackErr(&RuleError{Message: "Không thể trao phần thưởng vật phẩm, vui lòng thử lại sau.", Err: gErr}, ledger)
+		}
+	}
+	for _, op := range takeOps {
+		if tErr := ledger.Take(ctx, op.itemID, op.qty); tErr != nil {
+			rollbackStep4()
+			s.logger.Error("Tet claim failed consuming quest bag item",
+				zap.Int64("character_id", charID), zap.String("action", action), zap.Error(tErr))
+			return nil, wrapRollbackErr(&RuleError{Message: "Không thể trừ vật phẩm sự kiện.", Err: tErr}, ledger)
 		}
 	}
 
@@ -353,7 +364,7 @@ func (s *Service) executeClaim(
 			rollbackStep4()
 			s.logger.Error("Tet claim failed updating character",
 				zap.Int64("character_id", charID), zap.String("action", action), zap.Error(uErr))
-			return nil, &RuleError{Message: "Không thể cập nhật phần thưởng nhân vật, vui lòng thử lại sau.", Err: uErr}
+			return nil, wrapRollbackErr(&RuleError{Message: "Không thể cập nhật phần thưởng nhân vật, vui lòng thử lại sau.", Err: uErr}, ledger)
 		}
 	}
 	if plan.expGain > 0 && s.petService != nil {
@@ -383,11 +394,4 @@ func (s *Service) executeClaim(
 		zap.Int64("exp_gained", res.ExpGained),
 		zap.Int("grants", len(plan.grants)))
 	return res, nil
-}
-
-func (s *Service) logRefusal(charID int64, action, reason string) {
-	s.logger.Info("Tet claim refused",
-		zap.Int64("character_id", charID),
-		zap.String("action", action),
-		zap.String("reason", reason))
 }
