@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	appitem "mcgame-server/internal/application/item"
 	appmail "mcgame-server/internal/application/mail"
@@ -69,14 +70,15 @@ type BuyoutResult struct {
 }
 
 type Service struct {
-	repo        domainauction.Repository
-	charRepo    domainchar.Repository
-	itemService *appitem.Service
-	mailService *appmail.Service
-	gameData    *gamedata.Manager
-	persister   PlayerPersister
-	logger      *zap.Logger
-	version     atomic.Int64
+	repo         domainauction.Repository
+	charRepo     domainchar.Repository
+	itemService  *appitem.Service
+	mailService  *appmail.Service
+	gameData     *gamedata.Manager
+	persister    PlayerPersister
+	logger       *zap.Logger
+	recheckDelay time.Duration
+	version      atomic.Int64
 }
 
 func NewService(

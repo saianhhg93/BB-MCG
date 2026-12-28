@@ -93,8 +93,22 @@ func (s *Service) PlaceBid(ctx context.Context, bidderID, auctionID, bidAmount i
 		RefundContent:      "Giá đặt của bạn đã bị người chơi khác vượt qua. Tiền đấu giá được hoàn lại đầy đủ.",
 	})
 	if sqlErr != nil {
-		if latest, rErr := s.repo.GetByID(ctx, auctionID); rErr == nil && latest != nil &&
-			latest.Status == domainauction.StatusActive && latest.BidderID == bidderID && latest.CurrentBid == bidAmount {
+		if isDefinitePreCommitError(sqlErr) {
+			s.refundCurrencyDelta(ctx, bidderID, basicCurr, charge)
+			return nil, sqlErr
+		}
+		latest, rErr := s.recheckAuctionByID(ctx, auctionID)
+		if rErr != nil {
+			s.logger.Error("Uncertain auction bid state; refusing blind refund",
+				zap.Int64("char_id", bidderID),
+				zap.Int64("auction_id", auctionID),
+				zap.Int("currency", basicCurr),
+				zap.Int64("amount", charge),
+				zap.Error(sqlErr),
+				zap.NamedError("recheck_err", rErr))
+			return nil, pendingReconciliationError()
+		}
+		if latest != nil && latest.Status == domainauction.StatusActive && latest.BidderID == bidderID && latest.CurrentBid == bidAmount {
 			a.CurrentBid = latest.CurrentBid
 			a.BidderID = latest.BidderID
 			a.BidCount = latest.BidCount
@@ -102,8 +116,19 @@ func (s *Service) PlaceBid(ctx context.Context, bidderID, auctionID, bidAmount i
 			s.version.Add(1)
 			return &BidResult{Row: s.enrichRow(a), Bidder: bidder}, nil
 		}
-		s.refundCurrencyDelta(ctx, bidderID, basicCurr, charge)
-		return nil, sqlErr
+		if latest == nil || latest.BidCount == a.BidCount || latest.CurrentBid < bidAmount {
+			s.refundCurrencyDelta(ctx, bidderID, basicCurr, charge)
+			return nil, sqlErr
+		}
+		s.logger.Error("Ambiguous auction bid state after recheck; refusing blind refund",
+			zap.Int64("char_id", bidderID),
+			zap.Int64("auction_id", auctionID),
+			zap.Int("currency", basicCurr),
+			zap.Int64("amount", charge),
+			zap.Int64("latest_bid", latest.CurrentBid),
+			zap.Int64("latest_bidder", latest.BidderID),
+			zap.Error(sqlErr))
+		return nil, pendingReconciliationError()
 	}
 	if !bidRes.OK {
 		s.logger.Info("auction bid rejected by db", zap.Int64("char_id", bidderID), zap.Int64("auction_id", auctionID), zap.String("code", bidRes.RejectCode))

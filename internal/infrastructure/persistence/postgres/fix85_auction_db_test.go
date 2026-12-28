@@ -35,7 +35,27 @@ func seedFIX85Chars(t *testing.T, pool *pgxpool.Pool, count int) []int64 {
 	t.Helper()
 	ctx := context.Background()
 	ids := make([]int64, 0, count)
+	uids := make([]uuid.UUID, 0, count)
 	prefix := fmt.Sprintf("fix85_%d_", time.Now().UnixNano())
+	t.Cleanup(func() {
+		cleanCtx := context.Background()
+		if len(ids) > 0 {
+			if _, err := pool.Exec(cleanCtx, `delete from player.mails where recipient_id = any($1)`, ids); err != nil {
+				t.Errorf("cleanup player.mails: %v", err)
+			}
+			if _, err := pool.Exec(cleanCtx, `delete from player.auctions where seller_id = any($1) or bidder_id = any($1)`, ids); err != nil {
+				t.Errorf("cleanup player.auctions: %v", err)
+			}
+			if _, err := pool.Exec(cleanCtx, `delete from player.characters where id = any($1)`, ids); err != nil {
+				t.Errorf("cleanup player.characters: %v", err)
+			}
+		}
+		if len(uids) > 0 {
+			if _, err := pool.Exec(cleanCtx, `delete from public.accounts where id = any($1)`, uids); err != nil {
+				t.Errorf("cleanup public.accounts: %v", err)
+			}
+		}
+	})
 	for i := 0; i < count; i++ {
 		uid := uuid.New()
 		name := fmt.Sprintf("%s%d", prefix, i)
@@ -46,6 +66,7 @@ func seedFIX85Chars(t *testing.T, pool *pgxpool.Pool, count int) []int64 {
 		if err != nil {
 			t.Fatalf("seed account %d: %v", i, err)
 		}
+		uids = append(uids, uid)
 		var cid int64
 		err = pool.QueryRow(ctx,
 			`insert into player.characters (account_id, name, class_id, gender)
@@ -53,16 +74,9 @@ func seedFIX85Chars(t *testing.T, pool *pgxpool.Pool, count int) []int64 {
 			uid, name,
 		).Scan(&cid)
 		if err != nil {
-			_, _ = pool.Exec(context.Background(), `delete from public.accounts where id = $1`, uid)
 			t.Fatalf("seed char %d: %v", i, err)
 		}
 		ids = append(ids, cid)
-		t.Cleanup(func() {
-			_, _ = pool.Exec(context.Background(), `delete from player.mails where recipient_id = $1`, cid)
-			_, _ = pool.Exec(context.Background(), `delete from player.auctions where seller_id = $1`, cid)
-			_, _ = pool.Exec(context.Background(), `delete from player.characters where id = $1`, cid)
-			_, _ = pool.Exec(context.Background(), `delete from public.accounts where id = $1`, uid)
-		})
 	}
 	return ids
 }

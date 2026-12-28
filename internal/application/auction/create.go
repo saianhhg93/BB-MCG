@@ -69,6 +69,15 @@ func (s *Service) CreateAuction(ctx context.Context, sellerID int64, req domaina
 		return nil, &UserError{Code: "item_bound", Message: "Không thể đấu giá vật phẩm đang khóa hoặc đang trang bị."}
 	}
 
+	beforeRows, err := s.repo.ListActiveBySeller(ctx, sellerID)
+	if err != nil {
+		return nil, err
+	}
+	beforeIDs := make(map[int64]struct{}, len(beforeRows))
+	for _, r := range beforeRows {
+		beforeIDs[r.ID] = struct{}{}
+	}
+
 	listingFee := computeListingFee(currType, startPrice, buyoutPrice, req.DurationHrs)
 	feeCurr := domainchar.BasicCurrencyMoney
 	feeDeducted := false
@@ -121,15 +130,53 @@ func (s *Service) CreateAuction(ctx context.Context, sellerID int64, req domaina
 	id, err := s.repo.Create(ctx, a)
 	if err == nil {
 		if _, synthOK := domainauction.EncodeSyntheticItemID(id); !synthOK {
-			err = &UserError{Code: "synth_overflow", Message: "Mã đấu giá đã vượt giới hạn hỗ trợ."}
+			s.cancelOverflowAuction(ctx, sellerID, id, feeDeducted, feeCurr, listingFee)
+			return nil, &UserError{Code: "synth_overflow", Message: "Mã đấu giá đã vượt giới hạn hỗ trợ, vật phẩm đã được hoàn trả qua thư."}
 		}
-	}
-	if err != nil {
-		_ = s.itemService.RestoreItemAtSlot(ctx, sellerID, it)
+	} else if isDefinitePreCommitError(err) {
+		s.restoreOrMailItem(ctx, sellerID, it, props)
 		if feeDeducted {
 			s.refundCurrencyDelta(ctx, sellerID, feeCurr, listingFee)
 		}
 		return nil, err
+	} else {
+		afterRows, rErr := s.recheckSellerAuctions(ctx, sellerID)
+		if rErr != nil {
+			s.logger.Error("Uncertain auction create state; refusing blind restore/refund",
+				zap.Int64("char_id", sellerID),
+				zap.Int("template_id", it.TemplateID),
+				zap.Int("stack_count", it.StackCount),
+				zap.Int("fee_currency", feeCurr),
+				zap.Int64("fee", listingFee),
+				zap.Error(err),
+				zap.NamedError("recheck_err", rErr))
+			return nil, pendingReconciliationError()
+		}
+		var matched *domainauction.Auction
+		for _, r := range afterRows {
+			if _, existed := beforeIDs[r.ID]; existed {
+				continue
+			}
+			if r.TemplateID == a.TemplateID && r.StackCount == a.StackCount &&
+				r.StartPrice == a.StartPrice && r.BuyoutPrice == a.BuyoutPrice &&
+				r.CurrencyType == a.CurrencyType {
+				matched = r
+				break
+			}
+		}
+		if matched == nil {
+			s.restoreOrMailItem(ctx, sellerID, it, props)
+			if feeDeducted {
+				s.refundCurrencyDelta(ctx, sellerID, feeCurr, listingFee)
+			}
+			return nil, err
+		}
+		if _, synthOK := domainauction.EncodeSyntheticItemID(matched.ID); !synthOK {
+			s.cancelOverflowAuction(ctx, sellerID, matched.ID, feeDeducted, feeCurr, listingFee)
+			return nil, &UserError{Code: "synth_overflow", Message: "Mã đấu giá đã vượt giới hạn hỗ trợ, vật phẩm đã được hoàn trả qua thư."}
+		}
+		a = matched
+		a.SellerName = seller.Name
 	}
 
 	s.version.Add(1)
@@ -139,4 +186,22 @@ func (s *Service) CreateAuction(ctx context.Context, sellerID int64, req domaina
 		OriginalItemID: it.ID,
 		Seller:         seller,
 	}, nil
+}
+
+func (s *Service) cancelOverflowAuction(ctx context.Context, sellerID, auctionID int64, feeDeducted bool, feeCurr int, listingFee int64) {
+	if res, cancelErr := s.repo.Settle(ctx, domainauction.SettleParams{
+		AuctionID:   auctionID,
+		Mode:        "cancel",
+		ActorID:     sellerID,
+		ItemTitle:   "Hủy đấu giá",
+		ItemContent: "Phiên đấu giá vượt giới hạn mã hỗ trợ, vật phẩm đã được hoàn trả qua thư.",
+	}); cancelErr != nil || res == nil || !res.OK {
+		s.logger.Error("Failed to cancel overflow auction",
+			zap.Int64("char_id", sellerID),
+			zap.Int64("auction_id", auctionID),
+			zap.Error(cancelErr))
+	}
+	if feeDeducted {
+		s.refundCurrencyDelta(ctx, sellerID, feeCurr, listingFee)
+	}
 }

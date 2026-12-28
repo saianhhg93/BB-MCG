@@ -3,12 +3,16 @@ package auction
 
 import (
 	"context"
+	"errors"
 	"math"
+	"time"
 
 	domainauction "mcgame-server/internal/domain/auction"
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
+	domainmail "mcgame-server/internal/domain/mail"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"go.uber.org/zap"
 )
 
@@ -199,4 +203,115 @@ func auctionCurrencyToBasic(currType int) int {
 		return domainchar.BasicCurrencyGold
 	}
 	return domainchar.BasicCurrencyMoney
+}
+
+func isDefinitePreCommitError(err error) bool {
+	if err == nil {
+		return false
+	}
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) {
+		return true
+	}
+	return pgconn.SafeToRetry(err)
+}
+
+func pendingReconciliationError() *UserError {
+	return &UserError{
+		Code:    "pending_reconciliation",
+		Message: "Giao dịch đang được hệ thống kiểm tra, vui lòng kiểm tra lại sau.",
+	}
+}
+
+func (s *Service) retryDelay() time.Duration {
+	if s.recheckDelay > 0 {
+		return s.recheckDelay
+	}
+	return 50 * time.Millisecond
+}
+
+func (s *Service) recheckAuctionByID(ctx context.Context, auctionID int64) (*domainauction.Auction, error) {
+	var lastErr error
+	delay := s.retryDelay()
+	for i := 0; i < 3; i++ {
+		if i > 0 {
+			time.Sleep(delay)
+		}
+		a, err := s.repo.GetByID(ctx, auctionID)
+		if err == nil {
+			return a, nil
+		}
+		lastErr = err
+	}
+	return nil, lastErr
+}
+
+func (s *Service) recheckSellerAuctions(ctx context.Context, sellerID int64) ([]*domainauction.Auction, error) {
+	var lastErr error
+	delay := s.retryDelay()
+	for i := 0; i < 3; i++ {
+		if i > 0 {
+			time.Sleep(delay)
+		}
+		rows, err := s.repo.ListActiveBySeller(ctx, sellerID)
+		if err == nil {
+			return rows, nil
+		}
+		lastErr = err
+	}
+	return nil, lastErr
+}
+
+func (s *Service) restoreOrMailItem(ctx context.Context, charID int64, orig *domainitem.Item, packedProps map[string]interface{}) {
+	if orig == nil {
+		return
+	}
+	var restoreErr error
+	if s.itemService != nil {
+		restoreErr = s.itemService.RestoreItemAtSlot(ctx, charID, orig)
+		if restoreErr == nil {
+			return
+		}
+		s.logger.Warn("RestoreItemAtSlot failed; falling back to system mail",
+			zap.Int64("char_id", charID),
+			zap.Int64("orig_item_id", orig.ID),
+			zap.Int("template_id", orig.TemplateID),
+			zap.Int("stack_count", orig.StackCount),
+			zap.Error(restoreErr))
+	}
+	if s.mailService != nil {
+		props := packedProps
+		if len(props) == 0 {
+			props = domainitem.PackTransferProperties(orig, nil)
+		}
+		att := []domainmail.Attachment{{
+			SlotIndex:  0,
+			TemplateID: orig.TemplateID,
+			StackCount: orig.StackCount,
+			IsBound:    orig.IsBound,
+			Properties: domainitem.StripWantsOnly(props),
+		}}
+		if _, err := s.mailService.SendSystemMail(ctx, charID, "Hoàn trả vật phẩm đấu giá", "Không thể trả trực tiếp vào túi đồ, vật phẩm đã được gửi qua thư.", 0, 0, att); err == nil {
+			return
+		} else if _, retryErr := s.mailService.SendSystemMail(ctx, charID, "Hoàn trả vật phẩm đấu giá", "Không thể trả trực tiếp vào túi đồ, vật phẩm đã được gửi qua thư.", 0, 0, att); retryErr == nil {
+			return
+		} else {
+			s.logger.Error("Failed to restore or mail auction item",
+				zap.Int64("char_id", charID),
+				zap.Int64("orig_item_id", orig.ID),
+				zap.Int("template_id", orig.TemplateID),
+				zap.Int("stack_count", orig.StackCount),
+				zap.Int("color_code", orig.ColorCode),
+				zap.Int("star_level", orig.StarLevel),
+				zap.Int("enchant_level", orig.EnchantLevel),
+				zap.Error(retryErr))
+			return
+		}
+	}
+	s.logger.Error("Failed to restore auction item and mail service unavailable",
+		zap.Int64("char_id", charID),
+		zap.Int64("orig_item_id", orig.ID),
+		zap.Int("template_id", orig.TemplateID),
+		zap.Int("stack_count", orig.StackCount),
+		zap.Error(restoreErr))
 }

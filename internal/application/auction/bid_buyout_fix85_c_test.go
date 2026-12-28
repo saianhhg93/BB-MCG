@@ -3,7 +3,6 @@ package auction
 
 import (
 	"context"
-	"errors"
 	"math"
 	"testing"
 	"time"
@@ -14,6 +13,7 @@ import (
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"go.uber.org/zap"
 )
 
@@ -144,7 +144,7 @@ func (r *failingPlaceBidRepo) PlaceBid(_ context.Context, _ domainauction.PlaceB
 	if r.beforeFail != nil {
 		r.beforeFail()
 	}
-	return nil, errors.New("simulated sql rejection")
+	return nil, &pgconn.PgError{Code: "40001", Message: "simulated serialization failure"}
 }
 
 func TestFIX85C_DeltaRefundPreservesConcurrentCharacterChanges(t *testing.T) {

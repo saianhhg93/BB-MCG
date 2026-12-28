@@ -48,3 +48,10 @@
   - D1–D10: trừ tiền ngay + hoàn qua thư khi bị vượt; bước giá tối thiểu `10` bạc / `1` vàng; người dẫn đầu nâng giá/mua ngay chỉ trừ phần chênh; không có giá mua ngay thì từ chối mua ngay; đặt giá `>=` giá mua ngay nhắc bấm Mua ngay; đã có bid thì cấm hủy; hết giờ có bid -> `StatusSold` (trừ phí sàn `5%`), không bid -> `StatusExpired`; phí đăng `Math.round(avg * pct / 100 + hrs * 5)` (`0.1%` bạc / `0.2%` vàng, `1..48h`); từ chối đổi đồ loại `3` (`auctionExchange` trả `{flag:false, code:"not_exchange", info}`); vàng `<= MaxInt32`.
   - Khóa `LockCharacter(buyerID)` trước khi gọi DB, gọi `PlayerCache.SavePlayer` trước khi gọi function SQL, lỗi commit thì đọc lại `GetByID` trước khi hoàn tiền theo delta (không ghi đè snapshot cũ).
   - `SweepExpired` chạy ngay lúc khởi động và định kỳ `5` phút/lần; thư đi cùng transaction `player.settle_auction`.
+- **R1–R5 & N1–N2 (`FIX_85_R1`, 2026-12-28):**
+  - `GrantTransferredItem` trả `(lastItem, added, err)` để `deliverBoughtItem` chỉ gửi thư phần còn thiếu (`missing = wantQty - added`), tránh nhân đôi vật phẩm xếp chồng khi gộp dở rồi lỗi tạo ô mới; `TakeMail` vẫn tự gỡ bằng `beforeBag`.
+  - `GrantTransferredItem` so khớp hạn dùng qua `ResolveItemExpiryMs` trước khi gộp chồng (khác hạn thì tạo ô mới).
+  - `PlaceBid` / `Buyout` / `CreateAuction` khi lỗi DB: chỉ hoàn tiền/trả món ngay với `*pgconn.PgError` hoặc `pgconn.SafeToRetry`; lỗi không chắc chắn thì đọc lại tối đa 3 lần, vẫn lỗi thì **không hoàn/không trả**, log `Error` đủ thông tin đối soát và trả `pending_reconciliation`.
+  - `CreateAuction`: mã vượt dải `EncodeSyntheticItemID` gọi `Settle(mode="cancel")` thay vì trả vào túi; `RestoreItemAtSlot` lỗi (cả `auction` lẫn `mail.SendMail`) fallback gửi thư hệ thống kèm metadata.
+  - `populateTransferredItem` chỉ ghi đè `StarLevel`/`EnchantLevel`/`Durability`/`MaxDurability` khi metadata có thật (giữ nguyên thư cũ không metadata) và bỏ qua cánh (`kind == 13`) ở bước ghi thuộc tính `color`.
+  - `seedFIX85Chars` dọn `mails` → `auctions (seller_id|bidder_id)` → `characters` → `accounts` theo cả nhóm và báo lỗi nếu dọn thất bại.

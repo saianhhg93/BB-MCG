@@ -3,13 +3,13 @@ package auction
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
 
 	domainauction "mcgame-server/internal/domain/auction"
 	domainchar "mcgame-server/internal/domain/character"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"go.uber.org/zap"
 )
 
@@ -22,7 +22,7 @@ func (r *failingSettleAuctionRepo) Settle(_ context.Context, _ domainauction.Set
 	if r.beforeFail != nil {
 		r.beforeFail()
 	}
-	return nil, errors.New("simulated tx commit failure")
+	return nil, &pgconn.PgError{Code: "40001", Message: "simulated tx commit failure"}
 }
 
 func TestBuyout_CommitFailureRestoresBuyerCurrency(t *testing.T) {

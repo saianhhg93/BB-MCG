@@ -7,25 +7,28 @@ import (
 	"strings"
 
 	domainitem "mcgame-server/internal/domain/item"
+	"mcgame-server/internal/gamedata/models"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
 )
 
 type TransferredItemSpec struct {
-	TemplateID    int
-	ItemType      domainitem.ItemType
-	StackCount    int
-	IsBound       bool
-	ColorCode     int
-	StarLevel     int
-	EnchantLevel  int
-	Durability    *int
-	MaxDurability *int
-	Properties    map[string]interface{}
+	TemplateID      int
+	ItemType        domainitem.ItemType
+	StackCount      int
+	IsBound         bool
+	ColorCode       int
+	HasStarLevel    bool
+	StarLevel       int
+	HasEnchantLevel bool
+	EnchantLevel    int
+	Durability      *int
+	MaxDurability   *int
+	Properties      map[string]interface{}
 }
 
-func (s *Service) GrantTransferredItem(ctx context.Context, charID int64, spec TransferredItemSpec) (*domainitem.Item, error) {
+func (s *Service) GrantTransferredItem(ctx context.Context, charID int64, spec TransferredItemSpec) (*domainitem.Item, int, error) {
 	colorCode := s.resolveItemColorCode(spec.TemplateID, spec.ItemType, spec.ColorCode)
 	maxStack := s.resolveTransferredMaxStack(spec.TemplateID, spec.ItemType)
 	remaining := spec.StackCount
@@ -42,28 +45,37 @@ func (s *Service) GrantTransferredItem(ctx context.Context, charID int64, spec T
 	}()
 
 	if maxStack > 1 {
+		var itemTpl *models.ItemTemplateTemplate
+		if spec.ItemType != domainitem.ItemTypeEquipment && s.gameDataRec != nil {
+			itemTpl = s.gameDataRec.GetItem(spec.TemplateID)
+		}
+		incomingExpiry := ResolveItemExpiryMs(&domainitem.Item{Properties: spec.Properties}, itemTpl)
 		inventory, err := s.itemRepo.FindByCharacterAndSlotType(ctx, charID, domainitem.SlotTypeBag)
 		if err != nil {
-			return nil, err
+			return nil, totalAdded, err
 		}
 		for _, it := range inventory {
 			if remaining <= 0 {
 				break
 			}
-			if it.TemplateID == spec.TemplateID && it.ItemType == spec.ItemType && it.StackCount < maxStack && it.IsBound == spec.IsBound && it.ColorCode == colorCode {
-				space := maxStack - it.StackCount
-				addQty := remaining
-				if addQty > space {
-					addQty = space
-				}
-				it.StackCount += addQty
-				if err := s.itemRepo.UpdateStack(ctx, it.ID, it.StackCount); err != nil {
-					return nil, err
-				}
-				remaining -= addQty
-				totalAdded += addQty
-				lastItem = it
+			if it.TemplateID != spec.TemplateID || it.ItemType != spec.ItemType || it.StackCount >= maxStack || it.IsBound != spec.IsBound || it.ColorCode != colorCode {
+				continue
 			}
+			if ResolveItemExpiryMs(it, itemTpl) != incomingExpiry {
+				continue
+			}
+			space := maxStack - it.StackCount
+			addQty := remaining
+			if addQty > space {
+				addQty = space
+			}
+			it.StackCount += addQty
+			if err := s.itemRepo.UpdateStack(ctx, it.ID, it.StackCount); err != nil {
+				return lastItem, totalAdded, err
+			}
+			remaining -= addQty
+			totalAdded += addQty
+			lastItem = it
 		}
 	}
 
@@ -78,7 +90,7 @@ func (s *Service) GrantTransferredItem(ctx context.Context, charID int64, spec T
 		for attempt := 0; attempt < 3; attempt++ {
 			emptySlot, err := s.itemRepo.FindFirstEmptySlot(ctx, charID, domainitem.SlotTypeBag, maxBag)
 			if err != nil {
-				return nil, err
+				return lastItem, totalAdded, err
 			}
 			it := domainitem.NewItem(charID, spec.TemplateID, spec.ItemType, domainitem.SlotTypeBag, emptySlot)
 			it.StackCount = addQty
@@ -101,17 +113,17 @@ func (s *Service) GrantTransferredItem(ctx context.Context, charID int64, spec T
 			break
 		}
 		if createErr != nil {
-			return nil, createErr
+			return lastItem, totalAdded, createErr
 		}
 		if created == nil {
-			return nil, pkgerrors.ErrInventoryFull
+			return lastItem, totalAdded, pkgerrors.ErrInventoryFull
 		}
 		remaining -= addQty
 		totalAdded += addQty
 		lastItem = created
 	}
 
-	return lastItem, nil
+	return lastItem, totalAdded, nil
 }
 
 func (s *Service) RestoreItemAtSlot(ctx context.Context, charID int64, orig *domainitem.Item) error {
@@ -123,16 +135,18 @@ func (s *Service) RestoreItemAtSlot(ctx context.Context, charID int64, orig *dom
 	it.IsBound = orig.IsBound
 	it.ColorCode = orig.ColorCode
 	spec := TransferredItemSpec{
-		TemplateID:    orig.TemplateID,
-		ItemType:      orig.ItemType,
-		StackCount:    orig.StackCount,
-		IsBound:       orig.IsBound,
-		ColorCode:     orig.ColorCode,
-		StarLevel:     orig.StarLevel,
-		EnchantLevel:  orig.EnchantLevel,
-		Durability:    orig.Durability,
-		MaxDurability: orig.MaxDurability,
-		Properties:    orig.Properties,
+		TemplateID:      orig.TemplateID,
+		ItemType:        orig.ItemType,
+		StackCount:      orig.StackCount,
+		IsBound:         orig.IsBound,
+		ColorCode:       orig.ColorCode,
+		HasStarLevel:    true,
+		StarLevel:       orig.StarLevel,
+		HasEnchantLevel: true,
+		EnchantLevel:    orig.EnchantLevel,
+		Durability:      orig.Durability,
+		MaxDurability:   orig.MaxDurability,
+		Properties:      orig.Properties,
 	}
 	s.populateTransferredItem(it, spec)
 	return s.itemRepo.Create(ctx, it)
@@ -162,8 +176,10 @@ func (s *Service) resolveTransferredMaxStack(templateID int, itemType domainitem
 }
 
 func (s *Service) populateTransferredItem(it *domainitem.Item, spec TransferredItemSpec) {
+	var equipTpl *models.EquiptTemplateTemplate
 	if spec.ItemType == domainitem.ItemTypeEquipment && s.gameDataRec != nil {
-		if equipTpl := s.gameDataRec.GetEquipment(spec.TemplateID); equipTpl != nil {
+		equipTpl = s.gameDataRec.GetEquipment(spec.TemplateID)
+		if equipTpl != nil {
 			s.populateEquipmentProperties(it, equipTpl)
 		}
 	} else if s.gameDataRec != nil {
@@ -176,26 +192,31 @@ func (s *Service) populateTransferredItem(it *domainitem.Item, spec TransferredI
 	for k, v := range cleanProps {
 		it.Properties[k] = v
 	}
-	it.StarLevel = spec.StarLevel
-	it.EnchantLevel = spec.EnchantLevel
+	if spec.HasStarLevel {
+		it.StarLevel = spec.StarLevel
+		if spec.ItemType == domainitem.ItemTypeEquipment {
+			it.Properties["upgradeNum"] = it.StarLevel
+		}
+	}
+	if spec.HasEnchantLevel {
+		it.EnchantLevel = spec.EnchantLevel
+	}
 	if spec.Durability != nil {
 		d := *spec.Durability
 		it.Durability = &d
+		if spec.ItemType == domainitem.ItemTypeEquipment {
+			it.Properties["endureLeft"] = strconv.Itoa(*it.Durability)
+		}
 	}
 	if spec.MaxDurability != nil {
 		md := *spec.MaxDurability
 		it.MaxDurability = &md
-	}
-	if spec.ItemType == domainitem.ItemTypeEquipment {
-		it.Properties["upgradeNum"] = it.StarLevel
-		if it.Durability != nil {
-			it.Properties["endureLeft"] = strconv.Itoa(*it.Durability)
-		}
-		if it.MaxDurability != nil {
+		if spec.ItemType == domainitem.ItemTypeEquipment {
 			it.Properties["endureMax"] = strconv.Itoa(*it.MaxDurability)
 		}
-		if it.ColorCode > 0 {
-			it.Properties["color"] = strconv.Itoa(domainitem.EquipmentDisplayColorFromColorCode(it.ColorCode))
-		}
+	}
+	isWing := equipTpl != nil && int(equipTpl.Kind) == 13
+	if spec.ItemType == domainitem.ItemTypeEquipment && !isWing && it.ColorCode > 0 {
+		it.Properties["color"] = strconv.Itoa(domainitem.EquipmentDisplayColorFromColorCode(it.ColorCode))
 	}
 }

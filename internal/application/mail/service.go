@@ -180,7 +180,28 @@ func (s *Service) SendMail(ctx context.Context, senderID int64, req SendRequest)
 		if attachedItem == nil {
 			return
 		}
-		_ = s.itemService.RestoreItemAtSlot(ctx, senderID, attachedItem)
+		if restoreErr := s.itemService.RestoreItemAtSlot(ctx, senderID, attachedItem); restoreErr == nil {
+			return
+		} else {
+			s.logger.Warn("SendMail RestoreItemAtSlot failed; falling back to system mail",
+				zap.Int64("char_id", senderID),
+				zap.Int64("orig_item_id", attachedItem.ID),
+				zap.Int("template_id", attachedItem.TemplateID),
+				zap.Error(restoreErr))
+		}
+		if _, mailErr := s.SendSystemMail(ctx, senderID, "Hoàn trả vật phẩm gửi thư", "Không thể trả trực tiếp vào túi đồ, vật phẩm đã được gửi lại qua thư.", 0, 0, attachments); mailErr == nil {
+			return
+		} else if _, retryErr := s.SendSystemMail(ctx, senderID, "Hoàn trả vật phẩm gửi thư", "Không thể trả trực tiếp vào túi đồ, vật phẩm đã được gửi lại qua thư.", 0, 0, attachments); retryErr != nil {
+			s.logger.Error("Failed to restore or fallback-mail attachment after SendMail failure",
+				zap.Int64("char_id", senderID),
+				zap.Int64("orig_item_id", attachedItem.ID),
+				zap.Int("template_id", attachedItem.TemplateID),
+				zap.Int("stack_count", attachedItem.StackCount),
+				zap.Int("color_code", attachedItem.ColorCode),
+				zap.Int("star_level", attachedItem.StarLevel),
+				zap.Int("enchant_level", attachedItem.EnchantLevel),
+				zap.Error(retryErr))
+		}
 	}
 
 	if req.Money > 0 || req.Gold > 0 {
@@ -347,18 +368,20 @@ func (s *Service) TakeMail(ctx context.Context, charID, mailID int64) (*TakeResu
 					itemType = meta.ItemType
 				}
 				spec := appitem.TransferredItemSpec{
-					TemplateID:    att.TemplateID,
-					ItemType:      itemType,
-					StackCount:    att.StackCount,
-					IsBound:       att.IsBound,
-					ColorCode:     meta.ColorCode,
-					StarLevel:     meta.StarLevel,
-					EnchantLevel:  meta.EnchantLevel,
-					Durability:    meta.Durability,
-					MaxDurability: meta.MaxDurability,
-					Properties:    cleanProps,
+					TemplateID:      att.TemplateID,
+					ItemType:        itemType,
+					StackCount:      att.StackCount,
+					IsBound:         att.IsBound,
+					ColorCode:       meta.ColorCode,
+					HasStarLevel:    meta.HasStarLevel,
+					StarLevel:       meta.StarLevel,
+					HasEnchantLevel: meta.HasEnchantLv,
+					EnchantLevel:    meta.EnchantLevel,
+					Durability:      meta.Durability,
+					MaxDurability:   meta.MaxDurability,
+					Properties:      cleanProps,
 				}
-				granted, addErr := s.itemService.GrantTransferredItem(ctx, charID, spec)
+				granted, _, addErr := s.itemService.GrantTransferredItem(ctx, charID, spec)
 				if addErr != nil {
 					rollbackClaim()
 					return addErr
