@@ -295,3 +295,10 @@ Files changed: internal/domain/combat/battle.go, turn_builder.go, turn_executor.
 - `Participant.FairySkills` holds the five places of the guarding fairy's list; `fairyTurn` casts at the end of `beginActorTurn`, `onHitEffects` runs in `executeCommand` before the reactions.
 - `BuffSpec.OnHit` (chance, debuff, damage tick, lifesteal) and `LostHPStep` / `AttackPerLostHP` are new. Fights without a guarding fairy draw no extra random numbers.
 - See [Fairy](fairy-system.md).
+
+## `FIX_82` Notes: rules of one battle (2026-12-28)
+
+- `BossContext.Rules` (`internal/domain/combat/battle_rules.go`) can give one battle its own round limit, a round window to win in, a captive who must live, an enemy that must die before a round, a kill order, twins that revive each other, a team heal per round, reflected damage, copies of the players, kept boss HP and a second phase. A battle without rules is unchanged (30 rounds).
+- `internal/application/combat/battle_rules.go` applies them at the start. `handlers/combat/battle_card.go` adds `type`, `floor`, `from`, `to` and the round limit to `onBattleStart`.
+- `StageBattleResult` now carries the leader's remaining HP and the players.
+- The Sunken City hook of `FIX_27` in `EndBattle` is gone.

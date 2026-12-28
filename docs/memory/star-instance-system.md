@@ -120,7 +120,6 @@ d.rateLimits["addWarMapTime"] = 500 * time.Millisecond
 ## Out of Scope (deferred)
 
 - `initTaskSweepPanelByClient` auto-sweep path for star-instance
-- `openStarInsMap` server-push
 - `data_tbl_war_map.reward_star_pnt` column (formula lives in code)
 - VIP overrides for daily attempt cap
 
@@ -132,3 +131,12 @@ d.rateLimits["addWarMapTime"] = 500 * time.Millisecond
 - `battlePlayEnd` sends `s.time` in **milliseconds** (`elapsed.Milliseconds()`); `ComputeScore` still uses seconds.
 - `clickWarMap` codes: `-2` (low star level), `-3` (reserved by client; not enforced server-side yet), `-5` (out of daily attempts), `0` (missing character or battle creation failure).
 - `ClickWarMap` calls `starService.SettleExpired` before checking cultivation level, starts the battle **before** emitting `updateWarMapStatus`, and calls `RefundWarMapAttempts` returning `{c: 0}` if battle creation fails.
+
+## FIX_82 Update (2026-12-28)
+- `clickWarMap` fights with the leader and every group member who is on the same map, alive, not AFK and not fighting. Each of them pays one attempt, sees the battle and gets `updateWarMapStatus`. Members elsewhere are left out and pay nothing. Only the group leader may start; a dead leader gets `-2`.
+- If saving an attempt or starting the battle fails, everybody who paid is refunded.
+- `SetBattles(combatHandler, gameData)` replaces `SetGroupService` and `SetCombatDependencies`; the battle starts in `handlers/combat/star_battle.go`.
+- **Tinh Toái** (`reward.go`): a win on palace level L gives L shards of that palace (items 3316–3327), a new best score gives L more. Bag first, system mail if the bag refuses.
+- **Guardians** (`guardians.go`): names and looks of creatures 453–464, one per palace. Stats are unchanged.
+- NPC 1700 "Vào thập nhị tinh cung" sends `openStarInsMap`. The H5 client listens to it. No listener was found in the decompiled Flash client.
+- Code `-3` (previous level not fought) is still not enforced.

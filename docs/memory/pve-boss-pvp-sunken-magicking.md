@@ -1,5 +1,7 @@
 # PvE, Boss, PvP, Sunken City & Magic King (`FEAT_07`)
 
+> Sunken City was rebuilt in `FIX_82`: read [sunken-city.md](sunken-city.md). Everything below about `sunken` describes the old version.
+
 - **Report**: [FEAT_07_PVE_BOSS_PVP_SUNKEN_MAGICKING.md](../FEAT_07_PVE_BOSS_PVP_SUNKEN_MAGICKING.md)
 - **Migration**: [20261216164650_feat_07_pve_boss_pvp_sunken_magicking.sql](../../supabase/migrations/20261216164650_feat_07_pve_boss_pvp_sunken_magicking.sql)
 

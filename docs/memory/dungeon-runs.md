@@ -121,6 +121,13 @@ A dungeon is one `DungeonSpec` registered by `init()` in `internal/application/d
 
 Chosen without a source in the data: positions of trees, hens, mushrooms, the map 519 grid, chests 1564, 1583, 1068 and gates 926, 1071; which soldier gives which seal item; followers of every ranked battle; the goat rate. The "Tự động hoàn thành phụ bản" option is not built.
 
+## Rejoinable Dungeons (`FIX_82`)
+
+- `DungeonSpec.Rejoin: true`: stepping out keeps the member in the run, the dungeon ends its own runs (the 30-second tick and the login code leave it alone), and players go to `ExitMap` instead of map 9.
+- Such a dungeon keeps its state in `Progress.Ext` (free JSON), supplies its NPCs with `Service.SetSpawnSource` and the team's current map with `Service.SetHomeSource`. A login on any other map of the dungeon goes to the exit map without losing the place.
+- `BuildFormation(source, level, scale, fighters)` builds enemies from any stat table; `BuildRankedFormation` (M40) uses it. `PickQuestion` serves quizzes from `data_tbl_answer`.
+- First user: [Sunken City](sunken-city.md).
+
 ## Registering a New Dungeon (`FIX_81` onwards)
 
 1. Declare a `DungeonSpec` in a new file under `internal/application/dungeonrun/` and call `RegisterSpec` from `init()`. `cmd/gameserver/main.go` registers the stage key and callbacks for every spec.
