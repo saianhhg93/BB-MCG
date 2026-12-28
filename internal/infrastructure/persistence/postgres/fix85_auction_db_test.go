@@ -212,3 +212,65 @@ func TestFIX85CD_RealDB_RaceBidBuyoutExpireAndAtomicCancel(t *testing.T) {
 		t.Fatalf("expected cancel with bids rejected with has_bids, got (%+v, %v)", res, err)
 	}
 }
+
+func TestFIX85D_RealDB_MailFailureRollsBackAuctionStatus(t *testing.T) {
+	pool := openFIX85TestPool(t)
+	ctx := context.Background()
+	chars := seedFIX85Chars(t, pool, 1)
+	sellerID := chars[0]
+	repo := &AuctionRepository{pool: pool}
+
+	aid, err := repo.Create(ctx, &domainauction.Auction{
+		SellerID:       sellerID,
+		TemplateID:     2,
+		StackCount:     1,
+		ItemProperties: map[string]interface{}{"__mcg_meta_item_type": 2},
+		StartPrice:     100,
+		BuyoutPrice:    500,
+		CurrentBid:     100,
+		CurrencyType:   domainauction.AuctionTypeMoney,
+		ExpiresAt:      time.Now().Add(-time.Minute),
+		Status:         domainauction.StatusActive,
+	})
+	if err != nil {
+		t.Fatalf("create auction: %v", err)
+	}
+
+	failTitle := fmt.Sprintf("fix85_fail_mail_%d", time.Now().UnixNano())
+	fnName := fmt.Sprintf("player.fix85_fail_mail_trg_%d", time.Now().UnixNano())
+	trgName := fmt.Sprintf("fix85_fail_trg_%d", time.Now().UnixNano())
+	_, err = pool.Exec(ctx, fmt.Sprintf(`
+		create or replace function %s() returns trigger language plpgsql as $$
+		begin
+			if new.title = '%s' then
+				raise exception 'simulated mail failure';
+			end if;
+			return new;
+		end;
+		$$;
+		create trigger %s before insert on player.mails for each row execute function %s();
+	`, fnName, failTitle, trgName, fnName))
+	if err != nil {
+		t.Fatalf("install temp trigger: %v", err)
+	}
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), fmt.Sprintf(`drop trigger if exists %s on player.mails; drop function if exists %s();`, trgName, fnName))
+	})
+
+	if _, err := repo.Settle(ctx, domainauction.SettleParams{
+		AuctionID:   aid,
+		Mode:        "expire",
+		ItemTitle:   failTitle,
+		ItemContent: "fail",
+	}); err == nil {
+		t.Fatalf("expected settle error when mail insert fails")
+	}
+
+	var status int
+	if err := pool.QueryRow(ctx, `select status from player.auctions where id = $1`, aid).Scan(&status); err != nil {
+		t.Fatalf("query status: %v", err)
+	}
+	if status != domainauction.StatusActive {
+		t.Fatalf("auction status = %d after mail failure, want Active (0)", status)
+	}
+}

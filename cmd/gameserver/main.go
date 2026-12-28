@@ -1286,6 +1286,16 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	auctionSweepStop := make(chan struct{})
 	defer close(auctionSweepStop)
 	go func() {
+		runSweep := func() {
+			sCtx, sCancel := context.WithTimeout(context.Background(), 30*time.Second)
+			if swept, err := auctionService.SweepExpired(sCtx, 50); err != nil {
+				log.Warn("Auction expired sweep failed", zap.Error(err))
+			} else if swept > 0 {
+				log.Info("Swept expired auction listings", zap.Int("count", swept))
+			}
+			sCancel()
+		}
+		runSweep()
 		ticker := time.NewTicker(5 * time.Minute)
 		defer ticker.Stop()
 		for {
@@ -1293,13 +1303,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 			case <-auctionSweepStop:
 				return
 			case <-ticker.C:
-				sCtx, sCancel := context.WithTimeout(context.Background(), 30*time.Second)
-				if swept, err := auctionService.SweepExpired(sCtx, 50); err != nil {
-					log.Warn("Auction expired sweep failed", zap.Error(err))
-				} else if swept > 0 {
-					log.Info("Swept expired auction listings", zap.Int("count", swept))
-				}
-				sCancel()
+				runSweep()
 			}
 		}
 	}()
