@@ -32,3 +32,19 @@
 ## `FIX_21` Sweeper, Rollback & Reset Consistency (2026-12-18)
 - **Auction Expired Sweeper:** `domainauction.StatusExpired = 3`, `postgres.AuctionRepository.ListExpiredActiveIDs`, và `auction.Service.SweepExpired(ctx, 50)` chạy mỗi 5 phút trong `cmd/gameserver/main.go` để hoàn vật phẩm qua thư (`SendSystemMail`) và đánh dấu `StatusExpired`.
 - **Astrology & MagicCrystal:** `astrology` reset theo ngày ICT và khôi phục đủ `5` công thức (`FormulasClaimed` 1..5); `magiccrystal` reset đúng Chủ Nhật 24:00 ICT (`ISOWeekKey`) kèm `D|H|M` thực và `persistWithRollback` (lưu `char` trước rồi mới lưu tinh thể, lỗi sẽ rollback).
+
+## `FIX_85` Auction Bidding, Buyout, Synthetic `gdc` Instance & Item Stat Preservation (2026-12-28)
+- **Migration:** `supabase/migrations/20261228122042_fix_85_auction_bid_settle.sql` thêm `player.place_auction_bid` và `player.settle_auction` (`SECURITY INVOKER`, `SET search_path TO ''`, cấp quyền `service_role`, truyền `null::bigint` làm `p_sender_id` cho `player.insert_mail`).
+- **Tách service:** `internal/application/auction/` gồm `service.go`, `helpers.go`, `create.go`, `bid.go`, `settle.go` (tất cả `<= 250` dòng).
+- **Hợp đồng client (A / A2 / A5):**
+  - `rowToDTO` bổ sung `lastTime` (giờ, `ceil`, `>= 0`), `pn` (tên người dẫn đầu lấy cùng lượt `GetCharacterNames`), `type` (`18` trang bị / `28` vật phẩm), `tid`, `color` (dùng bậc màu hiển thị `EquipmentDisplayColorFromColorCode`), `itemId` tổng hợp (`1_000_000_000 + auction.ID`, tối đa `2_147_483_647`).
+  - `gdc(18/28, synthID)` / `getDataPackageClient` / `getItemInst_f` kiểm tra nhánh đấu giá **đầu tiên**, không rơi xuống kho bang/túi/DB/template; xóa sạch `sellerId`, `bidderId`, `wn`, `pn`, `wants`, `__mcg_meta_*`.
+  - `onInitViewAuctionP` trả `myAuctionList` thật qua `npcHandler.SetAuctionProvider`.
+  - `addAuction` phát `onAddAuction` hai lần (mã món gốc trước để H5 xóa ô rao, mã tổng hợp sau).
+  - `cancelAuction` thành công phát `onDelAuction(id)`; từ chối (D6) phát `onSystemMidMsgOrNote(câu tiếng Việt)`.
+- **Bảo toàn món (B):** `internal/domain/item/transfer_meta.go` đóng gói/tách `__mcg_meta_{item_type,color_code,star_level,enchant_level,durability,max_durability}`; `internal/application/item/transfer_grant.go` (`GrantTransferredItem`, `RestoreItemAtSlot`) giữ đúng loại (chặn nhầm cặp ID trùng `1628/1891`), màu, sao, cường hóa, độ bền, hạn dùng `"t"`, và không ghi đè `Properties` khi gộp chồng. Áp dụng cho cả đấu giá lẫn thư (`SendMail`, `TakeMail`, `mailToDTO`).
+- **Ra giá, mua ngay, hủy & quét hết hạn (C / D):**
+  - Đăng ký `auctionBid` và `auctionBidMax` (rate limit `1000ms`; gỡ 3 tên sai `buyAuction`, `bidAuction`, `sellAuction`; không thêm vào `ws_notify_rpcs.go`).
+  - D1–D10: trừ tiền ngay + hoàn qua thư khi bị vượt; bước giá tối thiểu `10` bạc / `1` vàng; người dẫn đầu nâng giá/mua ngay chỉ trừ phần chênh; không có giá mua ngay thì từ chối mua ngay; đặt giá `>=` giá mua ngay nhắc bấm Mua ngay; đã có bid thì cấm hủy; hết giờ có bid -> `StatusSold` (trừ phí sàn `5%`), không bid -> `StatusExpired`; phí đăng `Math.round(avg * pct / 100 + hrs * 5)` (`0.1%` bạc / `0.2%` vàng, `1..48h`); từ chối đổi đồ loại `3` (`auctionExchange` trả `{flag:false, code:"not_exchange", info}`); vàng `<= MaxInt32`.
+  - Khóa `LockCharacter(buyerID)` trước khi gọi DB, gọi `PlayerCache.SavePlayer` trước khi gọi function SQL, lỗi commit thì đọc lại `GetByID` trước khi hoàn tiền theo delta (không ghi đè snapshot cũ).
+  - `SweepExpired` chạy ngay lúc khởi động và định kỳ `5` phút/lần; thư đi cùng transaction `player.settle_auction`.
