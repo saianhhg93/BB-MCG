@@ -7,9 +7,10 @@
 package instance
 
 import (
-	appinstance "mcgame-server/internal/application/instance"
 	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/infrastructure/rtmp"
+
+	"go.uber.org/zap"
 )
 
 func (h *Handler) GetHMTXLSData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
@@ -90,13 +91,18 @@ func (h *Handler) OnResetHMTProgress(ctx *rtmp.RPCContext, _ []interface{}) (int
 	if ctx == nil || ctx.Connection == nil || h.service == nil {
 		return nil, nil
 	}
-	if !appinstance.HMTResetOpen() {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", appinstance.FeatureNotOpenMessage)
-		return nil, nil
-	}
-	_, ok := h.service.ResetHMTProgress(ctx.Context, ctx.Connection.GetCharacterID())
-	if ok {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Đã đặt lại tiến độ Ảo Ma Tháp.")
-	}
+	_ = ctx.Connection.SendCallback("onSystemMidMsg", h.ResetTower(ctx))
 	return nil, nil
+}
+
+func (h *Handler) ResetTower(ctx *rtmp.RPCContext) string {
+	charID := ctx.Connection.GetCharacterID()
+	res, err := h.service.ResetHMTProgress(ctx.Context, charID)
+	if err != nil && h.logger != nil {
+		h.logger.Error("tower progress not reset", zap.Int64("char_id", charID), zap.Error(err))
+	}
+	if res.OK {
+		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"gold": res.Gold})
+	}
+	return res.Message
 }

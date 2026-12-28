@@ -22,8 +22,8 @@ func TestFIX66D3_ClosedInstanceGates(t *testing.T) {
 	if !TrialsOpen() || !NineFloorOpen() {
 		t.Fatalf("TrialsOpen and NineFloorOpen must be true in FIX_79")
 	}
-	if DotaOpen() || HMTResetOpen() {
-		t.Fatalf("DotaOpen and HMTResetOpen must remain closed")
+	if DotaOpen() {
+		t.Fatalf("DotaOpen must remain closed")
 	}
 	if ok, _, _ := svc.DotaGotoMap(ctx, c.ID); ok {
 		t.Fatalf("DotaGotoMap must be closed")
@@ -34,8 +34,8 @@ func TestFIX66D3_ClosedInstanceGates(t *testing.T) {
 	if _, ok := svc.ClaimDotaAward(ctx, c.ID, "win"); ok {
 		t.Fatalf("ClaimDotaAward must be closed")
 	}
-	if _, ok := svc.ResetHMTProgress(ctx, c.ID); ok {
-		t.Fatalf("ResetHMTProgress must be closed")
+	if res, err := svc.ResetHMTProgress(ctx, c.ID); err != nil || res.OK {
+		t.Fatalf("ResetHMTProgress without tower records must refuse: %+v %v", res, err)
 	}
 	if len(items.granted) != 0 || c.Gold != 500 || c.MoneyBind != 500000 {
 		t.Fatalf("closed gates must not mutate items/currency: items=%#v gold=%d moneyBind=%d", items.granted, c.Gold, c.MoneyBind)

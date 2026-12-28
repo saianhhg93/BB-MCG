@@ -5,14 +5,14 @@
 //   - pubdata.plist: other players cultivating in the public room ({name, iconCode}).
 //   - pubdata.plistadv: advanced seats "1".."5" ({cid,name,iconCode,st ms,ab}).
 //   - pubdata.flagat: advanced-room entries left today (1 per day).
-//   - lev: room tier (level / 100, capped 4); now: server ms.
+//   - lev: room tier (highest tower floor / 100, capped 4); now: server ms.
 //   - nmldata only while the caller cultivates in the public room, advdata only while
 //     the caller holds an advanced seat, awd only while a reward is pending.
 //
 // The client timer counts up from st (ms). Rewards accrue per full 10-minute block
 // (public cap 9h = 54 blocks, advanced cap 6h = 36 blocks); a partial block is lost
 // on cancel. A pending reward must be claimed before cultivating again and cannot be
-// claimed while still seated. Portrait iconCode comes from the class table through
+// claimed while still seated. Rewards grow by 1% for each tower floor ever passed (M23, at most x5). Portrait iconCode comes from the class table through
 // PortraitResolver (wired in cmd/gameserver/main.go).
 package instance
 
@@ -21,9 +21,12 @@ import (
 	"fmt"
 	"strconv"
 
+	apptower "mcgame-server/internal/application/tower"
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/pkg/gametime"
+
+	"go.uber.org/zap"
 )
 
 type PortraitResolver func(classID, gender int) int64
@@ -36,6 +39,7 @@ const (
 	hmtRoomPub      = 1
 	hmtRoomAdv      = 2
 	hmtAdvSeatCount = 5
+	hmtMaxTier      = 4
 )
 
 func (s *Service) SetPortraitResolver(fn PortraitResolver) {
@@ -90,10 +94,11 @@ func (s *Service) BuildHMTData(ctx context.Context, char *domainchar.Character) 
 	charID, levTier := int64(0), 0
 	if char != nil {
 		charID = char.ID
-		levTier = char.Level / 100
-		if levTier > 4 {
-			levTier = 4
+		best, err := s.bestTowerFloor(ctx, charID)
+		if err != nil {
+			s.logger.Error("tower floor not read for cultivation room", zap.Int64("char_id", charID), zap.Error(err))
 		}
+		levTier = min(best/100, hmtMaxTier)
 	}
 	st := s.loadFeatureMap(ctx, charID, domainfeature.FeatureHMTXLS)
 	nowMs := s.nowFn().UnixMilli()
@@ -153,6 +158,13 @@ func (s *Service) BuildHMTData(ctx context.Context, char *domainchar.Character) 
 	return payload
 }
 
+func (s *Service) bestTowerFloor(ctx context.Context, charID int64) (int, error) {
+	if s.tower == nil {
+		return 0, nil
+	}
+	return s.tower.BestFloor(ctx, charID)
+}
+
 func (s *Service) loadHMTChar(ctx context.Context, charID int64) *domainchar.Character {
 	if s.charRepo == nil || charID <= 0 {
 		return nil
@@ -201,6 +213,11 @@ func (s *Service) EndHMTRoom(ctx context.Context, char *domainchar.Character, _ 
 		maxBlocks = hmtAdvMaxBlocks
 	}
 	blocks := hmtBlocks(hmtStartMs(st), s.nowFn().UnixMilli(), maxBlocks)
+	best, err := s.bestTowerFloor(ctx, char.ID)
+	if err != nil {
+		s.logger.Error("cultivation not ended, tower floor not read", zap.Int64("char_id", char.ID), zap.Error(err))
+		return s.BuildHMTData(ctx, char)
+	}
 	s.mu.Lock()
 	if seatNum := readIntFromMap(st, "advSeat", 0); seatNum > 0 && s.hmtSeats[seatNum].CID == char.ID {
 		delete(s.hmtSeats, seatNum)
@@ -214,8 +231,8 @@ func (s *Service) EndHMTRoom(ctx context.Context, char *domainchar.Character, _ 
 	if blocks > 0 {
 		expPer, silverPer := hmtBlockReward(char.Level, roomType)
 		st["hasAward"] = true
-		st["pendingExp"] = expPer * blocks
-		st["pendingSilver"] = silverPer * blocks
+		st["pendingExp"] = apptower.ScaleCultivation(expPer*blocks, best)
+		st["pendingSilver"] = apptower.ScaleCultivation(silverPer*blocks, best)
 	}
 	s.saveFeatureMap(ctx, char.ID, domainfeature.FeatureHMTXLS, st)
 	return s.BuildHMTData(ctx, char)
@@ -283,38 +300,4 @@ func (s *Service) EnterHMTAdvRoom(ctx context.Context, charID int64, seatNum int
 	st["advDay"] = today
 	s.saveFeatureMap(ctx, charID, domainfeature.FeatureHMTXLS, st)
 	return char, s.BuildHMTData(ctx, char), fmt.Sprintf("Đã vào vị trí tu luyện cao cấp số %d (tiêu %d Chiến tích).", seatNum, meritCost)
-}
-
-const hmtResetGoldCost = int64(999)
-
-func (s *Service) ResetHMTProgress(ctx context.Context, charID int64) (*domainchar.Character, bool) {
-	if !HMTResetOpen() {
-		return nil, false
-	}
-	char := s.loadHMTChar(ctx, charID)
-	if char == nil {
-		return nil, false
-	}
-	st := s.loadFeatureMap(ctx, charID, domainfeature.FeatureHMTXLS)
-	if readIntFromMap(st, "roomType", 0) > 0 || readBoolFromMap(st, "hasAward") {
-		return char, false
-	}
-	weekKey := s.TrialsWeekKey()
-	if prevWeek, _ := st["resetWeek"].(string); prevWeek == weekKey {
-		return char, false
-	}
-	if _, err := char.DeductBasicCurrency(domainchar.BasicCurrencyGold, hmtResetGoldCost); err != nil {
-		return char, false
-	}
-	if s.charRepo != nil {
-		if err := s.charRepo.Update(ctx, char); err != nil {
-			_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyGold, hmtResetGoldCost)
-			return char, false
-		}
-	}
-	st["resetWeek"] = weekKey
-	st["resetCount"] = readIntFromMap(st, "resetCount", 0) + 1
-	st["flagat"] = 0
-	s.saveFeatureMap(ctx, charID, domainfeature.FeatureHMTXLS, st)
-	return char, true
 }

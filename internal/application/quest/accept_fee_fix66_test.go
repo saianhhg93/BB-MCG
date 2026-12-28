@@ -159,7 +159,7 @@ func TestFIX66B1_AcceptFeesAndT1T3Rules(t *testing.T) {
 	if _, err := svc.AcceptQuest(ctx, c.ID, 2771, nil); err != nil || vitSpender.byDay["2026-12-26"] != 4 {
 		t.Fatalf("quest 2771 with DailyActSpender failed: err=%v rem=%d", err, vitSpender.byDay["2026-12-26"])
 	}
-	for _, closedID := range []int{3979, 4702, 50332} {
+	for _, closedID := range []int{3979, 50332} {
 		if _, err := svc.AcceptQuest(ctx, c.ID, closedID, nil); RuleErrorMessage(err) != MsgAreaNotOpen {
 			t.Fatalf("quest %d must return MsgAreaNotOpen, got %v", closedID, err)
 		}

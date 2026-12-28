@@ -41,8 +41,8 @@ func TestHMTPublicRoomThreeStepLifecycle(t *testing.T) {
 	if _, hasAwd := openPayload["awd"]; hasAwd {
 		t.Fatalf("open empty panel must omit awd")
 	}
-	if openPayload["lev"] != 1 {
-		t.Fatalf("lev = %v, want 1", openPayload["lev"])
+	if openPayload["lev"] != 0 {
+		t.Fatalf("lev = %v, want 0 before any tower floor", openPayload["lev"])
 	}
 	pubOpen := openPayload["pubdata"].(map[string]interface{})
 	if pubOpen["flagat"] != 1 {

@@ -51,6 +51,7 @@ type Service struct {
 	hmtSeats         map[int]hmtAdvSeat
 	hmtPub           map[int64]hmtAdvSeat
 	portraitFn       PortraitResolver
+	tower            TowerRecords
 	nowFn            func() time.Time
 }
 

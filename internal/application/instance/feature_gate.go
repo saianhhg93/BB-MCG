@@ -1,4 +1,4 @@
-// Feature gates for closed instance modes (Trials, Nine Floor, Dota, and HMT reset).
+// Feature gates for closed instance modes (Trials, Nine Floor, Dota, and the tower reset).
 package instance
 
 const FeatureNotOpenMessage = "Tính năng này chưa mở."
@@ -16,5 +16,5 @@ func DotaOpen() bool {
 }
 
 func HMTResetOpen() bool {
-	return false
+	return true
 }
