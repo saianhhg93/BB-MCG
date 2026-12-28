@@ -46,6 +46,7 @@ type DungeonSpec struct {
 	Hunts        []HuntRule
 	QuestNeeds   map[int]QuestNeed
 	Difficulties []Difficulty
+	Rejoin       bool
 }
 
 var (

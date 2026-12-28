@@ -9,7 +9,6 @@ import (
 	"sync"
 
 	"mcgame-server/internal/application/dungeonrun"
-	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
@@ -17,7 +16,7 @@ import (
 
 const (
 	dungeonQuizPrefix = "dungeon_quiz_"
-	quizLetters       = "ABCD"
+	quizLetters       = dungeonrun.QuizLetters
 	quizRewardedNote  = "Khảo Quan này đã công nhận bạn, hãy tìm Khảo Quan khác."
 )
 
@@ -53,37 +52,6 @@ func (d *quizDesk) take(charID, token int64) (quizQuestion, bool) {
 	return q, true
 }
 
-func usableQuestion(q *models.AnswerTemplate) (int, bool) {
-	if q == nil || strings.TrimSpace(q.T) == "" {
-		return 0, false
-	}
-	for _, choice := range []string{q.A, q.B, q.C, q.D} {
-		if strings.TrimSpace(choice) == "" {
-			return 0, false
-		}
-	}
-	letter := strings.ToUpper(strings.TrimSpace(q.R))
-	if len(letter) != 1 {
-		return 0, false
-	}
-	correct := strings.Index(quizLetters, letter)
-	return correct, correct >= 0
-}
-
-func pickQuestion(all []*models.AnswerTemplate) (*models.AnswerTemplate, int, bool) {
-	if len(all) == 0 {
-		return nil, 0, false
-	}
-	start := rand.Intn(len(all))
-	for i := range all {
-		q := all[(start+i)%len(all)]
-		if correct, ok := usableQuestion(q); ok {
-			return q, correct, true
-		}
-	}
-	return nil, 0, false
-}
-
 func (h *Handler) askDungeonQuestion(ctx *rtmp.RPCContext, act dungeonAction) {
 	if msg := h.dungeonItemRefusal(ctx.Context, act, quizRewardedNote); msg != "" {
 		_ = ctx.Connection.SendCallback("onNpcMsg", act.npcID, msg)
@@ -92,7 +60,7 @@ func (h *Handler) askDungeonQuestion(ctx *rtmp.RPCContext, act dungeonAction) {
 	if h.gameData == nil {
 		return
 	}
-	question, correct, ok := pickQuestion(h.gameData.ListAnswers())
+	question, correct, ok := dungeonrun.PickQuestion(h.gameData.ListAnswers())
 	if !ok {
 		_ = ctx.Connection.SendCallback("onNpcMsg", act.npcID, "Hiện chưa có câu hỏi nào.")
 		return

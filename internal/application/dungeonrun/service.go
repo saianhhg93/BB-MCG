@@ -24,6 +24,8 @@ type Service struct {
 	onLeaderChange func(run *Run, oldLeaderID, newLeaderID int64)
 	onVisibility   VisibilityCallback
 	onSpawns       SpawnCallback
+	spawnSources   map[string]SpawnSource
+	homeSources    map[string]HomeSource
 }
 
 func NewService(repo Repository) *Service {

@@ -101,7 +101,7 @@ func (p *Progress) setGone(npcID, slot int) {
 
 func (s DungeonSpec) spawnsOn(runID int64, p *Progress, mapID int) []Spawn {
 	var out []Spawn
-	base := spawnIDBase + int(runID%spawnRunModulo)*spawnPerRun
+	base := SpawnBase(runID)
 	index := 0
 	for _, rule := range s.Spawns {
 		for slot, point := range rule.Points {
@@ -131,7 +131,7 @@ func (s *Service) SpawnsFor(charID int64, mapID int) []Spawn {
 	if !ok || !spec.HasMap(mapID) {
 		return nil
 	}
-	return spec.spawnsOn(run.ID, &run.Progress, mapID)
+	return s.spawnsAt(spec, run, &run.Progress, mapID)
 }
 
 func (s *Service) FindSpawn(charID int64, mapID, id int) (Spawn, bool) {
@@ -144,7 +144,7 @@ func (s *Service) FindSpawn(charID int64, mapID, id int) (Spawn, bool) {
 }
 
 func (s *Service) notifySpawns(spec DungeonSpec, before *Progress, after *Run) {
-	if len(spec.Spawns) == 0 {
+	if len(spec.Spawns) == 0 && s.spawnSource(spec.Key) == nil {
 		return
 	}
 	s.mu.RLock()
@@ -154,8 +154,8 @@ func (s *Service) notifySpawns(spec DungeonSpec, before *Progress, after *Run) {
 		return
 	}
 	for _, mapID := range spec.Maps {
-		old := spec.spawnsOn(after.ID, before, mapID)
-		now := spec.spawnsOn(after.ID, &after.Progress, mapID)
+		old := s.spawnsAt(spec, after, before, mapID)
+		now := s.spawnsAt(spec, after, &after.Progress, mapID)
 		if !slices.Equal(old, now) {
 			fn(after, mapID, old, now)
 		}

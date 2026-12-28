@@ -32,3 +32,21 @@ func TestICTBoundaries(t *testing.T) {
 		t.Fatalf("expected 5|15|1, got %s", got)
 	}
 }
+
+func TestStartOfWeekAt(t *testing.T) {
+	ict := InICT(time.Now()).Location()
+	thursday := time.Date(2026, 12, 24, 10, 0, 0, 0, ict)
+	for _, c := range []struct {
+		at, want time.Time
+	}{
+		{thursday, thursday},
+		{thursday.Add(-time.Second), thursday.AddDate(0, 0, -7)},
+		{thursday.Add(9 * time.Hour), thursday},
+		{thursday.AddDate(0, 0, 6).Add(20 * time.Hour), thursday},
+		{thursday.AddDate(0, 0, 7).UTC(), thursday.AddDate(0, 0, 7)},
+	} {
+		if got := StartOfWeekAt(c.at, time.Thursday, 10); !got.Equal(c.want) {
+			t.Errorf("%v: %v, want %v", c.at, got, c.want)
+		}
+	}
+}

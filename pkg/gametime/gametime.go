@@ -58,3 +58,13 @@ func CycleDayMDW(t time.Time) string {
 	it := InICT(t)
 	return fmt.Sprintf("%d|%d|%d", int(it.Month())-1, it.Day(), int(it.Weekday()))
 }
+
+func StartOfWeekAt(t time.Time, day time.Weekday, hour int) time.Time {
+	ict := InICT(t)
+	start := time.Date(ict.Year(), ict.Month(), ict.Day(), hour, 0, 0, 0, ict.Location())
+	start = start.AddDate(0, 0, -((int(ict.Weekday()) - int(day) + 7) % 7))
+	if start.After(ict) {
+		start = start.AddDate(0, 0, -7)
+	}
+	return start
+}
