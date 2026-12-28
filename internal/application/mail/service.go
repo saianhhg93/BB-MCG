@@ -143,12 +143,18 @@ func (s *Service) SendMail(ctx context.Context, senderID int64, req SendRequest)
 		}
 		attachedItem = it
 		removedSID = it.CalculateSID()
+		packedProps := domainitem.PackTransferProperties(it, nil)
+		if _, hasT := packedProps["t"]; !hasT && it.ItemType != domainitem.ItemTypeEquipment && s.gameData != nil {
+			if ms := appitem.ResolveItemExpiryMs(it, s.gameData.GetItem(it.TemplateID)); ms > 0 {
+				packedProps["t"] = ms
+			}
+		}
 		attachments = append(attachments, domainmail.Attachment{
 			SlotIndex:  0,
 			TemplateID: it.TemplateID,
 			StackCount: it.StackCount,
 			IsBound:    it.IsBound,
-			Properties: cloneProps(it.Properties),
+			Properties: packedProps,
 		})
 	}
 
@@ -174,10 +180,7 @@ func (s *Service) SendMail(ctx context.Context, senderID int64, req SendRequest)
 		if attachedItem == nil {
 			return
 		}
-		restored, addErr := s.itemService.AddItemWithBindAndColorAtSlot(ctx, senderID, attachedItem.TemplateID, attachedItem.ItemType, attachedItem.StackCount, attachedItem.IsBound, attachedItem.ColorCode, attachedItem.SlotType, attachedItem.SlotIndex)
-		if addErr == nil && restored != nil && len(attachedItem.Properties) > 0 {
-			_ = s.itemService.UpdateItemProperties(ctx, restored, cloneProps(attachedItem.Properties))
-		}
+		_ = s.itemService.RestoreItemAtSlot(ctx, senderID, attachedItem)
 	}
 
 	if req.Money > 0 || req.Gold > 0 {
@@ -338,17 +341,27 @@ func (s *Service) TakeMail(ctx context.Context, charID, mailID int64) (*TakeResu
 
 		if s.itemService != nil && len(m.Attachments) > 0 {
 			for _, att := range m.Attachments {
+				cleanProps, meta := domainitem.ExtractTransferMeta(att.Properties)
 				itemType := s.resolveItemType(att.TemplateID)
-				granted, addErr := s.itemService.AddItemWithBind(ctx, charID, att.TemplateID, itemType, att.StackCount, att.IsBound)
+				if meta.HasItemType {
+					itemType = meta.ItemType
+				}
+				spec := appitem.TransferredItemSpec{
+					TemplateID:    att.TemplateID,
+					ItemType:      itemType,
+					StackCount:    att.StackCount,
+					IsBound:       att.IsBound,
+					ColorCode:     meta.ColorCode,
+					StarLevel:     meta.StarLevel,
+					EnchantLevel:  meta.EnchantLevel,
+					Durability:    meta.Durability,
+					MaxDurability: meta.MaxDurability,
+					Properties:    cleanProps,
+				}
+				granted, addErr := s.itemService.GrantTransferredItem(ctx, charID, spec)
 				if addErr != nil {
 					rollbackClaim()
 					return addErr
-				}
-				if len(att.Properties) > 0 && granted != nil {
-					if upErr := s.itemService.UpdateItemProperties(ctx, granted, att.Properties); upErr != nil {
-						rollbackClaim()
-						return upErr
-					}
 				}
 				if granted != nil {
 					result.GrantedItems = append(result.GrantedItems, granted)

@@ -319,9 +319,18 @@ func (h *Handler) mailToDTO(m *domainmail.Mail) map[string]interface{} {
 	stackNum := -1
 	if len(m.Attachments) > 0 && !m.AttachmentsClaimed {
 		att := m.Attachments[0]
-		itemType = 28
-		if h.gameData != nil && h.gameData.GetEquipment(att.TemplateID) != nil {
-			itemType = 18
+		_, meta := domainitem.ExtractTransferMeta(att.Properties)
+		if meta.HasItemType {
+			if meta.ItemType == domainitem.ItemTypeEquipment {
+				itemType = 18
+			} else {
+				itemType = 28
+			}
+		} else {
+			itemType = 28
+			if h.gameData != nil && h.gameData.GetEquipment(att.TemplateID) != nil {
+				itemType = 18
+			}
 		}
 		itemID = att.TemplateID
 		stackNum = att.StackCount

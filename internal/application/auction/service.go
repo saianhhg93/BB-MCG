@@ -269,14 +269,16 @@ func (s *Service) CreateAuction(ctx context.Context, sellerID int64, req domaina
 	}
 
 	removedSID := it.CalculateSID()
-	props := make(map[string]interface{}, len(it.Properties)+2)
-	for k, v := range it.Properties {
-		props[k] = v
-	}
+	var extra map[string]interface{}
 	if len(req.Wants) > 0 {
-		props["wants"] = req.Wants
+		extra = map[string]interface{}{"wants": req.Wants}
 	}
-	props["colorCode"] = it.ColorCode
+	props := domainitem.PackTransferProperties(it, extra)
+	if _, hasT := props["t"]; !hasT && it.ItemType != domainitem.ItemTypeEquipment && s.gameData != nil {
+		if ms := appitem.ResolveItemExpiryMs(it, s.gameData.GetItem(it.TemplateID)); ms > 0 {
+			props["t"] = ms
+		}
+	}
 
 	if _, err := s.itemService.DropItem(ctx, sellerID, it.ID); err != nil {
 		if feeDeducted {
@@ -305,10 +307,7 @@ func (s *Service) CreateAuction(ctx context.Context, sellerID int64, req domaina
 		}
 	}
 	if err != nil {
-		restored, addErr := s.itemService.AddItemWithBindAndColorAtSlot(ctx, sellerID, it.TemplateID, it.ItemType, it.StackCount, it.IsBound, it.ColorCode, it.SlotType, it.SlotIndex)
-		if addErr == nil && restored != nil && len(it.Properties) > 0 {
-			_ = s.itemService.UpdateItemProperties(ctx, restored, it.Properties)
-		}
+		_ = s.itemService.RestoreItemAtSlot(ctx, sellerID, it)
 		if feeDeducted {
 			_ = s.charRepo.Update(ctx, origSeller)
 		}
@@ -339,13 +338,12 @@ func (s *Service) CancelAuction(ctx context.Context, sellerID, auctionID int64) 
 	s.version.Add(1)
 
 	if s.mailService != nil {
-		restoredProps, _ := extractRestoredProps(locked.ItemProperties)
 		att := []domainmail.Attachment{{
 			SlotIndex:  0,
 			TemplateID: locked.TemplateID,
 			StackCount: locked.StackCount,
 			IsBound:    false,
-			Properties: restoredProps,
+			Properties: domainitem.StripWantsOnly(locked.ItemProperties),
 		}}
 		if _, mailErr := s.mailService.SendSystemMail(ctx, locked.SellerID, "Hủy đấu giá", "Vật phẩm đấu giá đã được hoàn trả.", 0, 0, att); mailErr != nil {
 			if _, retryErr := s.mailService.SendSystemMail(ctx, locked.SellerID, "Hủy đấu giá", "Vật phẩm đấu giá đã được hoàn trả.", 0, 0, att); retryErr != nil {
@@ -384,13 +382,12 @@ func (s *Service) SweepExpired(ctx context.Context, batchSize int) (int, error) 
 		}
 		s.version.Add(1)
 		if s.mailService != nil {
-			restoredProps, _ := extractRestoredProps(locked.ItemProperties)
 			att := []domainmail.Attachment{{
 				SlotIndex:  0,
 				TemplateID: locked.TemplateID,
 				StackCount: locked.StackCount,
 				IsBound:    false,
-				Properties: restoredProps,
+				Properties: domainitem.StripWantsOnly(locked.ItemProperties),
 			}}
 			if _, mailErr := s.mailService.SendSystemMail(ctx, locked.SellerID, "Đấu giá hết hạn", "Vật phẩm đấu giá đã hết hạn và được hoàn trả.", 0, 0, att); mailErr != nil {
 				if _, retryErr := s.mailService.SendSystemMail(ctx, locked.SellerID, "Đấu giá hết hạn", "Vật phẩm đấu giá đã hết hạn và được hoàn trả.", 0, 0, att); retryErr != nil {
@@ -470,18 +467,27 @@ func (s *Service) Buyout(ctx context.Context, buyerID, auctionID int64) (*Buyout
 		netProceeds = price
 	}
 
-	restoredProps, colorCode := extractRestoredProps(locked.ItemProperties)
+	cleanProps, meta := domainitem.ExtractTransferMeta(locked.ItemProperties)
 	var granted *domainitem.Item
 	if s.itemService != nil {
 		itemType := s.resolveItemType(locked.TemplateID)
-		it, addErr := s.itemService.AddItemWithBind(ctx, buyerID, locked.TemplateID, itemType, locked.StackCount, false)
+		if meta.HasItemType {
+			itemType = meta.ItemType
+		}
+		spec := appitem.TransferredItemSpec{
+			TemplateID:    locked.TemplateID,
+			ItemType:      itemType,
+			StackCount:    locked.StackCount,
+			IsBound:       false,
+			ColorCode:     meta.ColorCode,
+			StarLevel:     meta.StarLevel,
+			EnchantLevel:  meta.EnchantLevel,
+			Durability:    meta.Durability,
+			MaxDurability: meta.MaxDurability,
+			Properties:    cleanProps,
+		}
+		it, addErr := s.itemService.GrantTransferredItem(ctx, buyerID, spec)
 		if addErr == nil && it != nil {
-			if colorCode > 0 {
-				it.ColorCode = colorCode
-			}
-			if len(restoredProps) > 0 || colorCode > 0 {
-				_ = s.itemService.UpdateItemProperties(ctx, it, restoredProps)
-			}
 			granted = it
 		}
 	}
@@ -491,7 +497,7 @@ func (s *Service) Buyout(ctx context.Context, buyerID, auctionID int64) (*Buyout
 			TemplateID: locked.TemplateID,
 			StackCount: locked.StackCount,
 			IsBound:    false,
-			Properties: restoredProps,
+			Properties: domainitem.StripWantsOnly(locked.ItemProperties),
 		}}
 		if _, mailErr := s.mailService.SendSystemMail(ctx, buyerID, "Mua đấu giá thành công", "Túi đầy hoặc chuyển qua thư: vật phẩm đấu giá bạn đã mua.", 0, 0, buyerMailAtt); mailErr != nil {
 			if _, retryErr := s.mailService.SendSystemMail(ctx, buyerID, "Mua đấu giá thành công", "Túi đầy hoặc chuyển qua thư: vật phẩm đấu giá bạn đã mua.", 0, 0, buyerMailAtt); retryErr != nil {
