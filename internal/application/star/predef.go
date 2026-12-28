@@ -58,6 +58,10 @@ var starSpeedUpItemIDs = map[int]int{
 	12: 3327,
 }
 
+func SpeedUpItemID(starType int) int {
+	return starSpeedUpItemIDs[starType]
+}
+
 func colorTierFromAddition(addition float64) int {
 	for i, threshold := range starAdditionColorThresholds {
 		if addition <= threshold {

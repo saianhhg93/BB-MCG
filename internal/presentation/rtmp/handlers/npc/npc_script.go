@@ -531,7 +531,7 @@ Sau khi tinh linh ở trạng thái {Thủ hộ} thì có thể tăng 5 thuộc 
 5.Hình ảnh cánh giới hạn thời gian sẽ bị ghi đè bằng hình ảnh cánh giới hạn thời gian sau.`
 		ctx.Connection.SendCallback("a", howTo)
 	case "enter_zodiac_palace":
-		ctx.Connection.SendCallback("onNpcMsg", 1700, "Tính năng đang phát triển")
+		_ = ctx.Connection.SendCallback("openStarInsMap")
 	case "zodiac_info":
 		info := `1.Người chơi cấp 80 trở lên mới có thể vào Tinh Cung khiêu chiến với Thủ Hộ Tinh Cung.
 2.Khiêu chiến Thập Nhị Tinh Cung sẽ nhận được Tinh Toái cho Cung tương ứng，Tinh Toái dùng để tăng tốc độ tu luyện thuộc tính Tinh Cung. Khi bắt đầu tu luyện, người chơi mới có thể khiêu chiến với Cung tương ứng, cá nhân hoặc nhóm khiêu chiến đều được.

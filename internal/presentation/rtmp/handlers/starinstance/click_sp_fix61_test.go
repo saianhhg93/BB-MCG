@@ -52,7 +52,7 @@ func TestFIX61_R1_ClickWarMapSendsFullSPBeforeBattleStart(t *testing.T) {
 	conn.SetCharacter("7")
 
 	h := NewHandler(svc, nil, charRepo, zap.NewNop())
-	h.SetCombatDependencies(combatSvc, nil, nil)
+	h.SetBattles(battlesFor(combatSvc, charRepo, conn), nil)
 
 	ctx := &rtmp.RPCContext{Context: context.Background(), ConnID: 1, CharacterID: "7", Connection: conn}
 	if _, err := h.ClickWarMap(ctx, []any{float64(1), float64(1)}); err != nil {

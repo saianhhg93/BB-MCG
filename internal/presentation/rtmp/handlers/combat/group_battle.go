@@ -61,7 +61,7 @@ func (h *Handler) buildBattleStartData(battle *combatdomain.Battle) map[string]i
 		"cList":         battleDTO["cList"],
 		"guest":         false,
 		"sneakFlag":     0,
-		"bossFlag":      false,
+		"bossFlag":      battle.BattleType == combatdomain.BattleTypeStarInstance,
 		"airBattle":     false,
 	})
 }

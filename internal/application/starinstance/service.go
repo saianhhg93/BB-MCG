@@ -40,6 +40,8 @@ type Service struct {
 	charRepo    domainchar.Repository
 	featureRepo domainfeature.Repository
 	starService *appstar.Service
+	bag         ItemGranter
+	mail        ItemMailer
 	nowFunc     func() time.Time
 	logger      *zap.Logger
 }
@@ -65,7 +67,7 @@ func (s *Service) SetNowFunc(fn func() time.Time) {
 
 type ClickResult struct {
 	Code         int
-	DailyUsed    int
+	Used         map[int64]int
 	OffenderID   int64
 	OffenderName string
 }
@@ -224,34 +226,40 @@ func (s *Service) ClickWarMap(ctx context.Context, leaderID int64, partyIDs []in
 		loaded = append(loaded, memberState{charID: charID, name: char.Name, state: wmState, char: char})
 	}
 
-	leaderUsed := 0
-	for _, ms := range loaded {
+	used := make(map[int64]int, len(loaded))
+	for i, ms := range loaded {
 		ms.state.DailyUsed++
-		if ms.charID == leaderID {
-			leaderUsed = ms.state.DailyUsed
-		}
+		used[ms.charID] = ms.state.DailyUsed
 		if err := s.saveState(ctx, ms.charID, ms.state); err != nil {
 			s.logger.Error("star_instance: failed to save snum increment",
 				zap.Int64("char_id", ms.charID),
 				zap.Error(err))
+			s.refund(ctx, memberIDs[:i])
 			return nil, err
 		}
 	}
 
-	return &ClickResult{Code: 1, DailyUsed: leaderUsed}, nil
+	return &ClickResult{Code: 1, Used: used}, nil
 }
 
 func (s *Service) RefundWarMapAttempts(ctx context.Context, leaderID int64, partyIDs []int64) {
+	s.refund(ctx, buildMemberList(leaderID, partyIDs))
+}
+
+func (s *Service) refund(ctx context.Context, charIDs []int64) {
 	cycle := s.currentCycle()
-	for _, charID := range buildMemberList(leaderID, partyIDs) {
+	for _, charID := range charIDs {
 		wmState, err := s.loadState(ctx, charID)
-		if err != nil || wmState == nil {
-			continue
-		}
-		wmState.MaybeResetForCycle(cycle)
-		if wmState.DailyUsed > 0 {
+		if err == nil {
+			wmState.MaybeResetForCycle(cycle)
+			if wmState.DailyUsed <= 0 {
+				continue
+			}
 			wmState.DailyUsed--
-			_ = s.saveState(ctx, charID, wmState)
+			err = s.saveState(ctx, charID, wmState)
+		}
+		if err != nil {
+			s.logger.Error("star_instance: attempt not refunded", zap.Int64("char_id", charID), zap.Error(err))
 		}
 	}
 }
@@ -273,11 +281,13 @@ func (s *Service) OnBattleEnd(ctx context.Context, charID int64, sid, level, dea
 
 	score := 0
 	newStarPnt := 0
+	newRecord := false
 
 	if win {
 		score = ComputeScore(deaths, elapsedSec)
 		existing := state.Scores[level][sid]
-		if float64(score) > existing {
+		newRecord = float64(score) > existing
+		if newRecord {
 			state.Scores[level][sid] = float64(score)
 		}
 
@@ -302,8 +312,12 @@ func (s *Service) OnBattleEnd(ctx context.Context, charID int64, sid, level, dea
 		newStarPnt = char.StarPnt
 	}
 
-	if err := s.saveState(ctx, charID, state); err != nil {
-		return nil, err
+	saveErr := s.saveState(ctx, charID, state)
+	if win {
+		s.giveShards(ctx, charID, sid, ShardsForLevel(level, newRecord && saveErr == nil))
+	}
+	if saveErr != nil {
+		return nil, saveErr
 	}
 
 	return &BattleEndResult{

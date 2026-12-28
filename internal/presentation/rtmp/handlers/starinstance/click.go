@@ -4,13 +4,11 @@
 package starinstance
 
 import (
-	"fmt"
-	"strconv"
+	"errors"
 
 	appcombat "mcgame-server/internal/application/combat"
-	combatdomain "mcgame-server/internal/domain/combat"
+	appstarinstance "mcgame-server/internal/application/starinstance"
 	"mcgame-server/internal/infrastructure/rtmp"
-	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
 	"go.uber.org/zap"
 )
@@ -38,7 +36,10 @@ func (h *Handler) ClickWarMap(ctx *rtmp.RPCContext, args []any) (any, error) {
 		return map[string]any{"c": 0}, nil
 	}
 
-	partyIDs := h.resolvePartyMembers(ctx, charID)
+	partyIDs, code := h.resolvePartyMembers(ctx, charID)
+	if code != 1 {
+		return map[string]any{"c": code}, nil
+	}
 
 	result, err := h.service.ClickWarMap(ctx.Context, charID, partyIDs, sid, level)
 	if err != nil {
@@ -68,25 +69,14 @@ func (h *Handler) ClickWarMap(ctx *rtmp.RPCContext, args []any) (any, error) {
 		return resp, nil
 	}
 
-	if h.combatService != nil {
-		playerInFront := ctx.Connection != nil && ctx.Connection.IsPlayerInFront()
-		channelID := 0
-		if ctx.Connection != nil {
-			channelID = ctx.Connection.GetChannelID()
+	if h.battles != nil {
+		var looks appstarinstance.CreatureSource
+		if h.gameData != nil {
+			looks = h.gameData
 		}
-		enemies := []appcombat.NPCTemplateData{{
-			ID:          3000 + sid*10 + level,
-			Name:        fmt.Sprintf("Thủ Vệ Cung %d (Cấp %d)", sid, level),
-			Level:       30 + level*5,
-			Life:        5000 + level*2000,
-			Attack:      300 + level*80,
-			MagicAttack: 300 + level*80,
-			Defense:     150 + level*40,
-			Speed:       120 + level*10,
-			ResCode:     2001,
-			BossFlag:    1,
-		}}
-		battle, bErr := h.combatService.StartPVEBattleWithMultipleEnemies(ctx.Context, charID, 0, channelID, enemies, playerInFront)
+		roster := append([]int64{charID}, partyIDs...)
+		enemies := []appcombat.NPCTemplateData{appstarinstance.GuardianOf(looks, sid, level)}
+		battle, bErr := h.battles.StartStarBattle(ctx.Context, roster, ctx.Connection.GetChannelID(), enemies, ctx.Connection.IsPlayerInFront(), sid, level)
 		if bErr != nil || battle == nil {
 			h.service.RefundWarMapAttempts(ctx.Context, charID, partyIDs)
 			h.logger.Warn("ClickWarMap: failed to start StarInstance battle, refunded attempts",
@@ -94,65 +84,48 @@ func (h *Handler) ClickWarMap(ctx *rtmp.RPCContext, args []any) (any, error) {
 				zap.Error(bErr))
 			return map[string]any{"c": 0}, nil
 		}
-		battle.BattleType = combatdomain.BattleTypeStarInstance
-		battle.WarMapSid = sid
-		battle.WarMapLevel = level
-		if ctx.Connection != nil {
-			battle.AddWatcher(ctx.Connection)
-			ctx.Connection.SetBattleID(battle.ID)
-		}
-		if h.battleService != nil {
-			h.battleService.SetTurnDeadline(battle.ID, fmt.Sprintf("%d", charID), ctx.Connection)
-		}
-		if ctx.Connection != nil {
-			snum := result.DailyUsed
-			if snum <= 0 {
-				snum = 1
-			}
-			_ = ctx.Connection.SendCallback("updateWarMapStatus", map[string]any{
-				"snum": snum,
-			})
-			battleDTO := battle.ToDTO()
-			rtmputils.SendBattleStartCharacterSP(ctx.Connection, strconv.FormatInt(charID, 10), battle.Participants, h.logger)
-			_ = ctx.Connection.SendCallback("onBattleStart", map[string]any{
-				"battleFieldId": battle.BattleFieldID,
-				"cList":         battleDTO["cList"],
-				"guest":         false,
-				"sneakFlag":     0,
-				"bossFlag":      true,
-				"airBattle":     false,
-			})
-		}
-		return map[string]any{"c": 1}, nil
 	}
 
-	if ctx.Connection != nil {
-		snum := result.DailyUsed
-		if snum <= 0 {
-			snum = 1
+	for memberID, used := range result.Used {
+		if conn := h.connOf(ctx, charID, memberID); conn != nil {
+			_ = conn.SendCallback("updateWarMapStatus", map[string]any{"snum": used})
 		}
-		_ = ctx.Connection.SendCallback("updateWarMapStatus", map[string]any{
-			"snum": snum,
-		})
 	}
 
 	return map[string]any{"c": 1}, nil
 }
 
-func (h *Handler) resolvePartyMembers(ctx *rtmp.RPCContext, leaderID int64) []int64 {
-	if h.groupService == nil {
+func (h *Handler) connOf(ctx *rtmp.RPCContext, callerID, charID int64) *rtmp.Connection {
+	if charID == callerID {
+		return ctx.Connection
+	}
+	if h.battles == nil {
 		return nil
 	}
-	group, err := h.groupService.GetGroupByMember(ctx.Context, leaderID)
-	if err != nil || group == nil || group.LeaderID != leaderID {
-		return nil
+	return h.battles.StageCharacterConn(charID)
+}
+
+func (h *Handler) resolvePartyMembers(ctx *rtmp.RPCContext, callerID int64) (others []int64, code int) {
+	if h.battles == nil || ctx.Connection == nil {
+		return nil, 1
 	}
-	ids := make([]int64, 0, len(group.Members))
-	for _, m := range group.Members {
-		if m.AFK || m.CharID == leaderID {
-			continue
+	mapID, _ := ctx.Connection.GetSceneInfo()
+	inGroup, isLeader, isAFK, chars, err := h.battles.ResolveStageRoster(ctx.Context, callerID, mapID)
+	caller, callerErr := h.charRepo.FindByID(ctx.Context, callerID)
+	if err = errors.Join(err, callerErr); err != nil {
+		h.logger.Error("ClickWarMap: party not resolved", zap.Int64("char_id", callerID), zap.Error(err))
+		return nil, 0
+	}
+	if caller == nil || (inGroup && !isLeader && !isAFK) {
+		return nil, 0
+	}
+	if caller.CurrentHP <= 0 {
+		return nil, -2
+	}
+	for _, ch := range chars {
+		if ch.ID != callerID && !isAFK {
+			others = append(others, ch.ID)
 		}
-		ids = append(ids, m.CharID)
 	}
-	return ids
+	return others, 1
 }

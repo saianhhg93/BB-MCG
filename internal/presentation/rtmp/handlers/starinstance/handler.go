@@ -5,30 +5,34 @@
 package starinstance
 
 import (
+	"context"
 	"errors"
 	"strconv"
 
-	appbattle "mcgame-server/internal/application/battle"
 	appcombat "mcgame-server/internal/application/combat"
-	appgroup "mcgame-server/internal/application/group"
 	appstar "mcgame-server/internal/application/star"
 	appstarinstance "mcgame-server/internal/application/starinstance"
 	domainchar "mcgame-server/internal/domain/character"
+	combatdomain "mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
 )
 
+type BattleStarter interface {
+	ResolveStageRoster(ctx context.Context, callerID int64, mapID int) (inGroup bool, isLeader bool, isAFK bool, chars []*domainchar.Character, err error)
+	StartStarBattle(ctx context.Context, roster []int64, channelID int, enemies []appcombat.NPCTemplateData, playerInFront bool, sid, level int) (*combatdomain.Battle, error)
+	StageCharacterConn(charID int64) *rtmp.Connection
+}
+
 type Handler struct {
-	service       *appstarinstance.Service
-	starService   *appstar.Service
-	groupService  *appgroup.Service
-	combatService *appcombat.Service
-	battleService *appbattle.Service
-	gameData      *gamedata.Manager
-	charRepo      domainchar.Repository
-	logger        *zap.Logger
+	service     *appstarinstance.Service
+	starService *appstar.Service
+	battles     BattleStarter
+	gameData    *gamedata.Manager
+	charRepo    domainchar.Repository
+	logger      *zap.Logger
 }
 
 func NewHandler(service *appstarinstance.Service, starService *appstar.Service, charRepo domainchar.Repository, logger *zap.Logger) *Handler {
@@ -43,13 +47,8 @@ func NewHandler(service *appstarinstance.Service, starService *appstar.Service, 
 	}
 }
 
-func (h *Handler) SetGroupService(svc *appgroup.Service) {
-	h.groupService = svc
-}
-
-func (h *Handler) SetCombatDependencies(combatSvc *appcombat.Service, battleSvc *appbattle.Service, gd *gamedata.Manager) {
-	h.combatService = combatSvc
-	h.battleService = battleSvc
+func (h *Handler) SetBattles(battles BattleStarter, gd *gamedata.Manager) {
+	h.battles = battles
 	h.gameData = gd
 }
 

@@ -901,8 +901,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	starInstanceService := appstarinstance.NewService(characterRepo, statFeatureRepo, starService, log)
 	authHandler.SetStarInstanceService(starInstanceService)
 	starInstanceHandler := starinstancehandler.NewHandler(starInstanceService, starService, characterRepo, log)
-	starInstanceHandler.SetGroupService(groupService)
-	starInstanceHandler.SetCombatDependencies(combatService, battleService, gameDataManager)
+	starInstanceHandler.SetBattles(combatHandler, gameDataManager)
 	starInstanceHandler.RegisterHandlers(dispatcher)
 	combatHandler.SetStarInstanceService(starInstanceService)
 
@@ -1252,6 +1251,8 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	mailHandler.SetGameDataManager(gameDataManager)
 	mailHandler.SetItemService(itemService)
 	mailHandler.RegisterHandlers(dispatcher)
+
+	starInstanceService.SetShardDelivery(p5ItemAdapter, mailService)
 
 	auctionRepo := postgres.NewAuctionRepository(gameDb)
 	auctionService := appauction.NewService(auctionRepo, characterRepo, itemService, mailService, gameDataManager, log)

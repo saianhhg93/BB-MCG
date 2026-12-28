@@ -7,14 +7,17 @@ import (
 	"testing"
 	"time"
 
+	appchar "mcgame-server/internal/application/character"
 	appcombat "mcgame-server/internal/application/combat"
 	appstarinstance "mcgame-server/internal/application/starinstance"
 	domainchar "mcgame-server/internal/domain/character"
 	combatdomain "mcgame-server/internal/domain/combat"
 	domainpet "mcgame-server/internal/domain/pet"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+	"mcgame-server/internal/infrastructure/config"
 	"mcgame-server/internal/infrastructure/persistence/postgres"
 	"mcgame-server/internal/infrastructure/rtmp"
+	combathandler "mcgame-server/internal/presentation/rtmp/handlers/combat"
 
 	"go.uber.org/zap"
 )
@@ -101,6 +104,17 @@ func (r *fix54FailingBattleRepo) Store(*combatdomain.Battle) error {
 	return errors.New("battle store failure")
 }
 
+func battlesFor(combatSvc *appcombat.Service, charRepo domainchar.Repository, conn *rtmp.Connection) *combathandler.Handler {
+	srv := rtmp.NewServer(config.RTMPConfig{}, zap.NewNop(), nil)
+	conn.SetSession("s", "a", "u")
+	conn.SetCharacter("7")
+	conn.SetSceneInfo(9, 7)
+	srv.RegisterConnection(conn)
+	h := combathandler.NewHandler(combatSvc, nil, appchar.NewService(charRepo, zap.NewNop()), nil, nil, srv.GetSceneManager(), nil, zap.NewNop())
+	h.SetRTMPServer(srv)
+	return h
+}
+
 func TestClickWarMap_BattleFailRefundsAttemptAndSkipsStatusCallback(t *testing.T) {
 	char := &domainchar.Character{ID: 7, Name: "Hero", Level: 80, CurrentHP: 500, MaxHP: 1000}
 	charRepo := &fix54CharRepo{char: char}
@@ -115,7 +129,7 @@ func TestClickWarMap_BattleFailRefundsAttemptAndSkipsStatusCallback(t *testing.T
 	conn.SetCharacter("7")
 
 	h := NewHandler(svc, nil, charRepo, zap.NewNop())
-	h.SetCombatDependencies(combatSvc, nil, nil)
+	h.SetBattles(battlesFor(combatSvc, charRepo, conn), nil)
 
 	ctx := &rtmp.RPCContext{
 		Context:     context.Background(),
