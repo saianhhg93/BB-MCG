@@ -1197,10 +1197,20 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	stageDispatcher.Register(apptower.StageKey, towerHandler.OnStageBattleEnd)
 	npcHandler.AddSpawnRunner(apptower.DungeonKey, towerHandler)
 	npcHandler.SetTowerDesk(towerHandler)
+	mazeHandler := mazehandler.NewHandler(mazehandler.Deps{
+		Maze: appmaze.NewService(dungeonRunService, statFeatureRepo, gameDataManager, log), Runs: dungeonRunService, Groups: groupService,
+		Chars: charService, Items: itemService, Battles: combatHandler, Scenes: sceneHandler, Places: sceneService, Rewards: dungeonRewardService,
+		Medals: medalService, Daily: dailyActService, Data: gameDataManager, Server: rtmpServer, Logger: log,
+	})
+	mazeHandler.RegisterHandlers(dispatcher)
+	stageDispatcher.Register(appmaze.StageKey, mazeHandler.OnStageBattleEnd)
+	npcHandler.AddSpawnRunner(appmaze.DungeonKey, mazeHandler)
+	dungeonLifecycle.SetLeaveHook(mazeHandler.OnLeave)
 	dungeonLifecycle.SetStepOutHook(sunkenHandler.OnStepOut)
 	combatHandler.SetPostBattleClearHook(func(ctx context.Context, charID int64) {
 		sunkenHandler.AfterBattle(ctx, charID)
 		towerHandler.AfterBattle(ctx, charID)
+		mazeHandler.AfterBattle(ctx, charID)
 		dungeonLifecycle.FlushPendingEvictAfterBattle(ctx, charID)
 	})
 	authHandler.SetStageLoginHook(func(ctx *rtmp.RPCContext, char *domainchar.Character) {
@@ -1208,6 +1218,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		dungeonLifecycle.HandlePostLogin(ctx, char)
 		sunkenHandler.OnLogin(ctx, char.ID)
 		towerHandler.OnLogin(char.ID)
+		mazeHandler.OnLogin(char.ID)
 	})
 
 	magicKingService := appmagicking.NewService(phase5SunkenMKRepo, characterRepo, petRepo, p5ItemAdapter, log)
@@ -1216,11 +1227,6 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	magicKingHandler.RegisterHandlers(dispatcher)
 
 	phase6aSTHRepo := postgres.NewPhase6ASTHRepository(gameDb)
-	mazeService := appmaze.NewService(statFeatureRepo, characterRepo, gameDataManager, p5ItemAdapter, log)
-	mazeHandler := mazehandler.NewHandler(mazeService, rtmpServer.GetSceneManager())
-	mazeHandler.SetSceneTransporter(sceneHandler)
-	mazeHandler.SetDailyActRecorder(dailyActService)
-	mazeHandler.RegisterHandlers(dispatcher)
 
 	sthService := appsth.NewService(phase6aSTHRepo, statFeatureRepo, characterRepo, gameDataManager, p5ItemAdapter, log)
 	sthHandler := sthhandler.NewHandler(sthService, rtmpServer)

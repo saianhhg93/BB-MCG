@@ -49,6 +49,7 @@ type DungeonLifecycle struct {
 
 	spawnPayloader SpawnPayloader
 	onStepOut      func(charID int64)
+	onLeave        func(run *dungeonrun.Run, charID int64)
 }
 
 func NewDungeonLifecycle(
@@ -122,6 +123,7 @@ func (d *DungeonLifecycle) OnSceneLeaveRun(runID, charID int64, _, _ int) {
 	if d == nil || d.runs == nil || runID <= 0 || charID <= 0 || d.steppedOut(runID, charID) {
 		return
 	}
+	d.tellLeave(runID, charID)
 	if _, err := d.runs.MarkLeft(context.Background(), runID, charID); err != nil {
 		d.logger.Error("dungeon OnSceneLeaveRun failed", zap.Int64("run_id", runID), zap.Int64("char_id", charID), zap.Error(err))
 	}
@@ -200,6 +202,7 @@ func (d *DungeonLifecycle) EvictForChannelChange(ctx context.Context, conn *rtmp
 		_ = d.charSvc.UpdatePosition(ctx, charID, domainchar.Position{MapID: safeMap, X: safeX, Y: safeY})
 	}
 	if runID > 0 && !d.steppedOut(runID, charID) {
+		d.tellLeave(runID, charID)
 		if _, err := d.runs.MarkLeft(ctx, runID, charID); err != nil {
 			d.logger.Error("dungeon EvictForChannelChange MarkLeft failed", zap.Int64("run_id", runID), zap.Int64("char_id", charID), zap.Error(err))
 		}
@@ -215,6 +218,7 @@ func (d *DungeonLifecycle) evictPlayer(ctx context.Context, runID, charID int64,
 	safeMap := d.exitMap(runID)
 	safeX, safeY := d.safePoint(safeMap)
 	if runID > 0 {
+		d.tellLeave(runID, charID)
 		var err error
 		if notifyLeader {
 			_, err = d.runs.MarkLeft(ctx, runID, charID)

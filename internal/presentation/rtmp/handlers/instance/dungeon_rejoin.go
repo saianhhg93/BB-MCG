@@ -14,6 +14,16 @@ func (d *DungeonLifecycle) SetStepOutHook(fn func(charID int64)) {
 	d.onStepOut = fn
 }
 
+func (d *DungeonLifecycle) SetLeaveHook(fn func(run *dungeonrun.Run, charID int64)) {
+	d.onLeave = fn
+}
+
+func (d *DungeonLifecycle) tellLeave(runID, charID int64) {
+	if run, ok := d.runs.GetRun(runID); ok && d.onLeave != nil {
+		d.onLeave(run, charID)
+	}
+}
+
 func (d *DungeonLifecycle) steppedOut(runID, charID int64) bool {
 	run, ok := d.runs.GetRun(runID)
 	if !ok || !run.Rejoinable() {
