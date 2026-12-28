@@ -760,6 +760,10 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		return nil, nil
 	}
 
+	if h.tryHandleTetEnvoyClick(ctx, characterID, npcID) {
+		return nil, nil
+	}
+
 	interaction := h.buildNPCInteractionData(ctx.Context, characterID, npcID)
 
 	if interaction.directShopID > 0 && !interaction.hasQuest {

@@ -40,6 +40,7 @@ import (
 	appexplorermedal "mcgame-server/internal/application/explorermedal"
 	appfairy "mcgame-server/internal/application/fairy"
 	appfarm "mcgame-server/internal/application/farm"
+	appfestival "mcgame-server/internal/application/festival"
 	appflop "mcgame-server/internal/application/floppass"
 	appgroup "mcgame-server/internal/application/group"
 	appguild "mcgame-server/internal/application/guild"
@@ -1008,7 +1009,11 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	)
 	dailyActService.SetBroadcaster(rtmpServer)
 	itemService.SetDailyActPointGranter(dailyActService)
-	itemService.SetDailyUseLimiter(postgres.NewItemDailyUseRepository(gameDb))
+	itemDailyUseRepo := postgres.NewItemDailyUseRepository(gameDb)
+	itemService.SetDailyUseLimiter(itemDailyUseRepo)
+	festivalService := appfestival.NewService(characterRepo, itemService, petService, gameDataManager, itemDailyUseRepo, playerCache, appfestival.DefaultTetConfig(), log)
+	npcHandler.SetFestivalService(festivalService)
+	npcHandler.SetEventBus(eventBus)
 	questService.SetDailyActSpender(dailyActService)
 	activityHandler.SetDailyActService(dailyActService)
 	petArenaHandler.SetPPVEReplayProvider(ppveService)

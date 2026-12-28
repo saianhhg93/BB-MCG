@@ -11,8 +11,10 @@ import (
 	appchar "mcgame-server/internal/application/character"
 	appcombat "mcgame-server/internal/application/combat"
 	"mcgame-server/internal/application/dungeonrun"
+	appevents "mcgame-server/internal/application/events"
 	appfairy "mcgame-server/internal/application/fairy"
 	appfarm "mcgame-server/internal/application/farm"
+	appfestival "mcgame-server/internal/application/festival"
 	appgroup "mcgame-server/internal/application/group"
 	appguild "mcgame-server/internal/application/guild"
 	appitem "mcgame-server/internal/application/item"
@@ -60,6 +62,8 @@ type Handler struct {
 	fairyService        *appfairy.Service
 	marriageService     *appmarriage.Service
 	lottoService        *applotto.Service
+	festivalService     *appfestival.Service
+	eventBus            *appevents.Bus
 	scheduleBoss        *appscheduleboss.Service
 	dungeonRuns         *dungeonrun.Service
 	dungeonChests       dungeonChestPayer
@@ -163,6 +167,14 @@ func (h *Handler) sendCallback(conn *rtmp.Connection, method string, args ...int
 
 func (h *Handler) SetLottoService(lottoService *applotto.Service) {
 	h.lottoService = lottoService
+}
+
+func (h *Handler) SetFestivalService(festivalService *appfestival.Service) {
+	h.festivalService = festivalService
+}
+
+func (h *Handler) SetEventBus(bus *appevents.Bus) {
+	h.eventBus = bus
 }
 
 func (h *Handler) SetScheduleBossService(svc *appscheduleboss.Service) {
