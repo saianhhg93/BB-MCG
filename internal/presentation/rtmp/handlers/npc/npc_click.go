@@ -730,66 +730,7 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		return nil, nil
 	}
 
-	if npcID == 1135 {
-		npcName := "NPC 1135"
-		if h.gameData != nil {
-			if npc := h.gameData.GetNPC(npcID); npc != nil {
-				npcName = npc.Name
-			}
-		}
-
-		content := "Ảo Ma Tháp dẫn đến ma giới, kẻ có năng lực có thể đến đây tu luyện. Cấp 60 trở lên có thể vào Tháp khiêu chiến.\nMỗi tuần có 1 lượt dùng 999 vàng tái thiết lập tiến độ khiêu chiến ở tầng 1 (cần nhận thưởng và thoát phòng tu luyện). 0 giờ thứ 2 hàng tuần sẽ bắt đầu lại tuần mới"
-		options := []map[string]interface{}{
-			{"label": "Khiêu chiến Ảo Ma Tháp", "func": fmt.Sprintf("hmt_challenge_start_%d", npcID)},
-			{"label": "Tái thiết lập tiến độ Ảo Ma Tháp", "func": fmt.Sprintf("hmt_reset_confirm_%d", npcID)},
-			{"label": "Ảo Ma Tháp", "func": fmt.Sprintf("hmt_guide_%d", npcID)},
-		}
-
-		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName, content, options); err != nil {
-			h.logger.Error("Failed to send onList callback", zap.Error(err))
-		}
-		return nil, nil
-	}
-
-	if npcID == 1142 {
-		npcName := "NPC 1142"
-		if h.gameData != nil {
-			if npc := h.gameData.GetNPC(npcID); npc != nil {
-				npcName = npc.Name
-			}
-		}
-
-		content := "Ta phụng lệnh Ma Vương canh giữ tầng này, nhận lời khiêu chiến của ngươi"
-		options := []map[string]interface{}{
-			{"label": "Xin chỉ giáo", "func": fmt.Sprintf("hmt_guardian_fight_%d", npcID)},
-			{"label": "Ta cần chuẫn bị đã", "func": fmt.Sprintf("hmt_cancel_%d", npcID)},
-		}
-
-		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName, content, options); err != nil {
-			h.logger.Error("Failed to send onList callback", zap.Error(err))
-		}
-		return nil, nil
-	}
-
-	if npcID == 1136 {
-		npcName := "NPC 1136"
-		if h.gameData != nil {
-			if npc := h.gameData.GetNPC(npcID); npc != nil {
-				npcName = npc.Name
-			}
-		}
-
-		content := "Theo lệnh của Ma Vương, ta phụ trách dịch chuyển trong Ảo Ma Tháp, chỉ có người đánh bại Ma Ảnh ở tầng này mới có thể lên tầng cao hơn"
-		options := []map[string]interface{}{
-			{"label": "Dịch Chuyển Ảo Ma Tháp", "func": fmt.Sprintf("hmt_tele_generic_%d", npcID)},
-			{"label": "Vào Ảo Ma Tháp tầng 252", "func": fmt.Sprintf("hmt_trans_252_%d", npcID)},
-			{"label": "Xem thông tin vượt tháp", "func": fmt.Sprintf("hmt_tower_info_%d", npcID)},
-			{"label": "Lưu và thoát tháp", "func": fmt.Sprintf("hmt_exit_%d", npcID)},
-		}
-
-		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName, content, options); err != nil {
-			h.logger.Error("Failed to send onList callback", zap.Error(err))
-		}
+	if h.towerDesk != nil && h.towerDesk.ClickNPC(ctx, npcID) {
 		return nil, nil
 	}
 

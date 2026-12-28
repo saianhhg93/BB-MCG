@@ -85,6 +85,7 @@ import (
 	appstoneseal "mcgame-server/internal/application/stoneseal"
 	appsunken "mcgame-server/internal/application/sunken"
 	apptitle "mcgame-server/internal/application/title"
+	apptower "mcgame-server/internal/application/tower"
 	apptrade "mcgame-server/internal/application/trade"
 	appvoice "mcgame-server/internal/application/voice"
 	appwarsprite "mcgame-server/internal/application/warsprite"
@@ -169,6 +170,7 @@ import (
 	stubhandler "mcgame-server/internal/presentation/rtmp/handlers/stub"
 	sunkenhandler "mcgame-server/internal/presentation/rtmp/handlers/sunken"
 	titlehandler "mcgame-server/internal/presentation/rtmp/handlers/title"
+	towerhandler "mcgame-server/internal/presentation/rtmp/handlers/tower"
 	tradehandler "mcgame-server/internal/presentation/rtmp/handlers/trade"
 	voicehandler "mcgame-server/internal/presentation/rtmp/handlers/voice"
 	warspritehandler "mcgame-server/internal/presentation/rtmp/handlers/warsprite"
@@ -1184,16 +1186,28 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	})
 	sunkenHandler.RegisterHandlers(dispatcher)
 	stageDispatcher.Register(appsunken.StageKey, sunkenHandler.OnStageBattleEnd)
-	npcHandler.SetSpawnRunner(sunkenHandler)
+	npcHandler.AddSpawnRunner(appsunken.DungeonKey, sunkenHandler)
+
+	towerService := apptower.NewService(dungeonRunService, postgres.NewTowerRepository(gameDb), gameDataManager, log)
+	instanceService.SetTowerRecords(towerService)
+	towerHandler := towerhandler.NewHandler(towerhandler.Deps{
+		Tower: towerService, Runs: dungeonRunService, Groups: groupService, Chars: charService, Items: itemService, Battles: combatHandler,
+		Scenes: sceneHandler, Places: sceneService, Reset: instanceHandler, Data: gameDataManager, Server: rtmpServer, Logger: log,
+	})
+	stageDispatcher.Register(apptower.StageKey, towerHandler.OnStageBattleEnd)
+	npcHandler.AddSpawnRunner(apptower.DungeonKey, towerHandler)
+	npcHandler.SetTowerDesk(towerHandler)
 	dungeonLifecycle.SetStepOutHook(sunkenHandler.OnStepOut)
 	combatHandler.SetPostBattleClearHook(func(ctx context.Context, charID int64) {
 		sunkenHandler.AfterBattle(ctx, charID)
+		towerHandler.AfterBattle(ctx, charID)
 		dungeonLifecycle.FlushPendingEvictAfterBattle(ctx, charID)
 	})
 	authHandler.SetStageLoginHook(func(ctx *rtmp.RPCContext, char *domainchar.Character) {
 		instanceHandler.HandleStageLogin(ctx, char)
 		dungeonLifecycle.HandlePostLogin(ctx, char)
 		sunkenHandler.OnLogin(ctx, char.ID)
+		towerHandler.OnLogin(char.ID)
 	})
 
 	magicKingService := appmagicking.NewService(phase5SunkenMKRepo, characterRepo, petRepo, p5ItemAdapter, log)

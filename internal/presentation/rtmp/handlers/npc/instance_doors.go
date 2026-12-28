@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"mcgame-server/internal/application/dungeonrun"
+	apptower "mcgame-server/internal/application/tower"
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
@@ -266,6 +267,10 @@ func exitLabelForSpec(spec *instanceExitSpec) string {
 }
 
 func (h *Handler) enterClassicInstance(ctx *rtmp.RPCContext, characterID int64, npcID int, spec *classicInstanceSpec) error {
+	if spec != nil && spec.Key == apptower.DungeonKey && h.towerDesk != nil {
+		h.towerDesk.Enter(ctx, characterID, npcID, false)
+		return nil
+	}
 	if spec != nil && h.dungeonRuns != nil {
 		if runSpec, ok := dungeonrun.SpecByKey(spec.Key); ok {
 			return h.enterDungeonAt(ctx, characterID, npcID, runSpec, spec.Difficulty, false)

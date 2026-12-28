@@ -294,68 +294,8 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		return nil, nil
 	}
 
-	if strings.HasPrefix(funcID, "hmt_challenge_start_") {
-		idStr := funcID[len("hmt_challenge_start_"):]
-		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", npcID, "Tính năng này chưa mở.")
-		return nil, nil
-	}
-
-	if strings.HasPrefix(funcID, "hmt_tele_515_") {
-		idStr := funcID[len("hmt_tele_515_"):]
-		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", npcID, "Tính năng này chưa mở.")
-		return nil, nil
-	}
-
-	if strings.HasPrefix(funcID, "hmt_reset_confirm_") {
-		idStr := funcID[len("hmt_reset_confirm_"):]
-		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", npcID, "Tính năng này chưa mở.")
-		return nil, nil
-	}
-
-	if strings.HasPrefix(funcID, "hmt_guide_") {
-		guide := `1.Có thể khiêu chiến Ảo Ma Tháp không giới hạn. Số tầng càng cao (giới hạn 400 tầng) thì phần thưởng tu luyện càng nhiều. Khi hoàn thành tầng nào thì vĩnh viễn sẽ được ghi nhận tu luyện ở tầng đó, không cần khiêu chiến lại；
-2.Tu luyện chắc chắn sẽ nhận được exp và có cơ hội nhận Tinh Hoa Hắc Diệu Thạch, Ấn Chương Ảo Ma. Nhân vật có thú cưỡi tiến hóa đến cấp 8 còn được nhận Dược Thủy Tiến Hóa Cao Cấp；
-3.Sau khi tu luyện 10 phút sẽ có được 1 phần thưởng, tu luyện quá lâu sẽ không nhận được phần thưởng mà phải thoát ra vào lại；
-4.Phòng tu luyện cao cấp chỉ chứa được 5 người, mỗi ngày mỗi người tu luyện 1 lần, mỗi lần tiêu hao 1 lượng chiến tích, tối đa tu luyện 6 tiếng 1 lần, nhưng sau 120 phút tu luyện sẽ bị người khác vào cướp phòng；
-5.Phòng tu luyện công cộng không giới hạn số người vào, số lần tu luyện, tối đa tu luyện 9 tiếng 1 lần, phần thưởng tương đối thấp hơn phòng tu luyện cao cấp；
-6.Từ 3h - 8h mỗi ngày là thời gian quét dọn phòng tu luyện, người chơi không thể vào；
-7.Ở phòng tu luyện cần có đội pet thi đấu để giúp chủ nhân canh chừng.
-8.Mỗi tuần có 1 lượt dùng 999 vàng để tái thiết lập tiến độ khiêu chiến từ tầng 1 (cần rời Phòng Tu Luyện và nhận thưởng trước). 0 giờ thứ 2 hàng tuần bắt đầu tuần mới)`
-		ctx.Connection.SendCallback("a", guide)
-		return nil, nil
-	}
-
-	if strings.HasPrefix(funcID, "hmt_cancel_") {
-		return nil, nil
-	}
-
-	if strings.HasPrefix(funcID, "hmt_guardian_fight_") {
-		idStr := funcID[len("hmt_guardian_fight_"):]
-		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", npcID, "Tính năng đang phát triển")
-		return nil, nil
-	}
-
-	if strings.HasPrefix(funcID, "hmt_trans_252_") {
-		idStr := funcID[len("hmt_trans_252_"):]
-		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", npcID, "Khiêu chiến cần có trình tự, bạn chưa khiêu chiến ở tầng 252, không thể chuyển")
-		return nil, nil
-	}
-
-	if strings.HasPrefix(funcID, "hmt_tower_info_") {
-		ctx.Connection.SendCallback("a", "Số tầng đã khiêu chiến: 0")
-		return nil, nil
-	}
-
-	if strings.HasPrefix(funcID, "hmt_exit_") || strings.HasPrefix(funcID, "hmt_tele_generic_") {
-		if err := h.teleportToMap(ctx, characterID, 38); err != nil {
-			return nil, err
-		}
-		return nil, nil
+	if strings.HasPrefix(funcID, "hmt_") {
+		return nil, h.runTowerScript(ctx, characterID, funcID)
 	}
 
 	if strings.HasPrefix(funcID, "park_enter_") {

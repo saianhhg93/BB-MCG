@@ -3,6 +3,7 @@ package npc_test
 
 import (
 	"context"
+	"errors"
 	"sort"
 	"sync"
 	"time"
@@ -81,6 +82,8 @@ type dtMemRunRepo struct {
 	nextID int64
 	runs   map[int64]*dungeonrun.Run
 	daily  map[string]map[int64]bool
+
+	failProgress bool
 }
 
 func (r *dtMemRunRepo) SetMemberDailyReward(ctx context.Context, id, cid int64, rw dungeonrun.PendingReward, day string) (bool, error) {
@@ -142,6 +145,9 @@ func (r *dtMemRunRepo) ListActiveRuns(context.Context) ([]*dungeonrun.Run, error
 func (r *dtMemRunRepo) UpdateProgress(_ context.Context, id int64, p dungeonrun.Progress) (bool, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.failProgress {
+		return false, errors.New("progress not saved")
+	}
 	if run, ok := r.runs[id]; ok {
 		run.Progress = p.Clone()
 		return true, nil

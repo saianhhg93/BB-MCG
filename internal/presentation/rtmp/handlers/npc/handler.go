@@ -59,7 +59,8 @@ type Handler struct {
 	dungeonRuns         *dungeonrun.Service
 	dungeonChests       dungeonChestPayer
 	quizDesk            quizDesk
-	spawnRunner         SpawnRunner
+	spawnRunners        map[string]SpawnRunner
+	towerDesk           TowerDesk
 	corridorService     *stagerun.CorridorService
 	stageCombat         StageCombatStarter
 	trialsTrainer       TrialsTrainerHandler

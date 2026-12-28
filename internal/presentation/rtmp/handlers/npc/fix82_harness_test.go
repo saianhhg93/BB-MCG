@@ -143,7 +143,7 @@ func newCityTrip(t *testing.T, ids ...int64) *cityTrip {
 	stages := stagerun.NewDispatcher()
 	stages.Register(appsunken.StageKey, c.h.OnStageBattleEnd)
 	h.combatSvc.SetStageBattleRecorder(stages)
-	h.npcH.SetSpawnRunner(c.h)
+	h.npcH.AddSpawnRunner(appsunken.DungeonKey, c.h)
 	h.life.SetStepOutHook(c.h.OnStepOut)
 	h.combatH.SetPostBattleClearHook(func(ctx context.Context, id int64) {
 		c.h.AfterBattle(ctx, id)

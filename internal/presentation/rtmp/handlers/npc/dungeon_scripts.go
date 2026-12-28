@@ -24,8 +24,8 @@ const (
 )
 
 func (h *Handler) tryHandleDungeonClick(ctx *rtmp.RPCContext, charID int64, npcID int, spawn *dungeonrun.Spawn) (bool, interface{}, error) {
-	if h.ownsSpawn(spawn) {
-		return true, h.spawnRunner.ClickSpawn(ctx, charID, *spawn), nil
+	if runner := h.runnerOf(spawn); runner != nil {
+		return true, runner.ClickSpawn(ctx, charID, *spawn), nil
 	}
 	if handled, resp, err := h.tryHandleDungeonBattleClick(ctx, charID, npcID, spawn); handled || err != nil {
 		return true, resp, err
@@ -46,8 +46,10 @@ func (h *Handler) tryHandleDungeonClick(ctx *rtmp.RPCContext, charID int64, npcI
 }
 
 func (h *Handler) handleDungeonScript(ctx *rtmp.RPCContext, charID int64, funcID string) (bool, error) {
-	if h.spawnRunner != nil && h.spawnRunner.RunScript(ctx, charID, funcID) {
-		return true, nil
+	for _, runner := range h.spawnRunners {
+		if runner.RunScript(ctx, charID, funcID) {
+			return true, nil
+		}
 	}
 	for prefix, confirmed := range map[string]bool{dungeonConfirmPrefix: true, dungeonLevelPrefix: false} {
 		rest, ok := strings.CutPrefix(funcID, prefix)
