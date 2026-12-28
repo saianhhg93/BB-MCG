@@ -13,6 +13,7 @@ import (
 	"time"
 
 	appbossloot "mcgame-server/internal/application/bossloot"
+	appfestival "mcgame-server/internal/application/festival"
 	appitem "mcgame-server/internal/application/item"
 	apppet "mcgame-server/internal/application/pet"
 	appquest "mcgame-server/internal/application/quest"
@@ -75,6 +76,8 @@ type Service struct {
 	guildPassives      GuildPassiveProvider
 	fairySkills        FairySkillProvider
 	artifactEffects    ArtifactEffectProvider
+	tetDropConfig      *appfestival.TetConfig
+	tetDropRandFn      func(int) int
 	nowFn              func() time.Time
 	logger             *zap.Logger
 	gamedataManager    *gamedata.Manager
@@ -718,6 +721,7 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 	s.persistBattlePetVitals(ctx, battle)
 	s.applyPetLifeDrain(ctx, battle)
 	s.ApplyItemDrops(ctx, battle, result)
+	s.ApplyTetFestivalDrops(ctx, battle, result)
 	s.ApplyBossLootDrops(ctx, battle, result)
 	s.applyCaughtPetRewards(ctx, battle, result)
 

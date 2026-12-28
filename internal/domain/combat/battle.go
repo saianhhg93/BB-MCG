@@ -683,6 +683,7 @@ type Battle struct {
 	Watchers                 []BattleWatcher
 	StatusManager            *StatusEffectManager
 	PendingPetRewards        []PetReward
+	IsWildEncounter          bool
 	stageRecorded            bool
 	BossCtx                  *BossContext
 	ruleState                ruleState

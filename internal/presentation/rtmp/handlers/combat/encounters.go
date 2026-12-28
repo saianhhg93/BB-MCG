@@ -9,9 +9,12 @@ import (
 	"strconv"
 
 	appcombat "mcgame-server/internal/application/combat"
+	"mcgame-server/internal/application/dungeonrun"
+	appfestival "mcgame-server/internal/application/festival"
 	domainbuff "mcgame-server/internal/domain/buff"
 	domainchar "mcgame-server/internal/domain/character"
 	combatdomain "mcgame-server/internal/domain/combat"
+	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
@@ -303,6 +306,7 @@ func (h *Handler) runRandomEncounterCheck(
 					"encountered": false,
 				}
 			}
+			battle.IsWildEncounter = isWildEncounterEligibleMap(h.gameData, currentMapID)
 
 			h.setRandomEncounterCooldownForParticipants(battle, ctx.Timestamp.Add(randomEncounterCooldown))
 
@@ -401,4 +405,12 @@ func (h *Handler) selectRandomMapCreatures(entries []*models.MapCreatureTemplate
 	}
 
 	return selected
+}
+
+func isWildEncounterEligibleMap(gameData *gamedata.Manager, mapID int) bool {
+	if gameData == nil || mapID == appfestival.TetSunkenCityMapID || dungeonrun.IsDungeonMap(mapID) {
+		return false
+	}
+	mt := gameData.GetMap(mapID)
+	return mt != nil && int(mt.T) == 1
 }
