@@ -67,7 +67,6 @@ type Service struct {
 	scheduleBoss       *appsb.Service
 	bossLoot           *appbossloot.Service
 	bloodyBattle       BloodyBattleRecorder
-	sunkenBattle       SunkenBattleRecorder
 	mapBattle          MapBattleRecorder
 	stageRecorder      StageBattleRecorder
 	teamPVPEnd         TeamPVPEndRecorder
@@ -172,14 +171,6 @@ type TeamPVPEndRecorder interface {
 
 func (s *Service) SetTeamPVPEndRecorder(r TeamPVPEndRecorder) {
 	s.teamPVPEnd = r
-}
-
-type SunkenBattleRecorder interface {
-	OnSunkenBattleEnd(ctx context.Context, mapID int, playerCharIDs []int64, playerWon bool)
-}
-
-func (s *Service) SetSunkenBattleRecorder(r SunkenBattleRecorder) {
-	s.sunkenBattle = r
 }
 
 type StageBattleResult struct {
@@ -679,17 +670,6 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 		}
 		if len(winnerCharIDs) > 0 {
 			s.bloodyBattle.OnMap110BattleEnd(ctx, winnerCharIDs, battle.BattleType == combat.BattleTypePVP)
-		}
-	}
-	if battle.MapID >= 621 && battle.MapID <= 645 && s.sunkenBattle != nil {
-		var playerCharIDs []int64
-		for _, p := range battle.GetParticipantsBySide(combat.SidePlayer) {
-			if p != nil && p.EntityType == combat.ParticipantTypeCharacter && p.EntityID > 0 {
-				playerCharIDs = append(playerCharIDs, p.EntityID)
-			}
-		}
-		if len(playerCharIDs) > 0 {
-			s.sunkenBattle.OnSunkenBattleEnd(ctx, battle.MapID, playerCharIDs, winner == combat.SidePlayer)
 		}
 	}
 	s.recordMapBattleWon(ctx, battle, winner)

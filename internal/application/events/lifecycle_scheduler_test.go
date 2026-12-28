@@ -18,11 +18,11 @@ func (s *stubLifecycleTicker) Tick(_ context.Context, _ time.Time) {
 	s.ticks.Add(1)
 }
 
-type stubSunkenTracker struct {
+type stubTrialsTracker struct {
 	expired []int64
 }
 
-func (s *stubSunkenTracker) ExpireTimedOutRuns(_ context.Context, _ time.Time) []int64 {
+func (s *stubTrialsTracker) ExpireTimedOutRuns(_ context.Context, _ time.Time) []int64 {
 	return s.expired
 }
 
@@ -30,11 +30,11 @@ func TestLifecycleScheduler_TicksAllServicesAndCleanStop(t *testing.T) {
 	wb := &stubLifecycleTicker{}
 	bb := &stubLifecycleTicker{}
 	mk := &stubLifecycleTicker{}
-	sunken := &stubSunkenTracker{expired: []int64{42}}
+	trials := &stubTrialsTracker{expired: []int64{42}}
 	var exited []int64
 
-	sched := NewLifecycleScheduler(wb, bb, mk, sunken, zap.NewNop()).WithInterval(10 * time.Millisecond)
-	sched.SetOnSunkenExit(func(cid int64) {
+	sched := NewLifecycleScheduler(wb, bb, mk, zap.NewNop()).WithInterval(10 * time.Millisecond)
+	sched.SetTrialsLifecycle(trials, func(_ context.Context, cid int64) {
 		exited = append(exited, cid)
 	})
 	sched.TickOnce(context.Background())

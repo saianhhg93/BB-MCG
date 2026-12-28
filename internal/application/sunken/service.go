@@ -1,524 +1,314 @@
-// Application service for Sunken City (Activity 85, maps 621..645, port map 67): data, enter, leave, and top awards.
+// Sunken City runs: opening a run for a whole team, playing floors, battle results, time, and moving to the next stage.
+//
+// Every change goes through the saved progress of the run, so a restart continues exactly where the team stood.
 package sunken
 
 import (
+	"bytes"
 	"context"
+	"errors"
+	"fmt"
+	"math/rand"
+	"slices"
+	"strconv"
+	"strings"
 	"sync"
-	"time"
 
+	appcombat "mcgame-server/internal/application/combat"
+	"mcgame-server/internal/application/dungeonrun"
 	domainchar "mcgame-server/internal/domain/character"
 	domainpk "mcgame-server/internal/domain/pk"
-	domainfeature "mcgame-server/internal/domain/statfeature"
-	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
 
 const (
-	SunkenStartMapID  = 621
-	SunkenEndMapID    = 645
-	SunkenPortMapID   = 67
-	SunkenMinLevel    = 50
-	SunkenTeamMin     = 3
-	SunkenTeamMax     = 5
-	SunkenDefaultLife = 5
-	SunkenMinutes     = 120
-	SunkenBonusBeans  = 100
-	SunkenTopAwardTID = 4753
+	ErrKeyLevel  = "SUNKEN_ERR_LEVEL"
+	ErrKeyUsed   = "SUNKEN_ERR_USED"
+	ErrKeyAway   = "SUNKEN_ERR_AWAY"
+	ErrKeyClosed = "SUNKEN_ERR_CLOSED"
 )
 
-type Repository interface {
+var (
+	ErrGone   = errors.New("sunken object is gone")
+	ErrNoCity = errors.New("sunken run has no state")
+)
+
+type WeekRecord struct {
+	CharacterID int64
+	RunID       int64
+	Stages      int
+	Cleared     bool
+	GiftTaken   bool
+}
+
+type WeekStore interface {
+	ClaimWeek(ctx context.Context, week string, runID int64, charIDs []int64) (bool, error)
+	WeekStatus(ctx context.Context, week string, charIDs []int64) (map[int64]WeekRecord, error)
+	MarkStage(ctx context.Context, week string, charIDs []int64, stages int, cleared bool) error
+	SetGift(ctx context.Context, week string, charID int64, taken bool) (bool, error)
+}
+
+type RankStore interface {
 	UpsertSunkenRun(ctx context.Context, run domainpk.SunkenRunRecord) (int64, error)
 	ListSunkenRanks(ctx context.Context, weekKey string, limit int) ([]domainpk.SunkenRunRecord, error)
 }
 
-type CharacterStore interface {
-	FindByID(ctx context.Context, id int64) (*domainchar.Character, error)
-	Update(ctx context.Context, char *domainchar.Character) error
-	UpdatePosition(ctx context.Context, id int64, pos domainchar.Position) error
-}
-
-type ItemGranter interface {
-	GrantItem(ctx context.Context, charID int64, templateID, qty int) error
+type CharacterSource interface {
+	GetByID(ctx context.Context, id int64) (*domainchar.Character, error)
 }
 
 type Service struct {
-	repo        Repository
-	charRepo    CharacterStore
-	featureRepo domainfeature.Repository
-	items       ItemGranter
-	logger      *zap.Logger
-	mu          sync.RWMutex
-	activeRuns  map[int64]*domainpk.SunkenRunRecord
-	startedAt   map[int64]time.Time
-	nowFn       func() time.Time
+	runs      *dungeonrun.Service
+	weeks     WeekStore
+	ranks     RankStore
+	chars     CharacterSource
+	data      GameData
+	logger    *zap.Logger
+	mu        sync.Mutex
+	spots     map[int][]dungeonrun.Point
+	questions map[int64]question
+	testRoute []int
+	roll      func(n int) int
 }
 
-func NewService(repo Repository, charRepo CharacterStore, featureRepo domainfeature.Repository, items ItemGranter, logger *zap.Logger) *Service {
+type Result struct {
+	Step
+	Run         *dungeonrun.Run
+	City        *City
+	JustCleared bool
+	Why         int
+	Right       bool
+	Changed     bool
+}
+
+func NewService(runs *dungeonrun.Service, weeks WeekStore, ranks RankStore, chars CharacterSource, data GameData, logger *zap.Logger) *Service {
 	if logger == nil {
 		logger = zap.NewNop()
 	}
-	return &Service{
-		repo:        repo,
-		charRepo:    charRepo,
-		featureRepo: featureRepo,
-		items:       items,
-		logger:      logger,
-		activeRuns:  make(map[int64]*domainpk.SunkenRunRecord),
-		startedAt:   make(map[int64]time.Time),
-		nowFn:       gametime.Now,
+	s := &Service{
+		runs: runs, weeks: weeks, ranks: ranks, chars: chars, data: data, logger: logger,
+		spots:     make(map[int][]dungeonrun.Point),
+		questions: make(map[int64]question),
+		roll:      rand.Intn,
 	}
+	runs.SetSpawnSource(DungeonKey, s.Spawns)
+	runs.SetHomeSource(DungeonKey, func(run *dungeonrun.Run) int {
+		if c := CityOf(&run.Progress); c != nil {
+			return c.MapID()
+		}
+		return PortMapID
+	})
+	return s
 }
 
-func (s *Service) WeekKey() string {
-	return gametime.ISOWeekKey(s.nowFn())
+func (s *Service) SetRoll(fn func(n int) int) {
+	s.roll = fn
 }
 
-func (s *Service) NextResetMs() int64 {
-	return gametime.NextWeekMonday(s.nowFn()).UnixMilli()
-}
-
-func (s *Service) GetData(ctx context.Context, charID int64, partyMemberIDs []int64) map[string]interface{} {
-	st := s.loadFeature(ctx, charID)
-	weekKey := s.WeekKey()
-	used := readSunkenBool(st, "used_"+weekKey)
-	cleared := readSunkenBool(st, "cleared_"+weekKey)
-	taken := readSunkenBool(st, "top_taken_"+weekKey)
-
-	s.mu.RLock()
-	active := s.activeRuns[charID]
-	s.mu.RUnlock()
-	stage := 0
-	rejoin := false
-	if active != nil && !active.Cleared {
-		stage = active.Stage
-		rejoin = true
+func (s *Service) SetTestRoute(raw string) error {
+	if strings.TrimSpace(raw) == "" {
+		s.testRoute = nil
+		return nil
 	}
-
-	teamList := s.buildTeamRoster(ctx, charID, partyMemberIDs, weekKey)
-	ranks := s.listRanks(ctx, weekKey, 20)
-	myRank := 0
-	wireRanks := make([]map[string]interface{}, 0, len(ranks))
-	for i, r := range ranks {
-		rankNum := i + 1
-		if r.LeaderID == charID && myRank == 0 {
-			myRank = rankNum
-		} else {
-			for _, m := range r.Members {
-				if m.CID == charID && myRank == 0 {
-					myRank = rankNum
-				}
-			}
+	var route []int
+	for _, part := range strings.Split(raw, ",") {
+		floor, err := strconv.Atoi(strings.TrimSpace(part))
+		if err != nil || floor < 1 || floor > FloorCount || floorRules[floor] == nil || slices.Contains(route, floor) {
+			return fmt.Errorf("bad floor %q", part)
 		}
-		wireMembers := make([]map[string]interface{}, 0, len(r.Members))
-		for _, m := range r.Members {
-			wireMembers = append(wireMembers, map[string]interface{}{
-				"name":    m.Name,
-				"level":   m.Level,
-				"classId": m.ClassID,
-				"gender":  m.Gender,
-			})
-		}
-		wireRanks = append(wireRanks, map[string]interface{}{
-			"rank":    rankNum,
-			"lives":   r.Lives,
-			"time":    r.DurationMs,
-			"members": wireMembers,
-		})
+		route = append(route, floor)
 	}
-	topItems := []map[string]interface{}{{"tid": SunkenTopAwardTID, "n": 1}}
-	tops := []map[string]interface{}{
-		{"from": 1, "to": 1, "items": []map[string]interface{}{{"tid": SunkenTopAwardTID, "n": 3}}},
-		{"from": 2, "to": 5, "items": []map[string]interface{}{{"tid": SunkenTopAwardTID, "n": 2}}},
-		{"from": 6, "to": 20, "items": []map[string]interface{}{{"tid": SunkenTopAwardTID, "n": 1}}},
+	if len(route) != StageCount-1 {
+		return fmt.Errorf("need %d floors, got %d", StageCount-1, len(route))
 	}
-
-	return map[string]interface{}{
-		"curse":   1,
-		"resetAt": float64(s.NextResetMs()),
-		"me": map[string]interface{}{
-			"used":    used,
-			"stage":   stage,
-			"cleared": cleared,
-			"rejoin":  rejoin,
-		},
-		"cfg": map[string]interface{}{
-			"minLevel": SunkenMinLevel,
-			"teamMin":  SunkenTeamMin,
-			"teamMax":  SunkenTeamMax,
-			"lives":    SunkenDefaultLife,
-			"minutes":  SunkenMinutes,
-			"beans":    []int{20, 30, 50, 100, 200},
-			"bonus":    SunkenBonusBeans,
-		},
-		"team": teamList,
-		"rank": wireRanks,
-		"top": map[string]interface{}{
-			"week":  weekKey,
-			"rank":  myRank,
-			"items": topItems,
-			"taken": taken,
-		},
-		"tops": tops,
-	}
-}
-
-func (s *Service) Enter(ctx context.Context, charID int64, partyMemberIDs []int64) (map[string]interface{}, map[string]interface{}) {
-	if s.charRepo == nil || charID <= 0 {
-		return map[string]interface{}{"f": false, "e": "SUNKEN_ERR_CLOSED"}, nil
-	}
-	char, err := s.charRepo.FindByID(ctx, charID)
-	if err != nil || char == nil {
-		return map[string]interface{}{"f": false, "e": "SUNKEN_ERR_AWAY"}, nil
-	}
-	if char.Level < SunkenMinLevel {
-		return map[string]interface{}{"f": false, "e": "SUNKEN_ERR_LEVEL"}, nil
-	}
-	weekKey := s.WeekKey()
-	st := s.loadFeature(ctx, charID)
-	if readSunkenBool(st, "used_"+weekKey) {
-		return map[string]interface{}{"f": false, "e": "SUNKEN_ERR_USED"}, nil
-	}
-	if len(partyMemberIDs) < SunkenTeamMin || len(partyMemberIDs) > SunkenTeamMax {
-		return map[string]interface{}{"f": false, "e": "SUNKEN_ERR_AWAY"}, nil
-	}
-
-	members := []domainpk.SunkenMember{{
-		CID:     char.ID,
-		Name:    char.Name,
-		Level:   char.Level,
-		ClassID: char.ClassID,
-		Gender:  char.Gender,
-	}}
-	for _, mid := range partyMemberIDs {
-		if mid <= 0 || mid == charID {
-			continue
-		}
-		if mc, mErr := s.charRepo.FindByID(ctx, mid); mErr == nil && mc != nil {
-			members = append(members, domainpk.SunkenMember{
-				CID:     mc.ID,
-				Name:    mc.Name,
-				Level:   mc.Level,
-				ClassID: mc.ClassID,
-				Gender:  mc.Gender,
-			})
-		}
-	}
-
-	run := domainpk.SunkenRunRecord{
-		WeekKey:  weekKey,
-		LeaderID: charID,
-		Members:  members,
-		Stage:    1,
-		Floor:    1,
-		Lives:    SunkenDefaultLife,
-		Curse:    1,
-	}
-	if s.repo != nil {
-		if rid, uErr := s.repo.UpsertSunkenRun(ctx, run); uErr == nil {
-			run.RunID = rid
-		}
-	}
-	now := s.nowFn()
-	s.mu.Lock()
-	s.activeRuns[charID] = &run
-	s.startedAt[charID] = now
-	s.mu.Unlock()
-
-	st["used_"+weekKey] = true
-	s.saveFeature(ctx, charID, st)
-	_ = s.charRepo.UpdatePosition(ctx, charID, domainchar.Position{MapID: SunkenStartMapID, X: 600, Y: 600})
-
-	endAt := now.Add(time.Duration(SunkenMinutes) * time.Minute).UnixMilli()
-	stateDTO := map[string]interface{}{
-		"stage":    1,
-		"floor":    1,
-		"route":    []int{1, 6, 13, 21, 25},
-		"lives":    SunkenDefaultLife,
-		"livesMax": SunkenDefaultLife,
-		"endAt":    float64(endAt),
-		"curse":    1,
-		"cleared":  false,
-		"goal":     map[string]interface{}{"cur": 0, "max": 5},
-	}
-	return map[string]interface{}{"f": true}, stateDTO
-}
-
-func (s *Service) Leave(ctx context.Context, charID int64) bool {
-	s.mu.Lock()
-	delete(s.activeRuns, charID)
-	delete(s.startedAt, charID)
-	s.mu.Unlock()
-	if s.charRepo != nil && charID > 0 {
-		_ = s.charRepo.UpdatePosition(ctx, charID, domainchar.Position{MapID: SunkenPortMapID, X: 800, Y: 600})
-	}
-	return true
-}
-
-func (s *Service) CompleteRun(ctx context.Context, charID int64) error {
-	weekKey := s.WeekKey()
-	s.mu.Lock()
-	run := s.activeRuns[charID]
-	var copyRun domainpk.SunkenRunRecord
-	if run != nil {
-		run.Cleared = true
-		copyRun = *run
-	}
-	started := s.startedAt[charID]
-	if !started.IsZero() && run != nil {
-		copyRun.DurationMs = s.nowFn().Sub(started).Milliseconds()
-	}
-	delete(s.startedAt, charID)
-	s.mu.Unlock()
-
-	if copyRun.LeaderID > 0 && s.repo != nil {
-		_, _ = s.repo.UpsertSunkenRun(ctx, copyRun)
-	}
-	clearedIDs := map[int64]bool{charID: true}
-	for _, m := range copyRun.Members {
-		if m.CID > 0 {
-			clearedIDs[m.CID] = true
-		}
-	}
-	for cid := range clearedIDs {
-		if cid <= 0 {
-			continue
-		}
-		st := s.loadFeature(ctx, cid)
-		st["cleared_"+weekKey] = true
-		s.saveFeature(ctx, cid, st)
-	}
+	s.testRoute = route
 	return nil
 }
 
-func (s *Service) OnSunkenBattleEnd(ctx context.Context, mapID int, playerCharIDs []int64, playerWon bool) {
-	if mapID < SunkenStartMapID || mapID > SunkenEndMapID || len(playerCharIDs) == 0 {
-		return
+func (s *Service) drawRoute() []int {
+	if len(s.testRoute) > 0 {
+		return append(slices.Clone(s.testRoute), BossFloor)
 	}
-	inPlayers := make(map[int64]bool, len(playerCharIDs))
-	for _, cid := range playerCharIDs {
-		if cid > 0 {
-			inPlayers[cid] = true
+	var pool []int
+	for floor := 1; floor <= FloorCount; floor++ {
+		if floorRules[floor] != nil {
+			pool = append(pool, floor)
 		}
 	}
-	if len(inPlayers) == 0 {
-		return
+	for i := range StageCount - 1 {
+		j := i + s.roll(len(pool)-i)
+		pool[i], pool[j] = pool[j], pool[i]
 	}
-
-	s.mu.Lock()
-	var matchedLeader int64
-	var copyRun domainpk.SunkenRunRecord
-	for leaderID, run := range s.activeRuns {
-		if run == nil {
-			continue
-		}
-		if inPlayers[leaderID] {
-			matchedLeader = leaderID
-			copyRun = *run
-			break
-		}
-		for _, m := range run.Members {
-			if inPlayers[m.CID] {
-				matchedLeader = leaderID
-				copyRun = *run
-				break
-			}
-		}
-		if matchedLeader > 0 {
-			break
-		}
-	}
-	if matchedLeader <= 0 {
-		s.mu.Unlock()
-		return
-	}
-	run := s.activeRuns[matchedLeader]
-	if !playerWon {
-		if run.Lives > 0 {
-			run.Lives--
-		}
-		copyRun = *run
-		if run.Lives <= 0 {
-			delete(s.activeRuns, matchedLeader)
-			delete(s.startedAt, matchedLeader)
-		}
-		s.mu.Unlock()
-		if s.repo != nil {
-			_, _ = s.repo.UpsertSunkenRun(ctx, copyRun)
-		}
-		return
-	}
-	floor := mapID - SunkenStartMapID + 1
-	stage := 1 + (mapID-SunkenStartMapID)/5
-	if stage > 5 {
-		stage = 5
-	}
-	if floor > run.Floor {
-		run.Floor = floor
-	}
-	if stage > run.Stage {
-		run.Stage = stage
-	}
-	copyRun = *run
-	s.mu.Unlock()
-
-	if mapID == SunkenEndMapID {
-		_ = s.CompleteRun(ctx, matchedLeader)
-		return
-	}
-	if s.repo != nil {
-		_, _ = s.repo.UpsertSunkenRun(ctx, copyRun)
-	}
+	return append(pool[:StageCount-1:StageCount-1], BossFloor)
 }
 
-func (s *Service) ExpireTimedOutRuns(ctx context.Context, now time.Time) []int64 {
-	cutoff := now.Add(-time.Duration(SunkenMinutes) * time.Minute)
-	var expired []int64
-	s.mu.Lock()
-	for cid, start := range s.startedAt {
-		if !start.After(cutoff) {
-			expired = append(expired, cid)
-			delete(s.startedAt, cid)
-			delete(s.activeRuns, cid)
-		}
+func (s *Service) Start(ctx context.Context, leaderID int64, channelID int, ids []int64, level int) (*dungeonrun.Run, string, error) {
+	now := s.runs.Now()
+	c := &City{Week: WeekKey(now), Route: s.drawRoute(), Stage: 1, Level: level, Lives: LivesPerRun, Curse: CurseOf(now)}
+	if c.Curse == CurseAir {
+		c.Lives = CurseLives
 	}
-	s.mu.Unlock()
-	for _, cid := range expired {
-		if s.charRepo != nil && cid > 0 {
-			_ = s.charRepo.UpdatePosition(ctx, cid, domainchar.Position{MapID: SunkenPortMapID, X: 800, Y: 600})
-		}
-	}
-	return expired
-}
-
-func (s *Service) TakeTopAward(ctx context.Context, charID int64) (*domainchar.Character, bool) {
-	if s.charRepo == nil || charID <= 0 {
-		return nil, false
-	}
-	weekKey := s.WeekKey()
-	st := s.loadFeature(ctx, charID)
-	if readSunkenBool(st, "top_taken_"+weekKey) {
-		return nil, false
-	}
-	ranks := s.listRanks(ctx, weekKey, 20)
-	ranked := false
-	for _, r := range ranks {
-		if !r.Cleared {
-			continue
-		}
-		if r.LeaderID == charID {
-			ranked = true
-			break
-		}
-		for _, m := range r.Members {
-			if m.CID == charID {
-				ranked = true
-				break
-			}
-		}
-	}
-	if !ranked {
-		return nil, false
-	}
-	char, err := s.charRepo.FindByID(ctx, charID)
-	if err != nil || char == nil {
-		return nil, false
-	}
-	_ = char.AddCurrency(domainchar.CurrencyMCBeans, SunkenBonusBeans)
-	_ = s.charRepo.Update(ctx, char)
-	if s.items != nil {
-		_ = s.items.GrantItem(ctx, charID, SunkenTopAwardTID, 1)
-	}
-	st["top_taken_"+weekKey] = true
-	s.saveFeature(ctx, charID, st)
-	return char, true
-}
-
-func (s *Service) buildTeamRoster(ctx context.Context, charID int64, partyMemberIDs []int64, weekKey string) []map[string]interface{} {
-	ids := []int64{}
-	seen := map[int64]bool{}
-	for _, id := range partyMemberIDs {
-		if id > 0 && !seen[id] {
-			seen[id] = true
-			ids = append(ids, id)
-		}
-	}
-	if !seen[charID] && charID > 0 {
-		ids = append([]int64{charID}, ids...)
-	}
-	out := make([]map[string]interface{}, 0, len(ids))
-	for _, id := range ids {
-		if s.charRepo == nil {
-			continue
-		}
-		c, err := s.charRepo.FindByID(ctx, id)
-		if err != nil || c == nil {
-			continue
-		}
-		reason := ""
-		ok := true
-		if c.Level < SunkenMinLevel {
-			ok = false
-			reason = "SUNKEN_ERR_LEVEL"
-		} else if readSunkenBool(s.loadFeature(ctx, id), "used_"+weekKey) {
-			ok = false
-			reason = "SUNKEN_ERR_USED"
-		}
-		out = append(out, map[string]interface{}{
-			"cid":    c.ID,
-			"name":   c.Name,
-			"level":  c.Level,
-			"ok":     ok,
-			"reason": reason,
-		})
-	}
-	return out
-}
-
-func (s *Service) listRanks(ctx context.Context, weekKey string, limit int) []domainpk.SunkenRunRecord {
-	if s.repo == nil {
-		return nil
-	}
-	rows, err := s.repo.ListSunkenRanks(ctx, weekKey, limit)
+	c.LivesMax = c.Lives
+	boss := *c
+	boss.Stage = StageCount
+	enemies, err := s.Enemies(&boss, &Fight{NPC: npcBoss, HPPct: 100, AtkPct: 100, DefPct: 100}, len(ids))
 	if err != nil {
-		return nil
+		return nil, ErrKeyClosed, err
 	}
-	return rows
-}
-
-func (s *Service) loadFeature(ctx context.Context, charID int64) map[string]interface{} {
-	out := make(map[string]interface{})
-	if s.featureRepo == nil || charID <= 0 {
-		return out
+	c.BossMax = enemies[0].Life
+	run, err := s.runs.CreateRun(ctx, Spec(), leaderID, channelID, 1, ids)
+	if err != nil {
+		return nil, ErrKeyAway, err
 	}
-	if list, err := s.featureRepo.ListCharacterFeatureStates(ctx, charID); err == nil {
-		for _, st := range list {
-			if st != nil && st.FeatureKey == domainfeature.FeatureSunken {
-				for k, v := range st.State {
-					out[k] = v
-				}
-				break
-			}
+	ready, err := s.runs.MutateProgress(ctx, run.ID, func(p *dungeonrun.Progress) bool {
+		c.openStage(&move{now: now, roll: s.roll, members: len(ids)})
+		return c.save(p) == nil
+	})
+	claimed := false
+	if err == nil {
+		claimed, err = s.weeks.ClaimWeek(ctx, c.Week, run.ID, ids)
+	}
+	if err != nil || !claimed {
+		if _, endErr := s.runs.EndRun(ctx, run.ID); endErr != nil {
+			s.logger.Error("sunken run not closed after failed entry", zap.Int64("run_id", run.ID), zap.Error(endErr))
 		}
+		if err != nil {
+			return nil, ErrKeyClosed, err
+		}
+		return nil, ErrKeyUsed, nil
 	}
-	return out
+	return ready, "", nil
 }
 
-func (s *Service) saveFeature(ctx context.Context, charID int64, st map[string]interface{}) {
-	if s.featureRepo == nil || charID <= 0 {
-		return
+func (s *Service) play(ctx context.Context, runID int64, m *move, fn func(rule *floorRule) error) (Result, error) {
+	var res Result
+	var fail error
+	m.roll = s.roll
+	m.now = s.runs.Now()
+	if run, ok := s.runs.GetRun(runID); ok {
+		m.members = len(run.ActiveMemberIDs())
 	}
-	_ = s.featureRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
-		CharacterID: charID,
-		FeatureKey:  domainfeature.FeatureSunken,
-		State:       st,
+	run, err := s.runs.MutateProgress(ctx, runID, func(p *dungeonrun.Progress) bool {
+		c := CityOf(p)
+		if c == nil {
+			fail = ErrNoCity
+			return false
+		}
+		m.city, m.f = c, &c.Floor
+		m.near = s.near(c.MapID())
+		if fail = fn(floorRules[c.FloorNo()]); fail != nil {
+			return false
+		}
+		if m.drown {
+			c.Lives--
+		}
+		if m.done && !c.Cleared {
+			c.Cleared, c.ClearMs = true, m.now.UnixMilli()
+			c.Floor.Clock = 0
+			res.JustCleared = true
+		}
+		if c.Lives <= 0 {
+			res.Why = WhyLives
+		}
+		before := p.Ext
+		if fail = c.save(p); fail != nil {
+			return false
+		}
+		res.Changed = !bytes.Equal(before, p.Ext)
+		return res.Changed
+	})
+	if fail != nil {
+		return Result{}, fail
+	}
+	if err != nil {
+		return Result{}, err
+	}
+	res.Step, res.Run, res.City = m.Step, run, CityOf(&run.Progress)
+	return res, nil
+}
+
+func (s *Service) Touch(ctx context.Context, runID int64, spawn dungeonrun.Spawn, who int64, present []int64) (Result, error) {
+	m := &move{who: who, at: spawn.Slot, present: present}
+	return s.play(ctx, runID, m, func(rule *floorRule) error {
+		if m.city.Cleared || m.city.MapID() != spawn.MapID || !rule.visible(m.f, m.at) || rule.layout[m.at].NPC != spawn.NPCID {
+			return ErrGone
+		}
+		rule.touch(m)
+		return nil
 	})
 }
 
-func readSunkenBool(m map[string]interface{}, key string) bool {
-	if m == nil {
-		return false
+func (s *Service) BattleEnded(ctx context.Context, ev appcombat.StageBattleResult) (Result, error) {
+	m := &move{at: ev.SpawnSlot, leadHP: ev.LeadHP, present: ev.PlayerIDs}
+	return s.play(ctx, ev.InstanceRunID, m, func(rule *floorRule) error {
+		if m.city.Cleared || m.city.FloorNo() != ev.StageFloor || (m.at >= 0 && !rule.visible(m.f, m.at)) {
+			return ErrGone
+		}
+		if !ev.Won {
+			m.drown = true
+			m.say(fmt.Sprintf("Thua trận, đội mất 1 dưỡng khí. Còn %d.", m.city.Lives-1))
+			if m.at >= 0 && rule.lost != nil {
+				rule.lost(m)
+			}
+			return nil
+		}
+		if m.at >= 0 {
+			rule.won(m)
+		}
+		return nil
+	})
+}
+
+func (s *Service) Tick(ctx context.Context, runID int64, present []int64) (Result, error) {
+	m := &move{present: present}
+	return s.play(ctx, runID, m, func(rule *floorRule) error {
+		if !m.city.Cleared && rule.tick != nil {
+			rule.tick(m)
+		}
+		return nil
+	})
+}
+
+func (s *Service) NextStage(ctx context.Context, runID int64, from int) (Result, error) {
+	m := &move{}
+	return s.play(ctx, runID, m, func(*floorRule) error {
+		if !m.city.Cleared || m.city.Stage != from || from >= StageCount {
+			return ErrGone
+		}
+		m.city.Stage++
+		m.city.openStage(m)
+		return nil
+	})
+}
+
+func (s *Service) SetPaid(ctx context.Context, runID int64, stage int, charID int64, paid bool) (int, error) {
+	beans := 0
+	m := &move{}
+	_, err := s.play(ctx, runID, m, func(*floorRule) error {
+		passed := stage < m.city.Stage || (stage == m.city.Stage && m.city.Cleared)
+		if !passed || !m.city.setPaid(stage, charID, paid) {
+			return ErrGone
+		}
+		beans = m.city.Beans(stage)
+		return nil
+	})
+	return beans, err
+}
+
+func (s *Service) RunOf(charID int64) (*dungeonrun.Run, *City, bool) {
+	run, ok := s.runs.ActiveRunForChar(charID)
+	if !ok || run.Dungeon != DungeonKey {
+		return nil, nil, false
 	}
-	b, _ := m[key].(bool)
-	return b
+	c := CityOf(&run.Progress)
+	return run, c, c != nil
+}
+
+func (s *Service) HUD(run *dungeonrun.Run) map[string]interface{} {
+	c := CityOf(&run.Progress)
+	if c == nil {
+		return nil
+	}
+	return c.HUD(s.runs.Now(), run.EndAt)
 }

@@ -1137,7 +1137,6 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	dungeonLifecycle := instancehandler.NewDungeonLifecycle(dungeonRunService, charService, sceneService, rtmpServer.GetSceneManager(), rtmpServer, log)
 	dungeonLifecycle.SetRewardFlusher(dungeonRewardService)
 	instanceHandler.SetDungeonLifecycle(dungeonLifecycle, dungeonRewardService)
-	combatHandler.SetPostBattleClearHook(dungeonLifecycle.FlushPendingEvictAfterBattle)
 	rtmpServer.GetSceneManager().SetInstanceHooks(dungeonRunService.IsRunMap, dungeonLifecycle.OnSceneLeaveRun)
 	npcHandler.SetDungeonRunService(dungeonRunService)
 	npcHandler.SetDungeonChestPayer(dungeonRewardService)
@@ -1166,21 +1165,37 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		instanceHandler.FlushStagePendingOnLogin(ctx, char)
 		dungeonLifecycle.HandlePreLogin(ctx, char)
 	})
-	authHandler.SetStageLoginHook(func(ctx *rtmp.RPCContext, char *domainchar.Character) {
-		instanceHandler.HandleStageLogin(ctx, char)
-		dungeonLifecycle.HandlePostLogin(ctx, char)
-	})
 
 	crossPKService := appcrosspk.NewService(phase5PVPRepo, characterRepo, statFeatureRepo, p5ItemAdapter, log)
 	crossPKHandler := crosspkhandler.NewHandler(crossPKService, groupService, rtmpServer, rtmpServer.GetSceneManager(), combatService.GetBattleReplay)
 	crossPKHandler.SetSceneTransporter(sceneHandler)
 	crossPKHandler.RegisterHandlers(dispatcher)
 
-	sunkenService := appsunken.NewService(phase5SunkenMKRepo, characterRepo, statFeatureRepo, p5ItemAdapter, log)
-	combatService.SetSunkenBattleRecorder(sunkenService)
-	sunkenHandler := sunkenhandler.NewHandler(sunkenService, groupService, rtmpServer.GetSceneManager())
-	sunkenHandler.SetSceneTransporter(sceneHandler)
+	sunkenService := appsunken.NewService(dungeonRunService, postgres.NewSunkenWeeklyRepository(gameDb), phase5SunkenMKRepo, charService, gameDataManager, log)
+	if route := os.Getenv("SUNKEN_TEST_ROUTE"); route != "" {
+		if err := sunkenService.SetTestRoute(route); err != nil {
+			log.Error("SUNKEN_TEST_ROUTE ignored, floors stay random", zap.String("route", route), zap.Error(err))
+		} else {
+			log.Warn("SUNKEN_TEST_ROUTE is set: every new Sunken City run uses these floors", zap.String("route", route))
+		}
+	}
+	sunkenHandler := sunkenhandler.NewHandler(sunkenhandler.Deps{
+		City: sunkenService, Runs: dungeonRunService, Groups: groupService, Chars: charService, Items: itemService, Gifts: p5ItemAdapter,
+		Titles: titleService, Battles: combatHandler, Scenes: sceneHandler, Places: sceneService, Server: rtmpServer, Logger: log,
+	})
 	sunkenHandler.RegisterHandlers(dispatcher)
+	stageDispatcher.Register(appsunken.StageKey, sunkenHandler.OnStageBattleEnd)
+	npcHandler.SetSpawnRunner(sunkenHandler)
+	dungeonLifecycle.SetStepOutHook(sunkenHandler.OnStepOut)
+	combatHandler.SetPostBattleClearHook(func(ctx context.Context, charID int64) {
+		sunkenHandler.AfterBattle(ctx, charID)
+		dungeonLifecycle.FlushPendingEvictAfterBattle(ctx, charID)
+	})
+	authHandler.SetStageLoginHook(func(ctx *rtmp.RPCContext, char *domainchar.Character) {
+		instanceHandler.HandleStageLogin(ctx, char)
+		dungeonLifecycle.HandlePostLogin(ctx, char)
+		sunkenHandler.OnLogin(ctx, char.ID)
+	})
 
 	magicKingService := appmagicking.NewService(phase5SunkenMKRepo, characterRepo, petRepo, p5ItemAdapter, log)
 	magicKingHandler := magickinghandler.NewHandler(magicKingService, rtmpServer.GetSceneManager())
@@ -1264,7 +1279,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		}
 	}()
 
-	eventLifecycleScheduler := appevents.NewLifecycleScheduler(worldBossService, bloodyBattleService, magicKingService, sunkenService, log)
+	eventLifecycleScheduler := appevents.NewLifecycleScheduler(worldBossService, bloodyBattleService, magicKingService, log)
 	eventLifecycleScheduler.SetDXDLifecycle(appinstance.NewDXDLifecycle(instanceService, rtmpServer))
 	eventLifecycleScheduler.SetDungeonRunLifecycle(dungeonLifecycle)
 	eventLifecycleScheduler.SetTrialsLifecycle(&trialsTimeoutAdapter{
@@ -1272,27 +1287,10 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		rtmpServer: rtmpServer,
 		inBattle:   combatHandler.IsCharacterInBattle,
 	}, instanceHandler.EvictTimedOutTrialsPlayer)
-	eventLifecycleScheduler.SetOnSunkenExit(func(cid int64) {
-		conn := rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(cid, 10))
-		if conn != nil {
-			_ = conn.SendCallback("onSunkenState", nil)
-		}
-		if sceneHandler.TransportPlayer(cid, appsunken.SunkenPortMapID, 800, 600) {
-			return
-		}
-		if conn == nil {
-			return
-		}
-		oldMap, _ := conn.GetSceneInfo()
-		if oldMap != appsunken.SunkenPortMapID {
-			rtmpServer.GetSceneManager().MoveToScene(conn.GetChannelID(), oldMap, appsunken.SunkenPortMapID, conn)
-		}
-		conn.SetSceneInfo(appsunken.SunkenPortMapID, cid)
-		_ = conn.SendCallback("onSceneEnter", appsunken.SunkenPortMapID, 800, 600, -1)
-	})
 	lifecycleCtx, lifecycleCancel := context.WithCancel(context.Background())
 	defer lifecycleCancel()
 	eventLifecycleScheduler.Start(lifecycleCtx)
+	go sunkenHandler.Run(lifecycleCtx)
 
 	rankingHandler := rankinghandler.NewHandler(log)
 	rankingHandler.SetRankingStore(rankingStore)

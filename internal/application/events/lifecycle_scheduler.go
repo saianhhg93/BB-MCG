@@ -1,4 +1,4 @@
-// Unified 30s event lifecycle scheduler driving WorldBoss, BloodyBattle, MagicKing, and Sunken City timeouts.
+// Unified 30s event lifecycle scheduler driving WorldBoss, BloodyBattle, MagicKing, and dungeon timeouts.
 package events
 
 import (
@@ -15,10 +15,6 @@ type LifecycleTicker interface {
 	Tick(ctx context.Context, now time.Time)
 }
 
-type SunkenTimeoutTracker interface {
-	ExpireTimedOutRuns(ctx context.Context, now time.Time) []int64
-}
-
 type TrialsTimeoutTracker interface {
 	ExpireTimedOutRuns(ctx context.Context, now time.Time) []int64
 }
@@ -29,8 +25,6 @@ type LifecycleScheduler struct {
 	magicKing    LifecycleTicker
 	dxd          LifecycleTicker
 	dungeonRuns  LifecycleTicker
-	sunken       SunkenTimeoutTracker
-	onSunkenExit func(charID int64)
 	trials       TrialsTimeoutTracker
 	onTrialsExit func(ctx context.Context, charID int64)
 	logger       *zap.Logger
@@ -47,7 +41,6 @@ func NewLifecycleScheduler(
 	worldBoss LifecycleTicker,
 	bloodyBattle LifecycleTicker,
 	magicKing LifecycleTicker,
-	sunken SunkenTimeoutTracker,
 	logger *zap.Logger,
 ) *LifecycleScheduler {
 	if logger == nil {
@@ -57,16 +50,11 @@ func NewLifecycleScheduler(
 		worldBoss:    worldBoss,
 		bloodyBattle: bloodyBattle,
 		magicKing:    magicKing,
-		sunken:       sunken,
 		logger:       logger,
 		interval:     30 * time.Second,
 		clock:        gametime.Now,
 		stopCh:       make(chan struct{}),
 	}
-}
-
-func (s *LifecycleScheduler) SetOnSunkenExit(fn func(charID int64)) {
-	s.onSunkenExit = fn
 }
 
 func (s *LifecycleScheduler) SetDXDLifecycle(d LifecycleTicker) {
@@ -133,14 +121,6 @@ func (s *LifecycleScheduler) TickOnce(ctx context.Context) {
 	}
 	if s.dungeonRuns != nil {
 		s.dungeonRuns.Tick(ctx, now)
-	}
-	if s.sunken != nil {
-		expired := s.sunken.ExpireTimedOutRuns(ctx, now)
-		if s.onSunkenExit != nil {
-			for _, cid := range expired {
-				s.onSunkenExit(cid)
-			}
-		}
 	}
 	if s.trials != nil {
 		expired := s.trials.ExpireTimedOutRuns(ctx, now)
