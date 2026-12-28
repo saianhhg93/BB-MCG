@@ -86,12 +86,12 @@ migrate() {
 		sleep 1
 	done
 
-	history=$(compose exec -T db psql -U postgres -d "$db_name" -tAc "select to_regclass('supabase_migrations.schema_migrations') is not null" | tr -d '[:space:]')
+	history=$(compose exec -T db psql -U postgres -d "$db_name" -tAc "select (to_regclass('supabase_migrations.schema_migrations') is not null)::text" | tr -d '[:space:]')
 	applied=0
 	if [ "$history" = "true" ]; then
 		applied=$(compose exec -T db psql -U postgres -d "$db_name" -tAc "select count(*) from supabase_migrations.schema_migrations" | tr -d '[:space:]')
 		if [ "$applied" = "0" ]; then
-			tables=$(compose exec -T db psql -U postgres -d "$db_name" -tAc "select to_regclass('data.data_tbl_achievement') is not null" | tr -d '[:space:]')
+			tables=$(compose exec -T db psql -U postgres -d "$db_name" -tAc "select (to_regclass('data.data_tbl_achievement') is not null)::text" | tr -d '[:space:]')
 			if [ "$tables" = "true" ]; then
 				echo "The migration history is empty but the game tables exist: a half-applied database."
 				echo "Run 'make game reset'."

@@ -205,14 +205,14 @@ func (s *stack) migrate() error {
 		return err
 	}
 
-	history, _ := s.psql(db, "select to_regclass('supabase_migrations.schema_migrations') is not null")
+	history, _ := s.psql(db, "select (to_regclass('supabase_migrations.schema_migrations') is not null)::text")
 	applied := "0"
 	if history == "true" {
 		if applied, err = s.psql(db, "select count(*) from supabase_migrations.schema_migrations"); err != nil {
 			return err
 		}
 		if applied == "0" {
-			tables, _ := s.psql(db, "select to_regclass('data.data_tbl_achievement') is not null")
+			tables, _ := s.psql(db, "select (to_regclass('data.data_tbl_achievement') is not null)::text")
 			if tables == "true" {
 				return fmt.Errorf("the migration history is empty but the game tables exist: a half-applied database; run 'game reset'")
 			}
