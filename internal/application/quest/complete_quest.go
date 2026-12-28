@@ -18,6 +18,10 @@ func (s *Service) CompleteQuestWithChoice(ctx context.Context, charID int64, que
 	unlock := s.lockChar(charID)
 	defer unlock()
 
+	if IsLockedTetQuest(questID) {
+		return nil, nil, &QuestRuleError{Message: MsgTetQuestLocked}
+	}
+
 	if s.IsLoopChild(questID) {
 		return s.completeLoopChildQuestUnlocked(ctx, charID, questID, selectedAwardID)
 	}

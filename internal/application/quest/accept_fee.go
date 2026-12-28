@@ -117,6 +117,9 @@ func (s *Service) lockChar(charID int64) func() {
 }
 
 func translateCanAcceptReason(reason string) string {
+	if reason == MsgTetQuestLocked {
+		return MsgTetQuestLocked
+	}
 	switch {
 	case strings.Contains(reason, "not found"):
 		return "Không tìm thấy thông tin nhiệm vụ."
@@ -243,11 +246,8 @@ func (s *Service) AcceptQuestWithFeeInfo(ctx context.Context, charID int64, ques
 	defer unlock()
 
 	var emptyFee AcceptFeeInfo
-	if closedAreaTicketQuests[questID] {
-		return nil, nil, emptyFee, &QuestRuleError{Message: MsgAreaNotOpen}
-	}
-	if questID == testClosedQuestID {
-		return nil, nil, emptyFee, &QuestRuleError{Message: MsgFeatureNotOpen}
+	if err := checkAcceptBlockedQuest(questID); err != nil {
+		return nil, nil, emptyFee, err
 	}
 
 	canAccept, reason, err := s.CanAcceptQuest(ctx, charID, questID)
