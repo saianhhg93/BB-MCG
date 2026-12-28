@@ -70,6 +70,7 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 
 - [Instance feature gates](memory/instance-runs.md) — closed features (`Dota`, `HMTReset`), blocked empty maps and teleport source checks.
 - [Dungeon runs](memory/dungeon-runs.md) — persistent party-isolated dungeon sessions, the declarative `DungeonSpec` framework, daily final rewards, and Kho Báu Đại Mạc (500–504), Lục Tiên Cảnh (505–509), Thám Hiểm Di Tích (582–588), Mê Huyễn Động (2003, 2004), Trở Về Lang Huyệt (510–514), Liệt Diễm Thâm Uyên (517–520), Quỷ Hút Máu (69).
+- [Ảo Ma Tháp](memory/ao-ma-thap.md) — `FIX_83` one guardian per floor up to 400, challenge form, floor 252 shortcut, weekly ranking and reset, cultivation bonus, M43 numbers.
 - [Sunken City](memory/sunken-city.md) — Thành Phố Chìm Đắm as a five-stage dungeon run: 24 floor mechanics, the Sea King, weekly attempt, curse, ranking, M42 numbers and `SUNKEN_TEST_ROUTE`.
 - [Stage runs](memory/stage-runs.md) — `FIX_79` shared `app/stagerun` framework, K1a/K1b/K2 boss tables, Endless Corridor (79–86), Nine Floor Boss (1823–1831), Trials (K6 maps 561/559/558/560/576), D9 `v=2`, and `zzz_fix79_stage_rewards.sql`.
 - [Fairy (Tinh Linh)](memory/fairy-system.md) — levels and attribute formula, feeding, cultivation, skills, looks, guarding, battle skills, pushes.
@@ -84,7 +85,7 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 - [TBL_QUEST_PRE](database/details/TBL_QUEST_PRE.md) — 2007 prerequisite rows; kind (item/prior quest), preQuestType AND/OR logic in TBL_QUEST.
 - [TBL_QUEST_LOOP](database/details/TBL_QUEST_LOOP.md) — 11 repeatable loop-quest series; nid NPC, num rounds, refresh cooldown, team composition, server-side scriptGet/scriptGiveUp.
 - [Quest Loop System](memory/quest-loop-system.md) — TBL_QUEST_LOOP + type=7 "Nhiệm Vụ Vòng" repeatable series, takeLoop/cancelLoop/loopRepaire RPCs, type-1 cancel guard, type-6 daily re-take gating, Trị An/Trừ Ma loop-boss summon.
-- [Maze, Secret Treasure Hunt & Auto Task](memory/maze-sth-autotask.md) — `FEAT_08A` 44 RPCs (`maze*`, `STH` board + `player.sth_rankings`, `autoTask*`, `taskSweep*`), `FIX_18` anti-dupe step guards, `FIX_26` `sthPlayIsInGroup` object (`{openflag, group}`).
+- [Maze, Secret Treasure Hunt & Auto Task](memory/maze-sth-autotask.md) — `FIX_83` Mê Trận rewrite (14 cells, battles, chest, M44 numbers), `FEAT_08A` 44 RPCs (`maze*`, `STH` board + `player.sth_rankings`, `autoTask*`, `taskSweep*`), `FIX_18` anti-dupe step guards, `FIX_26` `sthPlayIsInGroup` object (`{openflag, group}`).
 - [Mini-Games System](memory/minigames.md) — `FEAT_08B` 52 RPCs (`Duiduipeng`, `Sudoku`, `SmallGame`, `HorseRace`, `Monopoly`, `Diabetes`, `Wasteland`, `XCDS`, `TripleTown`, `Hula`, `Quiz/Tickets/MQDT`, `CardGamePoker` incl. `FIX_24` `CardGamePoker` 5-RPC flow & anti-dupe).
 - [Events, Lottery, Welfare & Flop Pass](memory/events-lottery-floppass.md) — `FEAT_08C` 93 RPCs (`lotto`, `floppass`, `phase6events` incl. WaWa, Anniversary, Commercial/Welfare, MYTC, TXKC, MCZD, Seasonal, and final 3 stubs -> `0` compat / `0` stub remaining).
 - [TBL_ANSWER](database/details/TBL_ANSWER.md) — 3627 quiz questions; t/a/b/c/d/r fields for Maze and Answer panel events.
