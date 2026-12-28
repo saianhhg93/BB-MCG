@@ -10,7 +10,7 @@ import (
 func TestPhase1To6RateLimitsEnforced(t *testing.T) {
 	d := NewRPCDispatcher(zap.NewNop())
 	sensitive := []string{
-		"sendMail", "takeMailAttachment", "buyAuction", "bidAuction", "sellAuction",
+		"sendMail", "takeMailAttachment", "auctionBid", "auctionBidMax",
 		"voiceMsgUpload", "sendGiftTo", "proposalToSomeOne", "flopCard", "flopDelBoss",
 		"takeFlopRankAward", "fLotteryByClient", "lotteryByClient", "luckDrawByClient",
 		"playWaWaGame", "exchangeWaWaItem", "playAnniTurnTable",

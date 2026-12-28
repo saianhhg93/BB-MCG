@@ -103,6 +103,7 @@ func TestFIX85B_AuctionPreservesEquipmentAndOverlappingID(t *testing.T) {
 	newEnv := func() (*Service, *appmail.Service, *memAuctionRepo, *memAuctionMailRepo, *memAucItemRepo, *memAucCharRepo) {
 		aucRepo := newMemAuctionRepo(map[int64]string{1: "Seller", 2: "Buyer"})
 		mailRepo := &memAuctionMailRepo{}
+		aucRepo.attachMailRepo(mailRepo)
 		charRepo := newMemAucCharRepo(
 			&domainchar.Character{ID: 1, Name: "Seller", Money: 10000, BagSlots: 30},
 			&domainchar.Character{ID: 2, Name: "Buyer", Money: 10000, BagSlots: 30},

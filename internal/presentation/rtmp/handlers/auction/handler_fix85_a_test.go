@@ -82,6 +82,21 @@ func (r *stubFix85ARepo) ExecuteLocked(_ context.Context, id int64, fn func(*dom
 	}
 	return nil, nil
 }
+func (r *stubFix85ARepo) PlaceBid(_ context.Context, _ domainauction.PlaceBidParams) (*domainauction.PlaceBidResult, error) {
+	return &domainauction.PlaceBidResult{RejectCode: "not_found"}, nil
+}
+func (r *stubFix85ARepo) Settle(_ context.Context, p domainauction.SettleParams) (*domainauction.SettleResult, error) {
+	if r.cancelErr != nil {
+		return &domainauction.SettleResult{OK: false, RejectCode: "has_bids"}, nil
+	}
+	for _, a := range r.rows {
+		if a.ID == p.AuctionID {
+			a.Status = domainauction.StatusCancelled
+			return &domainauction.SettleResult{OK: true, NewStatus: domainauction.StatusCancelled, SellerID: a.SellerID}, nil
+		}
+	}
+	return &domainauction.SettleResult{OK: false, RejectCode: "not_found"}, nil
+}
 
 type stubFix85CharRepo struct {
 	chars map[int64]*domainchar.Character

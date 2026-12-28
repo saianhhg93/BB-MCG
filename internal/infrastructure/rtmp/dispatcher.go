@@ -208,9 +208,8 @@ func (d *RPCDispatcher) setDefaultRateLimits() {
 	d.rateLimits["MysteryExchangeScore"] = 2000 * time.Millisecond
 	d.rateLimits["sendMail"] = 2000 * time.Millisecond
 	d.rateLimits["takeMailAttachment"] = 1000 * time.Millisecond
-	d.rateLimits["buyAuction"] = 1000 * time.Millisecond
-	d.rateLimits["bidAuction"] = 1000 * time.Millisecond
-	d.rateLimits["sellAuction"] = 2000 * time.Millisecond
+	d.rateLimits["auctionBid"] = 1000 * time.Millisecond
+	d.rateLimits["auctionBidMax"] = 1000 * time.Millisecond
 	d.rateLimits["voiceMsgUpload"] = 1500 * time.Millisecond
 	d.rateLimits["sendGiftTo"] = 1000 * time.Millisecond
 	d.rateLimits["proposalToSomeOne"] = 2000 * time.Millisecond

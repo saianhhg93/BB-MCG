@@ -26,6 +26,7 @@ func TestSweepExpired_RefundsItemToSellerMailAndMarksExpired(t *testing.T) {
 	itemSvc.SetGameDataManager(gd)
 	mailSvc := appmail.NewService(mailRepo, charRepo, itemSvc, gd, zap.NewNop())
 	repo := newMemAuctionRepo(map[int64]string{71: "Seller"})
+	repo.attachMailRepo(mailRepo)
 
 	svc := NewService(repo, charRepo, itemSvc, mailSvc, gd, zap.NewNop())
 

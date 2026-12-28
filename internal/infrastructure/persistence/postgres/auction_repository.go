@@ -199,6 +199,71 @@ func (r *AuctionRepository) ExecuteLocked(
 	return locked, nil
 }
 
+func (r *AuctionRepository) PlaceBid(ctx context.Context, p domainauction.PlaceBidParams) (*domainauction.PlaceBidResult, error) {
+	var res domainauction.PlaceBidResult
+	err := r.pool.QueryRow(ctx,
+		`select ok, reject_code, new_current_bid, new_bidder_id, new_bid_count, prev_bidder_id, prev_bid_amount, refund_mail_id
+		from player.place_auction_bid($1, $2, $3, $4, $5, $6, $7)`,
+		p.AuctionID,
+		p.BidderID,
+		p.BidAmount,
+		p.ExpectedPrevBid,
+		p.ExpectedPrevBidder,
+		p.RefundTitle,
+		p.RefundContent,
+	).Scan(
+		&res.OK,
+		&res.RejectCode,
+		&res.NewCurrentBid,
+		&res.NewBidderID,
+		&res.NewBidCount,
+		&res.PrevBidderID,
+		&res.PrevBidAmount,
+		&res.RefundMailID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (r *AuctionRepository) Settle(ctx context.Context, p domainauction.SettleParams) (*domainauction.SettleResult, error) {
+	var res domainauction.SettleResult
+	err := r.pool.QueryRow(ctx,
+		`select ok, reject_code, new_status, final_price, net_proceeds, winner_id, seller_id, prev_bidder_id, prev_bid_amount, item_mail_id, seller_mail_id, refund_mail_id
+		from player.settle_auction($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+		p.AuctionID,
+		p.Mode,
+		p.ActorID,
+		p.ExpectedPrevBidder,
+		p.ExpectedPrevBid,
+		p.DeliverItemByMail,
+		p.ItemTitle,
+		p.ItemContent,
+		p.SellerTitle,
+		p.SellerContent,
+		p.RefundTitle,
+		p.RefundContent,
+	).Scan(
+		&res.OK,
+		&res.RejectCode,
+		&res.NewStatus,
+		&res.FinalPrice,
+		&res.NetProceeds,
+		&res.WinnerID,
+		&res.SellerID,
+		&res.PrevBidderID,
+		&res.PrevBidAmount,
+		&res.ItemMailID,
+		&res.SellerMailID,
+		&res.RefundMailID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
 type auctionRowScanner interface {
 	Scan(dest ...any) error
 }

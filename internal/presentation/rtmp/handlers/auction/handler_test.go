@@ -43,6 +43,12 @@ func (r *stubAuctionHandlerRepo) Create(_ context.Context, a *domainauction.Auct
 func (r *stubAuctionHandlerRepo) ExecuteLocked(_ context.Context, _ int64, _ func(*domainauction.Auction) (int, error)) (*domainauction.Auction, error) {
 	return nil, nil
 }
+func (r *stubAuctionHandlerRepo) PlaceBid(_ context.Context, _ domainauction.PlaceBidParams) (*domainauction.PlaceBidResult, error) {
+	return &domainauction.PlaceBidResult{RejectCode: "not_found"}, nil
+}
+func (r *stubAuctionHandlerRepo) Settle(_ context.Context, _ domainauction.SettleParams) (*domainauction.SettleResult, error) {
+	return &domainauction.SettleResult{RejectCode: "not_found"}, nil
+}
 
 func TestAuctionHandlerRPCs(t *testing.T) {
 	repo := &stubAuctionHandlerRepo{

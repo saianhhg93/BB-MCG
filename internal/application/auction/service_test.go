@@ -20,6 +20,7 @@ func TestCreateSearchAndCancelAuction(t *testing.T) {
 	ctx := context.Background()
 	aucRepo := newMemAuctionRepo(map[int64]string{1: "SellerA"})
 	mailRepo := &memAuctionMailRepo{}
+	aucRepo.attachMailRepo(mailRepo)
 	charRepo := newMemAucCharRepo(&domainchar.Character{ID: 1, Name: "SellerA", Money: 5000, BagSlots: 30})
 	itemRepo := newMemAucItemRepo()
 	gd := newTestAuctionGD(t)
@@ -80,6 +81,7 @@ func TestBuyoutAndConcurrentSingleWinner(t *testing.T) {
 	ctx := context.Background()
 	aucRepo := newMemAuctionRepo(map[int64]string{1: "SellerA"})
 	mailRepo := &memAuctionMailRepo{}
+	aucRepo.attachMailRepo(mailRepo)
 	charRepo := newMemAucCharRepo(
 		&domainchar.Character{ID: 1, Name: "SellerA", Money: 5000, BagSlots: 30},
 		&domainchar.Character{ID: 2, Name: "BuyerB", Money: 5000, BagSlots: 30},

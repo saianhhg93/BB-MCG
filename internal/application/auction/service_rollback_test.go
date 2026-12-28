@@ -1,4 +1,4 @@
-// Rollback regression tests for Auction service.
+// Rollback regression tests verifying auction buyout delta refunds preserve concurrent character updates.
 package auction
 
 import (
@@ -13,20 +13,16 @@ import (
 	"go.uber.org/zap"
 )
 
-type failingUpdateAuctionRepo struct {
+type failingSettleAuctionRepo struct {
 	*memAuctionRepo
-	failAfterExec bool
+	beforeFail func()
 }
 
-func (r *failingUpdateAuctionRepo) ExecuteLocked(ctx context.Context, auctionID int64, fn func(locked *domainauction.Auction) (int, error)) (*domainauction.Auction, error) {
-	if r.failAfterExec {
-		_, err := r.memAuctionRepo.ExecuteLocked(ctx, auctionID, fn)
-		if err != nil {
-			return nil, err
-		}
-		return nil, errors.New("simulated tx commit failure")
+func (r *failingSettleAuctionRepo) Settle(_ context.Context, _ domainauction.SettleParams) (*domainauction.SettleResult, error) {
+	if r.beforeFail != nil {
+		r.beforeFail()
 	}
-	return r.memAuctionRepo.ExecuteLocked(ctx, auctionID, fn)
+	return nil, errors.New("simulated tx commit failure")
 }
 
 func TestBuyout_CommitFailureRestoresBuyerCurrency(t *testing.T) {
@@ -46,12 +42,20 @@ func TestBuyout_CommitFailureRestoresBuyerCurrency(t *testing.T) {
 		t.Fatalf("Create auction: %v", err)
 	}
 
-	repo := &failingUpdateAuctionRepo{memAuctionRepo: baseRepo, failAfterExec: true}
 	charRepo := newMemAucCharRepo(&domainchar.Character{
-		ID:   2,
-		Name: "buyer",
-		Gold: 1000,
+		ID:    2,
+		Name:  "buyer",
+		Gold:  1000,
+		Honor: 15,
 	})
+	repo := &failingSettleAuctionRepo{
+		memAuctionRepo: baseRepo,
+		beforeFail: func() {
+			c, _ := charRepo.FindByID(ctx, 2)
+			c.Honor += 25
+			_ = charRepo.Update(ctx, c)
+		},
+	}
 	svc := NewService(repo, charRepo, nil, nil, nil, zap.NewNop())
 
 	if _, err := svc.Buyout(ctx, 2, 1); err == nil {
@@ -61,5 +65,8 @@ func TestBuyout_CommitFailureRestoresBuyerCurrency(t *testing.T) {
 	buyer, _ := charRepo.FindByID(ctx, 2)
 	if buyer.Gold != 1000 {
 		t.Fatalf("buyer gold = %d, want 1000 restored on commit failure", buyer.Gold)
+	}
+	if buyer.Honor != 40 {
+		t.Fatalf("buyer honor = %d, want 40 preserved (no snapshot overwrite)", buyer.Honor)
 	}
 }

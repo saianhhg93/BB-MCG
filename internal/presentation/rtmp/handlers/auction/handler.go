@@ -8,17 +8,22 @@ import (
 	"time"
 
 	appauction "mcgame-server/internal/application/auction"
+	appitem "mcgame-server/internal/application/item"
 	domainauction "mcgame-server/internal/domain/auction"
-	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
 )
 
 type Handler struct {
-	service    *appauction.Service
-	logger     *zap.Logger
-	callbackFn func(conn *rtmp.Connection, method string, args ...interface{}) error
+	service     *appauction.Service
+	itemService *appitem.Service
+	logger      *zap.Logger
+	callbackFn  func(conn *rtmp.Connection, method string, args ...interface{}) error
+}
+
+func (h *Handler) SetItemService(svc *appitem.Service) {
+	h.itemService = svc
 }
 
 func NewHandler(service *appauction.Service, logger *zap.Logger) *Handler {
@@ -55,6 +60,8 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("addAuction", h.AddAuction)
 	dispatcher.Register("addAuctionMoreByPM", h.AddAuctionMoreByPM)
 	dispatcher.Register("cancelAuction", h.CancelAuction)
+	dispatcher.Register("auctionBid", h.AuctionBid)
+	dispatcher.Register("auctionBidMax", h.AuctionBidMax)
 	dispatcher.Register("auctionExchange", h.AuctionExchange)
 	dispatcher.Register("closeAuction", h.CloseAuction)
 }
@@ -197,7 +204,7 @@ func (h *Handler) CancelAuction(ctx *rtmp.RPCContext, args []interface{}) (inter
 	if _, err := h.service.CancelAuction(ctx.Context, charID, auctionID); err != nil {
 		h.logger.Info("cancelAuction rejected", zap.Int64("char_id", charID), zap.Int64("auction_id", auctionID), zap.Error(err))
 		if ctx != nil && ctx.Connection != nil {
-			_ = h.sendCallback(ctx.Connection, "onSystemMidMsgOrNote", "Không thể hủy đấu giá này.")
+			_ = h.sendCallback(ctx.Connection, "onSystemMidMsgOrNote", appauction.UserMessage(err))
 		}
 		return false, nil
 	}
@@ -205,45 +212,6 @@ func (h *Handler) CancelAuction(ctx *rtmp.RPCContext, args []interface{}) (inter
 		_ = h.sendCallback(ctx.Connection, "onDelAuction", float64(auctionID))
 	}
 	return true, nil
-}
-
-func (h *Handler) AuctionExchange(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	charID, ok := parseCharID(ctx)
-	if !ok || len(args) < 1 {
-		return map[string]interface{}{"flag": false, "info": "Yêu cầu không hợp lệ."}, nil
-	}
-	auctionID, okID := parseInt64Arg(args[0])
-	if !okID {
-		return map[string]interface{}{"flag": false, "info": "Mã đấu giá không hợp lệ."}, nil
-	}
-
-	res, err := h.service.Buyout(ctx.Context, charID, auctionID)
-	if err != nil {
-		return map[string]interface{}{"flag": false, "info": err.Error()}, nil
-	}
-
-	if ctx != nil && ctx.Connection != nil {
-		if res.Buyer != nil {
-			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
-				"money": res.Buyer.Money,
-				"gold":  res.Buyer.Gold,
-			})
-		}
-		if res.GrantedItem != nil {
-			dto := res.GrantedItem.ToDTO()
-			if res.GrantedItem.ItemType == domainitem.ItemTypeEquipment {
-				_ = ctx.Connection.SendCallback("onCreateEquiptInst", dto)
-			} else {
-				_ = ctx.Connection.SendCallback("onCreateItemInstance", dto)
-			}
-			_ = ctx.Connection.SendCallback("onAddCharactorSlot", dto)
-		}
-	}
-
-	return map[string]interface{}{
-		"flag": true,
-		"id":   float64(auctionID),
-	}, nil
 }
 
 func (h *Handler) CloseAuction(_ *rtmp.RPCContext, _ []interface{}) (interface{}, error) {

@@ -26,6 +26,7 @@ type memAuctionRepo struct {
 	nextID   int64
 	auctions map[int64]*domainauction.Auction
 	names    map[int64]string
+	mailRepo *memAuctionMailRepo
 }
 
 func newMemAuctionRepo(names map[int64]string) *memAuctionRepo {
