@@ -78,6 +78,7 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 - [Quest Battle Rules](memory/quest-battle-rules.md) — type 20 vs type 10 NPC quest battles, tracker name fix, accept-time handoff items.
 - [Quest Start Grants](memory/quest-start-grants.md) — `data_tbl_quest.start_grant_item` catalog-driven accept-time item grants.
 - [Class-Rank Promotion](memory/class-rank-promotion.md) — `cl ∈ {0..5}` Kiến Tập→Tông Sư progression, class-quest auto-bump, skill `req_c_l` gate, `onUPP({cl})` toast.
+- [Tết Event (Đinh Mùi 2027)](memory/tet-event.md) — `FIX_86` year-round lock on 12 quests (`1686–1693`, `1762–1765`), single-file config (`app/festival/config.go`), wild-encounter drops, NPC 243 menu, negative daily-use counters (`-1686`/`-1691`/`-1762`), and reopening checklist.
 - [Achievement System](memory/achievement-system.md) — login snapshot, getAchieveAward claim flow, title-style rewards.
 - [TBL_QUEST](database/details/TBL_QUEST.md) — 5530 quest templates; type/subType enum, lifecycle (pre→require→award), level/class/rebirth gates, moneyType reward currency, at award-mode.
 - [TBL_QUEST_AWARD](database/details/TBL_QUEST_AWARD.md) — 1437 award rows keyed by qid; kind (item/pet/skill), type (table ref), q (quality gate), b (bound flag).
