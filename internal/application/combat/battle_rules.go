@@ -10,6 +10,7 @@ func applyBattleRules(battle *combat.Battle) {
 	if rules == nil {
 		return
 	}
+	boostPlayers(battle, rules.PlayerBoostPct)
 	enemies := battle.GetParticipantsBySide(combat.SideEnemy)
 	if rules.Mirror {
 		mirrorPlayers(battle, enemies)
@@ -21,6 +22,17 @@ func applyBattleRules(battle *combat.Battle) {
 		lead.CurrentHP = min(rules.LeadHP, lead.MaxHP)
 		if rules.PhaseHPPct > 0 && lead.CurrentHP*100 <= lead.MaxHP*rules.PhaseHPPct {
 			battle.StartInPhase(1)
+		}
+	}
+}
+
+func boostPlayers(battle *combat.Battle, pct int) {
+	if pct <= 0 {
+		return
+	}
+	for _, p := range battle.GetParticipantsBySide(combat.SidePlayer) {
+		for _, stat := range []*int{&p.Attack, &p.MagicAttack, &p.Defense, &p.MagicDefense, &p.Speed, &p.MaxHP, &p.CurrentHP} {
+			*stat += *stat * pct / 100
 		}
 	}
 }

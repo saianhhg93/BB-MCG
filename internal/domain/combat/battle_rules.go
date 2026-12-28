@@ -1,5 +1,6 @@
 // Special rules one battle may carry: its own round limit, a round window in which it must be won, enemies that must live,
-// die early or die in order, twins that revive each other, a tide that heals the team, and a boss that changes phase.
+// die early or die in order, twins that revive each other, a tide that heals the team, a boss that changes phase,
+// and players who are stronger for this battle only.
 //
 // A battle without rules behaves exactly as before, with the usual 30 rounds.
 package combat
@@ -13,22 +14,23 @@ type BattleCard struct {
 }
 
 type BattleRules struct {
-	MaxRounds     int
-	WinFrom       int
-	WinTo         int
-	CaptiveID     int
-	DeadlineID    int
-	DeadlineRound int
-	KillOrder     []int
-	TeamHealPct   int
-	TwinID        int
-	TwinHPPct     int
-	ReflectPct    int
-	Mirror        bool
-	LeadHP        int
-	PhaseHPPct    int
-	PhaseSkills   [][]int
-	Card          *BattleCard
+	MaxRounds      int
+	WinFrom        int
+	WinTo          int
+	CaptiveID      int
+	DeadlineID     int
+	DeadlineRound  int
+	KillOrder      []int
+	TeamHealPct    int
+	TwinID         int
+	TwinHPPct      int
+	ReflectPct     int
+	Mirror         bool
+	PlayerBoostPct int
+	LeadHP         int
+	PhaseHPPct     int
+	PhaseSkills    [][]int
+	Card           *BattleCard
 }
 
 type ruleState struct {

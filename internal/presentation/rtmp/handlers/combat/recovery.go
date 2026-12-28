@@ -14,53 +14,6 @@ import (
 	"go.uber.org/zap"
 )
 
-func (h *Handler) MazeRecover(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if len(args) < 1 {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-
-	var hp int
-	switch v := args[0].(type) {
-	case float64:
-		hp = int(v)
-	case int:
-		hp = v
-	default:
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-
-	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
-	if err != nil {
-		return nil, pkgerrors.ErrUnauthorized
-	}
-
-	h.logger.Info("Maze recover",
-		zap.Int64("character_id", characterID),
-		zap.Int("hp", hp))
-
-	char, err := h.charService.GetByID(ctx.Context, characterID)
-	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
-	}
-
-	if hp > 0 {
-		maxHP, _ := h.effectiveCharacterMaxVitals(ctx.Context, char)
-		char.CurrentHP = min(char.CurrentHP+hp, max(maxHP, char.CurrentHP))
-
-		if err := h.charService.Save(ctx.Context, char); err != nil {
-			h.logger.Warn("Failed to save character after maze recover", zap.Error(err))
-		}
-
-		ctx.Connection.SendCallback("onUPP", map[string]interface{}{
-			"hp": char.CurrentHP,
-		})
-	}
-
-	return map[string]interface{}{
-		"success": true,
-	}, nil
-}
-
 func (h *Handler) UseBloodBag(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
 	if err != nil {

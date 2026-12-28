@@ -1,4 +1,4 @@
-// FIX_55: the blood bag and the maze heal towards the maximum with everything worn, never down to the ungeared one.
+// FIX_55: the blood bag heals towards the maximum with everything worn, never down to the ungeared one.
 package combat
 
 import (
@@ -26,11 +26,5 @@ func TestFIX55_RecoveryUsesTheGearedMaximum(t *testing.T) {
 	}
 	if got := chars.Get(1); got.CurrentHP != 1734248 || got.CurrentMP != 400500 {
 		t.Fatalf("blood bag: hp %d mp %d, want +500 each", got.CurrentHP, got.CurrentMP)
-	}
-	if _, err := h.MazeRecover(ctx, []interface{}{float64(100)}); err != nil {
-		t.Fatal(err)
-	}
-	if got := chars.Get(1).CurrentHP; got != 1734348 {
-		t.Fatalf("maze: hp %d, want 1734348", got)
 	}
 }
