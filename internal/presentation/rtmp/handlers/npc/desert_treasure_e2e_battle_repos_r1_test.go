@@ -84,6 +84,7 @@ type dtMemRunRepo struct {
 	daily  map[string]map[int64]bool
 
 	failProgress bool
+	failLeave    bool
 }
 
 func (r *dtMemRunRepo) SetMemberDailyReward(ctx context.Context, id, cid int64, rw dungeonrun.PendingReward, day string) (bool, error) {
@@ -155,6 +156,9 @@ func (r *dtMemRunRepo) UpdateProgress(_ context.Context, id int64, p dungeonrun.
 	return false, nil
 }
 func (r *dtMemRunRepo) MarkMemberLeft(_ context.Context, id, cid int64) (bool, int64, bool, error) {
+	if r.failLeave {
+		return false, 0, false, errors.New("run store is down")
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	run, ok := r.runs[id]

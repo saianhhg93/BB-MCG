@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	appcombat "mcgame-server/internal/application/combat"
 	apptower "mcgame-server/internal/application/tower"
 	combatdomain "mcgame-server/internal/domain/combat"
 	domaingroup "mcgame-server/internal/domain/group"
@@ -44,6 +45,9 @@ func TestFix83_TowerClimb(t *testing.T) {
 			t.Fatal("the result was told before the battle was played")
 		}
 		tt.combatSvc.EndBattle(context.Background(), battle, combatdomain.SidePlayer)
+		if tt.heardParcel(1, want) || tt.paidFloors(1) != int64(want-1)*apptower.FloorExp(100) {
+			t.Fatal("the result was told while the battle was still on screen")
+		}
 		if _, err := tt.combatH.EndBattle(tt.ctx(1), []interface{}{battle.ID}); err != nil {
 			t.Fatal(err)
 		}
@@ -279,6 +283,18 @@ func TestFix83_TowerScriptsNeedTheTower(t *testing.T) {
 	tt.at(apptower.MapID, 1)
 	if again, _ := tt.combatSvc.GetPlayerBattle(1); again == nil || again.ID != battle.ID || !tt.svc.Climbing(1) {
 		t.Fatal("tower scripts must wait for the battle")
+	}
+}
+
+func TestFix83_TowerPaysAWinOnce(t *testing.T) {
+	tt := newTowerTrip(t, 1)
+	tt.goIn(1)
+	run, _, _ := tt.svc.ClimbFor(1)
+	for range 2 {
+		tt.h.OnStageBattleEnd(context.Background(), appcombat.StageBattleResult{StageKey: apptower.StageKey, StageFloor: 1, InstanceRunID: run.ID, PlayerIDs: []int64{1}, Won: true})
+	}
+	if got := tt.paidFloors(1); got != apptower.FloorExp(100) {
+		t.Fatalf("one win paid %d", got)
 	}
 }
 

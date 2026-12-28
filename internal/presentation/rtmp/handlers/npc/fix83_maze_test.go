@@ -130,7 +130,7 @@ func TestFix83_MazeHealthCells(t *testing.T) {
 	if got := mt.char(1).CurrentHP; got != full-full/5 {
 		t.Fatalf("trap: hp %d of %d", got, full)
 	}
-	mt.charRepo.chars[1].CurrentHP = 5
+	mt.charRepo.chars[1].CurrentHP = 1
 	mt.open(1, appmaze.CellTrap)
 	mt.call(1, "mazeConfirm")
 	if got := mt.char(1).CurrentHP; got != 1 {
@@ -268,6 +268,21 @@ func TestFix83_MazeChest(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestFix83_MazeWayOutIsRetried(t *testing.T) {
+	mt := newMazeTrip(t, 1)
+	mt.goIn(1)
+	mt.runRepo.failLeave = true
+	mt.open(1, appmaze.CellWarp, 1, 0, 0)
+	mt.call(1, "mazeConfirm")
+	mt.at(appmaze.MapID, 1)
+	mt.runRepo.failLeave = false
+	mt.touch(1, appmaze.GuideNPC)
+	mt.at(appmaze.ExitMapID, 1)
+	if mt.countBagItem(1, 3804) != 1 || len(mt.gifts.tasks) != 1 || len(mt.gifts.medals) != 1 {
+		t.Fatalf("the chest must be paid once: feed %d, tasks %v, medals %v", mt.countBagItem(1, 3804), mt.gifts.tasks, mt.gifts.medals)
 	}
 }
 

@@ -143,6 +143,7 @@ func TestFix83_MazeLotteryNeedsRoom(t *testing.T) {
 	mt.goIn(1)
 	mt.open(1, appmaze.CellLottery)
 	mt.call(1, "mazeConfirm")
+	mt.give(1, 3816, 1)
 	mt.fillBag(1)
 	got := mt.call(1, "getMazeLottery").(map[string]interface{})["index"]
 	if got != 0 || mt.walk(1).Phase != appmaze.PhaseLottery || !mt.heard(1, "Túi đồ đã đầy") {
