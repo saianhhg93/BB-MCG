@@ -294,4 +294,23 @@ func TestFix82_CannotLeaveOrTouchDuringBattle(t *testing.T) {
 	if len(c.all(1, "onBattleStart")) != before {
 		t.Fatal("two battles at once")
 	}
+	if !c.heard(1, "hãy chờ trận kết thúc") {
+		t.Fatalf("heard %v", c.said(1))
+	}
+}
+
+func TestFix82_LeavingByOtherWaysKeepsThePlace(t *testing.T) {
+	c := newCityTrip(t, 1, 2, 3)
+	c.route("2,9,14,23")
+	c.enterCity(1)
+	c.sceneH.TransportPlayer(2, 9, 100, 100)
+	if _, _, ok := c.svc.RunOf(2); !ok || c.conns[2].GetInstanceRunID() != 0 || c.last(2, "onSunkenState") != nil {
+		t.Fatal("a scroll out of the city must keep the place and clear the HUD")
+	}
+	if moved, mapID, _, _ := c.life.EvictForChannelChange(context.Background(), c.conns[3], 2); !moved || mapID != appsunken.PortMapID {
+		t.Fatalf("channel change: moved %v to map %d", moved, mapID)
+	}
+	if _, _, ok := c.svc.RunOf(3); !ok {
+		t.Fatal("changing channel lost the place")
+	}
 }

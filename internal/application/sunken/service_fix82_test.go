@@ -244,3 +244,10 @@ func TestFix82_EveryFloorHasRoomForItsObjects(t *testing.T) {
 		}
 	}
 }
+
+func TestFix82_NoNextStageBeforeClear(t *testing.T) {
+	d := onFloor(t, 2)
+	if _, err := d.s.NextStage(context.Background(), d.runID, 1); !errors.Is(err, ErrGone) || d.city().Stage != 1 {
+		t.Fatalf("stage %d, %v", d.city().Stage, err)
+	}
+}
