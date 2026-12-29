@@ -225,7 +225,7 @@ func TestMatDao_DailyLimitAndNextDay(t *testing.T) {
 
 func TestMatDao_PartyValidationAndCreateRunRollback(t *testing.T) {
 	t.Run("one member lacks gold", func(t *testing.T) {
-		d, now, _ := newMatDaoTrip(t, mdExitMap, 1, 2, 3)
+		d, _, _ := newMatDaoTrip(t, mdExitMap, 1, 2, 3)
 		d.charRepo.chars[3].Gold = 19
 		d.script(1, mdEntryKey)
 		d.at(mdExitMap, 1, 2, 3)
@@ -240,7 +240,6 @@ func TestMatDao_PartyValidationAndCreateRunRollback(t *testing.T) {
 		if !d.heard(1, "P3") {
 			t.Fatalf("expected error naming P3, got %v", d.said(1))
 		}
-		*now = *now
 	})
 
 	t.Run("CreateRun fails refunds gold and daily limit for all three", func(t *testing.T) {
