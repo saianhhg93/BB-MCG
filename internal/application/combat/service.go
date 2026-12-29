@@ -69,6 +69,7 @@ type Service struct {
 	bossLoot           *appbossloot.Service
 	bloodyBattle       BloodyBattleRecorder
 	mapBattle          MapBattleRecorder
+	mapExpMultiEnabled func(int) bool
 	stageRecorder      StageBattleRecorder
 	teamPVPEnd         TeamPVPEndRecorder
 	expBuffs           ExpBuffProvider
@@ -657,7 +658,7 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 		}
 
 		enemies := battle.GetParticipantsBySide(combat.SideEnemy)
-		result.ExpReward = int64(float64(combat.CalculateExpReward(playerLevel, enemies)) * s.expMultiplier())
+		result.ExpReward = int64(float64(combat.CalculateExpReward(playerLevel, enemies)) * s.expMultiplier() * s.mapExpMultiplier(battle.MapID))
 		result.MoneyReward = int64(float64(combat.CalculateMoneyReward(enemies)) * s.goldMultiplier())
 	}
 

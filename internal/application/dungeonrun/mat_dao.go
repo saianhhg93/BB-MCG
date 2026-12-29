@@ -43,6 +43,7 @@ func init() {
 		DailyEntryLimit:      MatDaoDailyLimit,
 		DailyEntryCounterKey: MatDaoDailyKey,
 		ScaleEnemyToMaxLevel: true,
+		UseMapExpMulti:       true,
 		Gates: map[int]GateRule{
 			MatDaoFloor3GateNPC: {GateID: MatDaoFloor3GateNPC, MapID: MatDaoFloor2MapID, ToMap: MatDaoFloor3MapID},
 		},

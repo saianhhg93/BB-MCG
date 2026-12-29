@@ -152,6 +152,11 @@ func IsDungeonMap(mapID int) bool {
 	return ok
 }
 
+func IsMapExpMultiEnabled(mapID int) bool {
+	spec, ok := SpecByMap(mapID)
+	return ok && spec.UseMapExpMulti
+}
+
 func (s DungeonSpec) HasMap(mapID int) bool {
 	for _, m := range s.Maps {
 		if m == mapID {
