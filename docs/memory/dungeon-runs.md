@@ -95,6 +95,8 @@ A dungeon is one `DungeonSpec` registered by `init()` in `internal/application/d
 - `combat.MapBattleRecorder` reports every ordinary won battle once. Stage battles are excluded.
 - Expired totems return when the lifecycle tick runs (30 s) or at the next totem win.
 
+`FIX_93` added `FixedLeader`, `DailyTask`, `Share`, `Weaken`, `AnyMember`, `Landing`, `Standing` and `ActionTalk`; see [Thế Giới Số](digital-world.md).
+
 ## Liệt Diễm Thâm Uyên (Maps 517–520)
 
 - Entry level 90, item 2845, 180 minutes, exit to map 23. Final reward (1581): 10 rounds × 150%, 4673 ×2, 4913 ×8, 50% 5124, once a day.
