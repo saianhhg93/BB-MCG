@@ -1,8 +1,8 @@
-// Fish schools and magic chests of Thi Câu Cá in the NPC list of the contest map.
+// Monsters, fish schools and chests that events put on their own maps, added to the NPC list of the scene.
 package scene
 
-type fishingSpawnSource interface {
+type eventSpawnSource interface {
 	AddTo(list map[string]interface{}, mapID, channelID int)
 }
 
-func (h *Handler) SetFishingSpawns(src fishingSpawnSource) { h.fishingSpawns = src }
+func (h *Handler) AddEventSpawns(src eventSpawnSource) { h.eventSpawns = append(h.eventSpawns, src) }

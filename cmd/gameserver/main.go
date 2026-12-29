@@ -35,6 +35,7 @@ import (
 	appcombat "mcgame-server/internal/application/combat"
 	appcrosspk "mcgame-server/internal/application/crosspk"
 	appdailysignin "mcgame-server/internal/application/dailysignin"
+	appdemonhall "mcgame-server/internal/application/demonhall"
 	appdress "mcgame-server/internal/application/dress"
 	appdungeonrun "mcgame-server/internal/application/dungeonrun"
 	appevents "mcgame-server/internal/application/events"
@@ -123,6 +124,7 @@ import (
 	combathandler "mcgame-server/internal/presentation/rtmp/handlers/combat"
 	crosspkhandler "mcgame-server/internal/presentation/rtmp/handlers/crosspk"
 	dailysigninhandler "mcgame-server/internal/presentation/rtmp/handlers/dailysignin"
+	demonhallhandler "mcgame-server/internal/presentation/rtmp/handlers/demonhall"
 	dresshandler "mcgame-server/internal/presentation/rtmp/handlers/dress"
 	exchangehandler "mcgame-server/internal/presentation/rtmp/handlers/exchange"
 	fairyhandler "mcgame-server/internal/presentation/rtmp/handlers/fairy"
@@ -1220,10 +1222,12 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	npcHandler.AddSpawnRunner(appmaze.DungeonKey, mazeHandler)
 	dungeonLifecycle.SetLeaveHook(mazeHandler.OnLeave)
 	dungeonLifecycle.SetStepOutHook(sunkenHandler.OnStepOut)
+	var demonHallHandler *demonhallhandler.Handler
 	combatHandler.SetPostBattleClearHook(func(ctx context.Context, charID int64) {
 		sunkenHandler.AfterBattle(ctx, charID)
 		towerHandler.AfterBattle(ctx, charID)
 		mazeHandler.AfterBattle(ctx, charID)
+		demonHallHandler.AfterBattle(ctx, charID)
 		dungeonLifecycle.FlushPendingEvictAfterBattle(ctx, charID)
 	})
 	authHandler.SetStageLoginHook(func(ctx *rtmp.RPCContext, char *domainchar.Character) {
@@ -1232,6 +1236,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		sunkenHandler.OnLogin(ctx, char.ID)
 		towerHandler.OnLogin(char.ID)
 		mazeHandler.OnLogin(char.ID)
+		demonHallHandler.OnLogin(char.ID)
 	})
 
 	fishingService := appfishing.NewService(appfishing.Deps{
@@ -1245,7 +1250,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	itemService.SetFishingContestGate(fishingService)
 	shopService.SetFishingContestDesk(fishingService)
 	npcHandler.SetFishingContest(fishingHandler)
-	sceneHandler.SetFishingSpawns(fishingHandler)
+	sceneHandler.AddEventSpawns(fishingHandler)
 
 	magicKingService := appmagicking.NewService(phase5SunkenMKRepo, characterRepo, petRepo, p5ItemAdapter, log)
 	magicKingHandler := magickinghandler.NewHandler(magicKingService, rtmpServer.GetSceneManager())
@@ -1301,6 +1306,18 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	starInstanceService.SetShardDelivery(p5ItemAdapter, mailService)
 
+	demonHallHandler = demonhallhandler.NewHandler(demonhallhandler.Deps{
+		Hall: appdemonhall.New(appdemonhall.Deps{
+			Store: postgres.NewDemonHallRepository(gameDb), Chars: charService, Items: itemService, Medals: medalService,
+			Achievements: achievementService, Mail: mailService, Creatures: gameDataManager, Logger: log,
+		}),
+		Chars: charService, Items: itemService, Groups: groupService, Battles: combatHandler, Scenes: sceneHandler, Places: sceneService,
+		Data: gameDataManager, Levels: eventBus, Server: rtmpServer, Logger: log,
+	})
+	stageDispatcher.Register(appdemonhall.StageKey, demonHallHandler.OnStageBattleEnd)
+	npcHandler.SetDemonHall(demonHallHandler)
+	sceneHandler.AddEventSpawns(demonHallHandler)
+
 	auctionRepo := postgres.NewAuctionRepository(gameDb)
 	auctionService := appauction.NewService(auctionRepo, characterRepo, itemService, mailService, gameDataManager, log)
 	auctionService.SetPlayerPersister(playerCache)
@@ -1348,6 +1365,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	defer lifecycleCancel()
 	eventLifecycleScheduler.Start(lifecycleCtx)
 	go sunkenHandler.Run(lifecycleCtx)
+	go demonHallHandler.Run(lifecycleCtx)
 
 	rankingHandler := rankinghandler.NewHandler(log)
 	rankingHandler.SetRankingStore(rankingStore)

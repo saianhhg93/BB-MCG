@@ -33,7 +33,7 @@ type Handler struct {
 	scheduleBoss        *appsb.Service
 	dungeonGates        DungeonGateChecker
 	dungeonSpawns       dungeonSpawnSource
-	fishingSpawns       fishingSpawnSource
+	eventSpawns         []eventSpawnSource
 	npcFilter           characterNPCFilter
 	guildBuildState     guildBuildStateProvider
 	activityHandler     onlineRewardSender
