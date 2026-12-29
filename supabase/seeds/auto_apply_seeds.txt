@@ -38,3 +38,4 @@ apply zzz_fix80a_desert_treasure.sql
 apply zzz_fix80b_dungeons.sql
 apply zzz_fix81_dungeons.sql
 apply zzz_fix83_dungeons.sql
+apply zzz_fix88_wrong_pet_gifts.sql

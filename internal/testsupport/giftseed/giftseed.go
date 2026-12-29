@@ -20,8 +20,9 @@ const (
 	AutoMatch   = "zzz_fix43_gift_boxes_auto_match.sql"
 	NewbieBoxes = "zzz_fix44_newbie_and_equip_gift_boxes.sql"
 	SkillKeys   = "zzz_fix45_skill_keys_and_spirit_shard.sql"
-	SpecificBox = "zzz_fix46_gift_boxes_specific_fixes.sql"
-	FairyWings  = "zzz_fix33_fairy_wing_boxes_and_stat_features.sql"
+	SpecificBox   = "zzz_fix46_gift_boxes_specific_fixes.sql"
+	FairyWings    = "zzz_fix33_fairy_wing_boxes_and_stat_features.sql"
+	WrongPetGifts = "zzz_fix88_wrong_pet_gifts.sql"
 
 	defaultRowIDBase = 900000
 )
