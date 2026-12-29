@@ -278,3 +278,9 @@ Research: `docs/research/2026-04-08_01_USEITEM_HYBRID_ARCHITECTURE_RESEARCH.md`
 
 - `application/item/ledger.go` (`OpenLedger`, `Take`, `Room`, `Give`, `Undo`) is the way to consume and grant items in one step; `utils/ledger_push.go` pushes its result with correct `sid`s. `Bench` adds money, gold and spirit points for application services.
 - In-memory repositories for tests: `internal/testsupport/memrepo` (`FailNext(n)` breaks the n-th write).
+
+## FIX_88 Notes (2026-12-29)
+
+- Added 12 items to `usageHints` (`internal/application/item/usage_hint.go`): 11 Chân Hồn items (`5303`, `5304`, `5305`, `5342`, `5351`, `6187`, `6196`, `6201`, `6295`, `6527`, `6528`, spent via `app/prs/forms.go ActiveShowSpe`) and `1540` (Chìa Khóa Long Hồn, temporarily locked and disabled at shop slot `2000745`). Item `5351` carries its own 30-shard Pasar hint.
+- Added `hasUsageHint` guards to `PackageOpenCost`, `IsChoicePackage` (`package_cost.go`), and `UseItemOnTarget` (`service.go`) so direct/target/paid/choice item paths cannot bypass `usageHints` and consume those 12 items.
+- Warning: automatic name-matching in legacy gift-box generation previously confused `"Chân Hồn"` with creature `"Chấn Hồn"` (`797`). Seed `supabase/seeds/zzz_fix88_wrong_pet_gifts.sql` fixes `1169` (`455 → 367`), `1444` (`331 → 32`), deletes the bad `type = 12` rows for `1540` and the 11 Chân Hồn items, replaces `6983` (Trứng Bạch Kim) with 7 guaranteed `type = 29` item rows (`357001..357007`), disables shop slot `2000745`, and corrects creature `2074` name to `Ma Nhãn`.

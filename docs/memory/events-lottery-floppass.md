@@ -16,7 +16,7 @@
 
 ## `FIX_21` Timezone ICT, Persistence & Feast Filtering (2026-12-18)
 - **Múi giờ chuẩn `pkg/gametime` (`UTC+7` ICT):** Mọi daily/weekly/monthly reset (`astrology`, `magiccrystal`, `activity`, `worldboss`, `bloodybattle`, `magicking`, `sunken`, `phase6events`, `floppass`, `minigame`, `quest`, v.v.) và `models.GameTimezone` dùng thống nhất `gametime.ICT`.
-- **Persist RAM states & khóa concurrency:** `FeatureSendCombine`, `FeatureOnlineRewards` (`PlayerRewardState.mu` + `BuildClientItemDTO`), `FeatureFindBack` (chặn double-claim & thiếu tiền trước khi mutate/cộng EXP), `FeatureBossDaily` (cap 16 lượt & ICT rollover ở `BossDailyFinishByCard`), VIP Shop `pmOperationProgress` thêm `"year"` + `case 24` Findback.
+- **Persist RAM states & khóa concurrency:** `FeatureSendCombine`, `FeatureOnlineRewards` (`PlayerRewardState.mu` + `BuildClientItemDTO`), `FeatureFindBack` (chặn double-claim & thiếu tiền trước khi mutate/cộng EXP), `FeatureBossDaily` (cap 10 lượt — cập nhật từ 16 tại `FIX_88`, nguồn VPT `6127` — & ICT rollover ở `BossDailyFinishByCard`), VIP Shop `pmOperationProgress` thêm `"year"` + `case 24` Findback.
 - **Lọc `Feast.At` & `npc_time`:** `models.MatchScheduleAt` / `models.IsFeastActiveAt` lọc qua `new|start-end|H1-H2` (fail-closed khi sai định dạng hoặc ngoài khung giờ); `TakeFeastGift` & `GetCurrentFeast` trả kết quả từ các lễ hội thực sự đang hoạt động.
 - **`data_tbl_activity` `84/85`:** `supabase/seeds/zzz_fix21_activity_84_85.sql` mở CHECK `id <= 85`, thêm slot `84` (`magicking`) và `85` (`sunken`); `defaultStartedActivityCount` / `legacyStartedActivityCount` nâng lên `86`.
 

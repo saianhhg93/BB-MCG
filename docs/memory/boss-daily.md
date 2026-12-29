@@ -23,7 +23,7 @@ Payload shape required by panel:
 
 Current default behavior in Go scope:
 
-- `total = 16`
+- `total = 10` (`BossDailyDefaultTotal` in `internal/application/activity/boss_daily_service.go`, nguồn VPT `6127`, `FIX_88`)
 - `data.n = 0`
 - `data.data = {}`
 - `data.now = t`
