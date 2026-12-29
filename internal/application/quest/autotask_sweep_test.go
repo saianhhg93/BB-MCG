@@ -78,21 +78,6 @@ func TestAutoTaskAndSweepFlow(t *testing.T) {
 	svc := NewAutoTaskSweepService(&atFeatRepo{states: map[string]*domainfeature.CharacterFeatureState{}}, &atCharRepo{c: c}, nil)
 	ctx := context.Background()
 
-	_, _, started := svc.StartAutoTask(ctx, 33, 1)
-	if !started || c.MoneyBind != 900000 {
-		t.Fatalf("StartAutoTask failed: started=%v MoneyBind=%d", started, c.MoneyBind)
-	}
-	quote, _, _, okPrev := svc.CompleteByGold(ctx, 33, 1, true)
-	if !okPrev || quote != AutoTaskGoldCompleteCost {
-		t.Fatalf("CompleteByGold preview failed: quote=%d", quote)
-	}
-	if _, _, _, okBuy := svc.CompleteByGold(ctx, 33, 1, false); !okBuy || c.Gold != 190 {
-		t.Fatalf("CompleteByGold buy failed: gold=%d", c.Gold)
-	}
-	if _, _, claimed := svc.GetAutoTaskAward(ctx, 33, 1); !claimed || c.Experience != 45000 {
-		t.Fatalf("GetAutoTaskAward failed: claimed=%v exp=%d", claimed, c.Experience)
-	}
-
 	initStar := svc.InitSweepPanelForChar(ctx, 33, 2, 5, 3)
 	if initStar["taskId"] != 105 || initStar["snum"] != 0 || initStar["smax"] != 5 {
 		t.Fatalf("expected star taskId 105 snum=0 smax=5, got %#v", initStar)
@@ -102,7 +87,7 @@ func TestAutoTaskAndSweepFlow(t *testing.T) {
 		t.Fatalf("StartSweep failed: %#v", sweepRes)
 	}
 	finRes, _, okFin := svc.FinishSweep(ctx, 33, 105, true)
-	if !okFin || finRes["flag"] != true || c.Gold != 182 {
+	if !okFin || finRes["flag"] != true || c.Gold != 192 {
 		t.Fatalf("FinishSweep gold buyout failed: ok=%v gold=%d res=%#v", okFin, c.Gold, finRes)
 	}
 }

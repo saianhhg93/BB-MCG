@@ -1,104 +1,9 @@
-// Auto Task and Task Sweep RTMP handlers covering 12 RPCs.
+// Task Sweep RTMP handlers (7 RPCs). Auto Dungeon handlers live in auto_dungeon.go.
 package quest
 
 import (
 	"mcgame-server/internal/infrastructure/rtmp"
 )
-
-func (h *Handler) GetAutoTaskData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.autoTaskSweep == nil {
-		return map[string]interface{}{}, nil
-	}
-	wire := h.autoTaskSweep.BuildAutoTaskWire(ctx.Context, ctx.Connection.GetCharacterID())
-	_ = ctx.Connection.SendCallback("onAutoTaskLogin", wire)
-	return wire, nil
-}
-
-func (h *Handler) AutoTaskStart(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.autoTaskSweep == nil || len(args) < 1 {
-		return nil, nil
-	}
-	tid, ok := parseAutoInt(args[0])
-	if !ok {
-		return nil, nil
-	}
-	wire, char, started := h.autoTaskSweep.StartAutoTask(ctx.Context, ctx.Connection.GetCharacterID(), tid)
-	if !started {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Không đủ điều kiện hoặc hết lượt nhiệm vụ tự động hôm nay.")
-		return nil, nil
-	}
-	if char != nil {
-		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"moneyBind": char.MoneyBind, "money": char.Money})
-	}
-	_ = ctx.Connection.SendCallback("onAutoTaskStart", wire)
-	return nil, nil
-}
-
-func (h *Handler) AutoTaskCancel(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.autoTaskSweep == nil || len(args) < 1 {
-		return nil, nil
-	}
-	tid, ok := parseAutoInt(args[0])
-	if !ok {
-		return nil, nil
-	}
-	wire := h.autoTaskSweep.CancelAutoTask(ctx.Context, ctx.Connection.GetCharacterID(), tid)
-	_ = ctx.Connection.SendCallback("onAutoTaskStart", wire)
-	return nil, nil
-}
-
-func (h *Handler) AutoTaskComplete(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.autoTaskSweep == nil || len(args) < 1 {
-		return nil, nil
-	}
-	tid, ok := parseAutoInt(args[0])
-	if !ok {
-		return nil, nil
-	}
-	wire := h.autoTaskSweep.CompleteAutoTask(ctx.Context, ctx.Connection.GetCharacterID(), tid)
-	_ = ctx.Connection.SendCallback("onAutoTaskStart", wire)
-	return nil, nil
-}
-
-func (h *Handler) AutoTaskCompleteByGold(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.autoTaskSweep == nil || len(args) < 2 {
-		return nil, nil
-	}
-	tid, ok := parseAutoInt(args[0])
-	if !ok {
-		return nil, nil
-	}
-	preview, _ := args[1].(bool)
-	quote, wire, char, okDone := h.autoTaskSweep.CompleteByGold(ctx.Context, ctx.Connection.GetCharacterID(), tid, preview)
-	if preview {
-		return quote, nil
-	}
-	if !okDone {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Vàng không đủ để hoàn thành nhanh.")
-		return nil, nil
-	}
-	if char != nil {
-		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"gold": char.Gold})
-	}
-	_ = ctx.Connection.SendCallback("onAutoTaskCompleteByGold", wire)
-	return nil, nil
-}
-
-func (h *Handler) AutoTaskGetAward(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.autoTaskSweep == nil || len(args) < 1 {
-		return nil, nil
-	}
-	tid, ok := parseAutoInt(args[0])
-	if !ok {
-		return nil, nil
-	}
-	wire, char, granted := h.autoTaskSweep.GetAutoTaskAward(ctx.Context, ctx.Connection.GetCharacterID(), tid)
-	if granted && char != nil {
-		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"moneyBind": char.MoneyBind, "exp": char.CumulativeExpCapped()})
-	}
-	_ = ctx.Connection.SendCallback("onAutoTaskStart", wire)
-	return nil, nil
-}
 
 func (h *Handler) InitTaskSweepPanelByClient(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if ctx == nil || ctx.Connection == nil || h.autoTaskSweep == nil {
@@ -130,7 +35,7 @@ func (h *Handler) GetTaskBattleTime(_ *rtmp.RPCContext, _ []interface{}) (interf
 }
 
 func (h *Handler) TaskSweepSure(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.autoTaskSweep == nil || len(args) < 1 {
+	if ctx == nil || ctx.Connection == nil || h.autoTaskSweep == nil || len(args) < 3 {
 		return map[string]interface{}{"taskId": 0}, nil
 	}
 	taskID, _ := parseAutoInt(args[0])
