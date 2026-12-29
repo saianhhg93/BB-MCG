@@ -25,11 +25,11 @@ import (
 )
 
 type fakeTunnelScrollRunner struct {
-	hasRun    bool
-	failErr   error
-	called    int
-	lastChar  int64
-	lastDur   time.Duration
+	hasRun   bool
+	failErr  error
+	called   int
+	lastChar int64
+	lastDur  time.Duration
 }
 
 func (f *fakeTunnelScrollRunner) HasActiveRun(_ int64) bool {

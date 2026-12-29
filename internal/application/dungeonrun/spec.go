@@ -23,15 +23,15 @@ const (
 )
 
 type DungeonSpec struct {
-	Key               string
-	Name              string
-	StageKey          string
-	Maps              []int
-	EntryMap          int
-	ExitMap           int
-	MinLevel          int
-	TicketID          int
-	TicketName        string
+	Key                  string
+	Name                 string
+	StageKey             string
+	Maps                 []int
+	EntryMap             int
+	ExitMap              int
+	MinLevel             int
+	TicketID             int
+	TicketName           string
 	CheckTicketExpiry    bool
 	MinPlayers           int
 	Duration             time.Duration

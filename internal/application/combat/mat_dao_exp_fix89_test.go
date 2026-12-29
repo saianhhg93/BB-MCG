@@ -41,10 +41,10 @@ func (r *expTestPetRepo) FindByCharacterID(context.Context, int64) ([]*domainpet
 func (r *expTestPetRepo) FindFollowingPet(context.Context, int64) (*domainpet.Pet, error) {
 	return nil, nil
 }
-func (r *expTestPetRepo) Delete(context.Context, int64) error               { return nil }
-func (r *expTestPetRepo) Count(context.Context, int64) (int, error)         { return 0, nil }
+func (r *expTestPetRepo) Delete(context.Context, int64) error                  { return nil }
+func (r *expTestPetRepo) Count(context.Context, int64) (int, error)            { return 0, nil }
 func (r *expTestPetRepo) UpdateFollowState(context.Context, int64, bool) error { return nil }
-func (r *expTestPetRepo) ClearFollowing(context.Context, int64) error       { return nil }
+func (r *expTestPetRepo) ClearFollowing(context.Context, int64) error          { return nil }
 
 func runMatDaoExpBattle(t *testing.T, mapID int, mapExpMulti float64, now time.Time, flagEnabled bool) (*domcombat.BattleResult, int64, int64) {
 	t.Helper()

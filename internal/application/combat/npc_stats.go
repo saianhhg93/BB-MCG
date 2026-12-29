@@ -13,25 +13,25 @@ import (
 )
 
 type NPCTemplateData struct {
-	ID           int
-	Name         string
-	Level        int
-	ResCode      int
-	IconCode     int
-	ColorCode    int
-	BossFlag     int
-	WithCloud    int
-	Life         int
-	MaxMP        int
-	Attack       int
-	Defense      int
-	MagicAttack  int
-	MagicDefense int
-	Speed        int
-	Hit          int
-	Dodge        int
-	Critical     int
-	ResiDefy     int
+	ID                     int
+	Name                   string
+	Level                  int
+	ResCode                int
+	IconCode               int
+	ColorCode              int
+	BossFlag               int
+	WithCloud              int
+	Life                   int
+	MaxMP                  int
+	Attack                 int
+	Defense                int
+	MagicAttack            int
+	MagicDefense           int
+	Speed                  int
+	Hit                    int
+	Dodge                  int
+	Critical               int
+	ResiDefy               int
 	Element                int
 	Exp                    int
 	ExpMulti               float64

@@ -15,16 +15,16 @@ import (
 )
 
 const (
-	mdEntryNPC   = 61
-	mdFloor3NPC  = 1119
-	mdExitNPC    = 300
-	mdFloor1Map  = 140106
-	mdFloor2Map  = 140105
-	mdFloor3Map  = 140104
-	mdExitMap    = 15
-	mdEntryKey   = "inst_door_enter_mat_dao"
-	mdEntryMsg   = "Quân đoàn Hắc Lĩnh đang tràn vào Mật Đạo. Mở 21:00–22:00 mỗi ngày, cấp 30 trở lên, phí 20 vàng mỗi người, mỗi ngày vào một lần và ở tối đa 60 phút. Quái mạnh theo người cấp cao nhất trong nhóm."
-	mdClosedMsg  = "Mật Đạo chỉ mở từ 21:00 đến 22:00 hằng ngày."
+	mdEntryNPC  = 61
+	mdFloor3NPC = 1119
+	mdExitNPC   = 300
+	mdFloor1Map = 140106
+	mdFloor2Map = 140105
+	mdFloor3Map = 140104
+	mdExitMap   = 15
+	mdEntryKey  = "inst_door_enter_mat_dao"
+	mdEntryMsg  = "Quân đoàn Hắc Lĩnh đang tràn vào Mật Đạo. Mở 21:00–22:00 mỗi ngày, cấp 30 trở lên, phí 20 vàng mỗi người, mỗi ngày vào một lần và ở tối đa 60 phút. Quái mạnh theo người cấp cao nhất trong nhóm."
+	mdClosedMsg = "Mật Đạo chỉ mở từ 21:00 đến 22:00 hằng ngày."
 )
 
 type memMatDaoDailyLimiter struct {
@@ -413,4 +413,3 @@ func TestMatDao_ScrollOutsideOpenHoursAndQuest4638AtNPC300(t *testing.T) {
 	d.script(1, mdEntryKey)
 	d.at(mdFloor1Map, 1)
 }
-
