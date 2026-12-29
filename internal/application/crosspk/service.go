@@ -35,8 +35,6 @@ type Repository interface {
 	UpsertCrossPKTeam(ctx context.Context, team domainpk.CrossPKTeamRecord) (int64, error)
 	AddCrossPKVotes(ctx context.Context, seasonKey string, teamID, delta int64) (int64, error)
 	ListCrossPKVotes(ctx context.Context, seasonKey string) ([]domainpk.CrossPKTeamRecord, error)
-	UpsertCrossContentionPoint(ctx context.Context, pt domainpk.CrossContentionPoint) error
-	ListCrossContentionMap(ctx context.Context, mapID int) ([]domainpk.CrossContentionPoint, error)
 }
 
 type CharacterStore interface {
@@ -59,7 +57,6 @@ type Service struct {
 	mu          sync.RWMutex
 	localTeams  map[int64]*domainpk.CrossPKTeamRecord
 	pendingVote map[int64]bool
-	battleLogs  []map[string]interface{}
 	nowFn       func() time.Time
 }
 
@@ -219,7 +216,7 @@ func (s *Service) ClaimTeamAward(ctx context.Context, charID int64, awardIndex i
 	}
 	medalReward := 10
 	if awardIndex <= 3 {
-		medalReward = (4 - awardIndex) * 5 + 10
+		medalReward = (4-awardIndex)*5 + 10
 	}
 	_ = char.AddCurrency(domainchar.CurrencyAchillesMedal, medalReward)
 	_ = char.AddCurrency(domainchar.CurrencyGroupPvpMedal, medalReward)

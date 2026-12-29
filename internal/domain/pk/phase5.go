@@ -1,7 +1,5 @@
-// Phase 5 domain structs for PVP rankings, Cross PK, Cross Contention, Sunken City, and Magic King.
+// Phase 5 domain structs for PVP rankings, Cross PK, Sunken City, and Magic King.
 package pk
-
-import "time"
 
 type PVPRankingEntry struct {
 	SeasonKey      string
@@ -27,23 +25,6 @@ type CrossPKTeamRecord struct {
 	Status       int
 	AwardTier    int
 	AwardClaimed bool
-}
-
-type ContentionMember struct {
-	CID      int64  `json:"cid"`
-	CName    string `json:"cname"`
-	Level    int    `json:"level"`
-	IconCode int    `json:"iconCode"`
-}
-
-type CrossContentionPoint struct {
-	MapID      int
-	AreaID     int
-	OSID       int
-	State1     int
-	State2     int
-	Members    []ContentionMember
-	OccupiedAt time.Time
 }
 
 type SunkenMember struct {

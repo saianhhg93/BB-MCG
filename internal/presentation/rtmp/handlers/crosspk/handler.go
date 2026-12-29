@@ -1,4 +1,4 @@
-// Cross PK and Team Cross PK RTMP handlers (9 RPCs) plus Cross Contention wiring.
+// Cross PK and Team Cross PK RTMP handlers (9 RPCs).
 package crosspk
 
 import (
@@ -51,7 +51,6 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("teamCrossPKGetTeamBetData", h.TeamCrossPKGetTeamBetData)
 	dispatcher.Register("teamCrossPKBetGetBasicAward", h.TeamCrossPKBetGetBasicAward)
 	dispatcher.Register("teamCrossPKBetGetFinalAward", h.TeamCrossPKBetGetFinalAward)
-	h.registerContentionHandlers(dispatcher)
 }
 
 func (h *Handler) CrossPKLookReplay(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {

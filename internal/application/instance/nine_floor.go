@@ -34,7 +34,7 @@ type NineFloorClaimResult struct {
 	OK          bool
 }
 
-func isRestrictedNineFloorMap(mapID int, copyFlag int) bool {
+func RestrictedBattleMap(mapID int, copyFlag int) bool {
 	if copyFlag > 0 {
 		return true
 	}
@@ -113,7 +113,7 @@ func (s *Service) ValidateNineFloorChallenge(
 	if floor < 1 || floor > NineFloorMax {
 		return 0, "Tầng Kiếp Nạn không hợp lệ.", nil
 	}
-	if isRestrictedNineFloorMap(currentMapID, mapCopyFlag) {
+	if RestrictedBattleMap(currentMapID, mapCopyFlag) {
 		return 0, "Không thể khiêu chiến Kiếp Nạn Vô Ưu trong phó bản hoặc bản đồ PvP.", nil
 	}
 	today := gametime.DayKey(s.nowFn())

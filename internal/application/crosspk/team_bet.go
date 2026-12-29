@@ -9,6 +9,8 @@ import (
 	domainfeature "mcgame-server/internal/domain/statfeature"
 )
 
+const teamServerOSID = 1
+
 func (s *Service) GetTeamPanelData(ctx context.Context, charID int64) map[string]interface{} {
 	s.mu.RLock()
 	team := s.localTeams[charID]
@@ -56,7 +58,7 @@ func (s *Service) GetTeamPanelData(ctx context.Context, charID int64) map[string
 	}
 
 	return map[string]interface{}{
-		"oid":      ContentionServerOSID,
+		"oid":      teamServerOSID,
 		"nextb":    s.nowFn().UnixMilli() + 3600000,
 		"betOpen":  true,
 		"awards":   awards,
@@ -157,4 +159,19 @@ func mapFromCrossState(m map[string]interface{}, key string) map[string]interfac
 	sub := map[string]interface{}{}
 	m[key] = sub
 	return sub
+}
+
+func intFromState(m map[string]interface{}, key string, def int) int {
+	if m == nil {
+		return def
+	}
+	switch v := m[key].(type) {
+	case int:
+		return v
+	case int64:
+		return int(v)
+	case float64:
+		return int(v)
+	}
+	return def
 }

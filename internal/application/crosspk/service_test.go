@@ -1,4 +1,4 @@
-// Unit tests for Cross PK, Team Cross PK, Cross Contention linked-list DTO, awards, and F02 act grants.
+// Unit tests for Cross PK, Team Cross PK and awards.
 package crosspk
 
 import (
@@ -14,8 +14,7 @@ import (
 )
 
 type crossTestRepo struct {
-	teams  map[int64]domainpk.CrossPKTeamRecord
-	points map[int]domainpk.CrossContentionPoint
+	teams map[int64]domainpk.CrossPKTeamRecord
 }
 
 func (r *crossTestRepo) UpsertCrossPKTeam(_ context.Context, team domainpk.CrossPKTeamRecord) (int64, error) {
@@ -38,28 +37,21 @@ func (r *crossTestRepo) ListCrossPKVotes(context.Context, string) ([]domainpk.Cr
 	}
 	return out, nil
 }
-func (r *crossTestRepo) UpsertCrossContentionPoint(_ context.Context, pt domainpk.CrossContentionPoint) error {
-	r.points[pt.AreaID] = pt
-	return nil
-}
-func (r *crossTestRepo) ListCrossContentionMap(context.Context, int) ([]domainpk.CrossContentionPoint, error) {
-	var out []domainpk.CrossContentionPoint
-	for _, p := range r.points {
-		out = append(out, p)
-	}
-	return out, nil
-}
 
 type crossCharStore struct {
 	c *domainchar.Character
 }
 
-func (s *crossCharStore) FindByID(context.Context, int64) (*domainchar.Character, error) { return s.c, nil }
+func (s *crossCharStore) FindByID(context.Context, int64) (*domainchar.Character, error) {
+	return s.c, nil
+}
 func (s *crossCharStore) Update(_ context.Context, c *domainchar.Character) error {
 	s.c = c
 	return nil
 }
-func (s *crossCharStore) UpdatePosition(context.Context, int64, domainchar.Position) error { return nil }
+func (s *crossCharStore) UpdatePosition(context.Context, int64, domainchar.Position) error {
+	return nil
+}
 
 type crossFeatRepo struct {
 	states map[string]*domainfeature.CharacterFeatureState
@@ -68,7 +60,9 @@ type crossFeatRepo struct {
 func (r *crossFeatRepo) GetCharacterProgression(context.Context, int64) (*domainfeature.CharacterProgression, error) {
 	return nil, nil
 }
-func (r *crossFeatRepo) UpsertCharacterSoulProgression(context.Context, int64, int, int64) error { return nil }
+func (r *crossFeatRepo) UpsertCharacterSoulProgression(context.Context, int64, int, int64) error {
+	return nil
+}
 func (r *crossFeatRepo) ListCharacterFeatureStates(context.Context, int64) ([]*domainfeature.CharacterFeatureState, error) {
 	var out []*domainfeature.CharacterFeatureState
 	for _, st := range r.states {
@@ -110,10 +104,10 @@ func (m *crossItemMgr) ConsumeBagTemplate(_ context.Context, _ int64, tid, qty i
 	return true
 }
 
-func TestCrossPKAndContentionLinkedList(t *testing.T) {
+func TestCrossPKAndTeamAwards(t *testing.T) {
 	c := domainchar.NewCharacter(uuid.New(), "CrossChampion", 1, 0)
 	c.ID, c.Level, c.Gold, c.MoneyBind = 30, 110, 500, 400000
-	repo := &crossTestRepo{teams: map[int64]domainpk.CrossPKTeamRecord{}, points: map[int]domainpk.CrossContentionPoint{}}
+	repo := &crossTestRepo{teams: map[int64]domainpk.CrossPKTeamRecord{}}
 	feat := &crossFeatRepo{states: map[string]*domainfeature.CharacterFeatureState{}}
 	items := &crossItemMgr{bag: map[int]int{CrossPKMobaiItemCost: 1}, granted: map[int]int{}}
 
@@ -134,17 +128,4 @@ func TestCrossPKAndContentionLinkedList(t *testing.T) {
 		t.Fatalf("ClaimTeamAward failed: %#v cbM=%d", awRes, c.AchillesMedal)
 	}
 
-	_, _, singleState, fought := svc.FightContentionPoint(ctx, 30, 1, 5, true, false)
-	if !fought || c.GroupPvpMedal != 10+ContentionWinActGrant {
-		t.Fatalf("FightContentionPoint failed: fought=%v act=%d", fought, c.GroupPvpMedal)
-	}
-	mData := singleState["mData"].(map[string]interface{})
-	area5 := mData["5"].(map[string]interface{})
-	membersLL := area5["members"].(map[string]interface{})
-	if membersLL["len"] != 1 || membersLL["head"].(map[string]interface{})["obj"] != int64(30) {
-		t.Fatalf("expected linked-list members DTO, got %#v", membersLL)
-	}
-	if _, aw := svc.ClaimContentionAward(ctx, 30, "first", 88); aw["flag"] != true {
-		t.Fatalf("ClaimContentionAward failed: %#v", aw)
-	}
 }

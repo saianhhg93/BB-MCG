@@ -11,8 +11,8 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
-	"sort"
 	"slices"
+	"sort"
 	"strconv"
 	"syscall"
 	"time"
@@ -37,10 +37,10 @@ import (
 	appcrosspk "mcgame-server/internal/application/crosspk"
 	appdailysignin "mcgame-server/internal/application/dailysignin"
 	appdemonhall "mcgame-server/internal/application/demonhall"
-	appwarspace "mcgame-server/internal/application/warspace"
 	appdress "mcgame-server/internal/application/dress"
 	appdungeonrun "mcgame-server/internal/application/dungeonrun"
 	appevents "mcgame-server/internal/application/events"
+	appexpedition "mcgame-server/internal/application/expedition"
 	appexplorermedal "mcgame-server/internal/application/explorermedal"
 	appfairy "mcgame-server/internal/application/fairy"
 	appfarm "mcgame-server/internal/application/farm"
@@ -94,6 +94,7 @@ import (
 	apptower "mcgame-server/internal/application/tower"
 	apptrade "mcgame-server/internal/application/trade"
 	appvoice "mcgame-server/internal/application/voice"
+	appwarspace "mcgame-server/internal/application/warspace"
 	appwarsprite "mcgame-server/internal/application/warsprite"
 	appwing "mcgame-server/internal/application/wing"
 	appworldboss "mcgame-server/internal/application/worldboss"
@@ -127,9 +128,9 @@ import (
 	crosspkhandler "mcgame-server/internal/presentation/rtmp/handlers/crosspk"
 	dailysigninhandler "mcgame-server/internal/presentation/rtmp/handlers/dailysignin"
 	demonhallhandler "mcgame-server/internal/presentation/rtmp/handlers/demonhall"
-	warspacehandler "mcgame-server/internal/presentation/rtmp/handlers/warspace"
 	dresshandler "mcgame-server/internal/presentation/rtmp/handlers/dress"
 	exchangehandler "mcgame-server/internal/presentation/rtmp/handlers/exchange"
+	expeditionhandler "mcgame-server/internal/presentation/rtmp/handlers/expedition"
 	fairyhandler "mcgame-server/internal/presentation/rtmp/handlers/fairy"
 	farmhandler "mcgame-server/internal/presentation/rtmp/handlers/farm"
 	fishinghandler "mcgame-server/internal/presentation/rtmp/handlers/fishing"
@@ -182,6 +183,7 @@ import (
 	towerhandler "mcgame-server/internal/presentation/rtmp/handlers/tower"
 	tradehandler "mcgame-server/internal/presentation/rtmp/handlers/trade"
 	voicehandler "mcgame-server/internal/presentation/rtmp/handlers/voice"
+	warspacehandler "mcgame-server/internal/presentation/rtmp/handlers/warspace"
 	warspritehandler "mcgame-server/internal/presentation/rtmp/handlers/warsprite"
 	winghandler "mcgame-server/internal/presentation/rtmp/handlers/wing"
 	worldbosshandler "mcgame-server/internal/presentation/rtmp/handlers/worldboss"
@@ -1114,7 +1116,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	instanceService.SetItemService(itemService)
 	instanceService.SetSafePointResolver(sceneService.GetSafePoint)
 	instanceService.SetDailyActRecorder(dailyActService.RecordTask)
-	instanceService.SetPortraitResolver(func(classID, gender int) int64 {
+	portraitOf := func(classID, gender int) int64 {
 		classData := gameDataManager.GetClass(classID)
 		if classData == nil {
 			return 0
@@ -1123,7 +1125,8 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 			return int64(classData.IconCodeFemale)
 		}
 		return int64(classData.IconCodeMale)
-	})
+	}
+	instanceService.SetPortraitResolver(portraitOf)
 	corridorService := appstagerun.NewCorridorService(instanceService.StateStore(), itemService)
 	corridorService.SetLogger(log)
 	stageDispatcher := appstagerun.NewDispatcher()
@@ -1237,11 +1240,13 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	dungeonLifecycle.SetLeaveHook(mazeHandler.OnLeave)
 	dungeonLifecycle.SetStepOutHook(sunkenHandler.OnStepOut)
 	var demonHallHandler *demonhallhandler.Handler
+	var expeditionHandler *expeditionhandler.Handler
 	combatHandler.SetPostBattleClearHook(func(ctx context.Context, charID int64) {
 		sunkenHandler.AfterBattle(ctx, charID)
 		towerHandler.AfterBattle(ctx, charID)
 		mazeHandler.AfterBattle(ctx, charID)
 		demonHallHandler.AfterBattle(ctx, charID)
+		expeditionHandler.AfterBattle(ctx, charID)
 		dungeonLifecycle.FlushPendingEvictAfterBattle(ctx, charID)
 	})
 	authHandler.SetStageLoginHook(func(ctx *rtmp.RPCContext, char *domainchar.Character) {
@@ -1251,6 +1256,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		towerHandler.OnLogin(char.ID)
 		mazeHandler.OnLogin(char.ID)
 		demonHallHandler.OnLogin(char.ID)
+		expeditionHandler.OnLogin(char.ID)
 	})
 
 	fishingService := appfishing.NewService(appfishing.Deps{
@@ -1331,6 +1337,17 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	stageDispatcher.Register(appdemonhall.StageKey, demonHallHandler.OnStageBattleEnd)
 	npcHandler.SetDemonHall(demonHallHandler)
 	sceneHandler.AddEventSpawns(demonHallHandler)
+
+	expeditionHandler = expeditionhandler.NewHandler(expeditionhandler.Deps{
+		War: appexpedition.New(appexpedition.Deps{
+			Store: postgres.NewExpeditionRepository(gameDb), Chars: charService, Items: itemService, Attempts: appstagerun.NewStateStore(statFeatureRepo),
+			Stones: petTalentService, Mail: mailService, Data: gameDataManager, Portrait: portraitOf, Logger: log,
+		}),
+		Chars: charService, Items: itemService, Groups: groupService, Battles: combatHandler, Data: gameDataManager, Levels: eventBus,
+		Server: rtmpServer, Logger: log,
+	})
+	expeditionHandler.RegisterHandlers(dispatcher)
+	stageDispatcher.Register(appexpedition.StageKey, expeditionHandler.OnStageBattleEnd)
 
 	warSpaceHandler := warspacehandler.NewHandler(warspacehandler.Deps{
 		Space: warSpace,
