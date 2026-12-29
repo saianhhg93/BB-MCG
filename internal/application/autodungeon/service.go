@@ -97,6 +97,34 @@ func (s *Service) lockChar(charID int64) func() {
 	return mu.Unlock
 }
 
+func (s *Service) lockItemChar(charID int64) func() {
+	if s.itemSvc == nil {
+		return func() {}
+	}
+	return s.itemSvc.LockCharacter(charID)
+}
+
+func (s *Service) refundCurrencyDelta(ctx context.Context, charID, moneyBind, money, gold int64) error {
+	if s.charRepo == nil || (moneyBind == 0 && money == 0 && gold == 0) {
+		return nil
+	}
+	cur, err := s.charRepo.FindByID(ctx, charID)
+	if err != nil || cur == nil {
+		return err
+	}
+	updated := cur.Clone()
+	if moneyBind > 0 {
+		_, _ = updated.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, moneyBind)
+	}
+	if money > 0 {
+		_, _ = updated.AddBasicCurrency(domainchar.BasicCurrencyMoney, money)
+	}
+	if gold > 0 {
+		_, _ = updated.AddBasicCurrency(domainchar.BasicCurrencyGold, gold)
+	}
+	return s.charRepo.Update(ctx, updated)
+}
+
 func (s *Service) loadState(ctx context.Context, charID int64, now time.Time) (*State, bool, error) {
 	if s.featureRepo == nil || charID <= 0 {
 		return &State{Day: gametime.DayKey(now)}, false, nil
@@ -241,6 +269,8 @@ func (s *Service) CompleteByGold(ctx context.Context, charID int64, tid int, pre
 	if s.charRepo == nil || charID <= 0 {
 		return GoldCompleteResult{Message: "Không thể truy cập dữ liệu nhân vật.", Wire: wireFromState(st, level, now)}
 	}
+	unlockItems := s.lockItemChar(charID)
+	defer unlockItems()
 	ch, err := s.charRepo.FindByID(ctx, charID)
 	if err != nil || ch == nil {
 		return GoldCompleteResult{Message: "Không thể đọc thông tin nhân vật.", Wire: wireFromState(st, level, now)}
@@ -267,8 +297,7 @@ func (s *Service) CompleteByGold(ctx context.Context, charID int64, tid int, pre
 	}
 
 	if err := s.saveState(ctx, charID, st); err != nil {
-		restore := ch.Clone()
-		if rErr := s.charRepo.Update(ctx, restore); rErr != nil {
+		if rErr := s.refundCurrencyDelta(ctx, charID, 0, 0, int64(goldCost)); rErr != nil {
 			s.logger.Error("autodungeon completeByGold gold rollback failed", zap.Int64("char_id", charID), zap.Int("gold", goldCost), zap.Error(rErr))
 		}
 		return GoldCompleteResult{Message: "Không thể lưu trạng thái, đã hoàn vàng.", Wire: wireFromState(prevSt, ch.Level, now)}

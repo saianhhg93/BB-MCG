@@ -189,9 +189,8 @@ func (s *Service) Start(ctx context.Context, charID int64, tid int) StartResult 
 	}
 
 	var ledger *appitem.Ledger
-	var unlockItems func()
+	unlockItems := s.lockItemChar(charID)
 	if s.itemSvc != nil && (ticketItem != nil || bookItem != nil) {
-		unlockItems = s.itemSvc.LockCharacter(charID)
 		ledger = s.itemSvc.OpenLedger(charID)
 		if ticketItem != nil {
 			if tErr := ledger.Take(ctx, ticketItem.ID, 1); tErr != nil {
@@ -216,9 +215,14 @@ func (s *Service) Start(ctx context.Context, charID int64, tid int) StartResult 
 				s.logger.Error("autodungeon item rollback failed", zap.Int64("char_id", charID), zap.Error(uErr))
 			}
 		}
-		if unlockItems != nil {
-			unlockItems()
-		}
+		unlockItems()
+	}
+
+	freshChar, fErr := s.charRepo.FindByID(ctx, charID)
+	if fErr != nil || freshChar == nil {
+		rollbackItems()
+		releaseSlot()
+		return StartResult{Message: "Không thể đọc thông tin nhân vật.", Wire: wireFromState(st, ch.Level, now)}
 	}
 
 	paid := PaymentRecord{
@@ -228,8 +232,13 @@ func (s *Service) Start(ctx context.Context, charID int64, tid int) StartResult 
 	if ticketItem != nil {
 		paid.TicketTemplate = spec.TicketID
 	}
-	chCopy := ch.Clone()
+	chCopy := freshChar.Clone()
 	if entry.SilverCost > 0 {
+		if chCopy.MoneyBind+chCopy.Money < entry.SilverCost {
+			rollbackItems()
+			releaseSlot()
+			return StartResult{Message: "Không đủ bạc để tự động hoàn thành.", Wire: wireFromState(st, freshChar.Level, now)}
+		}
 		bindUse := entry.SilverCost
 		if bindUse > chCopy.MoneyBind {
 			bindUse = chCopy.MoneyBind
@@ -238,7 +247,7 @@ func (s *Service) Start(ctx context.Context, charID int64, tid int) StartResult 
 			if _, err := chCopy.DeductBasicCurrency(domainchar.BasicCurrencyMoneyBind, bindUse); err != nil {
 				rollbackItems()
 				releaseSlot()
-				return StartResult{Message: "Không đủ bạc để tự động hoàn thành.", Wire: wireFromState(st, ch.Level, now)}
+				return StartResult{Message: "Không đủ bạc để tự động hoàn thành.", Wire: wireFromState(st, freshChar.Level, now)}
 			}
 		}
 		normUse := entry.SilverCost - bindUse
@@ -246,7 +255,7 @@ func (s *Service) Start(ctx context.Context, charID int64, tid int) StartResult 
 			if _, err := chCopy.DeductBasicCurrency(domainchar.BasicCurrencyMoney, normUse); err != nil {
 				rollbackItems()
 				releaseSlot()
-				return StartResult{Message: "Không đủ bạc để tự động hoàn thành.", Wire: wireFromState(st, ch.Level, now)}
+				return StartResult{Message: "Không đủ bạc để tự động hoàn thành.", Wire: wireFromState(st, freshChar.Level, now)}
 			}
 		}
 		paid.MoneyBind = bindUse
@@ -255,10 +264,10 @@ func (s *Service) Start(ctx context.Context, charID int64, tid int) StartResult 
 	if err := s.charRepo.Update(ctx, chCopy); err != nil {
 		rollbackItems()
 		releaseSlot()
-		return StartResult{Message: "Không thể trừ bạc, vui lòng thử lại.", Wire: wireFromState(st, ch.Level, now)}
+		return StartResult{Message: "Không thể trừ bạc, vui lòng thử lại.", Wire: wireFromState(st, freshChar.Level, now)}
 	}
 
-	reward := dungeonrun.CalcFinalRewardForSpec(spec, entry.Difficulty, ch.Level, s.rollFn)
+	reward := dungeonrun.CalcFinalRewardForSpec(spec, entry.Difficulty, freshChar.Level, s.rollFn)
 	item := TaskItem{
 		TID:        tid,
 		ReserveDay: today,
@@ -278,19 +287,19 @@ func (s *Service) Start(ctx context.Context, charID int64, tid int) StartResult 
 	}
 
 	if err := s.saveState(ctx, charID, nextSt); err != nil {
-		if rErr := s.charRepo.Update(ctx, ch.Clone()); rErr != nil {
+		if rErr := s.refundCurrencyDelta(ctx, charID, paid.MoneyBind, paid.Money, 0); rErr != nil {
 			s.logger.Error("autodungeon silver rollback failed", zap.Int64("char_id", charID), zap.Error(rErr))
 		}
 		rollbackItems()
 		releaseSlot()
-		return StartResult{Message: "Không thể lưu trạng thái, đã hoàn lại toàn bộ phí.", Wire: wireFromState(st, ch.Level, now)}
+		return StartResult{Message: "Không thể lưu trạng thái, đã hoàn lại toàn bộ phí.", Wire: wireFromState(st, freshChar.Level, now)}
 	}
 
 	var changes appitem.LedgerChanges
 	if ledger != nil {
 		changes = ledger.Drain()
-		unlockItems()
 	}
+	unlockItems()
 	return StartResult{
 		OK:         true,
 		Char:       chCopy,

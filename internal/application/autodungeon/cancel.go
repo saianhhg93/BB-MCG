@@ -81,17 +81,21 @@ func (s *Service) cancelActive(ctx context.Context, charID int64, st *State, lev
 	var updatedChar *domainchar.Character
 	leveledUp := false
 	if expGained > 0 && s.charRepo != nil {
+		unlockItems := s.lockItemChar(charID)
 		ch, fErr := s.charRepo.FindByID(ctx, charID)
 		if fErr != nil || ch == nil {
+			unlockItems()
 			_ = s.saveState(ctx, charID, prevSt)
 			return CancelResult{Message: "Không thể cộng EXP khi hủy phụ bản.", Wire: wireFromState(prevSt, level, now)}
 		}
 		chCopy := ch.Clone()
 		leveledUp = chCopy.GainExperience(expGained)
 		if uErr := s.charRepo.Update(ctx, chCopy); uErr != nil {
+			unlockItems()
 			_ = s.saveState(ctx, charID, prevSt)
 			return CancelResult{Message: "Không thể lưu EXP khi hủy phụ bản.", Wire: wireFromState(prevSt, level, now)}
 		}
+		unlockItems()
 		updatedChar = chCopy
 		level = chCopy.Level
 	}
@@ -131,11 +135,11 @@ func (s *Service) cancelWaiting(ctx context.Context, charID int64, st *State, id
 
 	var ledger *appitem.Ledger
 	var unlockItems func()
+	if len(grants) > 0 && s.itemSvc == nil {
+		return CancelResult{Message: "Hệ thống vật phẩm chưa sẵn sàng.", Wire: wireFromState(st, level, now)}
+	}
+	unlockItems = s.lockItemChar(charID)
 	if len(grants) > 0 {
-		if s.itemSvc == nil {
-			return CancelResult{Message: "Hệ thống vật phẩm chưa sẵn sàng.", Wire: wireFromState(st, level, now)}
-		}
-		unlockItems = s.itemSvc.LockCharacter(charID)
 		ledger = s.itemSvc.OpenLedger(charID)
 		if rErr := ledger.Room(ctx, grants...); rErr != nil {
 			unlockItems()
@@ -161,9 +165,7 @@ func (s *Service) cancelWaiting(ctx context.Context, charID int64, st *State, id
 				s.logger.Error("autodungeon cancelWaiting item rollback failed", zap.Int64("char_id", charID), zap.Error(uErr))
 			}
 		}
-		if unlockItems != nil {
-			unlockItems()
-		}
+		unlockItems()
 	}
 
 	prevSt := cloneState(st)
@@ -212,8 +214,8 @@ func (s *Service) cancelWaiting(ctx context.Context, charID int64, st *State, id
 	var changes appitem.LedgerChanges
 	if ledger != nil {
 		changes = ledger.Drain()
-		unlockItems()
 	}
+	unlockItems()
 	return CancelResult{
 		OK:         true,
 		Refunded:   true,

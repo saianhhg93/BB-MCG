@@ -75,12 +75,11 @@ func (s *Service) GetAward(ctx context.Context, charID int64, tid int) AwardResu
 	}
 
 	var ledger *appitem.Ledger
-	var unlockItems func()
+	if len(grants) > 0 && s.itemSvc == nil {
+		return AwardResult{Message: "Hệ thống vật phẩm chưa sẵn sàng.", Wire: wireFromState(st, level, now)}
+	}
+	unlockItems := s.lockItemChar(charID)
 	if len(grants) > 0 {
-		if s.itemSvc == nil {
-			return AwardResult{Message: "Hệ thống vật phẩm chưa sẵn sàng.", Wire: wireFromState(st, level, now)}
-		}
-		unlockItems = s.itemSvc.LockCharacter(charID)
 		ledger = s.itemSvc.OpenLedger(charID)
 		if rErr := ledger.Room(ctx, grants...); rErr != nil {
 			unlockItems()
@@ -106,9 +105,7 @@ func (s *Service) GetAward(ctx context.Context, charID int64, tid int) AwardResu
 				s.logger.Error("autodungeon award item rollback failed", zap.Int64("char_id", charID), zap.Error(uErr))
 			}
 		}
-		if unlockItems != nil {
-			unlockItems()
-		}
+		unlockItems()
 	}
 
 	prevSt := cloneState(st)
@@ -147,8 +144,8 @@ func (s *Service) GetAward(ctx context.Context, charID int64, tid int) AwardResu
 	var changes appitem.LedgerChanges
 	if ledger != nil {
 		changes = ledger.Drain()
-		unlockItems()
 	}
+	unlockItems()
 	return AwardResult{
 		OK:          true,
 		DungeonName: dungeonName,

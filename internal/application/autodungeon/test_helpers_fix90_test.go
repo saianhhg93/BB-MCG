@@ -198,6 +198,7 @@ type fakeStore struct {
 	reserveErr  error
 	releaseErr  error
 	releaseCall int
+	onReserve   func()
 }
 
 func newFakeStore() *fakeStore {
@@ -213,15 +214,21 @@ func (f *fakeStore) key(cid int64, dungeon, day string) string {
 
 func (f *fakeStore) ReserveAutoDungeon(_ context.Context, cid int64, dungeon, day string) (bool, error) {
 	f.mu.Lock()
-	defer f.mu.Unlock()
 	if f.reserveErr != nil {
+		f.mu.Unlock()
 		return false, f.reserveErr
 	}
 	k := f.key(cid, dungeon, day)
 	if f.reserved[k] {
+		f.mu.Unlock()
 		return false, nil
 	}
 	f.reserved[k] = true
+	hook := f.onReserve
+	f.mu.Unlock()
+	if hook != nil {
+		hook()
+	}
 	return true, nil
 }
 

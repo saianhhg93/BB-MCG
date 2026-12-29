@@ -4,6 +4,7 @@ package autodungeon
 import (
 	"context"
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -16,12 +17,32 @@ import (
 )
 
 type memCharRepo struct {
+	mu        sync.Mutex
 	c         *domainchar.Character
 	updateErr error
 	updates   int
 }
 
+func (r *memCharRepo) mutateGold(delta int64) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.c != nil {
+		r.c.Gold += delta
+	}
+}
+
+func (r *memCharRepo) getGold() int64 {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.c == nil {
+		return 0
+	}
+	return r.c.Gold
+}
+
 func (r *memCharRepo) FindByID(context.Context, int64) (*domainchar.Character, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	if r.c == nil {
 		return nil, nil
 	}
@@ -38,6 +59,8 @@ func (r *memCharRepo) FindByName(context.Context, string) (*domainchar.Character
 }
 func (r *memCharRepo) Create(context.Context, *domainchar.Character) error { return nil }
 func (r *memCharRepo) Update(_ context.Context, c *domainchar.Character) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	if r.updateErr != nil {
 		return r.updateErr
 	}
@@ -54,8 +77,10 @@ func (r *memCharRepo) SpendVigor(context.Context, int64, int) (int, int, bool, e
 }
 
 type memFeatRepo struct {
+	mu        sync.Mutex
 	states    map[string]*domainfeature.CharacterFeatureState
 	upsertErr error
+	onUpsert  func()
 }
 
 func newMemFeatRepo() *memFeatRepo {
@@ -68,6 +93,8 @@ func (r *memFeatRepo) UpsertCharacterSoulProgression(context.Context, int64, int
 	return nil
 }
 func (r *memFeatRepo) ListCharacterFeatureStates(context.Context, int64) ([]*domainfeature.CharacterFeatureState, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	out := make([]*domainfeature.CharacterFeatureState, 0, len(r.states))
 	for _, st := range r.states {
 		out = append(out, st)
@@ -75,6 +102,14 @@ func (r *memFeatRepo) ListCharacterFeatureStates(context.Context, int64) ([]*dom
 	return out, nil
 }
 func (r *memFeatRepo) UpsertCharacterFeatureState(_ context.Context, st *domainfeature.CharacterFeatureState) error {
+	r.mu.Lock()
+	hook := r.onUpsert
+	r.mu.Unlock()
+	if hook != nil {
+		hook()
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	if r.upsertErr != nil {
 		return r.upsertErr
 	}
