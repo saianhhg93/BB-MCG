@@ -284,3 +284,10 @@ Research: `docs/research/2026-04-08_01_USEITEM_HYBRID_ARCHITECTURE_RESEARCH.md`
 - Added 12 items to `usageHints` (`internal/application/item/usage_hint.go`): 11 Chân Hồn items (`5303`, `5304`, `5305`, `5342`, `5351`, `6187`, `6196`, `6201`, `6295`, `6527`, `6528`, spent via `app/prs/forms.go ActiveShowSpe`) and `1540` (Chìa Khóa Long Hồn, temporarily locked and disabled at shop slot `2000745`). Item `5351` carries its own 30-shard Pasar hint.
 - Added `hasUsageHint` guards to `PackageOpenCost`, `IsChoicePackage` (`package_cost.go`), and `UseItemOnTarget` (`service.go`) so direct/target/paid/choice item paths cannot bypass `usageHints` and consume those 12 items.
 - Warning: automatic name-matching in legacy gift-box generation previously confused `"Chân Hồn"` with creature `"Chấn Hồn"` (`797`). Seed `supabase/seeds/zzz_fix88_wrong_pet_gifts.sql` fixes `1169` (`455 → 367`), `1444` (`331 → 32`), deletes the bad `type = 12` rows for `1540` and the 11 Chân Hồn items, replaces `6983` (Trứng Bạch Kim) with 7 guaranteed `type = 29` item rows (`357001..357007`), disables shop slot `2000745`, and corrects creature `2074` name to `Ma Nhãn`.
+
+## FIX_89 Notes: Mat Dao Teleport Scrolls (128, 2137) (2026-12-29)
+
+- Scrolls `128` (*Sách Dịch Chuyển Mật Đạo*, `60m`) and `2137` (*Sách Dịch Chuyển Mật Đạo 4 Giờ*, `240m`) are intercepted in `handlers/item/use.go` via `useTunnelScroll` (`handlers/item/tunnel_scroll.go`) **before** `itemService.UseItem`, wired in `cmd/gameserver/main.go` via `itemHandler.SetTunnelScrollRunner(npcHandler)`.
+- Refused without consuming when: in a group (active or AFK), in battle, under level `10`, or already in an active dungeon run (including Mật Đạo). Consumes 1 unit from the exact clicked bag slot via `Ledger`, rolls back and refreshes bag slots if `EnterMatDaoByScroll` fails, and emits `EmitItemUsed` on success.
+- Works at any hour without the 20 gold fee and without consuming NPC `61`'s daily quota (`-140106`).
+- Legacy `app/item/effect_scroll.go` no longer teleports or matches `"mật đạo"` by name; calling it for `128` or `2137` returns `ErrCannotUseItem` without consuming the item.

@@ -137,6 +137,24 @@ Chosen without a source in the data: positions of trees, hens, mushrooms, the ma
 - Gates & exits: `2199` (`516 → 577`), `2200` (`577 → 516`), exit `2201` (`516 → 55`). `instanceDoorSpec.RequiredMap` / `instanceExitSpec.RequiredMap` enforce caller map for `1172` (`55`) and `2201` (`516`) so remote `npcScript` calls do nothing.
 - Mysterious Monster `591` (S2, K3): `handlers/combat/encounter_filter.go` allows only the `(map 577, creature 591)` pair through random-encounter filtering despite `boss_flag = 2`. Stats are clamped to `playerLevel + 5` like normal monsters while preserving `BossFlag = 2`. Maps `516` and `577` are excluded from wild encounters (no Tet drops).
 
+## Mật Đạo Phản Kích Chiến (Maps 140106, 140105, 140104) (`FIX_89`)
+
+- Entry NPC `61` (*Trưởng Cận Vệ Mật Đạo*, map `15`): level `30`, no ticket, `MinPlayers = 1`, `60` minutes, `ExitMap = 15`, no `Rejoin`, no `Battles`, no `Final`.
+- **New `DungeonSpec` fields** (zero value = disabled, so older dungeons are unchanged):
+  - `EntryGold` — per-member gold fee charged sequentially via `Bench.PayGold` (selected gold type: `SelectedGoldType == 4` unbound gold, else bound gold), rolled back on failure.
+  - `OpenHourICT` / `CloseHourICT` — daily open window in ICT (`gametime.InICT`).
+  - `DailyEntryLimit` / `DailyEntryCounterKey` — daily per-character entry cap backed by `DailyUseLimiter` (`player.consume_item_daily_use`). Defaults to `-EntryMap` if key is `0`.
+  - `ScaleEnemyToMaxLevel` — random encounters scale to the highest fighter level in `eligibleBattleRoster` (excluding AFK) and set `SkipEncounterNormalize`.
+  - `UseMapExpMulti` — `EndBattle` multiplies EXP by `data_tbl_map.exp_multi` via `combatService.SetMapExpMultiEnabled(dungeonrun.IsMapExpMultiEnabled)`.
+- **Sourced vs assumed rules (M1–M5):**
+  - M1 (inferred from 4399 guide): 1 entry/day per character via NPC `61` (counter key `-140106`, resets 00:00 ICT).
+  - M2 (21:00 open & 60m duration sourced; staying past 22:00 assumed): entry allowed `21:00:00–21:59:59` ICT; each run stays the full 60 minutes.
+  - M3 (inferred from item names): Scroll `128` = `60m`, Scroll `2137` = `240m`.
+  - M4 (Lv 10 & solo-only from item data; any-hour/no-fee/no-daily-limit assumed): scrolls work anytime without gold fee or NPC `61` quota.
+  - M5 (20g sourced; per-member & selected gold type assumed): 20 gold per member.
+- Gates & exit: NPC `1119` (`140105 → 140104`); scene gates `1477`/`1478`/`1947`; NPC `300` exits to map `15` `(1763, 637)` for 1000 silver (`FollowLeaderFromInstanceToMap` pulls party members in the same run).
+- `M7` (Quest `4638` start grant of Scroll `128`) was **stopped**: Quest `4638` is `type = 2` (abandonable), `CancelQuest` does not revoke start-granted items, re-accepting grants unlimited Scroll `128` (and `grantQuestStartItems` inserts into `SlotTypeQuestBag`).
+
 ## Registering a New Dungeon (`FIX_81` onwards)
 
 1. Declare a `DungeonSpec` in a new file under `internal/application/dungeonrun/` and call `RegisterSpec` from `init()`. `cmd/gameserver/main.go` registers the stage key and callbacks for every spec.

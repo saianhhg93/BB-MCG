@@ -302,3 +302,9 @@ Files changed: internal/domain/combat/battle.go, turn_builder.go, turn_executor.
 - `internal/application/combat/battle_rules.go` applies them at the start. `handlers/combat/battle_card.go` adds `type`, `floor`, `from`, `to` and the round limit to `onBattleStart`.
 - `StageBattleResult` now carries the leader's remaining HP and the players.
 - The Sunken City hook of `FIX_27` in `EndBattle` is gone.
+
+## `FIX_89` Notes: Mat Dao scaling, bosses, and map `exp_multi` (2026-12-29)
+
+- `DungeonSpec.ScaleEnemyToMaxLevel` (enabled only for `mat_dao`): `handlers/combat/encounter_scaling.go` scales random encounter creatures (including bosses) to the max level of fighters in `eligibleBattleRoster` (excluding AFK) and sets `NPCTemplateData.SkipEncounterNormalize = true` so `app/combat/encounter.go` does not re-clamp them to the leader's level + 5.
+- `handlers/combat/encounter_filter.go`: `isAllowedBossRandomEncounter` allows boss `452` on maps `140105`/`140106` (1% DB rate) and boss `727` on map `140104` (4% DB rate), keeping `(577, 591)`.
+- `DungeonSpec.UseMapExpMulti` (enabled only for `mat_dao`): `app/combat/map_exp.go` reads `data_tbl_map.exp_multi` inside `EndBattle` via injected predicate `combatService.SetMapExpMultiEnabled(appdungeonrun.IsMapExpMultiEnabled)` (avoiding an import cycle between `app/dungeonrun` and `app/combat`). Values `<= 0` fall back to `1.0`. Stacks with the 18:00–22:00 ICT double-EXP window (4.0x floor 1/2, 5.0x floor 3). Silver and drop rates are unchanged; pet EXP derives from `result.ExpReward` and scales once. Map `576` is untouched.
