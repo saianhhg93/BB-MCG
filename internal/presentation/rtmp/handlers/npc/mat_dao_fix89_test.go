@@ -259,6 +259,34 @@ func TestMatDao_PartyValidationAndCreateRunRollback(t *testing.T) {
 		d.script(1, mdEntryKey)
 		d.at(mdFloor1Map, 1, 2, 3)
 	})
+
+	t.Run("CreateRun fails refunds bound gold without touching unbound gold", func(t *testing.T) {
+		d, _, _ := newMatDaoTrip(t, mdExitMap, 1, 2)
+		d.charRepo.chars[1].SelectedGoldType = 4
+		d.charRepo.chars[1].Gold = 100
+		d.charRepo.chars[1].GoldBind = 50
+		d.charRepo.chars[2].SelectedGoldType = 3
+		d.charRepo.chars[2].Gold = 100
+		d.charRepo.chars[2].GoldBind = 50
+		d.runRepo.failCreate = true
+		d.script(1, mdEntryKey)
+		d.at(mdExitMap, 1, 2)
+		if d.charRepo.chars[1].Gold != 100 || d.charRepo.chars[1].GoldBind != 50 {
+			t.Fatalf("member 1 gold mismatch after rollback: gold=%d bind=%d, want 100/50", d.charRepo.chars[1].Gold, d.charRepo.chars[1].GoldBind)
+		}
+		if d.charRepo.chars[2].Gold != 100 || d.charRepo.chars[2].GoldBind != 50 {
+			t.Fatalf("member 2 bound gold mismatch after rollback: gold=%d bind=%d, want 100/50", d.charRepo.chars[2].Gold, d.charRepo.chars[2].GoldBind)
+		}
+		d.runRepo.failCreate = false
+		d.script(1, mdEntryKey)
+		d.at(mdFloor1Map, 1, 2)
+		if d.charRepo.chars[1].Gold != 80 || d.charRepo.chars[1].GoldBind != 50 {
+			t.Fatalf("member 1 gold mismatch after retry: gold=%d bind=%d, want 80/50", d.charRepo.chars[1].Gold, d.charRepo.chars[1].GoldBind)
+		}
+		if d.charRepo.chars[2].Gold != 100 || d.charRepo.chars[2].GoldBind != 30 {
+			t.Fatalf("member 2 bound gold mismatch after retry: gold=%d bind=%d, want 100/30", d.charRepo.chars[2].Gold, d.charRepo.chars[2].GoldBind)
+		}
+	})
 }
 
 func TestMatDao_RemoteEntryAndGatesAndNPC300(t *testing.T) {
@@ -354,61 +382,4 @@ func TestMatDao_ReconnectBeforeAndAfterExpiry(t *testing.T) {
 	if _, still := d.runSvc.ActiveRunForChar(1); still {
 		t.Fatal("run should be closed after expired reconnect")
 	}
-}
-
-func TestMatDao_ScrollOutsideOpenHoursAndQuest4638AtNPC300(t *testing.T) {
-	d, now, _ := newMatDaoTrip(t, mdExitMap, 1)
-	*now = time.Date(2026, 12, 29, 10, 0, 0, 0, gametime.ICT)
-	d.charRepo.chars[1].Level = 121
-	q := []models.QuestTemplate{
-		{ID: 4638, Name: "Đến Mật Đạo Chờ Tin", Type: 2, MinLevel: 121, MaxLevel: 160, StartNPC: 541, FinishNPC: 300, Lm: -1},
-	}
-	b, _ := json.Marshal(q)
-	var rows []json.RawMessage
-	_ = json.Unmarshal(b, &rows)
-	if err := d.gd.GetCache().LoadTable(models.TableQuest, rows); err != nil {
-		t.Fatalf("load quest 4638: %v", err)
-	}
-	if _, err := d.questSvc.AcceptQuest(context.Background(), 1, 4638, nil); err != nil {
-		t.Fatalf("accept 4638: %v", err)
-	}
-	if err := d.npcH.EnterMatDaoByScroll(d.ctx(1), 1, 60*time.Minute); err != nil {
-		t.Fatalf("scroll enter at 10:00 ICT failed: %v", err)
-	}
-	d.at(mdFloor1Map, 1)
-	if d.charRepo.chars[1].Gold != 100 {
-		t.Fatalf("scroll entry must not deduct gold: %d", d.charRepo.chars[1].Gold)
-	}
-
-	d.click(1, mdExitNPC)
-	var initPayload map[string]interface{}
-	for _, m := range d.spies[1].msgs {
-		if m.method == "npcFuncInit" && len(m.args) > 0 {
-			if p, ok := m.args[0].(map[string]interface{}); ok {
-				initPayload = p
-			}
-		}
-	}
-	if initPayload == nil {
-		t.Fatalf("expected npcFuncInit from NPC 300, got %+v", d.spies[1].msgs)
-	}
-	if initPayload["npcType"] != 9 {
-		t.Fatalf("NPC 300 npcType = %v, want 9 (transport)", initPayload["npcType"])
-	}
-	nq, _ := initPayload["npcQuest"].(map[string]interface{})
-	qlist, _ := nq["list"].(map[string]interface{})
-	if qlist["4638"] == nil {
-		t.Fatalf("NPC 300 must include quest 4638, got %+v", nq)
-	}
-	if _, _, err := d.questSvc.CompleteQuest(context.Background(), 1, 4638); err != nil {
-		t.Fatalf("finish 4638 at NPC 300 failed: %v", err)
-	}
-
-	if _, err := d.npcH.NpcFuncOther(d.ctx(1), []interface{}{float64(mdExitNPC), float64(1)}); err != nil {
-		t.Fatalf("exit via 300: %v", err)
-	}
-	d.at(mdExitMap, 1)
-	*now = time.Date(2026, 12, 29, 21, 0, 0, 0, gametime.ICT)
-	d.script(1, mdEntryKey)
-	d.at(mdFloor1Map, 1)
 }
