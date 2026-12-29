@@ -8,7 +8,7 @@
 ## Domain, DB & Application Layout
 - **Domain**: `internal/domain/combat/phase5.go`, `internal/domain/pk/phase5.go`, 9 hằng số trong `internal/domain/statfeature/statfeature.go` (`FeatureBloodBag`, `FeatureTrials`, `FeatureNineFloor`, `FeatureHMTXLS`, `FeatureDota`, `FeatureDXD`, `FeatureCrossContention`, `FeatureCrossPK`, `FeatureSunken`).
 - **Postgres Repositories**: `phase5_{pve,pvp,sunken_magicking}_repository.go` gọi 18 function `player.*` (`SET search_path TO ''`, có `player.list_pvp_rankings_safe` chống SQLi).
-- **Services & Handlers**: `worldboss`, `bloodybattle`, `instance` (`trials_nine`, `hmt_dota_dxd`), `pk/room_{service,ranks}.go` + `handlers/pk/room.go`, `crosspk/{service,contention}.go`, `sunken`, `magicking/{service,practice}.go`, `buff/cover.go`, `combat/{phase5_combat,phase5_stub_misc}.go`.
+- **Services & Handlers**: `worldboss`, `bloodybattle`, `instance` (`trials_nine`, `hmt_dota_dxd`), `pk/room_{service,ranks}.go` + `handlers/pk/room.go`, `crosspk/service.go` (Viễn Chinh nằm riêng ở [`expedition`](expedition.md)), `sunken`, `magicking/{service,practice}.go`, `buff/cover.go`, `combat/{phase5_combat,phase5_stub_misc}.go`.
 
 ## Critical Wire Contracts & Client Quirks
 - **Blood Bag (`ep`)**: `bloodBagInfo` bắt buộc trả `{prices: {"3": 30, "7": 60, "30": 200}, maxDays: 365}`. `buyBloodBag` hỗ trợ cả `{bt, days}` của H5 (lưu unix-ms `>= 1e11`) và `{bt, bn}` của AS3 (tích điểm). `login_payload.go` đọc `"ep"` thật từ `statFeatureService.GetBloodBagEP`.
@@ -19,7 +19,7 @@
 - **Team Cross PK & Magic King Awards**: H5 chỉ lắng nghe push `onGetFinalAward({flag}, awardIdx)` và `onMagicKingAward({flag})` -> phải đồng thời emit callback lẫn trả `_result`.
 - **Magic King Formation (`magicKingSaveFormation`)**: Client suy `swapped` từ vị trí `pos === 10` trong `data.seats` -> luôn chèn `fightPid` tại `pos=10` khi `swapped=true` hoặc `pos=15` khi `swapped=false`.
 - **Sunken (`sunkenEnter`)**: Trả `{f: true}` hoặc `{f: false, e: "SUNKEN_ERR_*"}` (khác giả định cũ `{in, key}`), chuyển map `621` và đẩy `onSunkenState`.
-- **F02 Currencies**: 3v3 PVP Room cấp `CurrencyThreePvpPoint` (`threePvpPnt`); CrossBattle/TeamCrossPK cấp `CurrencyAchillesMedal` (`cbM`); Cross Contention/TeamCrossPK cấp `CurrencyGroupPvpMedal` (`act`); Sunken cấp `CurrencyMCBeans` (`mcbeans`).
+- **F02 Currencies**: 3v3 PVP Room cấp `CurrencyThreePvpPoint` (`threePvpPnt`); CrossBattle/TeamCrossPK cấp `CurrencyAchillesMedal` (`cbM`); TeamCrossPK cấp `CurrencyGroupPvpMedal` (`act`); Cross Contention cấp Điểm Anh Linh (`pvePoint`); Sunken cấp `CurrencyMCBeans` (`mcbeans`).
 - **`FIX_18` (2026-12-18)**: `pk.RoomService.ToggleReadyOrStart` không còn gọi `GrantThreePVPCompletion` khi bật hàng chờ; chỉ `GrantThreePVPCompletion` khi kết thúc trận mới cộng `threePvpPnt`. `BBGoldRelive` (`handlers/combat/recovery.go`) trừ đúng `char.Gold` (100 Vàng) thay vì `char.MoneyBind`.
 - **`FIX_21` Schedulers & Lifecycle (`internal/application/events/lifecycle_scheduler.go`, `2026-12-18`)**:
   - **WorldBoss**: `progressDate` rollover lúc 00:00 ICT + hydrate từ `ListWorldBossRanks`; scheduler `Tick` tự mở `20:00–20:30 ICT` và đóng khi hết giờ hoặc `bossHP <= 0`.
@@ -45,7 +45,7 @@
   - **WorldBoss (`ID 15`):** `SetStrictWindowProvider` (`game_tuning.worldboss_strict_window`), `SetItemGranter` (`BuildAwardItems` top 1/2/3/class/participation), `BattleCheck` kết liễu `bossHP=0` -> `EndEvent` + đẩy `onUpdateWbResult`.
   - **DXD (`ID 17`):** `application/instance/dxd_lifecycle.go` chạy trên `LifecycleScheduler` (`19:30–20:00` mở đăng ký `flag=1` + `onStartDXDRegister(true)`, `20:00–20:30` thi đấu `flag=2`).
   - **3v3 Matchmaker (`ID 22`):** `pk/room_matchmaker.go` ghép 2 phòng `Queued` qua `StartTeamPVPBattle` (`MaxParticipants=20`), `OnTeamPVPBattleEnd` kết toán ELO + `threePvpPoint`.
-  - **TeamCrossPK & CrossContention (`ID 32, 34`):** `crosspk/team_bet.go`, chặn `ClaimTeamAward` khi chưa thi đấu, mời đội `onTeamCrossPKAskMember`; `FightContentionPoint` so sánh lực chiến + `battleLogs` + `getCrossContention{Server,My}State`.
+  - **TeamCrossPK & CrossContention (`ID 32, 34`):** `crosspk/team_bet.go`, chặn `ClaimTeamAward` khi chưa thi đấu, mời đội `onTeamCrossPKAskMember`; CrossContention từ `FIX_95` là trận đánh thật, xem [`expedition.md`](expedition.md).
   - **Dota (`ID 44`):** Gom `dotaGetPanelData`/`dotaGetRankAward` về `handlers/instance/dota.go`, thêm `dotaGetWinAward`/`dotaGetLossAward` & thực thể `npcsA/B`, `towersA/B`, `centersA/B`.
   - **STH (`ID 38`):** `CanEnterTreasureHunt` đẩy `onSTHShowPanel`.
 - **`FIX_29` P2 Upgrades (`2026-12-19`):**
