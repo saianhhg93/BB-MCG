@@ -205,7 +205,7 @@ func (s *Service) calculateCreatureLootDrops(ctx context.Context, battle *domcom
 		}
 
 		for _, lootEntry := range lootEntries {
-			rate := int(lootEntry.Rate)
+			rate := s.lootRate(battle.MapID, int(enemy.EntityID), int(lootEntry.ItemID), int(lootEntry.Rate))
 			if rate <= 0 {
 				continue
 			}

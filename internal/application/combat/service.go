@@ -70,6 +70,7 @@ type Service struct {
 	bloodyBattle       BloodyBattleRecorder
 	mapBattle          MapBattleRecorder
 	mapExpMultiEnabled func(int) bool
+	lootRateRule       func(mapID, creatureID, itemID, rate int) int
 	stageRecorder      StageBattleRecorder
 	teamPVPEnd         TeamPVPEndRecorder
 	expBuffs           ExpBuffProvider
@@ -285,7 +286,7 @@ func (s *Service) petCatchRates() PetCatchRateConfig {
 }
 
 func (s *Service) dispatchScheduleBossKills(battle *combat.Battle) {
-	if s.scheduleBoss == nil || battle == nil || battle.ChannelID < 0 || battle.BossCtx == nil || battle.BossCtx.Source != "schedule" || battle.BossCtx.BossNID <= 0 {
+	if s.scheduleBoss == nil || battle == nil || battle.ChannelID < 0 || battle.HasPlayerFled() || battle.BossCtx == nil || battle.BossCtx.Source != "schedule" || battle.BossCtx.BossNID <= 0 {
 		return
 	}
 	var killerID int64

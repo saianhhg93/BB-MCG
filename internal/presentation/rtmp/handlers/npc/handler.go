@@ -11,6 +11,7 @@ import (
 	appchar "mcgame-server/internal/application/character"
 	appcombat "mcgame-server/internal/application/combat"
 	"mcgame-server/internal/application/dungeonrun"
+	appbuff "mcgame-server/internal/application/buff"
 	appevents "mcgame-server/internal/application/events"
 	appfairy "mcgame-server/internal/application/fairy"
 	appfarm "mcgame-server/internal/application/farm"
@@ -73,6 +74,8 @@ type Handler struct {
 	towerDesk           TowerDesk
 	fishingContest      FishingContest
 	demonHall           DemonHall
+	warSpace            WarSpace
+	entryBuffs          *appbuff.Service
 	corridorService     *stagerun.CorridorService
 	stageCombat         StageCombatStarter
 	changeVitals        VitalsChanger

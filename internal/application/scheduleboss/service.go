@@ -36,6 +36,11 @@ type Service struct {
 	payloads PayloadBuilder
 	logger   *zap.Logger
 	clock    func() time.Time
+	onKilled func(ctx context.Context, nid, channelID int, killerID int64)
+}
+
+func (s *Service) SetKillObserver(fn func(ctx context.Context, nid, channelID int, killerID int64)) {
+	s.onKilled = fn
 }
 
 func New(state domain.StateRepo, configs ConfigGetter, scene SceneBroadcaster, payloads PayloadBuilder, logger *zap.Logger) *Service {
@@ -53,6 +58,9 @@ func New(state domain.StateRepo, configs ConfigGetter, scene SceneBroadcaster, p
 }
 
 func (s *Service) OnBossKilled(ctx context.Context, nid, channelID int, killerID int64) error {
+	if s.onKilled != nil {
+		s.onKilled(ctx, nid, channelID, killerID)
+	}
 	cfg, ok := s.configs.LookupConfig(nid)
 	if !ok || !cfg.Eligible() {
 		return nil

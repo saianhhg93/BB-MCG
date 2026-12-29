@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/signal"
 	"sort"
+	"slices"
 	"strconv"
 	"syscall"
 	"time"
@@ -36,6 +37,7 @@ import (
 	appcrosspk "mcgame-server/internal/application/crosspk"
 	appdailysignin "mcgame-server/internal/application/dailysignin"
 	appdemonhall "mcgame-server/internal/application/demonhall"
+	appwarspace "mcgame-server/internal/application/warspace"
 	appdress "mcgame-server/internal/application/dress"
 	appdungeonrun "mcgame-server/internal/application/dungeonrun"
 	appevents "mcgame-server/internal/application/events"
@@ -125,6 +127,7 @@ import (
 	crosspkhandler "mcgame-server/internal/presentation/rtmp/handlers/crosspk"
 	dailysigninhandler "mcgame-server/internal/presentation/rtmp/handlers/dailysignin"
 	demonhallhandler "mcgame-server/internal/presentation/rtmp/handlers/demonhall"
+	warspacehandler "mcgame-server/internal/presentation/rtmp/handlers/warspace"
 	dresshandler "mcgame-server/internal/presentation/rtmp/handlers/dress"
 	exchangehandler "mcgame-server/internal/presentation/rtmp/handlers/exchange"
 	fairyhandler "mcgame-server/internal/presentation/rtmp/handlers/fairy"
@@ -407,6 +410,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	rtmpServer.SetChatLinkResolver(chatfmt.NewGameDataLinkResolver(gameDataManager, itemRepo))
 
 	var sbService *appsb.Service
+	var warSpace *appwarspace.Service
 	if configStore.ScheduleBossEnabled() {
 		sbConfigRepo := postgres.NewScheduleBossConfigRepository(gameDb)
 		sbStateRepo := postgres.NewScheduleBossStateRepository(gameDb)
@@ -421,6 +425,9 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		sbChannelIDs := make([]int, 0, len(gatewayLines))
 		for _, line := range gatewayLines {
 			sbChannelIDs = append(sbChannelIDs, line.ID)
+		}
+		if len(sbChannelIDs) > 0 {
+			warSpace = appwarspace.New(sbStateRepo, slices.Min(sbChannelIDs), nil)
 		}
 		if err := appsb.Bootstrap(ctx, sbStateRepo, sbConfigs, sbChannelIDs, time.Now); err != nil {
 			log.Fatal("schedule boss bootstrap", zap.Error(err))
@@ -1166,6 +1173,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	dungeonLifecycle.SetSpawnPayloader(sceneHandler)
 	combatService.SetMapBattleRecorder(dungeonLifecycle)
 	combatService.SetMapExpMultiEnabled(appdungeonrun.IsMapExpMultiEnabled)
+	combatService.SetLootRateRule(appdungeonrun.WarSpaceLootRate)
 	questHandler.SetDungeonRuns(dungeonRunService)
 	autoDungeonService := appautodungeon.NewService(statFeatureRepo, characterRepo, dungeonRunRepo, dungeonRunService, itemService, gameDataManager, log)
 	questHandler.SetAutoDungeonService(autoDungeonService)
@@ -1324,6 +1332,23 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	npcHandler.SetDemonHall(demonHallHandler)
 	sceneHandler.AddEventSpawns(demonHallHandler)
 
+	warSpaceHandler := warspacehandler.NewHandler(warspacehandler.Deps{
+		Space: warSpace,
+		Workshop: &appwarspace.Workshop{Items: itemService, Pets: petService, Name: func(id int) string {
+			if tpl := gameDataManager.GetItem(id); tpl != nil {
+				return tpl.Name
+			}
+			return strconv.Itoa(id)
+		}},
+		Battles: combatHandler, Enemies: combatService, Doors: npcHandler, Data: gameDataManager, Server: rtmpServer, Logger: log,
+	})
+	npcHandler.SetEntryBuffs(buffService)
+	npcHandler.SetWarSpace(warSpaceHandler)
+	sceneHandler.AddEventSpawns(warSpaceHandler)
+	if sbService != nil {
+		sbService.SetKillObserver(warSpaceHandler.OnBossKilled)
+	}
+
 	auctionRepo := postgres.NewAuctionRepository(gameDb)
 	auctionService := appauction.NewService(auctionRepo, characterRepo, itemService, mailService, gameDataManager, log)
 	auctionService.SetPlayerPersister(playerCache)
@@ -1372,6 +1397,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	eventLifecycleScheduler.Start(lifecycleCtx)
 	go sunkenHandler.Run(lifecycleCtx)
 	go demonHallHandler.Run(lifecycleCtx)
+	go warSpaceHandler.Run(lifecycleCtx)
 
 	rankingHandler := rankinghandler.NewHandler(log)
 	rankingHandler.SetRankingStore(rankingStore)

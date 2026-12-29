@@ -74,6 +74,11 @@ var instanceDoorSpecs = []instanceDoorSpec{
 		TargetMap: dungeonrun.MatDaoFloor1MapID, RequiredMap: dungeonrun.MatDaoExitMapID,
 		Prompt: "Quân đoàn Hắc Lĩnh đang tràn vào Mật Đạo. Mở 21:00–22:00 mỗi ngày, cấp 30 trở lên, phí 20 vàng mỗi người, mỗi ngày vào một lần và ở tối đa 60 phút. Quái mạnh theo người cấp cao nhất trong nhóm.",
 	},
+	{
+		NPCID: dungeonrun.WarSpacePaidNPCID, Key: dungeonrun.WarSpaceKey, Name: dungeonrun.WarSpaceName,
+		MinLevel: dungeonrun.WarSpacePaidLevel, TargetMap: dungeonrun.WarSpaceMapID, RequiredMap: dungeonrun.WarSpaceExitMapID,
+		Prompt: fmt.Sprintf("Ta có thể đưa ngươi vào Không Gian Ma Chiến, nơi có Quái Vật Thần Bí mang linh kiện của Dê Con. Yêu cầu cấp %d, phí %d vàng mỗi người, ở tối đa 60 phút. Người đang Thiếu Dưỡng Khí chưa thể vào.", dungeonrun.WarSpacePaidLevel, dungeonrun.WarSpacePaidGold),
+	},
 }
 
 type instanceExitSpec struct {
@@ -191,6 +196,11 @@ var instanceExitSpecs = []instanceExitSpec{
 		NPCID: dungeonrun.KhongGianExitNPCID, Name: "Vết Nứt Không Gian (Rời Khỏi)",
 		TargetMap: dungeonrun.KhongGianExitMapID, TargetName: "Điêu Linh Thôn", RequiredMap: dungeonrun.KhongGianFloor1MapID,
 		Prompt: "Bước qua vết nứt này sẽ rời khỏi Không Gian Đa Chiều. Muốn vào lại phải có Sách khác.",
+	},
+	{
+		NPCID: dungeonrun.WarSpaceGateNPCID, Name: "Cổng Dịch Chuyển",
+		TargetMap: dungeonrun.WarSpaceExitMapID, TargetName: "Quyến Cố Thành", RequiredMap: dungeonrun.WarSpaceMapID,
+		Prompt: "Bước qua cổng này sẽ rời khỏi Không Gian Ma Chiến. Muốn vào lại phải đợi hết Thiếu Dưỡng Khí.",
 	},
 }
 

@@ -59,6 +59,8 @@ type DungeonSpec struct {
 	Rejoin       bool
 	FixedLeader  bool
 	DailyTask    string
+	EntryBuffID  int
+	EntryBuffFor time.Duration
 }
 
 var (

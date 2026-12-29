@@ -134,6 +134,9 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 	if h.demonHall != nil && h.demonHall.Click(ctx, characterID, npcID) {
 		return nil, nil
 	}
+	if h.warSpace != nil && h.warSpace.Click(ctx, characterID, npcID) {
+		return nil, nil
+	}
 	npcID, spawn, valid := h.resolveDungeonSpawn(ctx, characterID, npcID)
 	if !valid {
 		return nil, nil

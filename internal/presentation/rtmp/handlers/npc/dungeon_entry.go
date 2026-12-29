@@ -113,6 +113,10 @@ func (h *Handler) enterDungeon(ctx *rtmp.RPCContext, callerID int64, npcID int, 
 			failures = append(failures, fmt.Sprintf("%s: đang ở trong một phiên phó bản khác", name))
 			continue
 		}
+		if reason := h.entryBuffRefusal(ctx.Context, spec, mid); reason != "" {
+			failures = append(failures, name+": "+reason)
+			continue
+		}
 		if spec.EntryGold > 0 && !charHasEntryGold(char, spec.EntryGold) {
 			failures = append(failures, fmt.Sprintf("%s: không đủ %d vàng", name, spec.EntryGold))
 			continue
@@ -213,6 +217,7 @@ func (h *Handler) enterDungeon(ctx *rtmp.RPCContext, callerID int64, npcID int, 
 		rtmputils.SendLedgerBagUpdates(ctx.Context, tx.conn, h.itemService, tx.charID, changes)
 	}
 	sendGoldWalletUpdates(goldPayments)
+	h.giveEntryBuff(ctx.Context, spec, members)
 	return nil
 }
 

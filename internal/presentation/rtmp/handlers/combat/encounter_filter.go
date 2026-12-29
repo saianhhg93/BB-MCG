@@ -1,5 +1,5 @@
 // Random encounter creature filtering and deterministic roll selection.
-// Allows Mysterious Monster (591) into map 577 random encounters while keeping all other boss-flagged rows excluded.
+// Allows Mysterious Monster (591) into map 577 and 47 random encounters while keeping all other boss-flagged rows excluded.
 package combat
 
 import (
@@ -10,6 +10,7 @@ import (
 
 const (
 	khongGianFloor2MapID      = 577
+	warSpaceMapID             = 47
 	mysteriousMonsterCreature = 591
 	matDaoFloor1MapID         = 140106
 	matDaoFloor2MapID         = 140105
@@ -19,7 +20,7 @@ const (
 )
 
 func isAllowedBossRandomEncounter(mapID, creatureID int) bool {
-	if mapID == khongGianFloor2MapID && creatureID == mysteriousMonsterCreature {
+	if (mapID == khongGianFloor2MapID || mapID == warSpaceMapID) && creatureID == mysteriousMonsterCreature {
 		return true
 	}
 	if (mapID == matDaoFloor1MapID || mapID == matDaoFloor2MapID) && creatureID == matDaoFloor12BossID {
