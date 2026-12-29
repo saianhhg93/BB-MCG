@@ -5,6 +5,8 @@ package dungeonrun
 import (
 	"sort"
 	"time"
+
+	"mcgame-server/pkg/gametime"
 )
 
 const (
@@ -30,9 +32,16 @@ type DungeonSpec struct {
 	MinLevel          int
 	TicketID          int
 	TicketName        string
-	CheckTicketExpiry bool
-	MinPlayers        int
-	Duration          time.Duration
+	CheckTicketExpiry    bool
+	MinPlayers           int
+	Duration             time.Duration
+	EntryGold            int64
+	OpenHourICT          int
+	CloseHourICT         int
+	DailyEntryLimit      int
+	DailyEntryCounterKey int
+	ScaleEnemyToMaxLevel bool
+	UseMapExpMulti       bool
 
 	QuestIDs    []int
 	Gates       map[int]GateRule
@@ -150,4 +159,19 @@ func (s DungeonSpec) HasMap(mapID int) bool {
 		}
 	}
 	return false
+}
+
+func (s DungeonSpec) IsOpenAt(now time.Time) bool {
+	if s.OpenHourICT == 0 && s.CloseHourICT == 0 {
+		return true
+	}
+	h := gametime.InICT(now).Hour()
+	return h >= s.OpenHourICT && h < s.CloseHourICT
+}
+
+func (s DungeonSpec) DailyCounterKey() int {
+	if s.DailyEntryCounterKey != 0 {
+		return s.DailyEntryCounterKey
+	}
+	return -s.EntryMap
 }

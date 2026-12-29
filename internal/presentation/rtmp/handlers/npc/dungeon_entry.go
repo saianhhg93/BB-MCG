@@ -10,7 +10,6 @@ import (
 
 	"mcgame-server/internal/application/dungeonrun"
 	appitem "mcgame-server/internal/application/item"
-	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -34,6 +33,11 @@ func (h *Handler) SetDungeonRunService(svc *dungeonrun.Service) {
 func (h *Handler) enterDungeon(ctx *rtmp.RPCContext, callerID int64, npcID int, spec dungeonrun.DungeonSpec, difficulty int, confirmed bool) error {
 	if h.dungeonRuns == nil {
 		_ = ctx.Connection.SendCallback("onNpcMsg", npcID, "Hệ thống phiên phó bản chưa sẵn sàng.")
+		return nil
+	}
+	now := h.dungeonRuns.Now()
+	if !spec.IsOpenAt(now) {
+		_ = ctx.Connection.SendCallback("onNpcMsg", npcID, dungeonOpenWindowMessage(spec))
 		return nil
 	}
 
@@ -71,11 +75,6 @@ func (h *Handler) enterDungeon(ctx *rtmp.RPCContext, callerID int64, npcID int, 
 	}
 	defer h.dungeonRuns.EndEntry(memberIDs)
 
-	type entryMember struct {
-		id   int64
-		char *domainchar.Character
-		conn *rtmp.Connection
-	}
 	members := make([]entryMember, 0, len(memberIDs))
 	var failures []string
 
@@ -112,6 +111,10 @@ func (h *Handler) enterDungeon(ctx *rtmp.RPCContext, callerID int64, npcID int, 
 		}
 		if _, inRun := h.dungeonRuns.ActiveRunForChar(mid); inRun {
 			failures = append(failures, fmt.Sprintf("%s: đang ở trong một phiên phó bản khác", name))
+			continue
+		}
+		if spec.EntryGold > 0 && !charHasEntryGold(char, spec.EntryGold) {
+			failures = append(failures, fmt.Sprintf("%s: không đủ %d vàng", name, spec.EntryGold))
 			continue
 		}
 		if h.itemService != nil && spec.TicketID > 0 {
@@ -171,11 +174,18 @@ func (h *Handler) enterDungeon(ctx *rtmp.RPCContext, callerID int64, npcID int, 
 		}
 	}
 
+	goldPayments, rollbackFees, feeFail := h.chargeDungeonDailyAndGold(ctx.Context, spec, now, members)
+	if feeFail != "" {
+		_ = ctx.Connection.SendCallback("onNpcMsg", npcID, feeFail)
+		return nil
+	}
+
 	if h.itemService != nil && spec.TicketID > 0 {
 		for _, m := range members {
 			ledger, err := h.takeEntryTicketLedger(ctx.Context, m.id, spec)
 			if err != nil {
 				rollbackTickets()
+				rollbackFees()
 				_ = ctx.Connection.SendCallback("onNpcMsg", npcID, fmt.Sprintf("Không thể trừ vé [%s] của %s.", spec.TicketName, m.char.Name))
 				return nil
 			}
@@ -187,10 +197,14 @@ func (h *Handler) enterDungeon(ctx *rtmp.RPCContext, callerID int64, npcID int, 
 		}
 	}
 
-	run, err := h.dungeonRuns.CreateRun(ctx.Context, spec, callerID, callerChannel, difficulty, memberIDs)
-	if err != nil {
+	if _, err := h.createRunAndTeleportMembers(ctx, callerID, callerChannel, spec, difficulty, members); err != nil {
 		rollbackTickets()
-		_ = ctx.Connection.SendCallback("onNpcMsg", npcID, "Không thể tạo phiên phó bản, đã hoàn lại vé.")
+		rollbackFees()
+		failMsg := "Không thể tạo phiên phó bản, đã hoàn lại phí."
+		if spec.TicketID > 0 {
+			failMsg = "Không thể tạo phiên phó bản, đã hoàn lại vé."
+		}
+		_ = ctx.Connection.SendCallback("onNpcMsg", npcID, failMsg)
 		return nil
 	}
 
@@ -198,37 +212,7 @@ func (h *Handler) enterDungeon(ctx *rtmp.RPCContext, callerID int64, npcID int, 
 		changes := tx.ledger.Drain()
 		rtmputils.SendLedgerBagUpdates(ctx.Context, tx.conn, h.itemService, tx.charID, changes)
 	}
-
-	safeX, safeY := h.sceneService.GetSafePoint(spec.EntryMap)
-	for _, m := range members {
-		oldRoomID, _ := m.conn.GetSceneInfo()
-		if oldRoomID > 0 {
-			h.sceneManager.BroadcastToScene(callerChannel, oldRoomID, m.conn.ID, "onCharLeaveScene", m.id)
-		}
-		m.conn.SetInstanceRunID(run.ID)
-		m.conn.SetSceneInfo(spec.EntryMap, m.id)
-		if oldRoomID > 0 {
-			h.sceneManager.MoveToScene(callerChannel, oldRoomID, spec.EntryMap, m.conn)
-		} else {
-			h.sceneManager.AddToScene(callerChannel, spec.EntryMap, m.conn)
-		}
-		if err := h.charService.UpdatePosition(ctx.Context, m.id, domainchar.Position{MapID: spec.EntryMap, X: safeX, Y: safeY}); err != nil {
-			h.logger.Error("dungeon entry update pos failed", zap.Int64("char_id", m.id), zap.Error(err))
-		}
-		_ = rtmputils.UpsertSocialPresence(ctx.Context, h.presenceStore, m.id, m.char.Name, spec.EntryMap, safeX, safeY, callerChannel)
-		_ = h.sendSceneResetCallbacks(m.conn)
-		m.conn.ResetSceneEntryRateLimits()
-		_ = m.conn.SendCallback("onSceneEnter", spec.EntryMap, safeX, safeY, -1)
-	}
-
-	for _, m := range members {
-		h.scenePopulationDeps().PushOnCreateChars(ctx.Context, m.conn, callerChannel, spec.EntryMap, m.id)
-		m.char.MapID = spec.EntryMap
-		m.char.PosX = safeX
-		m.char.PosY = safeY
-		playerData := h.sceneService.GetCharacterForClient(m.char)
-		h.sceneManager.BroadcastToScene(callerChannel, spec.EntryMap, m.conn.ID, "onScenePlayerEntered", playerData)
-	}
+	sendGoldWalletUpdates(goldPayments)
 	return nil
 }
 

@@ -85,6 +85,7 @@ type dtMemRunRepo struct {
 
 	failProgress bool
 	failLeave    bool
+	failCreate   bool
 }
 
 func (r *dtMemRunRepo) SetMemberDailyReward(ctx context.Context, id, cid int64, rw dungeonrun.PendingReward, day string) (bool, error) {
@@ -124,6 +125,9 @@ func (r *dtMemRunRepo) ListDailyRewarded(_ context.Context, dungeon, day string,
 func (r *dtMemRunRepo) CreateRun(_ context.Context, d string, l int64, ch, diff int, st, en time.Time, mids []int64) (int64, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.failCreate {
+		return 0, errors.New("forced create failure")
+	}
 	r.nextID++
 	run := &dungeonrun.Run{ID: r.nextID, Dungeon: d, LeaderID: l, ChannelID: ch, Difficulty: diff, StartedAt: st, EndAt: en, Status: dungeonrun.RunStatusActive, Members: map[int64]*dungeonrun.Member{}}
 	for i, mid := range mids {

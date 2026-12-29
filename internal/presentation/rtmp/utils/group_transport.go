@@ -29,6 +29,17 @@ type GroupTransportDeps struct {
 }
 
 func (d *GroupTransportDeps) FollowLeaderToMap(ctx context.Context, leaderID int64, oldRoomID, newRoomID, newX, newY int) {
+	if d == nil || d.LookupConn == nil {
+		return
+	}
+	var leaderRunID int64
+	if leaderConn := d.LookupConn(strconv.FormatInt(leaderID, 10)); leaderConn != nil {
+		leaderRunID = leaderConn.GetInstanceRunID()
+	}
+	d.FollowLeaderFromInstanceToMap(ctx, leaderID, oldRoomID, newRoomID, newX, newY, leaderRunID)
+}
+
+func (d *GroupTransportDeps) FollowLeaderFromInstanceToMap(ctx context.Context, leaderID int64, oldRoomID, newRoomID, newX, newY int, leaderRunID int64) {
 	if d == nil || d.GroupService == nil || d.LookupConn == nil || d.SceneManager == nil || d.CharService == nil || d.SceneService == nil {
 		return
 	}
@@ -47,10 +58,6 @@ func (d *GroupTransportDeps) FollowLeaderToMap(ctx context.Context, leaderID int
 	}
 
 	movedAny := false
-	var leaderRunID int64
-	if leaderConn := d.LookupConn(strconv.FormatInt(leaderID, 10)); leaderConn != nil {
-		leaderRunID = leaderConn.GetInstanceRunID()
-	}
 
 	for _, member := range groupInfo.Members {
 		if member.CharID == leaderID || member.AFK {

@@ -67,6 +67,12 @@ var instanceDoorSpecs = []instanceDoorSpec{
 		TargetMap: dungeonrun.KhongGianFloor1MapID, RequiredMap: dungeonrun.KhongGianExitMapID,
 		Prompt: "Không Gian Đa Chiều có hai tầng, mỗi chuyến 60 phút. Yêu cầu cấp 50, mỗi người mang theo một [Sách Không Gian Đa Chiều]. Tầng 1 toàn quái bay, nhớ chuẩn bị vật phẩm bay.",
 	},
+	{
+		NPCID: dungeonrun.MatDaoEntryNPCID, Key: dungeonrun.MatDaoKey, Name: "Mật Đạo",
+		MinLevel: dungeonrun.MatDaoMinLevel, TicketID: 0, TicketName: "",
+		TargetMap: dungeonrun.MatDaoFloor1MapID, RequiredMap: dungeonrun.MatDaoExitMapID,
+		Prompt: "Quân đoàn Hắc Lĩnh đang tràn vào Mật Đạo. Mở 21:00–22:00 mỗi ngày, cấp 30 trở lên, phí 20 vàng mỗi người, mỗi ngày vào một lần và ở tối đa 60 phút. Quái mạnh theo người cấp cao nhất trong nhóm.",
+	},
 }
 
 type instanceExitSpec struct {

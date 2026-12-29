@@ -66,6 +66,7 @@ type Handler struct {
 	eventBus            *appevents.Bus
 	scheduleBoss        *appscheduleboss.Service
 	dungeonRuns         *dungeonrun.Service
+	dailyUseLimiter     appitem.DailyUseLimiter
 	dungeonChests       dungeonChestPayer
 	quizDesk            quizDesk
 	spawnRunners        map[string]SpawnRunner
@@ -130,6 +131,10 @@ func (h *Handler) SetGuildBuildingBridge(bridge guildBuildingBridge) {
 
 func (h *Handler) SetItemService(itemService *appitem.Service) {
 	h.itemService = itemService
+}
+
+func (h *Handler) SetDailyUseLimiter(limiter appitem.DailyUseLimiter) {
+	h.dailyUseLimiter = limiter
 }
 
 func (h *Handler) SetQuestNotifyHelper(helper questNotifyPusher) {
