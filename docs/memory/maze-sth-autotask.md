@@ -11,8 +11,10 @@
    - `getMazePreDate`, `refreshMaze`, `enterMaze`, `getMazeData`, `mazeLeave`, `mazeBuyRecoverNum`, `mazeBuySkipNum`, `mazeConfirm`, `mazeSkip`, `answerMazeQuestion`, `getMazeShopItem`, `buyMazeShopItem`, `getMazeLottery`, `mazeDrop`, `mazeRecover`.
 2. **Secret Treasure Hunt (`18` RPCs — `application/sth`, `handlers/sth`, `postgres/phase6a_sth_repository.go`):**
    - `getSTHInfo`, `openSTHPanel`, `joinSTH`, `rollSTH`, `moveSTH`, `sthTriggerEvent`, `sthBattleWin`, `sthFriendHelp`, `sthHelpFriend`, `sthQuickFinish`, `sthAddStep`, `sthRefreshMap`, `sthResetCD`, `sthBuyKey`, `sthGetAward`, `sthGetChestAward`, `sthGetRank`, `sthGetSpeedRank`.
-3. **Auto Task & Sweep (`12` RPCs — `application/quest/{autotask_sweep,task_sweep}.go`, `handlers/quest/autotask_sweep.go`):**
-   - `autoTaskStart`, `autoTaskQuick`, `autoTaskCancel`, `autoTaskGetInfo`, `autoTaskFinish`, `autoTaskRefresh`, `taskSweepStart`, `taskSweepFinish`, `taskSweepCancel`, `taskSweepGetInfo`, `taskSweepAddTimes`, `taskSweepGetAward`.
+3. **Auto Dungeon (`6` RPCs — `application/autodungeon`, `handlers/quest/auto_dungeon.go`):**
+   - `getAutoTaskData`, `autoTaskStart`, `autoTaskCancel`, `autoTaskComplete`, `autoTaskCompleteByGold`, `autoTaskGetAward`.
+4. **Task Sweep (`7` RPCs — `application/quest/{autotask_sweep,task_sweep}.go`, `handlers/quest/autotask_sweep.go`):**
+   - `initTaskSweepPanelByClient`, `getTaskBattleTime`, `taskSweepSure`, `taskSweepCancel`, `taskSweepEnd`, `taskSweepLeftTimeCheck`, `taskFinishByGold`.
 
 ## Key Rules
 - Every `.go` file in Phase 6A is split `<= 400` lines (`<= 392` actual) with `0` inline comments below `package`.
@@ -38,3 +40,12 @@
 - **Clients:** H5 gets `showMazeDiscPanel`, `showMazeShopPanel`, `showMazeLotteryPanel`. The Flash client has no listener for them, so it gets the same choices as a menu. NPC 2573 inside the maze always opens that menu. Questions are a menu on both.
 - **`mazeRecover`** takes `{recover: true}` and one charge, only in the maze and outside battle. The old version healed by any number the client sent, on any map.
 - **Numbers:** `internal/application/maze/balance_m44.go` (`M26`, `M27`, `M44`).
+
+## Tự động hoàn thành phụ bản (`FIX_90`)
+
+- **Package & State:** tách sang `internal/application/autodungeon` để tránh vòng import với `app/quest` / `app/dungeonrun`. Lưu trạng thái ở khóa riêng `FeatureAutoDungeon` (`auto_dungeon`), không đè lên `FeatureAutoTask` của quét Tinh Cung. `queue` là mảng có thứ tự, tự động tiến khi offline.
+- **Migration (`20261229132923_fix90_auto_dungeon.sql`):** 3 hàm SQL (`player.reserve_auto_dungeon`, `player.release_auto_dungeon`, `player.has_cleared_dungeon`), quy ước `run_id = 0` trong `player.instance_daily_rewards` là suất của tự động hoàn thành (chung 1 lần thưởng/ngày với tự đánh; Kho Báu Đại Mạc giới hạn 1 lần tự động/ngày nhưng tự đánh vẫn không giới hạn).
+- **Bảng `tid` & từ chối:** nhận 9 `tid` (`1, 2, 3, 4, 7, 10, 11, 12, 16`); giá bạc theo bảng H5 (`100k–200k`), vàng hoàn thành nhanh gốc `9/10/12` (giảm dần theo thời gian còn lại, ít nhất `1`). `13–15` báo chưa mở; `5, 6, 8, 9` báo hiện chỉ có độ Dễ.
+- **Lượt & giới hạn:** miễn phí theo cấp thật (`<100`: `0`, `100–119`: `1`, `>=120`: `2`); hết lượt hoặc dưới cấp 100 tốn Sách `3630`. Tối đa `5` lần bắt đầu/ngày, tách riêng khỏi quét Tinh Cung.
+- **Thưởng & nguyên tử:** rút thưởng boss cuối (`dungeonrun.CalcFinalRewardForSpec`) một lần lúc bắt đầu rồi lưu lại. `Start` kiểm đủ 8 điều kiện rồi giữ suất → trừ vé/sách → trừ bạc (ưu tiên bạc khoá) → lưu trạng thái, lỗi bước nào hoàn ngược hết. `Cancel` đang chạy trả EXP theo số trận đã xong (dưới 3 phút là 0, không hoàn phí/suất); `Cancel` đang chờ kiểm chỗ túi trước, hoàn bạc đúng loại + vé/sách khoá + nhả suất (giảm lượt ngày chỉ khi còn cùng `ReserveDay`). `GetAward` kiểm chỗ cho toàn bộ vật phẩm trước, lỗi hoàn ngược giữ nguyên thưởng.
+- **Task Sweep guard:** `TaskSweepSure` kiểm `len(args) < 3` trước khi đọc `args[2]`, tránh panic. Không cài `autoTaskSweepSure`/`autoTaskSweepCancel` vì Flash không bao giờ gọi.

@@ -35,6 +35,7 @@ import (
 	appcrosspk "mcgame-server/internal/application/crosspk"
 	appdailysignin "mcgame-server/internal/application/dailysignin"
 	appdress "mcgame-server/internal/application/dress"
+	appautodungeon "mcgame-server/internal/application/autodungeon"
 	appdungeonrun "mcgame-server/internal/application/dungeonrun"
 	appevents "mcgame-server/internal/application/events"
 	appexplorermedal "mcgame-server/internal/application/explorermedal"
@@ -1156,6 +1157,8 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	combatService.SetMapBattleRecorder(dungeonLifecycle)
 	combatService.SetMapExpMultiEnabled(appdungeonrun.IsMapExpMultiEnabled)
 	questHandler.SetDungeonRuns(dungeonRunService)
+	autoDungeonService := appautodungeon.NewService(statFeatureRepo, characterRepo, dungeonRunRepo, dungeonRunService, itemService, gameDataManager, log)
+	questHandler.SetAutoDungeonService(autoDungeonService)
 	groupHandler.SetDungeonGroupHooks(dungeonLifecycle)
 	authHandler.SetDungeonLineLeaveHook(dungeonLifecycle)
 	eventBus.Register(dungeonRunService)
