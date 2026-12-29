@@ -4,6 +4,7 @@ package npc
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -11,10 +12,19 @@ import (
 	appitem "mcgame-server/internal/application/item"
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
+	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
 	"go.uber.org/zap"
+)
+
+type ticketLookupResult int
+
+const (
+	ticketMissing ticketLookupResult = iota
+	ticketExpired
+	ticketValid
 )
 
 func (h *Handler) SetDungeonRunService(svc *dungeonrun.Service) {
@@ -105,12 +115,16 @@ func (h *Handler) enterDungeon(ctx *rtmp.RPCContext, callerID int64, npcID int, 
 			continue
 		}
 		if h.itemService != nil && spec.TicketID > 0 {
-			hasTicket, tErr := h.hasBagTicket(ctx.Context, mid, spec.TicketID)
+			status, tErr := h.checkEntryTicket(ctx.Context, mid, spec)
 			if tErr != nil {
 				failures = append(failures, fmt.Sprintf("%s: lỗi kiểm tra vé", name))
 				continue
 			}
-			if !hasTicket {
+			if status == ticketExpired {
+				failures = append(failures, fmt.Sprintf("%s: [%s] đã hết hạn", name, spec.TicketName))
+				continue
+			}
+			if status != ticketValid {
 				failures = append(failures, fmt.Sprintf("%s: thiếu [%s]", name, spec.TicketName))
 				continue
 			}
@@ -159,7 +173,7 @@ func (h *Handler) enterDungeon(ctx *rtmp.RPCContext, callerID int64, npcID int, 
 
 	if h.itemService != nil && spec.TicketID > 0 {
 		for _, m := range members {
-			ledger, err := h.takeTicketLedger(ctx.Context, m.id, spec.TicketID)
+			ledger, err := h.takeEntryTicketLedger(ctx.Context, m.id, spec)
 			if err != nil {
 				rollbackTickets()
 				_ = ctx.Connection.SendCallback("onNpcMsg", npcID, fmt.Sprintf("Không thể trừ vé [%s] của %s.", spec.TicketName, m.char.Name))
@@ -241,6 +255,75 @@ func (h *Handler) confirmRewardedEntry(ctx *rtmp.RPCContext, npcID int, spec dun
 		h.logger.Error("Failed to send dungeon confirm onList", zap.Int("npc_id", npcID), zap.Error(err))
 	}
 	return true
+}
+
+func selectEntryTicket(items []*domainitem.Item, templateID int, tpl *models.ItemTemplateTemplate, checkExpiry bool, nowMs int64) (*domainitem.Item, ticketLookupResult) {
+	candidates := make([]*domainitem.Item, 0, len(items))
+	for _, it := range items {
+		if it == nil || it.TemplateID != templateID || it.StackCount <= 0 {
+			continue
+		}
+		if it.SlotType != domainitem.SlotTypeBag && it.SlotType != domainitem.SlotTypeQuestBag {
+			continue
+		}
+		candidates = append(candidates, it)
+	}
+	sort.Slice(candidates, func(i, j int) bool {
+		if candidates[i].SlotType != candidates[j].SlotType {
+			return candidates[i].SlotType == domainitem.SlotTypeBag
+		}
+		if candidates[i].SlotIndex != candidates[j].SlotIndex {
+			return candidates[i].SlotIndex < candidates[j].SlotIndex
+		}
+		return candidates[i].ID < candidates[j].ID
+	})
+	foundExpired := false
+	for _, it := range candidates {
+		if checkExpiry {
+			if ms := appitem.ResolveItemExpiryMs(it, tpl); ms > 0 && ms <= nowMs {
+				foundExpired = true
+				continue
+			}
+		}
+		return it, ticketValid
+	}
+	if foundExpired {
+		return nil, ticketExpired
+	}
+	return nil, ticketMissing
+}
+
+func (h *Handler) entryTicketTemplate(templateID int) *models.ItemTemplateTemplate {
+	if h.gameData == nil {
+		return nil
+	}
+	return h.gameData.GetItem(templateID)
+}
+
+func (h *Handler) checkEntryTicket(ctx context.Context, charID int64, spec dungeonrun.DungeonSpec) (ticketLookupResult, error) {
+	items, err := h.itemService.GetAllItems(ctx, charID)
+	if err != nil {
+		return ticketMissing, err
+	}
+	_, status := selectEntryTicket(items, spec.TicketID, h.entryTicketTemplate(spec.TicketID), spec.CheckTicketExpiry, h.dungeonRuns.Now().UnixMilli())
+	return status, nil
+}
+
+func (h *Handler) takeEntryTicketLedger(ctx context.Context, charID int64, spec dungeonrun.DungeonSpec) (*appitem.Ledger, error) {
+	defer h.itemService.LockCharacter(charID)()
+	items, err := h.itemService.GetAllItems(ctx, charID)
+	if err != nil {
+		return nil, err
+	}
+	chosen, status := selectEntryTicket(items, spec.TicketID, h.entryTicketTemplate(spec.TicketID), spec.CheckTicketExpiry, h.dungeonRuns.Now().UnixMilli())
+	if status != ticketValid || chosen == nil {
+		return nil, fmt.Errorf("ticket %d not found", spec.TicketID)
+	}
+	ledger := h.itemService.OpenLedger(charID)
+	if err := ledger.Take(ctx, chosen.ID, 1); err != nil {
+		return nil, err
+	}
+	return ledger, nil
 }
 
 func (h *Handler) hasBagTicket(ctx context.Context, charID int64, templateID int) (bool, error) {

@@ -14,14 +14,15 @@ import (
 )
 
 type instanceDoorSpec struct {
-	NPCID      int
-	Key        string
-	Name       string
-	MinLevel   int
-	TicketID   int
-	TicketName string
-	TargetMap  int
-	Prompt     string
+	NPCID       int
+	Key         string
+	Name        string
+	MinLevel    int
+	TicketID    int
+	TicketName  string
+	TargetMap   int
+	RequiredMap int
+	Prompt      string
 }
 
 var instanceDoorSpecs = []instanceDoorSpec{
@@ -60,15 +61,22 @@ var instanceDoorSpecs = []instanceDoorSpec{
 		MinLevel: 50, TicketID: 6104, TicketName: "Bản Đồ Di Tích", TargetMap: 582,
 		Prompt: "Ta phát hiện 1 đường hầm vào di tích cổ xưa. Yêu cầu cấp 50 và mang theo [Bản Đồ Di Tích].",
 	},
+	{
+		NPCID: dungeonrun.KhongGianEntryNPCID, Key: dungeonrun.KhongGianKey, Name: "Không Gian Đa Chiều",
+		MinLevel: dungeonrun.KhongGianMinLevel, TicketID: dungeonrun.KhongGianTicketID, TicketName: dungeonrun.KhongGianTicketName,
+		TargetMap: dungeonrun.KhongGianFloor1MapID, RequiredMap: dungeonrun.KhongGianExitMapID,
+		Prompt: "Không Gian Đa Chiều có hai tầng, mỗi chuyến 60 phút. Yêu cầu cấp 50, mỗi người mang theo một [Sách Không Gian Đa Chiều]. Tầng 1 toàn quái bay, nhớ chuẩn bị vật phẩm bay.",
+	},
 }
 
 type instanceExitSpec struct {
-	NPCID      int
-	Name       string
-	TargetMap  int
-	TargetName string
-	Prompt     string
-	KeepQuests bool
+	NPCID       int
+	Name        string
+	TargetMap   int
+	TargetName  string
+	RequiredMap int
+	Prompt      string
+	KeepQuests  bool
 }
 
 var instanceExitSpecs = []instanceExitSpec{
@@ -157,6 +165,11 @@ var instanceExitSpecs = []instanceExitSpec{
 		TargetMap: 35, TargetName: "phó bản",
 		Prompt: "Bạn đang ở Tầng 5 Lục Tiên Cảnh.", KeepQuests: true,
 	},
+	{
+		NPCID: dungeonrun.KhongGianExitNPCID, Name: "Vết Nứt Không Gian (Rời Khỏi)",
+		TargetMap: dungeonrun.KhongGianExitMapID, TargetName: "Điêu Linh Thôn", RequiredMap: dungeonrun.KhongGianFloor1MapID,
+		Prompt: "Bước qua vết nứt này sẽ rời khỏi Không Gian Đa Chiều. Muốn vào lại phải có Sách khác.",
+	},
 }
 
 func findInstanceDoorByNPC(npcID int) *instanceDoorSpec {
@@ -235,6 +248,9 @@ func (h *Handler) handleInstanceDoorScript(ctx *rtmp.RPCContext, characterID int
 		if exitSpec == nil {
 			return true, nil
 		}
+		if exitSpec.RequiredMap > 0 && h.currentMap(ctx, characterID) != exitSpec.RequiredMap {
+			return true, nil
+		}
 		return true, h.teleportToMap(ctx, characterID, exitSpec.TargetMap)
 	}
 	if !strings.HasPrefix(funcID, "inst_door_enter_") {
@@ -243,6 +259,9 @@ func (h *Handler) handleInstanceDoorScript(ctx *rtmp.RPCContext, characterID int
 	key := strings.TrimPrefix(funcID, "inst_door_enter_")
 	door := findInstanceDoorByKey(key)
 	if door == nil {
+		return true, nil
+	}
+	if door.RequiredMap > 0 && h.currentMap(ctx, characterID) != door.RequiredMap {
 		return true, nil
 	}
 	spec := classicInstanceSpec{
