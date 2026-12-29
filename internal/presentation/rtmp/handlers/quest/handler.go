@@ -3,8 +3,8 @@
 package quest
 
 import (
-	appchar "mcgame-server/internal/application/character"
 	"mcgame-server/internal/application/autodungeon"
+	appchar "mcgame-server/internal/application/character"
 	"mcgame-server/internal/application/dungeonrun"
 	appevents "mcgame-server/internal/application/events"
 	appitem "mcgame-server/internal/application/item"
