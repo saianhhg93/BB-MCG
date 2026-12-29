@@ -30,8 +30,8 @@ const (
 	noteBusy    = "Hãy kết thúc trận đấu trước."
 	noteFailed  = "Không thể xử lý yêu cầu, vui lòng thử lại."
 	noteOutside = "Bạn không có tên trong Chu Ma Điện hôm nay."
-	guideText   = "1. 13:00-13:05 mỗi ngày tại kênh 7, nhóm từ 3 người cấp 120 trở lên có thể vào Chu Ma Điện, mỗi ngày chỉ nhận 5 nhóm (đề nghị đi đủ 5 người).\n" +
-		"2. Mỗi người chỉ được vào 1 lần mỗi ngày. Đã rời đi thì không thể vào lại trong ngày hôm đó. Nếu rớt mạng, hãy đăng nhập lại và chuyển về kênh 7 để đi tiếp.\n" +
+	guideText   = "1. 13:00-13:05 mỗi ngày tại " + domain.ChannelName + ", nhóm từ 3 người cấp 120 trở lên có thể vào Chu Ma Điện, mỗi ngày chỉ nhận 5 nhóm (đề nghị đi đủ 5 người).\n" +
+		"2. Mỗi người chỉ được vào 1 lần mỗi ngày. Đã rời đi thì không thể vào lại trong ngày hôm đó. Nếu rớt mạng, hãy đăng nhập lại và chuyển về " + domain.ChannelName + " để đi tiếp.\n" +
 		"3. 13:07 yêu ma xuất hiện và có thể chủ động tập kích. 13:15 Thống Lĩnh Ma Điện xuất hiện, quái bị hạ sẽ trở lại sau 5 phút.\n" +
 		"4. 13:35 Thống Lĩnh đợt một biến mất, trận chưa xong sẽ không có thưởng. Chu Ma Vương và Thống Lĩnh đợt hai xuất hiện, phải hạ Chu Ma Vương trước 14:00.\n" +
 		"5. Chu Ma Vương gục ngã thì mọi yêu ma tháo chạy và bảo rương xuất hiện trong 5 phút. Mỗi người mở được 1 bảo rương rồi rời khỏi Chu Ma Điện."

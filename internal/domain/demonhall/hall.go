@@ -1,5 +1,5 @@
-// Chu Ma Điện calendar, places and NPCs. The hall opens every day 13:00-14:00 on channel 7 in map 2005; the times, limits and NPC
-// ids come from the event guides and the original NPC scripts. The hall outlives 14:00 only while the king's chests stand.
+// Chu Ma Điện calendar, places and NPCs. The hall opens every day 13:00-14:00 in map 2005 on the first channel (the original used
+// channel 7); times, limits and NPC ids come from the event guides and the original NPC scripts. It outlives 14:00 only for the chests.
 package demonhall
 
 import (
@@ -10,12 +10,14 @@ import (
 )
 
 const (
-	MapID     = 2005
-	HomeMapID = 61
-	ChannelID = 7
-	MinLevel  = 120
-	MinTeam   = 3
-	MaxTeams  = 5
+	MapID       = 2005
+	HomeMapID   = 61
+	ChannelID   = 0
+	ChannelName = "kênh BB MCG 1"
+
+	MinLevel = 120
+	MinTeam  = 3
+	MaxTeams = 5
 
 	EnvoyNPC  = 1776
 	KeeperNPC = 1778

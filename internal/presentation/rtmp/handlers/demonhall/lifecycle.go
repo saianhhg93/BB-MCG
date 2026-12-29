@@ -1,5 +1,5 @@
 // The hall as the server drives it: monsters and chests come and go, idle teams are ambushed, and only entrants stay on the map.
-// An entrant who logged in on another channel gets time to switch back to channel 7 before being sent home.
+// An entrant who logged in on another channel gets time to switch back to the hall channel before being sent home.
 package demonhall
 
 import (
@@ -63,7 +63,7 @@ func (h *Handler) announce(now time.Time) {
 		return
 	}
 	if day.Registering(now) && h.once("open") {
-		h.Server.BroadcastToAll("onSystemMidMsg", "Chu Ma Điện đã mở! Nhóm từ 3 người cấp 120 trở lên hãy đến kênh 7, gặp Sứ Giả Ma Điện tại Tử Tức Đảo trước 13:05.")
+		h.Server.BroadcastToAll("onSystemMidMsg", "Chu Ma Điện đã mở! Nhóm từ 3 người cấp 120 trở lên hãy đến "+domain.ChannelName+", gặp Sứ Giả Ma Điện tại Tử Tức Đảo trước 13:05.")
 	}
 }
 
@@ -123,7 +123,7 @@ func (h *Handler) warnStray(ctx context.Context, charID int64, conn *rtmp.Connec
 	since, known := h.astray[charID]
 	if !known {
 		h.astray[charID] = now
-		note(conn, "Hãy chuyển về kênh 7 trong 90 giây để tiếp tục Chu Ma Điện.")
+		note(conn, "Hãy chuyển về "+domain.ChannelName+" trong 90 giây để tiếp tục Chu Ma Điện.")
 		return
 	}
 	if now.Sub(since) >= strayGrace {

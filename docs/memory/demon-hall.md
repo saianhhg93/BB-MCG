@@ -1,6 +1,6 @@
 # Chu Ma Điện (`FIX_92`)
 
-Mỗi ngày 13:00–14:00 (ICT), kênh 7, map `2005`. NPC `1776` (Tử Tức Đảo, map 61) đưa nhóm vào, NPC `1778` trong điện đưa ra. Đây là một sảnh chung cho cả 5 nhóm, không phải phó bản tách riêng: script gốc của Chu Ma Vương tạo 25 rương cho cả map và tắt mọi quái trên map.
+Mỗi ngày 13:00–14:00 (ICT), kênh BB MCG 1 (mã 0; bản gốc là kênh 7, đổi theo yêu cầu vì sandbox chỉ có 3 kênh), map `2005`. NPC `1776` (Tử Tức Đảo, map 61) đưa nhóm vào, NPC `1778` trong điện đưa ra. Đây là một sảnh chung cho cả 5 nhóm, không phải phó bản tách riêng: script gốc của Chu Ma Vương tạo 25 rương cho cả map và tắt mọi quái trên map.
 
 ## Mã nguồn
 
@@ -32,7 +32,7 @@ Mỗi ngày 13:00–14:00 (ICT), kênh 7, map `2005`. NPC `1776` (Tử Tức Đ�
 | Khóa đồ | Mọi vật phẩm nhận được đều khóa |
 | Một quái một nhóm | Quái đang bị nhóm này đánh thì nhóm khác phải chờ |
 | Ma Vương gục giữa trận khác | Trận đang đánh với quái khác không có thưởng |
-| Sai kênh sau khi rớt mạng | Có 90 giây để chuyển về kênh 7 |
+| Sai kênh sau khi rớt mạng | Có 90 giây để chuyển về kênh BB MCG 1 |
 
 ## Điều cần nhớ
 

@@ -46,7 +46,7 @@ func (h *Handler) party(ctx *rtmp.RPCContext, charID int64) ([]int64, string) {
 		return nil, refusal
 	}
 	if ctx.Connection.GetChannelID() != domain.ChannelID {
-		return nil, "Chu Ma Điện chỉ mở ở kênh 7, hãy chuyển sang kênh 7."
+		return nil, "Chu Ma Điện chỉ mở ở " + domain.ChannelName + ", hãy chuyển sang " + domain.ChannelName + "."
 	}
 	group, err := h.Groups.GetGroupByMember(ctx.Context, charID)
 	if err != nil {
@@ -85,7 +85,7 @@ func (h *Handler) unfit(ctx context.Context, charID int64) string {
 		return "không trực tuyến"
 	}
 	if mapID, _ := conn.GetSceneInfo(); mapID != domain.HomeMapID || conn.GetChannelID() != domain.ChannelID || conn.GetInstanceRunID() > 0 {
-		return "không ở Tử Tức Đảo kênh 7"
+		return "không ở Tử Tức Đảo " + domain.ChannelName
 	}
 	if h.fighting(charID, conn) {
 		return "đang chiến đấu"
