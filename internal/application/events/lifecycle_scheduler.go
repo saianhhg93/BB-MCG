@@ -25,6 +25,7 @@ type LifecycleScheduler struct {
 	magicKing    LifecycleTicker
 	dxd          LifecycleTicker
 	dungeonRuns  LifecycleTicker
+	fishing      LifecycleTicker
 	trials       TrialsTimeoutTracker
 	onTrialsExit func(ctx context.Context, charID int64)
 	logger       *zap.Logger
@@ -63,6 +64,10 @@ func (s *LifecycleScheduler) SetDXDLifecycle(d LifecycleTicker) {
 
 func (s *LifecycleScheduler) SetDungeonRunLifecycle(d LifecycleTicker) {
 	s.dungeonRuns = d
+}
+
+func (s *LifecycleScheduler) SetFishingLifecycle(d LifecycleTicker) {
+	s.fishing = d
 }
 
 func (s *LifecycleScheduler) SetTrialsLifecycle(tracker TrialsTimeoutTracker, onExit func(ctx context.Context, charID int64)) {
@@ -121,6 +126,9 @@ func (s *LifecycleScheduler) TickOnce(ctx context.Context) {
 	}
 	if s.dungeonRuns != nil {
 		s.dungeonRuns.Tick(ctx, now)
+	}
+	if s.fishing != nil {
+		s.fishing.Tick(ctx, now)
 	}
 	if s.trials != nil {
 		expired := s.trials.ExpireTimedOutRuns(ctx, now)

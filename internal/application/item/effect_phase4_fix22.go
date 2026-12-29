@@ -7,6 +7,7 @@ import (
 	"math/rand"
 
 	"mcgame-server/internal/domain/character"
+	domainfishing "mcgame-server/internal/domain/fishing"
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata/models"
 )
@@ -19,7 +20,10 @@ func (h *phase4FishingHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool 
 	return tpl != nil && int(tpl.Type) == 515
 }
 
-func (h *phase4FishingHandler) Apply(_ context.Context, _ *UseContext, char *character.Character, _ *domainitem.Item, _ *models.ItemTemplateTemplate) (*ItemEffectResult, error) {
+func (h *phase4FishingHandler) Apply(ctx context.Context, _ *UseContext, char *character.Character, it *domainitem.Item, tpl *models.ItemTemplateTemplate) (*ItemEffectResult, error) {
+	if tpl != nil && domainfishing.IsContestItem(int(tpl.ID), false) {
+		return h.itemService.useContestBait(ctx, char, it, tpl)
+	}
 	if char == nil {
 		return nil, fmt.Errorf("invalid fishing item")
 	}

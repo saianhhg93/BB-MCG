@@ -91,6 +91,7 @@ type Service struct {
 	petGearStoneGranter   PetGearStoneGranter
 	dailyActGranter       DailyActPointGranter
 	dailyUseLimiter       DailyUseLimiter
+	fishingGate           FishingContestGate
 	nowFn                 func() time.Time
 	charBonusProvider     CharacterBonusProvider
 	extraBonusProviders   []CharacterBonusProvider

@@ -23,6 +23,9 @@ func (h *questItemEffectHandler) tryApplySpecialItem(
 	if tpl == nil {
 		return nil, false, nil
 	}
+	if res, handled, err := h.tryUseContestCatch(ctx, char, tpl); handled || err != nil {
+		return res, handled, err
+	}
 	if res, handled := tryHandleFestivalFragment(tpl); handled {
 		return res, true, nil
 	}

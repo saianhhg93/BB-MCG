@@ -10,6 +10,7 @@ import (
 
 	domainauth "mcgame-server/internal/domain/auth"
 	"mcgame-server/internal/domain/character"
+	domainfishing "mcgame-server/internal/domain/fishing"
 	pkgitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/pkg/gametime"
@@ -125,6 +126,9 @@ func (s *shopService) BuySpecialGoldItem(ctx context.Context, characterID int64,
 	}
 	if amount > maxShopPurchaseAmount || templateID <= 0 {
 		return nil, errors.New("invalid purchase request")
+	}
+	if domainfishing.IsContestItem(templateID, false) {
+		return nil, ErrContestItemOnly
 	}
 
 	char, err := s.charRepo.FindByID(ctx, characterID)

@@ -53,6 +53,7 @@ type ShopService interface {
 	SetVIPShopRepository(repo VIPShopRepository)
 	SetGuildContributionSync(sync GuildContributionSync)
 	SetLogger(logger *zap.Logger)
+	SetFishingContestDesk(desk FishingContestDesk)
 }
 
 type shopService struct {
@@ -61,6 +62,7 @@ type shopService struct {
 	itemService *item.Service
 	vipShopRepo VIPShopRepository
 	contribSync GuildContributionSync
+	fishingDesk FishingContestDesk
 	logger      *zap.Logger
 	vipMu       sync.Mutex
 	vipBuyLocks sync.Map
@@ -146,6 +148,9 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 	}
 	if !SlotIsEnabled(s.gameDataRec, shopSlot) {
 		return nil, ErrShopSlotDisabled
+	}
+	if sellsContestItem(shopSlot) {
+		return s.buyContestItem(ctx, characterID, shopSlot, amount)
 	}
 
 	// 2. Identify Item Type & Template
@@ -385,6 +390,9 @@ func (s *shopService) BuySystemItem(ctx context.Context, characterID int64, shop
 	}
 	if !SlotIsEnabled(s.gameDataRec, shopSlot) {
 		return nil, ErrShopSlotDisabled
+	}
+	if sellsContestItem(shopSlot) {
+		return nil, ErrContestItemOnly
 	}
 
 	// 2. Identify Item Type & Template
@@ -864,6 +872,9 @@ func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64,
 		}
 		if !SlotIsEnabled(s.gameDataRec, shopSlot) {
 			return nil, ErrShopSlotDisabled
+		}
+		if sellsContestItem(shopSlot) {
+			return nil, ErrContestItemOnly
 		}
 
 		var itemTpl *models.ItemTemplateTemplate

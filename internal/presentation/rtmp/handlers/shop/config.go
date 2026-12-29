@@ -100,6 +100,8 @@ func getCurrencyKey(currencyType int) string {
 		return "goldBind"
 	case 4:
 		return "gold"
+	case 15:
+		return "fishPnt"
 	case 20:
 		return "guildContrib"
 	case 61:
