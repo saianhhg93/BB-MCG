@@ -5,11 +5,11 @@ package item
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata/models"
+	pkgerrors "mcgame-server/pkg/errors"
 )
 
 type scrollEffectHandler struct {
@@ -24,13 +24,10 @@ func (h *scrollEffectHandler) Apply(ctx context.Context, uctx *UseContext, char 
 	if book, ok := levellingBooks[int(tpl.ID)]; ok {
 		return h.service.readLevellingBook(ctx, char.ID, tpl, book)
 	}
-	result := NewEffectResult()
-	if tpl.ID == 128 || tpl.ID == 2137 || strings.Contains(strings.ToLower(tpl.Name), "mật đạo") {
-		result.TeleportMapID = 140106
-		result.ConsumeItem = true
-		result.Message = fmt.Sprintf("Đang dịch chuyển tới Mật Đạo bằng %s.", tpl.Name)
-		return result, nil
+	if tpl.ID == 128 || tpl.ID == 2137 {
+		return nil, pkgerrors.ErrCannotUseItem
 	}
+	result := NewEffectResult()
 	result.Message = fmt.Sprintf("Đã sử dụng %s.", tpl.Name)
 	return result, nil
 }

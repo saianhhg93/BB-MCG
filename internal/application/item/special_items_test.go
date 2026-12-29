@@ -7,6 +7,7 @@ import (
 	apptitle "mcgame-server/internal/application/title"
 	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
+	pkgerrors "mcgame-server/pkg/errors"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -84,9 +85,20 @@ func TestSpecialItems_MonsterHeart_Courage_Festival_Title_Fashion_SecretPassage(
 		return res
 	}
 
-	res128 := useTpl(1, 128)
-	if res128["teleport_map_id"] != 140106 {
-		t.Fatalf("expected teleport_map_id=140106, got %v", res128["teleport_map_id"])
+	repo.items[1] = &domainitem.Item{
+		ID:          1,
+		CharacterID: 1,
+		TemplateID:  128,
+		ItemType:    domainitem.ItemTypeConsumable,
+		SlotType:    domainitem.SlotTypeBag,
+		SlotIndex:   1,
+		StackCount:  1,
+	}
+	if _, _, err := svc.UseItem(context.Background(), char, 1, nil); !pkgerrors.Is(err, pkgerrors.ErrCannotUseItem) {
+		t.Fatalf("expected ErrCannotUseItem for legacy UseItem(128), got %v", err)
+	}
+	if repo.items[1] == nil || repo.items[1].StackCount != 1 {
+		t.Fatalf("expected item 128 stack preserved on legacy path, got %+v", repo.items[1])
 	}
 
 	res5324 := useTpl(2, 5324)

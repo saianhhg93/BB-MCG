@@ -83,6 +83,7 @@ type Handler struct {
 	pendingGiftBoxes       map[int64]*pendingGiftBox
 	pendingGiftBoxesMu     sync.Mutex
 	startSummonBattle      SummonBattleStarter
+	tunnelScrollRunner     TunnelScrollRunner
 	groupStateRefresher    func(ctx context.Context, groupID int64)
 	groupPersonalLeave     func(ctx context.Context, charID int64)
 	mwSkillGranter         MWSkillGranter

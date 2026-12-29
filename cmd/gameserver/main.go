@@ -925,6 +925,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	authHandler.SetLottoService(lottoService)
 	npcHandler.SetLottoService(lottoService)
 	itemHandler.SetSummonBattleStarter(npcHandler.StartSummonBattle)
+	itemHandler.SetTunnelScrollRunner(npcHandler)
 	lottoHandler := lottohandler.NewHandler(lottoService, log)
 	lottoHandler.RegisterHandlers(dispatcher)
 
