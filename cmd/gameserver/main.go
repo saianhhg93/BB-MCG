@@ -42,6 +42,7 @@ import (
 	appfairy "mcgame-server/internal/application/fairy"
 	appfarm "mcgame-server/internal/application/farm"
 	appfestival "mcgame-server/internal/application/festival"
+	appfishing "mcgame-server/internal/application/fishing"
 	appflop "mcgame-server/internal/application/floppass"
 	appgroup "mcgame-server/internal/application/group"
 	appguild "mcgame-server/internal/application/guild"
@@ -126,6 +127,7 @@ import (
 	exchangehandler "mcgame-server/internal/presentation/rtmp/handlers/exchange"
 	fairyhandler "mcgame-server/internal/presentation/rtmp/handlers/fairy"
 	farmhandler "mcgame-server/internal/presentation/rtmp/handlers/farm"
+	fishinghandler "mcgame-server/internal/presentation/rtmp/handlers/fishing"
 	floppasshandler "mcgame-server/internal/presentation/rtmp/handlers/floppass"
 	gamedatahandler "mcgame-server/internal/presentation/rtmp/handlers/gamedata"
 	grouphandler "mcgame-server/internal/presentation/rtmp/handlers/group"
@@ -1232,6 +1234,19 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		mazeHandler.OnLogin(char.ID)
 	})
 
+	fishingService := appfishing.NewService(appfishing.Deps{
+		Store: postgres.NewFishingRepository(gameDb), Chars: charService, Items: itemService, Buffs: buffService, Skills: skillService,
+		Titles: titleService, Achievements: achievementService, Data: gameDataManager, Logger: log,
+	})
+	fishingHandler := fishinghandler.NewHandler(fishinghandler.Deps{
+		Contest: fishingService, Items: itemService, Scenes: sceneHandler, Places: sceneService, Data: gameDataManager,
+		Levels: eventBus, Server: rtmpServer, OpenShop: npcHandler.OpenShop, Logger: log,
+	})
+	itemService.SetFishingContestGate(fishingService)
+	shopService.SetFishingContestDesk(fishingService)
+	npcHandler.SetFishingContest(fishingHandler)
+	sceneHandler.SetFishingSpawns(fishingHandler)
+
 	magicKingService := appmagicking.NewService(phase5SunkenMKRepo, characterRepo, petRepo, p5ItemAdapter, log)
 	magicKingHandler := magickinghandler.NewHandler(magicKingService, rtmpServer.GetSceneManager())
 	magicKingHandler.SetSceneTransporter(sceneHandler)
@@ -1322,6 +1337,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	eventLifecycleScheduler := appevents.NewLifecycleScheduler(worldBossService, bloodyBattleService, magicKingService, log)
 	eventLifecycleScheduler.SetDXDLifecycle(appinstance.NewDXDLifecycle(instanceService, rtmpServer))
 	eventLifecycleScheduler.SetDungeonRunLifecycle(dungeonLifecycle)
+	eventLifecycleScheduler.SetFishingLifecycle(fishingHandler)
 	eventLifecycleScheduler.SetTrialsLifecycle(&trialsTimeoutAdapter{
 		svc:        instanceService,
 		rtmpServer: rtmpServer,

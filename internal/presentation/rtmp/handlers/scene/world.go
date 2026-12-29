@@ -111,6 +111,9 @@ func (h *Handler) buildNPCList(ctx context.Context, characterID int64, mapID, ch
 		npcList[strconv.Itoa(n.InstanceID)] = entry
 	}
 	h.addDungeonSpawns(npcList, characterID, mapID)
+	if h.fishingSpawns != nil {
+		h.fishingSpawns.AddTo(npcList, mapID, channelID)
+	}
 
 	if h.farmService == nil || !farmhandler.IsFarmMap(mapID) {
 		return npcList, nil

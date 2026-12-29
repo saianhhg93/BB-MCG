@@ -770,6 +770,10 @@ func (h *Handler) QuitGatheringClinet(ctx *rtmp.RPCContext, args []interface{}) 
 		return map[string]interface{}{"success": true, "plotId": task.plotNPCID}, nil
 	}
 
+	if h.fishingContest != nil && h.fishingContest.Cancel(ctx.Connection) {
+		return map[string]interface{}{"success": true}, nil
+	}
+
 	if task := h.cancelFishingTask(ctx.ConnID); task != nil {
 		_ = ctx.Connection.SendCallback("quitGathering", nil)
 		_ = ctx.Connection.SendCallback("onSetCharState", map[string]interface{}{"cid": ctx.CharacterID, "state": 1})

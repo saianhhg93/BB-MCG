@@ -128,6 +128,9 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 	if handled, err := h.tryHandleFarmNPCClick(ctx, characterID, npcID); handled || err != nil {
 		return nil, err
 	}
+	if h.fishingContest != nil && h.fishingContest.Click(ctx, characterID, npcID) {
+		return nil, nil
+	}
 	npcID, spawn, valid := h.resolveDungeonSpawn(ctx, characterID, npcID)
 	if !valid {
 		return nil, nil
@@ -435,28 +438,6 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 			{"label": "Nhận và dùng thuốc tiềm năng", "func": "potential_drug_use"},
 			{"label": "Thuốc tiềm năng là gì ?", "func": "potential_drug_info"},
 			{"label": "Bạn đã đổi lấy bao nhiêu thuốc rồi", "func": "potential_drug_count"},
-		}
-
-		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName, content, options); err != nil {
-			h.logger.Error("Failed to send onList callback", zap.Error(err))
-		}
-		return nil, nil
-	}
-
-	if npcID == 1572 {
-		npcName := "Cuộc thi câu cá"
-		if h.gameData != nil {
-			if npc := h.gameData.GetNPC(npcID); npc != nil {
-				npcName = npc.Name
-			}
-		}
-
-		content := "Chào mừng các bạn đến Cuộc thi câu cá !! Người thắng cuộc không chỉ nhận được những danh hiệu quý giá mà còn có thể nhận được các phần thưởng giá trị!\n\n<font color=\"#FF0000\">Thời gian: 14:00~15:00 Chủ nhật hàng tuần</font>"
-		options := []map[string]interface{}{
-			{"label": "Vào nơi thi câu cá", "func": "fishing_enter"},
-			{"label": "Quy định cuộc thi", "func": "fishing_rules"},
-			{"label": "Xem bảng xếp hạng", "func": "fishing_ranking"},
-			{"label": "Nhận thưởng bù", "func": "fishing_reward"},
 		}
 
 		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName, content, options); err != nil {

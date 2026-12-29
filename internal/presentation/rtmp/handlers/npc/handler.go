@@ -71,6 +71,7 @@ type Handler struct {
 	quizDesk            quizDesk
 	spawnRunners        map[string]SpawnRunner
 	towerDesk           TowerDesk
+	fishingContest      FishingContest
 	corridorService     *stagerun.CorridorService
 	stageCombat         StageCombatStarter
 	trialsTrainer       TrialsTrainerHandler

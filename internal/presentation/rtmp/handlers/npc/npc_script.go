@@ -62,6 +62,9 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if h.handleTetEnvoyScript(ctx, characterID, funcID) {
 		return nil, nil
 	}
+	if h.fishingContest != nil && h.fishingContest.Script(ctx, characterID, funcID) {
+		return nil, nil
+	}
 
 	if strings.HasPrefix(funcID, "buy_fairy_") {
 		if tid, err := strconv.Atoi(funcID[len("buy_fairy_"):]); err == nil {
@@ -436,14 +439,6 @@ Sau khi tinh linh ở trạng thái {Thủ hộ} thì có thể tăng 5 thuộc 
 		ctx.Connection.SendCallback("onNpcMsg", 434, "Tính năng đang phát triển")
 	case "potential_drug_use", "potential_drug_info", "potential_drug_count":
 		ctx.Connection.SendCallback("onNpcMsg", 1666, "Tính năng đang phát triển")
-	case "fishing_enter":
-		ctx.Connection.SendCallback("onNpcMsg", 1572, "Cuộc thi câu cá diễn ra từ 14h đến 15h Chủ nhật hàng tuần tại kênh 1, mọi người")
-	case "fishing_rules":
-		ctx.Connection.SendCallback("onNpcMsg", 1572, "Tính năng đang phát triển")
-	case "fishing_ranking":
-		ctx.Connection.SendCallback("onNpcMsg", 1572, "Bảng xếp hạng hiện tại đang trống")
-	case "fishing_reward":
-		ctx.Connection.SendCallback("onNpcMsg", 1572, "Ngươi không nằm trong top 3 thi câu cá, hãy cố gắng thêm nhé !")
 	case "battlefield_get_title":
 		ctx.Connection.SendCallback("onNpcMsg", 1860, "Tính năng đang phát triển")
 	case "battlefield_view_rewards":
