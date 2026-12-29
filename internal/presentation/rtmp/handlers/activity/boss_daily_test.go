@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"testing"
 
+	appactivity "mcgame-server/internal/application/activity"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
 
@@ -29,8 +30,8 @@ func TestBossDailyGetData_ReturnsDefaultPayload(t *testing.T) {
 	if !ok {
 		t.Fatalf("payload.total type = %T, want int", payload["total"])
 	}
-	if total != bossDailyDefaultTotal {
-		t.Fatalf("payload.total = %d, want %d", total, bossDailyDefaultTotal)
+	if total != appactivity.BossDailyDefaultTotal {
+		t.Fatalf("payload.total = %d, want %d", total, appactivity.BossDailyDefaultTotal)
 	}
 
 	currentTime, ok := payload["t"].(int64)

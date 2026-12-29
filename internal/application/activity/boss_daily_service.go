@@ -17,7 +17,7 @@ import (
 	"go.uber.org/zap"
 )
 
-const bossDailyDefaultTotal = 16
+const BossDailyDefaultTotal = 10
 
 type BossDailyBattleValidation struct {
 	State     *domainactivity.BossDailyState
@@ -88,7 +88,7 @@ func (s *BossDailyService) GetBossDailyData(ctx context.Context, characterID int
 
 	currentTime := now.UnixMilli()
 	payload := map[string]interface{}{
-		"total": bossDailyDefaultTotal,
+		"total": BossDailyDefaultTotal,
 		"t":     currentTime,
 		"data": map[string]interface{}{
 			"d":    currentDay,
@@ -120,7 +120,7 @@ func (s *BossDailyService) ValidateBossDailyBattle(ctx context.Context, characte
 	if state.IsNewDay(currentDay) {
 		state.Reset(currentDay, now.UnixMilli())
 	}
-	if state.UsedCount >= bossDailyDefaultTotal {
+	if state.UsedCount >= BossDailyDefaultTotal {
 		return nil, errors.New("daily boss limit reached")
 	}
 
@@ -225,7 +225,7 @@ func (s *BossDailyService) BossDailyFinishByCard(ctx context.Context, characterI
 		_ = s.charRepo.Update(ctx, char)
 		return errors.New("boss not defeated today")
 	}
-	if state.UsedCount >= bossDailyDefaultTotal {
+	if state.UsedCount >= BossDailyDefaultTotal {
 		return errors.New("daily boss limit reached")
 	}
 

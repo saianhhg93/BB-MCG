@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strconv"
 
+	appactivity "mcgame-server/internal/application/activity"
 	appcombat "mcgame-server/internal/application/combat"
 	combatdomain "mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -17,8 +18,6 @@ import (
 
 	"go.uber.org/zap"
 )
-
-const bossDailyDefaultTotal = 16
 
 func safeRequestContext(ctx *rtmp.RPCContext) context.Context {
 	if ctx != nil && ctx.Context != nil {
@@ -55,7 +54,7 @@ func (h *Handler) BossDailyGetData(ctx *rtmp.RPCContext, args []interface{}) (in
 	h.logger.Info("BossDailyGetData: returning boss daily payload",
 		zap.Uint32("conn_id", ctx.ConnID),
 		zap.Int64("character_id", characterID),
-		zap.Int("total", bossDailyDefaultTotal))
+		zap.Int("total", appactivity.BossDailyDefaultTotal))
 
 	return payload, nil
 }
@@ -305,7 +304,7 @@ func defaultBossDailyPayload() map[string]interface{} {
 	now := gametime.Now()
 	currentTime := now.UnixMilli()
 	return map[string]interface{}{
-		"total": bossDailyDefaultTotal,
+		"total": appactivity.BossDailyDefaultTotal,
 		"t":     currentTime,
 		"data": map[string]interface{}{
 			"d":    gametime.CycleDayMDW(now),

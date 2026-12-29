@@ -1,4 +1,4 @@
-// Regression tests for FIX_21.3 BossDaily 16-cap/card reset and year-qualified VIP monthly cycle keys.
+// Regression tests for FIX_21.3 / FIX_88 BossDaily 10-cap/card reset and year-qualified VIP monthly cycle keys.
 package activity
 
 import (
@@ -11,13 +11,13 @@ import (
 	"go.uber.org/zap"
 )
 
-func TestBossDaily_Cap16AndCardResetAcrossICTDay(t *testing.T) {
+func TestBossDaily_Cap10AndCardResetAcrossICTDay(t *testing.T) {
 	char := newTestChar(99)
 	day1 := time.Date(2026, 8, 10, 23, 50, 0, 0, gametime.ICT)
 	day2 := time.Date(2026, 8, 11, 0, 5, 0, 0, gametime.ICT)
 	char.BossDaily = map[string]interface{}{
 		"d": bossDailyCycleDay(day1),
-		"n": 15,
+		"n": 9,
 		"dfd": map[string]interface{}{
 			"2204": 2204,
 		},
@@ -28,10 +28,10 @@ func TestBossDaily_Cap16AndCardResetAcrossICTDay(t *testing.T) {
 	svc.SetNowFunc(fixedTime(day1))
 
 	if err := svc.BossDailyFinishByCard(context.Background(), 99, 2204); err != nil {
-		t.Fatalf("expected 16th attempt via card to succeed, got %v", err)
+		t.Fatalf("expected 10th attempt via card to succeed, got %v", err)
 	}
 	if _, err := svc.ValidateBossDailyBattle(context.Background(), 99, 2204); err == nil {
-		t.Fatalf("expected 17th attempt blocked by 16 cap")
+		t.Fatalf("expected 11th attempt blocked by 10 cap")
 	}
 
 	svc.SetNowFunc(fixedTime(day2))

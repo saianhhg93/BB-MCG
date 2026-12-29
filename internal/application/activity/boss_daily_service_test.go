@@ -37,8 +37,8 @@ func TestGetBossDailyData_NewState(t *testing.T) {
 	}
 
 	total, ok := payload["total"].(int)
-	if !ok || total != 16 {
-		t.Fatalf("total = %v, want 16", payload["total"])
+	if !ok || total != 10 {
+		t.Fatalf("total = %v, want 10", payload["total"])
 	}
 
 	data := payload["data"].(map[string]interface{})
