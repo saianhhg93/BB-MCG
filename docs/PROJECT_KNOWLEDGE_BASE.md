@@ -90,6 +90,7 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 - [Thi Câu Cá](memory/fishing-contest.md) — cuộc thi Chủ nhật 14–15h, mồi, điểm, xếp hạng và nhận thưởng bù (`FIX_91`).
 - [Chu Ma Điện](memory/demon-hall.md) — sảnh chung 13–14h mỗi ngày ở kênh 7, Thống Lĩnh, Chu Ma Vương, rương và số tự đặt (`FIX_92`).
 - [Thế Giới Số](memory/digital-world.md) — phụ bản cấp 151 từ 2 người (578–580), Tiểu Q, 25 cổng chân lý, Ác Ma Thú, trưởng phiên cố định và số tự đặt (`FIX_93`).
+- [Không Gian Ma Chiến](memory/war-space.md) — map 47, cửa 175 vàng, boss Ma Chiến và cổng miễn phí, Thiếu Dưỡng Khí, lắp ráp Dê Con II và số tự đặt (`FIX_94`).
 - [Mini-Games System](memory/minigames.md) — `FEAT_08B` 52 RPCs (`Duiduipeng`, `Sudoku`, `SmallGame`, `HorseRace`, `Monopoly`, `Diabetes`, `Wasteland`, `XCDS`, `TripleTown`, `Hula`, `Quiz/Tickets/MQDT`, `CardGamePoker` incl. `FIX_24` `CardGamePoker` 5-RPC flow & anti-dupe).
 - [Events, Lottery, Welfare & Flop Pass](memory/events-lottery-floppass.md) — `FEAT_08C` 93 RPCs (`lotto`, `floppass`, `phase6events` incl. WaWa, Anniversary, Commercial/Welfare, MYTC, TXKC, MCZD, Seasonal, and final 3 stubs -> `0` compat / `0` stub remaining).
 - [TBL_ANSWER](database/details/TBL_ANSWER.md) — 3627 quiz questions; t/a/b/c/d/r fields for Maze and Answer panel events.

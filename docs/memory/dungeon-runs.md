@@ -96,6 +96,7 @@ A dungeon is one `DungeonSpec` registered by `init()` in `internal/application/d
 - Expired totems return when the lifecycle tick runs (30 s) or at the next totem win.
 
 `FIX_93` added `FixedLeader`, `DailyTask`, `Share`, `Weaken`, `AnyMember`, `Landing`, `Standing` and `ActionTalk`; see [Thế Giới Số](digital-world.md).
+`FIX_94` added `EntryBuffID` and `EntryBuffFor` (a buff given on entry that blocks the next entry); see [Không Gian Ma Chiến](war-space.md).
 
 ## Liệt Diễm Thâm Uyên (Maps 517–520)
 
