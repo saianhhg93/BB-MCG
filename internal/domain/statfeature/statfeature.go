@@ -60,6 +60,7 @@ const (
 	FeatureMaze            = "maze"
 	FeatureSTH             = "secret_treasure_hunt"
 	FeatureAutoTask        = "auto_task"
+	FeatureAutoDungeon     = "auto_dungeon"
 	FeatureLoopBossSummon  = "loop_boss_summon"
 	FeatureMinigame        = "minigame"
 	FeatureFlopPass        = "flop_pass"

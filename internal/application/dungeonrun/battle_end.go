@@ -59,6 +59,13 @@ func CalcFinalReward(final *FinalReward, level int, rollFn func() float64) Pendi
 	return calcFinalReward(final, level, FullPercent, rollFn)
 }
 
+func CalcFinalRewardForSpec(spec DungeonSpec, difficulty, level int, rollFn func() float64) PendingReward {
+	if rollFn == nil {
+		rollFn = rand.Float64
+	}
+	return calcFinalReward(spec.Final, level, spec.DifficultyAt(difficulty).RewardPct, rollFn)
+}
+
 func calcFinalReward(final *FinalReward, level, rewardPct int, rollFn func() float64) PendingReward {
 	var reward PendingReward
 	if final == nil {
