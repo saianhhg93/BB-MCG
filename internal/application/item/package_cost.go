@@ -24,7 +24,7 @@ func IsPackageTemplate(tpl *models.ItemTemplateTemplate) bool {
 }
 
 func PackageOpenCost(tpl *models.ItemTemplateTemplate) int64 {
-	if !IsPackageTemplate(tpl) {
+	if tpl == nil || hasUsageHint(int(tpl.ID)) || !IsPackageTemplate(tpl) {
 		return 0
 	}
 	text := strings.Join(strings.Fields(tpl.Description), " ")
@@ -44,7 +44,7 @@ func PackageOpenCost(tpl *models.ItemTemplateTemplate) int64 {
 }
 
 func (s *Service) IsChoicePackage(tpl *models.ItemTemplateTemplate) bool {
-	if !IsPackageTemplate(tpl) || s.gameDataRec == nil {
+	if tpl == nil || hasUsageHint(int(tpl.ID)) || !IsPackageTemplate(tpl) || s.gameDataRec == nil {
 		return false
 	}
 	if len(petStoneChoiceBagIDs(int(tpl.ID))) > 0 {

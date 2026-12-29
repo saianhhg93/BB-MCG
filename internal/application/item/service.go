@@ -1380,6 +1380,10 @@ func (s *Service) UseItemOnTarget(ctx context.Context, charID int64, slotID int6
 		return nil, pkgerrors.ErrItemNotOwned
 	}
 
+	if hasUsageHint(it.TemplateID) {
+		return nil, pkgerrors.ErrCannotUseItem
+	}
+
 	// For target items (like identification scrolls), consume the item
 	// In real implementation, this would identify/upgrade the target item
 	it.StackCount--
