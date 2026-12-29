@@ -243,28 +243,14 @@ func (h *Handler) runRandomEncounterCheck(
 					mapLevel = int(mt.Lv)
 				}
 			}
+			scaledLevel, useScaled := h.encounterScaledLevel(ctx.Context, currentMapID, battleRoster, char.Level)
 			creatureTemplates := make([]appcombat.NPCTemplateData, 0, len(selectedMapCreatures))
 			for _, mc := range selectedMapCreatures {
 				creature := h.gameData.GetCreature(int(mc.Cid))
 				if creature == nil {
 					continue
 				}
-				level := int(mc.Level)
-				if level <= 0 {
-					level = int(creature.UseLv)
-				}
-				if level <= 0 && mapLevel > 0 {
-					level = mapLevel
-				}
-				if level <= 0 {
-					level = 10
-				}
-				template := appcombat.CalculateCreatureStats(creature, level)
-				template = appcombat.NormalizeEncounterTemplateForPlayer(template, char.Level)
-				template.Exp = int(mc.Exp)
-				template.ExpMulti = mc.ExpMulti
-				template.BossFlag = int(mc.BossFlag)
-				template.WithCloud = int(mc.WithCloud)
+				template := buildEncounterTemplate(creature, mc, mapLevel, char.Level, scaledLevel, useScaled)
 				creatureTemplates = append(creatureTemplates, template)
 			}
 

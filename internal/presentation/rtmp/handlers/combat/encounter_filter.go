@@ -11,10 +11,24 @@ import (
 const (
 	khongGianFloor2MapID      = 577
 	mysteriousMonsterCreature = 591
+	matDaoFloor1MapID         = 140106
+	matDaoFloor2MapID         = 140105
+	matDaoFloor3MapID         = 140104
+	matDaoFloor12BossID       = 452
+	matDaoFloor3BossID        = 727
 )
 
 func isAllowedBossRandomEncounter(mapID, creatureID int) bool {
-	return mapID == khongGianFloor2MapID && creatureID == mysteriousMonsterCreature
+	if mapID == khongGianFloor2MapID && creatureID == mysteriousMonsterCreature {
+		return true
+	}
+	if (mapID == matDaoFloor1MapID || mapID == matDaoFloor2MapID) && creatureID == matDaoFloor12BossID {
+		return true
+	}
+	if mapID == matDaoFloor3MapID && creatureID == matDaoFloor3BossID {
+		return true
+	}
+	return false
 }
 
 func filterRandomEncounterCreatures(mapID int, mapCreatures []*models.MapCreatureTemplate) []*models.MapCreatureTemplate {

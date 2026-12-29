@@ -32,13 +32,14 @@ type NPCTemplateData struct {
 	Dodge        int
 	Critical     int
 	ResiDefy     int
-	Element      int
-	Exp          int
-	ExpMulti     float64
+	Element                int
+	Exp                    int
+	ExpMulti               float64
+	SkipEncounterNormalize bool
 }
 
 func NormalizeEncounterTemplateForPlayer(template NPCTemplateData, playerLevel int) NPCTemplateData {
-	if template.BossFlag > 0 {
+	if template.BossFlag > 0 || template.SkipEncounterNormalize {
 		return template
 	}
 	effectiveLevel := clampEncounterLevel(template.Level, playerLevel)
