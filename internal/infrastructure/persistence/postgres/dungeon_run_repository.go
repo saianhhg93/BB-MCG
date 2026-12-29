@@ -171,6 +171,36 @@ func (r *DungeonRunRepository) ListDailyRewarded(ctx context.Context, dungeon, d
 	return pgx.CollectRows(rows, pgx.RowTo[int64])
 }
 
+func (r *DungeonRunRepository) ReserveAutoDungeon(ctx context.Context, charID int64, dungeon, day string) (bool, error) {
+	var ok bool
+	err := r.pool.QueryRow(
+		ctx,
+		"select player.reserve_auto_dungeon($1, $2, $3::text::date)",
+		charID, dungeon, day,
+	).Scan(&ok)
+	return ok, err
+}
+
+func (r *DungeonRunRepository) ReleaseAutoDungeon(ctx context.Context, charID int64, dungeon, day string) (bool, error) {
+	var ok bool
+	err := r.pool.QueryRow(
+		ctx,
+		"select player.release_auto_dungeon($1, $2, $3::text::date)",
+		charID, dungeon, day,
+	).Scan(&ok)
+	return ok, err
+}
+
+func (r *DungeonRunRepository) HasClearedDungeon(ctx context.Context, charID int64, dungeon string, minDifficulty int) (bool, error) {
+	var ok bool
+	err := r.pool.QueryRow(
+		ctx,
+		"select player.has_cleared_dungeon($1, $2, $3)",
+		charID, dungeon, minDifficulty,
+	).Scan(&ok)
+	return ok, err
+}
+
 func (r *DungeonRunRepository) ClaimMemberReward(ctx context.Context, runID, charID int64) (bool, error) {
 	var ok bool
 	err := r.pool.QueryRow(
