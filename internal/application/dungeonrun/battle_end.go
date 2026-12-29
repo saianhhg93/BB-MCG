@@ -104,10 +104,10 @@ func recordWin(rule BattleRule, p *Progress, playerIDs []int64, rollFn func() fl
 		changed = setFlag(&p.KilledBosses, rule.NPCID) || changed
 	}
 	for _, charID := range playerIDs {
-		if charID <= 0 || p.Claimed(rule.NPCID, charID) {
+		if charID <= 0 || rule.Share == nil && p.Claimed(rule.NPCID, charID) {
 			continue
 		}
-		owed := rule.GrantItemID > 0 || (firstWin && rule.MoneyChance > 0 && rollFn() < rule.MoneyChance)
+		owed := rule.GrantItemID > 0 || rule.Share != nil && firstWin || (firstWin && rule.MoneyChance > 0 && rollFn() < rule.MoneyChance)
 		if owed && setMemberFlag(&p.Owed, rule.NPCID, charID) {
 			changed = true
 		}
@@ -178,4 +178,5 @@ func (s *Service) OnStageBattleEnd(
 				zap.Error(err))
 		}
 	}
+	s.recordDailyTask(ctx, spec, ev.PlayerIDs)
 }

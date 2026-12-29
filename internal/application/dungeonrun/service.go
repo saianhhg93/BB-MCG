@@ -26,6 +26,8 @@ type Service struct {
 	onSpawns       SpawnCallback
 	spawnSources   map[string]SpawnSource
 	homeSources    map[string]HomeSource
+	roll           func(n int) int
+	onDailyTask    DailyTaskRecorder
 }
 
 func NewService(repo Repository) *Service {
@@ -381,6 +383,9 @@ func (s *Service) markLeft(ctx context.Context, runID, charID int64, notify bool
 	}
 	s.mu.Unlock()
 
+	if notifyRun != nil && s.abandonWithoutLeader(ctx, notifyRun) {
+		notifyRun.Progress.Abandoned = true
+	}
 	if notifyFn != nil && notifyRun != nil {
 		notifyFn(notifyRun, res.OldLeaderID, res.NewLeaderID)
 	}

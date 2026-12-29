@@ -57,6 +57,8 @@ type DungeonSpec struct {
 	QuestNeeds   map[int]QuestNeed
 	Difficulties []Difficulty
 	Rejoin       bool
+	FixedLeader  bool
+	DailyTask    string
 }
 
 var (

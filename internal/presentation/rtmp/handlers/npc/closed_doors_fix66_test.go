@@ -41,7 +41,7 @@ func TestFIX66D5_ClosedEmptyMapDoorsBlocked(t *testing.T) {
 	conn.SetTransport(tr)
 	ctx := &rtmp.RPCContext{Context: context.Background(), ConnID: 1, CharacterID: "1", Connection: conn}
 	h := &Handler{logger: zap.NewNop()}
-	for _, target := range []int{515, 578, 2005} {
+	for _, target := range []int{515, 2005} {
 		spec := &classicInstanceSpec{Key: "closed", Name: "Closed", MinLevel: 1, TicketID: 2246, TargetMap: target}
 		if err := h.enterClassicInstance(ctx, 1, 199, spec); err != nil {
 			t.Fatalf("enterClassicInstance(%d) err=%v", target, err)

@@ -65,7 +65,7 @@ func ExitMapOf(mapID int, run *Run) int {
 	if run != nil {
 		spec, ok = SpecByKey(run.Dungeon)
 	}
-	if ok && spec.Rejoin {
+	if ok && (spec.Rejoin || spec.FixedLeader) {
 		return spec.ExitMap
 	}
 	return SafeReturnMapID

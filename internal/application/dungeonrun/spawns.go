@@ -28,6 +28,7 @@ type SpawnRule struct {
 	PerWin   int
 	MaxExtra int
 	Name     string
+	Standing int
 }
 
 type Spawn struct {
@@ -79,7 +80,7 @@ func (r SpawnRule) liveCopies(p *Progress) int {
 }
 
 func (r SpawnRule) visible(p *Progress, slot int) bool {
-	if slot < 0 || slot >= r.liveCopies(p) || !p.AllDone(r.Needs) || p.Done(r.NPCID) || p.gone(r.NPCID, slot) {
+	if slot < 0 || !r.renews() && slot >= r.liveCopies(p) || !p.AllDone(r.Needs) || p.Done(r.NPCID) || r.taken(p, slot) {
 		return false
 	}
 	if _, down := p.DownAt[r.NPCID]; down {
@@ -104,14 +105,18 @@ func (s DungeonSpec) spawnsOn(runID int64, p *Progress, mapID int) []Spawn {
 	base := SpawnBase(runID)
 	index := 0
 	for _, rule := range s.Spawns {
-		for slot, point := range rule.Points {
-			id := base + index
-			index++
-			if rule.MapID != mapID || !rule.visible(p, slot) {
-				continue
+		if rule.MapID == mapID {
+			for _, slot := range rule.slots(p) {
+				if !rule.visible(p, slot) {
+					continue
+				}
+				point := rule.Points[slot%len(rule.Points)]
+				out = append(out, Spawn{
+					ID: base + index + slot%rule.idWidth(), NPCID: rule.NPCID, MapID: mapID, Slot: slot, X: point.X, Y: point.Y, Name: rule.Name,
+				})
 			}
-			out = append(out, Spawn{ID: id, NPCID: rule.NPCID, MapID: mapID, Slot: slot, X: point.X, Y: point.Y, Name: rule.Name})
 		}
+		index += rule.idWidth()
 	}
 	return out
 }

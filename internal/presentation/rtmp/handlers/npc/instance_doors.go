@@ -52,9 +52,10 @@ var instanceDoorSpecs = []instanceDoorSpec{
 		Prompt: "Lang Huyệt Động là sào huyệt sói dữ. Yêu cầu cấp 100 và mang theo [Răng Sói Bạch Kim].",
 	},
 	{
-		NPCID: 2411, Key: "the_gioi_so", Name: "Thế Giới Số",
-		MinLevel: 60, TicketID: 0, TicketName: "", TargetMap: 578,
-		Prompt: "Chào mừng đến cổng dịch chuyển Thế Giới Số (cấp 60 trở lên có thể tiến vào).",
+		NPCID: dungeonrun.DigitalDoorNPCID, Key: dungeonrun.DigitalWorldKey, Name: "Thế Giới Số",
+		MinLevel: dungeonrun.DigitalMinLevel, TicketID: dungeonrun.DigitalTicketID, TicketName: dungeonrun.DigitalTicketName,
+		TargetMap: dungeonrun.DigitalForestMap, RequiredMap: dungeonrun.DigitalExitMap,
+		Prompt: "Thế Giới Số đang bị Ác Ma Thú thống trị. Cần nhóm từ 2 người, cấp 151 trở lên, mỗi người mang theo một [Thời Không Đăng] còn hạn (nhận nhiệm vụ ở Sứ Giả Mở Phụ Bản). Mỗi ngày vào một lần, tối đa 180 phút. Trưởng nhóm lúc vào phải ở lại đến cuối, nếu rời đi thì cả phiên kết thúc.",
 	},
 	{
 		NPCID: 2513, Key: "tham_hiem_di_tich", Name: "Thám Hiểm Di Tích",
@@ -102,9 +103,24 @@ var instanceExitSpecs = []instanceExitSpec{
 		Prompt: "Lạc Viên đã yên bình trở lại. Bạn có muốn rời khỏi đây không?",
 	},
 	{
-		NPCID: 2412, Name: "Huyền Nội Lão Nhân",
-		TargetMap: 88, TargetName: "Thiên Không Thành",
-		Prompt: "Chào mừng đến Thế Giới Số. Bạn muốn quay về Thiên Không Thành bất cứ lúc nào cũng được.", KeepQuests: true,
+		NPCID: dungeonrun.DigitalForestElderNPCID, Name: "Huyền Nội Lão Nhân",
+		TargetMap: dungeonrun.DigitalExitMap, TargetName: "Thiên Không Thành", RequiredMap: dungeonrun.DigitalForestMap,
+		Prompt: "Chào mừng đến Thế Giới Số. Hãy chia nhau đi tìm Tiểu Q. Rời khỏi đây thì không thể vào lại nếu không có Thời Không Đăng mới.", KeepQuests: true,
+	},
+	{
+		NPCID: dungeonrun.DigitalTruthElderNPCID, Name: "Huyền Nội Lão Nhân",
+		TargetMap: dungeonrun.DigitalExitMap, TargetName: "Thiên Không Thành", RequiredMap: dungeonrun.DigitalTruthMap,
+		Prompt: "Nơi này là Cánh cổng chân lý, có 4 con quái thú, nhưng chỉ có 1 con nói thật. Hãy dựa vào trí thông minh của mình để tìm ra con đường đúng mà rời khỏi đây nhé.",
+	},
+	{
+		NPCID: dungeonrun.DigitalIslandElderNPCID, Name: "Huyền Nội Lão Nhân",
+		TargetMap: dungeonrun.DigitalExitMap, TargetName: "Thiên Không Thành", RequiredMap: dungeonrun.DigitalIslandMap,
+		Prompt: "Thế Giới Số là nơi Ác Ma Thú thống trị, ngươi nhất định phải đánh bại hắn. Hạ Tiểu Ma Thú trên đảo sẽ làm hắn yếu đi.", KeepQuests: true,
+	},
+	{
+		NPCID: dungeonrun.DigitalGuideNPCID, Name: "Sứ Giả Tiếp Đón",
+		TargetMap: dungeonrun.DigitalExitMap, TargetName: "Thiên Không Thành", RequiredMap: dungeonrun.DigitalIslandMap,
+		Prompt: "Ác Ma Thú đã bị đánh bại. Đừng quên Bảo Rương Số trước khi rời đi.",
 	},
 	{
 		NPCID: 2486, Name: "Bậc Thầy Cơ Quan",
@@ -301,7 +317,7 @@ func (h *Handler) enterClassicInstance(ctx *rtmp.RPCContext, characterID int64, 
 			return h.enterDungeonAt(ctx, characterID, npcID, runSpec, spec.Difficulty, false)
 		}
 	}
-	if spec != nil && (spec.TargetMap == 515 || spec.TargetMap == 578 || spec.TargetMap == 2005) {
+	if spec != nil && (spec.TargetMap == 515 || spec.TargetMap == 2005) {
 		_ = ctx.Connection.SendCallback("onNpcMsg", npcID, "Tính năng này chưa mở.")
 		return nil
 	}

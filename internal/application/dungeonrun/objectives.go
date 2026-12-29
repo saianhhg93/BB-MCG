@@ -101,8 +101,8 @@ func (s *Service) recordBattleWin(spec DungeonSpec, rule BattleRule, runID int64
 		group.settle(p, now, s.activeMembers(runID))
 		return true
 	}
-	if len(spawn.Points) >= rule.WinsNeeded() {
-		p.setGone(rule.NPCID, slot)
+	if spawn.renews() || len(spawn.Points) >= rule.WinsNeeded() {
+		spawn.take(p, slot)
 	}
 	recordWin(rule, p, playerIDs, rollFn)
 	return true
@@ -121,17 +121,9 @@ func addUnits(p *Progress, npcID, units, required int) int {
 
 func (s *Service) Collect(ctx context.Context, runID int64, rule ActionRule, spawn Spawn) (int, error) {
 	total := 0
-	taken, err := s.mutateFlag(ctx, runID, func(p *Progress) bool {
-		if p.Done(spawn.NPCID) || p.gone(spawn.NPCID, spawn.Slot) {
-			return false
-		}
-		p.setGone(spawn.NPCID, spawn.Slot)
+	err := s.takeSpawn(ctx, runID, spawn, func(p *Progress) {
 		total = addUnits(p, spawn.NPCID, rule.PerClaim, rule.Required)
-		return true
 	})
-	if err == nil && !taken {
-		err = ErrSpawnGone
-	}
 	return total, err
 }
 
@@ -192,6 +184,19 @@ func QuestBlocked(run *Run, questID int) (string, bool) {
 	return need.Hint, true
 }
 
+func CreatureBeaten(run *Run, creatureID int) bool {
+	spec, ok := SpecByKey(run.Dungeon)
+	if !ok {
+		return false
+	}
+	for npcID, rule := range spec.Battles {
+		if rule.CreatureID == creatureID && run.Progress.KilledBosses[npcID] {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *Service) BattleNotice(runID int64, npcID int) string {
 	run, ok := s.GetRun(runID)
 	if !ok {
@@ -208,6 +213,9 @@ func (s *Service) BattleNotice(runID int64, npcID int) string {
 		}
 		need := group.required(len(run.ActiveMemberIDs()))
 		return fmt.Sprintf("Đã hạ %d/%d %s. Phải hạ đủ trong %d phút, nếu không chúng sẽ hồi lại.", len(p.DownAt), need, group.Label, int(group.Window.Minutes()))
+	}
+	if goal, counted := spec.Actions[npcID]; counted && goal.Required > 0 {
+		return fmt.Sprintf("%s: %d/%d.", goal.ItemName, min(p.Wins[npcID], goal.Required), goal.Required)
 	}
 	rule := spec.Battles[npcID]
 	left := rule.WinsNeeded() - p.Wins[npcID]

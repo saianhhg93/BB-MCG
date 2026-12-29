@@ -64,7 +64,9 @@ func (s *DungeonRewardService) settleOwed(ctx context.Context, conn *rtmp.Connec
 			conn = nil
 		}
 		rule := spec.Battles[npcID]
-		if rule.GrantItemID > 0 {
+		if rule.Share != nil {
+			err = s.giveWinShare(ctx, conn, char, *rule.Share)
+		} else if rule.GrantItemID > 0 {
 			err = s.giveOwedItem(ctx, conn, char.ID, rule)
 		} else {
 			err = s.GiveChestMoney(ctx, conn, char)

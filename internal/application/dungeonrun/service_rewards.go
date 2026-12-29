@@ -158,6 +158,9 @@ func (s *Service) TransferLeader(ctx context.Context, runID, newLeaderID int64) 
 	if s.repo == nil {
 		return false, ErrRunNotFound
 	}
+	if run, ok := s.GetRun(runID); ok && run.FixedLeader() {
+		return false, nil
+	}
 	ok, err := s.repo.SetLeader(ctx, runID, newLeaderID)
 	if err != nil || !ok {
 		return ok, err

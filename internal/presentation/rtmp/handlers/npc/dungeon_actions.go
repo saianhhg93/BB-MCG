@@ -36,29 +36,36 @@ type dungeonAction struct {
 	spawn  *dungeonrun.Spawn
 }
 
-func (h *Handler) clickDungeonAction(ctx *rtmp.RPCContext, charID int64, npcID int, spec dungeonrun.DungeonSpec, rule dungeonrun.ActionRule, spawn *dungeonrun.Spawn) error {
+func (h *Handler) openDungeonAction(ctx *rtmp.RPCContext, charID int64, npcID int, spec dungeonrun.DungeonSpec, rule dungeonrun.ActionRule, spawn *dungeonrun.Spawn) (dungeonAction, bool) {
 	if h.dungeonRuns == nil || h.itemService == nil {
 		h.dungeonNote(ctx, "Hệ thống phiên phó bản chưa sẵn sàng.")
-		return nil
+		return dungeonAction{}, false
 	}
 	if h.currentMap(ctx, charID) != rule.MapID {
 		h.dungeonNote(ctx, "Bạn không đứng cùng bản đồ với mục tiêu này.")
-		return nil
+		return dungeonAction{}, false
 	}
 	run, ok := h.dungeonRuns.ActiveRunForChar(charID)
 	if !ok || run.Dungeon != spec.Key {
 		h.dungeonNote(ctx, fmt.Sprintf("Bạn không thuộc phiên %s hợp lệ.", spec.Name))
-		return nil
+		return dungeonAction{}, false
 	}
 	if ctx.Connection.IsInBattle() {
 		h.dungeonNote(ctx, "Bạn đang trong trận đấu.")
-		return nil
+		return dungeonAction{}, false
 	}
 	if !run.Progress.AllDone(rule.Needs) {
 		h.dungeonNote(ctx, "Hãy đánh bại tất cả thủ lĩnh trước.")
+		return dungeonAction{}, false
+	}
+	return dungeonAction{charID: charID, npcID: npcID, spec: spec, rule: rule, run: run, spawn: spawn}, true
+}
+
+func (h *Handler) clickDungeonAction(ctx *rtmp.RPCContext, charID int64, npcID int, spec dungeonrun.DungeonSpec, rule dungeonrun.ActionRule, spawn *dungeonrun.Spawn) error {
+	act, ok := h.openDungeonAction(ctx, charID, npcID, spec, rule, spawn)
+	if !ok {
 		return nil
 	}
-	act := dungeonAction{charID: charID, npcID: npcID, spec: spec, rule: rule, run: run, spawn: spawn}
 	switch rule.Kind {
 	case dungeonrun.ActionStele:
 		h.fillDungeonStele(ctx, act)

@@ -265,7 +265,7 @@ func (s *Service) GetTeleportDestinationFromMap(sourceGateID, currentMapID int) 
 }
 
 func IsClosedEmptyMap(mapID int) bool {
-	return mapID == 515 || mapID == 578 || mapID == 2005
+	return mapID == 515 || mapID == 2005
 }
 
 func (s *Service) GetTeleportDestination(sourceGateID int) (*TeleportDestination, error) {

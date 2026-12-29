@@ -51,10 +51,7 @@ func (h *Handler) collectDungeonSpawn(ctx *rtmp.RPCContext, act dungeonAction) {
 		h.dungeonNote(ctx, "Không thể lưu tiến độ phó bản, vui lòng thử lại.")
 		return
 	}
-	h.tellDungeonGroup(ctx, act, fmt.Sprintf("%s: %d/%d.", act.rule.ItemName, total, act.rule.Required))
-	if total >= act.rule.Required {
-		h.tellDungeonGroup(ctx, act, act.rule.Done)
-	}
+	h.tellCollected(ctx, act, total)
 }
 
 func (h *Handler) tellDungeonGroup(ctx *rtmp.RPCContext, act dungeonAction, msg string) {

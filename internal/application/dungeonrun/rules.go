@@ -16,6 +16,7 @@ type GateRule struct {
 	KeyItemID    int
 	KeyItemName  string
 	Hint         string
+	Landing      *Point
 }
 
 type StartCondition int
@@ -56,6 +57,20 @@ type BattleRule struct {
 	Label        string
 	Hint         string
 	Fake         bool
+	AnyMember    bool
+	Share        *WinShare
+	Weaken       *WeakenRule
+}
+
+type WinShare struct {
+	ExpPermille   int
+	MoneyPermille int
+}
+
+type WeakenRule struct {
+	NPCID  int
+	PerWin int
+	Max    int
 }
 
 type ActionKind int
@@ -69,6 +84,7 @@ const (
 	ActionScatter
 	ActionCollect
 	ActionInfo
+	ActionTalk
 )
 
 type ActionRule struct {
@@ -85,6 +101,7 @@ type ActionRule struct {
 	Done     string
 	Missing  string
 	Success  string
+	Talk     []TalkOutcome
 }
 
 type RevealRule struct {

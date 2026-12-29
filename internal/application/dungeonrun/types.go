@@ -64,6 +64,8 @@ type Progress struct {
 	CorrectGates map[string]int         `json:"correctGates,omitempty"`
 	Gone         map[int]int64          `json:"gone,omitempty"`
 	DownAt       map[int]int64          `json:"downAt,omitempty"`
+	Turns        map[int]map[int]int    `json:"turns,omitempty"`
+	Abandoned    bool                   `json:"abandoned,omitempty"`
 	Ext          json.RawMessage        `json:"ext,omitempty"`
 }
 
@@ -94,6 +96,7 @@ func (p *Progress) Clone() Progress {
 	out.DownAt = maps.Clone(p.DownAt)
 	out.CorrectGates = maps.Clone(p.CorrectGates)
 	out.Ext = slices.Clone(p.Ext)
+	out.Turns = cloneTurns(p.Turns)
 	out.Claims = cloneMemberFlags(p.Claims)
 	out.Owed = cloneMemberFlags(p.Owed)
 	if p.QuestFinishes != nil {

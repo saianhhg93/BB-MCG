@@ -75,6 +75,7 @@ type Handler struct {
 	demonHall           DemonHall
 	corridorService     *stagerun.CorridorService
 	stageCombat         StageCombatStarter
+	changeVitals        VitalsChanger
 	trialsTrainer       TrialsTrainerHandler
 	accountRepo         auth.AccountRepository
 	farmHarvestMu       sync.Mutex

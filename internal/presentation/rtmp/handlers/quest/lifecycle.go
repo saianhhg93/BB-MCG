@@ -58,8 +58,11 @@ func (h *Handler) TakeQuest(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if msg, ok := h.validateClassQuestAcceptMap(ctx, characterID, questID); !ok {
 		return map[string]interface{}{"flag": false, "info": msg}, nil
 	}
+	if msg, ok := h.validateDungeonQuestTake(characterID, questID); !ok {
+		return map[string]interface{}{"flag": false, "info": msg}, nil
+	}
 
-	qp, char, feeInfo, err := h.questService.AcceptQuestWithFeeInfo(ctx.Context, characterID, questID, h.questService.GetInitialObjectives(questID))
+	qp, char, feeInfo, err := h.questService.AcceptQuestWithFeeInfo(ctx.Context, characterID, questID, h.startingObjectives(characterID, questID))
 	if err != nil {
 		return map[string]interface{}{"flag": false, "info": appquest.RuleErrorMessage(err)}, nil
 	}

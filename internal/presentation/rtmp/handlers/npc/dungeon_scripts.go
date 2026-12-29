@@ -27,6 +27,10 @@ func (h *Handler) tryHandleDungeonClick(ctx *rtmp.RPCContext, charID int64, npcI
 	if runner := h.runnerOf(spawn); runner != nil {
 		return true, runner.ClickSpawn(ctx, charID, *spawn), nil
 	}
+	if spec, action, ok := dungeonrun.ActionByNPC(npcID); ok && action.Kind == dungeonrun.ActionTalk {
+		resp, err := h.talkToDungeonSpawn(ctx, charID, npcID, spec, action, spawn)
+		return true, resp, err
+	}
 	if handled, resp, err := h.tryHandleDungeonBattleClick(ctx, charID, npcID, spawn); handled || err != nil {
 		return true, resp, err
 	}
@@ -61,6 +65,9 @@ func (h *Handler) handleDungeonScript(ctx *rtmp.RPCContext, charID int64, funcID
 		key, difficulty := splitDungeonKey(raw)
 		spec, found := dungeonrun.SpecByKey(key)
 		if err != nil || !found || h.dungeonRuns == nil {
+			return true, nil
+		}
+		if door := findInstanceDoorByKey(key); door != nil && door.RequiredMap > 0 && h.currentMap(ctx, charID) != door.RequiredMap {
 			return true, nil
 		}
 		return true, h.enterDungeonAt(ctx, charID, npcID, spec, difficulty, confirmed)
@@ -143,6 +150,9 @@ func (h *Handler) clickDungeonGate(ctx *rtmp.RPCContext, charID int64, spec dung
 	if !res.Open {
 		return nil
 	}
+	if gate.Landing != nil {
+		return h.jumpDungeonParty(ctx, charID, spec, gate)
+	}
 	return h.teleportToMap(ctx, charID, gate.ToMap)
 }
 
@@ -199,9 +209,14 @@ func (h *Handler) teleportToMap(ctx *rtmp.RPCContext, characterID int64, mapID i
 }
 
 func (h *Handler) relocateOnMap(ctx *rtmp.RPCContext, characterID int64, mapID int) error {
+	x, y := h.sceneService.GetSafePoint(mapID)
+	return h.relocateToPoint(ctx, characterID, mapID, x, y)
+}
+
+func (h *Handler) relocateToPoint(ctx *rtmp.RPCContext, characterID int64, mapID, x, y int) error {
 	channelID := ctx.Connection.GetChannelID()
 	h.sceneManager.BroadcastToScene(channelID, mapID, ctx.ConnID, "onCharLeaveScene", characterID)
-	if err := h.moveCharacterToMap(ctx, characterID, mapID); err != nil {
+	if err := h.moveCharacterToPoint(ctx, characterID, mapID, x, y); err != nil {
 		return err
 	}
 	char, err := h.charService.GetByID(ctx.Context, characterID)

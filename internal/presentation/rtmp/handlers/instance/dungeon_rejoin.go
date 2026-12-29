@@ -40,8 +40,8 @@ func (d *DungeonLifecycle) exitMap(runID int64) int {
 	return dungeonrun.ExitMapOf(0, run)
 }
 
-func (d *DungeonLifecycle) tellStepOut(exitMap int, charID int64) {
-	if d.onStepOut != nil && exitMap != dungeonrun.SafeReturnMapID {
+func (d *DungeonLifecycle) tellStepOut(run *dungeonrun.Run, charID int64) {
+	if d.onStepOut != nil && run.Rejoinable() {
 		d.onStepOut(charID)
 	}
 }

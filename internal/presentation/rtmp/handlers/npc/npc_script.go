@@ -513,8 +513,11 @@ Sau khi tinh linh ở trạng thái {Thủ hộ} thì có thể tăng 5 thuộc 
 }
 
 func (h *Handler) moveCharacterToMap(ctx *rtmp.RPCContext, characterID int64, mapID int) error {
-	safeX, safeY := h.sceneService.GetSafePoint(mapID)
+	x, y := h.sceneService.GetSafePoint(mapID)
+	return h.moveCharacterToPoint(ctx, characterID, mapID, x, y)
+}
 
+func (h *Handler) moveCharacterToPoint(ctx *rtmp.RPCContext, characterID int64, mapID, safeX, safeY int) error {
 	char, err := h.charService.GetByID(ctx.Context, characterID)
 	if err != nil {
 		return err

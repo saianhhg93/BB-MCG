@@ -56,6 +56,9 @@ func TestFix81_RealDBStatsTable(t *testing.T) {
 				if rule.Rank == dungeonrun.RankElite {
 					want = dungeonrun.M40EliteFollowers
 				}
+				if rule.AnyMember {
+					want = 0
+				}
 				if len(got) != want+1 {
 					t.Errorf("npc %d has %d followers, want %d", npcID, len(got)-1, want)
 				}
@@ -63,9 +66,9 @@ func TestFix81_RealDBStatsTable(t *testing.T) {
 				if got[0].Life != base.Life*rank.HP/100*pct/100 || got[0].Defense != base.Defense*rank.Def/100 {
 					t.Errorf("npc %d level %d: %+v", npcID, level, got[0])
 				}
-				m := got[0]
+				m, mate := got[0], got[len(got)-1]
 				t.Logf("| %s | %d | %d | %s | %d | %d | %d | %d | %d | %d | %d × %d / %d |", spec.Name, level, npcID, m.Name, m.Level,
-					m.Life, m.Attack, m.MagicAttack, m.Defense, m.MagicDefense, len(got)-1, got[1].Life, got[1].Attack)
+					m.Life, m.Attack, m.MagicAttack, m.Defense, m.MagicDefense, len(got)-1, mate.Life, mate.Attack)
 			}
 		}
 	}
@@ -93,11 +96,17 @@ func TestFix81_TemplatesQuestsAndItemsExist(t *testing.T) {
 				t.Errorf("%s npc %d is on map %d of another dungeon", spec.Key, rule.NPCID, rule.MapID)
 			}
 		}
+		leads := []int{}
+		for _, rule := range spec.Battles {
+			if spec.FixedLeader {
+				leads = append(leads, rule.CreatureID)
+			}
+		}
 		for _, questID := range spec.QuestIDs {
 			quests++
 			var objectives, finishMap int
-			if err := pool.QueryRow(ctx, `SELECT (SELECT count(*)::int FROM data.data_tbl_quest_require r WHERE r.qid = q.id), n.pos_map_id::int
-				FROM data.data_tbl_quest q JOIN data.data_tbl_npc n ON n.id = q.finish_npc::int WHERE q.id = $1`, questID).Scan(&objectives, &finishMap); err != nil {
+			if err := pool.QueryRow(ctx, `SELECT (SELECT count(*)::int FROM data.data_tbl_quest_require r WHERE r.qid = q.id AND NOT (r.kind = 2 AND r.item_id = ANY($2))), n.pos_map_id::int
+				FROM data.data_tbl_quest q JOIN data.data_tbl_npc n ON n.id = q.finish_npc::int WHERE q.id = $1`, questID, leads).Scan(&objectives, &finishMap); err != nil {
 				t.Fatal(err)
 			}
 			if _, declared := spec.QuestNeeds[questID]; !declared || objectives != 0 || !spec.HasMap(finishMap) {

@@ -48,7 +48,7 @@ func (h *Handler) startDungeonBattle(ctx *rtmp.RPCContext, characterID int64, sp
 		h.dungeonNote(ctx, fmt.Sprintf("Bạn cần ở trong phiên %s để khiêu chiến.", spec.Name))
 		return nil, nil
 	}
-	if run.LeaderID != characterID {
+	if run.LeaderID != characterID && !rule.AnyMember {
 		h.dungeonNote(ctx, "Chỉ trưởng nhóm mới có thể phát động trận đấu này.")
 		return nil, nil
 	}
@@ -57,7 +57,7 @@ func (h *Handler) startDungeonBattle(ctx *rtmp.RPCContext, characterID int64, sp
 		return nil, nil
 	}
 	afk := h.afkMembers(ctx.Context, characterID)
-	if afk[characterID] {
+	if afk[characterID] && !rule.AnyMember {
 		h.dungeonNote(ctx, "Bạn đang tạm rời nhóm, không thể khiêu chiến.")
 		return nil, nil
 	}
@@ -72,7 +72,13 @@ func (h *Handler) startDungeonBattle(ctx *rtmp.RPCContext, characterID int64, sp
 			return nil, nil
 		}
 	}
-	roster := h.dungeonRoster(ctx, run, characterID, rule.MapID, afk)
+	party, reason := h.dungeonParty(ctx.Context, spec, characterID, afk)
+	if reason != "" {
+		h.dungeonNote(ctx, reason)
+		return nil, nil
+	}
+	delete(afk, characterID)
+	roster := keepParty(h.dungeonRoster(ctx, run, characterID, rule.MapID, afk), party)
 	if len(roster) == 0 {
 		h.dungeonNote(ctx, "Không có thành viên nào đủ điều kiện vào trận.")
 		return nil, nil
@@ -82,7 +88,7 @@ func (h *Handler) startDungeonBattle(ctx *rtmp.RPCContext, characterID int64, sp
 		return nil, nil
 	}
 
-	enemyTemplates, err := h.dungeonFormation(ctx.Context, characterID, spec, rule, run.Difficulty)
+	enemyTemplates, err := h.dungeonFormation(ctx.Context, characterID, spec, rule, run)
 	if err != nil || len(enemyTemplates) == 0 {
 		if err != nil {
 			h.logger.Warn("dungeon build templates failed", zap.Int("npc_id", rule.NPCID), zap.Error(err))
@@ -110,12 +116,13 @@ func (h *Handler) startDungeonBattle(ctx *rtmp.RPCContext, characterID int64, sp
 	}, nil
 }
 
-func (h *Handler) dungeonFormation(ctx context.Context, characterID int64, spec dungeonrun.DungeonSpec, rule dungeonrun.BattleRule, difficulty int) ([]appcombat.NPCTemplateData, error) {
+func (h *Handler) dungeonFormation(ctx context.Context, characterID int64, spec dungeonrun.DungeonSpec, rule dungeonrun.BattleRule, run *dungeonrun.Run) ([]appcombat.NPCTemplateData, error) {
 	if rule.Rank != dungeonrun.RankFromData {
 		if h.gameData == nil {
 			return nil, fmt.Errorf("npc %d: game data is not loaded", rule.NPCID)
 		}
-		return dungeonrun.BuildRankedFormation(h.gameData, spec, rule, difficulty)
+		templates, err := dungeonrun.BuildRankedFormation(h.gameData, spec, rule, run.Difficulty)
+		return dungeonrun.WeakenFormation(templates, rule.WeakenPct(&run.Progress)), err
 	}
 	templates, _, err := h.combatService.BuildNPCTemplatesForCharacter(ctx, characterID, rule.NPCID)
 	return dungeonrun.ApplyEncounterScale(rule.NPCID, templates), err

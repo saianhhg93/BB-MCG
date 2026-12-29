@@ -29,8 +29,7 @@ const (
 )
 
 var closedAreaTicketQuests = map[int]bool{
-	3979:  true,
-	50332: true,
+	3979: true,
 }
 
 const testClosedQuestID = 1102
