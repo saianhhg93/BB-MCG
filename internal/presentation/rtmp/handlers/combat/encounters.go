@@ -219,12 +219,7 @@ func (h *Handler) runRandomEncounterCheck(
 
 	if roll < encounterRate && h.gameData != nil {
 		mapCreatures := h.gameData.GetMapCreaturesByMapID(currentMapID)
-		normalCreatures := make([]*models.MapCreatureTemplate, 0, len(mapCreatures))
-		for _, mc := range mapCreatures {
-			if mc.BossFlag == 0 {
-				normalCreatures = append(normalCreatures, mc)
-			}
-		}
+		normalCreatures := filterRandomEncounterCreatures(currentMapID, mapCreatures)
 
 		if len(normalCreatures) > 0 {
 			battleRoster := h.eligibleBattleRoster(ctx.Context, characterID, currentMapID)
@@ -384,27 +379,7 @@ func (h *Handler) getEnemyCountForPlayers(playerCount int) int {
 }
 
 func (h *Handler) selectRandomMapCreatures(entries []*models.MapCreatureTemplate, count int) []*models.MapCreatureTemplate {
-	if len(entries) == 0 || count <= 0 {
-		return nil
-	}
-
-	selected := make([]*models.MapCreatureTemplate, 0, count)
-	for i := 0; i < count; i++ {
-		roll := rand.Float64() * 100
-		var match *models.MapCreatureTemplate
-		for _, entry := range entries {
-			if roll >= entry.StartRate && roll < entry.EndRate {
-				match = entry
-				break
-			}
-		}
-		if match == nil {
-			match = entries[rand.Intn(len(entries))]
-		}
-		selected = append(selected, match)
-	}
-
-	return selected
+	return selectRandomMapCreaturesWithRoll(entries, count, nil, nil)
 }
 
 func isWildEncounterEligibleMap(gameData *gamedata.Manager, mapID int) bool {
