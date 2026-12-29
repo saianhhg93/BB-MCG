@@ -14,12 +14,14 @@
 // points to the feature pool, reset awakenAdd to 0, reply {success:true, ...}. On MISS:
 // accrue awakenAdd by AwakenPityStepPercent (pity), reply {success:false, itemNum, awakenAdd}.
 //
+// AwakenPityStepPercent (5%) is confirmed from original sources S31 (4399) and S32 (Lezi):
+// each miss adds 5% until effective rate reaches 100% (guaranteed hit resets awakenAdd to 0).
+//
 // DOCUMENTED ASSUMPTION (calibration gap — neither in DB nor client constants):
 //
-//	AwakenPityStepPercent  — additive rate (in %) granted per miss, reset on hit.
 //	AwakenBuyGoldPerItem   — premium-gold price per unit of item 4913 for the auto-buy.
 //
-// Both are single named constants so the live-log can recalibrate them later.
+// Named constant so the live-log can recalibrate it later.
 package awaken
 
 import (
@@ -37,7 +39,7 @@ const (
 	AwakenItemID = 4913
 	AwakenEdge   = 77
 
-	AwakenPityStepPercent = 1
+	AwakenPityStepPercent = 5
 	AwakenBuyGoldPerItem  = 10
 )
 
