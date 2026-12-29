@@ -128,6 +128,15 @@ Chosen without a source in the data: positions of trees, hens, mushrooms, the ma
 - `BuildFormation(source, level, scale, fighters)` builds enemies from any stat table; `BuildRankedFormation` (M40) uses it. `PickQuestion` serves quizzes from `data_tbl_answer`.
 - First user: [Sunken City](sunken-city.md).
 
+## Không Gian Đa Chiều (Maps 516, 577) (`FIX_87`)
+
+- Entry NPC `1172` (*Lão Ông Điêu Linh*, map `55`): level `50`, item `2352` (*Sách Không Gian Đa Chiều*, 1-day expiry `t = 1440m`), `60` minutes, `MinPlayers = 1`, no `Battles`, no `Final`, no `QuestIDs`. Quest `5001` (*Trục Xoay Không Gian*) stays outside the run at Reck (`1166`, map `55`).
+- Party entry (S1): each member pays one valid book `2352`. Expired books are skipped (never deleted); if a member has only expired books, entry reports `[name]: [Sách Không Gian Đa Chiều] đã hết hạn` (distinct from missing).
+- Two-bag entry rule (K2): `checkEntryTicket` / `takeEntryTicketLedger` in `handlers/npc/dungeon_entry.go` accept tickets from `SlotTypeBag` and `SlotTypeQuestBag`, preferring `SlotTypeBag` first, for every declared dungeon. `hasBagTicket` / `takeTicketLedger` stay `SlotTypeBag`-only for gate keys and in-run items.
+- Per-spec expiry flag (K1): `DungeonSpec.CheckTicketExpiry` enables expiry validation via `appitem.ResolveItemExpiryMs`. Enabled only for `khong_gian_da_chieu`.
+- Gates & exits: `2199` (`516 → 577`), `2200` (`577 → 516`), exit `2201` (`516 → 55`). `instanceDoorSpec.RequiredMap` / `instanceExitSpec.RequiredMap` enforce caller map for `1172` (`55`) and `2201` (`516`) so remote `npcScript` calls do nothing.
+- Mysterious Monster `591` (S2, K3): `handlers/combat/encounter_filter.go` allows only the `(map 577, creature 591)` pair through random-encounter filtering despite `boss_flag = 2`. Stats are clamped to `playerLevel + 5` like normal monsters while preserving `BossFlag = 2`. Maps `516` and `577` are excluded from wild encounters (no Tet drops).
+
 ## Registering a New Dungeon (`FIX_81` onwards)
 
 1. Declare a `DungeonSpec` in a new file under `internal/application/dungeonrun/` and call `RegisterSpec` from `init()`. `cmd/gameserver/main.go` registers the stage key and callbacks for every spec.
