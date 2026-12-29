@@ -124,7 +124,7 @@ func (s *shopService) BuySpecialGoldItem(ctx context.Context, characterID int64,
 	if amount <= 0 {
 		amount = 1
 	}
-	if amount > maxShopPurchaseAmount || templateID <= 0 {
+	if amount > maxShopPurchaseAmount || templateID <= 0 || unitGold <= 0 {
 		return nil, errors.New("invalid purchase request")
 	}
 	if domainfishing.IsContestItem(templateID, false) {
@@ -139,21 +139,14 @@ func (s *shopService) BuySpecialGoldItem(ctx context.Context, characterID int64,
 	var itemName string
 	var itemKind int
 	itType := pkgitem.ItemTypeMaterial
-	price := unitGold
 	if s.gameDataRec != nil {
 		if tpl := s.gameDataRec.GetItem(templateID); tpl != nil {
 			itemName = tpl.Name
 			itemKind = int(tpl.Kind)
 			itType = pkgitem.ItemType(tpl.Type)
-			if price <= 0 && tpl.Gold > 0 {
-				price = int64(tpl.Gold)
-			}
 		}
 	}
-	if price <= 0 {
-		price = 10
-	}
-	totalCost, ok := mulInt64Checked(price, int64(amount))
+	totalCost, ok := mulInt64Checked(unitGold, int64(amount))
 	if !ok || totalCost <= 0 {
 		return nil, errors.New("purchase cost overflow")
 	}

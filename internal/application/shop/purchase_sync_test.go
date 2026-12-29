@@ -181,7 +181,7 @@ func TestBuyItemReturnsTouchedBagSlotsForStackAndRemainder(t *testing.T) {
 		t.Fatalf("seed existing item: %v", err)
 	}
 
-	result, err := service.BuyItem(ctx, 1, 158, 99999)
+	result, err := service.BuyItem(ctx, 1, 9001, 99999)
 	if err != nil {
 		t.Fatalf("BuyItem returned error: %v", err)
 	}
@@ -248,7 +248,7 @@ func TestBuyItemKeepsBoundStacksSeparateInPurchaseUpdates(t *testing.T) {
 		t.Fatalf("seed existing item: %v", err)
 	}
 
-	result, err := service.BuyItem(ctx, 1, 158, 10)
+	result, err := service.BuyItem(ctx, 1, 9001, 10)
 	if err != nil {
 		t.Fatalf("BuyItem returned error: %v", err)
 	}
@@ -288,6 +288,13 @@ func newPurchaseSyncTestManager(t *testing.T, itemTpl models.ItemTemplateTemplat
 	}
 	if err := manager.GetCache().LoadTable(models.TableItemTemplate, []json.RawMessage{raw}); err != nil {
 		t.Fatalf("load item template: %v", err)
+	}
+	slot, err := json.Marshal(models.ShopSlotTemplate{ID: 9001, Sid: 2, ItemID: float64(itemTpl.ID), Type: 29})
+	if err != nil {
+		t.Fatalf("marshal shop slot: %v", err)
+	}
+	if err := manager.GetCache().LoadTable(models.TableShopSlot, []json.RawMessage{slot}); err != nil {
+		t.Fatalf("load shop slot: %v", err)
 	}
 
 	return manager

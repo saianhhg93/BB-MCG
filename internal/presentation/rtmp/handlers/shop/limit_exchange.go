@@ -11,10 +11,7 @@ import (
 	"go.uber.org/zap"
 )
 
-const (
-	defaultWingCritTemplateID = 4201
-	defaultTreasureBaseID     = 4101
-)
+const defaultWingCritTemplateID = 4201
 
 func (h *Handler) ClickShop(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	shopID := 0
@@ -67,20 +64,28 @@ func (h *Handler) BuyLimitTimeItem(ctx *rtmp.RPCContext, args []interface{}) (in
 	return true, nil
 }
 
+func (h *Handler) treasureOffer(args []interface{}) (int, int64, bool) {
+	if h.treasure == nil || len(args) < 3 {
+		return 0, 0, false
+	}
+	itemID, gold, ok := h.treasure.TreasureOffer(parseIntVal(args[0]))
+	if !ok || parseIntVal(args[1]) != 29 || parseIntVal(args[2]) != itemID {
+		return 0, 0, false
+	}
+	return itemID, gold, true
+}
+
 func (h *Handler) BuyTreasureItemSer(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	charID, _ := strconv.ParseInt(ctx.CharacterID, 10, 64)
-	tplID := defaultTreasureBaseID
-	if len(args) >= 3 {
-		if v := parseIntVal(args[2]); v > 0 {
-			tplID = v
+	tplID, gold, ok := h.treasureOffer(args)
+	if !ok {
+		if ctx != nil && ctx.Connection != nil {
+			_ = ctx.Connection.SendCallback("onRedMsg", "Vật phẩm này không có trong Tụ Bảo Bồn")
 		}
-	} else if len(args) >= 1 {
-		if v := parseIntVal(args[0]); v > 0 {
-			tplID = v
-		}
+		return false, nil
 	}
 
-	res, err := h.shopService.BuySpecialGoldItem(ctx.Context, charID, tplID, 1, 0)
+	res, err := h.shopService.BuySpecialGoldItem(ctx.Context, charID, tplID, 1, gold)
 	if err != nil {
 		h.logger.Warn("buyTreasureItemSer failed", zap.Int64("char_id", charID), zap.Error(err))
 		return false, nil

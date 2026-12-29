@@ -24,10 +24,19 @@ type Handler struct {
 	accountRepo  domainauth.AccountRepository
 	gameData     *gamedata.Manager
 	wingItems    WingGrowthCounter
+	treasure     TreasureOffers
 }
 
 type WingGrowthCounter interface {
 	WingGrowthItemNums(ctx context.Context, charID int64) (int, int)
+}
+
+type TreasureOffers interface {
+	TreasureOffer(idx int) (itemID int, gold int64, ok bool)
+}
+
+func (h *Handler) SetTreasureOffers(offers TreasureOffers) {
+	h.treasure = offers
 }
 
 func (h *Handler) SetWingGrowthCounter(counter WingGrowthCounter) {

@@ -201,9 +201,8 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 	shopGold := float64(effGold)
 	shopMoney := float64(effMoney)
 
-	if !onSale && shopGold == 0 && shopMoney == 0 && itemTpl != nil {
-		shopGold = itemTpl.Gold
-		shopMoney = itemTpl.Price
+	if !onSale && shopGold == 0 && shopMoney == 0 {
+		shopMoney = npcSlotTemplateSilver(shopSlot, itemTpl)
 	}
 
 	if shopSlot.PType1 > 0 {

@@ -56,3 +56,10 @@ This keeps immediate shop updates aligned with later `bagSort` results and prese
 - Shared helpers in `internal/application/shop/pricing.go` (`ShopIsEnabled`, `SlotIsEnabled`, `IsSaleActive`, `EffectiveSlotComponents`, `EffectiveSlotPrice`, `EffectiveCreditCost`) govern catalog filtering, pricing calculation, purchase rejection (`ErrShopClosed`/`ErrShopSlotDisabled` -> safe Vietnamese `onSystemMidMsgOrNote` + Responder without `#1069`), and NPC shop opening guards (`handlers/npc/shop_routing.go`).
 - Strict currency separation (`BasicCurrencyGold = 1` vs `CurrencyArenaPoint = 1`) is preserved across DB slots, Go pricing/deduction, and Dashboard Shop Slot editor.
 - Test Sandbox Gold Shop slot prices remain preserved untouched.
+
+## Purchases Go By Shop Slot Id Only (`FIX_91B`)
+
+- `resolveSystemShopSlot` accepts a `data.data_tbl_shop_slot` id and nothing else. It used to fall back to an item or equipment template id, so 881 items with a template silver price could be bought without being on sale. Flash and H5 always send the slot id.
+- `npcSlotTemplateSilver` (`internal/application/shop/resolve.go`) is the only template price left: a slot with `sid > 0` and no gold, silver, points or special currency sells at the item template silver price. The NPC potion, grocery, food and skill-book shops depend on it. Point slots (shop `70`), slots with `sid = 0` and items with a template gold price are refused by `BuyItem`.
+- `BuySpecialGoldItem` needs an explicit price from the server. It no longer defaults to 10 gold.
+- `buyTreasureItemSer(idx, tid, iid)` must match the Treasure Bowl offer at `idx` (`phase6events.Service.TreasureOffer`, items `4724..4729`, 20 gold). The panel used to show "100 Điểm" (`p = 100`) while 10 gold was charged; `p` is now `0`, so it shows the 20 gold that is charged.

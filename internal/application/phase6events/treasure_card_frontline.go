@@ -7,14 +7,27 @@ import (
 	domainchar "mcgame-server/internal/domain/character"
 )
 
+const (
+	treasureBowlFirstItem = 4724
+	treasureBowlOffers    = 6
+	treasureBowlGold      = 20
+)
+
+func (s *Service) TreasureOffer(idx int) (int, int64, bool) {
+	if idx < 0 || idx >= treasureBowlOffers {
+		return 0, 0, false
+	}
+	return treasureBowlFirstItem + idx, treasureBowlGold, true
+}
+
 func (s *Service) InitTreasureBowlWithList(_ context.Context) map[string]interface{} {
 	now := s.nowFn().UnixMilli()
 	rconf := map[string]interface{}{}
 	tconf := map[string]interface{}{}
-	for i := 0; i < 6; i++ {
-		rconf[itoa(i)] = map[string]interface{}{"idx": itoa(i), "tid": 29, "iid": 4724 + i}
+	for i := 0; i < treasureBowlOffers; i++ {
+		rconf[itoa(i)] = map[string]interface{}{"idx": itoa(i), "tid": 29, "iid": treasureBowlFirstItem + i}
 		tconf[itoa(i)] = map[string]interface{}{
-			"i": itoa(i), "tid": 29, "iid": 4724 + i, "p": 100, "g": 20, "r": 10, "sq": i + 1, "b": 1, "q": 3,
+			"i": itoa(i), "tid": 29, "iid": treasureBowlFirstItem + i, "p": 0, "g": treasureBowlGold, "r": 10, "sq": i + 1, "b": 1, "q": 3,
 		}
 	}
 	return map[string]interface{}{
@@ -66,14 +79,14 @@ func (s *Service) InitTreasureBowlMsgArr(ctx context.Context) []interface{} {
 }
 
 func (s *Service) BuyTreasureBowl(ctx context.Context, charID int64, idx int) (*domainchar.Character, map[string]interface{}) {
-	if idx < 0 || idx > 5 {
+	itemID, gold, ok := s.TreasureOffer(idx)
+	if !ok {
 		return nil, map[string]interface{}{"type": 0, "iid": 0}
 	}
-	char, paid := s.deductGold(ctx, charID, 20)
+	char, paid := s.deductGold(ctx, charID, gold)
 	if !paid {
 		return char, map[string]interface{}{"type": 0, "iid": 0}
 	}
-	itemID := 4724 + idx
 	s.grantItem(ctx, charID, itemID, 1)
 	if s.eventRepo != nil && char != nil {
 		_, _ = s.eventRepo.AddEventBroadcast(ctx, "treasurebowl", charID, char.Name, 29, itemID, 1, 3, 20, 3)
