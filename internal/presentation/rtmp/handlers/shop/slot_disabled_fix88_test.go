@@ -46,10 +46,18 @@ func TestFix88B_DisabledSlot2000745CannotBeBought(t *testing.T) {
 		name string
 		fn   func(*rtmp.RPCContext) (interface{}, error)
 	}{
-		{"BuyItemClient", func(ctx *rtmp.RPCContext) (interface{}, error) { return h.BuyItemClient(ctx, []interface{}{float64(2000745), float64(1)}) }},
-		{"BuyAmountItemClient", func(ctx *rtmp.RPCContext) (interface{}, error) { return h.BuyAmountItemClient(ctx, []interface{}{float64(2000745), float64(1)}) }},
-		{"BuySystemItemClient", func(ctx *rtmp.RPCContext) (interface{}, error) { return h.BuySystemItemClient(ctx, []interface{}{float64(2000745), float64(1)}) }},
-		{"BuySystemItemMulti", func(ctx *rtmp.RPCContext) (interface{}, error) { return h.BuySystemItemMulti(ctx, []interface{}{map[string]interface{}{"2000745": float64(1)}}) }},
+		{"BuyItemClient", func(ctx *rtmp.RPCContext) (interface{}, error) {
+			return h.BuyItemClient(ctx, []interface{}{float64(2000745), float64(1)})
+		}},
+		{"BuyAmountItemClient", func(ctx *rtmp.RPCContext) (interface{}, error) {
+			return h.BuyAmountItemClient(ctx, []interface{}{float64(2000745), float64(1)})
+		}},
+		{"BuySystemItemClient", func(ctx *rtmp.RPCContext) (interface{}, error) {
+			return h.BuySystemItemClient(ctx, []interface{}{float64(2000745), float64(1)})
+		}},
+		{"BuySystemItemMulti", func(ctx *rtmp.RPCContext) (interface{}, error) {
+			return h.BuySystemItemMulti(ctx, []interface{}{map[string]interface{}{"2000745": float64(1)}})
+		}},
 	}
 
 	for _, tc := range calls {
