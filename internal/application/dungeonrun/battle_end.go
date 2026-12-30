@@ -79,7 +79,7 @@ func calcFinalReward(final *FinalReward, level, rewardPct int, rollFn func() flo
 	reward.Exp = reward.Exp * int64(final.Percent) / 100 * int64(rewardPct) / 100
 	reward.MoneyBind = reward.MoneyBind * int64(final.Percent) / 100 * int64(rewardPct) / 100
 	for _, drop := range final.Drops {
-		if drop.Rate < 1 && rollFn() >= drop.Rate {
+		if chance := drop.chance(); chance < 1 && rollFn() >= chance {
 			continue
 		}
 		reward.Items = append(reward.Items, RewardItem{TemplateID: drop.TemplateID, Qty: max(1, drop.Qty*rewardPct/100), IsBound: drop.IsBound})

@@ -30,8 +30,8 @@ const PAGE_HEADER_META: Record<string, { title: string; description: string }> =
             description: "Tạo tài khoản, đặt lại mật khẩu và khóa/mở khóa người chơi",
         },
         "/dashboard/game-config": {
-            title: "Cấu hình trò chơi",
-            description: "Điều chỉnh tỷ lệ EXP, rơi đồ, vàng và tính năng máy chủ",
+            title: "Cân bằng máy chủ",
+            description: "Vận hành, tắt mở tính năng, tỉ lệ và hệ số",
         },
         "/dashboard/players": {
             title: "Quản lý người chơi",

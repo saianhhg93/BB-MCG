@@ -82,8 +82,9 @@ func (s *Service) GrowUp(ctx context.Context, charID, fairyID int64, growType in
 	}
 
 	result := &GrowResult{F: true, Fairy: f, SpentKey: key}
+	bigCrit, smallCrit := s.critRates()
 	for result.Iterations < planned && domainfairy.GrowLevel(f.Gexp) < FairyGrowLevel {
-		crit := rollCrit(s.roll(100), growType != GrowTypeMoney)
+		crit := rollCrit(s.roll(100), growType != GrowTypeMoney, bigCrit, smallCrit)
 		before := f.Gexp
 		f.Gexp = domainfairy.NormalizeGrowExp(before + growGain(before, crit))
 		f.Gnum--
@@ -121,14 +122,25 @@ func growGain(gexp int64, crit int) int64 {
 	}
 }
 
-func rollCrit(roll int, paidWithGold bool) int {
+func (s *Service) SetCritRates(rates func() (big, small int)) {
+	s.crit = rates
+}
+
+func (s *Service) critRates() (big, small int) {
+	if s.crit == nil {
+		return bigCritChance, smallCritChance
+	}
+	return s.crit()
+}
+
+func rollCrit(roll int, paidWithGold bool, big, small int) int {
 	if paidWithGold {
-		if roll < bigCritChance {
+		if roll < big {
 			return critBig
 		}
-		roll -= bigCritChance
+		roll -= big
 	}
-	if roll < smallCritChance {
+	if roll < small {
 		return critSmall
 	}
 	return critNone

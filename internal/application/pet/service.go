@@ -20,6 +20,7 @@ import (
 
 type RateProvider interface {
 	PetEquColorRates() [4]int
+	PetFeatherRateMultiplier() float64
 }
 
 type Service struct {

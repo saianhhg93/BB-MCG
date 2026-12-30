@@ -114,6 +114,7 @@ type RewardDrop struct {
 	Qty        int
 	IsBound    bool
 	Rate       float64
+	RareBox    bool
 }
 
 type FinalReward struct {

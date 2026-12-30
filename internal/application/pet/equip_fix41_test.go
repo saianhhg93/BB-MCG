@@ -13,6 +13,17 @@ type fix41Rates struct{ rates [4]int }
 
 func (r fix41Rates) PetEquColorRates() [4]int { return r.rates }
 
+func (r fix41Rates) PetFeatherRateMultiplier() float64 { return 2 }
+
+func TestFeatherRateFollowsTheSetting(t *testing.T) {
+	if got := (&Service{}).featherRate(0, 0); got != 35 {
+		t.Fatalf("original rate = %d, want 35", got)
+	}
+	if got := (&Service{rateProvider: fix41Rates{}}).featherRate(0, 0); got != 70 {
+		t.Fatalf("doubled rate = %d, want 70", got)
+	}
+}
+
 func fix41Gear(id int64, tid, slot int) *domainitem.Item {
 	return &domainitem.Item{ID: id, TemplateID: tid, ItemType: domainitem.ItemTypeEquipment, SlotType: domainitem.SlotTypeBag, SlotIndex: slot, StackCount: 1}
 }

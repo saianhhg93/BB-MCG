@@ -103,7 +103,7 @@ func init() {
 			Drops: []RewardDrop{
 				{TemplateID: LucTienGuaranteedItem, Qty: 1, IsBound: true, Rate: 1},
 				{TemplateID: LucTienExtraItem, Qty: LucTienExtraQty, Rate: 1},
-				{TemplateID: LucTienRareBoxItem, Qty: 1, Rate: LucTienRareBoxRate},
+				{TemplateID: LucTienRareBoxItem, Qty: 1, Rate: LucTienRareBoxRate, RareBox: true},
 			},
 		},
 	})

@@ -27,15 +27,7 @@ import type {
     RateTuningItem,
 } from "../_lib/types"
 
-type RatesTabProps = {
-    onOverrideUpdated: () => void
-    onTriggerReload: () => Promise<void>
-}
-
-export function RatesTab({
-    onOverrideUpdated,
-    onTriggerReload,
-}: RatesTabProps) {
+export function RatesTab() {
     const [category, setCategory] = useState<"all" | RateCategoryId>("all")
     const [q, setQ] = useState("")
     const [searchInput, setSearchInput] = useState("")
@@ -54,7 +46,6 @@ export function RatesTab({
     const [arrayDrafts, setArrayDrafts] = useState<Record<string, string[]>>({})
     const [savingKey, setSavingKey] = useState<string | null>(null)
     const [resettingGroup, setResettingGroup] = useState(false)
-    const [reloadingHot, setReloadingHot] = useState(false)
 
     const loadRates = useCallback(async () => {
         setLoading(true)
@@ -146,7 +137,6 @@ export function RatesTab({
                 throw new Error(data.message || "Không thể lưu cấu hình tỉ lệ")
             }
             toast.success(data.message || `Đã lưu ${item.label}`)
-            onOverrideUpdated()
             await loadRates()
         } catch (err) {
             toast.error(err instanceof Error ? err.message : "Lỗi lưu cấu hình")
@@ -174,7 +164,6 @@ export function RatesTab({
                 throw new Error(data.message || "Không thể khôi phục mặc định")
             }
             toast.success(`Đã đặt lại mặc định "${item.label}"`)
-            onOverrideUpdated()
             await loadRates()
         } catch (err) {
             toast.error(err instanceof Error ? err.message : "Lỗi khôi phục")
@@ -202,21 +191,11 @@ export function RatesTab({
                 throw new Error(data.message || "Không thể khôi phục nhóm")
             }
             toast.success(data.message || "Đã khôi phục mặc định nhóm hiện tại")
-            onOverrideUpdated()
             await loadRates()
         } catch (err) {
             toast.error(err instanceof Error ? err.message : "Lỗi khôi phục nhóm")
         } finally {
             setResettingGroup(false)
-        }
-    }
-
-    const handleHotReloadClick = async () => {
-        setReloadingHot(true)
-        try {
-            await onTriggerReload()
-        } finally {
-            setReloadingHot(false)
         }
     }
 
@@ -228,7 +207,7 @@ export function RatesTab({
                     setSelectedDbTable(null)
                     void loadRates()
                 }}
-                onOverrideUpdated={onOverrideUpdated}
+                onOverrideUpdated={() => {}}
             />
         )
     }
@@ -245,18 +224,10 @@ export function RatesTab({
                     <div className="space-y-1">
                         <h2 className="flex items-center gap-2 text-lg font-semibold">
                             <Percent className="h-5 w-5 text-primary" />
-                            Quản lý Tập trung Tỉ lệ &amp; Xác suất
+                            Tỉ lệ &amp; hệ số
                         </h2>
                         <p className="text-xs text-muted-foreground">
-                            Tự động tổng hợp đồng bộ cả tham số Go động (
-                            <code className="text-foreground">public.game_tuning</code>
-                            ) và các bảng dữ liệu tỉ lệ (
-                            <code className="text-foreground">data.data_tbl_*</code>
-                            ). Mọi thay đổi được ghi bảo lưu vào{" "}
-                            <code className="text-foreground">
-                                zz_admin_panel_overrides.sql
-                            </code>
-                            .
+                            Lưu xong là có hiệu lực, không cần khởi động lại máy chủ.
                         </p>
                     </div>
 
@@ -283,28 +254,13 @@ export function RatesTab({
                             <RotateCcw className="h-4 w-4" />
                             Đặt lại mặc định nhóm
                         </Button>
-                        <Button
-                            type="button"
-                            size="sm"
-                            disabled={reloadingHot}
-                            onClick={() => void handleHotReloadClick()}
-                        >
-                            <Sliders className="h-4 w-4" />
-                            {reloadingHot
-                                ? "Đang áp dụng..."
-                                : "Áp dụng ngay (Hot-Reload)"}
-                        </Button>
                     </div>
                 </div>
 
                 <div className="flex items-start gap-2 rounded-md border border-blue-500/30 bg-blue-500/10 px-3 py-2 text-xs text-blue-200">
                     <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" />
                     <span>
-                        Lưu ý: Tỉ lệ mở đồ từ các túi quà (
-                        <code>data_tbl_box_items</code> /{" "}
-                        <code>data_tbl_item_award</code>) đã được quản lý riêng tại{" "}
-                        <strong>Tab 2. Túi quà &amp; Phần thưởng</strong> và không
-                        trộn vào Tab 6 để tránh trùng lặp.
+                        Tỉ lệ mở túi quà nằm ở mục Dữ liệu game, thẻ Túi quà &amp; Phần thưởng.
                     </span>
                 </div>
 

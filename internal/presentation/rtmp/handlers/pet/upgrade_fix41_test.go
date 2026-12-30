@@ -57,6 +57,8 @@ type fix41Rates struct{}
 
 func (fix41Rates) PetEquColorRates() [4]int { return [4]int{100, 100, 100, 100} }
 
+func (fix41Rates) PetFeatherRateMultiplier() float64 { return 1 }
+
 func TestFIX41_PetUpgradeContractsFlashAndH5(t *testing.T) {
 	for _, ws := range []bool{false, true} {
 		gd := gamedata.NewManager(nil, zap.NewNop())

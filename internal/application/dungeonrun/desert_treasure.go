@@ -67,7 +67,7 @@ func init() {
 			Percent:   100,
 			Drops: []RewardDrop{
 				{TemplateID: DesertTreasureGuaranteedItem, Qty: 1, IsBound: true, Rate: 1},
-				{TemplateID: DesertTreasureRareBoxItem, Qty: 1, Rate: DesertTreasureRareBoxDropRate},
+				{TemplateID: DesertTreasureRareBoxItem, Qty: 1, Rate: DesertTreasureRareBoxDropRate, RareBox: true},
 			},
 		},
 	})

@@ -88,6 +88,7 @@ type Service struct {
 	clock       Clock
 	logger      *zap.Logger
 	roll        func(n int) int
+	crit        func() (big, small int)
 	locks       sync.Map
 }
 

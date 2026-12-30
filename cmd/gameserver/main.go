@@ -844,6 +844,8 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	petStoneHandler.RegisterHandlers(dispatcher)
 
 	fairyService := appfairy.NewService(statFeatureRepo, characterRepo, itemService, gameDataManager, log)
+	fairyService.SetCritRates(rateAdapter.FairyCritRates)
+	appdungeonrun.SetRareBoxRate(rateAdapter.DungeonRareBoxRate)
 	fairyService.SetSkillData(gameDataManager)
 	itemService.SetFairyGranter(fairyService)
 	fairyHandler := fairyhandler.NewHandler(fairyService, log)

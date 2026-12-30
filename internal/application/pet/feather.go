@@ -4,6 +4,7 @@ package pet
 
 import (
 	"context"
+	"math"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainpet "mcgame-server/internal/domain/pet"
@@ -40,7 +41,7 @@ func (s *Service) FeatherPet(ctx context.Context, charID, petID int64, useProtec
 	balance, _ := char.GetGameCurrencyTotal(domainchar.CurrencyNpPoint)
 	result.NewNpPnt = int64(balance)
 
-	result.Success = s.rollFusionChance(petFeatherSuccessRates[round][stage])
+	result.Success = s.rollFusionChance(s.featherRate(round, stage))
 	switch {
 	case result.Success:
 		round, stage = normalizeFeatherStep(round, stage+1)
@@ -67,6 +68,14 @@ func (s *Service) FeatherPetNextStep(ctx context.Context, charID, petID int64) (
 	result := &PetFeatherResult{Pet: p, PID: p.ID, Num: 100, Success: true, NewGold: gold, SpentGold: true}
 	round, stage = normalizeFeatherStep(round, (stage/petFeatherMilestone+1)*petFeatherMilestone)
 	return result, s.saveFeatherState(ctx, result, round, stage)
+}
+
+func (s *Service) featherRate(round, stage int) int {
+	rate := petFeatherSuccessRates[round][stage]
+	if s.rateProvider == nil {
+		return rate
+	}
+	return min(100, int(math.Round(float64(rate)*s.rateProvider.PetFeatherRateMultiplier())))
 }
 
 func (s *Service) loadFeatherState(ctx context.Context, charID, petID int64) (*domainpet.Pet, *domainchar.Character, int, int, error) {

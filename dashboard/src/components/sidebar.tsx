@@ -45,7 +45,7 @@ const navItems: NavItem[] = [
         icon: Network,
         children: [
             {
-                title: "Cấu hình trò chơi",
+                title: "Cân bằng máy chủ",
                 href: "/dashboard/game-config",
                 icon: Settings,
             },

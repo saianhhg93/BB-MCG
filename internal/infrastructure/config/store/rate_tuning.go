@@ -32,6 +32,10 @@ type RateTuning struct {
 	PetExpShareRatio           float64
 	EncounterRateMultiplier    float64
 	EncounterMaxRate           float64
+	FairyBigCritRate           int
+	FairySmallCritRate         int
+	PetFeatherRateMultiplier   float64
+	DungeonRareBoxRate         int
 }
 
 func DefaultRateTuning() RateTuning {
@@ -61,6 +65,10 @@ func DefaultRateTuning() RateTuning {
 		PetExpShareRatio:           0.5,
 		EncounterRateMultiplier:    1.0,
 		EncounterMaxRate:           0.75,
+		FairyBigCritRate:           5,
+		FairySmallCritRate:         15,
+		PetFeatherRateMultiplier:   1,
+		DungeonRareBoxRate:         50,
 	}
 }
 
@@ -98,6 +106,11 @@ func decodeRateTuning(values map[string]json.RawMessage) RateTuning {
 	rt.PetExpShareRatio = decodeClampedFloat(values["pet_exp_share_ratio"], rt.PetExpShareRatio, 0, 10)
 	rt.EncounterRateMultiplier = decodeClampedFloat(values["encounter_rate_multiplier"], rt.EncounterRateMultiplier, 0, 10)
 	rt.EncounterMaxRate = decodePercentRatio(values["encounter_max_rate"], rt.EncounterMaxRate, 0.01, 1.0)
+
+	rt.FairyBigCritRate = decodeClampedInt(values["fairy_big_crit_rate"], rt.FairyBigCritRate, 0, 100)
+	rt.FairySmallCritRate = decodeClampedInt(values["fairy_small_crit_rate"], rt.FairySmallCritRate, 0, 100)
+	rt.PetFeatherRateMultiplier = decodeClampedFloat(values["pet_feather_rate_multiplier"], rt.PetFeatherRateMultiplier, 0, 10)
+	rt.DungeonRareBoxRate = decodeClampedInt(values["dungeon_rare_box_rate"], rt.DungeonRareBoxRate, 0, 100)
 
 	return rt
 }

@@ -65,7 +65,7 @@ func init() {
 			BossNPCID: MeHuyenFinalNPCID, Rounds: MeHuyenRewardRounds, Percent: 100, OncePerDay: true,
 			Drops: []RewardDrop{
 				{TemplateID: MeHuyenGuaranteedItem, Qty: 1, IsBound: true, Rate: 1},
-				{TemplateID: MeHuyenRareBoxItem, Qty: 1, Rate: MeHuyenRareBoxRate},
+				{TemplateID: MeHuyenRareBoxItem, Qty: 1, Rate: MeHuyenRareBoxRate, RareBox: true},
 			},
 		},
 	})

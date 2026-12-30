@@ -83,6 +83,19 @@ func (a configStoreRateAdapter) WorldBossSilverRates() [5]int {
 	return a.store.RateTuning().WorldBossSilverRates
 }
 
+func (a configStoreRateAdapter) PetFeatherRateMultiplier() float64 {
+	return a.store.RateTuning().PetFeatherRateMultiplier
+}
+
+func (a configStoreRateAdapter) FairyCritRates() (big, small int) {
+	rates := a.store.RateTuning()
+	return rates.FairyBigCritRate, rates.FairySmallCritRate
+}
+
+func (a configStoreRateAdapter) DungeonRareBoxRate() float64 {
+	return float64(a.store.RateTuning().DungeonRareBoxRate) / 100
+}
+
 func (a configStoreRateAdapter) ExpMultiplier() float64 {
 	if a.store == nil {
 		return 1.0
