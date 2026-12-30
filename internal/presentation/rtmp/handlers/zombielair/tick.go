@@ -3,9 +3,11 @@ package zombielair
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
+	"mcgame-server/internal/application/dungeonrun"
 	appzombielair "mcgame-server/internal/application/zombielair"
 
 	"go.uber.org/zap"
@@ -41,7 +43,9 @@ func (h *Handler) Tick(ctx context.Context) {
 		}
 		_, expired, err := h.Lair.ExpireFloor(ctx, run.ID)
 		if err != nil {
-			h.Logger.Error("zombie lair ExpireFloor failed", zap.Int64("run_id", run.ID), zap.Error(err))
+			if !errors.Is(err, dungeonrun.ErrRunNotFound) {
+				h.Logger.Error("zombie lair ExpireFloor failed", zap.Int64("run_id", run.ID), zap.Error(err))
+			}
 			continue
 		}
 		if expired {
@@ -55,7 +59,9 @@ func (h *Handler) Tick(ctx context.Context) {
 			}
 			_, warned, wErr := h.Lair.WarnFloor(ctx, run.ID, mark)
 			if wErr != nil {
-				h.Logger.Error("zombie lair WarnFloor failed", zap.Int64("run_id", run.ID), zap.Int("mark", mark), zap.Error(wErr))
+				if !errors.Is(wErr, dungeonrun.ErrRunNotFound) {
+					h.Logger.Error("zombie lair WarnFloor failed", zap.Int64("run_id", run.ID), zap.Int("mark", mark), zap.Error(wErr))
+				}
 				continue
 			}
 			if warned {

@@ -40,6 +40,12 @@ func (s *Service) mutate(ctx context.Context, runID int64, fn func(l *Lair) erro
 		return fail == nil
 	})
 	if errors.Is(fail, errNoChange) {
+		if err != nil {
+			return nil, err
+		}
+		if run == nil {
+			return nil, dungeonrun.ErrRunNotFound
+		}
 		return LairOf(&run.Progress), nil
 	}
 	if fail != nil {

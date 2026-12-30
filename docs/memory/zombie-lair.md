@@ -55,3 +55,5 @@ Mọi hằng số tự đặt nằm tại [`internal/application/zombielair/bala
 - **Sửa sau review (`FIX_102_R1`):**
   - `DungeonLifecycle.SetPreLoginCloseHook` gọi `zombieLairHandler.OnPreLoginClose` ngay trước `MarkLeft` trong `HandlePreLogin`, **chỉ** chuyển nợ `Ext.Pending` sang `SetPendingReward` (không gọi `tellLeave`, không trả thưởng lúc `char` đang giữ bản cũ, không xoá `Pending` khi `SetPendingReward` trả `ok=false`).
   - `app/zombielair/play.go` dùng lỗi nội bộ `errNoChange` để các tick yên tĩnh và `CancelFight` không ghi `UpdateProgress` vô ích.
+- **Sửa sau review (`FIX_102_R2`):**
+  - Nhánh `errNoChange` trong `mutate` kiểm `err != nil` và `run == nil` trước khi đọc `&run.Progress` (tránh panic khi phiên đóng đúng lúc tick kiểm tầng). `Tick` bỏ qua `dungeonrun.ErrRunNotFound`, không ghi log `Error`.

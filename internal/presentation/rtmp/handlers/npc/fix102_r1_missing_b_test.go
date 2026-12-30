@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -36,7 +37,12 @@ func (r *r1FailCreateItemRepo) Create(ctx context.Context, it *domainitem.Item) 
 func TestFix102R1_M7_Level49TicketErrorRefundAndBoundTicket(t *testing.T) {
 	ft := newZLFullTrip(t, 1)
 	ft.charRepo.chars[1].Level = 49
-	ft.give(1, 3902, 1)
+	ticket := domainitem.NewItem(1, 3902, domainitem.ItemTypeConsumable, domainitem.SlotTypeBag, 0)
+	ticket.StackCount = 1
+	ticket.Properties = map[string]interface{}{"t": strconv.FormatInt(ft.now.Add(24*time.Hour).UnixMilli(), 10)}
+	if err := ft.itemRepo.Create(context.Background(), ticket); err != nil {
+		t.Fatal(err)
+	}
 	_, _ = ft.npcH.NpcScript(ft.ctx(1), []interface{}{"zl_ticket"})
 	if used, _ := ft.daily.GetDailyUse(context.Background(), 1, appzombielair.DailyTicketCounterKey, gametime.StartOfDay(ft.now)); used != 0 {
 		t.Fatalf("level 49 must not consume daily quota, got %d", used)
@@ -44,9 +50,18 @@ func TestFix102R1_M7_Level49TicketErrorRefundAndBoundTicket(t *testing.T) {
 	if ft.countItem(1, 3902) != 1 {
 		t.Fatalf("level 49 must not receive ticket, got %d", ft.countItem(1, 3902))
 	}
+	ft.spies[1].mu.Lock()
+	ft.spies[1].msgs = nil
+	ft.spies[1].mu.Unlock()
 	_, _ = ft.npcH.NpcScript(ft.ctx(1), []interface{}{"zl_enter"})
 	if _, _, ok := ft.svc.RunOf(1); ok {
 		t.Fatal("level 49 must not enter lair")
+	}
+	if !strings.Contains(strings.Join(ft.said(1), " "), "Cần đạt cấp 50") {
+		t.Fatalf("level 49 enter must refuse with level message, got %v", ft.said(1))
+	}
+	if ft.countItem(1, 3902) != 1 {
+		t.Fatalf("level 49 refused enter must keep ticket intact, got %d", ft.countItem(1, 3902))
 	}
 
 	ft.charRepo.chars[1].Level = 50

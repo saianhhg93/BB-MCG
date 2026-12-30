@@ -29,7 +29,7 @@ func (r *r1NoPendingRepo) SetMemberPendingReward(context.Context, int64, int64, 
 }
 
 type r1FailBattle struct {
-	fail bool
+	fail  bool
 	inner zombielairhandler.Battles
 }
 
@@ -45,7 +45,7 @@ func (b *r1FailBattle) IsCharacterInBattle(charID int64) bool {
 }
 
 type r1FailTransport struct {
-	ok bool
+	ok    bool
 	inner zombielairhandler.Transporter
 }
 
