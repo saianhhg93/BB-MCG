@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Send Combine purchase handler: validates selection, deducts currency, grants items, and tracks buy counts.
 package activity
 

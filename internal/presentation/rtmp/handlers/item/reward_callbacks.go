@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Item reward callbacks keep Flash client state in sync after flexible box rewards.
 package item
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Tests for OnBossKilled idempotency, cooldown calculation, and shared in-memory fakes.
 package scheduleboss
 

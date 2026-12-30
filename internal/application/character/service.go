@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Character service handles character lifecycle use cases.
 // Provides creation, selection, retrieval, and position management.
 // Integrates with game data for class appearance and stat lookups.

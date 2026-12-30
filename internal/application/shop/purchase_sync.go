@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Purchase bag sync helpers.
 package shop
 

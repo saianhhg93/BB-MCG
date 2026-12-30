@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Deferred rune RPC handlers: socketing (runeSet/runeRemove -> updateDecoInfo
 // responder echoing the full decoInfo blob), up-level (runeUpLvl -> onRuneBagUpdate
 // responder), dissolve (runeResolve -> null responder, push onRuneBagUpdate), and

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 package item
 
 // Item appearance callbacks keep client visuals aligned with equipped gear.

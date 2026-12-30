@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Per-mille damage action builder. Calls ResolveHits instead of CalculateDamageWithPosition.
 package combat
 

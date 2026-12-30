@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Unit tests for TurnTimeoutHandler.
 // Tests automatic turn processing when players time out.
 package battle

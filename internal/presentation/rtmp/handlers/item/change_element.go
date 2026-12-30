@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // "Đổi ng.tố" page: changeElement(equSlotId, materialRef, tempBagFlag) pays one level 5 or better material and 30000
 // silver for another element, sureChangeElement(1 or -1) applies or drops it (EQUIPTFUNCPANEL_S[51]).
 // H5 answers with (material slot, element) or (-1, -1): the element decides, a temporary bag slot can be 0.

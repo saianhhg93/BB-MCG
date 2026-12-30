@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Online session snapshots expose the current RTMP in-memory player presence for admin tooling.
 package rtmp
 

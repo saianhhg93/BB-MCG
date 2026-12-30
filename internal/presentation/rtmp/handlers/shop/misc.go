@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Shop misc handlers for panel and limit updates.
 package shop
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet Talent (Thiên Phú Pet) application service. Persists the panel state
 // (feature_key='pet_talent') and serves the panel RPCs: initTalentPanelData,
 // upTalentSlotLv (slot.go); arrangeTalentBag, breakTalentStone, resetTalentSlot

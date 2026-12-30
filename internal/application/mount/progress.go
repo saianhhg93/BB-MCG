@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Mount progression: feeding (addMountExp) raises lv against TBL_MOUNT type=1
 // cumulative exp thresholds; evolving (addMountUpExp) consumes uplev items and rolls
 // success = baseRate(type=2 exp) + accumulated lucky points, raising upLv (which lifts

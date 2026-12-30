@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Playback round builders align battle actions with the Flash client's batched onBattlePlayList flow.
 package combat
 

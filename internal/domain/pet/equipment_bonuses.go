@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet equipment bonuses persist equipped item ids and apply their stat bonuses to the final pet sheet.
 package pet
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // mysTreObjResolve handler: dismantles mystery-bag items selected by the client.
 // Wire contract: client sends [mysItemDic] with a null responder (push-based).
 // Push order: updateRuneChipBag (if chips changed), onAddMoney for runeExp delta,

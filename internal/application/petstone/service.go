@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet Stone (Tụ Linh Bảo Thạch) application service. Persists the per-character
 // stone bag (feature_key='pet_stone') and the per-equipment inlay map
 // (feature_key='pet_stone_inlay') via domainfeature.Repository, and serves the

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Awakening service. This file holds the talent-point allocation path: addAwakenPoint /
 // reduceAwakenPoint (the awakenPointDict writer) and AddAwakenPoints (a pool seed).
 // State persists under feature_key 'awakening'; the pool is initialized from

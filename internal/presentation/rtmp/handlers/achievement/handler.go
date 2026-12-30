@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Achievement handlers expose Flash-compatible reward claim RPCs.
 package achievement
 

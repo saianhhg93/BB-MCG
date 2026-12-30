@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Social handler core: dependency wiring and registration.
 package social
 

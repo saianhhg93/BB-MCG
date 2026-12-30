@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Character to player-creature adapter.
 package character
 

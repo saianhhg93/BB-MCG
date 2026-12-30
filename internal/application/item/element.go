@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Item element helpers derive character element state from equipped gear.
 package item
 

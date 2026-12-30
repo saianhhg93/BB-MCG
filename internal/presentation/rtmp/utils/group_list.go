@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 package utils
 
 import domaingroup "mcgame-server/internal/domain/group"

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Tests for the PPVE challenge handler helpers and battle result constants.
 // ChallengeNextFloor callback-arg assertions are not feasible without wiring a concrete
 // *rtmp.Connection (transport + dispatcher + net.Conn); those paths are covered by the

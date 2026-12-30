@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Soul gem movement: putSoulToBag (temp-bag → char-bag, single + all), openPetSoulBag
 // (soulExp-gated pet tier-2 slot unlock), and the drag-swap MoveSoul (char↔char,
 // pet↔pet, pet↔char-bag in both directions). Slot ids > petSoulWireOffset address pet

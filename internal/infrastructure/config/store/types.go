@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Typed value snapshots backing the live config Store.
 // Public surface for handlers that need runtime-tunable values.
 package store

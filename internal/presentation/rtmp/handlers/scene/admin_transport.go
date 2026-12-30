@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Admin-triggered teleport that mirrors the ToMovable room-change broadcast flow.
 package scene
 

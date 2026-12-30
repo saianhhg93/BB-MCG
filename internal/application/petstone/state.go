@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet Stone (Tụ Linh Bảo Thạch) persisted state models.
 //
 // Two feature_states rows back this feature:

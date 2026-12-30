@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Bootstrap ensures every (eligible boss, channel) pair has a state row.
 // Missing rows are seeded with is_alive=false and next_spawn_at = clock() + Cooldown.
 package scheduleboss

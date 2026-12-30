@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Reward formulas for Tinh Giới Thập Nhị Cung wins, and the delivery of Tinh Toái: bag first, mail when the bag refuses.
 package starinstance
 

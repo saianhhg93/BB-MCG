@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Daily act award handler: claim vitality-chest reward for the current day.
 package activity
 

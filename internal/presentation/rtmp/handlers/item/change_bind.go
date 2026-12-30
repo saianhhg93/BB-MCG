@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // "Đổi khóa" page: changeBind(equSlotId, materialRef, tempBagFlag) pays one level 5 or better material and 30000 silver
 // for new bound stats, sureChangeBind(1 or -1) applies or drops them (EQUIPTFUNCPANEL_S[57]).
 package item

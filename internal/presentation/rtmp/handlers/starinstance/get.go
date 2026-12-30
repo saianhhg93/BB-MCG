@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // GetWarMap handler returns the 12x12 score grid and daily attempt state.
 package starinstance
 

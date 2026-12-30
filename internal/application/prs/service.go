@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PRS — "Chân Hồn Thần Thú" (Pet Real Soul) — panel application service.
 // Persists character_feature_states (feature_key='prs'), upgrades soul-tree nodes via
 // TBL_PRS_TREE NextID and CostStone, moves chips between chipBag and excBag, and

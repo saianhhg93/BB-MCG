@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Repository interface for character persistence.
 // Defines CRUD operations and specialized queries for character data.
 // Uses int64 IDs compatible with BIGSERIAL database columns.

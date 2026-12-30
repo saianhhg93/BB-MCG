@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Status effect system for battle participants.
 // Defines effect types, their behaviors, and tick processing.
 // Matches client-side status effect constants from Battle.as.

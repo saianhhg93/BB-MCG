@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // CachedItemRepository wraps item.Repository with caching.
 // Create writes to DB (needs ID), other writes update cache only.
 // Delete tracks deleted IDs for batch persistence.

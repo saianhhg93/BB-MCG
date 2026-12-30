@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Guild service extra: public application and member operations.
 // Guild management (name/rank/capacity/leadership) lives in service_guild_management.go.
 // Skill/warehouse/contribution operations live in service_guild_skills.go.

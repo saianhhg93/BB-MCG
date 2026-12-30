@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Quest service handles quest tracking and progression use cases.
 // Manages quest acceptance, completion, objective updates, and rewards.
 // Supports main story, daily loop, and NPC-triggered quests.

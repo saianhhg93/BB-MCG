@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Admin inventory read: get_inventory returns all items for a character enriched with template metadata.
 package adminhttp
 

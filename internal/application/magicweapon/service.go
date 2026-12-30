@@ -1,4 +1,3 @@
-// Open-sourced by BaoLT
 // Divine artifact service: every operation runs on an item workbench (locked character, ledger, refund on failure) and
 // returns an Outcome that tells the handler what to push. Previews are kept in memory until confirmed or replaced.
 package magicweapon

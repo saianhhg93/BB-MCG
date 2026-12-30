@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Star subsystem constants derived from GamePredef.as (lines 2096–2150).
 // STAR_ADDITION_BASIC_SUCCESS probabilities are indexed by colorTier (0=white, …, 4=orange).
 // STAR_ADDITION_ADD_SUCCESS is a flat bonus per tier added on top of the quantity-multiplied basic rate.

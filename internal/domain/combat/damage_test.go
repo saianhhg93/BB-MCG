@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Damage formula tests for crit damage normalization.
 package combat
 

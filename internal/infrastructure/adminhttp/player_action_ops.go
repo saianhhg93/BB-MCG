@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Admin operational actions: kick, transport, set_gm_level, player_detail.
 package adminhttp
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Callback sending methods for RTMP connections.
 // Handles onLineList, onIcl, and connection status messages.
 // Supports line list provider for dynamic multi-gateway mode.

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PlayerData holds all cached entities for a single player/character.
 // Provides dirty tracking for write-behind persistence.
 // Thread-safe via sync.RWMutex for concurrent RPC access.

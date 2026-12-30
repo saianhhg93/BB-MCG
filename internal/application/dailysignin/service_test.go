@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Daily sign-in service unit tests.
 // Verify the rule sheet contracts:
 //   - Auto +5% crit on signin and retroactive

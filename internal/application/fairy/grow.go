@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Nuôi dưỡng (fairyGrowUp). Prices and crits are the ones both clients print on the buttons and in the confirmation
 // (FAIRY_MANAGER_PANEL_U 50, 51, 52, 56 and 78):
 //

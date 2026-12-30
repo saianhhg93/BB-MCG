@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // praBuff level-up tables, copied verbatim from the Flash client GamePredef.as
 // (PLAYER_PARBUFF_LEVEL_EXP / PLAYER_PARBUFF_ADD_EXP). The server must mirror them
 // because they are client-side SWF constants, not game-data rows.

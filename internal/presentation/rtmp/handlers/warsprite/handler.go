@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // War sprite (Chiến Hồn Bạo Nộ) panel RPC handler dispatch surface.
 package warsprite
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // MCGame server entry point with multi-gateway architecture support.
 // Supports three modes: monolith (single server), main (registry + auth), line (game).
 // Wires all dependencies and handles graceful shutdown with signal handling.

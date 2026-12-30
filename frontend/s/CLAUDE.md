@@ -99,7 +99,7 @@ If a subagent realizes it needs a higher tier than itself, return to the parent 
 - **Override Git Rule:** Allow local `git commit` after completing each verified milestone/fix to maintain safe rollback points (still never `git push` without explicit approval).
 - **Vietnamese Localization & Encoding:**
   - All game data, items, quests, maps, NPCs, and system messages must support full Vietnamese UTF-8 without font/encoding corruption.
-  - Sync updated Vietnamese assets and config XML/JSON/SWF cleanly from `mcgame.beyonderluu.com` and verified patches from the old server reference without bloating the repository.
+  - Sync updated Vietnamese assets and config XML/JSON/SWF cleanly from `bb-mcg` and verified patches from the old server reference without bloating the repository.
 - **Docs & Fix Reporting Workflow (Aligned with Repo Structure):**
   - Store the master upgrade/localization plan in `docs/plans/<YYYY-MM-DD>_01_VIETNAMESE_SERVER_REBUILD.md`.
   - After every bug fix or feature sync, update the corresponding feature memory file in `docs/memory/<feature>.md` (and link it in `docs/PROJECT_KNOWLEDGE_BASE.md`), and append a concise entry to `docs/CHANGELOG_FIXES.md` detailing: Problem, Root Cause, Modified Files, and Verification steps.

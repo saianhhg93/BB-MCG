@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PostgreSQL implementation of quest repository.
 // Handles quest progress CRUD with JSON objectives storage.
 // Supports history tracking and completion queries.

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PostgreSQL stat feature repository persists generic character and pet feature state alongside progression snapshots.
 package postgres
 

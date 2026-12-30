@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Formula evaluation for the astrology panel.
 // staticFormulas[i] is the set of star sids that must all be collected
 // to trigger formula-i. staticAwardIDs[i] is the npPnt award for formula i.

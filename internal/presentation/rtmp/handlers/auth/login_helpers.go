@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pure helper functions and loader utilities shared by login_payload.go and login_callbacks.go.
 // Includes deterministic helpers (calculateOfflineSeconds, normalizeDressInfo, etc.)
 // and the loadAchievementSnapshot loader used in buildOnChooseCharactorPayload.

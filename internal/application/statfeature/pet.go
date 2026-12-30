@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet stat feature aggregation applies equipped talent and stone state to the pet stat sheet.
 package statfeature
 

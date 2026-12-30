@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // makeMysTre execution: validate a craft request against a recipe, consume the main-bag
 // material inputs, produce the output mystery item into mysBag, and record the codex.
 //

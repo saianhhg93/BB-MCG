@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // "Khảm nạm" page: getJewelData, jewelSet(equSlotId, {hole: {idx, tempBagFlag}}) and jewelDel(equSlotId, hole).
 // A bound gem binds the gear. Taking a gem out costs 20% of its gold price (EQUIPTFUNCPANEL_S[39] and [66]) and gives
 // the gem back; nothing is charged when the bag has no room for it.

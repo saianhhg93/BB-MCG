@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // War sprite RPC handler shared helpers: arg coercion, error mapping, and string-keyed buff serialization.
 package warsprite
 

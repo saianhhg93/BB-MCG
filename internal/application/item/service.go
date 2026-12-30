@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Item service handles inventory and equipment use cases.
 // Manages item operations: equip, unequip, move, use, drop, and repair.
 // Supports stacking, partial moves, and bag sorting.

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Legacy scale converters used only at DB-read / AMF-payload boundaries.
 package stats
 

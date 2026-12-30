@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Callback senders for the OnConnectAuth and ChooseCharacter RPC paths.
 // Handles sending onLogin, updateAccount, onReadCharData, onChooseCharactor,
 // updateUserBar, initLongBuff, initMountTimer, and other post-login callbacks.

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Astrology RPC handlers for the 12-cung zodiac pick panel.
 // Registers getAstrologicData, refreshStars, pickStar.
 // Outbound callbacks: onGetAstrologicData, onAstrologicStarsRefresh, onPickStar, onAddMoney.

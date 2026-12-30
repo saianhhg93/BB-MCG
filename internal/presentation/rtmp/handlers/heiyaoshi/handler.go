@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Heiyaoshi (Hắc Diệu Thạch) panel RPC handler dispatch surface.
 package heiyaoshi
 

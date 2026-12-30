@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Farm helpers normalize AMF0 payloads and farm-specific npc ids.
 package farm
 

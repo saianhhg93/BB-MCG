@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // initMonsterHeartData handler: loads panel state from feature store, returns {bag, data} via _result.
 package monsterheart
 

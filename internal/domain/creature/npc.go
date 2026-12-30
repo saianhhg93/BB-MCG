@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // NPC extends Charactor matching Flash client Npc.as.
 package creature
 

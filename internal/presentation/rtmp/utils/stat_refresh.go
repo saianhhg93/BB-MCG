@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Shared character stat-refresh helpers. Both recompute element and maker-set
 // state and aggregate equipment bonuses; SendStatRefreshUPP emits the `onUPP`
 // event, SendInitViewProp emits the `onInitViewProp` event.

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Character stat feature aggregation folds persisted progression systems into the existing character bonus pipeline.
 package statfeature
 

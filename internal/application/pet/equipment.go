@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet equipment application logic validates pet gear rules, keeps stable pet equip slot groups, and syncs stat bonuses.
 package pet
 

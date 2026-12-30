@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Special item RPC handlers: rename card, sex change card, good card, wedding/red bags, intimacy items.
 package item
 

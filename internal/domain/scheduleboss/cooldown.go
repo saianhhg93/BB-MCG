@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Cooldown formula for Schedule Boss respawn per design spec §4.
 package scheduleboss
 

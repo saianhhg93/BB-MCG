@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PostgreSQL implementation of game data repository.
 // Loads static game data from data.data_tbl_* tables into memory.
 // Uses snake_case keys matching the database column names.

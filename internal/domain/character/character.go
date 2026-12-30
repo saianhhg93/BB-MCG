@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Character entity represents a player character with stats and position.
 // Handles leveling, attribute allocation, and derived combat stats.
 // Uses BIGINT IDs for database compatibility with legacy systems.

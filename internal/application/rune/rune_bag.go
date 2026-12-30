@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Rune-bag write-path for login-snapshot parity. Persists the rune *bag*
 // (chaBag/petBag/upLvlHole) under character_feature_states feature_key='rune' in
 // the exact shape statfeature.buildRuneInfoJSON already reads, so persisted bags

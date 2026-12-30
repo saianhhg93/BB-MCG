@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Star instance application service for Tinh Giới Thập Nhị Cung (12x12 zodiac PvE grid).
 // Manages daily attempt tracking, lifetime score grid, gold purchases for extra attempts,
 // and battle result processing. State persisted under character_feature_states

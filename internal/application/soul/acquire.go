@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Soul acquisition + movement operations: the preySoul crystal gacha, the chip-spend
 // exchangeSoul, the temp-bag → char-bag putSoulToBag moves (single + all),
 // openPetSoulBag (soulExp-gated pet tier-2 slot unlock), and the drag-swap.

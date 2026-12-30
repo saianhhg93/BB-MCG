@@ -142,6 +142,7 @@ Other variables you will likely touch:
 | `ADMIN_DASHBOARD_PORT`, `ADMIN_DASHBOARD_SECRET` | Dashboard port and the shared secret for the admin API. **Change the secret** before exposing the dashboard |
 | `DASHBOARD_USERNAME`, `DASHBOARD_PASSWORD` | Basic-auth login for Studio |
 | `POSTGRES_DIRECT_PORT`, `STUDIO_LOCAL_PORT` | Host-only ports for Postgres (`54322`) and Studio (`54323`) |
+| `H5_ASSETS_UPSTREAM` | Server that holds the H5 pictures missing from `frontend/h5` (scheme and host only). Empty: local pictures only |
 | `GOOGLE_ENABLED`, `GOOGLE_CLIENT_ID`, `GOOGLE_SECRET` | Google sign-in |
 | `ENABLE_EMAIL_SIGNUP`, `ENABLE_EMAIL_AUTOCONFIRM`, `DISABLE_SIGNUP`, `SMTP_*` | Auth sign-up and email behaviour |
 

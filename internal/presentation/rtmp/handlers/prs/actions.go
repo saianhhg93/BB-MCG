@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PRS RPC action implementations for soul-tree upgrades, divine-form equips/activations,
 // chip movement between bags, crystal-to-chip exchange, and expired form pruning.
 package prs

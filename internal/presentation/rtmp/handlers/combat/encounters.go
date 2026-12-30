@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Random encounter detection and creature selection for map movement.
 package combat
 

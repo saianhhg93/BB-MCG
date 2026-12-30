@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Rate-formula unit tests mirroring StarAdditionPanel.as:651-700 from the Flash client.
 // computeAdditionRate must produce the same numbers as the client preview so the
 // success roll on the server agrees with what the player saw in the panel.

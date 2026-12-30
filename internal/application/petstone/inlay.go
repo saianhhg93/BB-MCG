@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet Stone inlay operations: petStoneSet, removePetStone, getPetStoneByEid,
 // changePetStoneEnergy.
 //

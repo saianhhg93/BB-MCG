@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // NPC creature adapter.
 package npc
 

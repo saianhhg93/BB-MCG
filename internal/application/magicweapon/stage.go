@@ -1,4 +1,3 @@
-// Open-sourced by BaoLT
 // "Tăng Vòng Thần Khí": a bound level 20 main artifact at the top of tier 7 is recharged step by step along
 // data_tbl_artifact (50 rows per piece: item_num, spirit_num, rate, new numbers); the 50th success makes it tier 8.
 // A failed step keeps the piece and raises the next chance, stored as flag {"stageAdd": percent} which the clients print.

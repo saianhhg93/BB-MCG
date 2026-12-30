@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Deferred Soul (Mệnh Hồn) accessor over the already-loaded TBL_PET_SOUL table.
 // Added in a feature-prefixed file to avoid clashing with sibling deferred work; the
 // shared cache.go loader already populates c.petSouls. SoulAllPetSouls returns every

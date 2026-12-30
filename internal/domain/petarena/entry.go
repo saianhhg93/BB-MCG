@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet arena entry entities back the registration list shown in the Flash panel.
 package petarena
 

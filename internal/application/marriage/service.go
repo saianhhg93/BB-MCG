@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Marriage service builds client-compatible panel payloads.
 package marriage
 

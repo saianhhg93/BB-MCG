@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Boss daily application service for persistence and daily reset logic.
 package activity
 

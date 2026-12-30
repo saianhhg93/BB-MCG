@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Soul training RPC handler wires the trainSoul inbound call to the soultrain
 // application service and emits the required client callbacks.
 package soultrain

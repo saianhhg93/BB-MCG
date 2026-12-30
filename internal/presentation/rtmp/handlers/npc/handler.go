@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // NPC RTMP handlers.
 package npc
 

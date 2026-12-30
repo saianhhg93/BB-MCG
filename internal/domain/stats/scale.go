@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Per-mille scale helpers. Rate props range [0, 1000] where 1000 = 100%.
 package stats
 

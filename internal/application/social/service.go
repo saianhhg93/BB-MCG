@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Social service handles friend and relationship use cases.
 // Provides relationship lists, friend lists, and blacklist management.
 // Integrates with online checker for real-time status updates.

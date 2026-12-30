@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // VIPShopRepository abstracts persistence for the shared rotation, per-character
 // override, sold-out markers, and the daily refresh counter. The infra implementation
 // lives in internal/infrastructure/persistence/postgres/vipshop_repository.go.

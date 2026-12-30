@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Stat feature helpers normalize JSON state blobs, default client payload fragments, and property bonus mappings.
 package statfeature
 

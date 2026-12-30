@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Battle replay service methods for retrieving completed battle logs.
 package combat
 

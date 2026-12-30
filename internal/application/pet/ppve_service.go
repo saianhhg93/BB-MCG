@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PPVEService manages Pet PVE tower (Không Gian Điêu Khắc) state for a character: ranking, loading and wiring.
 // Challenges live in ppve_challenge.go, the panel mutations in ppve_panel.go and carving in ppve_icon.go.
 // Every mutation holds the character's lock, so a double click cannot spend or grant twice.

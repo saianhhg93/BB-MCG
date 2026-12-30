@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Star RPC handlers for the 12-slot zodiac star upgrade panel.
 // Registers begin/finish/cancel/speedUp/addAddition + pmStarExchage.
 // See docs/research/2026-05-05_02_STAR_SUBSYSTEM_RESEARCH.md.

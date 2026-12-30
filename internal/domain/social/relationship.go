@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Relationship entity represents connections between characters.
 // Supports friend, blacklist, enemy, couple, tutor, and sibling types.
 // Includes online status data for real-time friend list updates.

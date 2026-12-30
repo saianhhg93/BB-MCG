@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Shop handler core: dependency wiring and registration.
 package shop
 

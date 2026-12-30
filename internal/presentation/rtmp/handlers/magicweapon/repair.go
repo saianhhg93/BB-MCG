@@ -1,4 +1,3 @@
-// Open-sourced by BaoLT
 package magicweapon
 
 import (

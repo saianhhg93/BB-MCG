@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Activity award handlers cover consume, point, shop, gift, and event reward views.
 package activity
 

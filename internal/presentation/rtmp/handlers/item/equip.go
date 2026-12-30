@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Equipment handlers for equip/unequip and inventory initialization.
 package item
 

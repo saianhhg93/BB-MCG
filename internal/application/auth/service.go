@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Auth service handles authentication and session management use cases.
 // Provides login, registration, session validation, and logout operations.
 // Manages account state including ban status and last login tracking.

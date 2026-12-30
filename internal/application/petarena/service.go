@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet arena service: weekly seasons for the regular arena and a separate event arena, both split in level groups.
 // season.go holds the calendar, entry.go registration, board.go rankings, fight.go challenges, economy.go purchases
 // and season awards, rewards.go the point formulas and view.go the client rows.

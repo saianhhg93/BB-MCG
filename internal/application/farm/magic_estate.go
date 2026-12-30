@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Magic estate service manages Fazenda RPC state stored in dedicated tables.
 package farm
 

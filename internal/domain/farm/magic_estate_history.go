@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Magic estate history entities back the Fazenda log and replay tabs.
 package farm
 

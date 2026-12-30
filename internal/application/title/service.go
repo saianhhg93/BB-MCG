@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Title service handles title-related business logic.
 // Manages title ownership, activation, and retrieval.
 package title

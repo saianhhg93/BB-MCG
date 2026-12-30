@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Command execution handlers for each battle action type.
 package combat
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // getDecoSuitProp handler — returns decoration suit set-bonus properties.
 // Args: [suitId:int, linkSuitId:int, linkId:int]
 // Reply: {actName, suitIdObj, suitProp, actArr, actFlag, linkProp, actLinkSuitFlag, actLinkSuitName}

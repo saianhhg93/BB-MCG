@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // War sprite service: panel state load, four upgrade flows (kind 1/2 × stones/gold), and bonus aggregator.
 // Persists via the generic player.character_stat_features JSONB store under feature_key='war_sprite'.
 package warsprite

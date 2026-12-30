@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Repository interfaces for battle persistence.
 // BattleRepository handles active in-memory battles.
 // BattleLogRepository handles completed battle logs in database.

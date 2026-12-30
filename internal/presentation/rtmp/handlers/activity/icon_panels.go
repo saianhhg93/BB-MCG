@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Activity icon panel handlers return safe starter payloads for client panels opened from startedActList.
 // Empty callback method names are skipped in sendActivityCallback to prevent Flash ReferenceError #1069.
 package activity

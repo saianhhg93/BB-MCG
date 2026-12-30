@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Admin relationship actions read and mutate a character's social graph (friends + blocks) via RelationshipStore.
 // get_relationships lists all rows; set_relationship creates (typed friend or block) or updates an existing row by relationshipId;
 // delete_relationship removes a row by id. Writes are database_only: online players observe changes after relog.

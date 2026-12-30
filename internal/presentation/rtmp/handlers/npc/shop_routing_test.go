@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // NPC shop routing tests.
 package npc
 

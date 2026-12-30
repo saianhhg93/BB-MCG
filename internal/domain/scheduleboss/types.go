@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Types and constants for the Schedule Boss system.
 // BossConfig is seeded from data.data_tbl_schedule_boss.
 // BossState is the runtime row in player.schedule_boss_state.

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Stone Seal 'add' block computation for the login cData stoneSealInfo payload.
 // Reads inlaid gem template ids from equipped item Properties (t1..t10) and the
 // corresponding stone template ids from the persisted stone-seal state data (s1..s10),

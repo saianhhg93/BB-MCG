@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Social teacher and student handlers.
 package social
 

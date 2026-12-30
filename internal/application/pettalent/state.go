@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet Talent (Thiên Phú Pet) persisted state model.
 //
 // State persists under character_feature_states feature_key='pet_talent' in the

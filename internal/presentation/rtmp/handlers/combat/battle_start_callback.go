@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Shared battle-start pet callback helpers.
 package combat
 

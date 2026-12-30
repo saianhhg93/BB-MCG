@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Bag management handlers for dropping, sorting, and binding items.
 package item
 

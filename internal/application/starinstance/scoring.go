@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Scoring formulas for Tinh Giới Thập Nhị Cung battle results.
 package starinstance
 

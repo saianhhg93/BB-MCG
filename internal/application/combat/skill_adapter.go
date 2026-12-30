@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // GamedataSkillAdapter bridges the gamedata skill templates to the combat domain SkillGetter interface.
 // Maps models.SkillTemplate fields to SkillInfo used by TurnProcessor.
 // Falls back to hardcoded DefaultSkillTemplates for basic skills (1001-1005).

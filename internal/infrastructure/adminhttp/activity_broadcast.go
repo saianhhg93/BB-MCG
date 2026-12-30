@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Activity broadcast endpoint pushes data_tbl_activity changes to all online clients.
 // "create" / "delete" rebuild the full startedActList and use updateActivityList.
 // "update" pushes a single-row payload via updateActivityState.

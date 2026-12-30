@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Repository defines persistence operations for farm plots.
 package farm
 

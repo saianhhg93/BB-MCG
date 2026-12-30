@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PostgreSQL achievement repository persists per-character progress rows.
 // All queries dispatch through schema-qualified player.* functions.
 package postgres

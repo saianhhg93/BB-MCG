@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Boss daily panel handlers return panel data and notify client callbacks.
 package activity
 

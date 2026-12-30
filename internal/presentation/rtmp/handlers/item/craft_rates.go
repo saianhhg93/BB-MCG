@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Quality rates of the "Trang bị" tab: from material levels, or from the recipe plans of the template.
 package item
 

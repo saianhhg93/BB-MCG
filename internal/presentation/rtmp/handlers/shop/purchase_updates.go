@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Shop purchase slot update helpers.
 package shop
 

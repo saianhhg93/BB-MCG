@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Equipment maker updates persist Flash-compatible signature data on item instances.
 package item
 

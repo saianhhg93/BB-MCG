@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Trade handler helpers for argument parsing and callback dispatch.
 package trade
 

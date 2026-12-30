@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 package shop
 
 // BuyResult contains the result of a shop item purchase

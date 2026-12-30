@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // CenterService runs background tasks for player data persistence.
 // Periodically saves dirty player data from cache to database.
 // Uses ticker pattern with graceful shutdown via stopChan.

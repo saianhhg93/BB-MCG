@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet battle action handlers for catch, return, and switch operations.
 // CatchHandler interface bridges domain catch logic with application-level pet persistence.
 package combat

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Admin dress panel actions expose and update persisted DRESS_PANEL state.
 package adminhttp
 

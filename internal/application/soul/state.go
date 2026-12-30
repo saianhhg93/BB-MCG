@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // SoulState persists the Soul Gem (Mệnh Hồn) feature. Char-side soul slots live
 // under character_feature_states feature_key='soul'; per-pet soul slots live under
 // the pet feature-state table feature_key='pet_soul'. A slot holds one gem

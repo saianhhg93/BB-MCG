@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Medal (Ấn Chương) application service. Persists the panel state
 // (feature_key='medal') and serves the buildable RPCs: getMedalInfo, moveMedal,
 // arrangeMedalBag (this file) plus upMedal / breakMedal (upgrade.go).

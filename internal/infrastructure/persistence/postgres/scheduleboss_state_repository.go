@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Postgres implementation of scheduleboss.StateRepo.
 // All queries are dispatched through schema-qualified player.* functions
 // captured in supabase/migrations/*_scheduleboss_functions.sql.

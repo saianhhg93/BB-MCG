@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Initial state fetch + consume-limit push.
 // initDailySignInActData replies inline with the full time/conf/data shape.
 // initDailySignInActConsumeLimit has no Responder; we push

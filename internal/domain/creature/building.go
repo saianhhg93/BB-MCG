@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Building extends Charactor matching Flash client Building.as.
 package creature
 

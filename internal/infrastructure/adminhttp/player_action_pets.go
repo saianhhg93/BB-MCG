@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Admin pet actions: get_pets, update_pet, delete_pet.
 package adminhttp
 

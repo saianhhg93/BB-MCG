@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Medal (Ấn Chương) RPC handler.
 // getMedalInfo and arrangeMedalBag reply via the inline Responder result
 // (getMedalInfo -> {medalExp,medalBag,petBuff,charBuff}; arrangeMedalBag -> the

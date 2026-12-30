@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // "Trang bị" tab: getMakeColor(materials, templateId) previews the four quality rates, newMake(materials, templateId)
 // makes the piece. Only makable templates are allowed, like the client list; class and level are filters there, not
 // conditions. Bag room is checked before the roll, a crafted piece is signed and gets its quality in one write.

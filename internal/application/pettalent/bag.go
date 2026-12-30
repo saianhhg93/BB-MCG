@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet Talent bag operations: arrangeTalentBag (compact to dense slots 1..N, full
 // bag reply), breakTalentStone (dismantle N stones for pvePoint = N*stone.exp),
 // and resetTalentSlot (consume 2 same-level stones, produce 1 same-level stone of

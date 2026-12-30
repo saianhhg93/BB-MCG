@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Offline delegation service applies character and pet offline reward rules from AutoExpPanel.
 package activity
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Shop config handlers and currency helpers.
 package shop
 

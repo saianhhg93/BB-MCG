@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Bag capacity helper for sending low-slot warnings to Flash client.
 package utils
 

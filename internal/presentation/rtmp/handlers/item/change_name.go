@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // "Chữ ký" page: changeName(equSlotId, materialRef, tempBagFlag) signs bound purple or better gear with the player's
 // name for one level 4 or better material and 10000 silver or bound silver (EQUIPTFUNCPANEL_S[50]).
 package item

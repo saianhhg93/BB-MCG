@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Battle position system for the 5x4 grid layout.
 // Positions 0-9 are enemy side (LEFT), positions 10-19 are player side (RIGHT).
 // Grid layout:

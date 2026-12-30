@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Activity panel handlers cover featured activity, premium membership, and combo shop data.
 package activity
 

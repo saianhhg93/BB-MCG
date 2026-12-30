@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet Talent stone inlay + fuse operations (push-style; service returns the push
 // payload, handler emits the named CallBack):
 //

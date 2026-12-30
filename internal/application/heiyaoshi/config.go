@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Heiyaoshi static config loaded from data.data_tbl_heiyaoshi_* via gameDataManager.
 package heiyaoshi
 

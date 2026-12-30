@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Stub handler core (now 0 remaining stub RPCs after FEAT_08C).
 package stub
 

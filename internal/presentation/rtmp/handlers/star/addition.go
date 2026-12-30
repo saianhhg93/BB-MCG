@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // AddStarAddition RPC handler.
 // Args: starType (int), quantity (int), itemID (int64).
 // Consumes `quantity` ITEM_TYPE_STAR_ADD (551) items, deducts bạc, rolls once

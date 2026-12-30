@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Vietnamese error messages for the star instance handler.
 package starinstance
 

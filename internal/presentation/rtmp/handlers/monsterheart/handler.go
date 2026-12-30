@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Monster Heart panel RPC handler dispatch surface.
 package monsterheart
 

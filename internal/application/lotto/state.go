@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // LottoState persists the three lottery holding-bags (Wish Tree "lotto", "lottery",
 // and "luckDraw") under character_feature_states feature_key='lotto'. Each bag holds
 // won-but-unclaimed reward entries {ti(table id), ii(template id), n(count), q(quality),

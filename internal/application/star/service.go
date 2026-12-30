@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Star application service. Manages the 12-slot zodiac star upgrade lifecycle
 // (Begin/Finish/Cancel/SpeedUp/AddAddition/Exchange) backed by the shared
 // character_stat_features JSONB row keyed by feature_key="stars".

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Potion heal-amount lookup tables and bulk recovery service method.
 // Heal amounts are hardcoded to match the Flash client (PortraitCanvas.as)
 // because item templates in the database have I1=I2=0 for all potions.

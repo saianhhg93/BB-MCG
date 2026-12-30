@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PlayerCache manages tiered caching of player data.
 // Hot states (combat/position) kept in-memory with 5s Redis sync.
 // Warm data (inventory) loaded on-demand via WarmInventoryLoader.

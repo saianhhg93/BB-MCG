@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Tests for the scheduler tick: due rows are marked alive and broadcast when state flipped.
 package scheduleboss
 

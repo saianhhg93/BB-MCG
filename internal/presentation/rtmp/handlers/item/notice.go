@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Item notice helpers send client-compatible global system messages for rare equipment results.
 package item
 

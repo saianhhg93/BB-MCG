@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Loop-quest RPC handlers (takeLoop, cancelLoop, loopRepaire) for the
 // TBL_QUEST_LOOP series ("Nhiệm Vụ Vòng"). All three are fire-and-forget:
 // the client sends no Responder and only reacts to the pushed onXxx

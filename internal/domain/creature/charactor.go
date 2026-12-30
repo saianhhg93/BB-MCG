@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Charactor extends Creature matching Flash client Charactor.as.
 // Spelling preserved to match client RPC field names.
 package creature

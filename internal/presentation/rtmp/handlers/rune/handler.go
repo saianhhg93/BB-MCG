@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Rune panel RPC handler.
 // Inbound: getRuneBagData, exchangeRune, runeMove, arrangeRuneBag.
 // Outbound: updateRuneChipBag (push after chip-bag mutations),

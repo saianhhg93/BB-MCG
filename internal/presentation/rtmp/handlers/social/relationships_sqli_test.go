@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // SQLi regression pack for string-input RPCs: addRelationByName, findTeacher, findStudent.
 //
 // Validates two layers of defence:

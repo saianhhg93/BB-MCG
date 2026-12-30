@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PostgreSQL implementation of character repository.
 // Handles character CRUD across the core player.characters row and the feature-scoped
 // sibling tables. Loads hydrate runtime combat stats in Go instead of persisting a

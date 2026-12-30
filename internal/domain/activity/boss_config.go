@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Embedded boss daily config extracted from client BOSS_DAILY_CONFIG.
 package activity
 

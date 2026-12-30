@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Social client contract helpers.
 package social
 

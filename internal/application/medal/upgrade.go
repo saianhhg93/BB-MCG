@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Medal (Ấn Chương) upgrade / break operations: upMedal and breakMedal.
 //
 // medalExp is the feature-state value state.Exp (NOT a character currency).

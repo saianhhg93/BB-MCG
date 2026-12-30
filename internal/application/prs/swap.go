@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PRS chip swap requires 3 distinct chips across excBag slots 1..3.
 // swapPRSChip consumes 1 from each slot and draws 1 chip; swapPRSChipTimes consumes min(s1,s2,s3) sets.
 package prs

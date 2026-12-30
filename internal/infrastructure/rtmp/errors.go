@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Connection error types for RTMP client rejection and close scenarios.
 // Error codes match Flash client handlers in CallBackGlobal.as and RemoteObj.nsHandler.
 // Supports both Rejected and Closed connection states for proper client handling.

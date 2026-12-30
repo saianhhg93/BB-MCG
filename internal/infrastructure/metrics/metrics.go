@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Prometheus metrics instrumentation for MCGame server.
 // Provides HTTP endpoint /metrics for Prometheus scraping.
 // Tracks custom application metrics and Go runtime metrics.

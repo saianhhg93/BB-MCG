@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Trade lifecycle handlers.
 package trade
 

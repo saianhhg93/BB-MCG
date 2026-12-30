@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Admin item send endpoint bridges dashboard requests to live game inventory state.
 package adminhttp
 

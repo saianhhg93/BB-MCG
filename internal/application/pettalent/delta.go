@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet Talent bag delta protocol helpers. Stone mutation RPCs reply with an
 // incremental {a:{...}, d:{...}} delta applied to the client's in-memory bag:
 //

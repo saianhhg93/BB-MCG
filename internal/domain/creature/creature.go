@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Base creature model matching Flash client Creature.as hierarchy.
 // Maps to client object types from GamePredef TBL_* constants.
 package creature

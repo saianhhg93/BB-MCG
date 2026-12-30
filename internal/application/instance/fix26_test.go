@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // FIX_26 unit tests for HMT XLS rooms (empty panel, public cultivation, 10-min block
 // accumulation, cancel loss, legacy timestamp fallback, portrait resolver, claim) and
 // Trials panel init (1-based floor clamp, non-nil maps, weekly attempt reset).

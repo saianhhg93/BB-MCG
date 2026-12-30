@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Quest progress entity tracks character progress on quests.
 // Manages objectives, completion status, and repeatable quest resets.
 // Supports quest history recording for completed quests.

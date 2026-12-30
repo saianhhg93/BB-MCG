@@ -749,6 +749,7 @@ services:
       - SERVER_PUBLIC_HOST=${SERVER_PUBLIC_HOST:-localhost}
       - WEB_HTTP_PORT=${WEB_HTTP_PORT:-8888}
       - RTMP_PORT=${RTMP_PORT:-1935}
+      - H5_ASSETS_UPSTREAM=${H5_ASSETS_UPSTREAM:-}
     command:
       - /bin/sh
       - -c
@@ -762,6 +763,8 @@ services:
           export RTMP_PORT="$${RTMP_PORT:-1935}"
           envsubst '$${SERVER_NAME} $${SERVER_PUBLIC_HOST} $${WEB_HTTP_PORT} $${RTMP_PORT}' < "$$tmpl" > "$$out"
         fi
+        mkdir -p /etc/nginx/bb-mcg
+        printf 'set $$h5_assets_upstream "%s";\n' "$${H5_ASSETS_UPSTREAM%/}" > /etc/nginx/bb-mcg/h5-upstream.conf
         exec nginx -g 'daemon off;'
     volumes:
       - ./nginx/rtmp.conf:/etc/nginx/nginx.conf:ro

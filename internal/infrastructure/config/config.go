@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Configuration management for the game server.
 // Bootstrap-only, read from MCGAME_* environment variables over the defaults below:
 // DB, Redis, RTMP listener, logging, admin HTTP, performance.

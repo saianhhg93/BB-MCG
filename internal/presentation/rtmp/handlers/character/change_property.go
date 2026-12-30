@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Handler for changeProperty RPC — stat point allocation from Character Panel.
 package character
 

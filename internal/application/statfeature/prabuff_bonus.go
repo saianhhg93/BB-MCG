@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PraBuff (Ma Pháp Bí Trận) combat-stat contribution. The 4 character-facing
 // formation tracks fold into the equipment bonus pipeline; the 4 pet tracks
 // (praTypes 2,4,6,8) drive pet stats elsewhere and are out of scope here.

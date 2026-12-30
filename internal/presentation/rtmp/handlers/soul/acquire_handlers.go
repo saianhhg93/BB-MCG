@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Soul acquisition + movement RPC handlers: preySoul (crystal gacha), exchangeSoul
 // (chip spend), putSoulToBag (temp-bag → char-bag, single + all), openPetSoulBag
 // (soulExp-gated pet slot unlock), and the moveSoul drag-swap.

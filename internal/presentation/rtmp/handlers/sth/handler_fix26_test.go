@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // FIX_26 tests: sthPlayIsInGroup must return an object with openflag/group so the
 // Flash SecretTreasureHuntPanel.ifShowPanel and H5 port never read fields off a Boolean.
 package sth

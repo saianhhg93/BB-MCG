@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Mystery Treasure RPC action implementations.
 // All handlers reply via _result (Responder pattern).
 // onGetChipBagData delegates to the rune service to avoid duplicating the chip-bag store.

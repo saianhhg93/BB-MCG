@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Battle pet state callback helpers keep the client pet manager aligned with battle pet switches.
 // A switch also moves the Hồn Khí bonuses, so the stat block of both pets is pushed. HP and MP are left out: during a
 // battle the client tracks them from the playback.

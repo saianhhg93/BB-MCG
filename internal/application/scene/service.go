@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Scene service handles map and environment use cases.
 // Manages NPCs, scene items, teleportation, and character positioning.
 // Integrates with game data for map bounds and safe point lookups.

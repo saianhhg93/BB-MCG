@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Medal (Ấn Chương) persisted panel state.
 //
 // State persists under character_feature_states feature_key='medal' as:

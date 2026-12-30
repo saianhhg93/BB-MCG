@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Scene handler core: dependency wiring, registration, and shared callback helpers.
 package scene
 

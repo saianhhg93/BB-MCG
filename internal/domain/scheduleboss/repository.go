@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Repository interfaces for Schedule Boss persistence.
 // ConfigRepo is read-only (seeded from XML).
 // StateRepo handles per-(nid, channel) runtime rows.

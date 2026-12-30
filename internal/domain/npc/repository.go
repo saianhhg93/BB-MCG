@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Repository interface for NPC persistence.
 // Handles NPC queries by map, template, and active state.
 // Supports setting active status for respawn mechanics.

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Item appearance helpers map equipped items to client-facing visual payloads.
 package item
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Activity reward handlers cover online gifts and special reward distribution.
 package activity
 

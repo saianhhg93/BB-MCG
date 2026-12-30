@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // SpeedUpStarLvUp RPC handler.
 // Args: starType (int), useItem (bool), numItems (int), itemID (int64).
 // Consumes one speed-up item for the given star type and sets finishDate to

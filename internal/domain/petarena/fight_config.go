@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet fight config entities persist AI command presets used by the Flash pet fight panels.
 package petarena
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Buff effect handler consumes UseType==2 items and returns a usage message.
 package item
 

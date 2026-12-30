@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Long-lived LISTEN goroutine for the runtime config Store.
 // Reconnects with exponential backoff; surface the last good snapshot while disconnected.
 package store

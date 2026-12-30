@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Heiyaoshi service: panel state load, point activation, and GM reset orchestration.
 package heiyaoshi
 

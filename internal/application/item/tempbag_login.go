@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Temporary-bag (Túi Tạm) payload builder shared by the getTBag RPC and the
 // onChooseCharactor login snapshot so both emit identical tBag data.
 package item

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Phòng Tu Luyện Ảo Ma (HMT XLS) RTMP/WebSocket handlers covering panel fetch,
 // public/advanced room entry, stopping cultivation, claiming rewards, and reset.
 // All RPCs in this group are in ws_notify_rpcs.go and return nil, nil while pushing

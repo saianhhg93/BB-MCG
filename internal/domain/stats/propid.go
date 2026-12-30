@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Canonical prop ID enum aligned with BUFF_PROP_NAME_ARR (Language.as:2924-2991).
 // IDs 1-68 match the client table exactly.
 // IDs 200+ are Go-only synthetic props not present in BUFF_PROP_NAME_ARR.

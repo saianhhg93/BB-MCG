@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Refresh-budget policy for the VIP shop personal refresh button. The shape
 // (free first / paid middle / hard cap) lives here and the rest of the package
 // treats nextRefresh as the single source of truth.

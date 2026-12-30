@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Input hardening and validation helpers for the Mystery Furnace exchange sinks.
 //
 // Holds the shared limits/constants, the allowed score-type allow-list, the md5pass

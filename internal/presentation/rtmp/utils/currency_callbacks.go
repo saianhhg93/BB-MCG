@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Outbound currency callback helpers for the Flash client.
 // SendMinusMoneyNew emits the onMinusMoneyNew batch-deduction callback.
 // Single-currency credits/deductions still go through the inline onAddMoney(-delta) path at each call site.

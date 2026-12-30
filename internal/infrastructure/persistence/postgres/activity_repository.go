@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PostgreSQL implementation of activity config repository.
 package postgres
 

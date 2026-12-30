@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // NPC shop routing helpers enforcing shop availability before opening the client shop dialog.
 package npc
 

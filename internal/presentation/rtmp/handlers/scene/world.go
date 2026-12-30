@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Scene world-object, NPC, and boss handlers.
 package scene
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Decoration suit property query logic for the getDecoSuitProp RPC.
 // Reads TBL_DECO_SHOW game-data to build the suit metadata reply.
 // The handler fills actArr from the stored state; actFlag stays false because no table defines a suit bonus.

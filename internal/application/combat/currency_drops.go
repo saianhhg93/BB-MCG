@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Currency / exp reward drops from creature_loot or boss_loot.
 // Mirrors the box-items award_picker type scheme: type 30 = basic currency
 // (item_id ∈ {0,1,2}), type 31 = experience, type 35 = game currency

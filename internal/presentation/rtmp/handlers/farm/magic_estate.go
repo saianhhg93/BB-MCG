@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Magic estate RPC handlers expose Fazenda callbacks and bag responder payloads.
 package farm
 

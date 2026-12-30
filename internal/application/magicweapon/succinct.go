@@ -1,4 +1,3 @@
-// Open-sourced by BaoLT
 // "Tẩy luyện" of a sub artifact. The client marks a line true when it must stay (locked or not opened yet) and false when it
 // is rolled. Price per round: one Đá Tẩy Luyện per open line plus one per locked line; missing stones cost 5 gold each when
 // the player ticked auto buy. The VIP button runs ten rounds at ten times the price and the player keeps one of them.

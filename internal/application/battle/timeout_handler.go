@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // TurnTimeoutHandler processes battles when players fail to submit commands in time.
 // Submits a timeout action and processes the round automatically.
 // Commands other group members already sent keep their item and catch handlers through the

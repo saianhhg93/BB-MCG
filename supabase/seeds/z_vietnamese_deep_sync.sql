@@ -1,4 +1,4 @@
--- Deep sync Vietnamese XML data from mcgame.beyonderluu.com (2026-12-14)
+-- Deep sync Vietnamese XML data from bb-mcg (2026-12-14)
 SET session_replication_role = replica;
 BEGIN;
 

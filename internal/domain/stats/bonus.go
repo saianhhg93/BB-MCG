@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Flat bonus aggregator: bonus sources emit []FlatBonus and ApplyTo folds them into EffectiveStats.
 package stats
 

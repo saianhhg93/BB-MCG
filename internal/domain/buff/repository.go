@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Repository contract for character buff persistence.
 package buff
 

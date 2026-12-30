@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 package rtmp
 
 import "mcgame-server/internal/presentation/rtmp/chatfmt"

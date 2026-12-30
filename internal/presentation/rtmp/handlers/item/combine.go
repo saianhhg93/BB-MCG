@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // "Ng.liệu" and "Bảo thạch" tabs: N equal items become one of the next grade. Both tabs share one flow, the "all" button
 // repeats it while N items are left. Room for every possible product is checked before the first roll, so a full bag costs
 // nothing and can not be used to re-roll. Rates follow the client labels: 20% per item, 6% per item from level 5 to 6.

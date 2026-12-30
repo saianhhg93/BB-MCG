@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Repository contracts for boss loot.
 // ConfigRepo is read-only and resolves at server boot.
 // MappingRepo translates daily_boss_id values to canonical schedule_boss.nid.

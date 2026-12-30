@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // State encode/decode helpers for the mystery_treasure feature-state JSONB blob.
 // Persisted under feature_key="mystery_treasure" in character_stat_features.
 //

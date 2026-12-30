@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Functional character stat bonus aggregation and application.
 // Keeps feature-local prop ids separate from semantic server stat keys.
 package character

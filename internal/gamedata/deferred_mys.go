@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Deferred gamedata accessors for the Mystery Treasure (Bi Bao) craft write-paths.
 // Added in a feature-prefixed file to avoid clashing with sibling-agent edits to the
 // shared gamedata accessor files. All three tables (TBL_MYSTRE_RECIPE=122, TBL_MYSTRE=123,

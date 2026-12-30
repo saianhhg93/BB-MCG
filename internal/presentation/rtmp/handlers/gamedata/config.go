@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Game data configuration handlers.
 package gamedata
 

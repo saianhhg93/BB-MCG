@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Activity config application service for building client startedActList payloads.
 package activity
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Loop-boss push/cleanup helpers shared by the takeLoop/cancelLoop RPCs
 // (loop.go) and the loop-child turn-in path (lifecycle.go's FinishQuest).
 // Item-summon (Trị An) pushes happen from the item handler's useItem path;

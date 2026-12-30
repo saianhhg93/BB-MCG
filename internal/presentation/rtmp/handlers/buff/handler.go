@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Buff RPC handler. Currently exposes delBuffClient (player removes a buff via
 // right click on the LongBuffCanvas).
 package buff

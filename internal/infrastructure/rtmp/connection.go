@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Connection wrapper for RTMP client connections.
 // Manages session state, scene tracking, and provides interfaces for online checking.
 // App names: "tcn" for global/login server, "scene" for game server.

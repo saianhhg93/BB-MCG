@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Arena entities for pet battle ranking and season management.
 // ArenaRanking tracks character ratings with Elo-based matchmaking.
 // Win streaks and season rewards; the ticket columns are kept for the table only, fights are counted in Entry.

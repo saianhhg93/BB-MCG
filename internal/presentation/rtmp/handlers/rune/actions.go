@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Rune RPC action implementations.
 // getRuneBagData: returns the rune bag for the authenticated character via _result.
 // exchangeRune: convert duplicate chips -> runes via RuneChip.rid; push updateRuneChipBag

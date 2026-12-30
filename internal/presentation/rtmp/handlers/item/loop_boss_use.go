@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Trị An loop-boss order-item use path: recognizing an order item by
 // template id, summoning its paired boss via the quest service's in-memory
 // registry, and pushing onBossOn without consuming the item (re-use

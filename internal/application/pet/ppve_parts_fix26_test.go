@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // FIX_26 tests for PPVE carve part normalization: guarantees p.s0..p.s7 exist with
 // icon keys "0".."5" on fresh states, legacy array states, and panel operations so the
 // client never opens the PET_PVE_PANEL[13] data-error dialog.

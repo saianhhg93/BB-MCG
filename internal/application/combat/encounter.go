@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Battle encounter creation and participant setup.
 package combat
 

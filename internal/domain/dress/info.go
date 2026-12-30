@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Domain model for the in-game Dress Panel ("Tủ Đồ").
 // The full state is persisted as a JSON-encoded string on
 // player.characters.dress_info to preserve compatibility with the existing

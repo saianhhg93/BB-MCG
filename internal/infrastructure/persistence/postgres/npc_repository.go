@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PostgreSQL implementation of NPC repository.
 // Handles NPC CRUD with map and template queries.
 // Supports active state management for respawn mechanics.

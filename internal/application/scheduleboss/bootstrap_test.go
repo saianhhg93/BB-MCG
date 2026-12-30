@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Bootstrap creates missing (nid, channel) state rows with next_spawn_at=boot_time+cooldown.
 package scheduleboss
 

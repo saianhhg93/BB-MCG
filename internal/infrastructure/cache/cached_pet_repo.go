@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // CachedPetRepository wraps pet.Repository with caching.
 // Save writes to DB for new pets (needs ID), updates cache for existing.
 // Delete tracks deleted IDs for batch persistence.

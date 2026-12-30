@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Scene transport helper for instance maps (Trials, DXD). Prefers the scene
 // handler's TransportPlayer (same path as admin/world-boss transport); otherwise it
 // moves the connection between scenes, broadcasts onCharLeaveScene to the old scene

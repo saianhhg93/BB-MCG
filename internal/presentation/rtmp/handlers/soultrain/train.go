@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // TrainSoul RPC handler: zero-arg mutation that spends mysteryCrystal and
 // advances soul exp/level. Security guards: balance checked via
 // char.DeductCurrency before any mutation is persisted; no client-supplied

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // VIP-shop-specific item purchase: gold-only (currencyType=4), single quantity,
 // server applies the VIP-tier discount. Bound gold (Gt=1) and PType1/2 special
 // currencies are intentionally not supported — VIP slots are always priced

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Crit-rate purchase. No inline Responder; the AS3 panel listens for
 // updateDailySignInActCrit push with the new percent.
 package dailysignin

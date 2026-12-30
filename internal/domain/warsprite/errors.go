@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // War sprite domain sentinel errors raised by the application service and surfaced to handlers.
 package warsprite
 

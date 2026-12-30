@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Materials a player put on a crafting page, checked against the recipe of the piece. One stack may serve two recipe
 // slots only when it holds enough for both.
 package item

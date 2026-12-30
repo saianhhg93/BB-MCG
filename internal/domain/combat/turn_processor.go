@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Turn processor handles batch round resolution for battles.
 // Collects commands from all participants, sorts by speed, executes actions,
 // and returns the complete round result.

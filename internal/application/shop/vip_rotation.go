@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pure helpers for the shared 4-hour VIP shop rotation. Boundary math runs in
 // the project-wide game timezone (UTC+7); the deterministic slot selection
 // uses an FNV-seeded RNG so every server replica picks the same 6 slots for

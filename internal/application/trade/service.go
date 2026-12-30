@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Trade service handles in-memory trade sessions and item/currency exchange.
 package trade
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Stone Seal (Ấn Thạch DURRAS) persisted state model + client cost tables.
 //
 // State persists under character_feature_states feature_key='stone_seal' as

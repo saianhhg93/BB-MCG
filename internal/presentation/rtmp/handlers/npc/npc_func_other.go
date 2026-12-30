@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // NPC functional interaction handler (healing, transport, tutor).
 package npc
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Farm domain entities represent planted plots owned by a character.
 package farm
 

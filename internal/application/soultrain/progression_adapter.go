@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // ProgressionAdapter bridges the statfeature.Repository to the ProgressionAccessor
 // interface required by the soultrain service.
 package soultrain

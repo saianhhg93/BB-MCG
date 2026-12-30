@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Gathering npc handlers manage resource queries and temporary reward flows.
 package npc
 

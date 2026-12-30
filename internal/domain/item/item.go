@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Item entity represents inventory items with type-specific behaviors.
 // Supports equipment with durability, stackable consumables, and quest items.
 // Handles slot management across bag, equipped, and bank storage.

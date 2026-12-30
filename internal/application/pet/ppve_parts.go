@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet PVE carve part normalization (FIX_26). The Flash PetPVESystem and the H5
 // port both index ppveData.p["s"+partIndex] for partIndex 0..7 and read icon slots
 // 0..5 inside each part; a missing part triggers the PET_PVE_PANEL[13] data-error

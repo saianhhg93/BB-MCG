@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Deferred rune actions for login-snapshot parity: socketing (runeSet/runeRemove),
 // rune up-level (runeUpLvl), dissolve (runeResolve), and chip->rune exchange (exchangeRune).
 //

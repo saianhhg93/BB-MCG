@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Currency key registry maps server-side currency type IDs to the Flash client
 // `_arg_2` field key and Vietnamese label expected by `onAddMoney` / `onMinusMoney`.
 // Use `BasicCurrencyDescriptor` for award type 30 and `GameCurrencyDescriptor` for

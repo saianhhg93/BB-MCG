@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Activity application service for PM/VIP persistence and synchronization.
 package activity
 

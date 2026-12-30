@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Loop-quest system (TBL_QUEST_LOOP + TBL_QUEST type=7 children), the
 // "Nhiệm Vụ Vòng" repeatable series. All server-side gates (level, cooldown,
 // guild membership, active-instance) live here; the client trusts

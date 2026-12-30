@@ -1,4 +1,3 @@
-// Open-sourced by BaoLT
 // "Thăng cấp" of a main artifact: bound, paid with spirit points only, level 20 at most, level 16 and above needs a level
 // 100 character. Levels 3 and 4 give the grown skills (domain/magicweapon/skills.go). The base numbers of the piece stay;
 // the client and the stat sum multiply them by the level.

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Farm visual helpers derive overlay npc ids, placement, and growth stages.
 package farm
 

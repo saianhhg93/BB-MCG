@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Objective entity represents a single quest objective.
 // Mirrors the TBL_QUEST_REQUIRE (kind, type, q, num) tuple used by the Flash
 // client (com/qeedoo/game/data/Player.as canTakeQuest, QuestPanel.as

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet Talent slot upgrade: upTalentSlotLv. Slot indices 1-9 are fixed-attribute
 // talent slots, 10 and 11 are stone sockets that unlock once the page gates are met
 // (slots 1-4 summing 20 levels, slots 1-9 summing 35 levels). The next-level record is FindPetTalentBySidLv(

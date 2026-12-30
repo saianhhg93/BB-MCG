@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PostgreSQL implementation of pet repository.
 // Handles pet CRUD with JSON property storage for skills and cultivation.
 // Supports follow state management and character pet queries.

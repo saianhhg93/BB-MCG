@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PPVE tower handler implements challengeNextFloor and ppLevelUpPetIcon for the Pet PVE tower feature.
 // Pushes changePPLoadingState(cid) then onSendReplayPPVEPanel(result, floor, replayId, rankList, myRank).
 // Battle result constants match GamePredef on the Flash client: BATTLE_WIN=1, BATTLE_LOSE=2, BATTLE_NOT_END=-1

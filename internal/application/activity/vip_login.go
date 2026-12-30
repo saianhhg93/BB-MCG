@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // VIP login payload helper: serializes the persisted PM/VIP entitlement into the cData.vipInfo JSON blob.
 // Mirrors the activeType/activeTime/keepDay derivation used by the initPmData / buyPm panel responses
 // so the login snapshot and the PM panel report identical entitlement state.

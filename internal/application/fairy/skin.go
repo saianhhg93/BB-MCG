@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Hoán đổi: the look of the guarding fairy, under feature_key='fairy_skin'.
 //
 //	getFairyResAndList    -> {actFairy, actFairyList}

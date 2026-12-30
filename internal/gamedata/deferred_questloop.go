@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Deferred TBL_QUEST_LOOP + type-7 child accessors (feature: quest loop
 // system). QuestLoopTemplate had no per-table accessor yet; the Cache
 // methods below follow the same one-method-per-table convention as

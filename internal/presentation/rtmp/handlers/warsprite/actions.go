@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // War sprite action RPCs: panel fetch, four upgrade flows, and aggregated buff list.
 package warsprite
 

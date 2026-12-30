@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Scene state, attribute, and NPC-state handlers.
 package scene
 

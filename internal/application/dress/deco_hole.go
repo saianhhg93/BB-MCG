@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Decoration hole level-up service for the addDecoHoleLevel RPC.
 // State is persisted via the generic character feature-state store under FeatureDecoHole.
 // Each position (1-4) tracks the current hole template id, open level, and accumulated rune stats.

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PRS — "Chân Hồn Thần Thú" (Pet Real Soul) — persisted panel state.
 //
 // State persists under character_feature_states feature_key='prs' as:

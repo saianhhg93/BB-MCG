@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Application service for boss loot.
 // Loads rows from data.data_tbl_boss_loot at boot and serves filtered lookups
 // at battle-end time. Mirrors the scheduleboss.ConfigCache pattern.

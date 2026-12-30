@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet stone refine pools (changePetStoneEnergy). Type 1 draws a stone passive: kind 2,
 // type 11 skills 60901-60938, each carrying one stat buff. Type 2 draws a pet attribute
 // skill: a base skill whose ex_stone_sid names an existing "Bảo Thạch*" version. The

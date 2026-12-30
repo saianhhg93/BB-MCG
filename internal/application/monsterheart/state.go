@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Monster Heart state domain model: bag groups, hole occupancy, combine state, and box levels.
 package monsterheart
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Package exchange handles RTMP requests for account asset queries.
 // Characters sharing the same account share the award point (gold) pool.
 package exchange

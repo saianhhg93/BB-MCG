@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Admin economy actions: wallet currency updates and resource slots / points.
 package adminhttp
 

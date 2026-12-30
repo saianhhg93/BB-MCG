@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 package pettalent
 
 import (

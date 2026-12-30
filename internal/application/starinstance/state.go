@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // WarMapState stores the daily attempts and lifetime score grid for the
 // Tinh Giới Thập Nhị Cung (12x12 zodiac instance) feature.
 // Persisted under player.character_feature_states with feature_key='star_instance'.

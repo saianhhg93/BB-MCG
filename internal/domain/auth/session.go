@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Session entity represents an authenticated user session.
 // Tracks session state through connection, authentication, and gameplay phases.
 // Generates secure random tokens for session identification.

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Mystery Treasure application service manages the player's mystery bag, learned recipes,
 // make-skill level, and associated buff data.
 // State is persisted into the character_stat_features JSONB row keyed

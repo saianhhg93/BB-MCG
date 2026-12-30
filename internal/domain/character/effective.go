@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Character → EffectiveStats projection for the per-mille combat pipeline.
 package character
 

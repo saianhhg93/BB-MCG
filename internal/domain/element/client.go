@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Client element helpers keep server payloads aligned with the Flash element enum.
 package element
 

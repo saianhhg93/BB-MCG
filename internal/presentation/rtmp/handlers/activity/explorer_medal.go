@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Explorer medal handlers implement the initEMPanel and levelUpEMedal RPCs.
 // initEMPanel returns the full panel state [level, propMap, score, 0].
 // levelUpEMedal attempts to advance the player's explorer medal level by one

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Flash ActivityCanvas compatibility for activity list callbacks.
 // The Flash client styles activity buttons through ActivityCanvas.ACTIVITY_STYLE_ARR,
 // which only defines ids 0..83; any higher id (for example 84 Ma Pháp Chi Vương and

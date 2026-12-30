@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Shared title-granted callback helpers for RTMP handlers. Emits the client
 // `onAddActTitle` / `onAddTitle` pair expected after a successful GrantTitle.
 package utils

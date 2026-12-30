@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // LoopState tracks a character's progress through a TBL_QUEST_LOOP series.
 // Mirrors the Flash client's player.loopList[id] entry (QuestManager.as
 // onTakeLoop/onFinishLoopQuest/onCancelLoopQuest handlers), where id == qid

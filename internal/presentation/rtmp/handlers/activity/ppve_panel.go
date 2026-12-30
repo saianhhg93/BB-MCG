@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet PVE panel RPCs (push-style; client passes a null responder and reacts to the
 // named CallBack):
 //

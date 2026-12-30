@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // CachedQuestRepository wraps quest.Repository with caching.
 // Save writes to DB for new quests (needs ID), updates cache for existing.
 // Delete tracks deleted IDs for batch persistence.

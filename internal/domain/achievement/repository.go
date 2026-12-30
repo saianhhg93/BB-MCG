@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Achievement repository ports expose per-character achievement persistence.
 package achievement
 

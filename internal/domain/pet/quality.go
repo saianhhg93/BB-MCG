@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet growth-rate / color helpers mirroring Flash basic.colorByGrowRate.
 // Flash source: docs/client/logic/Basic.as:127
 // and com/qeedoo/game/predef/GamePredef.as:1459 (PET_GROWRATE_NUM).

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Redis-backed transient marriage panel storage.
 package redisstore
 

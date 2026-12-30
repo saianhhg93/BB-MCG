@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Combat battle flow handlers.
 package combat
 

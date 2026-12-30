@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Live session synchronization when character feature states are updated from the admin dashboard.
 package adminhttp
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Recipe extract & transform logic for the Dress Panel.
 package dress
 

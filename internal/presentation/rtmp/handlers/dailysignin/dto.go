@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // AMF payload builders for the daily sign-in RPCs.
 // signInDataPayload is the SignInData sub-object reused by the
 // setBtnsDailySignInAct push and the inline doSignin reply.

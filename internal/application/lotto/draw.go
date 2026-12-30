@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Wish-Tree draw RPCs (getLottoData / lottoByClient). The draw pool is TBL_PLAN filtered
 // by the t (type) column and weighted by the r column; a single draw picks one plan row
 // proportional to r and deposits {ti,ii,n,q,b} into the lotto holding-bag, from where the

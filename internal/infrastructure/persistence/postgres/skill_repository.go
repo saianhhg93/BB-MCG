@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PostgreSQL implementation of skill repository.
 // Handles character skill CRUD with slot and cooldown management.
 // Supports queries by character, skill ID, and slot position.

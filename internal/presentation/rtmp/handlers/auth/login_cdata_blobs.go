@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Helpers for constructing cData JSON blobs, title-string resolution,
 // and applying per-milestone cData scalar fields for the login payload.
 package auth

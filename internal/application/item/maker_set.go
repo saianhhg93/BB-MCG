@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Gear sets over the twelve ordinary gear positions: the signature set ("Bộ trang bị chữ ký", makerActive / qualityType)
 // and the shining set ("Bộ trang bị lấp lánh", starType). Wings, dress, mount, gather gloves and artifacts never count.
 // Quality rank = (colour code - 2) * 5 + prefix with green 2, blue 3, purple 4, orange 5 and prefix 5 = Trác Việt. That is the

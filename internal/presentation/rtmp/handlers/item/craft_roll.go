@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Rolls of the "Trang bị" tab: which quality bucket is hit and which prefix the piece gets inside it.
 package item
 

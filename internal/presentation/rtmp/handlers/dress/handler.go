@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Dress Panel handler package.
 // Bridges client RPCs (DressPanel.as / DressDisplay.as / RecipeItem.as) to the
 // dress application service. Handles AMF0 argument coercion and shapes

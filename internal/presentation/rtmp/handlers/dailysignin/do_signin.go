@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Modern monthly sign-in. Replies inline with {data, date} per the AS3
 // onDailySignInActDoSignin Responder, also pushes setBtnsDailySignInAct
 // for any other listener (matches the dual-channel client expectation).

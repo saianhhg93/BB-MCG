@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Heiyaoshi RPC handler shared helpers: arg coercion, response builders, character ID extraction.
 package heiyaoshi
 

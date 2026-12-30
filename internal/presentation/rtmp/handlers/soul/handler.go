@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Soul Gem (Mệnh Hồn) RPC handlers. Registers the deterministic + exp-pool slot
 // operations (openBag, lockSoul, soulLevelUp 1-arg char / 2-arg pet, putInToExp,
 // transformExp single + bulk) plus the acquisition + movement operations in

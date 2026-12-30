@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // addDecoHoleLevel handler — upgrades a decoration hole to the next level.
 // Request: [position:int] — hole position (1-4).
 // Reply: _result = full decoInfo map (position -> hole row), same shape as cData.decoInfo.

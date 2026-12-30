@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Dress book bonuses project activated TBL_DRESS prop rows into the shared
 // character stat bonus pipeline.
 package dress

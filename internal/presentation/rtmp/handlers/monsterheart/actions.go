@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // monsterHeartSet and monsterHeartReMove: slot placement and removal with security re-validation.
 package monsterheart
 

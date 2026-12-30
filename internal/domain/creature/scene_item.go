@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // SceneItem standalone model matching Flash client SceneItem.as.
 package creature
 

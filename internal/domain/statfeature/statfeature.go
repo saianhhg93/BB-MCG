@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Stat feature domain models describe persisted player state for systems that modify character or pet stats.
 package statfeature
 

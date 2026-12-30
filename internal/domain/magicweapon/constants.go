@@ -1,4 +1,3 @@
-// Open-sourced by BaoLT
 // Stone ids are item template ids (GamePredef MW_*_ITEMID of the H5 client); 510..522 are only their item types.
 
 package magicweapon

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Boss loot rolling at battle end.
 // Two trigger paths feed the same calculator:
 //   schedule path - enemy.EntityID matches a schedule_boss row (tier read from config)

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // "Thăng cấp" page: changeLevel({e, i1, i2, i3}) turns bound purple or better gear into the next tier with the full
 // recipe of that tier in materials of one level (4 to 6, orange gear needs 5 or 6) and reqLevel^2*10 silver.
 // Rules of EQUIPTFUNCPANEL_S[48]: level 4 costs one star, holes, gems and signature stay. The row keeps its ID, so worn

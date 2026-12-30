@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Medal (Ấn Chương) RPC action implementations.
 package medal
 

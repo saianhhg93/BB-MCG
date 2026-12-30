@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Achievement service loads client-facing progress snapshots and registers login hooks.
 package achievement
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // CachedCharacterRepository wraps character.Repository with caching.
 // Read methods check cache first, write methods update cache and mark dirty.
 // Implements decorator pattern for transparent caching.

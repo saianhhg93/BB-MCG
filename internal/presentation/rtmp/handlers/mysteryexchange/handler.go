@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Package mysteryexchange handles the password-gated Mystery Furnace exchange sinks.
 //
 // RPC contracts (both require a valid secondary/delete password via MD5):

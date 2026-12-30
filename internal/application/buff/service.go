@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Buff application service: persistence, aggregation, and Flash payload helpers.
 //
 // Buffs live in player.character_buffs. They feed two sinks:

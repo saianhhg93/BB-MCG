@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Daily sign-in application service.
 // Owns the rules for both the modern monthly DailySignInPanel and the legacy
 // SignInPanel; the legacy panel projects from the modern record so there is a

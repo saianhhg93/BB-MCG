@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Title handler core: dependency wiring and registration.
 package title
 

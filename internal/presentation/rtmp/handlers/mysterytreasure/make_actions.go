@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Mystery Treasure deferred write-path handlers (DecoratePanel page 4):
 //   - onGetMysAddTimes      [] (Responder)      -> onAddLimitMakeTimes {n, t:"month0idx|day"}
 //   - addLimitMakeTimes     [] (Responder)      -> {n,t}: buy a daily slot

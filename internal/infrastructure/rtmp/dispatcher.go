@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // RPC dispatcher for routing method calls to handlers.
 // Includes rate limiting based on client RPCConfig.as settings.
 // HandlerFunc signature: func(ctx *RPCContext, args []interface{}) (interface{}, error)

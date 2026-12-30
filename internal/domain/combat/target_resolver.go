@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Target resolver handles skill target selection based on target types.
 // Implements all 12 target types from client Battle.as.
 // Supports area effects (V=vertical, H=horizontal, C=cross, R=random).

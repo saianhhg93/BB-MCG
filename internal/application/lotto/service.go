@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Lottery holding-bag application service. Manages the lotto/lottery/luckDraw reward
 // bags: read, claim-to-inventory (single/all), discard-all, and sort, plus an AddToBag
 // write path used by draws/events to deposit winnings. The Wish-Tree draw RPCs

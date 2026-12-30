@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // VIP-tier discount table for the VIP shop. The percent values are the single
 // place to tune the curve; the surrounding service must not branch on pmLevel
 // itself, only call discountPercent / applyDiscount.

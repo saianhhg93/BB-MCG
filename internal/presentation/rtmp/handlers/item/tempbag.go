@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Temporary bag handlers for managing temp bag and MX bag slots, sorting, and opening.
 package item
 

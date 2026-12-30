@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Application service for the Dress Panel.
 // Coordinates dress activation, recipe extracts (free / gold / fashion-points),
 // transformations, and the daily reset. Reads game data templates from

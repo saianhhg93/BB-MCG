@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Mount (Thú Cưỡi) application service: riding progression, evolution, dress
 // ownership and equip state. State persists under character_feature_states
 // feature_key='mount'; mount/dress templates come from TBL_MOUNT / TBL_MOUNT_DRESS.

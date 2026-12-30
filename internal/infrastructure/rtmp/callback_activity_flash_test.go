@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Tests for the Flash ActivityCanvas adapter: ids above 83 are disabled for Flash
 // connections and untouched for H5 WebSocket connections.
 package rtmp

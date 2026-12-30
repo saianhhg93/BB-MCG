@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Repository interface for pet arena persistence.
 // Handles rankings, battles, rewards, and matchmaking queries.
 // Supports seasonal leaderboards and opponent finding.

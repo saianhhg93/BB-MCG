@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Scene movement, teleport, and mobility handlers.
 package scene
 

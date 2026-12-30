@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Fairy responder-result RPC actions: initCharFairy, fairyGrowUp, fairyRaise,
 // addFairyExp, onSkill, upFairySkill.
 package fairy

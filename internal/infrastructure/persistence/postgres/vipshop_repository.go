@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PostgreSQL persistence for the VIP shop: shared rotation, per-character override,
 // sold-out markers, and the daily refresh counter. All queries call schema-qualified
 // shop.* functions or use parameterized SQL against shop.* tables.

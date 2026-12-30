@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Action sequence builders for damage, combo, and counter animations.
 package combat
 

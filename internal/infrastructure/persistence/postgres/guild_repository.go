@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Guild repository for PostgreSQL database operations
 package postgres
 

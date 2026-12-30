@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Trade service models and dependency interfaces.
 package trade
 

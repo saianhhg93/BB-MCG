@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // AMFArrayValues returns the elements of an AS3 Array in index order. Flash encodes such an array as an ECMA array, a map
 // with the indexes as string keys, and H5 as a strict array.
 

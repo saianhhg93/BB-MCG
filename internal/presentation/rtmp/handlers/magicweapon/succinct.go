@@ -1,4 +1,3 @@
-// Open-sourced by BaoLT
 // Sub artifact refinement. The ten VIP rounds travel in the push showVipSuccinctPanel {eid, oldPro, resultArr:{vip0..vip9}};
 // saving one is onSureSuccinctMW(1, index) and that panel reads the answer only when it carries f.
 package magicweapon

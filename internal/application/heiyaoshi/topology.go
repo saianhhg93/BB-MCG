@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pure topology helpers: completion checks for areas/lines/figures and buff aggregation.
 package heiyaoshi
 

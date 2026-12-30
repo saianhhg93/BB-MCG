@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Package craft handles RTMP requests for crafting/make-limit panel RPCs.
 // onGetMakeLimitTimes returns the player's remaining make/craft limit count and reset date.
 // Backing data lives in the mysTreasure JSONB blob; until that blob is fully modelled and

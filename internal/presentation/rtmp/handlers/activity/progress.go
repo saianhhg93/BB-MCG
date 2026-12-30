@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Activity progress handlers cover diary state and ranking views.
 package activity
 

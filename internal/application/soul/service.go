@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Soul Gem (Mệnh Hồn) application service: char + per-pet soul-slot persistence,
 // the login soulBagData / soulInfo / tempSoulData blobs, and the slot-management RPCs.
 // Deterministic + exp-pool ops live in service.go/ops.go (openBag, lockSoul,

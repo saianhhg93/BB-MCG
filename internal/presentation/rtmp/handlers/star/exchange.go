@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PmStarExchage RPC handler (intentional typo matches Flash client call).
 // Args: sid (int64 source item instance ID), giid (int target template ID),
 // num (int quantity), tempFlag (bool temp-bag source flag, unused server-side).

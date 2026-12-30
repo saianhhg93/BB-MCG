@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Scene login and room transition handlers.
 package scene
 

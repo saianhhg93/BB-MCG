@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Trade handler core: dependency wiring and registration.
 package trade
 

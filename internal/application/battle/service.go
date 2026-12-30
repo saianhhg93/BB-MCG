@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // BattleService runs background tasks for battle management.
 // Periodically checks for turn timeouts, processes NPC turns, and cleans up stale battles.
 // Uses ticker pattern with graceful shutdown via stopChan.

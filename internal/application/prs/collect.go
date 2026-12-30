@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PRS chip collect draws:
 // - freePRSCollect: deducts 1 realSoulWater (228), grants +25 realSoulStone (226), 10% chip.
 // - goldPRSCollect: deducts 148 gold, grants +25 realSoulStone, 20% chip else +148 realSoulCrystal (227).

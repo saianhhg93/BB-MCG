@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Repository interfaces for account and session persistence.
 // AccountRepository handles account storage in the auth database.
 // SessionRepository handles session storage (typically in-memory or Redis).

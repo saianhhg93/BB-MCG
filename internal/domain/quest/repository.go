@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Repository interface for quest persistence.
 // Handles quest progress CRUD, status queries, and history recording.
 // Supports querying active, completed, and all quests per character.

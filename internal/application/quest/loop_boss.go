@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Loop-boss pairing table and per-character summon registry for the Trị An
 // (item-summon) and Trừ Ma (map-presence) loop-quest kill rounds. See
 // docs/plans/2026-07-05_01_LOOP_BOSS_SUMMON.md and

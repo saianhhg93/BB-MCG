@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Event bus dispatches synchronous cross-feature character events.
 package events
 

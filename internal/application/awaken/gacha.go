@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Awakening ("Giác Tỉnh") probabilistic level-up gacha. Serves the awakening(autoBuy)
 // and ensureBuyAwaken() RPCs (the AwakenPanel.as "Giác Ngộ" button + its auto-buy
 // confirm). Reads data_tbl_awakening[awakenLevel+1] (TBL_AWAKENING, 77 rows, key =

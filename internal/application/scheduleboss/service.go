@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Schedule Boss application service: kill hook, scene-filter snapshot, config lookup cache.
 package scheduleboss
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Repository interface for pet persistence.
 // Handles pet CRUD, follow state management, and ownership queries.
 // Supports clearing follow state across all character pets.

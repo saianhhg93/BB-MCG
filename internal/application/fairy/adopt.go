@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Fairy adoption: the NPC-driven free-fairy grant. The adopt_free_fairy NPC dialog
 // option (there is no client RPC for adoption) creates a fairy instance from a
 // TBL_FAIRY_TEMPALTE row and returns its wire DTO for the onAddFairy push; the

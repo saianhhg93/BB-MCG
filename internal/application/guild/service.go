@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Guild application service with business logic
 package guild
 

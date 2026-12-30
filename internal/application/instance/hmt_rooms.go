@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Phòng Tu Luyện Ảo Ma (HMT XLS) room logic (FIX_26). Wire contract mirrors Flash
 // XiulianshiPanel.onHMTXLSData and its H5 port:
 //   - pubdata.plist: other players cultivating in the public room ({name, iconCode}).

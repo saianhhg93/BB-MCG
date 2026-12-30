@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Flexible scalar coercions for soul feature-state round-tripping. JSONB decodes
 // numbers as float64, so persisted slot fields come back loosely typed.
 package soul

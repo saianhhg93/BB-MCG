@@ -1,4 +1,3 @@
-// Open-sourced by BaoLT
 // "Sửa chữa": one Thâm Lam Tinh restores the full durability of one artifact.
 package magicweapon
 

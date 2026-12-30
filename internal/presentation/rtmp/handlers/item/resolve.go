@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // "Phân giải" page: equResolve(equSlotId, md5 of the secondary password) destroys green or better gear and gives back the
 // materials of its recipe, all bound. Material color = display color - 1, an excellent purple piece keeps purple
 // (EQUIPTFUNCPANEL_S[63], the client previews the same numbers). Everything must fit in the bag or nothing happens.

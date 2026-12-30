@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Long buff entity persisted in player.character_buffs.
 // Mirrors the runtime buff sent to the Flash long-buff bar.
 // Replaced is not stored: it lists the buffs of the same group this one just took over, for the delBuff callback.

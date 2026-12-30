@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Redis-backed social presence storage for cross-line target lookup.
 package redisstore
 

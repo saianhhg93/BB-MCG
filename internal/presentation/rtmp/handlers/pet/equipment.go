@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet equipment handlers mirror the Flash pet panel contract for equip and unequip callbacks.
 package pet
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Wire format helpers: encode State into the {bag, data} shape sent as updateMonsterHeartPanel.
 package monsterheart
 

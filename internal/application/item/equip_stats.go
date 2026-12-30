@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Equipment stat aggregation: collects flat and percentage bonuses
 // from all equipped items including inlaid gems.
 //

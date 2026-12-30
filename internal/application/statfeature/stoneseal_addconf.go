@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Stone Seal 'add' bonus tables transcribed verbatim from StoneSealPanel.as lines 77-646.
 // STONE_SEAL_CONF_EXTRA_PROPERTY[minPT][maxPT] gives the bonus type (N) and value-per-unit (V).
 // N==0 means same-type diagonal pair — no bonus emitted.

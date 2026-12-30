@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PostgreSQL implementation of title repository.
 // Handles title CRUD operations using pgx driver.
 // Supports title ownership, activation, and expiration management.

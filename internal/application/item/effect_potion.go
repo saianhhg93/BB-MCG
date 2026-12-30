@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Potion effect handler heals HP or MP for characters and pets based on template I1/I2 fields
 // or the hardcoded potion lookup table.
 package item

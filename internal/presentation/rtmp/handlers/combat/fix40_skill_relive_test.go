@@ -1,5 +1,4 @@
 // FIX_40 regression tests for skill learn position parsing and relive item fallback.
-// Open-sourced by BaoLT
 package combat
 
 import (

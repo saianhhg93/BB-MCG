@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Item effect handler interface and result types for the UseItem system.
 // Each handler evaluates whether it can process a given item template,
 // then applies its effect to the character and returns a result.

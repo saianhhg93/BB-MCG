@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // "Đục lỗ" page: getHoleNum and holeDig(diamondSlotId, equSlotId). Only bound gear can be drilled, every hole needs the
 // diamond of its grade (EQUIPTFUNCPANEL_S[46]: level 1 for holes 1-2 up to level 5 for holes 9-10) and never fails.
 package item

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Logger configuration for structured logging with zap.
 // Supports console and JSON output formats with configurable levels.
 // Outputs to stdout, stderr, or file based on configuration.

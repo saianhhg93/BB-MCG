@@ -1,4 +1,3 @@
-// Open-sourced by BaoLT
 // "Chuyển thuộc tính": the first piece the clients send is the target ("Thần khí mục tiêu"), the second the source that
 // disappears. Both are the same main artifact, the target has the lower numbers, keeps its level and skills and becomes
 // bound. Price: one Hoán Thần Thạch and 10% of the spirit points of the target's level.

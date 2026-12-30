@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Arena panel data. Both clients call these fire-and-forget and read the pushed callback; only the two
 // getLastPetArenaRank RPCs answer through the responder.
 package petarena

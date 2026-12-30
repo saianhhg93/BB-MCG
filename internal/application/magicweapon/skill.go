@@ -1,4 +1,3 @@
-// Open-sourced by BaoLT
 // "Tái thiết kỹ năng": one Thâm Hồng Tinh replaces a grown skill of a main artifact with a random level 1 skill of the
 // same position (domain/magicweapon/skills.go), which may be the one it had. The template's own skill and empty positions
 // cannot be reset.

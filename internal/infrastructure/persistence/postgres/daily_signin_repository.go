@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PostgreSQL implementation of the daily sign-in repository.
 // Backed by player.character_daily_signins (per-character monthly state)
 // and data.daily_signin_rewards (reward catalogue).

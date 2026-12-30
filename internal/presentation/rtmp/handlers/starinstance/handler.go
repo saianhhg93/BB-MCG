@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Star instance RTMP handlers for Tinh Giới Thập Nhị Cung (12x12 zodiac PvE grid).
 // Registers: getWarMap, clickWarMap, addWarMapTime.
 package starinstance

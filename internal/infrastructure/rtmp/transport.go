@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Transport abstracts the byte-level protocol that carries an RPC session.
 // RTMPTransport (AMF0 over RTMPE) is the only implementation.
 // Handlers and the dispatcher never see this interface.

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // In-memory battle repository for active combat and PostgreSQL battle logs.
 // InMemoryBattleRepository stores ongoing battles in memory.
 // BattleLogRepository persists completed battles with JSON serialization.

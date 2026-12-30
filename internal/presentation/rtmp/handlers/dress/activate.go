@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Activate / claim handlers for the Dress Panel.
 package dress
 

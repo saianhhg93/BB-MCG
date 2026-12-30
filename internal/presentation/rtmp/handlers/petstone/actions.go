@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet Stone RPC action implementations.
 package petstone
 

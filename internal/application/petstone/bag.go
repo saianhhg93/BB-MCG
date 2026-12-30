@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet Stone bag operations: initPetStonePanel, composePetStone, absorbPetStone,
 // resolvePetStone. All return the full bag as a sparse Array for the wire.
 //

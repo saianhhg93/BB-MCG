@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Heiyaoshi action RPCs: point activation and GM-gated state reset.
 package heiyaoshi
 

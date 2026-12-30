@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Achievement domain models represent per-character progress and login snapshots.
 package achievement
 

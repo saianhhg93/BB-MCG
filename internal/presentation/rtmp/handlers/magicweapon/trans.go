@@ -1,4 +1,3 @@
-// Open-sourced by BaoLT
 // MWTrans(target, source, stone, password): both clients put "Thần khí mục tiêu" (slot MWTransFrom) first.
 package magicweapon
 

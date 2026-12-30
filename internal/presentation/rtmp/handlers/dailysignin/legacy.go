@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Legacy SignInPanel: getSignInData / signinNow. Both reply inline with the
 // 3-field shape onGetSignInData parses. State projects from the modern
 // per-month record so there is one ledger per character.

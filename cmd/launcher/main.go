@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Standalone Windows GUI launcher for BB MCG Flash Projector.
 package main
 

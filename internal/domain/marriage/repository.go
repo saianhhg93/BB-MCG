@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Marriage domain contracts for panel state and persisted couples.
 package marriage
 

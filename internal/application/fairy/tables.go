@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Fairy costs and item tables. The level tables live in domain/fairy.
 //
 //	fairyGrowUp prices are in grow.go.

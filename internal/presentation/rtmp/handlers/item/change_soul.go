@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // "Đổi hồn" page: changeSoul(equSlotId, stoneSlotId, mode) for bound excellent purple or better gear that has a soul.
 // Mode 1 costs one stone and 50000 silver, rolls type and value and waits for sureChangeSoul(1 or -1). Mode 2 costs twice
 // that, keeps the type and never lowers the value (EQUIPTFUNCPANEL_S[72]). In a mode 2 reply "apro" is the rolled value

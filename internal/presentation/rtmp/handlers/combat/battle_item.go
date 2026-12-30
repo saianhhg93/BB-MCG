@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Battle item handler bridges the combat domain ItemHandler interface
 // with the application item service for in-battle item usage. The seedless
 // melon restores half as much in battle, as its text says.

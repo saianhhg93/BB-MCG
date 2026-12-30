@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Activity handler core: struct, constructor, registration, and shared helpers.
 package activity
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Box effect handler grants a reward item from template I1 (template ID)
 // and I2 (count, defaults to 1).
 package item

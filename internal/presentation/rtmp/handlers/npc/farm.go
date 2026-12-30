@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Farm npc handlers manage planting, growth, harvesting, and plot visuals.
 package npc
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Activity config domain types for database-driven main activity visibility.
 package activity
 

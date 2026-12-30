@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Awakening ("Giác Tỉnh") feature-pool state — the awakenPointDict economy plus the
 // awakenAdd pity counter for the level-up gacha. Persisted under
 // character_feature_states feature_key='awakening' as

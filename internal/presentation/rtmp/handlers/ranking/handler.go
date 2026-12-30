@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Ranking handler registers RPC handlers for player ranking queries.
 // rankGet returns a correctly-shaped top-10 list for a named category.
 // getRankList is a no-op stub until a ranking persistence layer exists.

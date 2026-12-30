@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // NPC interaction payload helpers.
 package npc
 

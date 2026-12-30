@@ -1,5 +1,4 @@
 // Fix40 regression tests for pet battle vitals persistence.
-// Open-sourced by BaoLT
 
 package combat
 

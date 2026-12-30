@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Unified admin player action endpoint handles all GM management operations.
 // Uses action + typed payload pattern for extensibility and validation.
 // Delivers realtime updates to online players via RTMP callbacks.

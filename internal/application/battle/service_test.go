@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Unit tests for BattleService background battle management worker.
 // Tests Start/Stop lifecycle, turn timeouts, and stale battle cleanup.
 package battle

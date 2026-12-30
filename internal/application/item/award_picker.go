@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Box award picker: applies v38-style weighted single-pick semantics.
 // Guaranteed rows (payload.guaranteed == true) are always included; the
 // remaining pool contributes exactly one weighted reward per box open.

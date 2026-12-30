@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // State encode/decode helpers for the astrology feature-state JSONB blob.
 // The blob is persisted under feature_key="magic_array" in character_stat_features.
 package astrology

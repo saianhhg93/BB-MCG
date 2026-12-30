@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Shared response helpers: error-to-callback mapping and the post-success
 // SetBtns / onDailySignInActDoSignin push that the modern panel consumes.
 // Centralising both keeps every handler thin and consistent.

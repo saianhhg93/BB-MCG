@@ -1,4 +1,3 @@
-// Open-sourced by BaoLT
 // Growth, quality and refinement tables of divine artifacts, copied from the client (GamePredef.as: MW_HP_GROW_MAP,
 // MW_SPEED_GROW_MAP, SUB_MW_*_GROW_MAP, ARTIFACT_QUALITY, SPIRITUALITY_COST, ACTIVATE_MW_PRO).
 // spiritTotal is read as the points spent to reach a level: "Hoán chuyển" shows 10% and "Phân giải" returns 40% of the

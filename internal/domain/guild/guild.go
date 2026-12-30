@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Guild domain entity representing a player guild.
 // Matches database schema from migration 011_comprehensive_game_schema.up.sql
 // ToDTO emits the 18-key live wire shape including daliyCost (protocol misspelling preserved).

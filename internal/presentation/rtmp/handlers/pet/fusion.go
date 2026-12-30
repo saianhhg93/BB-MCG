@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // petJoin sends five pet ids as arguments; seniorPetJoin sends one array [main, sub1, ...], which Flash encodes as an
 // AMF0 ECMA array and H5 as a strict array. A refused seniorPetJoin answers null: both panels print "Dung hợp thất bại"
 // for flag=false, which would tell the player that the material pets were lost.

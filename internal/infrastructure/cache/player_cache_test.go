@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Unit tests for PlayerCache manager functionality.
 // Tests LoadPlayer, SavePlayer, SaveAndEvict, SaveAllDirty operations.
 // Uses mock repositories to verify cache behavior without database.

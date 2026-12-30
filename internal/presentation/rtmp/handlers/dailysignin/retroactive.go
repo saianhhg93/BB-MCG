@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Retroactive sign-in (ký bù). No inline Responder; the AS3 panel reacts to
 // setBtnsDailySignInAct push. Charges Gold (Vcoin) per cfg.RetroactivePrice
 // and grants the standard daily reward for the missed day.

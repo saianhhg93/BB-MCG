@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PostgreSQL implementation of the quest-loop-state repository.
 // Backs internal/domain/quest.LoopRepository via the
 // player.character_quest_loops table and its three schema functions.

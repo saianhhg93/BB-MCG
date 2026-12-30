@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Login snapshot assembly for the cData.mysTreasure blob. BuildLoginBlob emits the
 // seven keys the Flash client parses, sourcing the persisted halves from real state:
 // mysBag + makeData (learnedRec/skiLvl/skiPt) + activeObj + addTimes + makeLimitTimes +

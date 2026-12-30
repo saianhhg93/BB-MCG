@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PostgreSQL persistence for character interface settings.
 package postgres
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Admin inventory actions: remove_item, update_item.
 package adminhttp
 

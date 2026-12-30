@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Handlers for fullHpRecoverByItem and fullMpRecoverByItem RPCs.
 // The Flash client can target the character or active pet and may omit the
 // item list for MP recovery, so the server must resolve the target and scan

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Rune socketing writers for the deco-hole panel. runeSet/runeRemove (rune package)
 // drive these to place or clear a rune in a decoPosition's R[16] slot array and
 // re-echo the decoInfo blob via the same holeToWire shape the login snapshot emits,

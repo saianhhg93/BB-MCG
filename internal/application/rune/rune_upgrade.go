@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Deferred rune economy: up-level (runeUpLvl), dissolve (runeResolve), chip->rune
 // exchange (exchangeRune). All three move value through CurrencyRuneExp (the
 // player's "Exp phù văn", currency id 217) via the RuneCharProvider interface.

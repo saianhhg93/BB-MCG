@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Kỹ Năng / Học skill.
 //
 //	onSkill(fairyId, slotId)          learns the skill of a book -> {flag,id,sindex,skill}

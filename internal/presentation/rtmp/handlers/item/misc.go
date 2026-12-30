@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Miscellaneous item handlers for repair, equipment checks, dress visibility, bank close, and daily resets.
 package item
 

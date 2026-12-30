@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Farm RPC handlers expose farm data and crop tooltip responses.
 package farm
 

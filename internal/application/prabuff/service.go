@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // praBuff — "Ma Pháp Bí Trận" (Magic Formation Array) application service. Persists
 // the 8-track formation state (feature_key='pra_buff') and serves the two panel RPCs:
 //

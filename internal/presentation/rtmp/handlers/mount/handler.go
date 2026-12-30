@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Mount (Thú Cưỡi) RPC handlers. Registers: getMountList, checkHaveMount,
 // addMountExp, addMountUpExp, renewMount. onAddMountExp goes to the caller after a
 // feed/evolve; renewMount returns the new expiry for refreshMountOvertimeDate.

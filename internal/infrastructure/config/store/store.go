@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Live config Store backed by Postgres tables under public schema.
 // Holds typed snapshots refreshed via LISTEN/NOTIFY for sub-second propagation.
 // All accessors are lock-free reads of an immutable snapshot value.

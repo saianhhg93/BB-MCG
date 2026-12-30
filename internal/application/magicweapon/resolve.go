@@ -1,4 +1,3 @@
-// Open-sourced by BaoLT
 // "Phân giải": a main artifact gives back 40% of its spirit points and one Thâm Lam Tinh or Thâm Hồng Tinh, a sub artifact
 // one Thâm Lam Tinh; a whole stack of sub artifact packs gives one Thâm Lam Tinh per pack.
 package magicweapon

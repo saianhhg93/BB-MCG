@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // NPC entity represents non-player characters in the game world.
 // Uses creature.NPCType from the base model for client-aligned type IDs.
 // Tracks position, dialog references, and active spawn state.

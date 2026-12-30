@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Rune feature service manages the player's rune bag (chaBag/petBag) and rune-chip bag.
 // Both stores persist through the generic character feature-state store keyed by FeatureRune
 // and FeatureRuneChip respectively. Deferred actions (socketing, up-level, dissolve,

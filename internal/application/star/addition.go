@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // AddAddition attempts to increase the star addition (tinh hoa) value for a slot.
 // Consumes `quantity` ITEM_TYPE_STAR_ADD (551) items and deducts bạc.
 // Rate mirrors the client (StarAdditionPanel.as:651-700):

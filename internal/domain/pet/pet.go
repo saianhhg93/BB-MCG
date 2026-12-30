@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet entity represents a pet with aptitudes, skills, and evolution systems.
 package pet
 

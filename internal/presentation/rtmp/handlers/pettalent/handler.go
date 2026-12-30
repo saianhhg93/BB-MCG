@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet Talent (Thiên Phú Pet) RPC handler.
 //
 // Responder-result RPCs reply via the inline Responder value: initTalentPanelData

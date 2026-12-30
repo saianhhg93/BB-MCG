@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Magic estate domain state mirrors the client Fazenda panel and bag payloads.
 package farm
 

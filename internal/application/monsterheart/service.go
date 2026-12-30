@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Monster Heart application service: panel state load, slot placement, and slot removal.
 package monsterheart
 

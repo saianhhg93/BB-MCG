@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // ClickWarMap handler initiates a star instance battle with validation for all party members.
 package starinstance
 

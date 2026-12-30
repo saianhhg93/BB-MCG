@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Mount-dress equip/unequip RPC handlers and zone broadcasts.
 //
 // RegisterRiding owns the shared beginMounting/stopMounting RPCs. The decompiled

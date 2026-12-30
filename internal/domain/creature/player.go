@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Player extends Charactor matching Flash client Player.as.
 package creature
 

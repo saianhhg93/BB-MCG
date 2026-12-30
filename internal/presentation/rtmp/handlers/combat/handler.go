@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Combat RTMP handlers.
 package combat
 

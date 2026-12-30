@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // FIX_26 handler tests covering Trials (no push inside trialsPanelInit, onSceneEnter
 // instead of onChangeScene, nf >= 1) and HMT (getHMTXLSData/enterPubRoom push
 // callbacks without nmldata when empty and real name/iconCode when cultivating).

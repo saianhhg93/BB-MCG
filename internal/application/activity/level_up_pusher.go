@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Level-up event listener that pushes a refreshed startedActList to the
 // online client. Hooks into the events.Bus LevelUpListener contract; on
 // fire, sends updateActivityList only when the level-up actually crosses

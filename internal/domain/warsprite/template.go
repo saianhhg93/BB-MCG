@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // War sprite template helpers: int conversion, prop pair extraction, max-level checks,
 // and the warSprite + warSprite × battleSprite aggregator
 // (final[p_t] += warN + warN × batN / 10000 per paired slot of each sprite type;

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Stat feature service aggregates persisted progression systems into login payload state and combat-ready bonuses.
 package statfeature
 

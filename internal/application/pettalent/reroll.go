@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet Talent reroll / fuse result-line selection.
 //
 // DOCUMENTED CALIBRATION ASSUMPTION (the one unknown for this feature):

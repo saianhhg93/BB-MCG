@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // SQLi regression pack for MysteryExchangeItem and MysteryExchangeScore.
 //
 // Three layers of defence are verified:

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Level (1 to 6) of a crafting material and what it means for the piece that is made from it.
 package item
 

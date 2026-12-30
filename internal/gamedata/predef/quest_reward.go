@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Lookup tables and calculation functions for dynamic quest rewards.
 // Data extracted from GamePredef.as (BASIC_GET_EXP, BASIC_GET_MONEY, CLASS_QUEST_MONEY_EXP_NUM).
 package predef

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Postgres implementation of scheduleboss.ConfigRepo.
 // Queries dispatch through data.list_active_schedule_bosses
 // (see supabase/migrations/*_scheduleboss_functions.sql).

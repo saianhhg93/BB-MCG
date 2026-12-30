@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PRS — "Chân Hồn Thần Thú" (Pet Real Soul) RPC handler.
 // initPRSPanel returns the Responder result (full prsInfo); mutators push updatePRSPanel,
 // onAddMoney/onMinusMoney/onUPP currency updates, updatePRSChipBag/updatePRSExcBag,

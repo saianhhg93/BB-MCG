@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // In-memory session repository with automatic cleanup.
 // Thread-safe storage for user sessions with expiration handling.
 // For production, consider Redis for distributed session management.

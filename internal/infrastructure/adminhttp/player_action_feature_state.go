@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Admin feature-state actions expose and override persisted character feature state via the StatFeatureRepository.
 // get_feature_states reads allow-listed feature states; set_feature_state upserts a single allow-listed state.
 // Value validation stays permissive (GM override): only the allow-list and JSON-object shape are enforced.

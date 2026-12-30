@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Boss daily domain types for the Beast Handbook panel state.
 package activity
 

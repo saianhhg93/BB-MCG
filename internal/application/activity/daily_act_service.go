@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // DailyActService manages per-character daily activity state: diary task counters,
 // vitality (activity) points, online-time tracking, and the one-per-day award claim.
 // It implements events.LoginListener so the event bus fires OnLogin on first login of day.

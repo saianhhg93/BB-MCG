@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // War sprite typed state representation and JSONB encoding for the player state blob.
 // Mirrors the {wObj, bObj} shape consumed by the Flash WarSpritePanel and registered in
 // data_tbl_stat_feature row 10 (feature_key='war_sprite').

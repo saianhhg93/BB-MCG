@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // NPC-driven fairy adoption. The adopt_free_fairy dialog option grants the free
 // angel fairy (no client RPC exists for adoption) and pushes onAddFairy so the
 // client appends it to the roster without an initCharFairy re-fetch. A repeat adopt

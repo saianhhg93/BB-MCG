@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Teacher-student payload helpers for IM panel callbacks.
 package social
 

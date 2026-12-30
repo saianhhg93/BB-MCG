@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Explorer medal service manages level-up mutations for the FeatureExplorerMedal
 // feature state. State is stored as info:"<level>|<score>" in the generic character
 // feature store; parsing and persistence go through the statfeature repository so

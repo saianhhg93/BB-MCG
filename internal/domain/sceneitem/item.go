@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // SceneItem entity represents items dropped or placed in the game world.
 // Handles ownership-based pickup rules with time-based release.
 // Supports both temporary drops and permanent static items.

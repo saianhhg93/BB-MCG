@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // NPC and creature stat calculation for battle encounters.
 package combat
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Fake-dress (illusion) handlers for the Dress Panel.
 package dress
 

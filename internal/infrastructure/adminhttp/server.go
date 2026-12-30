@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Admin HTTP server exposes read/write endpoints for the web dashboard.
 package adminhttp
 

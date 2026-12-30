@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Fairy (Tiểu Tinh Linh) RPC handler.
 //
 // Responder-result RPCs reply via the inline Responder result: initCharFairy ->

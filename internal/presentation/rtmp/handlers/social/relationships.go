@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Social relationship and friend-list handlers.
 package social
 

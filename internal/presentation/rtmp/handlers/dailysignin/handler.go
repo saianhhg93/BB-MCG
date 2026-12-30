@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Daily sign-in RPC handler package.
 // Owns the eight Flash client RPCs across the modern monthly DailySignInPanel
 // and the legacy SignInPanel. Backed by application/dailysignin which keeps

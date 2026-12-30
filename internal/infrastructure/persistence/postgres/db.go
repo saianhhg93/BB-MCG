@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PostgreSQL database connection pool management.
 // Provides connection pooling with configurable limits and health checks.
 // Uses pgx driver for efficient PostgreSQL connectivity.

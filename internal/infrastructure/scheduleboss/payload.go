@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // AMF payload builder for onBossOn, sourcing pos/resCode from gamedata.Manager.
 package scheduleboss
 

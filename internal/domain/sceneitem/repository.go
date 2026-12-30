@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Repository interface for scene item persistence.
 // Handles dropped item storage with expiration cleanup.
 // Supports querying items by map and owner.

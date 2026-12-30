@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // "Thăng tinh" page for character and pet gear: getStarNum, starOne(basic, equSlotId, stoneSlotId) and
 // starAll(basic, equSlotId, maxStar, stoneSlotId). Every type 504 stone works, a bound stone binds the gear
 // (EQUIPTFUNCPANEL_S[37]). Rates are read at star+1 like the label of both clients, buff 3263 switches to the better

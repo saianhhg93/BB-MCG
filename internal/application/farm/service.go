@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Farm service manages planting, ripening, harvesting, and farm data retrieval.
 package farm
 

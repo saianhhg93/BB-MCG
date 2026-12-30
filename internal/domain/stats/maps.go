@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Crosswalk tables from legacy prop ID namespaces (Flash client) to the canonical PropID enum.
 // Equipment prop IDs (1-29) and common-feature prop IDs (1-72) are separate legacy namespaces.
 package stats

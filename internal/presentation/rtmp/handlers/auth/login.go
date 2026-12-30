@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // OnConnectAuth and ChooseCharacter RPC entry points for the auth handler.
 // Routing: on global connections (app="master/test") server sends updateAccount;
 // on scene/game-line connections (app="tcn/lineN") server sends onLogin.

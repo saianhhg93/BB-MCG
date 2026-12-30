@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Equivalence tests for Character.Effective() and Pet.Effective() per-mille outputs.
 package combat
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PostgreSQL implementation of item repository.
 // Handles inventory CRUD with slot management and JSON properties.
 // Supports bag, equipped, and bank storage types.

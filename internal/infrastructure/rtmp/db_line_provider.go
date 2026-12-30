@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // DB-backed line list provider sourced from the runtime config store.
 // Live client counts come from the RTMP connection tracker.
 package rtmp

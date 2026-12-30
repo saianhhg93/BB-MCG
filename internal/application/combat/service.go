@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Combat service handles battle-related use cases.
 // Manages PVE battles, skill learning, and NPC interactions.
 // Calculates damage, rewards, and handles turn-based combat flow.

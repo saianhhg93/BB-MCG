@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Slot-DTO builder for the VIP shop response. The discount is applied here,
 // so callers (GetVIPShopConfig, RefreshVIPShopConfig) just hand in the player's
 // effective pmLevel and the list of sold-out slot ids.

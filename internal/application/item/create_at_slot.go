@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Slot-targeted item creation helpers keep replacement flows aligned with the client slot contract.
 package item
 

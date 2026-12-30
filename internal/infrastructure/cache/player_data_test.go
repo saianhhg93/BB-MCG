@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Unit tests for PlayerData struct and dirty tracking functionality.
 // Tests CRUD operations, dirty flags, delete tracking, and concurrent access.
 package cache

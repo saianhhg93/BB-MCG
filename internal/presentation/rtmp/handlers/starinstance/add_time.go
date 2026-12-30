@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // AddWarMapTime handler allows purchasing extra daily attempts with gold.
 package starinstance
 

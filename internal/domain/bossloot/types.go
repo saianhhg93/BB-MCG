@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Domain types for the unified boss-loot system.
 // Shared by scheduled boss kills (kind=ground|flying) and daily boss kills
 // (kind=daily_only or via daily_boss_id mapping on a paired schedule_boss row).

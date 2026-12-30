@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Character selection and line info RPC handlers.
 // GetLineInfo returns channel DTOs only and does not emit onIcl on the global connection.
 package auth

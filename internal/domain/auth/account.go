@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Account entity represents a user account with authentication data.
 // Supports bcrypt and legacy MD5 password hashing for Flash client compatibility.
 // Handles account bans with optional expiration times.

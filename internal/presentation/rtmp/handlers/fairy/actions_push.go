@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Fairy null-responder RPC actions that push named callbacks plus the skin
 // responder-result actions and shared wire helpers.
 //

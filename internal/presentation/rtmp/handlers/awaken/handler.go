@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Awakening ("Giác Tỉnh") RPC handler. addAwakenPoint / reduceAwakenPoint reply via
 // the inline Responder result {awakenPoint, awakenPointUsed, awakenDict} (the client
 // routes it to onAddAwakenPoint). awakening(autoBuy) / ensureBuyAwaken() drive the

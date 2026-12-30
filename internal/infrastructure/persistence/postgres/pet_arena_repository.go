@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PostgreSQL implementation of pet arena repository.
 // Handles rankings, battles, rewards, and matchmaking queries.
 // Supports seasonal leaderboards and ELO-based opponent finding.

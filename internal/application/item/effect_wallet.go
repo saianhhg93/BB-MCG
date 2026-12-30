@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Wallet effect handler grants money from known currency item templates.
 // Uses I1 as the amount, falling back to tpl.Gold if I1 is zero.
 package item

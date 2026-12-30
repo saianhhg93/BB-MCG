@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // SUPERSEDED: onGetMakeLimitTimes is now served by the mysterytreasure handler, which reads the
 // real makeLimitTimes counter from the per-character mystery_treasure feature state. This craft
 // stub remains only as a compile-safe fallback (empty-correct shape {n:0, t:"0|0"}); main.go must

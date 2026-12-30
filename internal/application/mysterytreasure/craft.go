@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Mystery Treasure craft / daily-limit / codex write-paths.
 //
 // =====================================================================================

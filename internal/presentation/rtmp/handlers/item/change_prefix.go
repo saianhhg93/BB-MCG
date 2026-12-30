@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // "Đổi chất lượng" page: changePrefix({e, i1, i2, i3}) takes the full recipe in level 5 or level 6 materials plus
 // reqLevel^2*10 silver and answers with a preview, sureChangePrefix(1 or -1) applies exactly that preview or drops it.
 // Rules of EQUIPTFUNCPANEL_S[73]: level 5 costs one star, holes and gems stay. The price is paid for the preview, like

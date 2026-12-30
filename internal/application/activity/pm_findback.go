@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Activity application helpers for PM findback normalization.
 package activity
 

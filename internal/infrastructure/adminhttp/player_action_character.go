@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Admin character stat actions: attributes, progression, combat stats, life skills.
 // Each action maps 1:1 to a post-split player-schema sub-table.
 package adminhttp

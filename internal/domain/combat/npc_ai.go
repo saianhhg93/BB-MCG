@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // NPC AI command selection for battle.
 // Generates commands for NPC participants with basic priority:
 // heal when low HP, use skills when available, attack frontline by default.

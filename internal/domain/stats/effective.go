@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // EffectiveStats is the single flat prop carrier shared by characters, pets, and NPCs.
 // Rate props use per-mille scale (see propid.go); absolute props store raw integer values.
 package stats

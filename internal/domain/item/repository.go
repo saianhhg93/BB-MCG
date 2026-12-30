@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Repository interface for item persistence operations.
 // Handles CRUD and slot-based queries for inventory management.
 // Supports finding empty slots and counting items by container type.

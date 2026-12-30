@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Unit tests for RPC dispatcher functionality.
 // Tests handler registration, dispatch, rate limiting, and error handling.
 // Includes concurrent access tests for thread safety verification.

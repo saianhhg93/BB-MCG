@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Repository contracts for daily sign-in persistence. Get returns a fresh
 // zero Record when no row exists. Apply merges a single sign-in (or a
 // pure crit/consume bump when day=0) and returns the post-state along with

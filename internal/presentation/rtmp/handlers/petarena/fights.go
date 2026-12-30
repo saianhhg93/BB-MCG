@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Challenges and replays. The defender, when online, gets the same report with guest:true. A replay is pushed as
 // onBattleReplay + onBattlePlayList; its last frame carries the end marker, so no onWatchEnd follows (it would close
 // the H5 battle view at once).

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet Stone (Tụ Linh Bảo Thạch) RPC handler. All methods reply via the inline
 // Responder result, not a CallBack push:
 //

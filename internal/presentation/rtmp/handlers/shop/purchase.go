@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Shop purchase, sell, exchange, and money-change handlers.
 package shop
 

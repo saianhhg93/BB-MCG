@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Astrology application service manages the 12-cung pick/refresh panel
 // (getAstrologicData, refreshStars, pickStar).
 // State is persisted into the character_stat_features JSONB row keyed

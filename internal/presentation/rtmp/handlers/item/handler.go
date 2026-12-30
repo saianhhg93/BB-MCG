@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Item handler core: struct, constructor, registration, and shared helpers.
 package item
 

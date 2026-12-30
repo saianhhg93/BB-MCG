@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Fairy (Tiểu Tinh Linh) application service. Persists the per-character fairy
 // roster (feature_key='fairy') and skin unlock state (feature_key='fairy_skin')
 // and serves the FairyManagerPanel RPCs:

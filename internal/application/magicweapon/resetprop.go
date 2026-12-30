@@ -1,4 +1,3 @@
-// Open-sourced by BaoLT
 // "Tái lập thuộc tính": bound main artifact of level 5+, 5 Tinh Hồn Thạch and 40000 spirit points per roll. Each of the
 // two numbers lands on the top of a random tier 1..7 (GamePredef.ARTIFACT_QUALITY, 30%..90% of the template); tier 8 is
 // reached with "Tăng Vòng" only. The roll is paid at the preview and applied only when the player accepts it.

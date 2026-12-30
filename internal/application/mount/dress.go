@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Mount-dress equip/unequip logic. A mount-dress is the cosmetic+stat skin worn
 // while riding (TBL_MOUNT_DRESS, ids 1-20). beginMounting(dressId) persists the
 // active dress (state.UseDress) and surfaces its res_code for the onMountOn zone

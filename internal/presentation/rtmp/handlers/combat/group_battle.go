@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Group battle helpers wire multi-character battle start, playback, and cleanup callbacks.
 package combat
 

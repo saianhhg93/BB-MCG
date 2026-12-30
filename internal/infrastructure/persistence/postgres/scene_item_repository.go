@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PostgreSQL implementation of scene item repository.
 // Handles dropped items with expiration, ownership, and pickup mechanics.
 // Supports static items and dynamic drops from combat or player actions.

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Trade item and money exchange handlers.
 package trade
 

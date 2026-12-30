@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Scene manager for multiplayer room tracking with channel and dungeon-instance isolation.
 // Each channel (line) is isolated; within a channel, rooms are keyed by (mapID, instanceRunID).
 // Thread-safe with RWMutex for concurrent access; leave hooks always run after releasing mu.

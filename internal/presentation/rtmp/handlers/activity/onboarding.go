@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Activity onboarding handlers cover starter login rewards, active feasts, and daily intro badge state.
 package activity
 

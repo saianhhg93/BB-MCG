@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Payload builders for the onChooseCharactor callback and related cData/cProp helpers.
 // Contains buildOnChooseCharactorPayload, cData construction, and achievement snapshot.
 // Pure helper functions (calculateOfflineSeconds, normalizeDressInfo, etc.) live in login_helpers.go.

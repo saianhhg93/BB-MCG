@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Fairy (Tiểu Tinh Linh) persisted roster + skin state models.
 //
 // Roster persists under character_feature_states feature_key='fairy' as an Object

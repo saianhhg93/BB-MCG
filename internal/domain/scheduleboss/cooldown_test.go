@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Tests for Cooldown formula per spec §4.
 package scheduleboss
 

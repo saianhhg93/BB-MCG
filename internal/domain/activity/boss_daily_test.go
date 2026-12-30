@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Unit tests for boss daily domain state and config.
 package activity
 

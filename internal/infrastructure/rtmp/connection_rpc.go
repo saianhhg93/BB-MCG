@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // RPC message handling for RTMP connections.
 // Handles OnUnknownCommandMessage for custom RPC dispatch.
 // Sanitizes NaN/Infinity values for JSON compatibility.

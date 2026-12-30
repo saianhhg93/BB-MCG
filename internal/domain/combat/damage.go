@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Damage calculation utilities for combat system.
 // Implements dodge, defense penetration, damage enhancement/reduction, critical hits.
 // Supports counter-attack checks, EXP/money rewards, turn ordering, and target selection.

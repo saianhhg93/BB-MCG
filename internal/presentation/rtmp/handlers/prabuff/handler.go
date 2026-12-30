@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // praBuff — "Ma Pháp Bí Trận" (Magic Formation Array) RPC handler.
 // getMagicArrayData(praType) replies via the inline Responder result (the client
 // routes it to updatePraView); addPracticeExp(praType, isGold) uses a null responder

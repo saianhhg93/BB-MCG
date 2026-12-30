@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet Talent RPC action implementations.
 package pettalent
 

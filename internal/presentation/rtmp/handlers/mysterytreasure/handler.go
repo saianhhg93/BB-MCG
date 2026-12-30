@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Package mysterytreasure handles the Mystery Treasure (Mật Bảo) panel RPCs.
 // Inbound (reply via _result Responder):
 //   - onGetMysBookData        [] -> per-kind learned-book map {kind:{...}}

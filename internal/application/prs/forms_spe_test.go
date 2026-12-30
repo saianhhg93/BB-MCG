@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Tests for ActiveShowSpe (tab=1 divine-form activation via inventory item consumption).
 package prs
 

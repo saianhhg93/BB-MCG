@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PRS divine-form operations: activate forms, equip/cancel active form, and prune expired forms.
 package prs
 

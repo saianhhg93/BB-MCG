@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Skill entities for character and template skill data.
 // CharacterSkill tracks learned skills with levels and cooldowns.
 // SkillTemplate defines base skill properties and requirements.

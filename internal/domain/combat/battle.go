@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Battle entity represents an active combat instance with participants.
 // Manages turn-based combat flow with rounds, actions, and victory conditions.
 // Thread-safe with mutex protection for concurrent access.

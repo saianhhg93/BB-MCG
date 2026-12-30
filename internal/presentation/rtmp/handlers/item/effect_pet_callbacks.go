@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pushes that follow an item used on a pet: life, experience, level with its Mệnh Hồn slots, HP / MP and the stat
 // block, for whichever pet was targeted; the battle pet also refreshes its own bar. Experience goes before the level
 // because both clients announce the gain and the level-up from the experience value.

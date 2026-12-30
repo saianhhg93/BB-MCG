@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Soul exp-pool operations: levelling a gem (soulLevelUp, char + pet variants),
 // pouring soul exp into a gem (putInToExp), and dissolving gems back into the
 // soul-exp / chip pools (transformExp single + bulk).

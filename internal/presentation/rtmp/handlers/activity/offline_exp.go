@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Activity offline-exp handlers implement AutoExpPanel character and pet claims.
 package activity
 

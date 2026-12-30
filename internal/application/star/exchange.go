@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Exchange converts star-related items from the player's bag into speed-up items.
 // Client sends: sid (source item instance ID), giid (target item template ID),
 // num (quantity), tempFlag (temp bag source flag, currently unused server-side).

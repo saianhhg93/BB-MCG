@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Daily sign-in domain entities.
 // One Record per (character_id, year, month). The claimed_days_bitmap is a
 // bigint where bit (day-1) is set when that day-of-month has been signed in

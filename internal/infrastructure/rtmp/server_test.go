@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Unit tests for RTMP server functionality.
 // Tests server initialization, connection management, and session handling.
 // Includes mock implementations for net.Conn and net.Listener.

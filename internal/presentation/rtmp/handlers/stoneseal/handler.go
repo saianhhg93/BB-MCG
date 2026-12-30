@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Stone Seal (Ấn Thạch DURRAS) RPC handler. All methods reply via the inline
 // Responder result, not a CallBack push: stoneSealGetData -> {data,watch,equip,slot};
 // the six mutators -> {flag:bool, data:<stone map>}. The server-initiated

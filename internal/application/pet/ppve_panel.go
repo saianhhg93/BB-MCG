@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet PVE panel operations beyond floor progression: panel init (with daily
 // reset), pet-group config persistence, gold-purchased extra challenges, and the
 // free / gold KP exchanges. All non-challenge mutations persist the full feature

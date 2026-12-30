@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Soul training service implements the trainSoul RPC economy mutation.
 // On each invocation it loads current soul progression from the DB,
 // deducts a fixed mysteryCrystal cost, adds soul exp, applies level-ups

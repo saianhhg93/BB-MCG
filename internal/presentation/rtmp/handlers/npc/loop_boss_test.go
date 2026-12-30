@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Tests for the loop-boss NPC-click matcher extension in quest_battle.go:
 // clicking a paired Trị An/Trừ Ma boss NPC (sub_type "all") should start a
 // quest battle only while it is the character's active loop round with an

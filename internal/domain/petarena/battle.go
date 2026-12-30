@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Battle simulation for pet arena combat.
 // Implements turn-based combat with speed-based initiative.
 // Uses Elo rating system for matchmaking balance.

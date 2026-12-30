@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Battle command processing and turn submission handlers.
 package combat
 

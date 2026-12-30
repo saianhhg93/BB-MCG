@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Postgres implementation of bossloot.ConfigRepo and bossloot.MappingRepo.
 // Queries dispatch through data.list_active_boss_loot() and data.lookup_schedule_boss_by_daily_id()
 // (see supabase/migrations/*_boss_loot_functions.sql).

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Repository interface for skill persistence operations.
 // Handles character skill CRUD, slot management, and cooldowns.
 // Supports checking skill ownership and slot-based queries.

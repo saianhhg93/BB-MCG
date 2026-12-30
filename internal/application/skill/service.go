@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Skill service handles character skill management use cases.
 package skill
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Shop purchases are addressed by shop slot id only: an item or equipment template id is never accepted.
 // NPC slots stored without any price sell at the item template silver price.
 package shop

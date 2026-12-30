@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Lottery bag RPC handlers. Three parallel bags (lotto / lottery / luckDraw) each expose
 // get / getSingle(claim one) / getAll(claim all) / throwAll / sort, all of which push the
 // updated bag via the bag's update* callback. The Wish-Tree draw RPCs getLottoData

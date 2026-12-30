@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PRS chip collect and swap RPC actions with full currency, chip bag, reward, and panel sync callbacks.
 package prs
 

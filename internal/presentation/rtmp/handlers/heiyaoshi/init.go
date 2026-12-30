@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Heiyaoshi panel init RPC: returns TRIANGLE_FIGURE topology and the player's persisted state.
 package heiyaoshi
 

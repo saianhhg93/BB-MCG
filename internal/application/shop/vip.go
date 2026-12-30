@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Public VIP shop service methods. Persistence lives behind VIPShopRepository;
 // pricing through discountPercent / applyDiscount; refresh policy through nextRefresh;
 // rotation math through vipShopEpochAt and selectVIPShopSlotIDs.

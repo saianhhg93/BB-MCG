@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // MountState persists the Thú Cưỡi (mount) feature under character_feature_states
 // with feature_key='mount'. lv/exp track riding progression (TBL_MOUNT type=1
 // cumulative exp thresholds); upLv tracks evolution rank (TBL_MOUNT type=2) which

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Achievement condition types mirror template-driven event categories.
 package achievement
 

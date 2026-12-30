@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PostgreSQL implementation of relationship repository.
 // Handles friends and blacklist with separate tables.
 // Supports online status data for friend list display.

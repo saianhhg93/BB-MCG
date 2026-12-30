@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PostgreSQL implementation of the daily act repository.
 // Backed by player.character_daily_act (per-character daily state)
 // and data.daily_act_award_rewards (tier reward catalogue).

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Parser for extracting table mappings and merged records from GamePredef.as and moreData.as.
 package asparser
 

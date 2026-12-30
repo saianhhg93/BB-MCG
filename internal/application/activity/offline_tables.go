@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Offline delegation lookup tables mirror Flash client BASIC_GET_EXP and BASIC_GET_MONEY values.
 package activity
 

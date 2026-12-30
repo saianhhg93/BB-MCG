@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // praBuff — "Ma Pháp Bí Trận" (Magic Formation Array, PANEL_MAGIC_ARRAY=867) state.
 //
 // 8 elemental formation tracks, each a {level, exp} pair, persisted under

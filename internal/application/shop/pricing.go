@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Shop availability checks and time-windowed sale pricing helpers shared across catalog, purchase, VIP, and RPC handlers.
 package shop
 

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PostgreSQL implementation of account repository.
 // Handles account CRUD operations with nullable field support.
 // Used by auth service for user authentication and management.

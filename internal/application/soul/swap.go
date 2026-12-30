@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Soul drag-swap (MoveSoul): both clients send moveSoul(sid, newSid, petId) and apply onUpdateSoulSlot{f, sid,
 // newSid, type}; f=0 shows their "Mệnh Hồn cùng loại" notice, so it is only used for that rule and for a call
 // without a pet.

@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Per-mille damage pipeline.
 // Active in tests unconditionally; in production gated by UsePermilleV2().
 package combat

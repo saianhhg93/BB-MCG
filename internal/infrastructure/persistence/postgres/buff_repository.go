@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // PostgreSQL repository for player.character_buffs.
 // All queries are dispatched through schema-qualified player.* functions.
 package postgres

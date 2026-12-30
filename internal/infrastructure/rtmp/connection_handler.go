@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // RTMP connection handler implementing rtmp.Handler interface.
 // Handles OnConnect for authentication, OnClose for cleanup.
 // Supports global (tcn) and scene connection types with credential parsing.

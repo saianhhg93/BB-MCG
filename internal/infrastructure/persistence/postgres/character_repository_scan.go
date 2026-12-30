@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Character select/scan helpers and JSONB marshalling.
 // Loads source character data and hydrates runtime combat stats in Go after scan.
 package postgres

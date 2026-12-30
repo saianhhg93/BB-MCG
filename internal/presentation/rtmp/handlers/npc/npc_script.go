@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Combat NPC script handlers.
 package npc
 

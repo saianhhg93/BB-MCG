@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Equipment display contract helpers keep RTMP item payloads aligned with the Flash client tooltip expectations.
 package item
 

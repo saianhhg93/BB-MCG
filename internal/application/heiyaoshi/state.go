@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Heiyaoshi typed state representation and JSONB encoding for the player state blob.
 package heiyaoshi
 

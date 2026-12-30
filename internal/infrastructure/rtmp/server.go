@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // RTMP server handling connections, session management, and scene cleanup.
 // Manages client sessions with sync.Map, provides broadcast functionality.
 // Includes stale connection cleanup (60s timeout, 15s check interval).

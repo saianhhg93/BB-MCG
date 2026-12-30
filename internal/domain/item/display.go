@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Equipment display helpers keep server-side item color tiers aligned with Flash client prefixes.
 package item
 

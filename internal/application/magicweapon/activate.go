@@ -1,4 +1,3 @@
-// Open-sourced by BaoLT
 // "Kích hoạt": opens the next refinement line of a sub artifact for 20 gold. An open preview is dropped, as the client warns.
 package magicweapon
 

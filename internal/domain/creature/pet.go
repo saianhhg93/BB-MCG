@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet extends Creature matching Flash client Pet.as.
 package creature
 

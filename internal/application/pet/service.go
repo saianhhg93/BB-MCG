@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Pet service handles pet lifecycle and management use cases.
 // Provides pet list, following, naming, cultivation, evolution, fusion, and skills.
 // Supports Phase 4A-C pet systems with stars, feathers, and aptitude improvements.

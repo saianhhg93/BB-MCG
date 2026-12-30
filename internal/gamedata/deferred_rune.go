@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Deferred accessor for the rune feature (login-snapshot parity batch).
 // Adds a RuneChip lookup over the already-loaded runeChips cache table so the
 // rune application service can resolve chip -> rune (rid) and chips-per-rune (num)

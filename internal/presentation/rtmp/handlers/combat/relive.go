@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Character death revival handlers for stand-in doll, gold purchase, free relive, and bloody battle relive.
 package combat
 

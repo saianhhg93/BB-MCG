@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Achievement reward claim handler.
 package achievement
 

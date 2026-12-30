@@ -1,5 +1,3 @@
-// Open-sourced by BaoLT
-
 // Mystery Furnace exchange RPC implementations.
 //
 // MysteryExchangeItem: client submits {itemInstanceId:true} dict + md5pass.
