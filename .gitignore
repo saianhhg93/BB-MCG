@@ -75,3 +75,7 @@ temp/online_client/
 /client/launcher.json
 /*.exe
 *.dump
+
+# H5 pictures: about 1.8 GB, fetched by bb-update. Git carries only the list.
+/frontend/h5/media/assets/*
+!/frontend/h5/media/assets/resource-map.json

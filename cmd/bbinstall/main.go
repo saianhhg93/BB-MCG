@@ -34,6 +34,7 @@ func run() error {
 	ghURL := flag.String("github-release", "", "Link GitHub Release bb-mcg-assets.zip (uu tien 3)")
 	pat := flag.String("pat", "", "GitHub PAT neu repo/release la Private")
 	nonInteractive := flag.Bool("non-interactive", false, "Khong hoi nhap tu ban phim")
+	h5Source := flag.String("h5-source", "", "Nguon tai hinh H5 (mac dinh H5_ASSETS_SOURCE trong docker/.env)")
 	skipDocker := flag.Bool("skip-docker", false, "Bo qua buoc chay docker compose")
 	flag.Parse()
 
@@ -136,6 +137,15 @@ func run() error {
 		return fmt.Errorf("khong sinh duoc config.xml: %w", rErr)
 	} else if rendered {
 		fmt.Println("[OK] Da sinh frontend/s/sv/profile/config.xml tu config.xml.template.")
+	}
+
+	installedEnv, _ := deploytool.ReadEnvMap(envPath)
+	h5Res, h5Err := deploytool.UpdateH5Assets(context.Background(), absDir, installedEnv, *h5Source,
+		func(f string, a ...any) { fmt.Printf("[H5] "+f+"\n", a...) })
+	if h5Err != nil {
+		fmt.Printf("[CANH BAO] Chua du hinh cho ban H5: %v\nBan Flash khong bi anh huong. Chay bb-assets -download de tai tiep.\n", h5Err)
+	} else {
+		fmt.Printf("[OK] Du %d hinh H5.\n", h5Res.Total)
 	}
 
 	if *skipDocker {

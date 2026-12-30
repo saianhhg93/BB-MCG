@@ -88,6 +88,20 @@ func prepareFrontend(ctx context.Context, root string, env map[string]string, o 
 	return nil
 }
 
+func updateH5Assets(ctx context.Context, root string, env map[string]string, o options) error {
+	if o.skipH5 {
+		fmt.Println("[OK] Bo qua hinh H5 (-skip-h5-assets).")
+		return nil
+	}
+	res, err := deploytool.UpdateH5Assets(ctx, root, env, o.h5Source, func(f string, a ...any) { fmt.Printf("[H5] "+f+"\n", a...) })
+	if err != nil {
+		return fmt.Errorf("chua du hinh H5, server cu khong bi dong toi: %w\n"+
+			"Chay lai de tai tiep, them -h5-source <http://server-khac> de doi nguon, hoac -skip-h5-assets de cap nhat ma khong cho hinh", err)
+	}
+	fmt.Printf("[OK] Du %d hinh H5, lan nay tai %d file.\n", res.Total, res.Downloaded)
+	return nil
+}
+
 func needsAssets(root string) bool {
 	entries, err := os.ReadDir(filepath.Join(root, "frontend", "s", "res"))
 	return err != nil || len(entries) == 0

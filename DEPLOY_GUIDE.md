@@ -47,7 +47,7 @@ Trước khi chạy cài đặt, hãy đảm bảo máy đã cài đủ 3 phần
 | **Admin Panel** | `http://localhost:3000` |
 | **Flash Link** | `http://localhost:8888/s/sv/GameLoaders.swf?isExpand=true` |
 
-**Client đi kèm trong git, không cần tải riêng:** `frontend/` chứa đủ client Flash và H5, `docs/flashplayer/` chứa Flash Player, `client/MCGameLauncher.exe` mở thẳng game Flash trên máy đã kéo mã nguồn. Launcher đọc địa chỉ server từ `client/launcher.json`, file này tự tạo khi chạy lần đầu.
+**Client đi kèm trong git, không cần tải riêng:** `frontend/` chứa client Flash và H5 (riêng hình H5 do bộ cài tải về, xem mục 4), `docs/flashplayer/` chứa Flash Player, `client/MCGameLauncher.exe` mở thẳng game Flash trên máy đã kéo mã nguồn. Launcher đọc địa chỉ server từ `client/launcher.json`, file này tự tạo khi chạy lần đầu.
 
 ---
 
@@ -59,7 +59,7 @@ Trước khi chạy cài đặt, hãy đảm bảo máy đã cài đủ 3 phần
 Công cụ tự làm lần lượt, bước nào lỗi thì dừng ở đó. Sửa xong chạy lại là tiếp tục được:
 
 1. Kéo bản mới từ GitHub. File bạn đã sửa trên máy được giữ lại; nếu trùng chỗ với bản mới thì dùng bản mới, bản sửa cũ cất trong `git stash`.
-2. Kiểm tra tài nguyên game, sinh lại `config.xml` theo `docker/.env`.
+2. Kiểm tra tài nguyên game, sinh lại `config.xml` theo `docker/.env`, rồi tải các hình H5 còn thiếu về server này.
 3. Build bản mới trong lúc server cũ vẫn chạy. Build lỗi thì server cũ không bị ảnh hưởng.
 4. Sao lưu database vào `docker/backups/bb_update_<ngày>_<giờ>.dump`, giữ 5 bản mới nhất.
 5. Áp các migration còn thiếu. **Không cần cài Supabase CLI.**
@@ -72,11 +72,19 @@ Dữ liệu người chơi và `docker/.env` được giữ nguyên. Người ch
 | :--- | :--- |
 | `-dir <thư mục>` | Chỉ định thư mục cài đặt |
 | `-skip-docker` | Cập nhật code và database, không build, không khởi động lại |
+| `-h5-source <địa chỉ>` | Tải hình H5 từ server khác, ví dụ `http://ten-mien:8080` |
+| `-skip-h5-assets` | Cập nhật dù còn thiếu hình H5 |
 | `-skip-backup` | Không sao lưu database |
 | `-skip-seeds` | Bỏ qua seed |
 | `-dry-run-seeds` | Chỉ liệt kê seed sẽ chạy, không ghi gì |
 | `-baseline-seeds` | Đánh dấu mọi seed là đã chạy, không thực thi |
 | `-baseline-migrations <phiên bản>` | Đánh dấu đã áp mọi migration tới phiên bản đó. Chỉ dùng khi công cụ báo database không có lịch sử migration |
+
+### Hình của bản H5
+
+Hình H5 (khoảng 1,8 GB) nằm trong `frontend/h5/media/assets` của từng server, không nằm trong git. Người chơi luôn tải hình từ chính server họ đang chơi. Lần đầu `bb-update` hoặc `bb-install` tải đủ bộ, mất khoảng 20 phút trở lên; các lần sau chỉ tải hình mới. Đứt mạng giữa chừng thì chạy lại, công cụ tải tiếp phần còn thiếu.
+
+Nguồn tải khai trong `docker/.env`, dòng `H5_ASSETS_SOURCE`, mặc định `http://baobeo.loginto.me:8080`. Nhiều nguồn thì cách nhau bằng dấu phẩy.
 
 Khôi phục bản sao lưu (dừng game trước, thao tác này ghi đè dữ liệu hiện tại):
 

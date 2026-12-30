@@ -356,6 +356,17 @@ SQL
   echo "[OK] Database ready (migrations: +${mig_applied}/${mig_total}, seeds: +${seed_applied}/${seed_total}, public.list_gateway_config() OK)."
 }
 
+echo "[4/7] Fetching the H5 pictures this server lacks (about 1.8 GB the first time)..."
+mkdir -p "$TARGET_DIR/bin"
+if docker run --rm -u "$(id -u):$(id -g)" -v "$TARGET_DIR:/src" -w /src \
+  -e HOME=/tmp -e GOCACHE=/tmp/gocache -e GOMODCACHE=/tmp/gomod -e GOFLAGS=-buildvcs=false -e CGO_ENABLED=0 \
+  golang:1.26-alpine go build -o bin/bb-assets-linux ./cmd/bbassets \
+  && "$TARGET_DIR/bin/bb-assets-linux" -Root "$TARGET_DIR" -download; then
+  echo "[OK] H5 pictures are complete."
+else
+  echo "[WARN] Some H5 pictures are missing; Flash is not affected. Run bin/bb-assets-linux -download to continue." >&2
+fi
+
 echo "[5/7] Starting supabase-db container..."
 docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d db
 wait_for_db

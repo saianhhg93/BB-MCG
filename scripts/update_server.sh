@@ -9,7 +9,7 @@ while [ "$#" -gt 0 ]; do
   case "$1" in
     --update-assets) ARGS+=("-UpdateAssets") ;;
     -dir|--dir) TARGET_DIR="$2"; shift ;;
-    -baseline-migrations|--baseline-migrations|-gdrive|--gdrive|-mediafire|--mediafire|-github-release|--github-release|-pat|--pat)
+    -baseline-migrations|--baseline-migrations|-gdrive|--gdrive|-mediafire|--mediafire|-github-release|--github-release|-pat|--pat|-h5-source|--h5-source)
       ARGS+=("$1" "$2"); shift ;;
     -*) ARGS+=("$1") ;;
     *) TARGET_DIR="$1" ;;

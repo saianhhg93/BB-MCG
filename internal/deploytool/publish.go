@@ -47,6 +47,7 @@ var excludedRepoPrefixes = []string{
 	"frontend/h5/assets/",
 	"frontend/h5/data/",
 	"frontend/h5/cocos-js/",
+	"frontend/h5/media/",
 }
 
 var excludedRepoExact = map[string]bool{

@@ -37,6 +37,8 @@ type options struct {
 	baselineSeeds      bool
 	baselineMigrations string
 	noPause            bool
+	h5Source           string
+	skipH5             bool
 }
 
 func main() {
@@ -68,6 +70,8 @@ func parseFlags() options {
 	flag.BoolVar(&o.dryRunSeeds, "dry-run-seeds", false, "Chi liet ke seed zzz_fix*.sql se chay/bo qua, khong ghi DB")
 	flag.BoolVar(&o.baselineSeeds, "baseline-seeds", false, "Danh dau toan bo seed apply vao public.applied_fix_seeds ma khong thuc thi")
 	flag.StringVar(&o.baselineMigrations, "baseline-migrations", "", "Danh dau da ap moi migration toi phien ban nay ma khong thuc thi")
+	flag.StringVar(&o.h5Source, "h5-source", "", "Nguon tai hinh H5 con thieu (mac dinh H5_ASSETS_SOURCE trong docker/.env)")
+	flag.BoolVar(&o.skipH5, "skip-h5-assets", false, "Cap nhat server du con thieu hinh H5")
 	flag.BoolVar(&o.noPause, "no-pause", false, "Khong cho nhan Enter khi ket thuc")
 	flag.Parse()
 	return o
@@ -120,6 +124,9 @@ func run(o options) error {
 
 	fmt.Println("\n[2/7] Kiem tra tai nguyen game...")
 	if err := prepareFrontend(ctx, root, env, o); err != nil {
+		return err
+	}
+	if err := updateH5Assets(ctx, root, env, o); err != nil {
 		return err
 	}
 
