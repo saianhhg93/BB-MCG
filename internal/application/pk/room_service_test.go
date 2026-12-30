@@ -94,13 +94,4 @@ func TestPVPRoomAndF02Currencies(t *testing.T) {
 	if c1.ThreePvpPoint != ThreePVPAwardTokens {
 		t.Fatalf("expected %d threePvpPnt granted on completion, got %d", ThreePVPAwardTokens, c1.ThreePvpPoint)
 	}
-
-	svc.GrantCrossBattleKill(context.Background(), 1, 50)
-	if c1.AchillesMedal != CrossBattleMedalGrant {
-		t.Fatalf("expected %d cbM granted, got %d", CrossBattleMedalGrant, c1.AchillesMedal)
-	}
-	sqliRank := svc.ListCrossBattleRank(context.Background(), "'; DROP TABLE player.pvp_rankings; --")
-	if len(sqliRank) != 0 || repo.lastFilter == "" {
-		t.Fatalf("SQLi filter should safely return empty list, got %#v", sqliRank)
-	}
 }

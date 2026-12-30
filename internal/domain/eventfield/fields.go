@@ -2,11 +2,12 @@
 package eventfield
 
 import (
+	"mcgame-server/internal/domain/achilles"
 	"mcgame-server/internal/domain/guildwar"
 	"mcgame-server/internal/domain/mirage"
 	"mcgame-server/internal/domain/treasurehunt"
 )
 
 func Sealed(mapID int) bool {
-	return guildwar.Sealed(mapID) || treasurehunt.Sealed(mapID) || mirage.Sealed(mapID)
+	return guildwar.Sealed(mapID) || treasurehunt.Sealed(mapID) || mirage.Sealed(mapID) || achilles.Sealed(mapID)
 }

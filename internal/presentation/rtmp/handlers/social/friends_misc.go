@@ -140,21 +140,6 @@ func (h *Handler) SerchForGift(ctx *rtmp.RPCContext, _ []interface{}) (interface
 	return found, nil
 }
 
-func (h *Handler) Assassinate(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	charID, err := parseSessionCharacterID(ctx)
-	if err != nil || len(args) < 1 {
-		return nil, nil
-	}
-	targetID, ok := socialInt64Arg(args[0])
-	if !ok || targetID <= 0 || targetID == charID {
-		return nil, nil
-	}
-	if ctx.Connection != nil {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Đã phát động truy sát mục tiêu!")
-	}
-	return nil, nil
-}
-
 func (h *Handler) VoteForShowTime(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	charID, err := parseSessionCharacterID(ctx)
 	if err != nil || len(args) < 3 {

@@ -20,6 +20,7 @@ import (
 	"go.uber.org/zap"
 
 	appachievement "mcgame-server/internal/application/achievement"
+	appachilles "mcgame-server/internal/application/achilles"
 	appactivity "mcgame-server/internal/application/activity"
 	appastrology "mcgame-server/internal/application/astrology"
 	appauction "mcgame-server/internal/application/auction"
@@ -118,6 +119,7 @@ import (
 	infrasb "mcgame-server/internal/infrastructure/scheduleboss"
 	"mcgame-server/internal/presentation/rtmp/chatfmt"
 	achievementhandler "mcgame-server/internal/presentation/rtmp/handlers/achievement"
+	achilleshandler "mcgame-server/internal/presentation/rtmp/handlers/achilles"
 	activityhandler "mcgame-server/internal/presentation/rtmp/handlers/activity"
 	astrologyhandler "mcgame-server/internal/presentation/rtmp/handlers/astrology"
 	auctionhandler "mcgame-server/internal/presentation/rtmp/handlers/auction"
@@ -1250,6 +1252,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	var guildWarHandler *guildwarhandler.Handler
 	var treasureHuntHandler *treasurehunthandler.Handler
 	var mirageHandler *miragehandler.Handler
+	var achillesHandler *achilleshandler.Handler
 	combatHandler.SetPostBattleClearHook(func(ctx context.Context, charID int64) {
 		sunkenHandler.AfterBattle(ctx, charID)
 		towerHandler.AfterBattle(ctx, charID)
@@ -1259,6 +1262,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		guildWarHandler.AfterBattle(ctx, charID)
 		treasureHuntHandler.AfterBattle(ctx, charID)
 		mirageHandler.AfterBattle(ctx, charID)
+		achillesHandler.AfterBattle(ctx, charID)
 		dungeonLifecycle.FlushPendingEvictAfterBattle(ctx, charID)
 	})
 	authHandler.SetStageLoginHook(func(ctx *rtmp.RPCContext, char *domainchar.Character) {
@@ -1371,6 +1375,17 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	stageDispatcher.Register(apphunt.StageKey, treasureHuntHandler.OnStageBattleEnd)
 	npcHandler.SetTreasureHunt(treasureHuntHandler)
 	sceneHandler.AddEventSpawns(treasureHuntHandler)
+	achillesHandler = achilleshandler.NewHandler(achilleshandler.Deps{
+		Arena: appachilles.New(appachilles.Deps{
+			Store: postgres.NewAchillesRepository(gameDb), Chars: charService, Items: itemService, Achievements: achievementService, Logger: log,
+		}),
+		Chars: charService, Items: itemService, Buffs: buffService, Groups: groupService, Duels: pkHandler, Battles: combatHandler, Healer: npcHandler,
+		Scenes: sceneHandler, Places: sceneService, Data: gameDataManager, Lines: func() []achilleshandler.Line { return achillesLines(configStore) },
+		Server: rtmpServer, Logger: log,
+	})
+	npcHandler.SetAchilles(achillesHandler)
+	pkHandler.SetAchilles(achillesHandler)
+	dispatcher.SetForbids(achillesHandler.Forbids)
 	mirageHandler = miragehandler.NewHandler(miragehandler.Deps{
 		Maze: appmirage.New(appmirage.Deps{
 			Store: postgres.NewMirageRepository(gameDb), Chars: charService, Items: itemService, Achievements: achievementService, Mail: mailService,
@@ -1385,7 +1400,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	sceneHandler.AddEventSpawns(mirageHandler)
 	itemHandler.SetMazeCharms(mirageHandler)
 	sthHandler.SetMaze(mirageHandler)
-	combatService.SetPVPEndObserver(everyPVPEnd(guildWarHandler.OnPVPEnd, treasureHuntHandler.OnPVPEnd))
+	combatService.SetPVPEndObserver(everyPVPEnd(guildWarHandler.OnPVPEnd, treasureHuntHandler.OnPVPEnd, achillesHandler.OnPVPEnd))
 	pkHandler.SetFieldWar(guildWarHandler)
 	npcHandler.SetGuildWar(guildWarHandler)
 	guildService.SetWarGate(guildWarHandler.AtWar)
@@ -1470,6 +1485,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	go guildWarHandler.Run(lifecycleCtx)
 	go treasureHuntHandler.Run(lifecycleCtx)
 	go mirageHandler.Run(lifecycleCtx)
+	go achillesHandler.Run(lifecycleCtx)
 	go warSpaceHandler.Run(lifecycleCtx)
 
 	rankingHandler := rankinghandler.NewHandler(log)

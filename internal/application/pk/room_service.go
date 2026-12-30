@@ -25,7 +25,6 @@ const (
 	ThreePVPLossPoints    = 5
 	ThreePVPAwardTokens   = 10
 	ThreePVPLossTokens    = 3
-	CrossBattleMedalGrant = 5
 )
 
 type RoomRankingRepo interface {

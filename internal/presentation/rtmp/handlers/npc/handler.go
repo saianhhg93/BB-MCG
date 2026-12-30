@@ -77,6 +77,7 @@ type Handler struct {
 	guildWar            GuildWar
 	treasureHunt        TreasureHunt
 	mirage              Mirage
+	achilles            Achilles
 	warSpace            WarSpace
 	entryBuffs          *appbuff.Service
 	corridorService     *stagerun.CorridorService

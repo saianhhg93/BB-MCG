@@ -98,3 +98,44 @@ func TestFix96_TeamBattleReachesEveryScreen(t *testing.T) {
 		t.Fatal("empty team")
 	}
 }
+
+type arenaProbe struct{ warProbe }
+
+func (p *arenaProbe) HeroBoard(context.Context) map[string]interface{} {
+	return map[string]interface{}{"1": "hero"}
+}
+
+func TestFix99_AttacksInTheAchillesArena(t *testing.T) {
+	h, probe := NewHandler(nil, nil, zap.NewNop()), &arenaProbe{warProbe{answer: true}}
+	conn := rtmp.NewConnection(1, nil, nil, zap.NewNop())
+	conn.SetTransport(&pkSPTransport{})
+	conn.SetSceneInfo(60, 1)
+	ctx := &rtmp.RPCContext{Context: context.Background(), CharacterID: "1", Connection: conn}
+	call := func(rpc func(*rtmp.RPCContext, []interface{}) (interface{}, error), args ...interface{}) string {
+		res, err := rpc(ctx, args)
+		return fmt.Sprint(res, err)
+	}
+	if got := call(h.PVPStartClient, float64(2)) + call(h.GetCrossBattleRank); got != "map[blocked:achilles success:false] <nil>map[] <nil>" {
+		t.Fatal("without an arena: ", got)
+	}
+	h.SetAchilles(probe)
+	if got := call(h.PVPStartClient, float64(2)); got != "map[success:true] <nil>" {
+		t.Fatal(got)
+	}
+	probe.answer = false
+	if got := call(h.Assassinate, float64(3)); got != "map[blocked:achilles success:false] <nil>" || fmt.Sprint(probe.seen) != "[1>2 1>3]" {
+		t.Fatal(got, probe.seen)
+	}
+	if got := call(h.GetCrossBattleRank); got != "map[1:hero] <nil>" {
+		t.Fatal(got)
+	}
+	for _, args := range [][]interface{}{nil, {"x"}} {
+		if _, err := h.Assassinate(ctx, args); err == nil {
+			t.Fatal("accepted: ", args)
+		}
+	}
+	ctx.CharacterID = ""
+	if _, err := h.Assassinate(ctx, []interface{}{float64(3)}); err == nil || len(probe.seen) != 2 {
+		t.Fatal("a stranger attacked")
+	}
+}

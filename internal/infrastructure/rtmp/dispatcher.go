@@ -34,6 +34,7 @@ type RPCDispatcher struct {
 	rateLimits            map[string]time.Duration
 	quietMethods          map[string]bool
 	silentDropOnRateLimit map[string]bool
+	forbids               func(ctx *RPCContext) bool
 	logger                *zap.Logger
 	mutex                 sync.RWMutex
 }
@@ -233,6 +234,8 @@ func (d *RPCDispatcher) IsQuiet(method string) bool {
 	return d.quietMethods[method]
 }
 
+func (d *RPCDispatcher) SetForbids(forbids func(ctx *RPCContext) bool) { d.forbids = forbids }
+
 func (d *RPCDispatcher) Register(method string, handler HandlerFunc) {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
@@ -281,6 +284,10 @@ func (d *RPCDispatcher) Dispatch(conn *Connection, method string, args []interfa
 		Method:      method,
 		Timestamp:   start,
 		Connection:  conn,
+	}
+
+	if d.forbids != nil && d.forbids(ctx) {
+		return nil, nil
 	}
 
 	result, err := handler(ctx, args)

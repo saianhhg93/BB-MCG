@@ -77,6 +77,9 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if h.mirage != nil && h.mirage.Script(ctx, characterID, funcID) {
 		return nil, nil
 	}
+	if h.achilles != nil && h.achilles.Script(ctx, characterID, funcID) {
+		return nil, nil
+	}
 	if h.warSpace != nil && h.warSpace.Script(ctx, characterID, funcID) {
 		return nil, nil
 	}

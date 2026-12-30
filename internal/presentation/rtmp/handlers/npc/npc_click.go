@@ -143,6 +143,9 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 	if h.mirage != nil && h.mirage.Click(ctx, characterID, npcID) {
 		return nil, nil
 	}
+	if h.achilles != nil && h.achilles.Click(ctx, characterID, npcID) {
+		return nil, nil
+	}
 	if h.warSpace != nil && h.warSpace.Click(ctx, characterID, npcID) {
 		return nil, nil
 	}

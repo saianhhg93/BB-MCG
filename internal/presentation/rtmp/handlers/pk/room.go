@@ -267,19 +267,6 @@ func (h *Handler) GetLastPVPRank(ctx *rtmp.RPCContext, _ []interface{}) (interfa
 	return h.roomService.ListLastPVPRank(ctx.Context), nil
 }
 
-func (h *Handler) GetCrossBattleRank(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if h.roomService == nil {
-		return map[string]interface{}{}, nil
-	}
-	filter := ""
-	if len(args) > 0 {
-		if s, ok := args[0].(string); ok {
-			filter = s
-		}
-	}
-	return h.roomService.ListCrossBattleRank(ctx.Context, filter), nil
-}
-
 func (h *Handler) ApplyReplayInfoByBid(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if ctx == nil || ctx.Connection == nil || len(args) < 1 {
 		return false, nil

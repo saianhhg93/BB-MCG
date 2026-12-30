@@ -57,7 +57,6 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("submitInviter", h.SubmitInviter)
 	dispatcher.Register("sendGiftTo", h.SendGiftTo)
 	dispatcher.Register("serchForGift", h.SerchForGift)
-	dispatcher.Register("assassinate", h.Assassinate)
 	dispatcher.Register("voteForShowTime", h.VoteForShowTime)
 	dispatcher.Register("guwushiqiByDenfencer", h.GuwushiqiByDenfencer)
 	dispatcher.Register("updateDefencerMobai", h.UpdateDefencerMobai)
