@@ -81,6 +81,7 @@ type Handler struct {
 	asura               Achilles
 	warSpace            WarSpace
 	zombieLair          ZombieLair
+	angelBlessing       AngelBlessing
 	entryBuffs          *appbuff.Service
 	corridorService     *stagerun.CorridorService
 	stageCombat         StageCombatStarter

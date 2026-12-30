@@ -81,6 +81,7 @@ type Service struct {
 	artifactEffects    ArtifactEffectProvider
 	tetDropConfig      *appfestival.TetConfig
 	tetDropRandFn      func(int) int
+	angelRoller        AngelEncounterRoller
 	nowFn              func() time.Time
 	logger             *zap.Logger
 	gamedataManager    *gamedata.Manager
@@ -725,6 +726,7 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 	s.applyPetLifeDrain(ctx, battle)
 	s.ApplyItemDrops(ctx, battle, result)
 	s.ApplyTetFestivalDrops(ctx, battle, result)
+	s.rollAngelEncounters(ctx, battle, winner)
 	s.ApplyBossLootDrops(ctx, battle, result)
 	s.applyCaughtPetRewards(ctx, battle, result)
 

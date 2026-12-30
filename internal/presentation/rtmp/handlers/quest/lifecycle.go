@@ -66,55 +66,8 @@ func (h *Handler) TakeQuest(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if err != nil {
 		return map[string]interface{}{"flag": false, "info": appquest.RuleErrorMessage(err)}, nil
 	}
-	if feeInfo.Amount > 0 && ctx.Connection != nil {
-		if feeInfo.Type == 13 {
-			_ = ctx.Connection.SendCallback("onSystemMidMsg", fmt.Sprintf("Đã dùng %d điểm năng nổ, hôm nay còn %d.", feeInfo.Amount, feeInfo.VitalityRemaining))
-		} else if feeInfo.Type == 10 && char != nil {
-			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"expBattle": char.ExpBattle})
-			_ = ctx.Connection.SendCallback("onSystemMidMsg", fmt.Sprintf("Mất %d chiến tích", feeInfo.Amount))
-		} else if char != nil {
-			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
-				"moneyBind": char.MoneyBind,
-				"money":     char.Money,
-				"goldBind":  char.GoldBind,
-				"gold":      char.Gold,
-			})
-		}
-	}
-
 	h.logger.Info("Quest accepted", zap.Int64("character_id", characterID), zap.Int("quest_id", questID))
-	h.sendAddQuestCallback(ctx, characterID, qp)
-
-	h.grantQuestStartItems(ctx, characterID, questID)
-
-	if h.questNotify != nil {
-		questTemplate := h.questService.GetQuestTemplate(questID)
-		uniqueNPCs := make(map[int]bool)
-		if npcID > 0 {
-			uniqueNPCs[npcID] = true
-		}
-		if questTemplate != nil {
-			if int(questTemplate.StartNPC) > 0 {
-				uniqueNPCs[int(questTemplate.StartNPC)] = true
-			}
-			classID := h.characterClassID(ctx, characterID, char)
-			if finishNPC := appquest.EffectiveFinishNPC(h.gameDataManager, questTemplate, classID); finishNPC > 0 {
-				uniqueNPCs[finishNPC] = true
-			}
-			if int(questTemplate.Type) == predef.QuestTypeClass {
-				if master := h.questService.FindClassMasterNPC(classID); master != nil {
-					uniqueNPCs[int(master.ID)] = true
-				}
-			}
-		}
-		if len(uniqueNPCs) > 0 {
-			npcIDs := make([]int, 0, len(uniqueNPCs))
-			for id := range uniqueNPCs {
-				npcIDs = append(npcIDs, id)
-			}
-			h.questNotify.PushNpcQuestStates(ctx, characterID, npcIDs)
-		}
-	}
+	h.PushQuestAcceptedCallbacks(ctx, characterID, questID, npcID, qp, char, feeInfo)
 
 	return nil, nil
 }
@@ -176,50 +129,8 @@ func (h *Handler) TakeBuildQuest(ctx *rtmp.RPCContext, args []interface{}) (inte
 	if err != nil {
 		return map[string]interface{}{"flag": false, "info": appquest.RuleErrorMessage(err)}, nil
 	}
-	if feeInfo.Amount > 0 && ctx.Connection != nil {
-		if feeInfo.Type == 13 {
-			_ = ctx.Connection.SendCallback("onSystemMidMsg", fmt.Sprintf("Đã dùng %d điểm năng nổ, hôm nay còn %d.", feeInfo.Amount, feeInfo.VitalityRemaining))
-		} else if feeInfo.Type == 10 && char != nil {
-			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"expBattle": char.ExpBattle})
-			_ = ctx.Connection.SendCallback("onSystemMidMsg", fmt.Sprintf("Mất %d chiến tích", feeInfo.Amount))
-		} else if char != nil {
-			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
-				"moneyBind": char.MoneyBind,
-				"money":     char.Money,
-				"goldBind":  char.GoldBind,
-				"gold":      char.Gold,
-			})
-		}
-	}
-
 	h.logger.Info("Quest accepted from NPC", zap.Int64("character_id", characterID), zap.Int("quest_id", questID), zap.Int("npc_id", npcID))
-	h.sendAddQuestCallback(ctx, characterID, qp)
-	h.grantQuestStartItems(ctx, characterID, questID)
-
-	if h.questNotify != nil {
-		questTemplate := h.questService.GetQuestTemplate(questID)
-		npcIDs := []int{}
-		if npcID > 0 {
-			npcIDs = append(npcIDs, npcID)
-		}
-		if questTemplate != nil {
-			if int(questTemplate.StartNPC) > 0 && int(questTemplate.StartNPC) != npcID {
-				npcIDs = append(npcIDs, int(questTemplate.StartNPC))
-			}
-			classID := h.characterClassID(ctx, characterID, char)
-			if finishNPC := appquest.EffectiveFinishNPC(h.gameDataManager, questTemplate, classID); finishNPC > 0 && finishNPC != npcID {
-				npcIDs = append(npcIDs, finishNPC)
-			}
-			if int(questTemplate.Type) == predef.QuestTypeClass {
-				if master := h.questService.FindClassMasterNPC(classID); master != nil && int(master.ID) != npcID {
-					npcIDs = append(npcIDs, int(master.ID))
-				}
-			}
-		}
-		if len(npcIDs) > 0 {
-			h.questNotify.PushNpcQuestStates(ctx, characterID, npcIDs)
-		}
-	}
+	h.PushQuestAcceptedCallbacks(ctx, characterID, questID, npcID, qp, char, feeInfo)
 
 	return nil, nil
 }

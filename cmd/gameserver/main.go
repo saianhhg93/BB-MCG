@@ -22,6 +22,7 @@ import (
 	appachievement "mcgame-server/internal/application/achievement"
 	appachilles "mcgame-server/internal/application/achilles"
 	appactivity "mcgame-server/internal/application/activity"
+	appangel "mcgame-server/internal/application/angel"
 	appastrology "mcgame-server/internal/application/astrology"
 	appasura "mcgame-server/internal/application/asura"
 	appauction "mcgame-server/internal/application/auction"
@@ -124,6 +125,7 @@ import (
 	achievementhandler "mcgame-server/internal/presentation/rtmp/handlers/achievement"
 	achilleshandler "mcgame-server/internal/presentation/rtmp/handlers/achilles"
 	activityhandler "mcgame-server/internal/presentation/rtmp/handlers/activity"
+	angelhandler "mcgame-server/internal/presentation/rtmp/handlers/angel"
 	astrologyhandler "mcgame-server/internal/presentation/rtmp/handlers/astrology"
 	asurahandler "mcgame-server/internal/presentation/rtmp/handlers/asura"
 	auctionhandler "mcgame-server/internal/presentation/rtmp/handlers/auction"
@@ -1271,6 +1273,22 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	})
 	shopService.AddShopGate(appzombielair.ShopID, zombieLairService.IsOpen)
 	npcHandler.SetZombieLair(zombieLairHandler)
+	angelService := appangel.NewService(appangel.Deps{
+		Data: gameDataManager, Quests: questRepo, Daily: itemDailyUseRepo, Logger: log,
+	})
+	if rawRate := os.Getenv("ANGEL_TEST_RATE"); rawRate != "" {
+		if err := angelService.SetTestRate(rawRate); err != nil {
+			log.Error("ANGEL_TEST_RATE ignored, encounter rate stays default", zap.String("rate", rawRate), zap.Error(err))
+		} else {
+			log.Warn("ANGEL_TEST_RATE is set: Angel Blessing encounter rate overridden", zap.String("rate", rawRate))
+		}
+	}
+	combatService.SetAngelEncounterRoller(angelService)
+	angelHandler := angelhandler.NewHandler(angelhandler.Deps{
+		Angel: angelService, Quests: questService, Callbacks: questHandler, Battles: combatHandler,
+		Data: gameDataManager, Server: rtmpServer, Logger: log,
+	})
+	npcHandler.SetAngelBlessing(angelHandler)
 	sceneHandler.AddEventSpawns(zombieLairHandler)
 	npcHandler.AddSpawnRunner(appzombielair.DungeonKey, zombieLairHandler)
 	stageDispatcher.Register(appzombielair.StageKey, zombieLairHandler.OnStageBattleEnd)
@@ -1299,6 +1317,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		achillesHandler.AfterBattle(ctx, charID)
 		asuraHandler.AfterBattle(ctx, charID)
 		zombieLairHandler.AfterBattle(ctx, charID)
+		angelHandler.AfterBattle(ctx, charID)
 		dungeonLifecycle.FlushPendingEvictAfterBattle(ctx, charID)
 	})
 	authHandler.SetStageLoginHook(func(ctx *rtmp.RPCContext, char *domainchar.Character) {

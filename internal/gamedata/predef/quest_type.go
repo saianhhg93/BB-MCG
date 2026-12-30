@@ -9,4 +9,5 @@ const (
 	QuestTypeNewbie = 1
 	QuestTypeDaily  = 6
 	QuestTypeLoop   = 7
+	QuestTypeAngel  = 12
 )
