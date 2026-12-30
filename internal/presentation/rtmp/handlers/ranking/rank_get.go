@@ -10,6 +10,8 @@ import (
 	"go.uber.org/zap"
 )
 
+const climbCategory = "treasureHunt"
+
 var allowedCategories = map[string]bool{
 	"expBattle": true,
 	"exp":       true,
@@ -55,6 +57,9 @@ func (h *Handler) RankGet(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 
+	if category == climbCategory && h.climb != nil {
+		return map[string]interface{}{"data": h.climb(ctx.Context), "name": category}, nil
+	}
 	if !allowedCategories[category] {
 		h.logger.Warn("RankGet: unknown category rejected",
 			zap.Uint32("conn_id", ctx.ConnID),

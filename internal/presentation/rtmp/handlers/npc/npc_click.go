@@ -140,6 +140,9 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 	if h.treasureHunt != nil && h.treasureHunt.Click(ctx, characterID, npcID) {
 		return nil, nil
 	}
+	if h.mirage != nil && h.mirage.Click(ctx, characterID, npcID) {
+		return nil, nil
+	}
 	if h.warSpace != nil && h.warSpace.Click(ctx, characterID, npcID) {
 		return nil, nil
 	}
@@ -352,29 +355,6 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 			{"label": "Nhận thưởng xếp hạng điểm", "func": "receive_ranking_reward"},
 			{"label": "Nhận thưởng xếp hạng tốc đấu", "func": "receive_speed_ranking_reward"},
 			{"label": "Hướng dẫn", "func": "secret_realm_guide"},
-		}
-
-		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName, content, options); err != nil {
-			h.logger.Error("Failed to send onList callback", zap.Error(err))
-		}
-		return nil, nil
-	}
-
-	if npcID == 2071 {
-		npcName := "Phòng Chờ"
-		if h.gameData != nil {
-			if npc := h.gameData.GetNPC(npcID); npc != nil {
-				npcName = npc.Name
-			}
-		}
-
-		content := "Ngươi muốn gì?"
-		options := []map[string]interface{}{
-			{"label": "Vào phòng chờ 1", "func": "enter_waiting_room_1"},
-			{"label": "Vào phòng chờ 2", "func": "enter_waiting_room_2"},
-			{"label": "Vào phòng chờ 3", "func": "enter_waiting_room_3"},
-			{"label": "Nhận phần thưởng xếp hạng", "func": "receive_room_ranking_reward"},
-			{"label": "Hướng dẫn", "func": "waiting_room_guide"},
 		}
 
 		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName, content, options); err != nil {

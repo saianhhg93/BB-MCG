@@ -77,7 +77,7 @@ func (r *Items) FillBag(charID int64, templateID, slots int) {
 	defer r.mu.Unlock()
 	used := map[int]bool{}
 	for _, it := range r.rows {
-		if it.SlotType == domainitem.SlotTypeBag {
+		if it.CharacterID == charID && it.SlotType == domainitem.SlotTypeBag {
 			used[it.SlotIndex] = true
 		}
 	}

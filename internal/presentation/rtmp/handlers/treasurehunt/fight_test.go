@@ -2,6 +2,7 @@
 package treasurehunt
 
 import (
+	"context"
 	"fmt"
 	"testing"
 	"time"
@@ -110,8 +111,12 @@ func TestWhoIsNotMatched(t *testing.T) {
 	b.noFight = nil
 	b.group(1, 3)
 	b.groups[1].Members[1].AFK = true
+	d, _ := b.h.today(context.Background())
+	alone, leads := b.h.teamOf(context.Background(), d, 3)
+	want(t, "afk fights alone", fmt.Sprint(alone.ids, leads), "[3] true")
+	b.active[3] = true
 	b.at(clock(19, 30, 10))
-	want(t, "afk stays out", b.sides(0), "[[1] [4]]")
+	want(t, "not with the leader", b.sides(0), "[[1] [4]]")
 	b.now = clock(20, 0, 0)
 	b.endDuel(0, combatdomain.SidePlayer, 4)
 	want(t, "late duel", b.bracket(0).Score, [2]int{0, 0})

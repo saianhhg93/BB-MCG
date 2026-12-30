@@ -8,6 +8,7 @@ import (
 
 	combatdomain "mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/domain/guildwar"
+	"mcgame-server/internal/domain/mirage"
 	"mcgame-server/internal/domain/treasurehunt"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
@@ -27,6 +28,10 @@ func (h *Handler) attackOnField(ctx *rtmp.RPCContext, charID, targetID int64) (i
 	if treasurehunt.Sealed(mapID) {
 		_ = ctx.Connection.SendCallback("onMidNote", "Trong Đấu Trường Đoạt Bảo hệ thống tự ghép cặp đối thủ từ 19:30.")
 		return map[string]interface{}{"success": false, "blocked": "treasure_hunt"}, true
+	}
+	if mirage.Sealed(mapID) {
+		_ = ctx.Connection.SendCallback("onMidNote", "Không thể tấn công người chơi khác trong Ảo Cảnh Tầm Bảo.")
+		return map[string]interface{}{"success": false, "blocked": "mirage"}, true
 	}
 	if !guildwar.Sealed(mapID) {
 		return nil, false

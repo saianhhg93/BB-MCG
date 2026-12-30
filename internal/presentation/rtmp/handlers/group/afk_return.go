@@ -9,9 +9,8 @@ import (
 	"mcgame-server/internal/application/dungeonrun"
 	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/domain/demonhall"
-	"mcgame-server/internal/domain/guildwar"
+	"mcgame-server/internal/domain/eventfield"
 	domainitem "mcgame-server/internal/domain/item"
-	"mcgame-server/internal/domain/treasurehunt"
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
@@ -51,7 +50,7 @@ func (h *Handler) returnFromAFKRemote(ctx *rtmp.RPCContext) (interface{}, error)
 		return map[string]interface{}{"success": false, "error": err.Error()}, nil
 	}
 
-	if dungeonrun.IsDungeonMap(targetMapID) || demonhall.Sealed(targetMapID) || guildwar.Sealed(targetMapID) || treasurehunt.Sealed(targetMapID) {
+	if dungeonrun.IsDungeonMap(targetMapID) || demonhall.Sealed(targetMapID) || eventfield.Sealed(targetMapID) {
 		_ = h.sendCallback(ctx.Connection, "onMidNote", "Không thể hồi nhóm vào phó bản.")
 		return map[string]interface{}{"success": false, "error": "cannot return into dungeon map"}, nil
 	}

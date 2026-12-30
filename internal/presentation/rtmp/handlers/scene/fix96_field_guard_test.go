@@ -12,6 +12,9 @@ func TestFix96_NoDirectWayOntoTheField(t *testing.T) {
 	if _, refused := h.rejectDungeonToMovable(nil, 9, 101); !refused {
 		t.Fatal("walked into the treasure hunt")
 	}
+	if _, refused := h.rejectDungeonToMovable(nil, 9, 540); !refused {
+		t.Fatal("walked into the maze")
+	}
 	if _, refused := h.rejectDungeonToMovable(nil, guildwar.HomeMapID, guildwar.MapID); !refused {
 		t.Fatal("walked onto the field")
 	}

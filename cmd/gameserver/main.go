@@ -63,6 +63,7 @@ import (
 	appmaze "mcgame-server/internal/application/maze"
 	appmedal "mcgame-server/internal/application/medal"
 	appminigame "mcgame-server/internal/application/minigame"
+	appmirage "mcgame-server/internal/application/mirage"
 	appmonsterheart "mcgame-server/internal/application/monsterheart"
 	appmount "mcgame-server/internal/application/mount"
 	appmystre "mcgame-server/internal/application/mysterytreasure"
@@ -153,6 +154,7 @@ import (
 	mazehandler "mcgame-server/internal/presentation/rtmp/handlers/maze"
 	medalhandler "mcgame-server/internal/presentation/rtmp/handlers/medal"
 	minigamehandler "mcgame-server/internal/presentation/rtmp/handlers/minigame"
+	miragehandler "mcgame-server/internal/presentation/rtmp/handlers/mirage"
 	monsterhearthandler "mcgame-server/internal/presentation/rtmp/handlers/monsterheart"
 	mounthandler "mcgame-server/internal/presentation/rtmp/handlers/mount"
 	mysteryexchangehandler "mcgame-server/internal/presentation/rtmp/handlers/mysteryexchange"
@@ -1247,6 +1249,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	var expeditionHandler *expeditionhandler.Handler
 	var guildWarHandler *guildwarhandler.Handler
 	var treasureHuntHandler *treasurehunthandler.Handler
+	var mirageHandler *miragehandler.Handler
 	combatHandler.SetPostBattleClearHook(func(ctx context.Context, charID int64) {
 		sunkenHandler.AfterBattle(ctx, charID)
 		towerHandler.AfterBattle(ctx, charID)
@@ -1255,6 +1258,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		expeditionHandler.AfterBattle(ctx, charID)
 		guildWarHandler.AfterBattle(ctx, charID)
 		treasureHuntHandler.AfterBattle(ctx, charID)
+		mirageHandler.AfterBattle(ctx, charID)
 		dungeonLifecycle.FlushPendingEvictAfterBattle(ctx, charID)
 	})
 	authHandler.SetStageLoginHook(func(ctx *rtmp.RPCContext, char *domainchar.Character) {
@@ -1367,6 +1371,20 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	stageDispatcher.Register(apphunt.StageKey, treasureHuntHandler.OnStageBattleEnd)
 	npcHandler.SetTreasureHunt(treasureHuntHandler)
 	sceneHandler.AddEventSpawns(treasureHuntHandler)
+	mirageHandler = miragehandler.NewHandler(miragehandler.Deps{
+		Maze: appmirage.New(appmirage.Deps{
+			Store: postgres.NewMirageRepository(gameDb), Chars: charService, Items: itemService, Achievements: achievementService, Mail: mailService,
+			Buffs: buffService, Data: gameDataManager, Logger: log,
+		}),
+		Chars: charService, Items: itemService, Buffs: buffService, Groups: groupService, Battles: combatHandler, Healer: npcHandler, Scenes: sceneHandler,
+		Places: sceneService, Data: gameDataManager, Levels: eventBus, Lines: func() []miragehandler.Line { return mirageLines(configStore) },
+		Server: rtmpServer, Logger: log,
+	})
+	stageDispatcher.Register(appmirage.StageKey, mirageHandler.OnStageBattleEnd)
+	npcHandler.SetMirage(mirageHandler)
+	sceneHandler.AddEventSpawns(mirageHandler)
+	itemHandler.SetMazeCharms(mirageHandler)
+	sthHandler.SetMaze(mirageHandler)
 	combatService.SetPVPEndObserver(everyPVPEnd(guildWarHandler.OnPVPEnd, treasureHuntHandler.OnPVPEnd))
 	pkHandler.SetFieldWar(guildWarHandler)
 	npcHandler.SetGuildWar(guildWarHandler)
@@ -1451,10 +1469,12 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	go demonHallHandler.Run(lifecycleCtx)
 	go guildWarHandler.Run(lifecycleCtx)
 	go treasureHuntHandler.Run(lifecycleCtx)
+	go mirageHandler.Run(lifecycleCtx)
 	go warSpaceHandler.Run(lifecycleCtx)
 
 	rankingHandler := rankinghandler.NewHandler(log)
 	rankingHandler.SetRankingStore(rankingStore)
+	rankingHandler.SetClimb(mirageHandler.Ranking)
 	rankingHandler.RegisterHandlers(dispatcher)
 
 	socialService.SetOnlineChecker(rtmpServer)

@@ -70,7 +70,7 @@ func (h *awardEffectHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool {
 	if tpl == nil || h.gameData == nil {
 		return false
 	}
-	awards := h.gameData.GetItemAwardsByItemID(int(tpl.ID))
+	awards := bagAwards(h.gameData, int(tpl.ID))
 	return len(awards) > 0
 }
 
@@ -79,7 +79,7 @@ func (h *awardEffectHandler) Apply(ctx context.Context, uctx *UseContext, char *
 
 	result := NewEffectResult()
 
-	awards := h.gameData.GetItemAwardsByItemID(int(tpl.ID))
+	awards := bagAwards(h.gameData, int(tpl.ID))
 	if len(awards) == 0 {
 		return result, nil
 	}

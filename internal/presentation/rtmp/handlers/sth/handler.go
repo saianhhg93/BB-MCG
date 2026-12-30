@@ -1,5 +1,6 @@
 // Secret Treasure Hunt RTMP handlers covering all 18 STH RPCs (core roll, board stop, ranks, shop).
 // sthPlayIsInGroup is a Responder RPC: Flash SecretTreasureHuntPanel.ifShowPanel and the
+// canEnterTreasureHunt belongs to the Ảo Cảnh Tầm Bảo icon of the activity bar and opens its envoy (FIX_98).
 // H5 port read obj.openflag (event open) and obj.group (true = allowed, i.e. the player is
 // not inside a multi-member team) before initView, so it must return an object (FIX_26).
 package sth
@@ -12,7 +13,12 @@ import (
 	"mcgame-server/internal/infrastructure/rtmp"
 )
 
+type MazeReception interface {
+	Reception(ctx *rtmp.RPCContext)
+}
+
 type Handler struct {
+	maze         MazeReception
 	service      *appsth.Service
 	groupService *appgroup.Service
 	rtmpServer   *rtmp.Server
@@ -21,6 +27,8 @@ type Handler struct {
 func NewHandler(service *appsth.Service, rtmpServer *rtmp.Server) *Handler {
 	return &Handler{service: service, rtmpServer: rtmpServer}
 }
+
+func (h *Handler) SetMaze(maze MazeReception) { h.maze = maze }
 
 func (h *Handler) SetGroupService(svc *appgroup.Service) {
 	h.groupService = svc
@@ -56,6 +64,10 @@ func (h *Handler) CanEnterTreasureHunt(ctx *rtmp.RPCContext, _ []interface{}) (i
 	charID := ctx.Connection.GetCharacterID()
 	if charID <= 0 {
 		return map[string]interface{}{"flag": false, "type": 0}, nil
+	}
+	if h.maze != nil {
+		h.maze.Reception(ctx)
+		return map[string]interface{}{"flag": true, "type": 1}, nil
 	}
 	_, _, _ = h.service.GetData(ctx.Context, charID)
 	_ = ctx.Connection.SendCallback("onSTHShowPanel")

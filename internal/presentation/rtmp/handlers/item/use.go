@@ -94,6 +94,10 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		return response, nil
 	}
 
+	if response, handled := h.useMazeCharm(ctx, characterID, it); handled {
+		return response, nil
+	}
+
 	if response, handled := h.useTunnelScroll(ctx, characterID, char, it); handled {
 		return response, nil
 	}

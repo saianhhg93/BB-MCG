@@ -14,6 +14,7 @@ import (
 	apphunt "mcgame-server/internal/application/treasurehunt"
 	domainbuff "mcgame-server/internal/domain/buff"
 	combatdomain "mcgame-server/internal/domain/combat"
+	domaingroup "mcgame-server/internal/domain/group"
 	domain "mcgame-server/internal/domain/treasurehunt"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
@@ -57,15 +58,12 @@ func (h *Handler) teamOf(ctx context.Context, d day, charID int64) (t team, lead
 	if err != nil {
 		h.Logger.Error("treasure hunt group not read", zap.Int64("char_id", charID), zap.Error(err))
 	}
-	if group == nil {
+	if group == nil || slices.ContainsFunc(group.Members, func(m domaingroup.Member) bool { return m.CharID == charID && m.AFK }) {
 		return t, true
 	}
 	mine, sum := d.entries[charID], level
 	for _, m := range group.Members {
 		other := d.entries[m.CharID]
-		if m.CharID == charID && m.AFK {
-			return team{ids: []int64{charID}, level: level, top: level}, true
-		}
 		if m.CharID == charID || m.AFK || other.Side != mine.Side || other.Bracket != mine.Bracket {
 			continue
 		}

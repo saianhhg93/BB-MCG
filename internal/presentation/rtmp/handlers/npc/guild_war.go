@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"mcgame-server/internal/domain/guildwar"
+	"mcgame-server/internal/domain/mirage"
 	"mcgame-server/internal/domain/treasurehunt"
 	"mcgame-server/internal/infrastructure/rtmp"
 )
@@ -26,5 +27,6 @@ func (h *Handler) HealFree(ctx context.Context, conn *rtmp.Connection, npcID int
 
 func healsFree(ctx *rtmp.RPCContext, npcID int) bool {
 	mapID, _ := ctx.Connection.GetSceneInfo()
-	return npcID == guildwar.HealerNPC && guildwar.Sealed(mapID) || npcID == treasurehunt.EnvoyNPC && treasurehunt.Sealed(mapID)
+	return npcID == guildwar.HealerNPC && guildwar.Sealed(mapID) || npcID == treasurehunt.EnvoyNPC && treasurehunt.Sealed(mapID) ||
+		npcID == mirage.CityEnvoy && mirage.Sealed(mapID)
 }

@@ -84,6 +84,7 @@ type Handler struct {
 	pendingGiftBoxesMu     sync.Mutex
 	startSummonBattle      SummonBattleStarter
 	tunnelScrollRunner     TunnelScrollRunner
+	mazeCharms             MazeCharms
 	groupStateRefresher    func(ctx context.Context, groupID int64)
 	groupPersonalLeave     func(ctx context.Context, charID int64)
 	mwSkillGranter         MWSkillGranter

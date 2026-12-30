@@ -50,7 +50,7 @@ func (s *Service) IsChoicePackage(tpl *models.ItemTemplateTemplate) bool {
 	if len(petStoneChoiceBagIDs(int(tpl.ID))) > 0 {
 		return true
 	}
-	if awards := s.gameDataRec.GetItemAwardsByItemID(int(tpl.ID)); len(awards) > 0 {
+	if awards := bagAwards(s.gameDataRec, int(tpl.ID)); len(awards) > 0 {
 		return hasChooseAward(awards)
 	}
 	return (&giftBoxEffectHandler{gameData: s.gameDataRec}).CanHandle(tpl)
@@ -65,7 +65,7 @@ func (s *Service) CheckPackageCapacity(ctx context.Context, char *character.Char
 	}
 	h := &awardEffectHandler{gameData: s.gameDataRec, itemService: s}
 	var always, pool []resolvedItemAward
-	for _, a := range filterAwardsByClass(s.gameDataRec.GetItemAwardsByItemID(int(tpl.ID)), char.ClassID) {
+	for _, a := range filterAwardsByClass(bagAwards(s.gameDataRec, int(tpl.ID)), char.ClassID) {
 		if a == nil {
 			continue
 		}

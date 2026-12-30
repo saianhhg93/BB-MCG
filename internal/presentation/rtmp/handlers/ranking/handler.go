@@ -18,7 +18,10 @@ type RankingStore interface {
 	ListCharacterRankings(ctx context.Context, category string, limit int) ([]postgres.CharacterRankRow, error)
 }
 
+type Climb func(ctx context.Context) []map[string]interface{}
+
 type Handler struct {
+	climb  Climb
 	store  RankingStore
 	logger *zap.Logger
 }
@@ -30,6 +33,8 @@ func NewHandler(logger *zap.Logger) *Handler {
 func (h *Handler) SetRankingStore(store RankingStore) {
 	h.store = store
 }
+
+func (h *Handler) SetClimb(climb Climb) { h.climb = climb }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("rankGet", h.RankGet)

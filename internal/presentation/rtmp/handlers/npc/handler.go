@@ -76,6 +76,7 @@ type Handler struct {
 	demonHall           DemonHall
 	guildWar            GuildWar
 	treasureHunt        TreasureHunt
+	mirage              Mirage
 	warSpace            WarSpace
 	entryBuffs          *appbuff.Service
 	corridorService     *stagerun.CorridorService

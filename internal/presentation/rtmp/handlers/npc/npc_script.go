@@ -74,6 +74,9 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if h.treasureHunt != nil && h.treasureHunt.Script(ctx, characterID, funcID) {
 		return nil, nil
 	}
+	if h.mirage != nil && h.mirage.Script(ctx, characterID, funcID) {
+		return nil, nil
+	}
 	if h.warSpace != nil && h.warSpace.Script(ctx, characterID, funcID) {
 		return nil, nil
 	}
@@ -396,8 +399,6 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		h.handleSecretRealmEnter(ctx)
 	case "receive_ranking_reward", "receive_speed_ranking_reward", "secret_realm_guide":
 		ctx.Connection.SendCallback("onNpcMsg", 2351, "Tính năng đang phát triển")
-	case "enter_waiting_room_1", "enter_waiting_room_2", "enter_waiting_room_3", "receive_room_ranking_reward", "waiting_room_guide":
-		ctx.Connection.SendCallback("onNpcMsg", 2071, "Tính năng đang phát triển")
 	case "register_activity", "view_rules":
 		ctx.Connection.SendCallback("onNpcMsg", 47, "Tính năng đang phát triển")
 	case "open_shop_45":

@@ -10,9 +10,8 @@ import (
 	"mcgame-server/internal/application/dungeonrun"
 	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/domain/demonhall"
-	"mcgame-server/internal/domain/guildwar"
+	"mcgame-server/internal/domain/eventfield"
 	domainitem "mcgame-server/internal/domain/item"
-	"mcgame-server/internal/domain/treasurehunt"
 	redisstore "mcgame-server/internal/infrastructure/persistence/redis"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
@@ -122,7 +121,7 @@ func (h *Handler) UseTrack(ctx *rtmp.RPCContext, args []interface{}) (interface{
 	if targetMapID <= 0 {
 		targetMapID = targetChar.MapID
 	}
-	if dungeonrun.IsDungeonMap(targetMapID) || demonhall.Sealed(targetMapID) || guildwar.Sealed(targetMapID) || treasurehunt.Sealed(targetMapID) {
+	if dungeonrun.IsDungeonMap(targetMapID) || demonhall.Sealed(targetMapID) || eventfield.Sealed(targetMapID) {
 		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Không thể theo dấu vào phó bản.")
 		_ = ctx.Connection.SendCallback("onTrack", false)
 		return nil, nil

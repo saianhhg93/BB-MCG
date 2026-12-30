@@ -47,6 +47,9 @@ func TestFix96_AttacksOnTheFieldGoToTheWar(t *testing.T) {
 	if got := call(101); got != "map[blocked:treasure_hunt success:false]" || len(probe.seen) != 0 {
 		t.Fatal(got, probe.seen)
 	}
+	if got := call(540); got != "map[blocked:mirage success:false]" || len(probe.seen) != 0 {
+		t.Fatal(got, probe.seen)
+	}
 	if got := call(54); got != "map[success:true]" || fmt.Sprint(probe.seen) != "[1>2]" {
 		t.Fatal(got, probe.seen)
 	}
