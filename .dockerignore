@@ -28,7 +28,6 @@ docs/*.md
 docs/plans/
 docs/tools/
 *.md
-!docs/data/
 
 # Local config & bloat dirs
 *.local.*
@@ -44,3 +43,15 @@ temp/
 *.log
 dashboard/node_modules/
 dashboard/.next/
+
+# Not part of the Go build
+frontend/
+dashboard/
+docker/
+supabase/
+scripts/
+docs/
+MCG-Copy/
+.handoff/
+.agents/
+.claude/

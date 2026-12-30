@@ -39,3 +39,37 @@ temp/online_client/
 .kilo/
 .vscode/
 *.code-workspace
+
+# GitHub only carries what installs and runs a server. Everything below stays on the
+# development machine: notes, research, AI tooling, one-off generators, sandbox copies.
+/MCG-Copy/
+/.handoff/
+/.github/
+/.mcp.json
+/AGENTS.md
+/AI_HANDOFF.md
+/CLAUDE.md
+/COMMANDS.md
+/PRODUCTION_DESIGN.md
+/api/
+/cmd/codegen/
+/cmd/dataimport/
+/cmd/exportgamedata/
+/cmd/seed-schedule-bosses/
+/cmd/seedgen/
+/cmd/seedsync/
+/docs/*
+!/docs/flashplayer/
+/scripts/*
+!/scripts/backup_db.ps1
+!/scripts/caidat.bat
+!/scripts/install_server.sh
+!/scripts/set_endpoint.ps1
+!/scripts/start_server.ps1
+!/scripts/stop_server.ps1
+!/scripts/update_server.sh
+/supabase/functions/
+/supabase/snippets/
+/supabase/seeds/backups/
+/docker/backups/
+*.dump

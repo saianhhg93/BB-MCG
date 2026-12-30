@@ -236,22 +236,13 @@ func BootstrapDatabase(ctx context.Context, opts DBBootstrapOptions) (DBBootstra
 	if !skipMigrations {
 		for _, migPath := range migrationFiles {
 			base := filepath.Base(migPath)
-			version, name := ParseMigrationIdentity(base)
+			version, _ := ParseMigrationIdentity(base)
 			if appliedMigrations[version] {
 				stats.MigrationsSkipped++
 				continue
 			}
-			logProgress(opts.Logf, "Dang chay migration %s...", base)
-			if err := runPSQLFile(ctx, opts, true, migPath); err != nil {
-				return stats, fmt.Errorf("migration %s that bai: %w", base, err)
-			}
-			recordSQL := fmt.Sprintf(
-				"INSERT INTO supabase_migrations.schema_migrations (version, name) VALUES ('%s', '%s') ON CONFLICT (version) DO NOTHING;",
-				escapeSQLLiteral(version),
-				escapeSQLLiteral(name),
-			)
-			if err := runPSQLInput(ctx, opts, false, strings.NewReader(recordSQL)); err != nil {
-				return stats, fmt.Errorf("khong ghi duoc lich su migration %s: %w", base, err)
+			if err := applyMigration(ctx, opts, migPath); err != nil {
+				return stats, err
 			}
 			stats.MigrationsApplied++
 		}

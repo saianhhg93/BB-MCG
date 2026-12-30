@@ -84,12 +84,7 @@ If the game does not load, check that `8888` and `1935` are reachable (`docker c
 
 ### Upgrade
 
-Pull the latest changes and run `up` again. It applies new migrations and rebuilds only what changed:
-
-```bash
-git pull
-make game up
-```
+Run `bb-update.exe` (Windows) or `bash scripts/update_server.sh` (Linux). It pulls the code, backs up the database, applies new migrations and seeds, and restarts the server. See [DEPLOY_GUIDE](./DEPLOY_GUIDE.md).
 
 ### Stop and uninstall
 
@@ -109,9 +104,6 @@ rm -rf docker/volumes/db/data docker/volumes/storage
 
 - Browse the [docker README](./docker/README.md) for the services, ports, configuration and troubleshooting.
 - Read how the server is organized in [Architecture](#architecture) and how to [add an RPC handler](#adding-a-new-rpc-handler).
-- Read the per-feature knowledge in [`docs/PROJECT_KNOWLEDGE_BASE.md`](./docs/PROJECT_KNOWLEDGE_BASE.md).
-- Read the current implementation state in [`docs/details.md`](./docs/details.md).
-- Look through the feature plans and inventories in [`docs/plans/`](./docs/plans/).
 
 ## Build and test
 
@@ -148,7 +140,7 @@ cmd/gameserver/main.go              # dependency wiring
 | `tcn/`   | `["G", user, pass, time, session, hash]`        | `onLineList` → client calls `getLineInfo`    |
 | `scene/` | `["L", user, pass, time, session, lineId]`      | `onIcl` (char list) → `chooseCharactor` → `onChooseCharactor` → client calls `sceneLogin` |
 
-Callback args must match the Flash signatures in `docs/client/system/CallBack.as` exactly.
+Callback args must match the signatures of the Flash client exactly.
 
 ### Configuration
 
@@ -160,7 +152,7 @@ Environment only, no config file. The defaults are in `internal/infrastructure/c
 
 ## Contributing
 
-Contributions are welcome. Open an issue to discuss a change, or send a pull request. Please follow the conventions below; [`CLAUDE.md`](./CLAUDE.md) has the full rules, including the security policy and the database-function workflow.
+Contributions are welcome. Open an issue to discuss a change, or send a pull request. Please follow the conventions below:
 
 - RPC method names match the client **exactly**, including typos (`chooseCharactor`, `udcr`, `udcp`).
 - AMF0 numbers arrive as `float64`, so type-switch on `args[i]`.
@@ -168,7 +160,6 @@ Contributions are welcome. Open an issue to discuss a change, or send a pull req
 - `iconCode`, `resCode`, `imgCode`, `portraitCode` and `colorCode` must be `int64`.
 - `.go` files have no inline comments (a file-level header only), and files longer than 300–400 lines are split.
 - Long SQL goes through schema-qualified Postgres functions, not inline strings.
-- Do not edit the decompiled client in `docs/client/`; it is a read-only reference.
 
 ### Adding a new RPC handler
 

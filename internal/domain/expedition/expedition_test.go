@@ -16,6 +16,9 @@ import (
 func clientTable(t *testing.T, name string) string {
 	t.Helper()
 	raw, err := os.ReadFile("../../../docs/client/predef/GamePredef.as")
+	if os.IsNotExist(err) {
+		t.Skip("the decompiled client is only on the development machine")
+	}
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -49,14 +49,46 @@ Trước khi chạy cài đặt, hãy đảm bảo máy đã cài đủ 3 phần
 
 ---
 
-## 4. Cập nhật server & tự động áp seed `zzz_fix*.sql`
+## 4. Cập nhật server đã cài
 
-Khi có bản cập nhật mới, chạy **`bb-update.exe`** (Windows) hoặc **`./scripts/update_server.sh`** (Linux) trong thư mục cài đặt:
+**Windows:** mở Docker Desktop, rồi nháy đúp **`bb-update.exe`**. Đặt file trong thư mục cài đặt; nếu cài ở `D:\BBMCG` thì để đâu cũng được.
+**Linux:** chạy `bash scripts/update_server.sh`.
 
-- Hệ thống tự động: `git pull --ff-only` → render `config.xml` từ `config.xml.template` + `docker/.env` → đối chiếu `supabase/seeds/auto_apply_seeds.txt` và tự áp các seed `zzz_fix*.sql` an toàn chưa ghi nhận trong bảng `public.applied_fix_seeds` → rebuild `mcgame-server`, `dashboard`, `rtmp-edge` (giữ nguyên volume DB & `docker/.env`, **không cần cài Supabase CLI**).
-- Các cờ tùy chọn cho bước seed (giống nhau giữa Windows & Linux):
-  - `-dry-run-seeds` / `--dry-run-seeds`: chỉ liệt kê seed sẽ áp, sẽ bỏ qua hoặc cảnh báo lệch checksum (`sha256`), không ghi DB.
-  - `-baseline-seeds` / `--baseline-seeds`: đánh dấu toàn bộ mục `apply` hiện tại vào `public.applied_fix_seeds` mà không thực thi SQL *(dùng 1 lần cho server online đã chạy tay trước đó)*.
-  - `-skip-seeds` / `--skip-seeds`: bỏ qua bước tự động áp seed trong lần cập nhật hiện tại.
+Công cụ tự làm lần lượt, bước nào lỗi thì dừng ở đó. Sửa xong chạy lại là tiếp tục được:
 
-> Ví dụ: `bb-update.exe -dir D:\BBMCG -dry-run-seeds` hoặc `./scripts/update_server.sh --baseline-seeds /opt/BB-MCG`.
+1. Kéo bản mới từ GitHub. File bạn đã sửa trên máy được giữ lại; nếu trùng chỗ với bản mới thì dùng bản mới, bản sửa cũ cất trong `git stash`.
+2. Kiểm tra tài nguyên game, sinh lại `config.xml` theo `docker/.env`.
+3. Build bản mới trong lúc server cũ vẫn chạy. Build lỗi thì server cũ không bị ảnh hưởng.
+4. Sao lưu database vào `docker/backups/bb_update_<ngày>_<giờ>.dump`, giữ 5 bản mới nhất.
+5. Áp các migration còn thiếu. **Không cần cài Supabase CLI.**
+6. Áp các seed `zzz_fix*.sql` chưa chạy, theo `supabase/seeds/auto_apply_seeds.txt`.
+7. Khởi động lại server và kiểm tra server chạy ổn định.
+
+Dữ liệu người chơi và `docker/.env` được giữ nguyên. Người chơi chỉ bị ngắt kết nối ở bước 7.
+
+| Cờ | Tác dụng |
+| :--- | :--- |
+| `-dir <thư mục>` | Chỉ định thư mục cài đặt |
+| `-skip-docker` | Cập nhật code và database, không build, không khởi động lại |
+| `-skip-backup` | Không sao lưu database |
+| `-skip-seeds` | Bỏ qua seed |
+| `-dry-run-seeds` | Chỉ liệt kê seed sẽ chạy, không ghi gì |
+| `-baseline-seeds` | Đánh dấu mọi seed là đã chạy, không thực thi |
+| `-baseline-migrations <phiên bản>` | Đánh dấu đã áp mọi migration tới phiên bản đó. Chỉ dùng khi công cụ báo database không có lịch sử migration |
+
+Khôi phục bản sao lưu (dừng game trước, thao tác này ghi đè dữ liệu hiện tại):
+
+```
+docker stop mcgame-server
+docker cp docker/backups/<tên file>.dump supabase-db:/tmp/restore.dump
+docker exec supabase-db pg_restore -U postgres -d postgres --clean --if-exists -n public -n player -n data -n supabase_migrations /tmp/restore.dump
+docker start mcgame-server
+```
+
+---
+
+## 5. Đẩy bản mới lên GitHub (máy phát triển)
+
+Nháy đúp **`bb-publish.exe`** trong `_output/tools`. Công cụ build thử server, build lại các công cụ, rồi tự commit và push. Nó từ chối đẩy khi server không build được, khi GitHub có commit mới hơn, hoặc khi có file mật khẩu, file quá lớn hay một repo git khác nằm bên trong.
+
+`-DryRun` để xem trước, `-NoPush` để chỉ build, `-Message "..."` để ghi nội dung commit. File nào không được lên GitHub thì khai trong `.gitignore`.

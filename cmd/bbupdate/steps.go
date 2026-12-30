@@ -1,0 +1,101 @@
+// Asset, database and maintenance steps of the updater.
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"mcgame-server/internal/deploytool"
+)
+
+func updateDatabase(ctx context.Context, o options, db deploytool.DBBootstrapOptions) error {
+	fmt.Println("\n[5/7] Cap nhat cau truc database (migration)...")
+	stats, err := deploytool.ApplyPendingMigrations(ctx, db)
+	if errors.Is(err, deploytool.ErrMigrationHistoryMissing) {
+		return fmt.Errorf("%w; can danh dau mot lan bang -baseline-migrations <phien ban cuoi da ap>", err)
+	}
+	if err != nil {
+		return err
+	}
+	fmt.Printf("[OK] Migration moi: %d, da co: %d, tong: %d.\n", stats.MigrationsApplied, stats.MigrationsSkipped, stats.MigrationsTotal)
+
+	fmt.Println("\n[6/7] Cap nhat du lieu game (seed)...")
+	if o.skipSeeds {
+		fmt.Println("[OK] Bo qua (-skip-seeds).")
+		return nil
+	}
+	return runSeeds(ctx, db, deploytool.SeedModeApply)
+}
+
+func runMaintenance(ctx context.Context, o options, db deploytool.DBBootstrapOptions) error {
+	if o.baselineMigrations != "" {
+		marked, err := deploytool.BaselineMigrations(ctx, db, o.baselineMigrations)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("[OK] Da danh dau %d migration, khong thuc thi SQL.\n", marked)
+		return nil
+	}
+	if o.baselineSeeds {
+		return runSeeds(ctx, db, deploytool.SeedModeBaseline)
+	}
+	return runSeeds(ctx, db, deploytool.SeedModeDryRun)
+}
+
+func runSeeds(ctx context.Context, db deploytool.DBBootstrapOptions, mode deploytool.SeedRunMode) error {
+	res, err := deploytool.RunAutoFixSeeds(ctx, deploytool.SeedRunOptions{
+		RepoRoot: db.RepoRoot,
+		DBName:   db.DBName,
+		Mode:     mode,
+		Logf:     func(f string, a ...any) { fmt.Printf("[SEEDS] "+f+"\n", a...) },
+	})
+	if err != nil {
+		return err
+	}
+	fmt.Printf("[OK] Seed (%s): moi=%d da_co=%d lech=%d bo_qua=%d\n",
+		mode, len(res.Applied), len(res.Skipped), len(res.ChecksumMismatch), len(res.ManifestSkipped))
+	return nil
+}
+
+func prepareFrontend(ctx context.Context, root string, env map[string]string, o options) error {
+	if o.updateAssets || needsAssets(root) {
+		tmpZip := filepath.Join(root, "temp", "bb-mcg-assets.zip")
+		src, err := deploytool.DownloadAssetsWithFallback(ctx, deploytool.DownloadOptions{
+			GoogleDriveURL:   pickVal(o.gdriveURL, env["ASSETS_GDRIVE_URL"]),
+			MediaFireURL:     pickVal(o.mediafireURL, env["ASSETS_MEDIAFIRE_URL"]),
+			GitHubReleaseURL: pickVal(o.githubURL, env["ASSETS_GITHUB_RELEASE_URL"]),
+			GitHubPAT:        strings.TrimSpace(o.pat),
+			DestZipPath:      tmpZip,
+			Logf:             func(f string, a ...any) { fmt.Printf("[ASSETS] "+f+"\n", a...) },
+		})
+		if err != nil {
+			return err
+		}
+		if err := deploytool.ExtractZipSafe(tmpZip, filepath.Join(root, "frontend")); err != nil {
+			return err
+		}
+		_ = os.Remove(tmpZip)
+		fmt.Printf("[OK] Da cap nhat tai nguyen tu %s.\n", src)
+	}
+	if _, err := deploytool.RenderConfigXML(root, env); err != nil {
+		return fmt.Errorf("khong sinh duoc config.xml: %w", err)
+	}
+	fmt.Println("[OK] Tai nguyen san sang.")
+	return nil
+}
+
+func needsAssets(root string) bool {
+	entries, err := os.ReadDir(filepath.Join(root, "frontend", "s", "res"))
+	return err != nil || len(entries) == 0
+}
+
+func pickVal(a, b string) string {
+	if strings.TrimSpace(a) != "" {
+		return strings.TrimSpace(a)
+	}
+	return strings.TrimSpace(b)
+}

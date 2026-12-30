@@ -28,6 +28,8 @@ var excludedRepoPrefixes = []string{
 	".codex/",
 	".worktrees/",
 	".antigravitycli/",
+	".handoff/",
+	"MCG-Copy/",
 	"_output/",
 	"_old/",
 	"output/",
