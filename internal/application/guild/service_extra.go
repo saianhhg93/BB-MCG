@@ -150,6 +150,9 @@ func (s *Service) ApproveApplication(ctx context.Context, applicationID, approve
 	if guildItem.Population >= guildItem.MaxPopulation {
 		return nil, nil, ErrGuildFull
 	}
+	if err := s.frozen(ctx, application.GuildID); err != nil {
+		return nil, nil, err
+	}
 
 	if err := s.repo.AddMember(ctx, application.GuildID, application.CharacterID, domainguild.RankMember); err != nil {
 		return nil, nil, fmt.Errorf("failed to approve guild application: %w", err)

@@ -1,0 +1,52 @@
+// Battles between two teams that other features start, and the field of Bang Hội Chiến, where only the war decides who may be attacked.
+package pk
+
+import (
+	"context"
+	"strconv"
+
+	combatdomain "mcgame-server/internal/domain/combat"
+	"mcgame-server/internal/domain/guildwar"
+	"mcgame-server/internal/infrastructure/rtmp"
+	pkgerrors "mcgame-server/pkg/errors"
+)
+
+type FieldWar interface {
+	Attack(ctx *rtmp.RPCContext, charID, targetID int64) bool
+}
+
+func (h *Handler) SetFieldWar(war FieldWar) { h.fieldWar = war }
+
+func (h *Handler) attackOnField(ctx *rtmp.RPCContext, charID, targetID int64) (interface{}, bool) {
+	if ctx.Connection == nil {
+		return nil, false
+	}
+	if mapID, _ := ctx.Connection.GetSceneInfo(); !guildwar.Sealed(mapID) {
+		return nil, false
+	}
+	if h.fieldWar != nil && h.fieldWar.Attack(ctx, charID, targetID) {
+		return map[string]interface{}{"success": true}, true
+	}
+	return map[string]interface{}{"success": false, "blocked": "guild_war"}, true
+}
+
+func (h *Handler) StartTeamBattle(ctx context.Context, teamA, teamB []int64, mapID, channelID int) (*combatdomain.Battle, error) {
+	if h.combatService == nil || h.rtmpServer == nil {
+		return nil, pkgerrors.ErrSystemError
+	}
+	battle, err := h.combatService.StartTeamPVPBattle(ctx, teamA, teamB, mapID, channelID)
+	if err != nil {
+		return nil, err
+	}
+	h.dispatchTeamBattle(battle, teamA, teamB)
+	return battle, nil
+}
+
+func (h *Handler) dispatchTeamBattle(battle *combatdomain.Battle, teamA, teamB []int64) {
+	cList := battle.ToDTO()["cList"]
+	for side, team := range [][]int64{teamA, teamB} {
+		for _, cid := range team {
+			h.dispatchPVPBattleStart(h.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(cid, 10)), battle, cList, cid, side == 1)
+		}
+	}
+}

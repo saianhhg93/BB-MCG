@@ -197,17 +197,7 @@ func (h *Handler) ReadyOrStartPVP(ctx *rtmp.RPCContext, _ []interface{}) (interf
 		return nil, nil
 	}
 	h.roomService.RegisterTeamMatch(battle.ID)
-	cList := battle.ToDTO()["cList"]
-	for _, cid := range teamA {
-		if conn := h.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(cid, 10)); conn != nil {
-			h.dispatchPVPBattleStart(conn, battle, cList, cid, false)
-		}
-	}
-	for _, cid := range teamB {
-		if conn := h.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(cid, 10)); conn != nil {
-			h.dispatchPVPBattleStart(conn, battle, cList, cid, true)
-		}
-	}
+	h.dispatchTeamBattle(battle, teamA, teamB)
 	return nil, nil
 }
 

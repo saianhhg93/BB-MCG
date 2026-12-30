@@ -50,6 +50,7 @@ import (
 	appgroup "mcgame-server/internal/application/group"
 	appguild "mcgame-server/internal/application/guild"
 	appguildpassive "mcgame-server/internal/application/guildpassive"
+	appguildwar "mcgame-server/internal/application/guildwar"
 	appheiyaoshi "mcgame-server/internal/application/heiyaoshi"
 	appinstance "mcgame-server/internal/application/instance"
 	appitem "mcgame-server/internal/application/item"
@@ -138,6 +139,7 @@ import (
 	gamedatahandler "mcgame-server/internal/presentation/rtmp/handlers/gamedata"
 	grouphandler "mcgame-server/internal/presentation/rtmp/handlers/group"
 	guildhandler "mcgame-server/internal/presentation/rtmp/handlers/guild"
+	guildwarhandler "mcgame-server/internal/presentation/rtmp/handlers/guildwar"
 	heiyaoshihandler "mcgame-server/internal/presentation/rtmp/handlers/heiyaoshi"
 	instancehandler "mcgame-server/internal/presentation/rtmp/handlers/instance"
 	itemhandler "mcgame-server/internal/presentation/rtmp/handlers/item"
@@ -1241,12 +1243,14 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	dungeonLifecycle.SetStepOutHook(sunkenHandler.OnStepOut)
 	var demonHallHandler *demonhallhandler.Handler
 	var expeditionHandler *expeditionhandler.Handler
+	var guildWarHandler *guildwarhandler.Handler
 	combatHandler.SetPostBattleClearHook(func(ctx context.Context, charID int64) {
 		sunkenHandler.AfterBattle(ctx, charID)
 		towerHandler.AfterBattle(ctx, charID)
 		mazeHandler.AfterBattle(ctx, charID)
 		demonHallHandler.AfterBattle(ctx, charID)
 		expeditionHandler.AfterBattle(ctx, charID)
+		guildWarHandler.AfterBattle(ctx, charID)
 		dungeonLifecycle.FlushPendingEvictAfterBattle(ctx, charID)
 	})
 	authHandler.SetStageLoginHook(func(ctx *rtmp.RPCContext, char *domainchar.Character) {
@@ -1338,6 +1342,21 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	npcHandler.SetDemonHall(demonHallHandler)
 	sceneHandler.AddEventSpawns(demonHallHandler)
 
+	guildWarHandler = guildwarhandler.NewHandler(guildwarhandler.Deps{
+		War: appguildwar.New(appguildwar.Deps{
+			Store: postgres.NewGuildWarEventRepository(gameDb), Chars: charService, Items: itemService, Guilds: guildService,
+			Titles: titleService, Channels: func() []int { return channelIDs(guildWarLines(configStore)) }, Logger: log,
+		}),
+		Chars: charService, Items: itemService, Groups: groupService, Guilds: guildService, Fights: pkHandler, Battles: combatHandler,
+		Healer: npcHandler, Scenes: sceneHandler, Places: sceneService, Data: gameDataManager, Levels: eventBus,
+		Lines: func() []guildwarhandler.Line { return guildWarLines(configStore) }, Server: rtmpServer, Logger: log,
+	})
+	combatService.SetPVPEndObserver(guildWarHandler.OnPVPEnd)
+	pkHandler.SetFieldWar(guildWarHandler)
+	npcHandler.SetGuildWar(guildWarHandler)
+	guildService.SetWarGate(guildWarHandler.AtWar)
+	sceneHandler.AddEventSpawns(guildWarHandler)
+
 	expeditionHandler = expeditionhandler.NewHandler(expeditionhandler.Deps{
 		War: appexpedition.New(appexpedition.Deps{
 			Store: postgres.NewExpeditionRepository(gameDb), Chars: charService, Items: itemService, Attempts: appstagerun.NewStateStore(statFeatureRepo),
@@ -1414,6 +1433,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	eventLifecycleScheduler.Start(lifecycleCtx)
 	go sunkenHandler.Run(lifecycleCtx)
 	go demonHallHandler.Run(lifecycleCtx)
+	go guildWarHandler.Run(lifecycleCtx)
 	go warSpaceHandler.Run(lifecycleCtx)
 
 	rankingHandler := rankinghandler.NewHandler(log)

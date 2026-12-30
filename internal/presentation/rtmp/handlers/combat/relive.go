@@ -120,6 +120,9 @@ func (h *Handler) findStandInDollInBag(ctx context.Context, characterID int64, e
 }
 
 func (h *Handler) BBGoldRelive(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	if resp, barred := reliveBarred(ctx); barred {
+		return resp, nil
+	}
 	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
 	if err != nil {
 		return nil, pkgerrors.ErrUnauthorized
@@ -180,6 +183,9 @@ func (h *Handler) BBGoldRelive(ctx *rtmp.RPCContext, args []interface{}) (interf
 }
 
 func (h *Handler) BBNormalRelive(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	if resp, barred := reliveBarred(ctx); barred {
+		return resp, nil
+	}
 	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
 	if err != nil {
 		return nil, pkgerrors.ErrUnauthorized
@@ -219,6 +225,9 @@ func (h *Handler) BBNormalRelive(ctx *rtmp.RPCContext, args []interface{}) (inte
 }
 
 func (h *Handler) FreeRelive(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	if resp, barred := reliveBarred(ctx); barred {
+		return resp, nil
+	}
 	var reliveType int
 	if len(args) >= 1 {
 		if parsed, ok := parseFlexibleSkillInt(args[0]); ok {
@@ -263,6 +272,9 @@ func (h *Handler) FreeRelive(ctx *rtmp.RPCContext, args []interface{}) (interfac
 }
 
 func (h *Handler) ReliveUseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	if resp, barred := reliveBarred(ctx); barred {
+		return resp, nil
+	}
 	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
 	if err != nil {
 		return nil, pkgerrors.ErrUnauthorized

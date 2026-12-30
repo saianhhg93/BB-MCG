@@ -39,6 +39,10 @@ func (h *Handler) PVPStartClient(ctx *rtmp.RPCContext, args []interface{}) (inte
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 
+	if resp, handled := h.attackOnField(ctx, characterID, targetCID); handled {
+		return resp, nil
+	}
+
 	if !h.targetAllowsPVP(ctx.Context, targetCID) {
 		if ctx.Connection != nil {
 			_ = ctx.Connection.SendCallback("onMidNote", "Mục tiêu chưa bật PK, không thể tấn công.")

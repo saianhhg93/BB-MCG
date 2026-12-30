@@ -130,7 +130,7 @@ func (h *Handler) handleNpcHeal(ctx *rtmp.RPCContext, npcID, funcID int) (interf
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 
-	if totalCost < 0 {
+	if totalCost < 0 || healsFree(ctx, npcID) {
 		totalCost = 0
 	}
 

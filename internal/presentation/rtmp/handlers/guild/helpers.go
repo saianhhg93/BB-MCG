@@ -365,6 +365,7 @@ func guildError(err error) error {
 		appguild.ErrInsufficientPermission,
 		appguild.ErrInsufficientMaterials,
 		appguild.ErrInvalidBuildingState,
+		appguild.ErrGuildAtWar,
 	} {
 		if errors.Is(err, target) {
 			return target

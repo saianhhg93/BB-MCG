@@ -6,6 +6,7 @@ import (
 
 	"mcgame-server/internal/application/dungeonrun"
 	"mcgame-server/internal/domain/demonhall"
+	"mcgame-server/internal/domain/guildwar"
 	"mcgame-server/internal/infrastructure/rtmp"
 )
 
@@ -18,7 +19,7 @@ func (h *Handler) SetDungeonRuns(checker DungeonGateChecker) {
 }
 
 func (h *Handler) rejectDungeonToMovable(ctx *rtmp.RPCContext, oldRoomID, targetMapID int) (map[string]interface{}, bool) {
-	if oldRoomID == targetMapID || !dungeonrun.IsDungeonMap(targetMapID) && !demonhall.Sealed(targetMapID) {
+	if oldRoomID == targetMapID || !dungeonrun.IsDungeonMap(targetMapID) && !demonhall.Sealed(targetMapID) && !guildwar.Sealed(targetMapID) {
 		return nil, false
 	}
 	if ctx != nil && ctx.Connection != nil {

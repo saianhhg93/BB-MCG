@@ -73,6 +73,7 @@ type Service struct {
 	lootRateRule       func(mapID, creatureID, itemID, rate int) int
 	stageRecorder      StageBattleRecorder
 	teamPVPEnd         TeamPVPEndRecorder
+	pvpObserver        PVPEndObserver
 	expBuffs           ExpBuffProvider
 	classPassives      ClassPassiveProvider
 	guildPassives      GuildPassiveProvider
@@ -735,6 +736,7 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 	}
 
 	s.battleRepo.Remove(battle.ID)
+	s.observePVPEnd(ctx, battle, winner)
 
 	s.logger.Info("Battle ended",
 		zap.String("battle_id", battle.ID),

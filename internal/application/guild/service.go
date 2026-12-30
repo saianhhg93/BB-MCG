@@ -84,6 +84,7 @@ type QuestService interface {
 }
 
 type Service struct {
+	atWar        func(ctx context.Context, guildID int64) (bool, error)
 	repo         Repository
 	charSvc      CharacterService
 	questSvc     QuestService
@@ -210,6 +211,9 @@ func (s *Service) GetGuildByMember(ctx context.Context, characterID int64) (*gui
 
 // InviteMember adds a character to the guild
 func (s *Service) InviteMember(ctx context.Context, guildID, inviterID, inviteeID int64) error {
+	if err := s.frozen(ctx, guildID); err != nil {
+		return err
+	}
 	// Get guild
 	g, err := s.repo.GetByID(ctx, guildID)
 	if err != nil {
@@ -249,6 +253,9 @@ func (s *Service) InviteMember(ctx context.Context, guildID, inviterID, inviteeI
 
 // KickMember removes a character from the guild
 func (s *Service) KickMember(ctx context.Context, guildID, kickerID, targetID int64) error {
+	if err := s.frozen(ctx, guildID); err != nil {
+		return err
+	}
 	// Get guild
 	g, err := s.repo.GetByID(ctx, guildID)
 	if err != nil {
@@ -297,6 +304,9 @@ func (s *Service) KickMember(ctx context.Context, guildID, kickerID, targetID in
 
 // LeaveMember allows a member to leave the guild
 func (s *Service) LeaveMember(ctx context.Context, guildID, characterID int64) error {
+	if err := s.frozen(ctx, guildID); err != nil {
+		return err
+	}
 	// Get guild
 	g, err := s.repo.GetByID(ctx, guildID)
 	if err != nil {
@@ -363,6 +373,9 @@ func (s *Service) PromoteMember(ctx context.Context, guildID, promoterID, target
 
 // DisbandGuild deletes the guild
 func (s *Service) DisbandGuild(ctx context.Context, guildID, characterID int64) error {
+	if err := s.frozen(ctx, guildID); err != nil {
+		return err
+	}
 	// Get guild
 	g, err := s.repo.GetByID(ctx, guildID)
 	if err != nil {

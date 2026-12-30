@@ -24,6 +24,7 @@ type Handler struct {
 	charService   *appchar.Service
 	battleService *appbattle.Service
 	replayFn      ReplayProvider
+	fieldWar      FieldWar
 	transporter   rtmputils.SceneTransporter
 	logger        *zap.Logger
 }

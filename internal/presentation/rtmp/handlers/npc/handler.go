@@ -74,6 +74,7 @@ type Handler struct {
 	towerDesk           TowerDesk
 	fishingContest      FishingContest
 	demonHall           DemonHall
+	guildWar            GuildWar
 	warSpace            WarSpace
 	entryBuffs          *appbuff.Service
 	corridorService     *stagerun.CorridorService
