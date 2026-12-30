@@ -293,7 +293,7 @@ func (l *Lair) ApplyBattleResult(floor, bossNID, slot int, won bool) (bool, stri
 	found := l.Found[af.Floor]
 	isFifth := found == RequiredCorrectPerFloor
 	r := CorrectZombieReward(af.Floor, af.Level, isFifth)
-	cleared := isFifth && l.Floor == af.Floor && l.Phase == PhaseHunt
+	cleared := isFifth && l.Floor == af.Floor
 	if cleared {
 		l.Phase = PhaseCleared
 		l.Zombies = nil

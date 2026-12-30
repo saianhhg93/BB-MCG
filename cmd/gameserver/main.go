@@ -104,6 +104,7 @@ import (
 	appwarsprite "mcgame-server/internal/application/warsprite"
 	appwing "mcgame-server/internal/application/wing"
 	appworldboss "mcgame-server/internal/application/worldboss"
+	appzombielair "mcgame-server/internal/application/zombielair"
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata"
@@ -199,6 +200,7 @@ import (
 	warspritehandler "mcgame-server/internal/presentation/rtmp/handlers/warsprite"
 	winghandler "mcgame-server/internal/presentation/rtmp/handlers/wing"
 	worldbosshandler "mcgame-server/internal/presentation/rtmp/handlers/worldboss"
+	zombielairhandler "mcgame-server/internal/presentation/rtmp/handlers/zombielair"
 )
 
 func main() {
@@ -1206,8 +1208,12 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 			dungeonRunService.OnStageBattleEnd(ctx, ev, dungeonLevelLookup, nil)
 		})
 	}
+	var zombieLairHandler *zombielairhandler.Handler
 	authHandler.SetStagePreLoginHook(func(ctx *rtmp.RPCContext, char *domainchar.Character) {
 		instanceHandler.FlushStagePendingOnLogin(ctx, char)
+		if zombieLairHandler != nil {
+			zombieLairHandler.OnPreLogin(ctx, char)
+		}
 		dungeonLifecycle.HandlePreLogin(ctx, char)
 	})
 
@@ -1249,7 +1255,29 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	mazeHandler.RegisterHandlers(dispatcher)
 	stageDispatcher.Register(appmaze.StageKey, mazeHandler.OnStageBattleEnd)
 	npcHandler.AddSpawnRunner(appmaze.DungeonKey, mazeHandler)
-	dungeonLifecycle.SetLeaveHook(mazeHandler.OnLeave)
+	zombieLairCfg := appzombielair.DefaultConfig()
+	if os.Getenv("ZOMBIE_LAIR_TEST_OPEN") == "1" {
+		zombieLairCfg.TestOpen = true
+		log.Warn("ZOMBIE_LAIR_TEST_OPEN=1 is set: Sào Huyệt Cương Thi is forced open outside schedule")
+	}
+	zombieLairService := appzombielair.NewService(appzombielair.Deps{
+		Runs: dungeonRunService, Chars: charService, Items: itemService, Pets: petService, Daily: itemDailyUseRepo,
+		Data: gameDataManager, Cfg: zombieLairCfg, Logger: log,
+	})
+	zombieLairHandler = zombielairhandler.NewHandler(zombielairhandler.Deps{
+		Lair: zombieLairService, Runs: dungeonRunService, Groups: groupService, Chars: charService, Items: itemService,
+		Battles: combatHandler, Scenes: sceneHandler, Places: sceneService, Data: gameDataManager, Server: rtmpServer,
+		OpenShop: npcHandler.OpenShop, Logger: log,
+	})
+	shopService.AddShopGate(appzombielair.ShopID, zombieLairService.IsOpen)
+	npcHandler.SetZombieLair(zombieLairHandler)
+	sceneHandler.AddEventSpawns(zombieLairHandler)
+	npcHandler.AddSpawnRunner(appzombielair.DungeonKey, zombieLairHandler)
+	stageDispatcher.Register(appzombielair.StageKey, zombieLairHandler.OnStageBattleEnd)
+	dungeonLifecycle.SetLeaveHook(func(run *appdungeonrun.Run, charID int64) {
+		mazeHandler.OnLeave(run, charID)
+		zombieLairHandler.OnLeave(run, charID)
+	})
 	dungeonLifecycle.SetStepOutHook(sunkenHandler.OnStepOut)
 	var demonHallHandler *demonhallhandler.Handler
 	var expeditionHandler *expeditionhandler.Handler
@@ -1269,6 +1297,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		mirageHandler.AfterBattle(ctx, charID)
 		achillesHandler.AfterBattle(ctx, charID)
 		asuraHandler.AfterBattle(ctx, charID)
+		zombieLairHandler.AfterBattle(ctx, charID)
 		dungeonLifecycle.FlushPendingEvictAfterBattle(ctx, charID)
 	})
 	authHandler.SetStageLoginHook(func(ctx *rtmp.RPCContext, char *domainchar.Character) {
@@ -1279,6 +1308,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		mazeHandler.OnLogin(char.ID)
 		demonHallHandler.OnLogin(char.ID)
 		expeditionHandler.OnLogin(char.ID)
+		zombieLairHandler.OnLogin(char.ID)
 	})
 
 	fishingService := appfishing.NewService(appfishing.Deps{
@@ -1504,6 +1534,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	defer lifecycleCancel()
 	eventLifecycleScheduler.Start(lifecycleCtx)
 	go sunkenHandler.Run(lifecycleCtx)
+	go zombieLairHandler.Run(lifecycleCtx)
 	go demonHallHandler.Run(lifecycleCtx)
 	go guildWarHandler.Run(lifecycleCtx)
 	go treasureHuntHandler.Run(lifecycleCtx)

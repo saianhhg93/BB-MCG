@@ -137,6 +137,10 @@ func (h *Handler) Click(ctx *rtmp.RPCContext, charID int64, npcID int) bool {
 		h.clickGatekeeper(ctx, charID)
 		return true
 	}
+	if appzombielair.IsGuideNPC(npcID) {
+		h.clickGuide(ctx, charID, npcID)
+		return true
+	}
 	return false
 }
 
@@ -149,6 +153,10 @@ func (h *Handler) Script(ctx *rtmp.RPCContext, charID int64, funcID string) bool
 		"zl_ex_char", "zl_ex_char_1", "zl_ex_char_all",
 		"zl_ex_pet", "zl_ex_pet_1", "zl_ex_pet_all":
 		h.execOutsideScript(ctx, charID, funcID)
+		return true
+	case "zl_in_guide", "zl_in_start", "zl_in_next", "zl_in_summon",
+		"zl_in_leave_ask", "zl_in_leave_yes":
+		h.execInsideScript(ctx, charID, funcID)
 		return true
 	default:
 		return false

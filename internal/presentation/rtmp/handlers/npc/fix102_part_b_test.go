@@ -120,6 +120,12 @@ func loadZLGameData(t *testing.T, gd *gamedata.Manager) {
 			t.Fatal(err)
 		}
 	}
+	load(models.TableMap,
+		models.MapTemplate{ID: 9, Name: "Đông Huyền Thành", SafeX: 2057, SafeY: 1309},
+		models.MapTemplate{ID: 2010, Name: "Tầng 1 Sào Huyệt Cương Thi", SafeX: 590, SafeY: 300},
+		models.MapTemplate{ID: 2011, Name: "Tầng 2 Sào Huyệt Cương Thi", SafeX: 590, SafeY: 300},
+		models.MapTemplate{ID: 2012, Name: "Tầng 3 Sào Huyệt Cương Thi", SafeX: 590, SafeY: 300},
+	)
 	load(models.TableNpc,
 		models.NpcTemplate{ID: 1633, Name: "Kẻ Gác Cổng Địa Ngục", PosMapID: 9, PosX: 3145, PosY: 1180, ResCode: 2060090100100, Type: 1, ShopID: 117},
 		models.NpcTemplate{ID: 1927, Name: "Cương Thi R", ResCode: 2060100000027, Type: 19},
