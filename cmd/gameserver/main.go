@@ -1284,6 +1284,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		}
 	}
 	combatService.SetAngelEncounterRoller(angelService)
+	questService.SetAngelQuestGate(angelService)
 	angelHandler := angelhandler.NewHandler(angelhandler.Deps{
 		Angel: angelService, Quests: questService, Callbacks: questHandler, Battles: combatHandler,
 		Data: gameDataManager, Server: rtmpServer, Logger: log,

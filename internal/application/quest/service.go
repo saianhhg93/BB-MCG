@@ -55,6 +55,7 @@ type Service struct {
 	medalGranter      MedalGranter
 	buffChecker       BuffChecker
 	dailyActSpender   DailyActSpender
+	angelGate         AngelQuestGate
 	nowFn             func() time.Time
 	rngFn             func(int) int
 	loopBossSummonsMu sync.Mutex

@@ -2,18 +2,16 @@ package quest
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 	"sync"
 	"time"
 
-	"mcgame-server/internal/application/item"
+	appangel "mcgame-server/internal/application/angel"
 	"mcgame-server/internal/domain/character"
 	"mcgame-server/internal/domain/quest"
 	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/gamedata/predef"
-	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
 )
@@ -47,65 +45,6 @@ type AcceptFeeInfo struct {
 
 func (s *Service) SetDailyActSpender(sp DailyActSpender) {
 	s.dailyActSpender = sp
-}
-
-type QuestRuleError struct {
-	Message string
-	Err     error
-}
-
-func (e *QuestRuleError) Error() string {
-	return e.Message
-}
-
-func (e *QuestRuleError) Unwrap() error {
-	return e.Err
-}
-
-type QuestRollbackError struct {
-	Err    error
-	Ledger *item.Ledger
-}
-
-func (e *QuestRollbackError) Error() string {
-	return e.Err.Error()
-}
-
-func (e *QuestRollbackError) Unwrap() error {
-	return e.Err
-}
-
-func ExtractRollbackLedger(err error) *item.Ledger {
-	var rb *QuestRollbackError
-	if errors.As(err, &rb) {
-		return rb.Ledger
-	}
-	return nil
-}
-
-func wrapRollbackErr(err error, ledger *item.Ledger) error {
-	if err == nil || ledger == nil {
-		return err
-	}
-	return &QuestRollbackError{Err: err, Ledger: ledger}
-}
-
-func RuleErrorMessage(err error) string {
-	if err == nil {
-		return ""
-	}
-	var ruleErr *QuestRuleError
-	if errors.As(err, &ruleErr) && ruleErr.Message != "" {
-		return ruleErr.Message
-	}
-	switch {
-	case errors.Is(err, pkgerrors.ErrInventoryFull):
-		return MsgBagFull
-	case errors.Is(err, pkgerrors.ErrInsufficientFunds):
-		return MsgNotEnoughSilver
-	default:
-		return "Không thể thực hiện yêu cầu nhiệm vụ này."
-	}
 }
 
 func (s *Service) lockChar(charID int64) func() {
@@ -367,6 +306,15 @@ func (s *Service) AcceptQuestWithFeeInfo(ctx context.Context, charID int64, ques
 			return nil, nil, emptyFee, err
 		}
 	}
+	var angelClaim *appangel.AcceptClaim
+	if questTpl != nil && int(questTpl.Type) == predef.QuestTypeAngel {
+		var aErr error
+		angelClaim, aErr = s.prepareAngelQuestAcceptUnlocked(ctx, charID, questTpl)
+		if aErr != nil {
+			refund()
+			return nil, nil, emptyFee, aErr
+		}
+	}
 
 	qp := quest.NewQuestProgress(charID, questID, objectives)
 	existing, findErr := s.questRepo.FindByCharacterAndQuest(ctx, charID, questID)
@@ -384,6 +332,9 @@ func (s *Service) AcceptQuestWithFeeInfo(ctx context.Context, charID int64, ques
 		}
 		if isCallBoard {
 			_ = s.revertCallBoardAccepted(ctx, charID, questID)
+		}
+		if angelClaim != nil {
+			s.revertAngelQuestAccept(ctx, charID, angelClaim)
 		}
 		refund()
 		return nil, nil, emptyFee, saveErr

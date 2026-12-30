@@ -73,7 +73,7 @@ func (s *Service) GetCompletedQuestIDs(ctx context.Context, charID int64) ([]int
 	result := make([]int, 0, len(baseIDs))
 	for _, id := range baseIDs {
 		if tpl := s.gameDataManager.GetQuest(id); tpl != nil {
-			if int(tpl.Type) == predef.QuestTypeLoop {
+			if int(tpl.Type) == predef.QuestTypeLoop || int(tpl.Type) == predef.QuestTypeAngel {
 				continue
 			}
 			if hasDates && isDailyResetQuestType(int(tpl.Type)) {

@@ -237,6 +237,7 @@ func TestFIX103A_MenuOnlyAfterBattleClearsAndDeclineKeepsTurn(t *testing.T) {
 	questSvc := appquest.NewService(qRepo, zap.NewNop())
 	questSvc.SetGameDataManager(gd)
 	questSvc.SetCharacterRepository(charRepo)
+	questSvc.SetAngelQuestGate(angelSvc)
 
 	srv := rtmp.NewServer(config.RTMPConfig{}, zap.NewNop(), rtmp.NewRPCDispatcher(zap.NewNop()))
 	conn := rtmp.NewConnection(77, nil, nil, zap.NewNop())
@@ -281,6 +282,12 @@ func TestFIX103A_MenuOnlyAfterBattleClearsAndDeclineKeepsTurn(t *testing.T) {
 		t.Fatal("declining Eva must not consume daily turn")
 	}
 
+	if !h.Script(ctx, 77, "angel_accept_9000") {
+		t.Fatal("stale angel_accept_9000 must be handled")
+	}
+	if pusher.calls != 0 {
+		t.Fatal("stale angel_accept_9000 must not accept when offer is 9012")
+	}
 	if !h.Script(ctx, 77, "angel_accept_9012") {
 		t.Fatal("angel_accept_9012 must be handled")
 	}

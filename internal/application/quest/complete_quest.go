@@ -234,7 +234,7 @@ func (s *Service) CompleteQuestWithChoice(ctx context.Context, charID int64, que
 	if err := s.questRepo.RecordHistory(ctx, history); err != nil && s.logger != nil {
 		s.logger.Warn("Failed to record quest history", zap.Error(err))
 	}
-	if questTpl != nil && isDailyResetQuestType(int(questTpl.Type)) {
+	if questTpl != nil && (isDailyResetQuestType(int(questTpl.Type)) || int(questTpl.Type) == predef.QuestTypeAngel) {
 		if err := s.questRepo.Delete(ctx, qp.ID); err != nil && s.logger != nil {
 			s.logger.Warn("Failed to reset daily quest for re-take",
 				zap.Int64("character_id", charID), zap.Int("quest_id", questID), zap.Error(err))
