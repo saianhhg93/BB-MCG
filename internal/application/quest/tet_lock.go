@@ -26,6 +26,9 @@ func checkAcceptBlockedQuest(questID int) error {
 	if IsLockedTetQuest(questID) {
 		return &QuestRuleError{Message: MsgTetQuestLocked}
 	}
+	if IsLockedZombieLairQuest(questID) {
+		return &QuestRuleError{Message: MsgZombieLairQuestLocked}
+	}
 	if closedAreaTicketQuests[questID] {
 		return &QuestRuleError{Message: MsgAreaNotOpen}
 	}

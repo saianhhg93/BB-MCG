@@ -21,6 +21,9 @@ func (s *Service) CompleteQuestWithChoice(ctx context.Context, charID int64, que
 	if IsLockedTetQuest(questID) {
 		return nil, nil, &QuestRuleError{Message: MsgTetQuestLocked}
 	}
+	if IsLockedZombieLairQuest(questID) {
+		return nil, nil, &QuestRuleError{Message: MsgZombieLairQuestLocked}
+	}
 
 	if s.IsLoopChild(questID) {
 		return s.completeLoopChildQuestUnlocked(ctx, charID, questID, selectedAwardID)

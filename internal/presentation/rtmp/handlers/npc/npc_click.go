@@ -47,6 +47,10 @@ func (h *Handler) NpcFuncClick(ctx *rtmp.RPCContext, args []interface{}) (interf
 	if npcID == 0 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
+	if npcID == 1633 && h.zombieLair != nil && !h.zombieLair.IsOpen() {
+		_ = ctx.Connection.SendCallback("onNpcMsg", npcID, "Sự kiện Sào Huyệt Cương Thi hiện chưa mở hoặc đã kết thúc.")
+		return nil, nil
+	}
 
 	if h.gameData != nil {
 		npc := h.gameData.GetNPC(npcID)
@@ -150,6 +154,9 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		return nil, nil
 	}
 	if h.warSpace != nil && h.warSpace.Click(ctx, characterID, npcID) {
+		return nil, nil
+	}
+	if h.zombieLair != nil && h.zombieLair.Click(ctx, characterID, npcID) {
 		return nil, nil
 	}
 	npcID, spawn, valid := h.resolveDungeonSpawn(ctx, characterID, npcID)

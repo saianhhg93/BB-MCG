@@ -109,6 +109,9 @@ func (s *Service) CanAcceptQuestWithSnapshot(ctx context.Context, char *characte
 	if IsLockedTetQuest(questID) {
 		return false, MsgTetQuestLocked
 	}
+	if IsLockedZombieLairQuest(questID) {
+		return false, MsgZombieLairQuestLocked
+	}
 	if activeQuestIDs != nil && activeQuestIDs[questID] {
 		return false, "Quest already in progress"
 	}

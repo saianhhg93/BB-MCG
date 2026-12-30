@@ -54,6 +54,7 @@ type ShopService interface {
 	SetGuildContributionSync(sync GuildContributionSync)
 	SetLogger(logger *zap.Logger)
 	SetFishingContestDesk(desk FishingContestDesk)
+	AddShopGate(shopID int, isOpen func() bool)
 }
 
 type shopService struct {
@@ -63,6 +64,7 @@ type shopService struct {
 	vipShopRepo VIPShopRepository
 	contribSync GuildContributionSync
 	fishingDesk FishingContestDesk
+	eventGates  map[int]func() bool
 	logger      *zap.Logger
 	vipMu       sync.Mutex
 	vipBuyLocks sync.Map
@@ -144,6 +146,9 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 		return nil, err
 	}
 	if int(shopSlot.Sid) > 0 && !ShopIsEnabled(s.gameDataRec, int(shopSlot.Sid)) {
+		return nil, ErrShopClosed
+	}
+	if !s.isEventShopOpen(int(shopSlot.Sid)) {
 		return nil, ErrShopClosed
 	}
 	if !SlotIsEnabled(s.gameDataRec, shopSlot) {
@@ -385,6 +390,9 @@ func (s *shopService) BuySystemItem(ctx context.Context, characterID int64, shop
 		return nil, err
 	}
 	if int(shopSlot.Sid) > 0 && !ShopIsEnabled(s.gameDataRec, int(shopSlot.Sid)) {
+		return nil, ErrShopClosed
+	}
+	if !s.isEventShopOpen(int(shopSlot.Sid)) {
 		return nil, ErrShopClosed
 	}
 	if !SlotIsEnabled(s.gameDataRec, shopSlot) {
@@ -867,6 +875,9 @@ func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64,
 			return nil, err
 		}
 		if int(shopSlot.Sid) > 0 && !ShopIsEnabled(s.gameDataRec, int(shopSlot.Sid)) {
+			return nil, ErrShopClosed
+		}
+		if !s.isEventShopOpen(int(shopSlot.Sid)) {
 			return nil, ErrShopClosed
 		}
 		if !SlotIsEnabled(s.gameDataRec, shopSlot) {

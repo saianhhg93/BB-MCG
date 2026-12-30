@@ -86,6 +86,9 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if h.warSpace != nil && h.warSpace.Script(ctx, characterID, funcID) {
 		return nil, nil
 	}
+	if h.zombieLair != nil && h.zombieLair.Script(ctx, characterID, funcID) {
+		return nil, nil
+	}
 
 	if strings.HasPrefix(funcID, "buy_fairy_") {
 		if tid, err := strconv.Atoi(funcID[len("buy_fairy_"):]); err == nil {
