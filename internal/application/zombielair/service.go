@@ -12,7 +12,6 @@ import (
 	appchar "mcgame-server/internal/application/character"
 	"mcgame-server/internal/application/dungeonrun"
 	appitem "mcgame-server/internal/application/item"
-	apppet "mcgame-server/internal/application/pet"
 	domainitem "mcgame-server/internal/domain/item"
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/gamedata/models"
@@ -119,10 +118,6 @@ func (s *Service) Config() Config {
 
 func (s *Service) IsOpen() bool {
 	return s.cfg.IsOpen(s.Now())
-}
-
-func (s *Service) SetPets(p *apppet.Service) {
-	s.pets = p
 }
 
 func (s *Service) HomeMap(run *dungeonrun.Run) int {

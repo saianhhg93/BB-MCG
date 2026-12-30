@@ -18,6 +18,16 @@ func (d *DungeonLifecycle) SetLeaveHook(fn func(run *dungeonrun.Run, charID int6
 	d.onLeave = fn
 }
 
+func (d *DungeonLifecycle) SetPreLoginCloseHook(fn func(ctx context.Context, run *dungeonrun.Run, charID int64)) {
+	d.onPreLoginClose = fn
+}
+
+func (d *DungeonLifecycle) tellPreLoginClose(ctx context.Context, run *dungeonrun.Run, charID int64) {
+	if run != nil && d.onPreLoginClose != nil {
+		d.onPreLoginClose(ctx, run, charID)
+	}
+}
+
 func (d *DungeonLifecycle) tellLeave(runID, charID int64) {
 	if run, ok := d.runs.GetRun(runID); ok && d.onLeave != nil {
 		d.onLeave(run, charID)

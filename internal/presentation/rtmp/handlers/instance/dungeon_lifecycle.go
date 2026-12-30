@@ -47,9 +47,10 @@ type DungeonLifecycle struct {
 	npcQueue     map[int64]npcListUpdate
 	spawnQueue   map[int64]spawnUpdate
 
-	spawnPayloader SpawnPayloader
-	onStepOut      func(charID int64)
-	onLeave        func(run *dungeonrun.Run, charID int64)
+	spawnPayloader  SpawnPayloader
+	onStepOut       func(charID int64)
+	onLeave         func(run *dungeonrun.Run, charID int64)
+	onPreLoginClose func(ctx context.Context, run *dungeonrun.Run, charID int64)
 }
 
 func NewDungeonLifecycle(
@@ -302,6 +303,7 @@ func (d *DungeonLifecycle) HandlePreLogin(ctx *rtmp.RPCContext, char *domainchar
 	}
 	if hasRun || dungeonrun.IsDungeonMap(char.MapID) {
 		if hasRun && (pendingEvict || !run.Rejoinable()) {
+			d.tellPreLoginClose(ctx.Context, run, char.ID)
 			_, _ = d.runs.MarkLeft(ctx.Context, run.ID, char.ID)
 		}
 		d.runs.ConsumePendingEvict(char.ID)

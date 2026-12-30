@@ -1278,6 +1278,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		mazeHandler.OnLeave(run, charID)
 		zombieLairHandler.OnLeave(run, charID)
 	})
+	dungeonLifecycle.SetPreLoginCloseHook(zombieLairHandler.OnPreLoginClose)
 	dungeonLifecycle.SetStepOutHook(sunkenHandler.OnStepOut)
 	var demonHallHandler *demonhallhandler.Handler
 	var expeditionHandler *expeditionhandler.Handler

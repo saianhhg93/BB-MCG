@@ -20,9 +20,8 @@ import (
 )
 
 const (
-	scriptPrefix = "zl_"
-	noteBusy     = "Hãy kết thúc trận đấu trước."
-	noteFailed   = "Không thể xử lý yêu cầu, vui lòng thử lại."
+	noteBusy   = "Hãy kết thúc trận đấu trước."
+	noteFailed = "Không thể xử lý yêu cầu, vui lòng thử lại."
 )
 
 type Transporter interface {

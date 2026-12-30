@@ -12,6 +12,8 @@ import (
 
 const fullPct = 100
 
+var errNoChange = errors.New("no change")
+
 func (s *Service) RunOf(charID int64) (*dungeonrun.Run, *Lair, bool) {
 	if s.runs == nil {
 		return nil, nil, false
@@ -37,6 +39,9 @@ func (s *Service) mutate(ctx context.Context, runID int64, fn func(l *Lair) erro
 		}
 		return fail == nil
 	})
+	if errors.Is(fail, errNoChange) {
+		return LairOf(&run.Progress), nil
+	}
 	if fail != nil {
 		return nil, fail
 	}
@@ -59,7 +64,7 @@ func (s *Service) ExpireFloor(ctx context.Context, runID int64) (*Lair, bool, er
 	changed := false
 	l, err := s.mutate(ctx, runID, func(l *Lair) error {
 		if !l.ExpireFloor(s.Now()) {
-			return nil
+			return errNoChange
 		}
 		changed = true
 		return nil
@@ -71,7 +76,7 @@ func (s *Service) WarnFloor(ctx context.Context, runID int64, mark int) (*Lair, 
 	changed := false
 	l, err := s.mutate(ctx, runID, func(l *Lair) error {
 		if !l.MarkWarned(mark) {
-			return nil
+			return errNoChange
 		}
 		changed = true
 		return nil
@@ -108,7 +113,9 @@ func (s *Service) BeginFight(ctx context.Context, runID int64, slot, level int, 
 
 func (s *Service) CancelFight(ctx context.Context, runID int64) error {
 	_, err := s.mutate(ctx, runID, func(l *Lair) error {
-		l.CancelFight()
+		if !l.CancelFight() {
+			return errNoChange
+		}
 		return nil
 	})
 	return err

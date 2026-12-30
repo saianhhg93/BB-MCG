@@ -86,6 +86,13 @@ func (h *Handler) OnLogin(charID int64) {
 	}
 }
 
+func (h *Handler) OnPreLoginClose(ctx context.Context, run *dungeonrun.Run, charID int64) {
+	if run == nil || run.Dungeon != appzombielair.DungeonKey {
+		return
+	}
+	h.handOffUnpaid(ctx, run.ID, charID)
+}
+
 func (h *Handler) OnLeave(run *dungeonrun.Run, charID int64) {
 	if run == nil || run.Dungeon != appzombielair.DungeonKey {
 		return
@@ -126,8 +133,9 @@ func (h *Handler) handOffUnpaid(ctx context.Context, runID, charID int64) {
 	if len(ids) == 0 {
 		return
 	}
-	if _, err := h.Runs.SetPendingReward(ctx, runID, charID, merged); err != nil {
-		h.Logger.Error("zombie lair handOffUnpaid failed", zap.Int64("run_id", runID), zap.Error(err))
+	ok, err := h.Runs.SetPendingReward(ctx, runID, charID, merged)
+	if err != nil || !ok {
+		h.Logger.Error("zombie lair handOffUnpaid failed", zap.Int64("run_id", runID), zap.Bool("ok", ok), zap.Error(err))
 		return
 	}
 	for _, id := range ids {
@@ -135,20 +143,21 @@ func (h *Handler) handOffUnpaid(ctx context.Context, runID, charID int64) {
 	}
 }
 
-func (h *Handler) flushOwed(ctx context.Context, runID, charID int64, sendCallbacks bool, charOut *domainchar.Character) bool {
+func (h *Handler) flushOwed(ctx context.Context, runID, charID int64, sendCallbacks bool, charOut *domainchar.Character) (bool, bool) {
 	unlockPay := h.lockPay(charID)
 	defer unlockPay()
 
 	run, ok := h.Runs.GetRun(runID)
 	if !ok {
-		return true
+		return true, false
 	}
 	l := appzombielair.LairOf(&run.Progress)
 	if l == nil || len(l.Pending) == 0 {
-		return true
+		return true, false
 	}
 	conn := h.conn(charID)
 	allPaid := true
+	bagFull := false
 	for _, out := range l.Pending {
 		if out.Kind == appzombielair.OutcomeWrong {
 			if !h.settleWrong(ctx, runID, charID, conn, out, sendCallbacks) {
@@ -156,11 +165,15 @@ func (h *Handler) flushOwed(ctx context.Context, runID, charID int64, sendCallba
 			}
 			continue
 		}
-		if !h.settleGain(ctx, runID, charID, conn, out, sendCallbacks, charOut) {
+		paid, full := h.settleGain(ctx, runID, charID, conn, out, sendCallbacks, charOut)
+		if !paid {
 			allPaid = false
 		}
+		if full {
+			bagFull = true
+		}
 	}
-	return allPaid
+	return allPaid, bagFull
 }
 
 func (h *Handler) settleWrong(ctx context.Context, runID, charID int64, conn *rtmp.Connection, out appzombielair.PendingOutcome, sendCallbacks bool) bool {
@@ -191,7 +204,7 @@ func (h *Handler) settleWrong(ctx context.Context, runID, charID int64, conn *rt
 	return true
 }
 
-func (h *Handler) settleGain(ctx context.Context, runID, charID int64, conn *rtmp.Connection, out appzombielair.PendingOutcome, sendCallbacks bool, charOut *domainchar.Character) bool {
+func (h *Handler) settleGain(ctx context.Context, runID, charID int64, conn *rtmp.Connection, out appzombielair.PendingOutcome, sendCallbacks bool, charOut *domainchar.Character) (bool, bool) {
 	unlockChar := h.Items.LockCharacter(charID)
 	defer unlockChar()
 
@@ -208,20 +221,20 @@ func (h *Handler) settleGain(ctx context.Context, runID, charID int64, conn *rtm
 			if sendCallbacks {
 				midMsg(conn, "Túi đồ đầy, phần thưởng đang được giữ lại. Hãy dọn túi để nhận.")
 			}
-			return false
+			return false, true
 		}
 		for _, g := range grants {
 			if _, err := ledger.Give(ctx, g); err != nil {
 				_ = ledger.Undo(ctx)
 				h.Logger.Error("zombie lair grant failed", zap.Int64("char_id", charID), zap.Int("tid", g.TemplateID), zap.Error(err))
-				return false
+				return false, false
 			}
 		}
 	}
 	char, err := h.Chars.GetByID(ctx, charID)
 	if err != nil || char == nil {
 		_ = ledger.Undo(ctx)
-		return false
+		return false, false
 	}
 	prev := char.Clone()
 	next := char.Clone()
@@ -233,14 +246,14 @@ func (h *Handler) settleGain(ctx context.Context, runID, charID int64, conn *rtm
 	if err := h.Chars.Update(ctx, next); err != nil {
 		_ = ledger.Undo(ctx)
 		h.Logger.Error("zombie lair char update failed", zap.Int64("char_id", charID), zap.Error(err))
-		return false
+		return false, false
 	}
 	if _, err := h.Lair.ClearPending(ctx, runID, out.ID); err != nil {
 		_ = ledger.Undo(ctx)
 		if rErr := h.Chars.Update(ctx, prev); rErr != nil {
 			h.Logger.Error("zombie lair char rollback failed", zap.Int64("char_id", charID), zap.Error(rErr))
 		}
-		return false
+		return false, false
 	}
 	if charOut != nil {
 		*charOut = *next
@@ -255,15 +268,19 @@ func (h *Handler) settleGain(ctx context.Context, runID, charID int64, conn *rtm
 		}
 		midMsg(conn, outcomeMessage(out))
 	}
-	return true
+	return true, false
 }
 
 func outcomeMessage(out appzombielair.PendingOutcome) string {
 	if out.Kind == appzombielair.OutcomeBoss {
 		return fmt.Sprintf("Hạ gục Vua Cương Thi! Nhận %d EXP, %d bạc khoá và Túi Quà Tết Trung Nguyên Kinh Hỷ.", out.Exp, out.MoneyBind)
 	}
-	if out.FloorCleared {
-		return fmt.Sprintf("Tìm đúng! Đã đủ %d/%d ở tầng %d, nhận %d EXP, %d bạc khoá và 1 Cổ Đồng.", out.Found, appzombielair.RequiredCorrectPerFloor, out.Floor, out.Exp, out.MoneyBind)
+	extra := ""
+	if out.ItemID == appzombielair.Floor3GiftItemID && out.ItemQty > 0 {
+		extra = fmt.Sprintf(" và %d Túi Quà Tết Trung Nguyên", out.ItemQty)
 	}
-	return fmt.Sprintf("Tìm đúng (%d/%d)! Nhận %d EXP, %d bạc khoá và 1 Cổ Đồng.", out.Found, appzombielair.RequiredCorrectPerFloor, out.Exp, out.MoneyBind)
+	if out.FloorCleared {
+		return fmt.Sprintf("Tìm đúng! Đã đủ %d/%d ở tầng %d, nhận %d EXP, %d bạc khoá, 1 Cổ Đồng%s.", out.Found, appzombielair.RequiredCorrectPerFloor, out.Floor, out.Exp, out.MoneyBind, extra)
+	}
+	return fmt.Sprintf("Tìm đúng (%d/%d)! Nhận %d EXP, %d bạc khoá, 1 Cổ Đồng%s.", out.Found, appzombielair.RequiredCorrectPerFloor, out.Exp, out.MoneyBind, extra)
 }

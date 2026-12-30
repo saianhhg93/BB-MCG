@@ -147,8 +147,10 @@ func (h *Handler) summonBoss(ctx *rtmp.RPCContext, runID, charID int64, npcID in
 }
 
 func (h *Handler) leaveLair(ctx *rtmp.RPCContext, runID, charID int64) {
-	if !h.flushOwed(ctx.Context, runID, charID, true, nil) {
-		midMsg(ctx.Connection, noteFailed)
+	if paid, bagFull := h.flushOwed(ctx.Context, runID, charID, true, nil); !paid {
+		if !bagFull {
+			midMsg(ctx.Connection, noteFailed)
+		}
 		return
 	}
 	if _, err := h.Runs.MarkLeft(ctx.Context, runID, charID); err != nil {

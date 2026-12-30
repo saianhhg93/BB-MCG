@@ -48,7 +48,10 @@ Mọi hằng số tự đặt nằm tại [`internal/application/zombielair/bala
 - **K6:** shop `117` (`3902`, `6741`) bị chặn qua `shopService.AddShopGate(117, zombieLairService.IsOpen)`.
 - **Ghi nợ thưởng:** `OnStageBattleEnd` ghi cờ đã hạ và `PendingOutcome` vào `Progress.Ext` trong **cùng một** `MutateProgress`. `AfterBattle` / click NPC / `OnPreLogin` / `OnLogin` / `OnLeave` mới trả và hoàn tác đầy đủ nếu lỗi.
 - **Bốn chốt dễ sai đã giữ trong `cmd/gameserver/main.go`:**
-  1. Cả 10 con dùng NPC mẫu `1927`.
+  1. Cả 10 cương thi dùng NPC mẫu `1927` và **xáo cả `Slot` lẫn toạ độ** (`FIX_102_R1`, `B3`) để mã bản sao gửi client không lộ con đúng.
   2. `dungeonLifecycle.SetLeaveHook` gọi cả `mazeHandler.OnLeave` và `zombieLairHandler.OnLeave`.
   3. `stageDispatcher.Register(appzombielair.StageKey, ...)` đặt **sau** vòng lặp `AllSpecs()`.
   4. Kiểm chỗ trống túi trước trận dùng cùng thông báo cho con đúng và con sai.
+- **Sửa sau review (`FIX_102_R1`):**
+  - `DungeonLifecycle.SetPreLoginCloseHook` gọi `zombieLairHandler.OnPreLoginClose` ngay trước `MarkLeft` trong `HandlePreLogin`, **chỉ** chuyển nợ `Ext.Pending` sang `SetPendingReward` (không gọi `tellLeave`, không trả thưởng lúc `char` đang giữ bản cũ, không xoá `Pending` khi `SetPendingReward` trả `ok=false`).
+  - `app/zombielair/play.go` dùng lỗi nội bộ `errNoChange` để các tick yên tĩnh và `CancelFight` không ghi `UpdateProgress` vô ích.

@@ -136,15 +136,20 @@ func (l *Lair) StartFloor(now time.Time, roll func(int) int) bool {
 	l.PrevNameSet = setIdx
 	l.TargetName = FullZombieName(set.Right)
 	total := needRight + WrongPerFloor
-	order := shuffleIndices(len(ZombiePoints), roll)
-	zombies := make([]Zombie, 0, total)
+	entries := make([]Zombie, 0, total)
 	for i := 0; i < needRight; i++ {
-		pt := ZombiePoints[order[i]]
-		zombies = append(zombies, Zombie{Slot: i, X: pt.X, Y: pt.Y, Name: l.TargetName, Correct: true})
+		entries = append(entries, Zombie{Name: l.TargetName, Correct: true})
 	}
 	for i := 0; i < WrongPerFloor; i++ {
-		pt := ZombiePoints[order[needRight+i]]
-		zombies = append(zombies, Zombie{Slot: needRight + i, X: pt.X, Y: pt.Y, Name: FullZombieName(set.Wrong[i]), Correct: false})
+		entries = append(entries, Zombie{Name: FullZombieName(set.Wrong[i]), Correct: false})
+	}
+	slotOrder := shuffleIndices(total, roll)
+	posOrder := shuffleIndices(len(ZombiePoints), roll)
+	zombies := make([]Zombie, 0, total)
+	for i := 0; i < total; i++ {
+		entry := entries[slotOrder[i]]
+		pt := ZombiePoints[posOrder[i]]
+		zombies = append(zombies, Zombie{Slot: i, X: pt.X, Y: pt.Y, Name: entry.Name, Correct: entry.Correct})
 	}
 	l.Wave++
 	l.Zombies = zombies

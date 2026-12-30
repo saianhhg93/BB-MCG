@@ -85,6 +85,7 @@ func newZLFullTrip(t *testing.T, ids ...int64) *zlFullTrip {
 		ft.mazeH.OnLeave(run, charID)
 		ft.h.OnLeave(run, charID)
 	})
+	d.life.SetPreLoginCloseHook(ft.h.OnPreLoginClose)
 	d.combatH.SetPostBattleClearHook(func(ctx context.Context, charID int64) {
 		ft.h.AfterBattle(ctx, charID)
 		d.life.FlushPendingEvictAfterBattle(ctx, charID)
