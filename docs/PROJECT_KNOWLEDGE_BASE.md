@@ -98,6 +98,7 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 - [Trận Chiến Achilles](memory/achilles-arena.md) — thứ bảy 19:00–22:00 ở map 60, ghép cặp mỗi 2 phút, truy sát bằng Gai Achilles, Anh Hùng Bảng (`FIX_99`).
 - [Đấu Trường Tu La](memory/asura-arena.md) — thứ bảy 15:30–18:00 ở map 78, hai phe, ba đường, phá tháp và thành, túi quà theo phe và theo hạng (`FIX_100`).
 - [Đại Tiệc Pháp Thuật](memory/magic-party.md) — Nông Trại, Cân Đá, Khối Ma Thuật mỗi ngày một lần, xếp hạng ngày và tuần, Shop Chu Niên (`FIX_101`).
+- [Sào Huyệt Cương Thi](memory/zombie-lair.md) — phụ bản Vu Lan 1 người (2010–2012), 10 cương thi cùng mẫu 1927, Cổ Đồng đổi EXP, Vua Cương Thi 1431, bảng M52 và lịch mở (`FIX_102`).
 - [Mini-Games System](memory/minigames.md) — `FEAT_08B` 52 RPCs (`Duiduipeng`, `Sudoku`, `SmallGame`, `HorseRace`, `Monopoly`, `Diabetes`, `Wasteland`, `XCDS`, `TripleTown`, `Hula`, `Quiz/Tickets/MQDT`, `CardGamePoker` incl. `FIX_24` `CardGamePoker` 5-RPC flow & anti-dupe).
 - [Events, Lottery, Welfare & Flop Pass](memory/events-lottery-floppass.md) — `FEAT_08C` 93 RPCs (`lotto`, `floppass`, `phase6events` incl. WaWa, Anniversary, Commercial/Welfare, MYTC, TXKC, MCZD, Seasonal, and final 3 stubs -> `0` compat / `0` stub remaining).
 - [TBL_ANSWER](database/details/TBL_ANSWER.md) — 3627 quiz questions; t/a/b/c/d/r fields for Maze and Answer panel events.
