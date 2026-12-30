@@ -206,7 +206,7 @@ func TestH5SourcesOrder(t *testing.T) {
 	if got, _ := H5Sources("https://flag.example", env); len(got) != 1 || got[0] != "https://flag.example" {
 		t.Errorf("flag: %v", got)
 	}
-	if got, _ := H5Sources("", nil); len(got) != 1 || got[0] != DefaultH5AssetsSource {
+	if got, _ := H5Sources("", nil); strings.Join(got, ",") != DefaultH5AssetsSource {
 		t.Errorf("default: %v", got)
 	}
 	if _, err := H5Sources("baobeo", nil); err == nil {

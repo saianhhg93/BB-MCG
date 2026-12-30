@@ -23,7 +23,7 @@ import (
 )
 
 const (
-	DefaultH5AssetsSource = "http://baobeo.loginto.me:8080"
+	DefaultH5AssetsSource = "https://baobeo.io.vn,http://baobeo.loginto.me:8080"
 	h5SourceFailLimit     = 10
 	h5Attempts            = 3
 	h5MaxRetryAfter       = time.Minute
@@ -83,7 +83,7 @@ func (s *h5Source) note(err error) {
 	s.last = err
 }
 
-// H5Sources picks the source list: the flag, then H5_ASSETS_SOURCE in docker/.env, then the main server.
+// H5Sources picks the source list: the flag, then H5_ASSETS_SOURCE in docker/.env, then the picture hosting with the main server behind it.
 func H5Sources(flagValue string, env map[string]string) ([]string, error) {
 	raw := DefaultH5AssetsSource
 	for _, v := range []string{flagValue, env["H5_ASSETS_SOURCE"]} {

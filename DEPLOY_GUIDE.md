@@ -84,7 +84,7 @@ Dữ liệu người chơi và `docker/.env` được giữ nguyên. Người ch
 
 Hình H5 (khoảng 1,8 GB) nằm trong `frontend/h5/media/assets` của từng server, không nằm trong git. Người chơi luôn tải hình từ chính server họ đang chơi. Lần đầu `bb-update` hoặc `bb-install` tải đủ bộ, mất khoảng 20 phút trở lên; các lần sau chỉ tải hình mới. Đứt mạng giữa chừng thì chạy lại, công cụ tải tiếp phần còn thiếu.
 
-Nguồn tải khai trong `docker/.env`, dòng `H5_ASSETS_SOURCE`, mặc định `http://baobeo.loginto.me:8080`. Nhiều nguồn thì cách nhau bằng dấu phẩy.
+Nguồn tải khai trong `docker/.env`, dòng `H5_ASSETS_SOURCE`, mặc định là hosting `https://baobeo.io.vn`, dự phòng `http://baobeo.loginto.me:8080`. Nhiều nguồn thì cách nhau bằng dấu phẩy, thử từ trái sang phải.
 
 Khôi phục bản sao lưu (dừng game trước, thao tác này ghi đè dữ liệu hiện tại):
 
