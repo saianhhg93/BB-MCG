@@ -94,6 +94,7 @@ import (
 	apptitle "mcgame-server/internal/application/title"
 	apptower "mcgame-server/internal/application/tower"
 	apptrade "mcgame-server/internal/application/trade"
+	apphunt "mcgame-server/internal/application/treasurehunt"
 	appvoice "mcgame-server/internal/application/voice"
 	appwarspace "mcgame-server/internal/application/warspace"
 	appwarsprite "mcgame-server/internal/application/warsprite"
@@ -184,6 +185,7 @@ import (
 	titlehandler "mcgame-server/internal/presentation/rtmp/handlers/title"
 	towerhandler "mcgame-server/internal/presentation/rtmp/handlers/tower"
 	tradehandler "mcgame-server/internal/presentation/rtmp/handlers/trade"
+	treasurehunthandler "mcgame-server/internal/presentation/rtmp/handlers/treasurehunt"
 	voicehandler "mcgame-server/internal/presentation/rtmp/handlers/voice"
 	warspacehandler "mcgame-server/internal/presentation/rtmp/handlers/warspace"
 	warspritehandler "mcgame-server/internal/presentation/rtmp/handlers/warsprite"
@@ -1244,6 +1246,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	var demonHallHandler *demonhallhandler.Handler
 	var expeditionHandler *expeditionhandler.Handler
 	var guildWarHandler *guildwarhandler.Handler
+	var treasureHuntHandler *treasurehunthandler.Handler
 	combatHandler.SetPostBattleClearHook(func(ctx context.Context, charID int64) {
 		sunkenHandler.AfterBattle(ctx, charID)
 		towerHandler.AfterBattle(ctx, charID)
@@ -1251,6 +1254,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		demonHallHandler.AfterBattle(ctx, charID)
 		expeditionHandler.AfterBattle(ctx, charID)
 		guildWarHandler.AfterBattle(ctx, charID)
+		treasureHuntHandler.AfterBattle(ctx, charID)
 		dungeonLifecycle.FlushPendingEvictAfterBattle(ctx, charID)
 	})
 	authHandler.SetStageLoginHook(func(ctx *rtmp.RPCContext, char *domainchar.Character) {
@@ -1351,7 +1355,19 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		Healer: npcHandler, Scenes: sceneHandler, Places: sceneService, Data: gameDataManager, Levels: eventBus,
 		Lines: func() []guildwarhandler.Line { return guildWarLines(configStore) }, Server: rtmpServer, Logger: log,
 	})
-	combatService.SetPVPEndObserver(guildWarHandler.OnPVPEnd)
+	treasureHuntHandler = treasurehunthandler.NewHandler(treasurehunthandler.Deps{
+		Hunt: apphunt.New(apphunt.Deps{
+			Store: postgres.NewTreasureHuntRepository(gameDb), Chars: charService, Items: itemService, Pets: petService, Mail: mailService,
+			Data: gameDataManager, Logger: log,
+		}),
+		Chars: charService, Items: itemService, Buffs: buffService, Groups: groupService, Duels: pkHandler, Battles: combatHandler,
+		Healer: npcHandler, Scenes: sceneHandler, Places: sceneService, Data: gameDataManager,
+		Lines: func() []treasurehunthandler.Line { return treasureHuntLines(configStore) }, Server: rtmpServer, Logger: log,
+	})
+	stageDispatcher.Register(apphunt.StageKey, treasureHuntHandler.OnStageBattleEnd)
+	npcHandler.SetTreasureHunt(treasureHuntHandler)
+	sceneHandler.AddEventSpawns(treasureHuntHandler)
+	combatService.SetPVPEndObserver(everyPVPEnd(guildWarHandler.OnPVPEnd, treasureHuntHandler.OnPVPEnd))
 	pkHandler.SetFieldWar(guildWarHandler)
 	npcHandler.SetGuildWar(guildWarHandler)
 	guildService.SetWarGate(guildWarHandler.AtWar)
@@ -1434,6 +1450,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	go sunkenHandler.Run(lifecycleCtx)
 	go demonHallHandler.Run(lifecycleCtx)
 	go guildWarHandler.Run(lifecycleCtx)
+	go treasureHuntHandler.Run(lifecycleCtx)
 	go warSpaceHandler.Run(lifecycleCtx)
 
 	rankingHandler := rankinghandler.NewHandler(log)

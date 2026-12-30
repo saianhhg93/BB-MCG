@@ -137,6 +137,9 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 	if h.guildWar != nil && h.guildWar.Click(ctx, characterID, npcID) {
 		return nil, nil
 	}
+	if h.treasureHunt != nil && h.treasureHunt.Click(ctx, characterID, npcID) {
+		return nil, nil
+	}
 	if h.warSpace != nil && h.warSpace.Click(ctx, characterID, npcID) {
 		return nil, nil
 	}

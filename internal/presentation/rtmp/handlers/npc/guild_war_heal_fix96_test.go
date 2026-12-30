@@ -20,13 +20,14 @@ func TestFix96_FreeHealingOnTheFieldOnly(t *testing.T) {
 	data := gamedata.NewManager(nil, zap.NewNop())
 	healer := &models.NpcTemplate{ID: 388, Name: "Y Si", PosMapID: 54, Type: float64(creature.NPCTypeHeal)}
 	other := &models.NpcTemplate{ID: 430, Name: "Bac Si", PosMapID: 2, Type: float64(creature.NPCTypeHeal)}
-	if err := data.GetCache().LoadTable(models.TableNpc, []json.RawMessage{mustNPCJSON(t, healer), mustNPCJSON(t, other)}); err != nil {
+	envoy := &models.NpcTemplate{ID: 47, Name: "Su Gia", PosMapID: 9, Type: 1}
+	if err := data.GetCache().LoadTable(models.TableNpc, []json.RawMessage{mustNPCJSON(t, healer), mustNPCJSON(t, other), mustNPCJSON(t, envoy)}); err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range []struct {
 		npcID, mapID int
 		free         bool
-	}{{388, 54, true}, {388, 9, false}, {430, 54, false}} {
+	}{{388, 54, true}, {388, 9, false}, {430, 54, false}, {47, 101, true}, {47, 9, false}, {388, 101, false}} {
 		char := &domainchar.Character{ID: 1, Level: 100, CurrentHP: 0, MaxHP: 5000, MaxMP: 80, MoneyBind: 1_000_000}
 		h := NewHandler(nil, appchar.NewService(&npcHealCharacterRepo{char: char}, zap.NewNop()), nil, nil, nil, zap.NewNop())
 		h.SetGameDataManager(data)

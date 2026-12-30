@@ -71,6 +71,9 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if h.guildWar != nil && h.guildWar.Script(ctx, characterID, funcID) {
 		return nil, nil
 	}
+	if h.treasureHunt != nil && h.treasureHunt.Script(ctx, characterID, funcID) {
+		return nil, nil
+	}
 	if h.warSpace != nil && h.warSpace.Script(ctx, characterID, funcID) {
 		return nil, nil
 	}

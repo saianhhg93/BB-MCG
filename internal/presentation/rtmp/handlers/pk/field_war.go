@@ -1,4 +1,5 @@
-// Battles between two teams that other features start, and the field of Bang Hội Chiến, where only the war decides who may be attacked.
+// Battles between two teams that other features start, and the field of Bang Hội Chiến, where only the war decides who may be attacked. In Đấu
+// Trường Đoạt Bảo nobody picks an opponent: the hunt matches them.
 package pk
 
 import (
@@ -7,6 +8,7 @@ import (
 
 	combatdomain "mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/domain/guildwar"
+	"mcgame-server/internal/domain/treasurehunt"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
 )
@@ -21,7 +23,12 @@ func (h *Handler) attackOnField(ctx *rtmp.RPCContext, charID, targetID int64) (i
 	if ctx.Connection == nil {
 		return nil, false
 	}
-	if mapID, _ := ctx.Connection.GetSceneInfo(); !guildwar.Sealed(mapID) {
+	mapID, _ := ctx.Connection.GetSceneInfo()
+	if treasurehunt.Sealed(mapID) {
+		_ = ctx.Connection.SendCallback("onMidNote", "Trong Đấu Trường Đoạt Bảo hệ thống tự ghép cặp đối thủ từ 19:30.")
+		return map[string]interface{}{"success": false, "blocked": "treasure_hunt"}, true
+	}
+	if !guildwar.Sealed(mapID) {
 		return nil, false
 	}
 	if h.fieldWar != nil && h.fieldWar.Attack(ctx, charID, targetID) {

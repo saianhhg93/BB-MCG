@@ -128,6 +128,19 @@ func (l *Ledger) Give(ctx context.Context, grant BagGrant) (*domainitem.Item, er
 	return product, giveErr
 }
 
+func (l *Ledger) GiveEquipment(ctx context.Context, grant BagGrant, quality int) error {
+	grant.ColorCode = domainitem.QuestRewardEquipmentColorCodeFromQuality(quality)
+	piece, err := l.Give(ctx, grant)
+	if err != nil {
+		return err
+	}
+	if piece, err = l.svc.UpdateQuestRewardEquipmentQuality(ctx, piece.ID, quality); err != nil {
+		return err
+	}
+	l.noteStack(piece.Clone())
+	return nil
+}
+
 func (l *Ledger) Undo(ctx context.Context) error {
 	var failed error
 	for i := len(l.given) - 1; i >= 0; i-- {

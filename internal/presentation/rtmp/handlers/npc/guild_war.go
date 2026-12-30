@@ -1,4 +1,4 @@
-// Hands the NPCs, chests and menus of Bang Hội Chiến to the war handler, and lets its healer work for free on the field.
+// Hands the NPCs, chests and menus of Bang Hội Chiến to the war handler, and lets the healers of closed event fields work for free.
 package npc
 
 import (
@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"mcgame-server/internal/domain/guildwar"
+	"mcgame-server/internal/domain/treasurehunt"
 	"mcgame-server/internal/infrastructure/rtmp"
 )
 
@@ -25,5 +26,5 @@ func (h *Handler) HealFree(ctx context.Context, conn *rtmp.Connection, npcID int
 
 func healsFree(ctx *rtmp.RPCContext, npcID int) bool {
 	mapID, _ := ctx.Connection.GetSceneInfo()
-	return npcID == guildwar.HealerNPC && guildwar.Sealed(mapID)
+	return npcID == guildwar.HealerNPC && guildwar.Sealed(mapID) || npcID == treasurehunt.EnvoyNPC && treasurehunt.Sealed(mapID)
 }

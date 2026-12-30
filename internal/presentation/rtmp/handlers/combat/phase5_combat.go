@@ -14,6 +14,7 @@ import (
 	combatdomain "mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/domain/guildwar"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+	"mcgame-server/internal/domain/treasurehunt"
 	"mcgame-server/internal/infrastructure/rtmp"
 )
 
@@ -80,8 +81,8 @@ func (h *Handler) AutoBattleByRandom(ctx *rtmp.RPCContext, _ []interface{}) (int
 		return nil, nil
 	}
 	mapID, _ := ctx.Connection.GetSceneInfo()
-	if guildwar.Sealed(mapID) {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Không thể PK ngẫu nhiên trong Chiến Trường Bang Hội.")
+	if guildwar.Sealed(mapID) || treasurehunt.Sealed(mapID) {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Không thể PK ngẫu nhiên trong đấu trường sự kiện.")
 		return nil, nil
 	}
 	channelID := ctx.Connection.GetChannelID()
