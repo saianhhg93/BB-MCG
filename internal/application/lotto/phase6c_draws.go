@@ -3,10 +3,14 @@ package lotto
 
 import (
 	"context"
+	"errors"
 
+	"mcgame-server/internal/application/rewards"
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata/models"
+
+	"go.uber.org/zap"
 )
 
 const defaultDialChances = 5
@@ -41,29 +45,33 @@ func (s *Service) rollAndDeposit(ctx context.Context, charID int64, bagKind stri
 		return -1, 0, 0, nil, nil, nil
 	}
 
-	var char *domainchar.Character
-	if goldCost > 0 && s.chars != nil {
-		c, err := s.chars.FindByID(ctx, charID)
-		if err != nil || c == nil {
-			return -1, 0, 0, nil, nil, nil
-		}
-		if _, err := c.DeductBasicCurrency(domainchar.BasicCurrencyGold, goldCost*int64(spins)); err != nil {
-			return -1, 0, 0, nil, c, nil
-		}
-		if err := s.chars.Update(ctx, c); err != nil {
-			return -1, 0, 0, nil, c, nil
-		}
-		char = c
-	} else if s.chars != nil {
-		char, _ = s.chars.FindByID(ctx, charID)
-	}
-
 	var lastPlan *models.PlanTemplate
 	for i := 0; i < spins; i++ {
 		lastPlan = s.rollPlan(pool)
 		*bag = append(*bag, planToEntry(lastPlan))
 	}
-	_ = s.saveState(ctx, charID, state)
+	save := func() error { return s.saveState(ctx, charID, state) }
+	var char *domainchar.Character
+	if s.chars != nil {
+		char, err = s.chars.FindByID(ctx, charID)
+	}
+	if goldCost > 0 && s.chars != nil {
+		if err != nil || char == nil {
+			return -1, 0, 0, nil, nil, nil
+		}
+		err = rewards.Settle(ctx, s.chars, char, func(c *domainchar.Character) error {
+			_, payErr := c.DeductBasicCurrency(domainchar.BasicCurrencyGold, goldCost*int64(spins))
+			return payErr
+		}, save)
+	} else {
+		err = save()
+	}
+	if err != nil {
+		if !errors.Is(err, rewards.ErrCannotPay) {
+			s.logger.Error("lottery draw refunded", zap.Int64("char_id", charID), zap.Error(err))
+		}
+		return -1, 0, 0, nil, char, nil
+	}
 
 	charName := ""
 	classID := 0
@@ -98,6 +106,9 @@ func (s *Service) saveDrawMeta(ctx context.Context, charID int64, bagKind string
 	}
 	meta := s.loadDrawMeta(ctx, charID)
 	meta["boast_"+bagKind] = boast
+	if rewards.Savable(meta) != nil {
+		return
+	}
 	_ = s.featureRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
 		CharacterID: charID,
 		FeatureKey:  domainfeature.FeatureEventsPhase6C,
@@ -111,7 +122,7 @@ func (s *Service) loadDrawMeta(ctx context.Context, charID int64) map[string]any
 	}
 	states, err := s.featureRepo.ListCharacterFeatureStates(ctx, charID)
 	if err != nil {
-		return map[string]any{}
+		return rewards.Unread(nil)
 	}
 	for _, st := range states {
 		if st != nil && st.FeatureKey == domainfeature.FeatureEventsPhase6C && st.State != nil {
@@ -187,7 +198,7 @@ func (s *Service) GetDialKey(ctx context.Context, charID int64) map[string]any {
 	}
 	meta["dialKeys"] = keys
 	meta["dialChances"] = chances
-	if s.featureRepo != nil && charID > 0 {
+	if s.featureRepo != nil && charID > 0 && rewards.Savable(meta) == nil {
 		_ = s.featureRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
 			CharacterID: charID,
 			FeatureKey:  domainfeature.FeatureEventsPhase6C,

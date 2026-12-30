@@ -9,6 +9,7 @@ import (
 	"time"
 
 	appitem "mcgame-server/internal/application/item"
+	"mcgame-server/internal/application/rewards"
 	"mcgame-server/internal/application/stagerun"
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
@@ -108,39 +109,36 @@ func (s *Service) loadFeatureMap(ctx context.Context, charID int64, featureKey s
 	}
 	states, err := s.featureRepo.ListCharacterFeatureStates(ctx, charID)
 	if err != nil {
-		return out
+		return rewards.Unread(out)
 	}
 	for _, st := range states {
 		if st != nil && st.FeatureKey == featureKey {
-			for k, v := range st.State {
-				out[k] = v
-			}
-			break
+			return rewards.CloneState(st.State)
 		}
 	}
 	return out
 }
 
-func (s *Service) saveFeatureMap(ctx context.Context, charID int64, featureKey string, state map[string]interface{}) {
+func (s *Service) saveFeatureMap(ctx context.Context, charID int64, featureKey string, state map[string]interface{}) error {
 	if s.featureRepo == nil || charID <= 0 {
-		return
+		return nil
 	}
-	_ = s.featureRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
+	if err := rewards.Savable(state); err != nil {
+		return err
+	}
+	return s.featureRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
 		CharacterID: charID,
 		FeatureKey:  featureKey,
 		State:       state,
 	})
 }
 
-func (s *Service) grantPairs(ctx context.Context, charID int64, pairs []AwardPair) {
-	if s.itemGranter == nil || charID <= 0 {
-		return
-	}
+func (s *Service) grantPairs(ctx context.Context, charID int64, pairs []AwardPair) error {
+	gifts := make([]rewards.Gift, 0, len(pairs))
 	for _, p := range pairs {
-		if p.TemplateID > 0 && p.Qty > 0 {
-			_ = s.itemGranter.GrantItem(ctx, charID, p.TemplateID, p.Qty)
-		}
+		gifts = append(gifts, rewards.Gift{TemplateID: p.TemplateID, Qty: p.Qty})
 	}
+	return rewards.Give(ctx, s.itemGranter, charID, gifts...)
 }
 
 func (s *Service) MoveCharacterMap(ctx context.Context, charID int64, mapID, x, y int) {

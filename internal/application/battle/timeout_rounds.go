@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"mcgame-server/internal/domain/combat"
+	"mcgame-server/pkg/guard"
 
 	"go.uber.org/zap"
 )
@@ -29,7 +30,7 @@ func (s *Service) checkTurnTimeouts(ctx context.Context) {
 		wg.Add(1)
 		go func(turn expiredTurn, battle *combat.Battle) {
 			defer wg.Done()
-			s.processTimedOutTurn(ctx, battle, turn)
+			guard.Do(s.logger, "timed out turn", func() { s.processTimedOutTurn(ctx, battle, turn) })
 		}(turn, battle)
 	}
 	wg.Wait()

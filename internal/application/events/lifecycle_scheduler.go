@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"mcgame-server/pkg/gametime"
+	"mcgame-server/pkg/guard"
 
 	"go.uber.org/zap"
 )
@@ -112,30 +113,30 @@ func (s *LifecycleScheduler) run(ctx context.Context) {
 
 func (s *LifecycleScheduler) TickOnce(ctx context.Context) {
 	now := s.clock()
-	if s.worldBoss != nil {
-		s.worldBoss.Tick(ctx, now)
-	}
-	if s.bloodyBattle != nil {
-		s.bloodyBattle.Tick(ctx, now)
-	}
-	if s.magicKing != nil {
-		s.magicKing.Tick(ctx, now)
-	}
-	if s.dxd != nil {
-		s.dxd.Tick(ctx, now)
-	}
-	if s.dungeonRuns != nil {
-		s.dungeonRuns.Tick(ctx, now)
-	}
-	if s.fishing != nil {
-		s.fishing.Tick(ctx, now)
+	for _, job := range []struct {
+		name   string
+		ticker LifecycleTicker
+	}{
+		{"world boss", s.worldBoss},
+		{"bloody battle", s.bloodyBattle},
+		{"magic king", s.magicKing},
+		{"dxd", s.dxd},
+		{"dungeon runs", s.dungeonRuns},
+		{"fishing", s.fishing},
+	} {
+		if job.ticker != nil {
+			guard.Do(s.logger, job.name+" event", func() { job.ticker.Tick(ctx, now) })
+		}
 	}
 	if s.trials != nil {
-		expired := s.trials.ExpireTimedOutRuns(ctx, now)
+		guard.Do(s.logger, "trials event", func() { s.expireTrials(ctx, now) })
+	}
+}
+
+func (s *LifecycleScheduler) expireTrials(ctx context.Context, now time.Time) {
+	for _, charID := range s.trials.ExpireTimedOutRuns(ctx, now) {
 		if s.onTrialsExit != nil {
-			for _, cid := range expired {
-				s.onTrialsExit(ctx, cid)
-			}
+			guard.Do(s.logger, "trials exit", func() { s.onTrialsExit(ctx, charID) })
 		}
 	}
 }

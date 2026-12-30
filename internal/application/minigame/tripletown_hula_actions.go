@@ -144,11 +144,13 @@ func (s *Service) HulaNpcAward(ctx context.Context, charID int64, index int) (*d
 		return nil, map[string]interface{}{"flag": false, "index": index}
 	}
 	claimed[itoaInt(index)] = true
-	s.saveState(ctx, charID, st)
 	score := intFromMap(hl, "score", 50)
 	if score < 50 {
 		score = 50
 	}
-	c := s.grantRewards(ctx, charID, int64(score)*100, int64(score)*80, domainchar.CurrencySummerGame, 5)
+	c, ok := s.payout(ctx, charID, st, prize{int64(score) * 100, int64(score) * 80, domainchar.CurrencySummerGame, 5})
+	if !ok {
+		return nil, map[string]interface{}{"flag": false, "index": index}
+	}
 	return c, map[string]interface{}{"flag": true, "index": index, "score": score}
 }

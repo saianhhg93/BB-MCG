@@ -13,6 +13,7 @@ import (
 	"mcgame-server/internal/infrastructure/rtmp"
 	farmhandler "mcgame-server/internal/presentation/rtmp/handlers/farm"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/guard"
 )
 
 type fishingTask struct {
@@ -223,7 +224,7 @@ func (h *Handler) startHerbGathering(ctx *rtmp.RPCContext, characterID int64, np
 		return err
 	}
 
-	go func() {
+	guard.Go(h.logger, "gathering", func() {
 		timer := time.NewTimer(5 * time.Second)
 		defer timer.Stop()
 		select {
@@ -236,7 +237,7 @@ func (h *Handler) startHerbGathering(ctx *rtmp.RPCContext, characterID int64, np
 		}
 		_ = ctx.Connection.SendCallback("quitGathering", nil)
 		_ = ctx.Connection.SendCallback("onSetCharState", map[string]interface{}{"cid": ctx.CharacterID, "state": 1})
-	}()
+	})
 
 	return nil
 }
@@ -285,7 +286,7 @@ func (h *Handler) startFishing(ctx *rtmp.RPCContext, characterID int64, npc *mod
 		return err
 	}
 
-	go func() {
+	guard.Go(h.logger, "gathering", func() {
 		timer := time.NewTimer(19500 * time.Millisecond)
 		defer timer.Stop()
 		select {
@@ -298,7 +299,7 @@ func (h *Handler) startFishing(ctx *rtmp.RPCContext, characterID int64, npc *mod
 		}
 		_ = ctx.Connection.SendCallback("quitGathering", nil)
 		_ = ctx.Connection.SendCallback("onSetCharState", map[string]interface{}{"cid": ctx.CharacterID, "state": 1})
-	}()
+	})
 
 	return nil
 }

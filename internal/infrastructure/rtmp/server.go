@@ -18,6 +18,7 @@ import (
 	"mcgame-server/internal/presentation/rtmp/chatfmt"
 
 	"mcgame-server/pkg/rtmp"
+	"mcgame-server/pkg/guard"
 
 	proxyproto "github.com/pires/go-proxyproto"
 	"github.com/sirupsen/logrus"
@@ -651,7 +652,7 @@ func (s *Server) runStaleConnectionCleanup() {
 			s.logger.Debug("Stale connection cleanup routine stopped")
 			return
 		case <-ticker.C:
-			s.cleanupStaleConnections()
+			guard.Do(s.logger, "stale connection cleanup", s.cleanupStaleConnections)
 		}
 	}
 }

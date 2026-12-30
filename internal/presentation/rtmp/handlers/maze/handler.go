@@ -24,6 +24,7 @@ import (
 	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/rtmp"
 	combathandler "mcgame-server/internal/presentation/rtmp/handlers/combat"
+	"mcgame-server/pkg/guard"
 
 	"go.uber.org/zap"
 )
@@ -101,7 +102,9 @@ func NewHandler(deps Deps) *Handler {
 		deps.Logger = zap.NewNop()
 	}
 	if deps.Later == nil {
-		deps.Later = func(wait time.Duration, fn func()) { time.AfterFunc(wait, fn) }
+		deps.Later = func(wait time.Duration, fn func()) {
+			time.AfterFunc(wait, func() { guard.Do(deps.Logger, "maze follow-up", fn) })
+		}
 	}
 	return &Handler{Deps: deps, parcels: make(map[int64]parcel), questions: make(map[int64]question), busy: make(map[int64]bool)}
 }

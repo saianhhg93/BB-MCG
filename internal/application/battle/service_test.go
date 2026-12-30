@@ -11,7 +11,7 @@ import (
 
 	"mcgame-server/internal/domain/combat"
 
-	"go.uber.org/zap/zaptest"
+	"go.uber.org/zap"
 )
 
 type mockBattleRepo struct {
@@ -114,7 +114,7 @@ func (m *mockBattleFinisher) calls() int {
 }
 
 func TestNewService(t *testing.T) {
-	logger := zaptest.NewLogger(t)
+	logger := zap.NewNop()
 	repo := newMockBattleRepo()
 	config := DefaultConfig()
 
@@ -129,7 +129,7 @@ func TestNewService(t *testing.T) {
 }
 
 func TestService_StartStop(t *testing.T) {
-	logger := zaptest.NewLogger(t)
+	logger := zap.NewNop()
 	repo := newMockBattleRepo()
 	config := Config{
 		TurnTimeout:     100 * time.Millisecond,
@@ -149,7 +149,7 @@ func TestService_StartStop(t *testing.T) {
 }
 
 func TestService_StopIdempotent(t *testing.T) {
-	logger := zaptest.NewLogger(t)
+	logger := zap.NewNop()
 	repo := newMockBattleRepo()
 	config := DefaultConfig()
 
@@ -163,7 +163,7 @@ func TestService_StopIdempotent(t *testing.T) {
 }
 
 func TestService_ContextCancellation(t *testing.T) {
-	logger := zaptest.NewLogger(t)
+	logger := zap.NewNop()
 	repo := newMockBattleRepo()
 	config := Config{
 		TurnTimeout:     100 * time.Millisecond,
@@ -183,7 +183,7 @@ func TestService_ContextCancellation(t *testing.T) {
 }
 
 func TestService_SetAndClearDeadline(t *testing.T) {
-	logger := zaptest.NewLogger(t)
+	logger := zap.NewNop()
 	repo := newMockBattleRepo()
 	config := Config{
 		TurnTimeout:     5 * time.Second,
@@ -210,7 +210,7 @@ func TestService_SetAndClearDeadline(t *testing.T) {
 }
 
 func TestService_TurnTimeout(t *testing.T) {
-	logger := zaptest.NewLogger(t)
+	logger := zap.NewNop()
 	repo := newMockBattleRepo()
 	handler := &mockTimeoutHandler{}
 	config := Config{
@@ -240,7 +240,7 @@ func TestService_TurnTimeout(t *testing.T) {
 }
 
 func TestService_CleanupStaleBattles(t *testing.T) {
-	logger := zaptest.NewLogger(t)
+	logger := zap.NewNop()
 	repo := newMockBattleRepo()
 	config := Config{
 		TurnTimeout:     100 * time.Millisecond,
@@ -271,7 +271,7 @@ func TestService_CleanupStaleBattles(t *testing.T) {
 }
 
 func TestService_GetStats(t *testing.T) {
-	logger := zaptest.NewLogger(t)
+	logger := zap.NewNop()
 	repo := newMockBattleRepo()
 	config := DefaultConfig()
 
@@ -289,7 +289,7 @@ func TestService_GetStats(t *testing.T) {
 }
 
 func TestService_OnRoundProcessed(t *testing.T) {
-	logger := zaptest.NewLogger(t)
+	logger := zap.NewNop()
 	repo := newMockBattleRepo()
 	config := DefaultConfig()
 
@@ -306,7 +306,7 @@ func TestService_OnRoundProcessed(t *testing.T) {
 }
 
 func TestService_ClearBattleDeadlines(t *testing.T) {
-	logger := zaptest.NewLogger(t)
+	logger := zap.NewNop()
 	repo := newMockBattleRepo()
 	config := DefaultConfig()
 

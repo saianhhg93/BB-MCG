@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"mcgame-server/internal/application/rewards"
 	domainchar "mcgame-server/internal/domain/character"
 	domainpet "mcgame-server/internal/domain/pet"
 	domainpk "mcgame-server/internal/domain/pk"
@@ -35,6 +36,7 @@ type Repository interface {
 	UpsertMagicKingEntry(ctx context.Context, entry domainpk.MagicKingEntry, worshipDelta int) error
 	ListMagicKingEntries(ctx context.Context, seasonKey, groupCode string) ([]domainpk.MagicKingEntry, error)
 	GetMagicKingEntry(ctx context.Context, seasonKey string, charID int64) (*domainpk.MagicKingEntry, error)
+	ReleaseMagicKingAward(ctx context.Context, seasonKey string, charID int64) error
 }
 
 type CharacterStore interface {
@@ -278,58 +280,19 @@ func (s *Service) ClaimAward(ctx context.Context, charID int64, awardType int) b
 	if err != nil || entry == nil || entry.AwardTier != awardType || entry.AwardClaimed {
 		return false
 	}
-	entry.AwardClaimed = true
-	if err := s.repo.UpsertMagicKingEntry(ctx, *entry, 0); err != nil {
+	err = rewards.Claim(func() error {
+		entry.AwardClaimed = true
+		return s.repo.UpsertMagicKingEntry(ctx, *entry, 0)
+	}, func() error {
+		return rewards.Give(ctx, s.items, charID, rewards.Gift{TemplateID: MKWorshipAwardTIDs[2], Qty: 1})
+	}, func() error {
+		return s.repo.ReleaseMagicKingAward(ctx, season, charID)
+	})
+	if err != nil {
+		s.logger.Error("magic king award not paid", zap.Int64("char_id", charID), zap.Error(err))
 		return false
 	}
-	if s.items != nil {
-		_ = s.items.GrantItem(ctx, charID, MKWorshipAwardTIDs[2], 1)
-	}
 	return true
-}
-
-func (s *Service) Mobai(ctx context.Context, charID int64, index int) (int, *domainchar.Character) {
-	if index < 0 || index > 2 || s.charRepo == nil || charID <= 0 {
-		return 39, nil
-	}
-	char, err := s.charRepo.FindByID(ctx, charID)
-	if err != nil || char == nil {
-		return 39, nil
-	}
-	if index == 0 {
-		if !deductSilverAuto(char, MKWorshipSilver) {
-			return 40, char
-		}
-	} else {
-		cost := MKWorshipGold1
-		if index == 2 {
-			cost = MKWorshipGold2
-		}
-		if _, err := char.DeductBasicCurrency(domainchar.BasicCurrencyGold, cost); err != nil {
-			return 41, char
-		}
-	}
-	if err := s.charRepo.Update(ctx, char); err != nil {
-		return 39, char
-	}
-	if s.items != nil {
-		_ = s.items.GrantItem(ctx, charID, MKWorshipAwardTIDs[index], 1)
-	}
-	if s.repo != nil {
-		season := s.SeasonKey()
-		cur, _ := s.repo.GetMagicKingEntry(ctx, season, charID)
-		if cur == nil {
-			cur = &domainpk.MagicKingEntry{
-				SeasonKey:   season,
-				CharacterID: charID,
-				GroupCode:   resolveGroupCode(char.Level),
-				CharName:    char.Name,
-				CharLevel:   char.Level,
-			}
-		}
-		_ = s.repo.UpsertMagicKingEntry(ctx, *cur, 1)
-	}
-	return MKPracticeFreeMsg, char
 }
 
 func (s *Service) Transport(ctx context.Context, charID int64) bool {
@@ -368,26 +331,4 @@ func resolveGroupCode(level int) string {
 	default:
 		return "C"
 	}
-}
-
-func deductSilverAuto(c *domainchar.Character, cost int64) bool {
-	if c == nil || c.MoneyBind+c.Money < cost {
-		return false
-	}
-	bindUse := cost
-	if bindUse > c.MoneyBind {
-		bindUse = c.MoneyBind
-	}
-	if bindUse > 0 {
-		if _, err := c.DeductBasicCurrency(domainchar.BasicCurrencyMoneyBind, bindUse); err != nil {
-			return false
-		}
-	}
-	rem := cost - bindUse
-	if rem > 0 {
-		if _, err := c.DeductBasicCurrency(domainchar.BasicCurrencyMoney, rem); err != nil {
-			return false
-		}
-	}
-	return true
 }

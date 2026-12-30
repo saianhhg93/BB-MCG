@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"mcgame-server/internal/domain/auth"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/guard"
 )
 
 type InMemorySessionRepository struct {
@@ -112,7 +113,7 @@ func (r *InMemorySessionRepository) cleanupLoop() {
 	defer ticker.Stop()
 
 	for range ticker.C {
-		r.cleanup()
+		guard.Do(nil, "session cleanup", r.cleanup)
 	}
 }
 

@@ -10,6 +10,7 @@ import (
 	"go.uber.org/zap"
 
 	domain "mcgame-server/internal/domain/scheduleboss"
+	"mcgame-server/pkg/guard"
 )
 
 type Scheduler struct {
@@ -67,9 +68,11 @@ func (s *Scheduler) run(ctx context.Context) {
 		case <-s.stopCh:
 			return
 		case <-t.C:
-			if err := s.tickOnce(ctx); err != nil {
-				s.logger.Warn("scheduleboss tick error", zap.Error(err))
-			}
+			guard.Do(s.logger, "schedule boss", func() {
+				if err := s.tickOnce(ctx); err != nil {
+					s.logger.Warn("scheduleboss tick error", zap.Error(err))
+				}
+			})
 		}
 	}
 }

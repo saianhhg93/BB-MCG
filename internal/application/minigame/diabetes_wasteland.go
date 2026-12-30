@@ -226,16 +226,15 @@ func (s *Service) DiabetesRefresh(ctx context.Context, charID int64) map[string]
 }
 
 func (s *Service) DiabetesBuy(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}) {
-	char, paid := s.deductGold(ctx, charID, 20)
 	st := s.loadDayState(ctx, charID)
 	db, _ := s.ensureDiabetes(st)
 	left := intFromMap(db, "leftNum", 10)
+	db["leftNum"] = left + 5
+	char, paid := s.spend(ctx, charID, 20, st)
 	if !paid {
 		return char, map[string]interface{}{"flag": false, "num": left}
 	}
 	left += 5
-	db["leftNum"] = left
-	s.saveState(ctx, charID, st)
 	return char, map[string]interface{}{"flag": true, "num": left}
 }
 
@@ -248,11 +247,14 @@ func (s *Service) DiaBetesGetAward(ctx context.Context, charID int64) (*domainch
 	}
 	db["state"] = 2
 	db["claimed"] = true
-	s.saveState(ctx, charID, st)
+	earned := score
 	if score <= 0 {
 		score = 50
 	}
-	c := s.grantRewards(ctx, charID, int64(score)*250, int64(score)*120, domainchar.CurrencySummerGame, score/10)
+	c, ok := s.payout(ctx, charID, st, prize{int64(score) * 250, int64(score) * 120, domainchar.CurrencySummerGame, score / 10})
+	if !ok {
+		return nil, map[string]interface{}{"flag": false, "score": earned}
+	}
 	return c, map[string]interface{}{
 		"flag":  true,
 		"score": score,

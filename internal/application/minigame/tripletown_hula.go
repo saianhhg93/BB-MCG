@@ -156,10 +156,11 @@ func (s *Service) TripleTownTakeAward(ctx context.Context, charID int64) (*domai
 		score = 50
 	}
 	tt["claimed"] = true
-	s.saveState(ctx, charID, st)
-	s.upsertRank(ctx, "tripletown", charID, score)
-	c := s.grantRewards(ctx, charID, int64(score)*200, int64(score)*120, domainchar.CurrencySummerGame, score/10)
-	return c, true
+	c, ok := s.payout(ctx, charID, st, prize{int64(score) * 200, int64(score) * 120, domainchar.CurrencySummerGame, score / 10})
+	if ok {
+		s.upsertRank(ctx, "tripletown", charID, score)
+	}
+	return c, ok
 }
 
 func (s *Service) HulaEntraHole(ctx context.Context, charID int64) map[string]interface{} {

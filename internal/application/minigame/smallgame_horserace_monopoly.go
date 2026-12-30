@@ -4,6 +4,7 @@ package minigame
 import (
 	"context"
 
+	"mcgame-server/internal/application/rewards"
 	domainchar "mcgame-server/internal/domain/character"
 )
 
@@ -51,13 +52,8 @@ func (s *Service) AddSmallGameTime(ctx context.Context, charID int64, gameKey st
 	if total >= cfg.maxTimes {
 		return nil, false
 	}
-	char, paid := s.deductGold(ctx, charID, cfg.buyGold)
-	if !paid {
-		return char, false
-	}
 	entry["playTotalTimes"] = total + 1
-	s.saveState(ctx, charID, st)
-	return char, true
+	return s.spend(ctx, charID, cfg.buyGold, st)
 }
 
 func (s *Service) SaveSmallGame(ctx context.Context, charID int64, gameKey string, win bool) map[string]interface{} {
@@ -110,11 +106,12 @@ func (s *Service) GetSmallGameAward(ctx context.Context, charID int64, gameKey s
 	entry["rewardedWins"] = int(wins)
 	entry["rewardedLosses"] = int(losses)
 	entry["awardFlag"] = 1
-	s.saveState(ctx, charID, st)
-	money := deltaWins*12000 + deltaLosses*4000
-	exp := deltaWins*8000 + deltaLosses*2500
-	c := s.grantRewards(ctx, charID, money, exp, domainchar.CurrencySummerGame, int(deltaWins)*10+int(deltaLosses)*3)
-	return c, true
+	return s.payout(ctx, charID, st, prize{
+		money:    deltaWins*12000 + deltaLosses*4000,
+		exp:      deltaWins*8000 + deltaLosses*2500,
+		currency: domainchar.CurrencySummerGame,
+		amount:   int(deltaWins)*10 + int(deltaLosses)*3,
+	})
 }
 
 func (s *Service) GetSmallGameStepAward(ctx context.Context, charID int64, stepType string, myStep, _ int) (*domainchar.Character, map[string]interface{}) {
@@ -128,25 +125,25 @@ func (s *Service) GetSmallGameStepAward(ctx context.Context, charID int64, stepT
 		return nil, map[string]interface{}{"flag": false}
 	}
 	claimedSteps[stepKey] = true
-	s.saveState(ctx, charID, st)
+	won, res := prize{}, map[string]interface{}{"flag": true}
+	var gifts []rewards.Gift
 	switch stepType {
 	case "money":
 		val := 5000 + (myStep * 200)
-		c := s.grantRewards(ctx, charID, int64(val), 0, 0, 0)
-		return c, map[string]interface{}{"flag": true, "val": val}
+		won.money, res["val"] = int64(val), val
 	case "exp":
 		val := 6000 + (myStep * 250)
-		c := s.grantRewards(ctx, charID, 0, int64(val), 0, 0)
-		return c, map[string]interface{}{"flag": true, "val": val}
+		won.exp, res["val"] = int64(val), val
 	case "goods":
 		itemID := 3876 + (myStep % 6)
-		if s.items != nil && charID > 0 {
-			_ = s.items.GrantItem(ctx, charID, itemID, 1)
-		}
-		return nil, map[string]interface{}{"flag": true, "type": 29, "item": itemID}
-	default:
-		return nil, map[string]interface{}{"flag": true}
+		gifts = append(gifts, rewards.Gift{TemplateID: itemID, Qty: 1})
+		res["type"], res["item"] = 29, itemID
 	}
+	c, ok := s.payout(ctx, charID, st, won, gifts...)
+	if !ok {
+		return nil, map[string]interface{}{"flag": false}
+	}
+	return c, res
 }
 
 func (s *Service) ensureHorseRace(st map[string]interface{}) map[string]interface{} {
@@ -282,11 +279,14 @@ func (s *Service) HorseRaceGetAward(ctx context.Context, charID int64) (*domainc
 	}
 	hr["state"] = 2
 	hr["claimed"] = true
-	s.saveState(ctx, charID, st)
+	earned := score
 	if score <= 0 {
 		score = 50
 	}
-	c := s.grantRewards(ctx, charID, int64(score)*200, int64(score)*100, domainchar.CurrencySummerGame, score/10)
+	c, ok := s.payout(ctx, charID, st, prize{int64(score) * 200, int64(score) * 100, domainchar.CurrencySummerGame, score / 10})
+	if !ok {
+		return nil, map[string]interface{}{"flag": false, "score": earned}
+	}
 	return c, map[string]interface{}{"flag": true, "score": score}
 }
 
@@ -334,14 +334,15 @@ func (s *Service) MonopolyGo(ctx context.Context, charID int64) map[string]inter
 func (s *Service) MonopolyBoxAward(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}) {
 	st := s.loadDayState(ctx, charID)
 	mp := s.ensureMonopoly(st)
+	nothing := map[string]interface{}{
+		"score":   intFromMap(mp, "score", 0),
+		"isStart": false,
+		"item":    0,
+		"go":      0,
+		"record":  mp["record"],
+	}
 	if !boolFromMap(mp, "pendingRoll", false) {
-		return nil, map[string]interface{}{
-			"score":   intFromMap(mp, "score", 0),
-			"isStart": false,
-			"item":    0,
-			"go":      0,
-			"record":  mp["record"],
-		}
+		return nil, nothing
 	}
 	idx := intFromMap(mp, "index", 0)
 	scoreAdd := 20 + (idx%6)*5
@@ -350,6 +351,7 @@ func (s *Service) MonopolyBoxAward(ctx context.Context, charID int64) (*domainch
 	goSteps := 0
 	recType := 1
 	recData := scoreAdd
+	var gifts []rewards.Gift
 	if idx%5 == 3 {
 		recType = 3
 		goSteps = 2
@@ -358,7 +360,7 @@ func (s *Service) MonopolyBoxAward(ctx context.Context, charID int64) (*domainch
 	} else if idx%4 == 2 && s.items != nil && charID > 0 {
 		recType = 2
 		recData = 3876
-		_ = s.items.GrantItem(ctx, charID, 3876, 1)
+		gifts = append(gifts, rewards.Gift{TemplateID: 3876, Qty: 1})
 	}
 	entry := map[string]interface{}{
 		"type": recType,
@@ -377,9 +379,11 @@ func (s *Service) MonopolyBoxAward(ctx context.Context, charID int64) (*domainch
 	}
 	mp["record"] = rec
 	mp["pendingRoll"] = false
-	s.saveState(ctx, charID, st)
+	c, ok := s.payout(ctx, charID, st, prize{int64(scoreAdd) * 150, int64(scoreAdd) * 100, domainchar.CurrencySummerGame, scoreAdd / 5}, gifts...)
+	if !ok {
+		return nil, nothing
+	}
 	s.upsertRank(ctx, "monopoly", charID, score)
-	c := s.grantRewards(ctx, charID, int64(scoreAdd)*150, int64(scoreAdd)*100, domainchar.CurrencySummerGame, scoreAdd/5)
 	return c, map[string]interface{}{
 		"score":   score,
 		"isStart": idx == 0,
@@ -401,9 +405,10 @@ func (s *Service) MonopolyStartAward(ctx context.Context, charID int64) (*domain
 	mp["pendingStartAward"] = false
 	score := intFromMap(mp, "score", 0) + 50
 	mp["score"] = score
-	s.saveState(ctx, charID, st)
-	s.upsertRank(ctx, "monopoly", charID, score)
-	c := s.grantRewards(ctx, charID, 20000, 10000, domainchar.CurrencySummerGame, 15)
+	c, ok := s.payout(ctx, charID, st, prize{20000, 10000, domainchar.CurrencySummerGame, 15})
+	if ok {
+		s.upsertRank(ctx, "monopoly", charID, score)
+	}
 	return c, map[string]interface{}{
 		"itemNum": intFromMap(mp, "itemNum", 10),
 		"record":  mp["record"],

@@ -47,6 +47,8 @@ func (r *wbHRepo) UpsertWorldBossProgress(_ context.Context, _ time.Time, entry 
 	return &cp, nil
 }
 
+func (r *wbHRepo) ReleaseWorldBossAward(context.Context, time.Time, int64) error { return nil }
+
 func (r *wbHRepo) ListWorldBossRanks(_ context.Context, _ time.Time, _ int) ([]domaincombat.WorldBossProgress, error) {
 	return nil, nil
 }

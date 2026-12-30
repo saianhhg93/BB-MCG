@@ -4,6 +4,7 @@ package minigame
 import (
 	"context"
 
+	"mcgame-server/internal/application/rewards"
 	domainchar "mcgame-server/internal/domain/character"
 )
 
@@ -144,14 +145,13 @@ func (s *Service) XCDSDiabetesBuy(ctx context.Context, charID int64) (*domaincha
 	if boolFromMap(xc, "bought", false) {
 		return nil, map[string]interface{}{"num": 0}
 	}
-	char, paid := s.deductGold(ctx, charID, 100)
-	if !paid {
-		return char, map[string]interface{}{"num": 0}
-	}
 	left += 8
 	xc["leftNum"] = left
 	xc["bought"] = true
-	s.saveState(ctx, charID, st)
+	char, paid := s.spend(ctx, charID, 100, st)
+	if !paid {
+		return char, map[string]interface{}{"num": 0}
+	}
 	return char, map[string]interface{}{"num": left}
 }
 
@@ -160,11 +160,12 @@ func (s *Service) XCDSEndThisRound(ctx context.Context, charID int64) (*domainch
 	xc, _ := s.ensureXCDS(st)
 	hs := intFromMap(xc, "hs", 0)
 	totalPoint := intFromMap(xc, "point", 0)
+	unsettled := map[string]interface{}{
+		"point": totalPoint,
+		"flag":  map[string]interface{}{"hs": hs},
+	}
 	if boolFromMap(xc, "roundSettled", false) {
-		return nil, map[string]interface{}{
-			"point": totalPoint,
-			"flag":  map[string]interface{}{"hs": hs},
-		}
+		return nil, unsettled
 	}
 	score := intFromMap(xc, "score", 0)
 	if score > hs {
@@ -179,9 +180,11 @@ func (s *Service) XCDSEndThisRound(ctx context.Context, charID int64) (*domainch
 	xc["roundSettled"] = true
 	xc["hs"] = hs
 	xc["point"] = totalPoint
-	s.saveState(ctx, charID, st)
+	c, ok := s.payout(ctx, charID, st, prize{int64(score) * 150, int64(score) * 80, domainchar.CurrencyXcds2403p, pointEarned})
+	if !ok {
+		return nil, unsettled
+	}
 	s.upsertRank(ctx, "xcds", charID, hs)
-	c := s.grantRewards(ctx, charID, int64(score)*150, int64(score)*80, domainchar.CurrencyXcds2403p, pointEarned)
 	return c, map[string]interface{}{
 		"point": totalPoint,
 		"flag":  map[string]interface{}{"hs": hs},
@@ -242,21 +245,15 @@ func (s *Service) XCDSGetAward(ctx context.Context, charID int64) (*domainchar.C
 	}
 	xc["state"] = 2
 	xc["claimed"] = true
-	s.saveState(ctx, charID, st)
 	stars := 1
 	if score >= 1380 {
 		stars = 3
 	} else if score >= 1100 {
 		stars = 2
 	}
-	if s.items != nil && charID > 0 {
-		itemID := 6643 - stars
-		if itemID >= 6637 && itemID <= 6642 {
-			_ = s.items.GrantItem(ctx, charID, itemID, 1)
-		}
-	}
-	c := s.grantRewards(ctx, charID, int64(stars)*25000, int64(stars)*15000, domainchar.CurrencyXcds2403p, stars*20)
-	return c, true
+	return s.payout(ctx, charID, st,
+		prize{int64(stars) * 25000, int64(stars) * 15000, domainchar.CurrencyXcds2403p, stars * 20},
+		rewards.Gift{TemplateID: 6643 - stars, Qty: 1})
 }
 
 func (s *Service) XCDSOpenShop(_ context.Context, _ int64) bool {

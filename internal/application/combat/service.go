@@ -25,6 +25,7 @@ import (
 	"mcgame-server/internal/gamedata"
 	pkgerrors "mcgame-server/pkg/errors"
 	"mcgame-server/pkg/gametime"
+	"mcgame-server/pkg/guard"
 
 	"go.uber.org/zap"
 )
@@ -301,7 +302,7 @@ func (s *Service) dispatchScheduleBossKills(battle *combat.Battle) {
 	channelID := battle.ChannelID
 	scheduleBoss := s.scheduleBoss
 	logger := s.logger
-	go func() {
+	guard.Go(logger, "schedule boss kill hook", func() {
 		bgCtx := context.Background()
 		if err := scheduleBoss.OnBossKilled(bgCtx, nid, channelID, killerID); err != nil {
 			logger.Warn("schedule boss kill hook failed",
@@ -309,7 +310,7 @@ func (s *Service) dispatchScheduleBossKills(battle *combat.Battle) {
 				zap.Int("channel_id", channelID),
 				zap.Error(err))
 		}
-	}()
+	})
 }
 
 func (s *Service) getGameDataManager() *gamedata.Manager {

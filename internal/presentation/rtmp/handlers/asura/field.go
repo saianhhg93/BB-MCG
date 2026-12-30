@@ -10,6 +10,7 @@ import (
 	appasura "mcgame-server/internal/application/asura"
 	domain "mcgame-server/internal/domain/asura"
 	"mcgame-server/internal/infrastructure/rtmp"
+	"mcgame-server/pkg/guard"
 
 	"go.uber.org/zap"
 )
@@ -134,16 +135,7 @@ func (h *Handler) heal(ctx *rtmp.RPCContext, charID int64) string {
 }
 
 func (h *Handler) Run(ctx context.Context) {
-	ticker := time.NewTicker(tickInterval)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-			h.Tick(ctx)
-		}
-	}
+	guard.Every(ctx, h.Logger, "asura event", tickInterval, func() { h.Tick(ctx) })
 }
 
 func (h *Handler) present() []*rtmp.Connection {

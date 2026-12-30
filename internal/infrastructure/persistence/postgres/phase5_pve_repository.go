@@ -38,6 +38,10 @@ func (r *Phase5PVERepository) UpsertWorldBossProgress(ctx context.Context, event
 	return &out, nil
 }
 
+func (r *Phase5PVERepository) ReleaseWorldBossAward(ctx context.Context, eventDate time.Time, charID int64) error {
+	return releaseAward(ctx, r.db, "select player.release_world_boss_award($1::date, $2)", eventDate.Format("2006-01-02"), charID)
+}
+
 func (r *Phase5PVERepository) ListWorldBossRanks(ctx context.Context, eventDate time.Time, limit int) ([]domaincombat.WorldBossProgress, error) {
 	rows, err := r.db.pool.Query(
 		ctx,

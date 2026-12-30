@@ -177,7 +177,7 @@ again:
 	if err != nil {
 		return nil, err
 	}
-	if cs.r.FragmentReadBytes() >= uint32(cs.peerState.ackWindowSize/2) {
+	if cs.r.FragmentReadBytes() >= uint32(cs.peerState.AckWindowSize()/2) {
 		if err := cs.sendAck(cs.r.TotalReadBytes()); err != nil {
 			return nil, err
 		}
@@ -300,8 +300,8 @@ func (cs *ChunkStreamer) readChunk() (*ChunkStreamReader, error) {
 		panic("invalid state")
 	}
 
-	if uint32(expectLen) > cs.peerState.chunkSize {
-		expectLen = int(cs.peerState.chunkSize)
+	if chunkSize := cs.peerState.ChunkSize(); uint32(expectLen) > chunkSize {
+		expectLen = int(chunkSize)
 	}
 
 	lr := io.LimitReader(cs.r, int64(expectLen))
@@ -324,8 +324,8 @@ func (cs *ChunkStreamer) writeChunk(writer *ChunkStreamWriter) (bool, error) {
 	cs.updateWriterHeader(writer)
 
 	expectLen := writer.buf.Len()
-	if uint32(expectLen) > cs.selfState.chunkSize {
-		expectLen = int(cs.selfState.chunkSize)
+	if chunkSize := cs.selfState.ChunkSize(); uint32(expectLen) > chunkSize {
+		expectLen = int(chunkSize)
 	}
 
 	if err := encodeChunkBasicHeader(cs.w, &writer.basicHeader); err != nil {

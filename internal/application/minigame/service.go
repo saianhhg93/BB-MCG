@@ -3,10 +3,12 @@ package minigame
 
 import (
 	"context"
+	"errors"
 	"math/rand"
 	"sync"
 	"time"
 
+	"mcgame-server/internal/application/rewards"
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata/models"
@@ -26,6 +28,7 @@ type RankStore interface {
 	UpsertRanking(ctx context.Context, gameKey, seasonKey string, charID int64, charName string, classID, score int) error
 	ListRanks(ctx context.Context, gameKey, seasonKey string, limit int) ([]postgres.MinigameRankRow, error)
 	ClaimRankAward(ctx context.Context, gameKey, seasonKey string, charID int64) (bool, int, int, error)
+	ReleaseRankAward(ctx context.Context, gameKey, seasonKey string, charID int64) error
 	UpsertQuizTicket(ctx context.Context, id, charID int64, title, contact, content, submitTime string) (int64, error)
 	ListQuizTickets(ctx context.Context, charID int64, state int) ([]postgres.QuizTicketRow, error)
 }
@@ -117,21 +120,21 @@ func weekKey(y, w int) string {
 func (s *Service) loadDayState(ctx context.Context, charID int64) map[string]interface{} {
 	today := s.todayKey()
 	var state map[string]interface{}
+	var readErr error
 	if s.featureRepo != nil && charID > 0 {
-		states, err := s.featureRepo.ListCharacterFeatureStates(ctx, charID)
-		if err == nil {
-			for _, fs := range states {
-				if fs != nil && fs.FeatureKey == domainfeature.FeatureMinigame && fs.State != nil {
-					state = fs.State
-					break
-				}
+		var states []*domainfeature.CharacterFeatureState
+		states, readErr = s.featureRepo.ListCharacterFeatureStates(ctx, charID)
+		for _, fs := range states {
+			if fs != nil && fs.FeatureKey == domainfeature.FeatureMinigame && fs.State != nil {
+				state = rewards.CloneState(fs.State)
+				break
 			}
 		}
 	}
 	if state == nil {
 		s.memMu.Lock()
 		if existing := s.memStates[charID]; existing != nil {
-			state = existing
+			state = rewards.CloneState(existing)
 		}
 		s.memMu.Unlock()
 	}
@@ -139,6 +142,9 @@ func (s *Service) loadDayState(ctx context.Context, charID int64) map[string]int
 		state = map[string]interface{}{
 			"dayKey": today,
 		}
+	}
+	if readErr != nil {
+		return rewards.Unread(state)
 	}
 	return state
 }
@@ -154,6 +160,9 @@ func (s *Service) saveStateErr(ctx context.Context, charID int64, state map[stri
 	if state == nil || charID <= 0 {
 		return nil
 	}
+	if err := rewards.Savable(state); err != nil {
+		return err
+	}
 	if s.featureRepo != nil {
 		return s.featureRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
 			CharacterID: charID,
@@ -168,7 +177,9 @@ func (s *Service) saveStateErr(ctx context.Context, charID int64, state map[stri
 }
 
 func (s *Service) saveState(ctx context.Context, charID int64, state map[string]interface{}) {
-	_ = s.saveStateErr(ctx, charID, state)
+	if err := s.saveStateErr(ctx, charID, state); err != nil {
+		s.logger.Error("minigame state not saved", zap.Int64("char_id", charID), zap.Error(err))
+	}
 }
 
 func (s *Service) loadChar(ctx context.Context, charID int64) *domainchar.Character {
@@ -182,40 +193,7 @@ func (s *Service) loadChar(ctx context.Context, charID int64) *domainchar.Charac
 	return c
 }
 
-func (s *Service) deductGold(ctx context.Context, charID int64, cost int64) (*domainchar.Character, bool) {
-	if cost <= 0 {
-		return s.loadChar(ctx, charID), true
-	}
-	c := s.loadChar(ctx, charID)
-	if c == nil {
-		return nil, false
-	}
-	if _, err := c.DeductBasicCurrency(domainchar.BasicCurrencyGold, cost); err != nil {
-		return c, false
-	}
-	if err := s.charRepo.Update(ctx, c); err != nil {
-		return c, false
-	}
-	return c, true
-}
 
-func (s *Service) grantRewards(ctx context.Context, charID int64, moneyBind, exp int64, curType, curAmt int) *domainchar.Character {
-	c := s.loadChar(ctx, charID)
-	if c == nil {
-		return nil
-	}
-	if moneyBind > 0 {
-		_, _ = c.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, moneyBind)
-	}
-	if exp > 0 {
-		c.GainExperience(exp)
-	}
-	if curType > 0 && curAmt > 0 {
-		_ = c.AddCurrency(curType, curAmt)
-	}
-	_ = s.charRepo.Update(ctx, c)
-	return c
-}
 
 func (s *Service) upsertRank(ctx context.Context, gameKey string, charID int64, score int) {
 	if s.rankRepo == nil || charID <= 0 || score <= 0 {
@@ -246,7 +224,12 @@ func (s *Service) claimRankAward(ctx context.Context, gameKey string, charID int
 	} else if rankPos <= 10 {
 		mult = 2
 	}
-	c := s.grantRewards(ctx, charID, baseMoney*mult, baseExp*mult, curType, int(mult)*50)
+	c, err := s.pay(ctx, charID, prize{money: baseMoney * mult, exp: baseExp * mult, currency: curType, amount: int(mult) * 50}, nil)
+	if err != nil {
+		err = errors.Join(err, s.rankRepo.ReleaseRankAward(ctx, gameKey, s.seasonKey(), charID))
+		s.logger.Error("minigame rank award not paid", zap.Int64("char_id", charID), zap.String("game", gameKey), zap.Error(err))
+		return nil, false
+	}
 	return c, true
 }
 

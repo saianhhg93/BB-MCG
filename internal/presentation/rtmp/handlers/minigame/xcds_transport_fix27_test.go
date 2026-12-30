@@ -82,6 +82,7 @@ func (r *mgFix27RankRepo) ListRanks(context.Context, string, string, int) ([]pos
 func (r *mgFix27RankRepo) ClaimRankAward(context.Context, string, string, int64) (bool, int, int, error) {
 	return false, 0, 0, nil
 }
+func (r *mgFix27RankRepo) ReleaseRankAward(context.Context, string, string, int64) error { return nil }
 func (r *mgFix27RankRepo) UpsertQuizTicket(context.Context, int64, int64, string, string, string, string) (int64, error) {
 	return 0, nil
 }

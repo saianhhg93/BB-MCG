@@ -3,16 +3,19 @@ package crosspk
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
+	"mcgame-server/internal/application/rewards"
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	domainpk "mcgame-server/internal/domain/pk"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+	pkgerrors "mcgame-server/pkg/errors"
 	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
@@ -88,30 +91,53 @@ func (s *Service) CrossPKMobai(ctx context.Context, charID int64, index int, tea
 	if err != nil || char == nil {
 		return 1, 0, nil
 	}
+	delta := WorshipVotes[index]
+	deliver := func() error { return s.voteAndReward(ctx, charID, teamID, delta, WorshipAwardItems[index]) }
 	if index == 0 {
 		if s.items == nil || !s.items.ConsumeBagTemplate(ctx, charID, CrossPKMobaiItemCost, 1) {
 			return 2, 0, char
 		}
-	} else {
-		cost := WorshipGoldTier1
-		if index == 2 {
-			cost = WorshipGoldTier2
-		}
-		if _, err := char.DeductBasicCurrency(domainchar.BasicCurrencyGold, cost); err != nil {
-			return 3, 0, char
-		}
-		if err := s.charRepo.Update(ctx, char); err != nil {
+		if err := deliver(); err != nil {
+			err = errors.Join(err, s.items.GrantItem(ctx, charID, CrossPKMobaiItemCost, 1))
+			s.logger.Error("cross pk worship refunded", zap.Int64("char_id", charID), zap.Error(err))
 			return 1, 0, char
 		}
+		return 0, delta, char
 	}
-	if s.items != nil {
-		_ = s.items.GrantItem(ctx, charID, WorshipAwardItems[index], 1)
-	}
-	delta := WorshipVotes[index]
-	if s.repo != nil && teamID > 0 {
-		_, _ = s.repo.AddCrossPKVotes(ctx, s.SeasonKey(), teamID, delta)
+	switch err := rewards.Settle(ctx, s.charRepo, char, worshipGold(index), deliver); {
+	case errors.Is(err, rewards.ErrCannotPay):
+		return 3, 0, char
+	case err != nil:
+		s.logger.Error("cross pk worship refunded", zap.Int64("char_id", charID), zap.Error(err))
+		return 1, 0, char
 	}
 	return 0, delta, char
+}
+
+func (s *Service) voteAndReward(ctx context.Context, charID, teamID, votes int64, itemID int) error {
+	voting := s.repo != nil && teamID > 0
+	if voting {
+		if _, err := s.repo.AddCrossPKVotes(ctx, s.SeasonKey(), teamID, votes); err != nil {
+			return err
+		}
+	}
+	err := rewards.Give(ctx, s.items, charID, rewards.Gift{TemplateID: itemID, Qty: 1})
+	if err != nil && voting {
+		_, undo := s.repo.AddCrossPKVotes(ctx, s.SeasonKey(), teamID, -votes)
+		err = errors.Join(err, undo)
+	}
+	return err
+}
+
+func worshipGold(index int) func(*domainchar.Character) error {
+	cost := WorshipGoldTier1
+	if index == 2 {
+		cost = WorshipGoldTier2
+	}
+	return func(c *domainchar.Character) error {
+		_, err := c.DeductBasicCurrency(domainchar.BasicCurrencyGold, cost)
+		return err
+	}
 }
 
 func (s *Service) TeamCrossPKMobai(ctx context.Context, charID int64, index int) (int, *domainchar.Character) {
@@ -122,24 +148,19 @@ func (s *Service) TeamCrossPKMobai(ctx context.Context, charID int64, index int)
 	if err != nil || char == nil {
 		return 39, nil
 	}
+	pay, poor := worshipGold(index), 41
 	if index == 0 {
-		if !deductSilverAuto(char, TeamWorshipSilver) {
-			return 40, char
-		}
-	} else {
-		cost := WorshipGoldTier1
-		if index == 2 {
-			cost = WorshipGoldTier2
-		}
-		if _, err := char.DeductBasicCurrency(domainchar.BasicCurrencyGold, cost); err != nil {
-			return 41, char
-		}
+		pay, poor = paySilver(TeamWorshipSilver), 40
 	}
-	if err := s.charRepo.Update(ctx, char); err != nil {
+	err = rewards.Settle(ctx, s.charRepo, char, pay, func() error {
+		return rewards.Give(ctx, s.items, charID, rewards.Gift{TemplateID: WorshipAwardItems[index], Qty: 1})
+	})
+	switch {
+	case errors.Is(err, rewards.ErrCannotPay):
+		return poor, char
+	case err != nil:
+		s.logger.Error("team cross pk worship refunded", zap.Int64("char_id", charID), zap.Error(err))
 		return 39, char
-	}
-	if s.items != nil {
-		_ = s.items.GrantItem(ctx, charID, WorshipAwardItems[index], 1)
 	}
 	return 38, char
 }
@@ -218,21 +239,40 @@ func (s *Service) ClaimTeamAward(ctx context.Context, charID int64, awardIndex i
 	if awardIndex <= 3 {
 		medalReward = (4-awardIndex)*5 + 10
 	}
-	_ = char.AddCurrency(domainchar.CurrencyAchillesMedal, medalReward)
-	_ = char.AddCurrency(domainchar.CurrencyGroupPvpMedal, medalReward)
-	_ = s.charRepo.Update(ctx, char)
-	if s.items != nil {
-		itemIdx := 0
-		if awardIndex <= 2 {
-			itemIdx = 2
-		} else if awardIndex <= 5 {
-			itemIdx = 1
-		}
-		_ = s.items.GrantItem(ctx, charID, WorshipAwardItems[itemIdx], 1)
+	itemIdx := 0
+	if awardIndex <= 2 {
+		itemIdx = 2
+	} else if awardIndex <= 5 {
+		itemIdx = 1
 	}
-	st[claimKey] = true
-	s.saveFeature(ctx, charID, domainfeature.FeatureCrossPK, st)
+	err = s.payClaim(ctx, char, st, claimKey, WorshipAwardItems[itemIdx], func(c *domainchar.Character) error {
+		return errors.Join(
+			c.AddCurrency(domainchar.CurrencyAchillesMedal, medalReward),
+			c.AddCurrency(domainchar.CurrencyGroupPvpMedal, medalReward))
+	})
+	if err != nil {
+		return nil, map[string]interface{}{"flag": false}
+	}
 	return char, map[string]interface{}{"flag": true}
+}
+
+func (s *Service) payClaim(ctx context.Context, char *domainchar.Character, st map[string]interface{}, claimKey string, itemID int, add func(*domainchar.Character) error) error {
+	save := func() error { return s.saveFeature(ctx, char.ID, domainfeature.FeatureCrossPK, st) }
+	err := rewards.Claim(func() error {
+		st[claimKey] = true
+		return save()
+	}, func() error {
+		return rewards.Settle(ctx, s.charRepo, char, add, func() error {
+			return rewards.Give(ctx, s.items, char.ID, rewards.Gift{TemplateID: itemID, Qty: 1})
+		})
+	}, func() error {
+		delete(st, claimKey)
+		return save()
+	})
+	if err != nil {
+		s.logger.Error("cross pk reward not paid", zap.Int64("char_id", char.ID), zap.String("claim", claimKey), zap.Error(err))
+	}
+	return err
 }
 
 func (s *Service) GetBetData(ctx context.Context) map[string]interface{} {
@@ -272,28 +312,39 @@ func (s *Service) loadFeature(ctx context.Context, charID int64, featureKey stri
 	if s.featureRepo == nil || charID <= 0 {
 		return out
 	}
-	if list, err := s.featureRepo.ListCharacterFeatureStates(ctx, charID); err == nil {
-		for _, st := range list {
-			if st != nil && st.FeatureKey == featureKey {
-				for k, v := range st.State {
-					out[k] = v
-				}
-				break
-			}
+	list, err := s.featureRepo.ListCharacterFeatureStates(ctx, charID)
+	if err != nil {
+		return rewards.Unread(out)
+	}
+	for _, st := range list {
+		if st != nil && st.FeatureKey == featureKey {
+			return rewards.CloneState(st.State)
 		}
 	}
 	return out
 }
 
-func (s *Service) saveFeature(ctx context.Context, charID int64, featureKey string, state map[string]interface{}) {
+func (s *Service) saveFeature(ctx context.Context, charID int64, featureKey string, state map[string]interface{}) error {
 	if s.featureRepo == nil || charID <= 0 {
-		return
+		return nil
 	}
-	_ = s.featureRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
+	if err := rewards.Savable(state); err != nil {
+		return err
+	}
+	return s.featureRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
 		CharacterID: charID,
 		FeatureKey:  featureKey,
 		State:       state,
 	})
+}
+
+func paySilver(cost int64) func(*domainchar.Character) error {
+	return func(c *domainchar.Character) error {
+		if !deductSilverAuto(c, cost) {
+			return pkgerrors.ErrInsufficientFunds
+		}
+		return nil
+	}
 }
 
 func deductSilverAuto(c *domainchar.Character, cost int64) bool {

@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"mcgame-server/internal/application/rewards"
 	domainchar "mcgame-server/internal/domain/character"
 	domainmarriage "mcgame-server/internal/domain/marriage"
 	pkgerrors "mcgame-server/pkg/errors"
@@ -29,6 +30,7 @@ type Service struct {
 	store         domainmarriage.Store
 	weddingRepo   domainmarriage.WeddingRepository
 	itemSvc         WeddingItemPort
+	invitations     rewards.Granter
 	onlineCheck     OnlineChecker
 	logger          *zap.Logger
 	ceremonyMu      sync.Mutex

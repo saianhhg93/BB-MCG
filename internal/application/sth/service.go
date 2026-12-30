@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"time"
 
+	"mcgame-server/internal/application/rewards"
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata/models"
@@ -164,19 +165,15 @@ func (s *Service) BuyDice(ctx context.Context, charID int64, diceType, count int
 	if err != nil || char == nil {
 		return nil, nil, 29
 	}
-	if _, err := char.DeductBasicCurrency(domainchar.BasicCurrencyGold, int64(unitGold*count)); err != nil {
-		return char, nil, 29
-	}
-	if err := s.charRepo.Update(ctx, char); err != nil {
-		return char, nil, 29
-	}
 	if diceType == 1 {
 		st["ptSZnum"] = intFromMap(st, "ptSZnum", STHDefaultPTDice) + count
 	} else {
 		st["xySZnum"] = intFromMap(st, "xySZnum", STHDefaultXYDice) + count
 	}
 	st["allSZBuyNum"] = bought + count
-	s.saveState(ctx, charID, st)
+	if err := s.spend(ctx, charID, int64(unitGold*count), char, st); err != nil {
+		return char, nil, 29
+	}
 	return char, s.buildSZNumPayload(st), 0
 }
 
@@ -202,16 +199,12 @@ func (s *Service) ReleaseTrapByGold(ctx context.Context, charID int64) (*domainc
 	if err != nil || char == nil {
 		return nil, 29
 	}
-	if _, err := char.DeductBasicCurrency(domainchar.BasicCurrencyGold, STHJiechuGold); err != nil {
-		return char, 29
-	}
-	if err := s.charRepo.Update(ctx, char); err != nil {
-		return char, 29
-	}
 	st := s.loadDayState(ctx, charID)
 	st["canPlay"] = true
 	st["trapType"] = 0
-	s.saveState(ctx, charID, st)
+	if err := s.spend(ctx, charID, STHJiechuGold, char, st); err != nil {
+		return char, 29
+	}
 	return char, 0
 }
 
@@ -302,26 +295,37 @@ func (s *Service) loadDayState(ctx context.Context, charID int64) map[string]int
 	if s.featureRepo == nil || charID <= 0 {
 		return out
 	}
-	if list, err := s.featureRepo.ListCharacterFeatureStates(ctx, charID); err == nil {
-		for _, st := range list {
-			if st != nil && st.FeatureKey == domainfeature.FeatureSTH {
-				if savedDay, _ := st.State["day"].(string); savedDay == today {
-					for k, v := range st.State {
-						out[k] = v
-					}
+	list, err := s.featureRepo.ListCharacterFeatureStates(ctx, charID)
+	if err != nil {
+		return rewards.Unread(out)
+	}
+	for _, st := range list {
+		if st != nil && st.FeatureKey == domainfeature.FeatureSTH {
+			if savedDay, _ := st.State["day"].(string); savedDay == today {
+				for k, v := range rewards.CloneState(st.State) {
+					out[k] = v
 				}
-				break
 			}
+			break
 		}
 	}
 	return out
 }
 
 func (s *Service) saveState(ctx context.Context, charID int64, st map[string]interface{}) {
-	if s.featureRepo == nil || charID <= 0 {
-		return
+	if err := s.saveStateErr(ctx, charID, st); err != nil {
+		s.logger.Error("treasure board state not saved", zap.Int64("char_id", charID), zap.Error(err))
 	}
-	_ = s.featureRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
+}
+
+func (s *Service) saveStateErr(ctx context.Context, charID int64, st map[string]interface{}) error {
+	if s.featureRepo == nil || charID <= 0 {
+		return nil
+	}
+	if err := rewards.Savable(st); err != nil {
+		return err
+	}
+	return s.featureRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
 		CharacterID: charID,
 		FeatureKey:  domainfeature.FeatureSTH,
 		State:       st,

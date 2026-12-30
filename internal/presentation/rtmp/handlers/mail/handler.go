@@ -175,12 +175,17 @@ func (h *Handler) AddMail(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		}
 	}
 
-	if h.rtmpServer != nil && res.Mail != nil {
-		if targetConn := h.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(res.Mail.RecipientID, 10)); targetConn != nil {
-			_ = targetConn.SendCallback("onAddMail", h.mailToDTO(res.Mail))
-		}
-	}
+	h.PushNewMail(res.Mail)
 	return true, nil
+}
+
+func (h *Handler) PushNewMail(mail *domainmail.Mail) {
+	if h.rtmpServer == nil || mail == nil {
+		return
+	}
+	if conn := h.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(mail.RecipientID, 10)); conn != nil {
+		_ = conn.SendCallback("onAddMail", h.mailToDTO(mail))
+	}
 }
 
 func (h *Handler) CloseMail(_ *rtmp.RPCContext, _ []interface{}) (interface{}, error) {

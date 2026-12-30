@@ -25,6 +25,12 @@ func (r *mkTestRepo) UpsertMagicKingEntry(_ context.Context, entry domainpk.Magi
 	r.entries[entry.CharacterID] = entry
 	return nil
 }
+func (r *mkTestRepo) ReleaseMagicKingAward(_ context.Context, _ string, cid int64) error {
+	e := r.entries[cid]
+	e.AwardClaimed = false
+	r.entries[cid] = e
+	return nil
+}
 func (r *mkTestRepo) ListMagicKingEntries(context.Context, string, string) ([]domainpk.MagicKingEntry, error) {
 	var out []domainpk.MagicKingEntry
 	for _, e := range r.entries {

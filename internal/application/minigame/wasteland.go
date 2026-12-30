@@ -77,21 +77,10 @@ func (s *Service) WastelandPlaceOrReplace(ctx context.Context, charID int64, ind
 	if index < 0 || index >= 36 || index == 3 {
 		return nil, map[string]interface{}{"flag": false}
 	}
-	var char *domainchar.Character
-	if replace {
-		var ok bool
-		char, ok = s.deductGold(ctx, charID, 20)
-		if !ok {
-			return char, map[string]interface{}{"flag": false}
-		}
-	}
 	st := s.loadDayState(ctx, charID)
 	wl, boxes, queue := s.ensureWasteland(st)
-	if !replace && boxes[index] != -1 {
-		return char, map[string]interface{}{"flag": false}
-	}
-	if replace && boxes[index] == -1 {
-		return char, map[string]interface{}{"flag": false}
+	if replace == (boxes[index] == -1) {
+		return nil, map[string]interface{}{"flag": false}
 	}
 	pipeType := queue[len(queue)-1]
 	queue = append([]int{s.randInt(11)}, queue[:len(queue)-1]...)
@@ -100,7 +89,15 @@ func (s *Service) WastelandPlaceOrReplace(ctx context.Context, charID int64, ind
 	wl["boxes"] = boxes
 	wl["queue"] = queue
 	wl["score"] = score
-	s.saveState(ctx, charID, st)
+	var char *domainchar.Character
+	if replace {
+		var paid bool
+		if char, paid = s.spend(ctx, charID, 20, st); !paid {
+			return char, map[string]interface{}{"flag": false}
+		}
+	} else {
+		s.saveState(ctx, charID, st)
+	}
 	s.upsertRank(ctx, "wasteland", charID, score)
 	return char, map[string]interface{}{
 		"flag":  true,
@@ -129,9 +126,11 @@ func (s *Service) WastelandGetAward(ctx context.Context, charID int64) (*domainc
 	wl["score"] = score
 	wl["state"] = 2
 	wl["claimed"] = true
-	s.saveState(ctx, charID, st)
+	c, ok := s.payout(ctx, charID, st, prize{int64(score) * 220, int64(score) * 110, domainchar.CurrencySummerGame, score / 10})
+	if !ok {
+		return nil, map[string]interface{}{"flag": false, "score": score - coveredCount*10}
+	}
 	s.upsertRank(ctx, "wasteland", charID, score)
-	c := s.grantRewards(ctx, charID, int64(score)*220, int64(score)*110, domainchar.CurrencySummerGame, score/10)
 	return c, map[string]interface{}{
 		"flag":  true,
 		"score": score,

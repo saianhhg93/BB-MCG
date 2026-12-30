@@ -14,6 +14,7 @@ import (
 	"mcgame-server/internal/application/dungeonrun"
 	appsunken "mcgame-server/internal/application/sunken"
 	"mcgame-server/internal/infrastructure/rtmp"
+	"mcgame-server/pkg/guard"
 
 	"go.uber.org/zap"
 )
@@ -232,23 +233,16 @@ func (h *Handler) OnStageBattleEnd(ctx context.Context, ev appcombat.StageBattle
 }
 
 func (h *Handler) Run(ctx context.Context) {
-	ticker := time.NewTicker(tickInterval)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-			h.Tick(ctx)
-		}
-	}
+	guard.Every(ctx, h.Logger, "sunken city event", tickInterval, func() { h.Tick(ctx) })
 }
 
 func (h *Handler) Tick(ctx context.Context) {
 	for _, run := range h.Runs.ListCachedActiveRuns() {
 		if run.Dungeon == appsunken.DungeonKey && h.hold(run.ID) {
-			h.tickRun(ctx, run.ID)
-			h.release(run.ID)
+			guard.Do(h.Logger, "sunken city run", func() {
+				defer h.release(run.ID)
+				h.tickRun(ctx, run.ID)
+			})
 		}
 	}
 }

@@ -9,6 +9,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"mcgame-server/pkg/guard"
+
 	"go.uber.org/zap"
 )
 
@@ -54,14 +56,14 @@ func (s *Service) Start(ctx context.Context) {
 		for {
 			select {
 			case <-ticker.C:
-				s.persistAllCachedPlayers(ctx)
+				guard.Do(s.logger, "player save", func() { s.persistAllCachedPlayers(ctx) })
 			case <-s.stopChan:
 				s.logger.Info("CenterService stopping, performing final save")
-				s.persistAllCachedPlayers(context.Background())
+				guard.Do(s.logger, "final player save", func() { s.persistAllCachedPlayers(context.Background()) })
 				return
 			case <-ctx.Done():
 				s.logger.Info("CenterService context cancelled, performing final save")
-				s.persistAllCachedPlayers(context.Background())
+				guard.Do(s.logger, "final player save", func() { s.persistAllCachedPlayers(context.Background()) })
 				return
 			}
 		}

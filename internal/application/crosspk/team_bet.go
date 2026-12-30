@@ -3,10 +3,14 @@ package crosspk
 
 import (
 	"context"
+	"errors"
 	"strconv"
 
+	"mcgame-server/internal/application/rewards"
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+
+	"go.uber.org/zap"
 )
 
 const teamServerOSID = 1
@@ -88,19 +92,21 @@ func (s *Service) TeamCrossPKBetOne(ctx context.Context, charID int64, bid, num 
 	if err != nil || char == nil {
 		return nil, map[string]interface{}{"flag": false, "data": 1}
 	}
-	costSilver := int64(num) * 10000
-	if !deductSilverAuto(char, costSilver) {
-		return char, map[string]interface{}{"flag": false, "data": 2}
-	}
-	if err := s.charRepo.Update(ctx, char); err != nil {
-		return char, map[string]interface{}{"flag": false, "data": 1}
-	}
 	st := s.loadFeature(ctx, charID, domainfeature.FeatureCrossPK)
 	bets := mapFromCrossState(st, "bets_"+s.SeasonKey())
 	key := strconv.FormatInt(targetTeamID, 10)
 	bets[key] = intFromState(bets, key, 0) + num
 	st["bet_bid"] = bid
-	s.saveFeature(ctx, charID, domainfeature.FeatureCrossPK, st)
+	err = rewards.Settle(ctx, s.charRepo, char, paySilver(int64(num)*10000), func() error {
+		return s.saveFeature(ctx, charID, domainfeature.FeatureCrossPK, st)
+	})
+	switch {
+	case errors.Is(err, rewards.ErrCannotPay):
+		return char, map[string]interface{}{"flag": false, "data": 2}
+	case err != nil:
+		s.logger.Error("cross pk bet refunded", zap.Int64("char_id", charID), zap.Error(err))
+		return char, map[string]interface{}{"flag": false, "data": 1}
+	}
 	return char, map[string]interface{}{"flag": true, "tid": targetTeamID, "num": bets[key]}
 }
 
@@ -139,13 +145,13 @@ func (s *Service) claimTeamBetAward(ctx context.Context, charID int64, prefix st
 	if err != nil || char == nil {
 		return nil, map[string]interface{}{"flag": false}
 	}
-	_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, silver)
-	_ = s.charRepo.Update(ctx, char)
-	if s.items != nil && itemID > 0 {
-		_ = s.items.GrantItem(ctx, charID, itemID, 1)
+	err = s.payClaim(ctx, char, st, claimKey, itemID, func(c *domainchar.Character) error {
+		c.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, silver)
+		return nil
+	})
+	if err != nil {
+		return nil, map[string]interface{}{"flag": false}
 	}
-	st[claimKey] = true
-	s.saveFeature(ctx, charID, domainfeature.FeatureCrossPK, st)
 	return char, map[string]interface{}{"flag": true}
 }
 

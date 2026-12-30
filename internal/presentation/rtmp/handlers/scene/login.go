@@ -12,6 +12,7 @@ import (
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/guard"
 
 	"go.uber.org/zap"
 )
@@ -142,7 +143,7 @@ func (h *Handler) sendPetStateCallbacks(conn *rtmp.Connection, characterID int64
 		return
 	}
 
-	go func() {
+	guard.Go(h.logger, "pet state push", func() {
 		time.Sleep(300 * time.Millisecond)
 		for _, p := range pets {
 			state := p.ClientState()
@@ -150,7 +151,7 @@ func (h *Handler) sendPetStateCallbacks(conn *rtmp.Connection, characterID int64
 				return
 			}
 		}
-	}()
+	})
 }
 
 func (h *Handler) SceneChange(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {

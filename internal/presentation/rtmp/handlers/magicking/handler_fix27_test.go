@@ -51,6 +51,7 @@ type mkHandlerTestRepo struct {
 func (r *mkHandlerTestRepo) UpsertMagicKingEntry(context.Context, domainpk.MagicKingEntry, int) error {
 	return nil
 }
+func (r *mkHandlerTestRepo) ReleaseMagicKingAward(context.Context, string, int64) error { return nil }
 func (r *mkHandlerTestRepo) ListMagicKingEntries(context.Context, string, string) ([]domainpk.MagicKingEntry, error) {
 	return nil, nil
 }

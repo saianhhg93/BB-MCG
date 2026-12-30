@@ -101,6 +101,10 @@ func (r *Phase6BMinigameRepository) ClaimRankAward(ctx context.Context, gameKey,
 	return claimed, rankPos, bestScore, nil
 }
 
+func (r *Phase6BMinigameRepository) ReleaseRankAward(ctx context.Context, gameKey, seasonKey string, charID int64) error {
+	return releaseAward(ctx, r.db, "select player.release_minigame_rank_award($1, $2, $3)", gameKey, seasonKey, charID)
+}
+
 func (r *Phase6BMinigameRepository) UpsertQuizTicket(ctx context.Context, id, charID int64, title, contact, content, submitTime string) (int64, error) {
 	if r == nil || r.db == nil {
 		return 0, nil

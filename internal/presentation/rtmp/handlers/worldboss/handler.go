@@ -257,6 +257,7 @@ func (h *Handler) TakeWbAward(ctx *rtmp.RPCContext, _ []interface{}) (interface{
 	}
 	char, result, err := h.service.TakeAward(ctx.Context, charID)
 	if err != nil {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Chưa nhận được phần thưởng Boss Thế Giới, vui lòng thử lại.")
 		return nil, nil
 	}
 	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{

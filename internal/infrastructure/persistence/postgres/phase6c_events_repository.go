@@ -91,6 +91,10 @@ func (r *Phase6CEventsRepository) ClaimFlopPassRankAward(ctx context.Context, se
 	return claimed, rankPos, nil
 }
 
+func (r *Phase6CEventsRepository) ReleaseFlopPassRankAward(ctx context.Context, seasonKey string, charID int64) error {
+	return releaseAward(ctx, r.db, "select player.release_flop_pass_rank_award($1, $2)", seasonKey, charID)
+}
+
 func (r *Phase6CEventsRepository) AddEventWish(ctx context.Context, kind string, charID int64, sname, rname, words string, color int64) (int64, error) {
 	if r == nil || r.db == nil {
 		return 0, nil

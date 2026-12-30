@@ -10,9 +10,11 @@ package rtmp
 import (
 	"io"
 	"net"
+	"runtime/debug"
 	"sync"
 
 	"github.com/pkg/errors"
+	"github.com/sirupsen/logrus"
 )
 
 type Server struct {
@@ -105,6 +107,12 @@ func (srv *Server) getDoneChLocked() chan struct{} {
 }
 
 func (srv *Server) handleConn(conn net.Conn) {
+	defer func() {
+		if cause := recover(); cause != nil {
+			logrus.Errorf("Connection dropped by panic: %+v\n%s", cause, debug.Stack())
+			_ = conn.Close()
+		}
+	}()
 	userConn, connConfig := srv.config.OnConnect(conn)
 
 	c := newConn(userConn, connConfig)

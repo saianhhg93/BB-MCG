@@ -11,6 +11,7 @@ import (
 	appguildwar "mcgame-server/internal/application/guildwar"
 	domain "mcgame-server/internal/domain/guildwar"
 	"mcgame-server/internal/infrastructure/rtmp"
+	"mcgame-server/pkg/guard"
 
 	"go.uber.org/zap"
 )
@@ -18,16 +19,7 @@ import (
 const tickInterval = 5 * time.Second
 
 func (h *Handler) Run(ctx context.Context) {
-	ticker := time.NewTicker(tickInterval)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-			h.Tick(ctx)
-		}
-	}
+	guard.Every(ctx, h.Logger, "guild war event", tickInterval, func() { h.Tick(ctx) })
 }
 
 func (h *Handler) Tick(ctx context.Context) {

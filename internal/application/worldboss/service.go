@@ -9,6 +9,7 @@ import (
 	"time"
 
 	appbuff "mcgame-server/internal/application/buff"
+	"mcgame-server/internal/application/rewards"
 	domainbuff "mcgame-server/internal/domain/buff"
 	domainchar "mcgame-server/internal/domain/character"
 	domaincombat "mcgame-server/internal/domain/combat"
@@ -46,6 +47,7 @@ var (
 type Repository interface {
 	UpsertWorldBossProgress(ctx context.Context, eventDate time.Time, entry domaincombat.WorldBossProgress) (*domaincombat.WorldBossProgress, error)
 	ListWorldBossRanks(ctx context.Context, eventDate time.Time, limit int) ([]domaincombat.WorldBossProgress, error)
+	ReleaseWorldBossAward(ctx context.Context, eventDate time.Time, charID int64) error
 }
 
 type CharacterStore interface {
@@ -378,10 +380,6 @@ func (s *Service) TakeAward(ctx context.Context, charID int64) (*domainchar.Char
 		return char, res, nil
 	}
 
-	if _, err := s.upsertDelta(ctx, charID, 0, cur.StrongLevel, cur.AutoBattle, true); err != nil {
-		return nil, nil, err
-	}
-
 	silver := int(10000 + cur.Damage/10)
 	if silver > 500000 {
 		silver = 500000
@@ -390,15 +388,23 @@ func (s *Service) TakeAward(ctx context.Context, charID int64) (*domainchar.Char
 	if expGain > 250000 {
 		expGain = 250000
 	}
-	_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, int64(silver))
-	char.GainExperience(expGain)
-	if err := s.charRepo.Update(ctx, char); err != nil {
-		return nil, nil, err
+	gifts := make([]rewards.Gift, 0, len(awardItems))
+	for _, it := range awardItems {
+		gifts = append(gifts, rewards.Gift{TemplateID: it.ItemID, Qty: it.Qty})
 	}
-	if s.itemGranter != nil {
-		for _, it := range awardItems {
-			_ = s.itemGranter.GrantItem(ctx, charID, it.ItemID, it.Qty)
-		}
+	err = rewards.Claim(func() error {
+		_, markErr := s.upsertDelta(ctx, charID, 0, cur.StrongLevel, cur.AutoBattle, true)
+		return markErr
+	}, func() error {
+		return rewards.Settle(ctx, s.charRepo, char, func(c *domainchar.Character) error {
+			c.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, int64(silver))
+			c.GainExperience(expGain)
+			return nil
+		}, func() error { return rewards.Give(ctx, s.itemGranter, charID, gifts...) })
+	}, func() error { return s.releaseAward(ctx, charID) })
+	if err != nil {
+		s.logger.Error("world boss award not paid", zap.Int64("char_id", charID), zap.Error(err))
+		return nil, nil, err
 	}
 
 	res := map[string]interface{}{
@@ -468,9 +474,13 @@ func (s *Service) upsertDelta(ctx context.Context, charID, dmgDelta int64, stron
 		AwardClaimed: claimed,
 	}
 	if s.repo != nil {
-		if saved, err := s.repo.UpsertWorldBossProgress(ctx, today, entry); err == nil && saved != nil {
+		saved, err := s.repo.UpsertWorldBossProgress(ctx, today, entry)
+		if err == nil && saved != nil {
 			s.setLocalEntry(saved)
 			return saved, nil
+		}
+		if err != nil && claimed {
+			return nil, err
 		}
 	}
 	s.mu.Lock()
@@ -488,6 +498,20 @@ func (s *Service) upsertDelta(ctx context.Context, charID, dmgDelta int64, stron
 	cur.AwardClaimed = cur.AwardClaimed || claimed
 	cp := *cur
 	return &cp, nil
+}
+
+func (s *Service) releaseAward(ctx context.Context, charID int64) error {
+	if s.repo != nil {
+		if err := s.repo.ReleaseWorldBossAward(ctx, s.todayDate(), charID); err != nil {
+			return err
+		}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if cur := s.progress[charID]; cur != nil {
+		cur.AwardClaimed = false
+	}
+	return nil
 }
 
 func (s *Service) loadChar(ctx context.Context, charID int64) (*domainchar.Character, error) {

@@ -78,6 +78,7 @@ import (
 	appprabuff "mcgame-server/internal/application/prabuff"
 	appprs "mcgame-server/internal/application/prs"
 	appquest "mcgame-server/internal/application/quest"
+	apprewards "mcgame-server/internal/application/rewards"
 	apprune "mcgame-server/internal/application/rune"
 	appscene "mcgame-server/internal/application/scene"
 	appsb "mcgame-server/internal/application/scheduleboss"
@@ -201,6 +202,7 @@ import (
 	winghandler "mcgame-server/internal/presentation/rtmp/handlers/wing"
 	worldbosshandler "mcgame-server/internal/presentation/rtmp/handlers/worldboss"
 	zombielairhandler "mcgame-server/internal/presentation/rtmp/handlers/zombielair"
+	"mcgame-server/pkg/guard"
 )
 
 func main() {
@@ -460,22 +462,15 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		log.Warn("Failed to load boss loot config", zap.Error(err))
 	}
 
-	cleanupStop := make(chan struct{})
-	defer close(cleanupStop)
-	go func() {
-		ticker := time.NewTicker(6 * time.Hour)
-		defer ticker.Stop()
-		for {
-			select {
-			case <-cleanupStop:
-				return
-			case <-ticker.C:
-				tCtx, tCancel := context.WithTimeout(context.Background(), 30*time.Second)
-				_, _ = gameDb.Pool().Exec(tCtx, "select * from player.cleanup_expired_runtime_data(7, $1, 14)", configStore.AuditRetentionDays())
-				tCancel()
-			}
+	cleanupCtx, cleanupCancel := context.WithCancel(context.Background())
+	defer cleanupCancel()
+	go guard.Every(cleanupCtx, log, "runtime data cleanup", 6*time.Hour, func() {
+		tCtx, tCancel := context.WithTimeout(cleanupCtx, 30*time.Second)
+		defer tCancel()
+		if _, err := gameDb.Pool().Exec(tCtx, "select * from player.cleanup_expired_runtime_data(7, $1, 14)", configStore.AuditRetentionDays()); err != nil {
+			log.Warn("Runtime data cleanup failed", zap.Error(err))
 		}
-	}()
+	})
 	combatService.SetBossLootService(bossLootService)
 	bossDailyService.SetBossLootResolver(bossLootService)
 
@@ -1084,6 +1079,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	phase5PVPRepo := postgres.NewPhase5PVPRepository(gameDb)
 	phase5SunkenMKRepo := postgres.NewPhase5SunkenMagicKingRepository(gameDb)
 	p5ItemAdapter := phase5ItemAdapter{itemSvc: itemService, gameData: gameDataManager, rtmpServer: rtmpServer}
+	rewardDelivery := apprewards.NewDelivery(p5ItemAdapter, log)
 
 	combatHandler.SetStatFeatureRepo(statFeatureRepo)
 	combatHandler.SetGiftCodeRepo(phase5PVERepo)
@@ -1111,7 +1107,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	worldBossService := appworldboss.NewService(phase5PVERepo, characterRepo, buffService, log)
 	worldBossService.SetRateProvider(rateAdapter)
-	worldBossService.SetItemGranter(p5ItemAdapter)
+	worldBossService.SetItemGranter(rewardDelivery)
 	worldBossService.SetStrictWindowProvider(configStore.WorldBossStrictWindow)
 	worldBossService.SetBroadcaster(rtmpServer)
 	worldBossHandler := worldbosshandler.NewHandler(worldBossService, rtmpServer.GetSceneManager(), buffService)
@@ -1126,7 +1122,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	bloodyBattleHandler.SetSceneTransporter(sceneHandler)
 	bloodyBattleHandler.RegisterHandlers(dispatcher)
 
-	instanceService := appinstance.NewService(statFeatureRepo, characterRepo, p5ItemAdapter, log)
+	instanceService := appinstance.NewService(statFeatureRepo, characterRepo, rewardDelivery, log)
 	instanceService.SetItemService(itemService)
 	instanceService.SetSafePointResolver(sceneService.GetSafePoint)
 	instanceService.SetDailyActRecorder(dailyActService.RecordTask)
@@ -1217,7 +1213,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		dungeonLifecycle.HandlePreLogin(ctx, char)
 	})
 
-	crossPKService := appcrosspk.NewService(phase5PVPRepo, characterRepo, statFeatureRepo, p5ItemAdapter, log)
+	crossPKService := appcrosspk.NewService(phase5PVPRepo, characterRepo, statFeatureRepo, rewardDelivery, log)
 	crossPKHandler := crosspkhandler.NewHandler(crossPKService, groupService, rtmpServer, rtmpServer.GetSceneManager(), combatService.GetBattleReplay)
 	crossPKHandler.SetSceneTransporter(sceneHandler)
 	crossPKHandler.RegisterHandlers(dispatcher)
@@ -1231,7 +1227,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		}
 	}
 	sunkenHandler := sunkenhandler.NewHandler(sunkenhandler.Deps{
-		City: sunkenService, Runs: dungeonRunService, Groups: groupService, Chars: charService, Items: itemService, Gifts: p5ItemAdapter,
+		City: sunkenService, Runs: dungeonRunService, Groups: groupService, Chars: charService, Items: itemService, Gifts: rewardDelivery,
 		Titles: titleService, Battles: combatHandler, Scenes: sceneHandler, Places: sceneService, Server: rtmpServer, Logger: log,
 	})
 	sunkenHandler.RegisterHandlers(dispatcher)
@@ -1343,20 +1339,20 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	npcHandler.SetFishingContest(fishingHandler)
 	sceneHandler.AddEventSpawns(fishingHandler)
 
-	magicKingService := appmagicking.NewService(phase5SunkenMKRepo, characterRepo, petRepo, p5ItemAdapter, log)
+	magicKingService := appmagicking.NewService(phase5SunkenMKRepo, characterRepo, petRepo, rewardDelivery, log)
 	magicKingHandler := magickinghandler.NewHandler(magicKingService, rtmpServer.GetSceneManager())
 	magicKingHandler.SetSceneTransporter(sceneHandler)
 	magicKingHandler.RegisterHandlers(dispatcher)
 
 	phase6aSTHRepo := postgres.NewPhase6ASTHRepository(gameDb)
 
-	sthService := appsth.NewService(phase6aSTHRepo, statFeatureRepo, characterRepo, gameDataManager, p5ItemAdapter, log)
+	sthService := appsth.NewService(phase6aSTHRepo, statFeatureRepo, characterRepo, gameDataManager, rewardDelivery, log)
 	sthHandler := sthhandler.NewHandler(sthService, rtmpServer)
 	sthHandler.SetGroupService(groupService)
 	sthHandler.RegisterHandlers(dispatcher)
 
 	phase6bMinigameRepo := postgres.NewPhase6BMinigameRepository(gameDb)
-	minigameService := appminigame.NewService(statFeatureRepo, characterRepo, phase6bMinigameRepo, gameDataManager, p5ItemAdapter, log)
+	minigameService := appminigame.NewService(statFeatureRepo, characterRepo, phase6bMinigameRepo, gameDataManager, rewardDelivery, log)
 	minigameHandler := minigamehandler.NewHandler(minigameService, rtmpServer.GetSceneManager())
 	minigameHandler.SetSceneTransporter(sceneHandler)
 	minigameHandler.SetDailyActRecorder(dailyActService)
@@ -1370,13 +1366,13 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	sceneHandler.AddEventSpawns(magicPartyHandler)
 
 	phase6cEventsRepo := postgres.NewPhase6CEventsRepository(gameDb)
-	flopPassService := appflop.NewService(statFeatureRepo, characterRepo, phase6cEventsRepo, p5ItemAdapter, log)
+	flopPassService := appflop.NewService(statFeatureRepo, characterRepo, phase6cEventsRepo, rewardDelivery, log)
 	flopPassService.SetRankLister(flopPassRankAdapter{repo: phase6cEventsRepo})
 	flopPassHandler := floppasshandler.NewHandler(flopPassService)
 	flopPassHandler.RegisterHandlers(dispatcher)
 
 	rankingStore := postgres.NewRankingRepository(gameDb)
-	phase6EventsService := appphase6events.NewService(statFeatureRepo, characterRepo, phase6cEventsRepo, gameDataManager, p5ItemAdapter, log)
+	phase6EventsService := appphase6events.NewService(statFeatureRepo, characterRepo, phase6cEventsRepo, gameDataManager, rewardDelivery, log)
 	phase6EventsService.SetActivityLister(startedActivityService)
 	phase6EventsService.SetItemConsumer(p5ItemAdapter)
 	phase6EventsService.SetRankingProvider(phase6RankingAdapter{store: rankingStore})
@@ -1401,6 +1397,8 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	mailHandler.SetGameDataManager(gameDataManager)
 	mailHandler.SetItemService(itemService)
 	mailHandler.RegisterHandlers(dispatcher)
+	rewardDelivery.SetMailer(mailService, p5ItemAdapter.mailNotifier(mailHandler))
+	marriageService.SetInvitationDelivery(rewardDelivery)
 
 	starInstanceService.SetShardDelivery(p5ItemAdapter, mailService)
 
@@ -1515,29 +1513,20 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	npcHandler.SetAuctionProvider(auctionHandler)
 	gamedataHandler.SetAuctionItemViewer(auctionService)
 
-	auctionSweepStop := make(chan struct{})
-	defer close(auctionSweepStop)
+	auctionSweepCtx, auctionSweepCancel := context.WithCancel(context.Background())
+	defer auctionSweepCancel()
 	go func() {
 		runSweep := func() {
 			sCtx, sCancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer sCancel()
 			if swept, err := auctionService.SweepExpired(sCtx, 50); err != nil {
 				log.Warn("Auction expired sweep failed", zap.Error(err))
 			} else if swept > 0 {
 				log.Info("Swept expired auction listings", zap.Int("count", swept))
 			}
-			sCancel()
 		}
-		runSweep()
-		ticker := time.NewTicker(5 * time.Minute)
-		defer ticker.Stop()
-		for {
-			select {
-			case <-auctionSweepStop:
-				return
-			case <-ticker.C:
-				runSweep()
-			}
-		}
+		guard.Do(log, "auction sweep", runSweep)
+		guard.Every(auctionSweepCtx, log, "auction sweep", 5*time.Minute, runSweep)
 	}()
 
 	eventLifecycleScheduler := appevents.NewLifecycleScheduler(worldBossService, bloodyBattleService, magicKingService, log)
@@ -1863,22 +1852,6 @@ func (a phase5ItemAdapter) characterConn(charID int64) *rtmp.Connection {
 		return nil
 	}
 	return a.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(charID, 10))
-}
-
-func (a phase5ItemAdapter) GrantItem(ctx context.Context, charID int64, templateID, qty int) error {
-	if a.itemSvc == nil || templateID <= 0 || qty <= 0 {
-		return nil
-	}
-	newItem, err := a.itemSvc.AddItem(ctx, charID, templateID, a.resolveItemType(templateID), qty)
-	if err != nil {
-		return err
-	}
-	if newItem != nil {
-		if conn := a.characterConn(charID); conn != nil {
-			_ = conn.SendCallback("onAddCharactorSlot", a.itemSvc.BuildClientItemDTO(newItem))
-		}
-	}
-	return nil
 }
 
 type p5ConsumedStack struct {

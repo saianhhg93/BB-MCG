@@ -8,6 +8,8 @@ import (
 	"errors"
 	"time"
 
+	"mcgame-server/pkg/guard"
+
 	"go.uber.org/zap"
 )
 
@@ -32,7 +34,8 @@ func (s *Store) runListener(ctx context.Context) {
 			return
 		}
 
-		err := s.listenLoop(ctx)
+		var err error
+		guard.Do(s.log, "config listener", func() { err = s.listenLoop(ctx) })
 		if ctx.Err() != nil {
 			return
 		}

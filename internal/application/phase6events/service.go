@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"mcgame-server/internal/application/rewards"
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata/models"
@@ -170,14 +171,14 @@ func (s *Service) monthKey() string {
 
 func (s *Service) loadState(ctx context.Context, charID int64) map[string]interface{} {
 	var state map[string]interface{}
+	var readErr error
 	if s.featureRepo != nil && charID > 0 {
-		states, err := s.featureRepo.ListCharacterFeatureStates(ctx, charID)
-		if err == nil {
-			for _, fs := range states {
-				if fs != nil && fs.FeatureKey == domainfeature.FeatureEventsPhase6C && fs.State != nil {
-					state = fs.State
-					break
-				}
+		var states []*domainfeature.CharacterFeatureState
+		states, readErr = s.featureRepo.ListCharacterFeatureStates(ctx, charID)
+		for _, fs := range states {
+			if fs != nil && fs.FeatureKey == domainfeature.FeatureEventsPhase6C && fs.State != nil {
+				state = rewards.CloneState(fs.State)
+				break
 			}
 		}
 	}
@@ -185,6 +186,9 @@ func (s *Service) loadState(ctx context.Context, charID int64) map[string]interf
 		s.memMu.Lock()
 		state = s.memStates[charID]
 		s.memMu.Unlock()
+	}
+	if readErr != nil {
+		return rewards.Unread(state)
 	}
 	if state == nil {
 		state = map[string]interface{}{}
@@ -197,11 +201,17 @@ func (s *Service) saveState(ctx context.Context, charID int64, state map[string]
 		return
 	}
 	if s.featureRepo != nil {
-		_ = s.featureRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
-			CharacterID: charID,
-			FeatureKey:  domainfeature.FeatureEventsPhase6C,
-			State:       state,
-		})
+		err := rewards.Savable(state)
+		if err == nil {
+			err = s.featureRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
+				CharacterID: charID,
+				FeatureKey:  domainfeature.FeatureEventsPhase6C,
+				State:       state,
+			})
+		}
+		if err != nil {
+			s.logger.Error("event state not saved", zap.Int64("char_id", charID), zap.Error(err))
+		}
 		return
 	}
 	s.memMu.Lock()
@@ -272,7 +282,9 @@ func (s *Service) grantRewards(ctx context.Context, charID int64, moneyBind, exp
 	if curType > 0 && curAmt > 0 {
 		_ = c.AddCurrency(curType, curAmt)
 	}
-	_ = s.charRepo.Update(ctx, c)
+	if err := s.charRepo.Update(ctx, c); err != nil {
+		s.logger.Error("event reward not paid", zap.Int64("char_id", charID), zap.Int64("silver", moneyBind), zap.Int64("exp", exp), zap.Int("currency", curType), zap.Int("amount", curAmt), zap.Error(err))
+	}
 	return c
 }
 
@@ -282,7 +294,9 @@ func (s *Service) grantGold(ctx context.Context, charID int64, gold int64) *doma
 		return c
 	}
 	_, _ = c.AddBasicCurrency(domainchar.BasicCurrencyGold, gold)
-	_ = s.charRepo.Update(ctx, c)
+	if err := s.charRepo.Update(ctx, c); err != nil {
+		s.logger.Error("event gold not paid", zap.Int64("char_id", charID), zap.Int64("gold", gold), zap.Error(err))
+	}
 	return c
 }
 
@@ -332,7 +346,9 @@ func (s *Service) GetConsumeTotals(ctx context.Context, charID int64) (int, map[
 
 func (s *Service) grantItem(ctx context.Context, charID int64, tid, qty int) {
 	if s.items != nil && charID > 0 && tid > 0 && qty > 0 {
-		_ = s.items.GrantItem(ctx, charID, tid, qty)
+		if err := s.items.GrantItem(ctx, charID, tid, qty); err != nil {
+			s.logger.Error("event item not given", zap.Int64("char_id", charID), zap.Int("item_id", tid), zap.Int("qty", qty), zap.Error(err))
+		}
 	}
 }
 

@@ -11,6 +11,7 @@ import (
 	appachilles "mcgame-server/internal/application/achilles"
 	domain "mcgame-server/internal/domain/achilles"
 	"mcgame-server/internal/infrastructure/rtmp"
+	"mcgame-server/pkg/guard"
 
 	"go.uber.org/zap"
 )
@@ -128,16 +129,7 @@ func (h *Handler) present() []*rtmp.Connection {
 }
 
 func (h *Handler) Run(ctx context.Context) {
-	ticker := time.NewTicker(tickInterval)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-			h.Tick(ctx)
-		}
-	}
+	guard.Every(ctx, h.Logger, "achilles event", tickInterval, func() { h.Tick(ctx) })
 }
 
 func (h *Handler) Tick(ctx context.Context) {

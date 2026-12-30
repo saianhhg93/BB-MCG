@@ -21,6 +21,7 @@ import (
 	"mcgame-server/internal/domain/quest"
 	"mcgame-server/internal/domain/skill"
 	infraredis "mcgame-server/internal/infrastructure/redis"
+	"mcgame-server/pkg/guard"
 
 	"go.uber.org/zap"
 )
@@ -75,7 +76,7 @@ func NewPlayerCache(
 }
 
 func (c *PlayerCache) StartDebugLogger() {
-	go c.debugLoggerLoop()
+	guard.Go(c.logger, "cache debug log", c.debugLoggerLoop)
 }
 
 // debugLoggerLoop logs all cached players every 15 seconds to txt file

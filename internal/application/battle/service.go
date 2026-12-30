@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"mcgame-server/internal/domain/combat"
+	"mcgame-server/pkg/guard"
 
 	"go.uber.org/zap"
 )
@@ -126,10 +127,10 @@ func (s *Service) Start(ctx context.Context) {
 		for {
 			select {
 			case <-checkTicker.C:
-				s.checkTurnTimeouts(ctx)
-				s.recoverStuckBattles(ctx)
+				guard.Do(s.logger, "battle turn timeouts", func() { s.checkTurnTimeouts(ctx) })
+				guard.Do(s.logger, "stuck battle recovery", func() { s.recoverStuckBattles(ctx) })
 			case <-cleanupTicker.C:
-				s.cleanupStaleBattles(ctx)
+				guard.Do(s.logger, "stale battle cleanup", func() { s.cleanupStaleBattles(ctx) })
 			case <-s.stopChan:
 				s.logger.Info("BattleService stopping")
 				return

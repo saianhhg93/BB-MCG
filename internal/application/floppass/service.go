@@ -3,11 +3,13 @@ package floppass
 
 import (
 	"context"
+	"errors"
 	"math/rand"
 	"strconv"
 	"sync"
 	"time"
 
+	"mcgame-server/internal/application/rewards"
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/pkg/gametime"
@@ -23,6 +25,7 @@ type CharacterStore interface {
 type RankStore interface {
 	UpsertFlopPassRanking(ctx context.Context, seasonKey string, charID int64, charName string, clearCount int) error
 	ClaimFlopPassRankAward(ctx context.Context, seasonKey string, charID int64) (bool, int, error)
+	ReleaseFlopPassRankAward(ctx context.Context, seasonKey string, charID int64) error
 }
 
 type ItemGranter interface {
@@ -156,20 +159,22 @@ func (s *Service) defaultConf() map[string]interface{} {
 
 func (s *Service) loadState(ctx context.Context, charID int64) map[string]interface{} {
 	var state map[string]interface{}
+	var readErr error
 	if s.featureRepo != nil && charID > 0 {
-		states, err := s.featureRepo.ListCharacterFeatureStates(ctx, charID)
-		if err == nil {
-			for _, fs := range states {
-				if fs != nil && fs.FeatureKey == domainfeature.FeatureFlopPass && fs.State != nil {
-					state = fs.State
-					break
-				}
+		var states []*domainfeature.CharacterFeatureState
+		states, readErr = s.featureRepo.ListCharacterFeatureStates(ctx, charID)
+		for _, fs := range states {
+			if fs != nil && fs.FeatureKey == domainfeature.FeatureFlopPass && fs.State != nil {
+				state = rewards.CloneState(fs.State)
+				break
 			}
 		}
 	}
 	if state == nil {
 		s.memMu.Lock()
-		state = s.memStates[charID]
+		if kept := s.memStates[charID]; kept != nil {
+			state = rewards.CloneState(kept)
+		}
 		s.memMu.Unlock()
 	}
 	if state == nil || state["v"] != s.seasonKey() {
@@ -190,46 +195,37 @@ func (s *Service) loadState(ctx context.Context, charID int64) map[string]interf
 			"ii": ii,
 		}
 	}
+	if readErr != nil {
+		return rewards.Unread(state)
+	}
 	return state
 }
 
-func (s *Service) saveState(ctx context.Context, charID int64, st map[string]interface{}) {
+func (s *Service) saveState(ctx context.Context, charID int64, st map[string]interface{}) error {
 	if st == nil || charID <= 0 {
-		return
+		return nil
+	}
+	if err := rewards.Savable(st); err != nil {
+		return err
 	}
 	if s.featureRepo != nil {
-		_ = s.featureRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
+		return s.featureRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
 			CharacterID: charID,
 			FeatureKey:  domainfeature.FeatureFlopPass,
 			State:       st,
 		})
-		return
 	}
 	s.memMu.Lock()
 	s.memStates[charID] = st
 	s.memMu.Unlock()
-}
-
-func (s *Service) deductGold(ctx context.Context, charID int64, cost int64) (*domainchar.Character, bool) {
-	if cost <= 0 || s.charRepo == nil || charID <= 0 {
-		return nil, true
-	}
-	c, err := s.charRepo.FindByID(ctx, charID)
-	if err != nil || c == nil {
-		return nil, false
-	}
-	if _, err := c.DeductBasicCurrency(domainchar.BasicCurrencyGold, cost); err != nil {
-		return c, false
-	}
-	if err := s.charRepo.Update(ctx, c); err != nil {
-		return c, false
-	}
-	return c, true
+	return nil
 }
 
 func (s *Service) GetConf(ctx context.Context, charID int64) map[string]interface{} {
 	st := s.loadState(ctx, charID)
-	s.saveState(ctx, charID, st)
+	if err := s.saveState(ctx, charID, st); err != nil {
+		s.logger.Warn("flop pass state not saved", zap.Int64("char_id", charID), zap.Error(err))
+	}
 	return map[string]interface{}{
 		"conf": s.defaultConf(),
 		"ci":   st,
@@ -241,58 +237,64 @@ func (s *Service) FlopCard(ctx context.Context, charID int64, cardPos int) (*dom
 	if cardPos < 1 || cardPos > 9 {
 		return nil, nil, cardPos, 0, false
 	}
-	st := s.loadState(ctx, charID)
+	before := s.loadState(ctx, charID)
+	st := rewards.CloneState(before)
 	ci := asMap(st, "ci")
 	dbd := asMap(ci, "dbd")
 	posKey := strconv.Itoa(cardPos)
 	if dbd[posKey] != nil {
 		return nil, st, cardPos, 0, false
 	}
-	char, paid := s.deductGold(ctx, charID, 10)
-	if !paid {
-		return char, st, cardPos, 0, false
-	}
-
 	stage := asInt(ci["i"], 1)
-	bossCount := stage - 1 - asInt(ci["db"], 0)
-	if bossCount < 0 {
-		bossCount = 0
-	}
-	if bossCount > 8 {
-		bossCount = 8
-	}
-	remainingSlots := 9 - len(dbd)
-	if remainingSlots < 1 {
-		remainingSlots = 1
-	}
-	isBoss := bossCount > 0 && s.randInt(remainingSlots) < bossCount
-	isPassed := !isBoss
-	ci["s"] = isPassed
-	if isPassed {
-		nextStage := stage + 1
-		if nextStage > 9 {
-			nextStage = 1
-			p := asInt(st["p"], 0) + 1
-			st["p"] = p
-			if s.rankRepo != nil && charID > 0 {
-				name := ""
-				if char != nil {
-					name = char.Name
-				}
-				_ = s.rankRepo.UpsertFlopPassRanking(ctx, s.seasonKey(), charID, name, p)
-			}
+	bossCount := min(max(stage-1-asInt(ci["db"], 0), 0), 8)
+	isBoss := bossCount > 0 && s.randInt(max(9-len(dbd), 1)) < bossCount
+	ci["s"] = !isBoss
+	cleared := 0
+	if isBoss {
+		dbd[posKey] = false
+	} else {
+		next := stage + 1
+		if next > 9 {
+			next = 1
+			cleared = asInt(st["p"], 0) + 1
+			st["p"] = cleared
 		}
-		ci["i"] = nextStage
+		ci["i"] = next
 		ci["db"] = 0
 		ci["dbd"] = map[string]interface{}{}
-		if s.items != nil && charID > 0 {
-			_ = s.items.GrantItem(ctx, charID, 4724+stage, stage)
-		}
-	} else {
-		dbd[posKey] = false
 	}
-	s.saveState(ctx, charID, st)
+	char, paid := s.spend(ctx, charID, 10, func(*domainchar.Character) error {
+		return rewards.Claim(func() error {
+			return s.saveState(ctx, charID, st)
+		}, func() error {
+			if isBoss {
+				return nil
+			}
+			return rewards.Give(ctx, s.items, charID, rewards.Gift{TemplateID: 4724 + stage, Qty: stage})
+		}, func() error {
+			return s.saveState(ctx, charID, before)
+		})
+	})
+	if !paid {
+		return char, before, cardPos, 0, false
+	}
+	if cleared > 0 {
+		s.recordClears(ctx, charID, char, cleared)
+	}
 	return char, st, cardPos, bossCount, true
+}
+
+func (s *Service) recordClears(ctx context.Context, charID int64, char *domainchar.Character, clears int) {
+	if s.rankRepo == nil || charID <= 0 {
+		return
+	}
+	name := ""
+	if char != nil {
+		name = char.Name
+	}
+	if err := s.rankRepo.UpsertFlopPassRanking(ctx, s.seasonKey(), charID, name, clears); err != nil {
+		s.logger.Error("flop pass rank not saved", zap.Int64("char_id", charID), zap.Int("clears", clears), zap.Error(err))
+	}
 }
 
 func (s *Service) DelBoss(ctx context.Context, charID int64) (*domainchar.Character, int, map[string]interface{}, bool) {
@@ -303,11 +305,7 @@ func (s *Service) DelBoss(ctx context.Context, charID int64) (*domainchar.Charac
 	if stage <= 1 || db >= 3 || (stage-1) <= db {
 		return nil, db, asMap(ci, "dbd"), false
 	}
-	price := int64((db + 1) * 20)
-	char, paid := s.deductGold(ctx, charID, price)
-	if !paid {
-		return char, db, asMap(ci, "dbd"), false
-	}
+	shown := rewards.CloneState(asMap(ci, "dbd"))
 	dbd := asMap(ci, "dbd")
 	for pos := 1; pos <= 9; pos++ {
 		k := strconv.Itoa(pos)
@@ -316,38 +314,32 @@ func (s *Service) DelBoss(ctx context.Context, charID int64) (*domainchar.Charac
 			break
 		}
 	}
-	db++
-	ci["db"] = db
-	s.saveState(ctx, charID, st)
-	return char, db, dbd, true
+	ci["db"] = db + 1
+	char, paid := s.spend(ctx, charID, int64((db+1)*20), func(*domainchar.Character) error { return s.saveState(ctx, charID, st) })
+	if !paid {
+		return char, db, shown, false
+	}
+	return char, db + 1, dbd, true
 }
 
 func (s *Service) Reborn(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}) {
-	char, paid := s.deductGold(ctx, charID, 20)
-	st := s.loadState(ctx, charID)
-	if !paid {
-		return char, st
-	}
+	before := s.loadState(ctx, charID)
+	st := rewards.CloneState(before)
 	ci := asMap(st, "ci")
 	ci["s"] = true
 	ci["db"] = 0
 	ci["dbd"] = map[string]interface{}{}
-	s.saveState(ctx, charID, st)
-	return char, st
+	return s.buyState(ctx, charID, 20, before, st)
 }
 
 func (s *Service) FreshMilestoneItems(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}) {
-	char, paid := s.deductGold(ctx, charID, 15)
-	st := s.loadState(ctx, charID)
-	if !paid {
-		return char, st
-	}
+	before := s.loadState(ctx, charID)
+	st := rewards.CloneState(before)
 	ii := asMap(st, "ii")
 	for k := 1; k <= 9; k++ {
 		ii[strconv.Itoa(k)] = (asInt(ii[strconv.Itoa(k)], 0) + 1) % 3
 	}
-	s.saveState(ctx, charID, st)
-	return char, st
+	return s.buyState(ctx, charID, 15, before, st)
 }
 
 func (s *Service) TakeRankAward(ctx context.Context, charID int64) (*domainchar.Character, bool) {
@@ -364,12 +356,16 @@ func (s *Service) TakeRankAward(ctx context.Context, charID int64) (*domainchar.
 	} else if rankPos <= 3 {
 		qty = 6
 	}
-	if s.items != nil {
-		_ = s.items.GrantItem(ctx, charID, 4753, qty)
+	if err := rewards.Give(ctx, s.items, charID, rewards.Gift{TemplateID: 4753, Qty: qty}); err != nil {
+		err = errors.Join(err, s.rankRepo.ReleaseFlopPassRankAward(ctx, s.seasonKey(), charID))
+		s.logger.Error("flop pass rank award not paid", zap.Int64("char_id", charID), zap.Error(err))
+		return nil, false
 	}
 	st := s.loadState(ctx, charID)
 	st["award"] = true
-	s.saveState(ctx, charID, st)
+	if err := s.saveState(ctx, charID, st); err != nil {
+		s.logger.Warn("flop pass award mark not saved", zap.Int64("char_id", charID), zap.Error(err))
+	}
 	return nil, true
 }
 

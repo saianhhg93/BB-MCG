@@ -9,6 +9,7 @@ package rtmp
 
 import (
 	"math"
+	"sync/atomic"
 
 	"github.com/pkg/errors"
 	"mcgame-server/pkg/rtmp/message"
@@ -18,8 +19,8 @@ const DefaultChunkSize = 128
 const MaxChunkSize = 0xffffff
 
 type StreamControlState struct {
-	chunkSize           uint32
-	ackWindowSize       int32
+	chunkSize           atomic.Uint32
+	ackWindowSize       atomic.Int32
 	bandwidthWindowSize int32
 	bandwidthLimitType  message.LimitType
 
@@ -99,18 +100,19 @@ func NewStreamControlState(config *StreamControlStateConfig) *StreamControlState
 		config = defaultStreamControlStateConfig
 	}
 
-	return &StreamControlState{
-		chunkSize:           config.DefaultChunkSize,
-		ackWindowSize:       config.DefaultAckWindowSize,
+	state := &StreamControlState{
 		bandwidthWindowSize: config.DefaultBandwidthWindowSize,
 		bandwidthLimitType:  config.DefaultBandwidthLimitType,
 
 		config: config,
 	}
+	state.chunkSize.Store(config.DefaultChunkSize)
+	state.ackWindowSize.Store(config.DefaultAckWindowSize)
+	return state
 }
 
 func (s *StreamControlState) ChunkSize() uint32 {
-	return s.chunkSize
+	return s.chunkSize.Load()
 }
 
 func (s *StreamControlState) SetChunkSize(chunkSize uint32) error {
@@ -122,13 +124,13 @@ func (s *StreamControlState) SetChunkSize(chunkSize uint32) error {
 		return errors.Errorf("Exceeded configured max chunk size: Limit = %d, Value = %d", s.config.MaxChunkSize, chunkSize)
 	}
 
-	s.chunkSize = chunkSize
+	s.chunkSize.Store(chunkSize)
 
 	return nil
 }
 
 func (s *StreamControlState) AckWindowSize() int32 {
-	return s.ackWindowSize
+	return s.ackWindowSize.Load()
 }
 
 func (s *StreamControlState) SetAckWindowSize(ackWindowSize int32) error {
@@ -136,7 +138,7 @@ func (s *StreamControlState) SetAckWindowSize(ackWindowSize int32) error {
 		return errors.Errorf("Exceeded configured max ack window size: Limit = %d, Value = %d", s.config.MaxAckWindowSize, ackWindowSize)
 	}
 
-	s.ackWindowSize = ackWindowSize
+	s.ackWindowSize.Store(ackWindowSize)
 
 	return nil
 }

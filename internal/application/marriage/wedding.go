@@ -7,11 +7,14 @@ import (
 	"time"
 	"unicode"
 
+	"mcgame-server/internal/application/rewards"
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	domainmarriage "mcgame-server/internal/domain/marriage"
 	pkgerrors "mcgame-server/pkg/errors"
 	"mcgame-server/pkg/gametime"
+
+	"go.uber.org/zap"
 )
 
 const proposalCardTID = 4189
@@ -36,6 +39,7 @@ var weddingTiers = map[int]weddingTierSpec{
 
 func (s *Service) SetWeddingRepository(r domainmarriage.WeddingRepository) { s.weddingRepo = r }
 func (s *Service) SetWeddingItemPort(p WeddingItemPort)                 { s.itemSvc = p }
+func (s *Service) SetInvitationDelivery(g rewards.Granter)              { s.invitations = g }
 
 func validateCleanText(v string, maxRunes int) bool {
 	trimmed := strings.TrimSpace(v)
@@ -126,12 +130,6 @@ func (s *Service) BookWeddingHall(ctx context.Context, charID int64, lineID, hou
 	if !ok {
 		tier = weddingTiers[1]
 	}
-	if err := deductMarriageSilver(hostChar, tier.SilverCost); err != nil {
-		return nil, nil, nil, err
-	}
-	if err := s.characterRepo.Update(ctx, hostChar); err != nil {
-		return nil, nil, nil, err
-	}
 
 	now := gametime.Now()
 	scheduled := time.Date(now.Year(), now.Month(), now.Day(), hour, minute, 0, 0, gametime.ICT)
@@ -149,11 +147,19 @@ func (s *Service) BookWeddingHall(ctx context.Context, charID int64, lineID, hou
 		ScheduledAt: scheduled,
 		EntryFlag:   flag,
 	}
-	if _, err := s.weddingRepo.UpsertBooking(ctx, booking); err != nil {
+	err = rewards.Settle(ctx, s.characterRepo, hostChar, func(c *domainchar.Character) error {
+		return deductMarriageSilver(c, tier.SilverCost)
+	}, func() error {
+		_, saveErr := s.weddingRepo.UpsertBooking(ctx, booking)
+		return saveErr
+	})
+	if err != nil {
 		return nil, nil, nil, err
 	}
-	if flag == 1 && s.itemSvc != nil {
-		_, _ = s.itemSvc.AddItemWithBind(ctx, hostChar.ID, tier.InvitationTID, domainitem.ItemTypeMaterial, 5, true)
+	if flag == 1 {
+		if err := rewards.Give(ctx, s.invitations, hostChar.ID, rewards.Gift{TemplateID: tier.InvitationTID, Qty: 5, Bound: true}); err != nil {
+			s.logger.Error("wedding invitations not given", zap.Int64("char_id", hostChar.ID), zap.Int("item_id", tier.InvitationTID), zap.Error(err))
+		}
 	}
 
 	rows, err := s.weddingRepo.ListBookings(ctx)

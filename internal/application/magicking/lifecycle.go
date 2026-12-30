@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"mcgame-server/pkg/gametime"
+
+	"go.uber.org/zap"
 )
 
 func (s *Service) buildWeeklySchedule(now time.Time) (int, map[string]interface{}) {
@@ -65,9 +67,12 @@ func (s *Service) Tick(ctx context.Context, now time.Time) {
 		return
 	}
 
+	settled := true
 	for _, group := range []string{"A", "B", "C"} {
 		entries, err := s.repo.ListMagicKingEntries(ctx, season, group)
-		if err != nil || len(entries) == 0 {
+		if err != nil {
+			s.logger.Error("magic king group not settled, trying again", zap.String("group", group), zap.Error(err))
+			settled = false
 			continue
 		}
 		sort.SliceStable(entries, func(i, j int) bool {
@@ -96,10 +101,16 @@ func (s *Service) Tick(ctx context.Context, now time.Time) {
 			}
 			e.Locked = true
 			e.AwardTier = tier
-			_ = s.repo.UpsertMagicKingEntry(ctx, e, 0)
+			if err := s.repo.UpsertMagicKingEntry(ctx, e, 0); err != nil {
+				s.logger.Error("magic king tier not saved, trying again", zap.Int64("char_id", e.CharacterID), zap.Error(err))
+				settled = false
+			}
 		}
 	}
 
+	if !settled {
+		return
+	}
 	s.settledMu.Lock()
 	s.settledSeason = season
 	s.settledMu.Unlock()

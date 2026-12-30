@@ -3,10 +3,15 @@ package instance
 
 import (
 	"context"
+	"errors"
 
+	"mcgame-server/internal/application/rewards"
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+	pkgerrors "mcgame-server/pkg/errors"
 	"mcgame-server/pkg/gametime"
+
+	"go.uber.org/zap"
 )
 
 const (
@@ -32,14 +37,20 @@ func (s *Service) RegisterDXD(ctx context.Context, charID int64, accept bool) (*
 	if day, _ := st["registeredDay"].(string); day == today {
 		return char, false, "Bạn đã đăng ký Đông Huyền Đạo hôm nay rồi."
 	}
-	if !deductSilverAuto(char, DXDRegisterSilver) {
+	st["registeredDay"] = today
+	err = rewards.Settle(ctx, s.charRepo, char, func(c *domainchar.Character) error {
+		if !deductSilverAuto(c, DXDRegisterSilver) {
+			return pkgerrors.ErrInsufficientFunds
+		}
+		return nil
+	}, func() error { return s.saveFeatureMap(ctx, charID, domainfeature.FeatureDXD, st) })
+	switch {
+	case errors.Is(err, rewards.ErrCannotPay):
 		return char, false, "Cần 300.000 Bạc để đăng ký Đông Huyền Đạo."
-	}
-	if err := s.charRepo.Update(ctx, char); err != nil {
+	case err != nil:
+		s.logger.Error("dxd registration refunded", zap.Int64("char_id", charID), zap.Error(err))
 		return char, false, "Không thể lưu dữ liệu đăng ký."
 	}
-	st["registeredDay"] = today
-	s.saveFeatureMap(ctx, charID, domainfeature.FeatureDXD, st)
 	return char, true, "Đăng ký Đông Huyền Đạo thành công."
 }
 

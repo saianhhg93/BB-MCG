@@ -62,6 +62,8 @@ func (h *Handler) GetHMTAward(ctx *rtmp.RPCContext, _ []interface{}) (interface{
 	if ok && char != nil {
 		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"exp": char.CumulativeExpCapped(), "moneyBind": char.MoneyBind})
 		_ = ctx.Connection.SendCallback("onHMTXLSMSG", "Đã nhận phần thưởng tu luyện Ảo Ma Tháp.")
+	} else if payload["awd"] != nil {
+		_ = ctx.Connection.SendCallback("onHMTXLSMSG", "Chưa nhận được phần thưởng, vui lòng thử lại.")
 	}
 	return nil, nil
 }

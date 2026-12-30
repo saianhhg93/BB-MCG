@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"strconv"
 
+	"mcgame-server/internal/application/rewards"
 	apptower "mcgame-server/internal/application/tower"
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
@@ -38,6 +39,7 @@ const (
 	hmtRoomAdv      = 2
 	hmtAdvSeatCount = 5
 	hmtMaxTier      = 4
+	hmtNotSaved     = "Chưa lưu được phiên tu luyện, vui lòng thử lại."
 )
 
 func (s *Service) SetPortraitResolver(fn PortraitResolver) {
@@ -174,6 +176,15 @@ func (s *Service) loadHMTChar(ctx context.Context, charID int64) *domainchar.Cha
 	return char
 }
 
+func (s *Service) leaveHMTSeat(charID int64, seatNum int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if seatNum > 0 && s.hmtSeats[seatNum].CID == charID {
+		delete(s.hmtSeats, seatNum)
+	}
+	delete(s.hmtPub, charID)
+}
+
 func (s *Service) EnterHMTPubRoom(ctx context.Context, charID int64) (map[string]interface{}, string) {
 	char := s.loadHMTChar(ctx, charID)
 	if char == nil {
@@ -190,7 +201,10 @@ func (s *Service) EnterHMTPubRoom(ctx context.Context, charID int64) (map[string
 	st["roomType"] = hmtRoomPub
 	st["startMs"] = nowMs
 	delete(st, "startSec")
-	s.saveFeatureMap(ctx, charID, domainfeature.FeatureHMTXLS, st)
+	if err := s.saveFeatureMap(ctx, charID, domainfeature.FeatureHMTXLS, st); err != nil {
+		s.logger.Error("cultivation not started", zap.Int64("char_id", charID), zap.Error(err))
+		return s.BuildHMTData(ctx, char), hmtNotSaved
+	}
 	s.mu.Lock()
 	s.hmtPub[charID] = hmtAdvSeat{CID: charID, Name: char.Name, IconCode: s.portraitFor(char), StartMs: nowMs}
 	s.mu.Unlock()
@@ -216,12 +230,7 @@ func (s *Service) EndHMTRoom(ctx context.Context, char *domainchar.Character, _ 
 		s.logger.Error("cultivation not ended, tower floor not read", zap.Int64("char_id", char.ID), zap.Error(err))
 		return s.BuildHMTData(ctx, char)
 	}
-	s.mu.Lock()
-	if seatNum := readIntFromMap(st, "advSeat", 0); seatNum > 0 && s.hmtSeats[seatNum].CID == char.ID {
-		delete(s.hmtSeats, seatNum)
-	}
-	delete(s.hmtPub, char.ID)
-	s.mu.Unlock()
+	seatNum := readIntFromMap(st, "advSeat", 0)
 	st["roomType"] = hmtRoomNone
 	st["advSeat"] = 0
 	delete(st, "startMs")
@@ -232,7 +241,11 @@ func (s *Service) EndHMTRoom(ctx context.Context, char *domainchar.Character, _ 
 		st["pendingExp"] = apptower.ScaleCultivation(expPer*blocks, best)
 		st["pendingSilver"] = apptower.ScaleCultivation(silverPer*blocks, best)
 	}
-	s.saveFeatureMap(ctx, char.ID, domainfeature.FeatureHMTXLS, st)
+	if err := s.saveFeatureMap(ctx, char.ID, domainfeature.FeatureHMTXLS, st); err != nil {
+		s.logger.Error("cultivation not ended", zap.Int64("char_id", char.ID), zap.Error(err))
+		return s.BuildHMTData(ctx, char)
+	}
+	s.leaveHMTSeat(char.ID, seatNum)
 	return s.BuildHMTData(ctx, char)
 }
 
@@ -245,13 +258,19 @@ func (s *Service) ClaimHMTAward(ctx context.Context, charID int64) (*domainchar.
 	if !readBoolFromMap(st, "hasAward") || readIntFromMap(st, "roomType", hmtRoomNone) != hmtRoomNone {
 		return char, s.BuildHMTData(ctx, char), false
 	}
-	char.GainExperience(int64(readIntFromMap(st, "pendingExp", 0)))
-	_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, int64(readIntFromMap(st, "pendingSilver", 0)))
-	_ = s.charRepo.Update(ctx, char)
+	exp, silver := int64(readIntFromMap(st, "pendingExp", 0)), int64(readIntFromMap(st, "pendingSilver", 0))
 	delete(st, "hasAward")
 	delete(st, "pendingExp")
 	delete(st, "pendingSilver")
-	s.saveFeatureMap(ctx, charID, domainfeature.FeatureHMTXLS, st)
+	err := rewards.Settle(ctx, s.charRepo, char, func(c *domainchar.Character) error {
+		c.GainExperience(exp)
+		c.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, silver)
+		return nil
+	}, func() error { return s.saveFeatureMap(ctx, charID, domainfeature.FeatureHMTXLS, st) })
+	if err != nil {
+		s.logger.Error("cultivation reward kept for later", zap.Int64("char_id", charID), zap.Error(err))
+		return char, s.BuildHMTData(ctx, char), false
+	}
 	return char, s.BuildHMTData(ctx, char), true
 }
 
@@ -288,14 +307,17 @@ func (s *Service) EnterHMTAdvRoom(ctx context.Context, charID int64, seatNum int
 	}
 	s.hmtSeats[seatNum] = hmtAdvSeat{CID: charID, Name: char.Name, IconCode: s.portraitFor(char), StartMs: nowMs}
 	s.mu.Unlock()
-	if err := char.DeductCurrency(domainchar.CurrencyExpBattle, meritCost); err != nil {
-		return char, s.BuildHMTData(ctx, char), fmt.Sprintf("Cần %d Chiến tích để vào phòng cao cấp.", meritCost)
-	}
-	_ = s.charRepo.Update(ctx, char)
 	st["roomType"] = hmtRoomAdv
 	st["advSeat"] = seatNum
 	st["startMs"] = nowMs
 	st["advDay"] = today
-	s.saveFeatureMap(ctx, charID, domainfeature.FeatureHMTXLS, st)
+	err := rewards.Settle(ctx, s.charRepo, char, func(c *domainchar.Character) error {
+		return c.DeductCurrency(domainchar.CurrencyExpBattle, meritCost)
+	}, func() error { return s.saveFeatureMap(ctx, charID, domainfeature.FeatureHMTXLS, st) })
+	if err != nil {
+		s.leaveHMTSeat(charID, seatNum)
+		s.logger.Error("cultivation seat refunded", zap.Int64("char_id", charID), zap.Error(err))
+		return char, s.BuildHMTData(ctx, char), hmtNotSaved
+	}
 	return char, s.BuildHMTData(ctx, char), fmt.Sprintf("Đã vào vị trí tu luyện cao cấp số %d (tiêu %d Chiến tích).", seatNum, meritCost)
 }

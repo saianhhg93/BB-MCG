@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"time"
 
+	"mcgame-server/pkg/guard"
+
 	"go.uber.org/zap"
 )
 
@@ -116,9 +118,9 @@ func (c *Connection) RejectConnection(applicationCode string, description string
 	if err != nil {
 		return err
 	}
-	go func() {
+	guard.Go(c.logger, "close rejected connection", func() {
 		time.Sleep(1 * time.Second)
 		c.Close()
-	}()
+	})
 	return nil
 }

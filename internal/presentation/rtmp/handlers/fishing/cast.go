@@ -9,6 +9,7 @@ import (
 
 	appfishing "mcgame-server/internal/application/fishing"
 	"mcgame-server/internal/infrastructure/rtmp"
+	"mcgame-server/pkg/guard"
 
 	"go.uber.org/zap"
 )
@@ -41,7 +42,7 @@ func (h *Handler) startCast(ctx *rtmp.RPCContext, charID int64, npcID int) {
 	h.mu.Unlock()
 	setState(conn, stateFishing)
 	_ = conn.SendCallback("onGathering", map[string]interface{}{"hint": " Đang câu cá", "delay": int(cast.Time / time.Millisecond), "prop": map[string]interface{}{}})
-	go h.wait(conn, charID, cast, stop)
+	guard.Go(h.Logger, "fishing cast", func() { h.wait(conn, charID, cast, stop) })
 }
 
 func (h *Handler) wait(conn *rtmp.Connection, charID int64, cast appfishing.Cast, stop chan struct{}) {

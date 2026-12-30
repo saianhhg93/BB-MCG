@@ -9,6 +9,7 @@ import (
 	"time"
 
 	infraredis "mcgame-server/internal/infrastructure/redis"
+	"mcgame-server/pkg/guard"
 
 	"go.uber.org/zap"
 )
@@ -116,13 +117,15 @@ func (b *HotStateBuffer) StartSync(ctx context.Context, redisClient *infraredis.
 	for {
 		select {
 		case <-ticker.C:
-			if err := b.syncToRedis(ctx, redisClient, logger); err != nil {
-				logger.Warn("Hot state sync failed, will retry",
-					zap.Int64("char_id", b.current.CharID),
-					zap.Error(err))
-			}
+			guard.Do(logger, "hot state sync", func() {
+				if err := b.syncToRedis(ctx, redisClient, logger); err != nil {
+					logger.Warn("Hot state sync failed, will retry",
+						zap.Int64("char_id", b.current.CharID),
+						zap.Error(err))
+				}
+			})
 		case <-b.stopCh:
-			b.syncToRedis(ctx, redisClient, logger)
+			guard.Do(logger, "last hot state sync", func() { _ = b.syncToRedis(ctx, redisClient, logger) })
 			return
 		case <-ctx.Done():
 			return

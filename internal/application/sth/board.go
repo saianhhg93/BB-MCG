@@ -4,7 +4,10 @@ package sth
 import (
 	"context"
 
+	"mcgame-server/internal/application/rewards"
 	domainchar "mcgame-server/internal/domain/character"
+
+	"go.uber.org/zap"
 )
 
 type StopResolution struct {
@@ -19,6 +22,7 @@ func (s *Service) ResolveStop(ctx context.Context, charID int64) StopResolution 
 	if !boolFromMap(st, "pendingStop") {
 		return StopResolution{}
 	}
+	before := rewards.CloneState(st)
 	st["pendingStop"] = false
 	grid := intFromMap(st, "atGridNum", 1)
 	evType := s.resolveGridEventType(grid)
@@ -31,6 +35,8 @@ func (s *Service) ResolveStop(ctx context.Context, charID int64) StopResolution 
 	}
 
 	scoreDelta := 10
+	var gift rewards.Gift
+	var silver, exp int64
 	switch evType {
 	case 14, 15, 16, 17:
 		res.TrapType = evType
@@ -44,21 +50,13 @@ func (s *Service) ResolveStop(ctx context.Context, charID int64) StopResolution 
 			tid = 5302
 			scoreDelta = 100
 		}
-		if s.items != nil && charID > 0 {
-			_ = s.items.GrantItem(ctx, charID, tid, 1)
-		}
+		gift = rewards.Gift{TemplateID: tid, Qty: 1}
 		res.Param = tid
 	case 10:
-		if char != nil {
-			_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, 15000)
-			_ = s.charRepo.Update(ctx, char)
-		}
+		silver = 15000
 		res.Param = 15000
 	case 12:
-		if char != nil {
-			char.GainExperience(20000)
-			_ = s.charRepo.Update(ctx, char)
-		}
+		exp = 20000
 		res.Param = 20000
 	case 9:
 		dest := grid + 4
@@ -72,21 +70,25 @@ func (s *Service) ResolveStop(ctx context.Context, charID int64) StopResolution 
 		res.Param = 1
 	}
 
+	elapsedSec := 0
 	if grid >= STHLastGrid {
 		st["atGridNum"] = 1
 		st["haveGo"] = []int{}
-		elapsedSec := int(s.nowFn().Unix()) - intFromMap(st, "startSec", int(s.nowFn().Unix()))
+		elapsedSec = int(s.nowFn().Unix()) - intFromMap(st, "startSec", int(s.nowFn().Unix()))
 		if elapsedSec < 1 {
 			elapsedSec = 1
 		}
 		st["startSec"] = int(s.nowFn().Unix())
-		if s.repo != nil && char != nil {
-			_ = s.repo.UpsertSTHRanking(ctx, s.WeekKey(), charID, char.Name, scoreDelta, elapsedSec)
-		}
-	} else if s.repo != nil && char != nil {
-		_ = s.repo.UpsertSTHRanking(ctx, s.WeekKey(), charID, char.Name, scoreDelta, 0)
 	}
-	s.saveState(ctx, charID, st)
+	if err := s.payStop(ctx, charID, char, before, st, silver, exp, gift); err != nil {
+		s.logger.Error("treasure board stop not paid, waiting for another try", zap.Int64("char_id", charID), zap.Error(err))
+		return StopResolution{Char: char}
+	}
+	if s.repo != nil && char != nil {
+		if err := s.repo.UpsertSTHRanking(ctx, s.WeekKey(), charID, char.Name, scoreDelta, elapsedSec); err != nil {
+			s.logger.Error("treasure board rank not saved", zap.Int64("char_id", charID), zap.Error(err))
+		}
+	}
 	return res
 }
 

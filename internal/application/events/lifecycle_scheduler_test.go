@@ -52,3 +52,31 @@ func TestLifecycleScheduler_TicksAllServicesAndCleanStop(t *testing.T) {
 	sched.Stop()
 	cancel()
 }
+
+type panickingTicker struct{ rounds atomic.Int32 }
+
+func (p *panickingTicker) Tick(context.Context, time.Time) {
+	p.rounds.Add(1)
+	panic("event is broken")
+}
+
+func TestLifecycleScheduler_OneBrokenEventStopsNothing(t *testing.T) {
+	broken, bb, mk := &panickingTicker{}, &stubLifecycleTicker{}, &stubLifecycleTicker{}
+	sched := NewLifecycleScheduler(broken, bb, mk, zap.NewNop()).WithInterval(5 * time.Millisecond)
+	var left atomic.Int32
+	sched.SetTrialsLifecycle(&stubTrialsTracker{expired: []int64{1, 2}}, func(_ context.Context, id int64) {
+		if id == 1 {
+			panic("first player fails")
+		}
+		left.Add(1)
+	})
+	sched.Start(context.Background())
+	deadline := time.Now().Add(5 * time.Second)
+	for broken.rounds.Load() < 3 && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	sched.Stop()
+	if broken.rounds.Load() < 3 || bb.ticks.Load() < 3 || mk.ticks.Load() < 3 || left.Load() < 3 {
+		t.Fatalf("rounds: broken=%d bloody=%d magic=%d exits=%d", broken.rounds.Load(), bb.ticks.Load(), mk.ticks.Load(), left.Load())
+	}
+}

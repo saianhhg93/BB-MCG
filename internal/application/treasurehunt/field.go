@@ -166,14 +166,18 @@ func (s *Service) BeastBattleEnded(ctx context.Context, ev appcombat.StageBattle
 	if ev.StageFloor != number(hunt) || !hunt.Beasts(ev.EndedAt) {
 		return Standing{}, ErrLate
 	}
-	s.mu.Lock()
-	s.turn(hunt)
-	s.beastAt(id).down = true
-	s.mu.Unlock()
+	s.markBeastDown(hunt, id)
 	bracket, side := BeastSide(id)
 	st, open, err := s.Score(ctx, hunt, bracket, 1-side, domain.BeastPoints)
 	if err == nil && !open {
 		err = ErrLate
 	}
 	return st, err
+}
+
+func (s *Service) markBeastDown(hunt domain.Hunt, id int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.turn(hunt)
+	s.beastAt(id).down = true
 }

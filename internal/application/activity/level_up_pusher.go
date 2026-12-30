@@ -8,6 +8,8 @@ package activity
 import (
 	"context"
 
+	"mcgame-server/pkg/guard"
+
 	"go.uber.org/zap"
 )
 
@@ -37,7 +39,8 @@ func (p *LevelUpActivityPusher) OnLevelUp(ctx context.Context, charID int64, old
 	if newLevel <= oldLevel {
 		return nil
 	}
-	go p.dispatch(context.WithoutCancel(ctx), charID, oldLevel, newLevel)
+	pushCtx := context.WithoutCancel(ctx)
+	guard.Go(p.logger, "level up activity push", func() { p.dispatch(pushCtx, charID, oldLevel, newLevel) })
 	return nil
 }
 

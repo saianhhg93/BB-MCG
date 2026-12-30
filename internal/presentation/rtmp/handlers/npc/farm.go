@@ -19,6 +19,7 @@ import (
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
 	"mcgame-server/pkg/gametime"
+	"mcgame-server/pkg/guard"
 
 	"go.uber.org/zap"
 )
@@ -738,7 +739,7 @@ func (h *Handler) startFarmHarvest(ctx *rtmp.RPCContext, characterID int64, owne
 		return err
 	}
 
-	go func() {
+	guard.Go(h.logger, "farm push", func() {
 		timer := time.NewTimer(5 * time.Second)
 		defer timer.Stop()
 
@@ -756,7 +757,7 @@ func (h *Handler) startFarmHarvest(ctx *rtmp.RPCContext, characterID int64, owne
 		_ = ctx.Connection.SendCallback("quitGathering", nil)
 		_ = ctx.Connection.SendCallback("onSetCharState", map[string]interface{}{"cid": ctx.CharacterID, "state": 1})
 		h.finishFarmHarvest(ctx, characterID, plotNPCID, result, err)
-	}()
+	})
 
 	return nil
 }
@@ -1117,7 +1118,7 @@ func (h *Handler) scheduleFarmGrowthReloads(ctx *rtmp.RPCContext, characterID in
 		}
 	}
 	if !growingAt.IsZero() && growingDelay > 0 {
-		go func() {
+		guard.Go(h.logger, "farm push", func() {
 			time.Sleep(growingDelay)
 			payload, ok := h.buildFarmCropVisualPayload(ctx, characterID, plotNPCID, cropNPCID)
 			if !ok {
@@ -1125,11 +1126,11 @@ func (h *Handler) scheduleFarmGrowthReloads(ctx *rtmp.RPCContext, characterID in
 			}
 			resCode, _ := payload["resCode"].(int64)
 			h.sendFarmGrowthReload(ctx, characterID, plotNPCID, cropNPCID, farmhandler.VisualResCode(plot, resCode, growingAt))
-		}()
+		})
 	}
 
 	if readyDelay > 0 {
-		go func() {
+		guard.Go(h.logger, "farm push", func() {
 			time.Sleep(readyDelay)
 			payload, ok := h.buildFarmCropVisualPayload(ctx, characterID, plotNPCID, cropNPCID)
 			if !ok {
@@ -1138,7 +1139,7 @@ func (h *Handler) scheduleFarmGrowthReloads(ctx *rtmp.RPCContext, characterID in
 			resCode, _ := payload["resCode"].(int64)
 			h.sendFarmGrowthReload(ctx, characterID, plotNPCID, cropNPCID, farmhandler.VisualResCode(plot, resCode, plot.ReadyAt))
 			h.sendFarmRipeNotice(characterID, plotNPCID, cropNPCID)
-		}()
+		})
 	}
 
 	witherAt := h.farmService.GetPlotWitherAt(plot)
@@ -1149,10 +1150,10 @@ func (h *Handler) scheduleFarmGrowthReloads(ctx *rtmp.RPCContext, characterID in
 			return
 		}
 
-		go func() {
+		guard.Go(h.logger, "farm push", func() {
 			time.Sleep(witherDelay)
 			h.sendFarmWither(ctx, characterID, plotNPCID, cropNPCID)
-		}()
+		})
 	}
 }
 

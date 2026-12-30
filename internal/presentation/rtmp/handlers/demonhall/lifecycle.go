@@ -11,6 +11,7 @@ import (
 	appdemonhall "mcgame-server/internal/application/demonhall"
 	domain "mcgame-server/internal/domain/demonhall"
 	"mcgame-server/internal/infrastructure/rtmp"
+	"mcgame-server/pkg/guard"
 
 	"go.uber.org/zap"
 )
@@ -22,16 +23,7 @@ const (
 )
 
 func (h *Handler) Run(ctx context.Context) {
-	ticker := time.NewTicker(tickInterval)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-			h.Tick(ctx, h.Hall.Now())
-		}
-	}
+	guard.Every(ctx, h.Logger, "demon hall event", tickInterval, func() { h.Tick(ctx, h.Hall.Now()) })
 }
 
 func (h *Handler) Tick(ctx context.Context, now time.Time) {
@@ -201,7 +193,17 @@ func (h *Handler) showAll(conn *rtmp.Connection) {
 }
 
 func (h *Handler) refreshSpawns() {
+	fresh := h.syncShown()
+	for _, npcID := range []int{domain.LeaderNPC, domain.KingNPC, domain.ChestNPC} {
+		if fresh[npcID] {
+			h.toHall("onSystemMidMsg", h.npcName(npcID)+" đã xuất hiện!")
+		}
+	}
+}
+
+func (h *Handler) syncShown() map[int]bool {
 	h.mu.Lock()
+	defer h.mu.Unlock()
 	want := map[int]appdemonhall.Spawn{}
 	for _, sp := range h.Hall.Spawns() {
 		want[sp.ID] = sp
@@ -220,12 +222,7 @@ func (h *Handler) refreshSpawns() {
 			h.toHall("onNpcOn", h.arrival(sp))
 		}
 	}
-	h.mu.Unlock()
-	for _, npcID := range []int{domain.LeaderNPC, domain.KingNPC, domain.ChestNPC} {
-		if fresh[npcID] {
-			h.toHall("onSystemMidMsg", h.npcName(npcID)+" đã xuất hiện!")
-		}
-	}
+	return fresh
 }
 
 func (h *Handler) toHall(method string, arg interface{}) {

@@ -72,6 +72,10 @@ func (r *Phase5SunkenMagicKingRepository) ListSunkenRanks(ctx context.Context, w
 	return list, rows.Err()
 }
 
+func (r *Phase5SunkenMagicKingRepository) ReleaseMagicKingAward(ctx context.Context, seasonKey string, charID int64) error {
+	return releaseAward(ctx, r.db, "select player.release_magic_king_award($1, $2)", seasonKey, charID)
+}
+
 func (r *Phase5SunkenMagicKingRepository) UpsertMagicKingEntry(ctx context.Context, entry domainpk.MagicKingEntry, worshipDelta int) error {
 	rawSeats, err := json.Marshal(entry.Seats)
 	if err != nil {

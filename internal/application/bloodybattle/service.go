@@ -139,7 +139,7 @@ func (s *Service) EndEvent(ctx context.Context) {
 				itemID = 4753
 				qty = 2
 			}
-			_, _ = ms.SendSystemMail(
+			_, err := ms.SendSystemMail(
 				ctx,
 				r.CharacterID,
 				"Phần thưởng Huyết Chiến",
@@ -148,6 +148,9 @@ func (s *Service) EndEvent(ctx context.Context) {
 				0,
 				[]domainmail.Attachment{{TemplateID: itemID, StackCount: qty, IsBound: true}},
 			)
+			if err != nil {
+				s.logger.Error("bloody battle reward not mailed", zap.Int64("char_id", r.CharacterID), zap.Int("rank", rankPos), zap.Int64("silver", silver), zap.Int("item_id", itemID), zap.Int("qty", qty), zap.Error(err))
+			}
 		}
 	}
 	if wasActive && b != nil {

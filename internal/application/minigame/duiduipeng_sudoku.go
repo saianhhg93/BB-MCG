@@ -87,17 +87,15 @@ func (s *Service) GetDuiduipengGameInfo(ctx context.Context, charID int64) map[s
 }
 
 func (s *Service) BuyTimesDuiduipengGame(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}) {
-	char, ok := s.deductGold(ctx, charID, duiduiBuyGold)
 	st := s.loadDayState(ctx, charID)
 	dp, _ := s.ensureDuidui(st)
 	times := intFromMap(dp, "times", duiduiDefaultTimes)
+	dp["times"] = times + 1
+	char, ok := s.spend(ctx, charID, duiduiBuyGold, st)
 	if !ok {
 		return char, map[string]interface{}{"flag": false, "times": times}
 	}
-	times++
-	dp["times"] = times
-	s.saveState(ctx, charID, st)
-	return char, map[string]interface{}{"flag": true, "times": times}
+	return char, map[string]interface{}{"flag": true, "times": times + 1}
 }
 
 func (s *Service) MinusDuiduipengGame(ctx context.Context, charID int64, id1 int) map[string]interface{} {
@@ -172,10 +170,7 @@ func (s *Service) GetDuiduipengGameAward(ctx context.Context, charID int64) (*do
 	}
 	dp["claimedScore"] = score
 	dp["claimed"] = true
-	s.saveState(ctx, charID, st)
-	money := int64(delta) * 300
-	exp := int64(delta) * 150
-	c := s.grantRewards(ctx, charID, money, exp, domainchar.CurrencySummerGame, delta/5)
+	c, _ := s.payout(ctx, charID, st, prize{int64(delta) * 300, int64(delta) * 150, domainchar.CurrencySummerGame, delta / 5})
 	return c, map[string]interface{}{"score": score}
 }
 
@@ -255,17 +250,15 @@ func (s *Service) GetSudokuGameInfo(ctx context.Context, charID int64) map[strin
 }
 
 func (s *Service) BuyTimesSudokuGame(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}) {
-	char, ok := s.deductGold(ctx, charID, sudokuBuyGold)
 	st := s.loadDayState(ctx, charID)
 	sd, _ := s.ensureSudoku(st)
 	times := intFromMap(sd, "times", sudokuDefaultTimes)
+	sd["times"] = times + sudokuBuyMovesAmount
+	char, ok := s.spend(ctx, charID, sudokuBuyGold, st)
 	if !ok {
 		return char, map[string]interface{}{"flag": false, "times": times}
 	}
-	times += sudokuBuyMovesAmount
-	sd["times"] = times
-	s.saveState(ctx, charID, st)
-	return char, map[string]interface{}{"flag": true, "times": times}
+	return char, map[string]interface{}{"flag": true, "times": times + sudokuBuyMovesAmount}
 }
 
 func (s *Service) MoveTileSudokuGame(ctx context.Context, charID int64, slotIdx int) map[string]interface{} {
@@ -328,7 +321,6 @@ func (s *Service) GetSudokuGameAward(ctx context.Context, charID int64) (*domain
 	}
 	sd["claimedScore"] = score
 	sd["claimed"] = true
-	s.saveState(ctx, charID, st)
-	c := s.grantRewards(ctx, charID, int64(delta)*250, int64(delta)*120, domainchar.CurrencySummerGame, delta/10)
+	c, _ := s.payout(ctx, charID, st, prize{int64(delta) * 250, int64(delta) * 120, domainchar.CurrencySummerGame, delta / 10})
 	return c, map[string]interface{}{"score": score}
 }

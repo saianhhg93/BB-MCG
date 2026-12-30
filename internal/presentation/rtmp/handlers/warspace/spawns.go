@@ -9,6 +9,7 @@ import (
 
 	"mcgame-server/internal/application/dungeonrun"
 	appwarspace "mcgame-server/internal/application/warspace"
+	"mcgame-server/pkg/guard"
 
 	"go.uber.org/zap"
 )
@@ -18,16 +19,9 @@ const tickInterval = 5 * time.Second
 type spawn struct{ npcID, mapID, x, y int }
 
 func (h *Handler) Run(ctx context.Context) {
-	ticker := time.NewTicker(tickInterval)
-	defer ticker.Stop()
-	for {
-		h.Tick(ctx)
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-		}
-	}
+	tick := func() { h.Tick(ctx) }
+	guard.Do(h.Logger, "war space event", tick)
+	guard.Every(ctx, h.Logger, "war space event", tickInterval, tick)
 }
 
 func (h *Handler) Tick(ctx context.Context) {

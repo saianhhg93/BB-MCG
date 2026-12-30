@@ -10,6 +10,7 @@ import (
 	"go.uber.org/zap"
 
 	"mcgame-server/internal/domain/character"
+	"mcgame-server/pkg/guard"
 )
 
 type transportPayload struct {
@@ -91,10 +92,10 @@ func (s *Server) executeKick(w http.ResponseWriter, _ context.Context, char *cha
 			zap.Error(err))
 	}
 
-	go func() {
+	guard.Go(s.logger, "kick player", func() {
 		time.Sleep(1 * time.Second)
 		conn.Close()
-	}()
+	})
 
 	s.writeJSON(w, http.StatusOK, adminActionResponse{
 		OK:            true,

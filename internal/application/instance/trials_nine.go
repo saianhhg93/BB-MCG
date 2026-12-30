@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	appitem "mcgame-server/internal/application/item"
+	"mcgame-server/internal/application/rewards"
 	"mcgame-server/internal/application/stagerun"
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
@@ -132,10 +133,15 @@ func (s *Service) TrialsAwardTakeDetailed(ctx context.Context, charID int64) *Tr
 			return nil
 		}
 		if s.itemSvc == nil {
-			s.grantPairs(ctx, charID, trialsWeeklyMap[topFloor])
+			old, had := st["at"]
 			st["at"] = weekKey
-			if saveErr := s.stateStore.Save(ctx, charID, domainfeature.FeatureTrials, st); saveErr != nil {
-				return saveErr
+			if err := s.payTrials(ctx, charID, st, trialsWeeklyMap[topFloor], func() {
+				if delete(st, "at"); had {
+					st["at"] = old
+				}
+			}); err != nil {
+				out.Notice = "Không thể nhận thưởng tuần Thí Luyện."
+				return err
 			}
 			out.OK = true
 			out.Notice = "Đã nhận phần thưởng tuần Thí Luyện."
@@ -159,6 +165,14 @@ func (s *Service) TrialsAwardTakeDetailed(ctx context.Context, charID int64) *Tr
 		return nil
 	})
 	return out
+}
+
+func (s *Service) payTrials(ctx context.Context, charID int64, st map[string]interface{}, pairs []AwardPair, unmark func()) error {
+	save := func() error { return s.stateStore.Save(ctx, charID, domainfeature.FeatureTrials, st) }
+	return rewards.Claim(save, func() error { return s.grantPairs(ctx, charID, pairs) }, func() error {
+		unmark()
+		return save()
+	})
 }
 
 func (s *Service) TrialsAwardTake(ctx context.Context, charID int64) (string, bool) {
@@ -201,12 +215,12 @@ func (s *Service) TrialsFirstKillAwardTakeDetailed(ctx context.Context, charID i
 			return nil
 		}
 		if s.itemSvc == nil {
-			s.grantPairs(ctx, charID, trialsFirstKillMap[floor])
 			claimed[fKey] = 1
 			st["a"] = claimed
 			st["nf"] = floor
-			if saveErr := s.stateStore.Save(ctx, charID, domainfeature.FeatureTrials, st); saveErr != nil {
-				return saveErr
+			if err := s.payTrials(ctx, charID, st, trialsFirstKillMap[floor], func() { delete(claimed, fKey) }); err != nil {
+				out.Notice = "Không thể nhận thưởng vượt ải lần đầu."
+				return err
 			}
 		} else {
 			changes, gErr := stagerun.GrantAtomic(ctx, s.itemSvc, charID, s.toRewardGrants(trialsFirstKillMap[floor]), func() error {

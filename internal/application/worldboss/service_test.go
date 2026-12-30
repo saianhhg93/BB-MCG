@@ -34,6 +34,13 @@ func (r *wbTestRepo) UpsertWorldBossProgress(_ context.Context, d time.Time, ent
 	return &cp, nil
 }
 
+func (r *wbTestRepo) ReleaseWorldBossAward(_ context.Context, _ time.Time, charID int64) error {
+	cur := r.rows[charID]
+	cur.AwardClaimed = false
+	r.rows[charID] = cur
+	return nil
+}
+
 func (r *wbTestRepo) ListWorldBossRanks(context.Context, time.Time, int) ([]domaincombat.WorldBossProgress, error) {
 	var out []domaincombat.WorldBossProgress
 	for _, row := range r.rows {

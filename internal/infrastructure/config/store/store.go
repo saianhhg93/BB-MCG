@@ -11,6 +11,8 @@ import (
 	"sync"
 	"time"
 
+	"mcgame-server/pkg/guard"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.uber.org/zap"
 )
@@ -281,7 +283,7 @@ func (s *Store) refreshGateway(ctx context.Context) error {
 			if oldLine.Status == newLine.Status {
 				continue
 			}
-			go handler(newLine, oldLine.Status, newLine.Status)
+			guard.Go(s.log, "gateway line change", func() { handler(newLine, oldLine.Status, newLine.Status) })
 		}
 	}
 
@@ -381,7 +383,7 @@ func (s *Store) refreshKV(ctx context.Context, table string) error {
 	newSnap := s.read()
 	if oldSnap.MaintenanceMode != newSnap.MaintenanceMode {
 		if h := s.maintenanceModeHandlerFn(); h != nil {
-			go h(oldSnap.MaintenanceMode, newSnap.MaintenanceMode)
+			guard.Go(s.log, "maintenance mode change", func() { h(oldSnap.MaintenanceMode, newSnap.MaintenanceMode) })
 		}
 	}
 

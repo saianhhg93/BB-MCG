@@ -13,6 +13,7 @@ import (
 	pkgerrors "mcgame-server/pkg/errors"
 	"mcgame-server/pkg/rtmp"
 	rtmpmsg "mcgame-server/pkg/rtmp/message"
+	"mcgame-server/pkg/guard"
 
 	"github.com/yutopp/go-amf0"
 	"go.uber.org/zap"
@@ -147,7 +148,7 @@ func (c *Connection) handleGlobalConnect(cmd *rtmpmsg.NetConnectionConnect) erro
 		}
 	}
 
-	go c.runOnLineListRetryLoop()
+	guard.Go(c.logger, "online list push", c.runOnLineListRetryLoop)
 
 	return nil
 }
@@ -207,7 +208,7 @@ func (c *Connection) handleSceneConnect(cmd *rtmpmsg.NetConnectionConnect) error
 		c.session.State = 2
 		c.mutex.Unlock()
 
-		go func() {
+		guard.Go(c.logger, "scene entry push", func() {
 			time.Sleep(500 * time.Millisecond)
 			if c.dispatcher != nil {
 				c.logger.Info("Auto-selecting character for line change",
@@ -221,12 +222,12 @@ func (c *Connection) handleSceneConnect(cmd *rtmpmsg.NetConnectionConnect) error
 						zap.Error(err))
 				}
 			}
-		}()
+		})
 	} else {
-		go func() {
+		guard.Go(c.logger, "scene entry push", func() {
 			time.Sleep(500 * time.Millisecond)
 			c.sendOnIclCallback()
-		}()
+		})
 	}
 
 	return nil
@@ -522,14 +523,14 @@ func (c *Connection) StartGlobalPostAuth() {
 	c.session.OnLineListConfirmed = false
 	c.session.OnLineListStop = make(chan struct{})
 	c.mutex.Unlock()
-	go c.runOnLineListRetryLoop()
+	guard.Go(c.logger, "online list push", c.runOnLineListRetryLoop)
 }
 
 func (c *Connection) StartScenePostAuth() {
-	go func() {
+	guard.Go(c.logger, "scene entry push", func() {
 		time.Sleep(500 * time.Millisecond)
 		c.sendOnIclCallback()
-	}()
+	})
 }
 
 func (c *Connection) OnClose() {
