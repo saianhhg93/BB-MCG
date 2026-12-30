@@ -1,8 +1,15 @@
+-- FIX_79: rewards of the 24 stage reward items.
+-- Row ids are taken after max(id), see zzz_fix78 (FIX_105). Column "ord" only keeps the row order.
+-- Safe to run repeatedly.
+
 BEGIN;
 
 DELETE FROM data.data_tbl_item_award WHERE item_id IN (4926,4927,4928,4929,4930,4931,4932,4933,4934,4935,4725,4726,4727,4728,4729,4730,4731,4732,4733,4734,4591,4592,4673,4674);
 
-INSERT INTO data.data_tbl_item_award (id, item_id, award_id, type, count, rate, quality, pre_name_type, payload) VALUES
+INSERT INTO data.data_tbl_item_award (id, item_id, award_id, type, count, rate, quality, pre_name_type, payload)
+SELECT (SELECT coalesce(max(id), 0) FROM data.data_tbl_item_award) + row_number() OVER (ORDER BY v.ord),
+       v.item_id, v.award_id, v.type, v.count, v.rate, v.quality, v.pre_name_type, v.payload
+FROM (VALUES
   (322819, 4926, 3012, 29, 1, 10000, 0, 0, '{"guaranteed": true}'::jsonb),
   (322820, 4926, 2335, 29, 6, 10000, 0, 0, '{"guaranteed": true}'::jsonb),
   (322821, 4926, 4758, 29, 50, 10000, 0, 0, '{"guaranteed": true}'::jsonb),
@@ -107,6 +114,7 @@ INSERT INTO data.data_tbl_item_award (id, item_id, award_id, type, count, rate, 
   (356137, 4591, 238, 35, 500, 10000, 0, 0, '{"guaranteed": true}'::jsonb),
   (131228, 4592, 238, 35, 1500, 10000, 0, 0, '{"guaranteed": true}'::jsonb),
   (356138, 4673, 239, 35, 10, 10000, 0, 0, '{"guaranteed": true}'::jsonb),
-  (356139, 4674, 239, 35, 50, 10000, 0, 0, '{"guaranteed": true}'::jsonb);
+  (356139, 4674, 239, 35, 50, 10000, 0, 0, '{"guaranteed": true}'::jsonb)
+) AS v (ord, item_id, award_id, type, count, rate, quality, pre_name_type, payload);
 
 COMMIT;
