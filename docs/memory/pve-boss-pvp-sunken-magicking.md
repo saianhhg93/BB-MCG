@@ -6,9 +6,9 @@
 - **Migration**: [20261216164650_feat_07_pve_boss_pvp_sunken_magicking.sql](../../supabase/migrations/20261216164650_feat_07_pve_boss_pvp_sunken_magicking.sql)
 
 ## Domain, DB & Application Layout
-- **Domain**: `internal/domain/combat/phase5.go`, `internal/domain/pk/phase5.go`, 9 hằng số trong `internal/domain/statfeature/statfeature.go` (`FeatureBloodBag`, `FeatureTrials`, `FeatureNineFloor`, `FeatureHMTXLS`, `FeatureDota`, `FeatureDXD`, `FeatureCrossContention`, `FeatureCrossPK`, `FeatureSunken`).
+- **Domain**: `internal/domain/combat/phase5.go`, `internal/domain/pk/phase5.go`, 9 hằng số trong `internal/domain/statfeature/statfeature.go` (`FeatureBloodBag`, `FeatureTrials`, `FeatureNineFloor`, `FeatureHMTXLS`, `FeatureDXD`, `FeatureCrossContention`, `FeatureCrossPK`, `FeatureSunken`).
 - **Postgres Repositories**: `phase5_{pve,pvp,sunken_magicking}_repository.go` gọi 18 function `player.*` (`SET search_path TO ''`, có `player.list_pvp_rankings_safe` chống SQLi).
-- **Services & Handlers**: `worldboss`, `bloodybattle`, `instance` (`trials_nine`, `hmt_dota_dxd`), `pk/room_{service,ranks}.go` + `handlers/pk/room.go`, `crosspk/service.go` (Viễn Chinh nằm riêng ở [`expedition`](expedition.md)), `sunken`, `magicking/{service,practice}.go`, `buff/cover.go`, `combat/{phase5_combat,phase5_stub_misc}.go`.
+- **Services & Handlers**: `worldboss`, `bloodybattle`, `instance` (`trials_nine`, `dxd`), `pk/room_{service,ranks}.go` + `handlers/pk/room.go`, `crosspk/service.go` (Viễn Chinh nằm riêng ở [`expedition`](expedition.md)), `sunken`, `magicking/{service,practice}.go`, `buff/cover.go`, `combat/{phase5_combat,phase5_stub_misc}.go`.
 
 ## Critical Wire Contracts & Client Quirks
 - **Blood Bag (`ep`)**: `bloodBagInfo` bắt buộc trả `{prices: {"3": 30, "7": 60, "30": 200}, maxDays: 365}`. `buyBloodBag` hỗ trợ cả `{bt, days}` của H5 (lưu unix-ms `>= 1e11`) và `{bt, bn}` của AS3 (tích điểm). `login_payload.go` đọc `"ep"` thật từ `statFeatureService.GetBloodBagEP`.
@@ -38,7 +38,7 @@
   - **Trials (`Vùng Đất Rèn Luyện`):** Chuyển `trialsPanelInit` từ `phase6events` sang `handlers/instance/trials.go` + `application/instance/trials_panel.go` đọc đúng `FeatureTrials`, reset `n` theo tuần (`TrialsWeekKey`), kẹp `nf` vào `1..5` (tránh `#1069 trialsBtn00`), và **không push `onUpdateTrialsCharData` bên trong `trialsPanelInit`** (tránh loop refresh trên H5). `TrialsStart`/`TrialsOut`/`DotaGotoMap` dùng `scene_transport.go` (`SceneTransporter` / `onSceneEnter`) thay cho `onChangeScene`.
 - **`FIX_27` Scene Transport, `dxdGetIn`, `NineFloor` & `Sunken` Combat Hook (2026-12-18):**
   - `rtmputils.TransportToScene` (`internal/presentation/rtmp/utils/scene_transport.go`) thay thế toàn bộ `onChangeScene` tại `handlers/pk/room.go`, `handlers/maze/handler.go`, `handlers/crosspk/handler.go`, `handlers/minigame/tripletown_quiz.go`, `handlers/bloodybattle/handler.go` (`EnterArena` cập nhật thêm `MapID/PosX/PosY`), `handlers/magicking/handler.go`, `handlers/sunken/handler.go` và `SetOnSunkenExit` ở `cmd/gameserver/main.go`.
-  - **`dxdGetIn` (ID 17):** Tách khỏi `handlers/sunken/handler.go` sang `handlers/instance/handler.go` + `application/instance/hmt_dota_dxd.go` (`DXDMapID = 59`, kiểm tra `registeredDay == todayICT`).
+  - **`dxdGetIn` (ID 17):** Tách khỏi `handlers/sunken/handler.go` sang `handlers/instance/handler.go` + `application/instance/dxd.go` (`DXDMapID = 59`, kiểm tra `registeredDay == todayICT`).
   - **`initNineFloorPanel` (ID 13):** Chuyển từ `phase6events` sang `handlers/instance/handler.go` + `application/instance/trials_nine.go` đọc `FeatureNineFloor`.
   - **`Sunken` (ID 85):** `combat.Service.EndBattle` tại map `621..645` gọi `sunken.Service.OnSunkenBattleEnd` cập nhật `Lives`/`Stage`/`Floor` và tự động gọi `CompleteRun` (đánh dấu `"cleared_"+weekKey` cho cả tổ đội) khi thắng map `645`.
 - **`FIX_28` P1 Upgrades (`2026-12-18`):**
@@ -46,7 +46,7 @@
   - **DXD (`ID 17`):** `application/instance/dxd_lifecycle.go` chạy trên `LifecycleScheduler` (`19:30–20:00` mở đăng ký `flag=1` + `onStartDXDRegister(true)`, `20:00–20:30` thi đấu `flag=2`).
   - **3v3 Matchmaker (`ID 22`):** `pk/room_matchmaker.go` ghép 2 phòng `Queued` qua `StartTeamPVPBattle` (`MaxParticipants=20`), `OnTeamPVPBattleEnd` kết toán ELO + `threePvpPoint`.
   - **TeamCrossPK & CrossContention (`ID 32, 34`):** `crosspk/team_bet.go`, chặn `ClaimTeamAward` khi chưa thi đấu, mời đội `onTeamCrossPKAskMember`; CrossContention từ `FIX_95` là trận đánh thật, xem [`expedition.md`](expedition.md).
-  - **Dota (`ID 44`):** Gom `dotaGetPanelData`/`dotaGetRankAward` về `handlers/instance/dota.go`, thêm `dotaGetWinAward`/`dotaGetLossAward` & thực thể `npcsA/B`, `towersA/B`, `centersA/B`.
+  - **Dota (`ID 44`, đã thay bằng [`FIX_100`](asura-arena.md)):** Gom `dotaGetPanelData`/`dotaGetRankAward` về `handlers/instance/dota.go`, thêm `dotaGetWinAward`/`dotaGetLossAward` & thực thể `npcsA/B`, `towersA/B`, `centersA/B`.
   - **STH (`ID 38`):** `CanEnterTreasureHunt` đẩy `onSTHShowPanel`.
 - **`FIX_29` P2 Upgrades (`2026-12-19`):**
   - **BloodyBattle (`ID 60`):** `secondsUntilNextBBPhase` tính `lastTime` thật tới `19:20/19:30/19:55/20:00` ICT; `EnterArena` kiểm tra `strictWindowFn`; `EndEvent` gửi thư `SendSystemMail` (`StackCount`) cho top `1..20`.
@@ -57,7 +57,7 @@
   - **PetArena (`ID 77`):** Đăng ký 5 RPC `*Activity` (`getPetArenaRankActivity`, `getPetRankAwardActivity`, `getPetArenaSysMsgActivity`, `getPetArenaConfActivity`, `getLastPetArenaRankActivity`), trả untyped `nil` khi chưa báo danh, đổi `ErrNotFound`/`ErrInvalidInput` sang `onSystemMidMsg` thân thiện.
   - **Achievement & Activity:** Đổi `updateAchieveLog` -> `onUpdateAchieve(1, aid, {"done": ts})`; sửa Mojibake `public.gm_settings` (`headline`, `repeat_sys_msgs`); tắt trùng lặp `PANEL_ANNIVERSARY` ở `ID 70, 73` (giữ `ID 63`).
 - **`FIX_31B` Dota & CrossTeamFight (`2026-12-19`):**
-  - **Dota (`ID 44`):** `buildDotaTowerState()` trả `{"now": 1000000, "max": 1000000}` cho `A10..B31`; `rank` đổi sang `map[string]interface{}{}`.
+  - **Dota (`ID 44`, đã thay bằng [`FIX_100`](asura-arena.md)):** `buildDotaTowerState()` trả `{"now": 1000000, "max": 1000000}` cho `A10..B31`; `rank` đổi sang `map[string]interface{}{}`.
   - **CrossTeamFight (`ID 32`):** `awardMap` trả `[]interface{}{1, 3, 4, 9}` (4 map ID hợp lệ), `group` trả `"A"` (map cũ lưu tại `groupVotes`), `betAwardsItems` trả cặp `[threshold, itemId]`, `awards` trả 8 map `{itemIdStr: 1}`.
 - **`FIX_31C` CrossFight 5v5 XML (`2026-12-19`):** Thêm 4 file XML tĩnh `frontend/s/sv/profile/pk/{5v5,5v5charactor,vs,pkconfig}.txt` (`<type>0</type>` để `onGetLastScore` bật `CrossFightPanel.visible = true` cho `ID 31`).
 - **`FIX_36` Classic Instances, Corridor & Quest Callback Arity (`2026-12-20`):**

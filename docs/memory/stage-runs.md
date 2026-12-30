@@ -26,7 +26,7 @@ Shared stage progression framework added in `FIX_79` (reusable by `FIX_80`–`FI
    - Level `130+`, rejects instance/PvP maps, starts real in-place group combat. Progress updates only on win.
    - K3 rewards: first-clear `3627` (*Linh Vũ*) ×2 (+ `3677` *Lông Vũ Ngũ Sắc* ×2 on floors 3/6/9). Daily (1/day shared between normal and direct 20g): `3627 × n` + `3677 × (n/3)`. Normal claim ignores client `floorID` and uses highest digit cleared today.
 3. **Thí Luyện (`instance/trials_run.go`, `trials_nine.go`, `trials_panel.go`, `handlers/instance/trials.go`, `stage_playend.go`, `handlers/npc/trials.go`):**
-   - `TrialsOpen()` is now `true`. `DotaOpen()` and `HMTResetOpen()` stay `false`.
+   - `TrialsOpen()` is now `true`. `DotaOpen()` was removed in `FIX_100`, see [Đấu Trường Tu La](asura-arena.md).
    - K6 maps: F1 `561` (NPC `2098`, 15m), F2 `559` (`2100`, 15m), F3 `558` (`2102`, 20m), F4 `560` (`2099`, 20m), F5 `576` (`2101`, 25m). 3 lives per run.
    - D9 migration (`v = 2`) wipes `kt`, `sc`, `nf`, `n`, `endAt`, `life`, `run` while **preserving `a` and `at`**.
    - Daily attempt reset (5/day at 00:00 ICT) while preserving weekly `kt`. `kt`/`sc` only update on win before `endAt`. Stars: 70/60/40 for 0/1/2 losses (best kept). Does **not** record diary `38` (diary `38` is Kiếp Nạn Vô Ưu only).

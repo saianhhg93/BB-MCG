@@ -68,7 +68,7 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 
 ## Quests, NPCs & Achievements
 
-- [Instance feature gates](memory/instance-runs.md) — closed features (`Dota`, `HMTReset`), blocked empty maps and teleport source checks.
+- [Instance feature gates](memory/instance-runs.md) — blocked empty maps and teleport source checks.
 - [Dungeon runs](memory/dungeon-runs.md) — persistent party-isolated dungeon sessions, the declarative `DungeonSpec` framework, daily final rewards, and Kho Báu Đại Mạc (500–504), Lục Tiên Cảnh (505–509), Thám Hiểm Di Tích (582–588), Mê Huyễn Động (2003, 2004), Trở Về Lang Huyệt (510–514), Liệt Diễm Thâm Uyên (517–520), Quỷ Hút Máu (69).
 - [Ảo Ma Tháp](memory/ao-ma-thap.md) — `FIX_83` one guardian per floor up to 400, challenge form, floor 252 shortcut, weekly ranking and reset, cultivation bonus, M43 numbers.
 - [Sunken City](memory/sunken-city.md) — Thành Phố Chìm Đắm as a five-stage dungeon run: 24 floor mechanics, the Sea King, weekly attempt, curse, ranking, M42 numbers and `SUNKEN_TEST_ROUTE`.
@@ -96,6 +96,7 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 - [Đoạt Bảo Kỳ Binh](memory/treasure-hunt.md) — thứ bảy 19:00–20:10 ở map 101, hai đội Đỏ và Xanh, Thủ Hộ Thú, ghép cặp, đào kho báu, hoàn phí và số tự đặt (`FIX_97`).
 - [Ảo Cảnh Tầm Bảo](memory/mirage-maze.md) — chủ nhật cách tuần 15:00–17:00, 20 tầng ở map 538–557, chìa khóa, bùa, rương, bảng hạng và số tự đặt (`FIX_98`).
 - [Trận Chiến Achilles](memory/achilles-arena.md) — thứ bảy 19:00–22:00 ở map 60, ghép cặp mỗi 2 phút, truy sát bằng Gai Achilles, Anh Hùng Bảng (`FIX_99`).
+- [Đấu Trường Tu La](memory/asura-arena.md) — thứ bảy 15:30–18:00 ở map 78, hai phe, ba đường, phá tháp và thành, túi quà theo phe và theo hạng (`FIX_100`).
 - [Mini-Games System](memory/minigames.md) — `FEAT_08B` 52 RPCs (`Duiduipeng`, `Sudoku`, `SmallGame`, `HorseRace`, `Monopoly`, `Diabetes`, `Wasteland`, `XCDS`, `TripleTown`, `Hula`, `Quiz/Tickets/MQDT`, `CardGamePoker` incl. `FIX_24` `CardGamePoker` 5-RPC flow & anti-dupe).
 - [Events, Lottery, Welfare & Flop Pass](memory/events-lottery-floppass.md) — `FEAT_08C` 93 RPCs (`lotto`, `floppass`, `phase6events` incl. WaWa, Anniversary, Commercial/Welfare, MYTC, TXKC, MCZD, Seasonal, and final 3 stubs -> `0` compat / `0` stub remaining).
 - [TBL_ANSWER](database/details/TBL_ANSWER.md) — 3627 quiz questions; t/a/b/c/d/r fields for Maze and Answer panel events.
