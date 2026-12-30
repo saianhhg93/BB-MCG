@@ -3,61 +3,6 @@
 import { useCallback } from "react"
 import { toast as sonnerToast } from "sonner"
 
-export function useEventActions() {
-    const toggleEventStatus = useCallback(
-        (
-            eventId: string,
-            events: any[],
-            setEvents: (events: any[]) => void
-        ) => {
-            setEvents(
-                events.map((e: any) =>
-                    e.id === eventId ? { ...e, active: !e.active } : e
-                )
-            )
-
-            const event = events.find((e: any) => e.id === eventId)
-            const newStatus = !event?.active
-
-            if (newStatus) {
-                sonnerToast.success(`${event?.name} activated`, {
-                    description: "Event is now active",
-                })
-            } else {
-                sonnerToast.warning(`${event?.name} deactivated`, {
-                    description: "Event has been deactivated",
-                })
-            }
-        },
-        []
-    )
-
-    const createEvent = useCallback(() => {
-        sonnerToast.success("Event created!", {
-            description: "New event has been created and activated.",
-        })
-    }, [])
-
-    const saveEvent = useCallback((eventName?: string) => {
-        sonnerToast.success("Changes saved", {
-            description: `Configuration for ${eventName} has been updated.`,
-        })
-    }, [])
-
-    const deleteEvent = useCallback((eventName: string) => {
-        sonnerToast.error("Event deleted", {
-            description: `${eventName} has been removed from the system.`,
-        })
-    }, [])
-
-    return {
-        toggleEventStatus,
-        createEvent,
-        saveEvent,
-        deleteEvent,
-    }
-}
-
 export function useServerActions() {
     const restartServer = useCallback((serverName: string) => {
         sonnerToast.success("Server restarted", {

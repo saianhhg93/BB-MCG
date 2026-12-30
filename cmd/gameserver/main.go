@@ -759,6 +759,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	shopHandler.SetQuestNotifyHelper(questNotify)
 	npcHandler.SetQuestNotifyHelper(questNotify)
 	shopHandler.RegisterHandlers(dispatcher)
+	startGMEvents(cleanupCtx, log, configStore, gameDataManager, rtmpServer)
 
 	runeService := apprune.NewService(statFeatureRepo, log)
 	runeService.SetDecoRuneSlotWriter(decoHoleService)

@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
     CalendarCheck,
+    CalendarClock,
     CalendarDays,
     ChevronLeft,
     ChevronRight,
@@ -83,6 +84,11 @@ const navItems: NavItem[] = [
         title: "Quà rơi Boss",
         href: "/dashboard/boss-loot",
         icon: Swords,
+    },
+    {
+        title: "Sự kiện & hệ số",
+        href: "/dashboard/events",
+        icon: CalendarClock,
     },
     {
         title: "Hoạt động",

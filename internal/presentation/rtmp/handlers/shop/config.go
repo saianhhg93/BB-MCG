@@ -3,6 +3,7 @@ package shop
 
 import (
 	"fmt"
+	"slices"
 
 	appshop "mcgame-server/internal/application/shop"
 	"mcgame-server/internal/gamedata"
@@ -168,7 +169,11 @@ func buildSystemShopConfigEntries(gd *gamedata.Manager) []string {
 	if !hasOverrides {
 		return nil
 	}
+	return allShopConfigEntries(gd)
+}
 
+func allShopConfigEntries(gd *gamedata.Manager) []string {
+	now := gametime.Now()
 	emitted := make(map[int64]struct{})
 	var entries []string
 	appendSlotEntry := func(slotID int64, sid int, itemID, itemType, gold, money, point int64, pType1, pNum1 int64, gt, saleFlag, amount, quality, r, pos, st int, enabled bool, includeFull bool) {
@@ -240,6 +245,25 @@ func buildSystemShopConfigEntries(gd *gamedata.Manager) []string {
 	return entries
 }
 
+func shopConfigBatches(entries []string) [][]interface{} {
+	var out [][]interface{}
+	for chunk := range slices.Chunk(entries, shopConfigBatchSize) {
+		batch := make([]interface{}, 0, len(chunk))
+		for _, entry := range chunk {
+			batch = append(batch, entry)
+		}
+		out = append(out, []interface{}{0, "", batch})
+	}
+	return out
+}
+
+func ShopConfigBatches(gd *gamedata.Manager) [][]interface{} {
+	if gd == nil {
+		return nil
+	}
+	return shopConfigBatches(allShopConfigEntries(gd))
+}
+
 func (h *Handler) GetShopConfig(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if ctx != nil && ctx.Connection != nil && ctx.Connection.IsWebSocket() && !ctx.Connection.IsGlobalConnection() && h.gameData != nil {
 		if err := ctx.Connection.SendCallback("onShopTables", appshop.BuildShopTablesPayload(h.gameData)); err != nil {
@@ -256,16 +280,7 @@ func (h *Handler) GetShopConfig(ctx *rtmp.RPCContext, args []interface{}) (inter
 		return nil, nil
 	}
 
-	for start := 0; start < len(entries); start += shopConfigBatchSize {
-		end := start + shopConfigBatchSize
-		if end > len(entries) {
-			end = len(entries)
-		}
-		batch := make([]interface{}, 0, end-start)
-		for _, entry := range entries[start:end] {
-			batch = append(batch, entry)
-		}
-		result := []interface{}{0, "", batch}
+	for _, result := range shopConfigBatches(entries) {
 		if err := ctx.Connection.SendCallback("onGetShopConfig", result); err != nil {
 			h.logger.Error("Failed to send onGetShopConfig callback", zap.Uint32("conn_id", ctx.ConnID), zap.Error(err))
 			break

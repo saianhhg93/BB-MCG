@@ -88,28 +88,6 @@ export const ServerSchema = z.object({
 
 export type Server = z.infer<typeof ServerSchema>
 
-// Event Schemas
-export const EventSchema = z.object({
-    id: z.string(),
-    name: z.string(),
-    description: z.string(),
-    type: z.enum(["exp_boost", "drop_rate", "special", "holiday"]),
-    active: z.boolean(),
-    startTime: z.string(),
-    endTime: z.string(),
-    schedule: z.array(
-        z.object({
-            dayOfWeek: z.number(),
-            startHour: z.number(),
-            endHour: z.number(),
-            expMultiplier: z.number().optional(),
-            dropMultiplier: z.number().optional(),
-        })
-    ),
-})
-
-export type GameEvent = z.infer<typeof EventSchema>
-
 // Transaction Schemas
 export const TransactionSchema = z.object({
     id: z.string(),

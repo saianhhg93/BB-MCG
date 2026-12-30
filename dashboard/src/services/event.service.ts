@@ -1,44 +1,21 @@
-/**
- * Event API service
- */
-
-import { DASHBOARD_API_ENDPOINTS } from "@/lib/api/endpoints"
+import type { GMEvent, GMEventInput } from "@/lib/gm-events"
 import { fetchAPI } from "./api"
-import { GameEvent } from "@/types"
 
 export const eventService = {
-    async getAll() {
-        return fetchAPI<GameEvent[]>(DASHBOARD_API_ENDPOINTS.events)
+    async list(): Promise<GMEvent[]> {
+        const res = await fetchAPI<{ items: GMEvent[] }>("/gm-events")
+        return res.items
     },
 
-    async getById(id: string) {
-        return fetchAPI<GameEvent>(DASHBOARD_API_ENDPOINTS.eventByID(id))
-    },
-
-    async create(data: Omit<GameEvent, "id" | "createdAt" | "updatedAt">) {
-        return fetchAPI<GameEvent>(DASHBOARD_API_ENDPOINTS.events, {
-            method: "POST",
-            body: JSON.stringify(data),
+    async save(id: number | null, event: GMEventInput): Promise<GMEvent> {
+        const res = await fetchAPI<{ item: GMEvent }>("/gm-events", {
+            method: id === null ? "POST" : "PUT",
+            body: JSON.stringify(id === null ? event : { ...event, id }),
         })
+        return res.item
     },
 
-    async update(id: string, data: Partial<GameEvent>) {
-        return fetchAPI<GameEvent>(DASHBOARD_API_ENDPOINTS.eventByID(id), {
-            method: "PATCH",
-            body: JSON.stringify(data),
-        })
-    },
-
-    async delete(id: string) {
-        return fetchAPI<void>(DASHBOARD_API_ENDPOINTS.eventByID(id), {
-            method: "DELETE",
-        })
-    },
-
-    async toggleStatus(id: string, active: boolean) {
-        return fetchAPI<GameEvent>(DASHBOARD_API_ENDPOINTS.eventToggle(id), {
-            method: "PATCH",
-            body: JSON.stringify({ active }),
-        })
+    async remove(id: number): Promise<void> {
+        await fetchAPI(`/gm-events?id=${id}`, { method: "DELETE" })
     },
 }

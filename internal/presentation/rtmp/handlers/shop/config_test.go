@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -81,7 +83,7 @@ func (s *stubShopGameDataRepo) CountByTable(ctx context.Context, tableName strin
 }
 
 func (s *stubShopGameDataRepo) GetTableNames(ctx context.Context) ([]string, error) {
-	return []string{"TBL_SHOP_SLOT"}, nil
+	return slices.Collect(maps.Keys(s.tables)), nil
 }
 
 func mustLoadShopSlotManager(t *testing.T, slots []string) *gamedata.Manager {

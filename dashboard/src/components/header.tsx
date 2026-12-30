@@ -66,8 +66,8 @@ const PAGE_HEADER_META: Record<string, { title: string; description: string }> =
             description: "Theo dõi giao dịch, cửa hàng và cảnh báo kinh tế",
         },
         "/dashboard/events": {
-            title: "Quản lý sự kiện",
-            description: "Cấu hình và vận hành các sự kiện trong game",
+            title: "Sự kiện & hệ số",
+            description: "Hẹn giờ nhân kinh nghiệm, bạc, rơi đồ, cường hoá, giảm giá shop và thông báo",
         },
         "/dashboard/gift-codes": {
             title: "Quản lý Mã quà tặng",

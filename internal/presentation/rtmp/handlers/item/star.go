@@ -9,6 +9,7 @@ import (
 	"strconv"
 
 	appitem "mcgame-server/internal/application/item"
+	"mcgame-server/internal/domain/gmevent"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
 
@@ -28,13 +29,16 @@ var starSuccessRates = [11]int{100, 100, 100, 90, 80, 70, 60, 50, 30, 30, 30}
 var starBuffedRates = [11]int{100, 100, 100, 100, 100, 95, 80, 70, 45, 45, 45}
 
 func (h *Handler) starRates(ctx context.Context, charID int64) [11]int {
-	if h.buffService != nil && h.buffService.HasActiveBuff(ctx, charID, starRateBuffID) {
-		return starBuffedRates
-	}
+	rates, bonus := starSuccessRates, 1.0
 	if h.configStore != nil {
-		return h.configStore.RateTuning().EquipStarRates
+		rates, bonus = h.configStore.RateTuning().EquipStarRates, h.configStore.EventEffects().Upgrade
 	}
-	return starSuccessRates
+	if h.buffService != nil && h.buffService.HasActiveBuff(ctx, charID, starRateBuffID) {
+		for i, rate := range gmevent.ScaleRates(starBuffedRates, bonus) {
+			rates[i] = max(rates[i], rate)
+		}
+	}
+	return rates
 }
 
 func starSuccessRate(rates [11]int, currentStar int, stoneCount int) int {

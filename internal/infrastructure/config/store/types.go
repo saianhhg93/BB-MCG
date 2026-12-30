@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"strings"
 	"time"
+
+	"mcgame-server/internal/domain/gmevent"
 )
 
 type GatewayLine struct {
@@ -23,7 +25,8 @@ type GatewayLine struct {
 func (g GatewayLine) IsOnline() bool { return g.Status == "online" }
 
 type snapshot struct {
-	Lines []GatewayLine
+	Lines  []GatewayLine
+	Events []gmevent.Event
 
 	MaintenanceMode       bool
 	LoginEnabled          bool

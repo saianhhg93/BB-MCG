@@ -92,11 +92,6 @@ export const DASHBOARD_API_ENDPOINTS = {
     economyShopPrice: (itemId: string | number) =>
         joinPathSegments("economy", "shop", itemId, "price"),
     economyCompensateAll: "/economy/compensate-all",
-    events: "/events",
-    eventByID: (eventId: string | number) =>
-        joinPathSegments("events", eventId),
-    eventToggle: (eventId: string | number) =>
-        joinPathSegments("events", eventId, "toggle"),
     servers: "/servers",
     serverByID: (serverId: string | number) =>
         joinPathSegments("servers", serverId),

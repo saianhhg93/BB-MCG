@@ -1,6 +1,13 @@
 "use client"
 
-import { useState } from "react"
+import { useCallback, useEffect, useState } from "react"
+import { ChevronLeft, ChevronRight, Edit, Plus, Trash2 } from "lucide-react"
+import { toast } from "sonner"
+
+import { EventDialog } from "@/components/events/event-dialog"
+import { WeekCalendar } from "@/components/events/week-calendar"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import {
     Card,
     CardContent,
@@ -8,525 +15,239 @@ import {
     CardHeader,
     CardTitle,
 } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
-import { Label } from "@/components/ui/label"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select"
-import { Slider } from "@/components/ui/slider"
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from "@/components/ui/dialog"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import {
-    Calendar,
-    Clock,
-    TrendingUp,
-    Package,
-    Plus,
-    Edit,
-    Trash2,
-} from "lucide-react"
-import { toast } from "sonner"
-import { DatePicker } from "@/components/ui/date-picker"
+    DAY_MS,
+    GAME_TIME_ZONE,
+    type EventStatus,
+    type GMEvent,
+    type GMEventInput,
+    describeEffects,
+    eventStatus,
+    startOfGameWeek,
+} from "@/lib/gm-events"
+import { getErrorMessage } from "@/services/api"
+import { eventService } from "@/services/event.service"
 
-// Constants
-import { EVENT_TYPES, DAYS_OF_WEEK } from "@/constants/events"
+const STATUS: Record<
+    EventStatus,
+    { label: string; variant: "default" | "secondary" | "outline" }
+> = {
+    running: { label: "Đang chạy", variant: "default" },
+    scheduled: { label: "Sắp tới", variant: "secondary" },
+    ended: { label: "Đã kết thúc", variant: "outline" },
+    disabled: { label: "Đang tắt", variant: "outline" },
+}
 
-// Hooks
-import { useToggle } from "@/hooks/use-common"
-import { useEventActions } from "@/hooks/use-actions"
+const REPEAT_LABEL = { 0: "Một lần", 1: "Lặp hàng ngày", 7: "Lặp hàng tuần" }
 
-// Types
-import type { GameEvent } from "@/types"
+const dateTime = new Intl.DateTimeFormat("vi-VN", {
+    timeZone: GAME_TIME_ZONE,
+    dateStyle: "short",
+    timeStyle: "short",
+})
 
 export default function EventsPage() {
-    // State
-    const [events, setEvents] = useState<GameEvent[]>([])
-    const [selectedEvent, setSelectedEvent] = useState<GameEvent | null>(null)
-    const [isCreateDialogOpen, setIsCreateDialogOpen] = useToggle(false)
-    const [isEditDialogOpen, setIsEditDialogOpen] = useToggle(false)
-    const [eventStartDate, setEventStartDate] = useState<Date>()
-    const [eventEndDate, setEventEndDate] = useState<Date>()
+    const [events, setEvents] = useState<GMEvent[]>([])
+    const [loading, setLoading] = useState(true)
+    const [busy, setBusy] = useState(false)
+    const [now, setNow] = useState(() => Date.now())
+    const [week, setWeek] = useState(0)
+    const [editing, setEditing] = useState<GMEvent | null>(null)
+    const [dialogOpen, setDialogOpen] = useState(false)
 
-    // Actions
-    const {
-        toggleEventStatus: handleToggleEventStatus,
-        createEvent,
-        saveEvent,
-        deleteEvent,
-    } = useEventActions()
+    const load = useCallback(async () => {
+        try {
+            setEvents(await eventService.list())
+        } catch (error) {
+            toast.error(getErrorMessage(error))
+        } finally {
+            setLoading(false)
+        }
+    }, [])
 
-    // Handlers
-    const toggleEventStatus = (eventId: string) => {
-        handleToggleEventStatus(eventId, events, setEvents)
+    useEffect(() => {
+        void load()
+        const timer = setInterval(() => setNow(Date.now()), 15_000)
+        return () => clearInterval(timer)
+    }, [load])
+
+    const run = async (work: () => Promise<unknown>, done: string) => {
+        setBusy(true)
+        try {
+            await work()
+            toast.success(done)
+            await load()
+            return true
+        } catch (error) {
+            toast.error(getErrorMessage(error))
+            return false
+        } finally {
+            setBusy(false)
+        }
     }
 
-    const handleCreateEvent = () => {
-        createEvent()
-        setIsCreateDialogOpen(false)
+    const openDialog = (event: GMEvent | null) => {
+        setEditing(event)
+        setDialogOpen(true)
     }
 
-    const handleSaveEvent = () => {
-        saveEvent(selectedEvent?.name)
-        setIsEditDialogOpen(false)
+    const save = async (input: GMEventInput) => {
+        const saved = await run(
+            () => eventService.save(editing?.id ?? null, input),
+            "Đã lưu sự kiện"
+        )
+        if (saved) setDialogOpen(false)
     }
 
-    const handleDeleteEvent = (eventId: string, eventName: string) => {
-        deleteEvent(eventName)
-        setEvents(events.filter(e => e.id !== eventId))
-        setIsEditDialogOpen(false)
+    const toggle = ({ id, ...input }: GMEvent) =>
+        run(
+            () => eventService.save(id, { ...input, enabled: !input.enabled }),
+            input.enabled ? "Đã tắt sự kiện" : "Đã bật sự kiện"
+        )
+
+    const remove = (event: GMEvent) => {
+        if (!window.confirm(`Xoá sự kiện "${event.name}"?`)) return
+        void run(() => eventService.remove(event.id), "Đã xoá sự kiện")
     }
 
-    const handleSelectEvent = (event: GameEvent) => {
-        setSelectedEvent(event)
-        if (event.startTime) setEventStartDate(new Date(event.startTime))
-        if (event.endTime) setEventEndDate(new Date(event.endTime))
-        setIsEditDialogOpen(true)
-    }
-
-    const getEventColor = (type: keyof typeof EVENT_TYPES) =>
-        EVENT_TYPES[type].color
-    const getEventLabel = (type: keyof typeof EVENT_TYPES) =>
-        EVENT_TYPES[type].label
+    const weekStart = startOfGameWeek(now) + week * 7 * DAY_MS
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center justify-end">
-                <Dialog
-                    open={isCreateDialogOpen}
-                    onOpenChange={setIsCreateDialogOpen}
-                >
-                    <DialogTrigger asChild>
-                        <Button>
-                            <Plus className="h-4 w-4 mr-2" />
-                            Create new event
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent className="max-w-2xl">
-                        <DialogHeader>
-                            <DialogTitle>Create new event</DialogTitle>
-                            <DialogDescription>
-                                Set up information and configuration for the new
-                                event
-                            </DialogDescription>
-                        </DialogHeader>
-                        <div className="space-y-4 py-4">
-                            <div>
-                                <Label htmlFor="event-name">Event name</Label>
-                                <Input
-                                    id="event-name"
-                                    placeholder="Enter event name..."
-                                />
-                            </div>
-                            <div>
-                                <Label htmlFor="event-type">Event type</Label>
-                                <Select>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select event type" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {Object.entries(EVENT_TYPES).map(
-                                            ([key, { label }]) => (
-                                                <SelectItem
-                                                    key={key}
-                                                    value={key}
-                                                >
-                                                    {label}
-                                                </SelectItem>
-                                            )
-                                        )}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <Label>Start time</Label>
-                                    <DatePicker
-                                        value={eventStartDate}
-                                        onChange={setEventStartDate}
-                                        placeholder="Select start date"
-                                    />
-                                </div>
-                                <div>
-                                    <Label>End time</Label>
-                                    <DatePicker
-                                        value={eventEndDate}
-                                        onChange={setEventEndDate}
-                                        placeholder="Select end date"
-                                    />
-                                </div>
-                            </div>
-                            <div>
-                                <Label htmlFor="description">Description</Label>
-                                <Textarea
-                                    id="description"
-                                    placeholder="Describe the event..."
-                                />
-                            </div>
-                        </div>
-                        <div className="flex justify-end gap-2">
-                            <Button
-                                variant="outline"
-                                onClick={() => setIsCreateDialogOpen(false)}
-                            >
-                                Cancel
-                            </Button>
-                            <Button onClick={handleCreateEvent}>
-                                Create event
-                            </Button>
-                        </div>
-                    </DialogContent>
-                </Dialog>
-            </div>
-
-            {events.length === 0 ? (
-                <Card>
-                    <CardContent className="py-8">
-                        <p className="text-sm text-muted-foreground text-center">
-                            No events configured.
-                        </p>
-                    </CardContent>
-                </Card>
-            ) : (
-                <div className="grid gap-6 md:grid-cols-2">
-                    {events.map(event => (
-                        <Card key={event.id}>
-                            <CardHeader>
-                                <div className="flex items-start justify-between">
-                                    <div className="flex-1">
-                                        <div className="flex items-center gap-2 mb-1">
-                                            <CardTitle className="text-lg">
-                                                {event.name}
-                                            </CardTitle>
-                                            <Badge
-                                                className={`${getEventColor(event.type as keyof typeof EVENT_TYPES)} text-white`}
-                                            >
-                                                {getEventLabel(
-                                                    event.type as keyof typeof EVENT_TYPES
-                                                )}
-                                            </Badge>
-                                        </div>
-                                        <CardDescription>
-                                            {event.description}
-                                        </CardDescription>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <Switch
-                                            checked={event.active}
-                                            onCheckedChange={() =>
-                                                toggleEventStatus(event.id)
-                                            }
-                                        />
-                                        <Badge
-                                            variant={
-                                                event.active
-                                                    ? "success"
-                                                    : "secondary"
-                                            }
-                                        >
-                                            {event.active
-                                                ? "Active"
-                                                : "Inactive"}
-                                        </Badge>
-                                    </div>
-                                </div>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="space-y-4">
-                                    <div className="flex items-center gap-4 text-sm">
-                                        <div className="flex items-center gap-1">
-                                            <Calendar className="h-4 w-4 text-muted-foreground" />
-                                            <span>
-                                                Start: {event.startTime}
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-4 text-sm">
-                                        <div className="flex items-center gap-1">
-                                            <Clock className="h-4 w-4 text-muted-foreground" />
-                                            <span>End: {event.endTime}</span>
-                                        </div>
-                                    </div>
-
-                                    <div className="pt-4 border-t">
-                                        <p className="text-sm font-medium mb-3">
-                                            Schedule configuration
-                                        </p>
-                                        <div className="space-y-2">
-                                            {event.schedule.map(
-                                                (schedule, index) => (
-                                                    <div
-                                                        key={index}
-                                                        className="bg-muted/50 rounded-lg p-3"
-                                                    >
-                                                        <div className="grid grid-cols-2 gap-2 text-sm">
-                                                            <div>
-                                                                <span className="text-muted-foreground">
-                                                                    Day:{" "}
-                                                                </span>
-                                                                <span className="font-medium">
-                                                                    {
-                                                                        DAYS_OF_WEEK[
-                                                                            schedule
-                                                                                .dayOfWeek
-                                                                        ]
-                                                                    }
-                                                                </span>
-                                                            </div>
-                                                            <div>
-                                                                <span className="text-muted-foreground">
-                                                                    Time:{" "}
-                                                                </span>
-                                                                <span className="font-medium">
-                                                                    {
-                                                                        schedule.startHour
-                                                                    }
-                                                                    :00 -{" "}
-                                                                    {
-                                                                        schedule.endHour
-                                                                    }
-                                                                    :00
-                                                                </span>
-                                                            </div>
-                                                            {schedule.expMultiplier && (
-                                                                <div className="flex items-center gap-1">
-                                                                    <TrendingUp className="h-3 w-3 text-blue-500" />
-                                                                    <span className="text-muted-foreground">
-                                                                        EXP:{" "}
-                                                                    </span>
-                                                                    <span className="font-medium text-blue-500">
-                                                                        x
-                                                                        {
-                                                                            schedule.expMultiplier
-                                                                        }
-                                                                    </span>
-                                                                </div>
-                                                            )}
-                                                            {schedule.dropMultiplier && (
-                                                                <div className="flex items-center gap-1">
-                                                                    <Package className="h-3 w-3 text-green-500" />
-                                                                    <span className="text-muted-foreground">
-                                                                        Drop:{" "}
-                                                                    </span>
-                                                                    <span className="font-medium text-green-500">
-                                                                        x
-                                                                        {
-                                                                            schedule.dropMultiplier
-                                                                        }
-                                                                    </span>
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                )
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    <div className="flex gap-2 pt-2">
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            className="flex-1"
-                                            onClick={() =>
-                                                handleSelectEvent(event)
-                                            }
-                                        >
-                                            <Edit className="h-4 w-4 mr-1" />
-                                            Edit
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() =>
-                                                handleDeleteEvent(
-                                                    event.id,
-                                                    event.name
-                                                )
-                                            }
-                                        >
-                                            <Trash2 className="h-4 w-4" />
-                                        </Button>
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    ))}
-                </div>
-            )}
-
-            {/* Edit Dialog */}
-            <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-                <DialogContent className="max-w-2xl">
-                    <DialogHeader>
-                        <DialogTitle>
-                            Edit event - {selectedEvent?.name}
-                        </DialogTitle>
-                    </DialogHeader>
-                    <Tabs defaultValue="info">
-                        <TabsList className="grid w-full grid-cols-2">
-                            <TabsTrigger value="info">Info</TabsTrigger>
-                            <TabsTrigger value="schedule">
-                                Schedule & Rates
-                            </TabsTrigger>
-                        </TabsList>
-                        <TabsContent value="info" className="space-y-4">
-                            <div>
-                                <Label>Event name</Label>
-                                <Input defaultValue={selectedEvent?.name} />
-                            </div>
-                            <div>
-                                <Label>Description</Label>
-                                <Textarea
-                                    defaultValue={selectedEvent?.description}
-                                />
-                            </div>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <Label>Start time</Label>
-                                    <DatePicker
-                                        value={eventStartDate}
-                                        onChange={setEventStartDate}
-                                        placeholder="Select start date"
-                                    />
-                                </div>
-                                <div>
-                                    <Label>End time</Label>
-                                    <DatePicker
-                                        value={eventEndDate}
-                                        onChange={setEventEndDate}
-                                        placeholder="Select end date"
-                                    />
-                                </div>
-                            </div>
-                        </TabsContent>
-                        <TabsContent value="schedule" className="space-y-4">
-                            <p className="text-sm text-muted-foreground">
-                                Configure EXP and Drop rates by time slot
-                            </p>
-                            {selectedEvent?.schedule.map((schedule, index) => (
-                                <Card key={index}>
-                                    <CardContent className="pt-6">
-                                        <div className="space-y-4">
-                                            <div>
-                                                <Label>Day of week</Label>
-                                                <Select
-                                                    defaultValue={schedule.dayOfWeek.toString()}
-                                                >
-                                                    <SelectTrigger>
-                                                        <SelectValue />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        {DAYS_OF_WEEK.map(
-                                                            (day, i) => (
-                                                                <SelectItem
-                                                                    key={i}
-                                                                    value={i.toString()}
-                                                                >
-                                                                    {day}
-                                                                </SelectItem>
-                                                            )
-                                                        )}
-                                                    </SelectContent>
-                                                </Select>
-                                            </div>
-                                            <div className="grid grid-cols-2 gap-4">
-                                                <div>
-                                                    <Label>Start hour</Label>
-                                                    <Input
-                                                        type="number"
-                                                        min="0"
-                                                        max="23"
-                                                        defaultValue={
-                                                            schedule.startHour
-                                                        }
-                                                    />
-                                                </div>
-                                                <div>
-                                                    <Label>End hour</Label>
-                                                    <Input
-                                                        type="number"
-                                                        min="0"
-                                                        max="23"
-                                                        defaultValue={
-                                                            schedule.endHour
-                                                        }
-                                                    />
-                                                </div>
-                                            </div>
-                                            {schedule.expMultiplier !==
-                                                undefined && (
-                                                <div>
-                                                    <Label>
-                                                        EXP Multiplier: x
-                                                        {schedule.expMultiplier}
-                                                    </Label>
-                                                    <Slider
-                                                        defaultValue={[
-                                                            schedule.expMultiplier *
-                                                                50,
-                                                        ]}
-                                                        max={500}
-                                                        step={50}
-                                                        className="mt-2"
-                                                    />
-                                                </div>
-                                            )}
-                                            {schedule.dropMultiplier !==
-                                                undefined && (
-                                                <div>
-                                                    <Label>
-                                                        Drop Multiplier: x
-                                                        {
-                                                            schedule.dropMultiplier
-                                                        }
-                                                    </Label>
-                                                    <Slider
-                                                        defaultValue={[
-                                                            schedule.dropMultiplier *
-                                                                50,
-                                                        ]}
-                                                        max={500}
-                                                        step={50}
-                                                        className="mt-2"
-                                                    />
-                                                </div>
-                                            )}
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                            ))}
-                            <Button variant="outline" className="w-full">
-                                <Plus className="h-4 w-4 mr-2" />
-                                Add new time slot
-                            </Button>
-                        </TabsContent>
-                    </Tabs>
-                    <div className="flex justify-end gap-2">
+            <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0">
+                    <div>
+                        <CardTitle>Lịch tuần</CardTitle>
+                        <CardDescription>
+                            Giờ Việt Nam. Hết giờ, mọi hệ số và giá tự trở về
+                            như cũ.
+                        </CardDescription>
+                    </div>
+                    <div className="flex gap-2">
                         <Button
                             variant="outline"
-                            onClick={() => setIsEditDialogOpen(false)}
+                            size="icon"
+                            aria-label="Tuần trước"
+                            onClick={() => setWeek(week - 1)}
                         >
-                            Cancel
+                            <ChevronLeft className="h-4 w-4" />
                         </Button>
-                        <Button onClick={handleSaveEvent}>Save changes</Button>
+                        <Button variant="outline" onClick={() => setWeek(0)}>
+                            Tuần này
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            aria-label="Tuần sau"
+                            onClick={() => setWeek(week + 1)}
+                        >
+                            <ChevronRight className="h-4 w-4" />
+                        </Button>
                     </div>
-                </DialogContent>
-            </Dialog>
+                </CardHeader>
+                <CardContent>
+                    <WeekCalendar
+                        events={events}
+                        weekStart={weekStart}
+                        now={now}
+                        onSelect={openDialog}
+                    />
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0">
+                    <div>
+                        <CardTitle>Danh sách sự kiện</CardTitle>
+                        <CardDescription>
+                            Khi nhiều sự kiện trùng giờ, mỗi hiệu ứng lấy mức
+                            cao nhất, không cộng dồn.
+                        </CardDescription>
+                    </div>
+                    <Button onClick={() => openDialog(null)}>
+                        <Plus className="mr-2 h-4 w-4" />
+                        Tạo sự kiện
+                    </Button>
+                </CardHeader>
+                <CardContent className="divide-y">
+                    {events.length === 0 ? (
+                        <p className="py-6 text-center text-sm text-muted-foreground">
+                            {loading ? "Đang tải…" : "Chưa có sự kiện nào."}
+                        </p>
+                    ) : null}
+                    {events.map(event => {
+                        const status = STATUS[eventStatus(event, now)]
+                        return (
+                            <div
+                                key={event.id}
+                                className="flex flex-wrap items-center gap-4 py-3"
+                            >
+                                <Switch
+                                    checked={event.enabled}
+                                    disabled={busy}
+                                    aria-label={`Bật ${event.name}`}
+                                    onCheckedChange={() => void toggle(event)}
+                                />
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span className="font-medium">
+                                            {event.name}
+                                        </span>
+                                        <Badge variant={status.variant}>
+                                            {status.label}
+                                        </Badge>
+                                    </div>
+                                    <p className="text-sm text-muted-foreground">
+                                        {dateTime.format(
+                                            new Date(event.starts_at)
+                                        )}
+                                        {" → "}
+                                        {dateTime.format(
+                                            new Date(event.ends_at)
+                                        )}
+                                        {" · "}
+                                        {REPEAT_LABEL[event.repeat_days]}
+                                        {event.repeat_until
+                                            ? ` đến ${dateTime.format(new Date(event.repeat_until))}`
+                                            : ""}
+                                    </p>
+                                    <p className="text-sm">
+                                        {describeEffects(event).join(" · ") ||
+                                            "Chỉ thông báo"}
+                                    </p>
+                                </div>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label={`Sửa ${event.name}`}
+                                    onClick={() => openDialog(event)}
+                                >
+                                    <Edit className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    disabled={busy}
+                                    aria-label={`Xoá ${event.name}`}
+                                    onClick={() => remove(event)}
+                                >
+                                    <Trash2 className="h-4 w-4" />
+                                </Button>
+                            </div>
+                        )
+                    })}
+                </CardContent>
+            </Card>
+
+            <EventDialog
+                key={`${editing?.id ?? "new"}-${dialogOpen}`}
+                open={dialogOpen}
+                event={editing}
+                busy={busy}
+                onOpenChange={setDialogOpen}
+                onSave={save}
+            />
         </div>
     )
 }

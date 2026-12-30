@@ -137,34 +137,38 @@ func (s *Store) ExpMultiplier() float64 {
 	if s == nil {
 		return 1.0
 	}
-	return s.read().ExpMultiplier
+	return s.read().ExpMultiplier * s.EventEffects().Exp
 }
 
 func (s *Store) DropMultiplier() float64 {
 	if s == nil {
 		return 1.0
 	}
-	return s.read().DropMultiplier
+	return s.read().DropMultiplier * s.EventEffects().Drop
 }
 
 func (s *Store) GoldMultiplier() float64 {
 	if s == nil {
 		return 1.0
 	}
-	return s.read().GoldMultiplier
+	return s.read().GoldMultiplier * s.EventEffects().Silver
 }
 
 func (s *Store) RateTuning() RateTuning {
 	if s == nil {
 		return DefaultRateTuning()
 	}
-	return s.read().Rates
+	return s.read().Rates.withUpgradeBonus(s.EventEffects().Upgrade)
 }
 func (s *Store) ScheduleBossEnabled() bool   { return s.read().ScheduleBossEnabled }
 func (s *Store) ScheduleBossTick() time.Duration { return s.read().ScheduleBossTick }
 func (s *Store) AuditRetentionDays() int { return s.read().AuditRetentionDays }
 
 func (s *Store) RepeatSysMsgs() []map[string]interface{} {
+	return append(s.fixedSysMsgs(), eventNotices(s.GMEvents(), time.Now())...)
+}
+
+func (s *Store) fixedSysMsgs() []map[string]interface{} {
 	snap := s.read()
 	if len(snap.RepeatSysMsgs) == 0 {
 		if snap.AnnouncementBanner != "" {
@@ -220,6 +224,9 @@ func (s *Store) refreshAll(ctx context.Context) error {
 	}
 	if err := s.refreshKV(ctx, TableGMSettings); err != nil {
 		return fmt.Errorf("gm_settings: %w", err)
+	}
+	if err := s.refreshEvents(ctx); err != nil {
+		return fmt.Errorf("gm_events: %w", err)
 	}
 	return nil
 }
@@ -396,6 +403,8 @@ func (s *Store) refreshByTable(ctx context.Context, table string) error {
 		return s.refreshGateway(ctx)
 	case TableServerSettings, TableGameTuning, TableGMSettings:
 		return s.refreshKV(ctx, table)
+	case TableGMEvents:
+		return s.refreshEvents(ctx)
 	default:
 		return s.refreshAll(ctx)
 	}

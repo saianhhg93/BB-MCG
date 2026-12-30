@@ -53,6 +53,17 @@ func IsSaleActive(salePrice *float64, startAt, endAt *time.Time, now time.Time) 
 }
 
 func EffectiveSlotComponents(slot *models.ShopSlotTemplate, now time.Time) (gold, money, point, pNum1 int64, onSale bool) {
+	gold, money, point, pNum1, onSale = slotSaleComponents(slot, now)
+	if slot == nil {
+		return gold, money, point, pNum1, onSale
+	}
+	if price, ok := eventGoldPrice(slot); ok && price < gold {
+		return price, money, point, pNum1, true
+	}
+	return gold, money, point, pNum1, onSale
+}
+
+func slotSaleComponents(slot *models.ShopSlotTemplate, now time.Time) (gold, money, point, pNum1 int64, onSale bool) {
 	if slot == nil {
 		return 0, 0, 0, 0, false
 	}
