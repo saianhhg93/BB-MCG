@@ -1373,6 +1373,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	rankingStore := postgres.NewRankingRepository(gameDb)
 	phase6EventsService := appphase6events.NewService(statFeatureRepo, characterRepo, phase6cEventsRepo, gameDataManager, rewardDelivery, log)
+	phase6EventsService.SetFailureNotifier(p5ItemAdapter.noteNotDelivered)
 	phase6EventsService.SetActivityLister(startedActivityService)
 	phase6EventsService.SetItemConsumer(p5ItemAdapter)
 	phase6EventsService.SetRankingProvider(phase6RankingAdapter{store: rankingStore})

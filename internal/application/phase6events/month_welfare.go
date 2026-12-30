@@ -18,6 +18,7 @@ func (s *Service) ensureMonthWelfare(st map[string]interface{}) map[string]inter
 		mw["bag"] = []interface{}{}
 		mw["xg"] = map[string]interface{}{}
 		mw["gained"] = false
+		mw["totalCost"] = 0
 	}
 	return mw
 }
@@ -56,34 +57,36 @@ func (s *Service) BuyMonthWelfareItem(ctx context.Context, charID int64, iid int
 	if !isMonthWelfareItemValid(iid) {
 		return nil, map[string]interface{}{"iid": iid, "num": 0}, 0
 	}
-	st := s.loadState(ctx, charID)
-	mw := s.ensureMonthWelfare(st)
+	o := s.open(ctx, charID)
+	mw := s.ensureMonthWelfare(o.state)
 	xg := mapFromState(mw, "xg")
 	count := intFromMap(xg, itoa(iid), 0)
 	if count >= 10 {
 		return nil, map[string]interface{}{"iid": iid, "num": count}, 0
 	}
-	char, paid := s.deductGold(ctx, charID, 80)
-	if !paid {
-		return char, map[string]interface{}{"iid": iid, "num": count}, 0
+	if !o.pay(80) {
+		return o.char, map[string]interface{}{"iid": iid, "num": count}, 0
 	}
-	count++
-	xg[itoa(iid)] = count
-	s.saveState(ctx, charID, st)
-	s.grantItem(ctx, charID, iid, 1)
-	return char, map[string]interface{}{"iid": iid, "num": count}, 1
+	xg[itoa(iid)] = count + 1
+	o.give(iid, 1)
+	if !o.commit() {
+		return o.char, map[string]interface{}{"iid": iid, "num": count}, 0
+	}
+	return o.char, map[string]interface{}{"iid": iid, "num": count + 1}, 1
 }
 
 func (s *Service) GainMonthlyWelfare(ctx context.Context, charID int64) (*domainchar.Character, int) {
-	st := s.loadState(ctx, charID)
-	mw := s.ensureMonthWelfare(st)
+	o := s.open(ctx, charID)
+	mw := s.ensureMonthWelfare(o.state)
 	if boolFromMap(mw, "gained", false) {
 		return nil, 2
 	}
 	mw["gained"] = true
-	s.saveState(ctx, charID, st)
-	c := s.grantRewards(ctx, charID, 50000, 50000, 0, 0)
-	return c, 0
+	o.earn(50000, 50000, 0, 0)
+	if !o.commit() {
+		return o.char, 1
+	}
+	return o.char, 0
 }
 
 func (s *Service) GetMonthWelfareBag(ctx context.Context, charID int64) []interface{} {
@@ -93,39 +96,33 @@ func (s *Service) GetMonthWelfareBag(ctx context.Context, charID int64) []interf
 }
 
 func (s *Service) GetAllMonthWelfareItem(ctx context.Context, charID int64) []interface{} {
-	st := s.loadState(ctx, charID)
-	mw := s.ensureMonthWelfare(st)
-	bag := decodeBag(mw["bag"])
-	for _, entry := range bag {
-		m, ok := entry.(map[string]interface{})
-		if !ok {
-			continue
-		}
-		item := mapFromState(m, "item")
-		iid := intFromMap(item, "iid", 0)
-		qty := intFromMap(m, "n", 1)
-		s.grantItem(ctx, charID, iid, qty)
+	o := s.open(ctx, charID)
+	mw := s.ensureMonthWelfare(o.state)
+	for _, entry := range decodeBag(mw["bag"]) {
+		giveBagEntry(o, entry)
 	}
 	mw["bag"] = []interface{}{}
-	s.saveState(ctx, charID, st)
-	return []interface{}{}
+	o.commit()
+	return decodeBag(s.ensureMonthWelfare(o.state)["bag"])
+}
+
+func giveBagEntry(o *order, entry interface{}) {
+	if m, ok := entry.(map[string]interface{}); ok {
+		o.give(intFromMap(mapFromState(m, "item"), "iid", 0), intFromMap(m, "n", 1))
+	}
 }
 
 func (s *Service) GetSingleMonthWelfareItem(ctx context.Context, charID int64, slotIdx int) []interface{} {
-	st := s.loadState(ctx, charID)
-	mw := s.ensureMonthWelfare(st)
+	o := s.open(ctx, charID)
+	mw := s.ensureMonthWelfare(o.state)
 	bag := decodeBag(mw["bag"])
 	if slotIdx < 0 || slotIdx >= len(bag) {
 		return bag
 	}
-	if m, ok := bag[slotIdx].(map[string]interface{}); ok {
-		item := mapFromState(m, "item")
-		s.grantItem(ctx, charID, intFromMap(item, "iid", 0), intFromMap(m, "n", 1))
-	}
-	bag = append(bag[:slotIdx], bag[slotIdx+1:]...)
-	mw["bag"] = bag
-	s.saveState(ctx, charID, st)
-	return bag
+	giveBagEntry(o, bag[slotIdx])
+	mw["bag"] = append(bag[:slotIdx], bag[slotIdx+1:]...)
+	o.commit()
+	return decodeBag(s.ensureMonthWelfare(o.state)["bag"])
 }
 
 func (s *Service) MonthWelfareBagSort(ctx context.Context, charID int64) []interface{} {
@@ -157,8 +154,8 @@ func (s *Service) PlayMonthWelfareTurnTable(ctx context.Context, charID int64, c
 	if count > 20 {
 		count = 20
 	}
-	st := s.loadState(ctx, charID)
-	mw := s.ensureMonthWelfare(st)
+	o := s.open(ctx, charID)
+	mw := s.ensureMonthWelfare(o.state)
 	spins := intFromMap(mw, "zpnum", 5)
 	if spins < count {
 		return nil, s.buildMonthWelfareZK(mw), nil, nil
@@ -177,6 +174,8 @@ func (s *Service) PlayMonthWelfareTurnTable(ctx context.Context, charID int64, c
 	}
 	mw["zpnum"] = spins - count
 	mw["bag"] = bag
-	s.saveState(ctx, charID, st)
+	if !o.commit() {
+		return nil, s.buildMonthWelfareZK(s.ensureMonthWelfare(o.state)), nil, nil
+	}
 	return map[string]interface{}{"iid": lastIID}, s.buildMonthWelfareZK(mw), bcast, bag
 }

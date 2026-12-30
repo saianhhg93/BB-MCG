@@ -50,17 +50,13 @@ func (s *Service) BuyWaWaGameCoin(ctx context.Context, charID int64, isPack bool
 		addCoins = 10
 		goldCost = 90
 	}
-	char, paid := s.deductGold(ctx, charID, goldCost)
-	st := s.loadState(ctx, charID)
-	ww := s.ensureWaWa(st)
-	coins := intFromMap(ww, "coin", 5)
-	if !paid {
-		return char, coins
+	o := s.open(ctx, charID)
+	if o.pay(goldCost) {
+		ww := s.ensureWaWa(o.state)
+		ww["coin"] = intFromMap(ww, "coin", 5) + addCoins
+		o.commit()
 	}
-	coins += addCoins
-	ww["coin"] = coins
-	s.saveState(ctx, charID, st)
-	return char, coins
+	return o.char, intFromMap(s.ensureWaWa(o.state), "coin", 5)
 }
 
 func (s *Service) PlayWaWaGame(ctx context.Context, charID int64, targetIdx, playTimes int) map[string]interface{} {
@@ -70,8 +66,8 @@ func (s *Service) PlayWaWaGame(ctx context.Context, charID int64, targetIdx, pla
 	if playTimes <= 0 {
 		playTimes = 1
 	}
-	st := s.loadState(ctx, charID)
-	ww := s.ensureWaWa(st)
+	o := s.open(ctx, charID)
+	ww := s.ensureWaWa(o.state)
 	coins := intFromMap(ww, "coin", 0)
 	if coins < playTimes {
 		playTimes = coins
@@ -99,7 +95,9 @@ func (s *Service) PlayWaWaGame(ctx context.Context, charID int64, targetIdx, pla
 	slot["n"] = n
 	ww["coin"] = coins
 	ww["exp"] = newExp
-	s.saveState(ctx, charID, st)
+	if !o.commit() {
+		return nil
+	}
 	return map[string]interface{}{
 		"exp":      newExp,
 		"n":        n,
@@ -126,35 +124,36 @@ func (s *Service) ExchangeWaWaItem(ctx context.Context, charID int64, itemID, _ 
 		ww := s.ensureWaWa(st)
 		return 0, intFromMap(ww, "exp", 0), nil, 0
 	}
-	st := s.loadState(ctx, charID)
-	ww := s.ensureWaWa(st)
+	o := s.open(ctx, charID)
+	ww := s.ensureWaWa(o.state)
 	exp := intFromMap(ww, "exp", 0)
 	if exp < cost {
 		return 0, exp, nil, 0
 	}
-	exp -= cost
-	ww["exp"] = exp
+	ww["exp"] = exp - cost
+	lMap := mapFromState(ww, "l")
+	recIdx := len(lMap)
+	recObj := map[string]interface{}{"t": s.nowFn().UnixMilli(), "i": itemID, "tt": 2}
+	lMap[itoa(recIdx)] = recObj
+	o.give(itemID, 1)
+	if !o.commit() {
+		return 0, exp, nil, 0
+	}
 	used := 1
 	if s.eventRepo != nil {
 		if u, err := s.eventRepo.IncrementWaWaLimit(ctx, itemID); err == nil {
 			used = u
 		}
 	}
-	lMap := mapFromState(ww, "l")
-	recIdx := len(lMap)
-	recObj := map[string]interface{}{"t": s.nowFn().UnixMilli(), "i": itemID, "tt": 2}
-	lMap[itoa(recIdx)] = recObj
-	s.saveState(ctx, charID, st)
-	s.grantItem(ctx, charID, itemID, 1)
-	return used, exp, recObj, recIdx
+	return used, exp - cost, recObj, recIdx
 }
 
 func (s *Service) GetWaWaAward(ctx context.Context, charID int64, itemIdx int, takeItem bool) map[string]interface{} {
 	if itemIdx < 1 || itemIdx > 4 {
 		return nil
 	}
-	st := s.loadState(ctx, charID)
-	ww := s.ensureWaWa(st)
+	o := s.open(ctx, charID)
+	ww := s.ensureWaWa(o.state)
 	slot := mapFromState(ww, "d"+itoa(itemIdx))
 	if intFromMap(slot, "l", 0) <= 0 {
 		return nil
@@ -168,8 +167,10 @@ func (s *Service) GetWaWaAward(ctx context.Context, charID int64, itemIdx int, t
 	if takeItem {
 		rec := map[string]interface{}{"t": s.nowFn().UnixMilli(), "i": gid, "tt": 1}
 		lMap[itoa(recIdx)] = rec
-		s.saveState(ctx, charID, st)
-		s.grantItem(ctx, charID, gid, 1)
+		o.give(gid, 1)
+		if !o.commit() {
+			return nil
+		}
 		return map[string]interface{}{
 			"t":      true,
 			"index":  recIdx,
@@ -181,7 +182,9 @@ func (s *Service) GetWaWaAward(ctx context.Context, charID int64, itemIdx int, t
 	}
 	exp += 30
 	ww["exp"] = exp
-	s.saveState(ctx, charID, st)
+	if !o.commit() {
+		return nil
+	}
 	return map[string]interface{}{
 		"t":      false,
 		"index":  recIdx,
@@ -192,24 +195,19 @@ func (s *Service) GetWaWaAward(ctx context.Context, charID int64, itemIdx int, t
 }
 
 func (s *Service) ResetWaWaGameItem(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}) {
-	st := s.loadState(ctx, charID)
-	ww := s.ensureWaWa(st)
-	var char *domainchar.Character
-	paid := false
-	if fr := intFromMap(ww, "fr", 0); fr > 0 {
-		ww["fr"] = fr - 1
-		paid = true
-		char = s.loadChar(ctx, charID)
-	} else {
-		char, paid = s.deductGold(ctx, charID, 10)
+	o := s.open(ctx, charID)
+	ww := s.ensureWaWa(o.state)
+	free := intFromMap(ww, "fr", 0)
+	if free > 0 {
+		ww["fr"] = free - 1
 	}
-	if paid {
+	if free > 0 || o.pay(10) {
 		for i := 1; i <= 4; i++ {
 			ww["d"+itoa(i)] = map[string]interface{}{"n": 0, "tid": 4920 + i, "g": 4920 + i, "l": 1}
 		}
-		s.saveState(ctx, charID, st)
+		o.commit()
 	}
-	return char, ww
+	return o.who(), s.ensureWaWa(o.state)
 }
 
 func (s *Service) GetLimitData(ctx context.Context) map[string]interface{} {
@@ -257,8 +255,8 @@ func (s *Service) InitAnniTablePanelData(ctx context.Context, charID int64) map[
 }
 
 func (s *Service) PlayAnniTurnTable(ctx context.Context, charID int64) int {
-	st := s.loadState(ctx, charID)
-	an := s.ensureAnni(st)
+	o := s.open(ctx, charID)
+	an := s.ensureAnni(o.state)
 	chances := intFromMap(an, "i", 3)
 	if chances <= 0 {
 		return 0
@@ -269,23 +267,24 @@ func (s *Service) PlayAnniTurnTable(ctx context.Context, charID int64) int {
 	fMap[itoa(pickIdx)] = true
 	an["i"] = chances - 1
 	an["pendingAward"] = awardID
-	s.saveState(ctx, charID, st)
+	if !o.commit() {
+		return 0
+	}
 	return awardID
 }
 
 func (s *Service) GetAnniTurnTableAward(ctx context.Context, charID int64, _ int) map[string]interface{} {
-	st := s.loadState(ctx, charID)
-	an := s.ensureAnni(st)
+	o := s.open(ctx, charID)
+	an := s.ensureAnni(o.state)
 	awardID := intFromMap(an, "pendingAward", 0)
 	if awardID <= 0 {
 		return s.InitAnniTablePanelData(ctx, charID)
 	}
 	an["pendingAward"] = 0
-	s.saveState(ctx, charID, st)
-	s.grantItem(ctx, charID, awardID, 1)
-	if s.eventRepo != nil && charID > 0 {
+	o.give(awardID, 1)
+	if o.commit() && s.eventRepo != nil && charID > 0 {
 		charName := ""
-		if c := s.loadChar(ctx, charID); c != nil {
+		if c := o.who(); c != nil {
 			charName = c.Name
 		}
 		_, _ = s.eventRepo.AddEventBroadcast(ctx, "anni", charID, charName, 29, awardID, 1, 1, 0, 0)
@@ -294,14 +293,14 @@ func (s *Service) GetAnniTurnTableAward(ctx context.Context, charID int64, _ int
 }
 
 func (s *Service) GetLoginAward(ctx context.Context, charID int64) (*domainchar.Character, bool) {
-	st := s.loadState(ctx, charID)
-	if stringFromMap(st, "loginAwardDay") == s.todayKey() {
+	o := s.open(ctx, charID)
+	if stringFromMap(o.state, "loginAwardDay") == s.todayKey() {
 		return nil, false
 	}
-	st["loginAwardDay"] = s.todayKey()
-	s.saveState(ctx, charID, st)
-	c := s.grantRewards(ctx, charID, 30000, 50000, domainchar.CurrencyGenericPoint, 10)
-	return c, true
+	o.state["loginAwardDay"] = s.todayKey()
+	o.earn(30000, 50000, domainchar.CurrencyGenericPoint, 10)
+	done := o.commit()
+	return o.char, done
 }
 
 func (s *Service) CheckLuckyTime(_ context.Context, _ int) map[string]interface{} {

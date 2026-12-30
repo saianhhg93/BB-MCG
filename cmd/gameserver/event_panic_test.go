@@ -7,7 +7,9 @@ import (
 	"testing"
 	"time"
 
+	"mcgame-server/internal/application/dungeonrun"
 	appwarspace "mcgame-server/internal/application/warspace"
+	appzombielair "mcgame-server/internal/application/zombielair"
 	achilleshandler "mcgame-server/internal/presentation/rtmp/handlers/achilles"
 	asurahandler "mcgame-server/internal/presentation/rtmp/handlers/asura"
 	demonhallhandler "mcgame-server/internal/presentation/rtmp/handlers/demonhall"
@@ -16,6 +18,7 @@ import (
 	sunkenhandler "mcgame-server/internal/presentation/rtmp/handlers/sunken"
 	treasurehunthandler "mcgame-server/internal/presentation/rtmp/handlers/treasurehunt"
 	warspacehandler "mcgame-server/internal/presentation/rtmp/handlers/warspace"
+	zombielairhandler "mcgame-server/internal/presentation/rtmp/handlers/zombielair"
 
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
@@ -49,6 +52,11 @@ func TestEventLoopsSurvivePanics(t *testing.T) {
 		},
 		"war space": func(l *zap.Logger) func(context.Context) {
 			return warspacehandler.NewHandler(warspacehandler.Deps{Logger: l, Space: &appwarspace.Service{}}).Run
+		},
+		"zombie lair": func(l *zap.Logger) func(context.Context) {
+			broken := func() time.Time { panic("clock is broken") }
+			lair := appzombielair.NewService(appzombielair.Deps{NowFn: broken})
+			return zombielairhandler.NewHandler(zombielairhandler.Deps{Logger: l, Lair: lair, Runs: dungeonrun.NewService(nil)}).Run
 		},
 	}
 	for name, build := range loops {

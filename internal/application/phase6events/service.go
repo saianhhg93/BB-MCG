@@ -95,6 +95,7 @@ type Service struct {
 	memMu         sync.Mutex
 	memStates     map[int64]map[string]interface{}
 	grouponCounts map[int]int
+	onFailure     func(charID int64)
 }
 
 func NewService(
@@ -200,23 +201,9 @@ func (s *Service) saveState(ctx context.Context, charID int64, state map[string]
 	if state == nil || charID <= 0 {
 		return
 	}
-	if s.featureRepo != nil {
-		err := rewards.Savable(state)
-		if err == nil {
-			err = s.featureRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
-				CharacterID: charID,
-				FeatureKey:  domainfeature.FeatureEventsPhase6C,
-				State:       state,
-			})
-		}
-		if err != nil {
-			s.logger.Error("event state not saved", zap.Int64("char_id", charID), zap.Error(err))
-		}
-		return
+	if err := s.putState(ctx, charID, state); err != nil {
+		s.logger.Error("event state not saved", zap.Int64("char_id", charID), zap.Error(err))
 	}
-	s.memMu.Lock()
-	s.memStates[charID] = state
-	s.memMu.Unlock()
 }
 
 func (s *Service) loadChar(ctx context.Context, charID int64) *domainchar.Character {
@@ -230,88 +217,13 @@ func (s *Service) loadChar(ctx context.Context, charID int64) *domainchar.Charac
 	return c
 }
 
-func (s *Service) deductGold(ctx context.Context, charID int64, cost int64) (*domainchar.Character, bool) {
-	if cost <= 0 {
-		return s.loadChar(ctx, charID), true
-	}
-	c := s.loadChar(ctx, charID)
-	if c == nil {
-		return nil, false
-	}
-	if _, err := c.DeductBasicCurrency(domainchar.BasicCurrencyGold, cost); err != nil {
-		return c, false
-	}
-	if err := s.charRepo.Update(ctx, c); err != nil {
-		return c, false
-	}
-	s.RecordGoldSpend(ctx, charID, cost)
-	return c, true
+func (s *Service) SetFailureNotifier(notify func(charID int64)) {
+	s.onFailure = notify
 }
 
-func (s *Service) deductMoney(ctx context.Context, charID int64, cost int64) (*domainchar.Character, bool) {
-	if cost <= 0 {
-		return s.loadChar(ctx, charID), true
-	}
-	c := s.loadChar(ctx, charID)
-	if c == nil {
-		return nil, false
-	}
-	if _, err := c.DeductBasicCurrency(domainchar.BasicCurrencyMoney, cost); err != nil {
-		if _, err2 := c.DeductBasicCurrency(domainchar.BasicCurrencyMoneyBind, cost); err2 != nil {
-			return c, false
-		}
-	}
-	if err := s.charRepo.Update(ctx, c); err != nil {
-		return c, false
-	}
-	s.RecordGoldSpend(ctx, charID, cost)
-	return c, true
-}
-
-func (s *Service) grantRewards(ctx context.Context, charID int64, moneyBind, exp int64, curType, curAmt int) *domainchar.Character {
-	c := s.loadChar(ctx, charID)
-	if c == nil {
-		return nil
-	}
-	if moneyBind > 0 {
-		_, _ = c.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, moneyBind)
-	}
-	if exp > 0 {
-		c.GainExperience(exp)
-	}
-	if curType > 0 && curAmt > 0 {
-		_ = c.AddCurrency(curType, curAmt)
-	}
-	if err := s.charRepo.Update(ctx, c); err != nil {
-		s.logger.Error("event reward not paid", zap.Int64("char_id", charID), zap.Int64("silver", moneyBind), zap.Int64("exp", exp), zap.Int("currency", curType), zap.Int("amount", curAmt), zap.Error(err))
-	}
-	return c
-}
-
-func (s *Service) grantGold(ctx context.Context, charID int64, gold int64) *domainchar.Character {
-	c := s.loadChar(ctx, charID)
-	if c == nil || gold <= 0 {
-		return c
-	}
-	_, _ = c.AddBasicCurrency(domainchar.BasicCurrencyGold, gold)
-	if err := s.charRepo.Update(ctx, c); err != nil {
-		s.logger.Error("event gold not paid", zap.Int64("char_id", charID), zap.Int64("gold", gold), zap.Error(err))
-	}
-	return c
-}
-
-func (s *Service) RecordGoldSpend(ctx context.Context, charID int64, goldSpent int64) {
-	if s == nil || charID <= 0 || goldSpent <= 0 {
-		return
-	}
-	st := s.loadState(ctx, charID)
-	monthKey := gametime.InICT(s.nowFn()).Format("2006-01")
-	mw := mapFromState(st, "monthWelfare")
-	if stringFromMap(mw, "monthKey") != monthKey {
-		mw["monthKey"] = monthKey
-		mw["totalCost"] = 0
-	}
-	mw["totalCost"] = intFromMap(mw, "totalCost", 0) + int(goldSpent)
+func (s *Service) recordSpend(st map[string]interface{}, gold int64) {
+	mw := s.ensureMonthWelfare(st)
+	mw["totalCost"] = intFromMap(mw, "totalCost", 0) + int(gold)
 
 	cons := mapFromState(st, "consume")
 	today := s.todayKey()
@@ -319,16 +231,13 @@ func (s *Service) RecordGoldSpend(ctx context.Context, charID int64, goldSpent i
 		cons["dayKey"] = today
 		cons["total"] = 0
 	}
-	cons["total"] = intFromMap(cons, "total", 0) + int(goldSpent)
-	cons["stage0"] = intFromMap(cons, "stage0", 0) + int(goldSpent)
-	cons["stage1"] = intFromMap(cons, "stage1", 0) + int(goldSpent)
-	cons["stage2"] = intFromMap(cons, "stage2", 0) + int(goldSpent)
-
-	if pts := int(goldSpent / 10); pts > 0 {
+	for _, key := range []string{"total", "stage0", "stage1", "stage2"} {
+		cons[key] = intFromMap(cons, key, 0) + int(gold)
+	}
+	if pts := int(gold / 10); pts > 0 {
 		mj := s.ensureMoJin(st)
 		mj["interNum"] = intFromMap(mj, "interNum", 0) + pts
 	}
-	s.saveState(ctx, charID, st)
 }
 
 func (s *Service) GetConsumeTotals(ctx context.Context, charID int64) (int, map[string]interface{}) {
@@ -342,14 +251,6 @@ func (s *Service) GetConsumeTotals(ctx context.Context, charID int64) (int, map[
 		"2": map[string]interface{}{"total": intFromMap(cons, "stage2", total), "start": now - 86400, "end": now + 86400},
 	}
 	return total, stages
-}
-
-func (s *Service) grantItem(ctx context.Context, charID int64, tid, qty int) {
-	if s.items != nil && charID > 0 && tid > 0 && qty > 0 {
-		if err := s.items.GrantItem(ctx, charID, tid, qty); err != nil {
-			s.logger.Error("event item not given", zap.Int64("char_id", charID), zap.Int("item_id", tid), zap.Int("qty", qty), zap.Error(err))
-		}
-	}
 }
 
 func mapFromState(m map[string]interface{}, key string) map[string]interface{} {

@@ -105,7 +105,7 @@ func TestMYTCTXKCMCZDAndSeasonalFlows(t *testing.T) {
 		t.Fatalf("expected TXKC lev=2, got %v", flag)
 	}
 	_, ack, fightRes := svc.StartFightMCZD(ctx, 11)
-	if ack["r"] != 0 || fightRes["iswin"] != 1 {
+	if ack["r"] != mczdStarted || fightRes["iswin"] != 1 {
 		t.Fatalf("unexpected MCZD fight result: %v %v", ack, fightRes)
 	}
 	_, feastOk := svc.TakeFeastGift(ctx, 11)

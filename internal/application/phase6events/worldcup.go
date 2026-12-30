@@ -59,83 +59,65 @@ func (s *Service) GetWorldCupRank(ctx context.Context, _ int64) ([]interface{}, 
 	return out, "1"
 }
 
-func (s *Service) GetWorldCupFreePoint(ctx context.Context, charID int64) map[string]interface{} {
-	st := s.loadState(ctx, charID)
+func (s *Service) worldCupAnswer(st map[string]interface{}) map[string]interface{} {
 	wc := s.ensureWorldCup(st)
-	today := s.todayKey()
-	if stringFromMap(wc, "freeDay") != today {
-		wc["freeDay"] = today
-		wc["points"] = intFromMap(wc, "points", 0) + 10
-		s.saveState(ctx, charID, st)
-	}
 	return map[string]interface{}{
 		"points":  intFromMap(wc, "points", 0),
 		"freeDay": stringFromMap(wc, "freeDay"),
 		"bets":    mapFromState(wc, "bets"),
 	}
+}
+
+func (s *Service) GetWorldCupFreePoint(ctx context.Context, charID int64) map[string]interface{} {
+	o := s.open(ctx, charID)
+	wc := s.ensureWorldCup(o.state)
+	if today := s.todayKey(); stringFromMap(wc, "freeDay") != today {
+		wc["freeDay"] = today
+		wc["points"] = intFromMap(wc, "points", 0) + 10
+		o.commit()
+	}
+	return s.worldCupAnswer(o.state)
 }
 
 func (s *Service) UpdateCharWorldCupData(ctx context.Context, charID int64, matchID int, amount int) map[string]interface{} {
-	if matchID <= 0 {
-		matchID = 1
-	}
 	if amount <= 0 {
 		amount = 10
 	}
-	st := s.loadState(ctx, charID)
-	wc := s.ensureWorldCup(st)
-	pts := intFromMap(wc, "points", 0)
-	if pts >= amount {
+	o := s.open(ctx, charID)
+	wc := s.ensureWorldCup(o.state)
+	if pts := intFromMap(wc, "points", 0); pts >= amount {
 		wc["points"] = pts - amount
-		bets := mapFromState(wc, "bets")
-		k := itoa(matchID)
-		bets[k] = intFromMap(bets, k, 0) + amount
-		s.saveState(ctx, charID, st)
+		addWorldCupBet(wc, matchID, amount)
+		o.commit()
 	}
-	return map[string]interface{}{
-		"points":  intFromMap(wc, "points", 0),
-		"freeDay": stringFromMap(wc, "freeDay"),
-		"bets":    mapFromState(wc, "bets"),
-	}
+	return s.worldCupAnswer(o.state)
+}
+
+func addWorldCupBet(wc map[string]interface{}, matchID, amount int) {
+	bets := mapFromState(wc, "bets")
+	k := itoa(max(1, matchID))
+	bets[k] = intFromMap(bets, k, 0) + amount
 }
 
 func (s *Service) UpdateCharWorldCupDataByGold(ctx context.Context, charID int64, matchID int, gold int64) (*domainchar.Character, map[string]interface{}) {
-	if matchID <= 0 {
-		matchID = 1
+	gold = max(10, gold)
+	o := s.open(ctx, charID)
+	if o.pay(gold) {
+		addWorldCupBet(s.ensureWorldCup(o.state), matchID, int(gold))
+		o.commit()
 	}
-	if gold < 10 {
-		gold = 10
-	}
-	char, paid := s.deductGold(ctx, charID, gold)
-	st := s.loadState(ctx, charID)
-	wc := s.ensureWorldCup(st)
-	if paid {
-		bets := mapFromState(wc, "bets")
-		k := itoa(matchID)
-		bets[k] = intFromMap(bets, k, 0) + int(gold)
-		s.saveState(ctx, charID, st)
-	}
-	return char, map[string]interface{}{
-		"points":  intFromMap(wc, "points", 0),
-		"freeDay": stringFromMap(wc, "freeDay"),
-		"bets":    mapFromState(wc, "bets"),
-	}
+	return o.char, s.worldCupAnswer(o.state)
 }
 
 func (s *Service) AddWorldCupPointByGold(ctx context.Context, charID int64, gold int64) (*domainchar.Character, map[string]interface{}) {
 	if gold <= 0 {
 		return nil, map[string]interface{}{"points": 0}
 	}
-	char, paid := s.deductGold(ctx, charID, gold)
-	st := s.loadState(ctx, charID)
-	wc := s.ensureWorldCup(st)
-	if paid {
+	o := s.open(ctx, charID)
+	if o.pay(gold) {
+		wc := s.ensureWorldCup(o.state)
 		wc["points"] = intFromMap(wc, "points", 0) + int(gold)
-		s.saveState(ctx, charID, st)
+		o.commit()
 	}
-	return char, map[string]interface{}{
-		"points":  intFromMap(wc, "points", 0),
-		"freeDay": stringFromMap(wc, "freeDay"),
-		"bets":    mapFromState(wc, "bets"),
-	}
+	return o.char, s.worldCupAnswer(o.state)
 }

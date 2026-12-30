@@ -13,7 +13,10 @@ import (
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 )
 
-const noteRewardMailed = "Túi đồ đã đầy, phần thưởng được gửi vào hộp thư."
+const (
+	noteRewardMailed = "Túi đồ đã đầy, phần thưởng được gửi vào hộp thư."
+	noteActionUndone = "Có lỗi khi lưu, thao tác đã được hoàn lại. Hãy thử lại sau."
+)
 
 func (a phase5ItemAdapter) GrantItem(ctx context.Context, charID int64, templateID, qty int) error {
 	if templateID <= 0 || qty <= 0 {
@@ -45,6 +48,12 @@ func (a phase5ItemAdapter) GrantItems(ctx context.Context, charID int64, gifts [
 	}
 	rtmputils.SendLedger(a.characterConn(charID), ledger, a.itemSvc.BuildClientItemDTO)
 	return nil
+}
+
+func (a phase5ItemAdapter) noteNotDelivered(charID int64) {
+	if conn := a.characterConn(charID); conn != nil {
+		_ = conn.SendCallback("onSystemMidMsg", noteActionUndone)
+	}
 }
 
 func (a phase5ItemAdapter) mailNotifier(mails *mailhandler.Handler) func(mail *domainmail.Mail) {

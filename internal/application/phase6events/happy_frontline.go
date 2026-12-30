@@ -113,7 +113,7 @@ func (s *Service) happyFrontLinePayload(hfl map[string]interface{}) map[string]i
 	}
 }
 
-func (s *Service) grantCompletedBingoLines(ctx context.Context, charID int64, hfl map[string]interface{}) {
+func (s *Service) grantCompletedBingoLines(o *order, hfl map[string]interface{}) {
 	lit := mapFromState(hfl, "lit")
 	claimed := mapFromState(hfl, "claimedLines")
 	for row := 0; row < 5; row++ {
@@ -128,7 +128,7 @@ func (s *Service) grantCompletedBingoLines(ctx context.Context, charID int64, hf
 		if allLit && !boolFromMap(claimed, lineKey, false) {
 			claimed[lineKey] = true
 			if iid := happyFrontLineLineRewards[lineKey]; iid > 0 {
-				s.grantItem(ctx, charID, iid, 1)
+				o.give(iid, 1)
 			}
 		}
 	}
@@ -144,36 +144,34 @@ func (s *Service) grantCompletedBingoLines(ctx context.Context, charID int64, hf
 		if allLit && !boolFromMap(claimed, lineKey, false) {
 			claimed[lineKey] = true
 			if iid := happyFrontLineLineRewards[lineKey]; iid > 0 {
-				s.grantItem(ctx, charID, iid, 1)
+				o.give(iid, 1)
 			}
 		}
 	}
 	if len(lit) == 25 && !boolFromMap(hfl, "claimedAll", false) {
 		hfl["claimedAll"] = true
 		if llt := intFromMap(hfl, "lltItem", 0); llt > 0 {
-			s.grantItem(ctx, charID, llt, 1)
+			o.give(llt, 1)
 		}
 	}
 }
 
 func (s *Service) PlayHappyFrontLine(ctx context.Context, charID int64, typeNum int) (*domainchar.Character, string, []interface{}) {
-	st := s.loadState(ctx, charID)
-	hfl := s.ensureHappyFrontLine(st)
+	o := s.open(ctx, charID)
+	hfl := s.ensureHappyFrontLine(o.state)
 	lit := mapFromState(hfl, "lit")
 
 	switch typeNum {
 	case 5:
-		char, paid := s.deductGold(ctx, charID, 10)
-		if !paid {
-			return char, "onSystemMidMsg", []interface{}{"Không đủ Vàng."}
+		if !o.pay(10) {
+			return o.char, "onSystemMidMsg", []interface{}{"Không đủ Vàng."}
 		}
 		s.resetHappyFrontLineBoard(hfl)
-		s.saveState(ctx, charID, st)
-		return char, "CZHappyFrontLineNum", []interface{}{s.happyFrontLineDataObj(hfl)}
+		o.commit()
+		return o.char, "CZHappyFrontLineNum", []interface{}{s.happyFrontLineDataObj(s.ensureHappyFrontLine(o.state))}
 	case 6:
-		char, paid := s.deductGold(ctx, charID, 10)
-		if !paid {
-			return char, "onSystemMidMsg", []interface{}{"Không đủ Vàng."}
+		if !o.pay(10) {
+			return o.char, "onSystemMidMsg", []interface{}{"Không đủ Vàng."}
 		}
 		cur := intFromMap(hfl, "lltItem", happyFrontLineGrandPool[0])
 		next := happyFrontLineGrandPool[0]
@@ -184,8 +182,9 @@ func (s *Service) PlayHappyFrontLine(ctx context.Context, charID int64, typeNum 
 			}
 		}
 		hfl["lltItem"] = next
-		s.saveState(ctx, charID, st)
-		return char, "onHappyFrontLineFresh", []interface{}{next}
+		o.commit()
+		hfl = s.ensureHappyFrontLine(o.state)
+		return o.char, "onHappyFrontLineFresh", []interface{}{intFromMap(hfl, "lltItem", cur)}
 	}
 
 	odds, evens := happyFrontLineUnlitPools(hfl)
@@ -206,9 +205,8 @@ func (s *Service) PlayHappyFrontLine(ctx context.Context, charID int64, typeNum 
 	case 3, 4:
 		cost = 25
 	}
-	char, paid := s.deductGold(ctx, charID, cost)
-	if !paid {
-		return char, "onSystemMidMsg", []interface{}{"Không đủ Vàng."}
+	if !o.pay(cost) {
+		return o.char, "onSystemMidMsg", []interface{}{"Không đủ Vàng."}
 	}
 
 	grid := mapFromState(hfl, "allGrid")
@@ -243,8 +241,10 @@ func (s *Service) PlayHappyFrontLine(ctx context.Context, charID int64, typeNum 
 	hfl["lastNum"] = drawn
 	hfl["hadGridNum"] = len(lit)
 	if matchedPos > 0 {
-		s.grantCompletedBingoLines(ctx, charID, hfl)
+		s.grantCompletedBingoLines(o, hfl)
 	}
-	s.saveState(ctx, charID, st)
-	return char, "freshHappyFrontLineNum", []interface{}{matchedPos, drawn, len(lit)}
+	if !o.commit() {
+		return o.char, "CZHappyFrontLineNum", []interface{}{s.happyFrontLineDataObj(s.ensureHappyFrontLine(o.state))}
+	}
+	return o.char, "freshHappyFrontLineNum", []interface{}{matchedPos, drawn, len(lit)}
 }

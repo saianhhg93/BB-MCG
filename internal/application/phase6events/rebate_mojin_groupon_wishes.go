@@ -43,35 +43,23 @@ func (s *Service) GetRebateEveryday(ctx context.Context, charID int64) map[strin
 }
 
 func (s *Service) BuyRebateEverydayItem(ctx context.Context, charID int64, iid int) (*domainchar.Character, int, bool) {
-	entry, ok := rebateEverydayCatalog[iid]
-	if !ok {
-		c := s.loadChar(ctx, charID)
-		exp := 0
-		if c != nil {
-			exp, _ = c.GetGameCurrencyTotal(domainchar.CurrencyRebatePoint)
-		}
-		return c, exp, false
-	}
-	c := s.loadChar(ctx, charID)
-	if c == nil {
+	o := s.open(ctx, charID)
+	entry, done := rebateEverydayCatalog[iid]
+	if o.who() == nil {
 		return nil, 0, false
 	}
-	if err := c.DeductCurrency(domainchar.CurrencyRebatePoint, entry.Cost); err != nil {
-		exp, _ := c.GetGameCurrencyTotal(domainchar.CurrencyRebatePoint)
-		return c, exp, false
+	if done {
+		done = o.char.DeductCurrency(domainchar.CurrencyRebatePoint, entry.Cost) == nil
 	}
-	if err := s.charRepo.Update(ctx, c); err != nil {
-		exp, _ := c.GetGameCurrencyTotal(domainchar.CurrencyRebatePoint)
-		return c, exp, false
+	if done {
+		rb := mapFromState(o.state, "rebate")
+		rb["flag"] = 1
+		rb["dayKey"] = s.todayKey()
+		o.give(entry.ItemID, entry.Qty)
+		done = o.commit()
 	}
-	st := s.loadState(ctx, charID)
-	rb := mapFromState(st, "rebate")
-	rb["flag"] = 1
-	rb["dayKey"] = s.todayKey()
-	s.saveState(ctx, charID, st)
-	s.grantItem(ctx, charID, entry.ItemID, entry.Qty)
-	exp, _ := c.GetGameCurrencyTotal(domainchar.CurrencyRebatePoint)
-	return c, exp, true
+	points, _ := o.char.GetGameCurrencyTotal(domainchar.CurrencyRebatePoint)
+	return o.char, points, done
 }
 
 func (s *Service) ensureMoJin(st map[string]interface{}) map[string]interface{} {
@@ -151,8 +139,8 @@ var (
 )
 
 func (s *Service) ExchangeMoJinChip(ctx context.Context, charID int64, reqType int) (*domainchar.Character, map[string]interface{}) {
-	st := s.loadState(ctx, charID)
-	mj := s.ensureMoJin(st)
+	o := s.open(ctx, charID)
+	mj := s.ensureMoJin(o.state)
 	set := reqType / 10
 	idx := reqType % 10
 	var ok bool
@@ -174,17 +162,16 @@ func (s *Service) ExchangeMoJinChip(ctx context.Context, charID int64, reqType i
 			goldGain = mojinChipGoldC[idx]
 		}
 	}
-	var char *domainchar.Character
 	if ok && goldGain > 0 {
-		s.saveState(ctx, charID, st)
-		char = s.grantGold(ctx, charID, int64(goldGain))
+		o.credit(domainchar.BasicCurrencyGold, int64(goldGain))
+		o.commit()
 	}
-	return char, s.mojinStatePayload(mj)
+	return o.char, s.mojinStatePayload(s.ensureMoJin(o.state))
 }
 
 func (s *Service) ExchangeMoJinChipGroup(ctx context.Context, charID int64, groupType int) (*domainchar.Character, map[string]interface{}) {
-	st := s.loadState(ctx, charID)
-	mj := s.ensureMoJin(st)
+	o := s.open(ctx, charID)
+	mj := s.ensureMoJin(o.state)
 	var ok bool
 	goldGain := 0
 	switch groupType {
@@ -198,12 +185,11 @@ func (s *Service) ExchangeMoJinChipGroup(ctx context.Context, charID int64, grou
 		mj["itemC"], ok = decAllArraySlots(mj["itemC"])
 		goldGain = 300
 	}
-	var char *domainchar.Character
 	if ok {
-		s.saveState(ctx, charID, st)
-		char = s.grantGold(ctx, charID, int64(goldGain))
+		o.credit(domainchar.BasicCurrencyGold, int64(goldGain))
+		o.commit()
 	}
-	return char, s.mojinStatePayload(mj)
+	return o.char, s.mojinStatePayload(s.ensureMoJin(o.state))
 }
 
 func (s *Service) GetMoJinLuckyBox(ctx context.Context, charID int64, boxType int) (*domainchar.Character, map[string]interface{}) {
@@ -212,8 +198,8 @@ func (s *Service) GetMoJinLuckyBox(ctx context.Context, charID int64, boxType in
 	}
 	costs := [3]int{100, 200, 300}
 	cost := costs[boxType]
-	st := s.loadState(ctx, charID)
-	mj := s.ensureMoJin(st)
+	o := s.open(ctx, charID)
+	mj := s.ensureMoJin(o.state)
 	interNum := intFromMap(mj, "interNum", 0)
 	if interNum >= cost {
 		mj["interNum"] = interNum - cost
@@ -225,10 +211,12 @@ func (s *Service) GetMoJinLuckyBox(ctx context.Context, charID int64, boxType in
 		case 2:
 			mj["itemC"] = incArraySlot(mj["itemC"], s.randInt(4), 1)
 		}
-		s.saveState(ctx, charID, st)
+		o.commit()
 	}
-	return s.loadChar(ctx, charID), s.mojinStatePayload(mj)
+	return o.who(), s.mojinStatePayload(s.ensureMoJin(o.state))
 }
+
+const grouponNotPaid = "Chưa nhận được quà Đoàn Mua, hãy thử lại sau."
 
 var grouponCatalog = map[int]struct {
 	ItemID int
@@ -254,48 +242,49 @@ func (s *Service) BuyGroupon(ctx context.Context, charID int64, pkgID int) (*dom
 	if !ok {
 		return nil, s.grouponCountMap(), false
 	}
-	char, paid := s.deductGold(ctx, charID, spec.Price)
-	if !paid {
-		return char, s.grouponCountMap(), false
+	o := s.open(ctx, charID)
+	if !o.pay(spec.Price) {
+		return o.char, s.grouponCountMap(), false
 	}
-	st := s.loadState(ctx, charID)
-	gp := mapFromState(st, "groupon")
-	bought := mapFromState(gp, "bought")
+	bought := mapFromState(mapFromState(o.state, "groupon"), "bought")
 	bought[itoa(pkgID)] = intFromMap(bought, itoa(pkgID), 0) + 1
-	s.saveState(ctx, charID, st)
-	s.grantItem(ctx, charID, spec.ItemID, 1)
-	s.memMu.Lock()
-	if s.grouponCounts == nil {
-		s.grouponCounts = make(map[int]int)
+	o.give(spec.ItemID, 1)
+	if !o.commit() {
+		return o.char, s.grouponCountMap(), false
 	}
+	s.memMu.Lock()
 	s.grouponCounts[pkgID]++
 	s.memMu.Unlock()
-	return char, s.grouponCountMap(), true
+	return o.char, s.grouponCountMap(), true
 }
 
 func (s *Service) GetAllGrouponGift(ctx context.Context, charID int64) (*domainchar.Character, string) {
-	st := s.loadState(ctx, charID)
-	gp := mapFromState(st, "groupon")
+	o := s.open(ctx, charID)
+	gp := mapFromState(o.state, "groupon")
 	if stringFromMap(gp, "giftDay") == s.todayKey() {
 		return nil, "Bạn đã nhận gói quà Đoàn Mua hôm nay rồi."
 	}
 	gp["giftDay"] = s.todayKey()
-	s.saveState(ctx, charID, st)
-	s.grantItem(ctx, charID, 4724, 1)
-	c := s.grantRewards(ctx, charID, 25000, 15000, 0, 0)
-	return c, "Nhận quà Đoàn Mua thành công!"
+	o.give(4724, 1)
+	o.earn(25000, 15000, 0, 0)
+	if !o.commit() {
+		return o.char, grouponNotPaid
+	}
+	return o.char, "Nhận quà Đoàn Mua thành công!"
 }
 
 func (s *Service) GetGrouponMoney(ctx context.Context, charID int64) (*domainchar.Character, string) {
-	st := s.loadState(ctx, charID)
-	gp := mapFromState(st, "groupon")
+	o := s.open(ctx, charID)
+	gp := mapFromState(o.state, "groupon")
 	if stringFromMap(gp, "moneyDay") == s.todayKey() {
 		return nil, "Bạn đã nhận hoàn trả Đoàn Mua hôm nay rồi."
 	}
 	gp["moneyDay"] = s.todayKey()
-	s.saveState(ctx, charID, st)
-	c := s.grantRewards(ctx, charID, 40000, 0, 0, 0)
-	return c, "Đã nhận hoàn trả Bạc khóa Đoàn Mua!"
+	o.earn(40000, 0, 0, 0)
+	if !o.commit() {
+		return o.char, grouponNotPaid
+	}
+	return o.char, "Đã nhận hoàn trả Bạc khóa Đoàn Mua!"
 }
 
 func (s *Service) AddQxWish(ctx context.Context, charID int64, wishType int, sname, rname, words string, color int64) map[string]interface{} {

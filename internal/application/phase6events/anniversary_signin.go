@@ -34,53 +34,58 @@ func (s *Service) GetASIInfo(ctx context.Context, charID int64) map[string]inter
 }
 
 func (s *Service) ASISignIn(ctx context.Context, charID int64, dayIdx int) map[string]interface{} {
-	state := s.loadState(ctx, charID)
-	asi := mapFromState(state, "asi")
+	o := s.open(ctx, charID)
+	asi := mapFromState(o.state, "asi")
 	s.ensureASICycleLocked(asi)
 	dates := asiDatesSlice(asi)
 	todayMMDD := gametime.InICT(s.nowFn()).Format("0102")
 	if dayIdx >= 0 && dayIdx < asiDayCount && asiDateList[dayIdx] == todayMMDD && dates[dayIdx] == 0 {
 		dates[dayIdx] = 1
 		setASIDatesSlice(asi, dates)
-		s.saveState(ctx, charID, state)
-		s.grantItem(ctx, charID, asiDailyItemID, 1)
+		o.give(asiDailyItemID, 1)
+		o.commit()
 	}
+	return s.asiAnswer(o)
+}
+
+func (s *Service) asiAnswer(o *order) map[string]interface{} {
+	asi := mapFromState(o.state, "asi")
+	s.ensureASICycleLocked(asi)
 	return s.buildASIResponse(asi)
 }
 
 func (s *Service) ASIReSignIn(ctx context.Context, charID int64, dayIdx int) (*domainchar.Character, map[string]interface{}) {
-	state := s.loadState(ctx, charID)
-	asi := mapFromState(state, "asi")
+	o := s.open(ctx, charID)
+	asi := mapFromState(o.state, "asi")
 	s.ensureASICycleLocked(asi)
 	dates := asiDatesSlice(asi)
 	todayMMDD := gametime.InICT(s.nowFn()).Format("0102")
 	if dayIdx < 0 || dayIdx >= asiDayCount || todayMMDD <= asiDateList[dayIdx] || dates[dayIdx] != 0 {
 		return nil, s.buildASIResponse(asi)
 	}
-	char, ok := s.deductGold(ctx, charID, asiReSignGoldCost)
-	if !ok {
-		return char, s.buildASIResponse(asi)
+	if !o.pay(asiReSignGoldCost) {
+		return o.char, s.buildASIResponse(asi)
 	}
 	dates[dayIdx] = 1
 	setASIDatesSlice(asi, dates)
-	s.saveState(ctx, charID, state)
-	s.grantItem(ctx, charID, asiDailyItemID, 1)
-	return char, s.buildASIResponse(asi)
+	o.give(asiDailyItemID, 1)
+	o.commit()
+	return o.char, s.asiAnswer(o)
 }
 
 func (s *Service) GetASIBigAward(ctx context.Context, charID int64) map[string]interface{} {
-	state := s.loadState(ctx, charID)
-	asi := mapFromState(state, "asi")
+	o := s.open(ctx, charID)
+	asi := mapFromState(o.state, "asi")
 	s.ensureASICycleLocked(asi)
 	dates := asiDatesSlice(asi)
 	bigTaken := intFromMap(asi, "isGetBigAward", 0)
 	if bigTaken == 0 && allASIDaysSigned(dates) {
 		asi["isGetBigAward"] = 1
 		setASIDatesSlice(asi, dates)
-		s.saveState(ctx, charID, state)
-		s.grantItem(ctx, charID, asiBigItemID, 1)
+		o.give(asiBigItemID, 1)
+		o.commit()
 	}
-	return s.buildASIResponse(asi)
+	return s.asiAnswer(o)
 }
 
 func (s *Service) buildASIResponse(asi map[string]interface{}) map[string]interface{} {

@@ -3,6 +3,7 @@ package marriage
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 	"unicode"
@@ -150,16 +151,18 @@ func (s *Service) BookWeddingHall(ctx context.Context, charID int64, lineID, hou
 	err = rewards.Settle(ctx, s.characterRepo, hostChar, func(c *domainchar.Character) error {
 		return deductMarriageSilver(c, tier.SilverCost)
 	}, func() error {
-		_, saveErr := s.weddingRepo.UpsertBooking(ctx, booking)
-		return saveErr
+		if _, saveErr := s.weddingRepo.UpsertBooking(ctx, booking); saveErr != nil || flag != 1 {
+			return saveErr
+		}
+		giveErr := rewards.Give(ctx, s.invitations, hostChar.ID, rewards.Gift{TemplateID: tier.InvitationTID, Qty: 5, Bound: true})
+		if giveErr == nil {
+			return nil
+		}
+		_, undoErr := s.weddingRepo.CancelBooking(ctx, hostChar.ID)
+		return errors.Join(giveErr, undoErr)
 	})
 	if err != nil {
 		return nil, nil, nil, err
-	}
-	if flag == 1 {
-		if err := rewards.Give(ctx, s.invitations, hostChar.ID, rewards.Gift{TemplateID: tier.InvitationTID, Qty: 5, Bound: true}); err != nil {
-			s.logger.Error("wedding invitations not given", zap.Int64("char_id", hostChar.ID), zap.Int("item_id", tier.InvitationTID), zap.Error(err))
-		}
 	}
 
 	rows, err := s.weddingRepo.ListBookings(ctx)
@@ -269,6 +272,7 @@ func (s *Service) ProposalToSomeOne(ctx context.Context, charID int64, words, ta
 				take = it.StackCount
 			}
 			if _, _, cErr := s.itemSvc.ConsumeItemStackByID(ctx, charID, it.ID, take); cErr != nil {
+				s.returnProposalCards(ctx, charID, times-left)
 				return cErr
 			}
 			left -= take
@@ -291,7 +295,16 @@ func (s *Service) ProposalToSomeOne(ctx context.Context, charID int64, words, ta
 		Words:        strings.TrimSpace(words),
 		Times:        times,
 	})
+	if err != nil {
+		s.returnProposalCards(ctx, charID, times)
+	}
 	return err
+}
+
+func (s *Service) returnProposalCards(ctx context.Context, charID int64, qty int) {
+	if err := rewards.Give(ctx, s.invitations, charID, rewards.Gift{TemplateID: proposalCardTID, Qty: qty}); err != nil {
+		s.logger.Error("proposal cards not returned", zap.Int64("char_id", charID), zap.Int("qty", qty), zap.Error(err))
+	}
 }
 
 func (s *Service) GetMyProposals(ctx context.Context, targetCID int64) (map[string]interface{}, error) {

@@ -43,15 +43,15 @@ func (s *Service) InitTreasureBowlWithList(_ context.Context) map[string]interfa
 }
 
 func (s *Service) FreshCharTreasureBowl(ctx context.Context, charID int64, _ int64) (*domainchar.Character, map[string]interface{}) {
-	char, paid := s.deductGold(ctx, charID, 20)
-	if !paid {
-		return char, map[string]interface{}{
+	o := s.open(ctx, charID)
+	if !o.pay(20) || !o.commit() {
+		return o.char, map[string]interface{}{
 			"type": 0,
 			"info": map[string]interface{}{},
 		}
 	}
 	full := s.InitTreasureBowlWithList(ctx)
-	return char, map[string]interface{}{
+	return o.char, map[string]interface{}{
 		"type": 1,
 		"info": full["rconf"],
 	}
@@ -83,15 +83,15 @@ func (s *Service) BuyTreasureBowl(ctx context.Context, charID int64, idx int) (*
 	if !ok {
 		return nil, map[string]interface{}{"type": 0, "iid": 0}
 	}
-	char, paid := s.deductGold(ctx, charID, gold)
-	if !paid {
-		return char, map[string]interface{}{"type": 0, "iid": 0}
+	o := s.open(ctx, charID)
+	o.give(itemID, 1)
+	if !o.pay(gold) || !o.commit() {
+		return o.char, map[string]interface{}{"type": 0, "iid": 0}
 	}
-	s.grantItem(ctx, charID, itemID, 1)
-	if s.eventRepo != nil && char != nil {
-		_, _ = s.eventRepo.AddEventBroadcast(ctx, "treasurebowl", charID, char.Name, 29, itemID, 1, 3, 20, 3)
+	if s.eventRepo != nil {
+		_, _ = s.eventRepo.AddEventBroadcast(ctx, "treasurebowl", charID, o.char.Name, 29, itemID, 1, 3, 20, 3)
 	}
-	return char, map[string]interface{}{"type": 1, "idx": idx, "iid": itemID}
+	return o.char, map[string]interface{}{"type": 1, "idx": idx, "iid": itemID}
 }
 
 var extractCardRule = map[string]interface{}{
@@ -207,8 +207,8 @@ func (s *Service) ExtractCardActivityExtract(ctx context.Context, charID int64, 
 	if index < 0 {
 		index = 0
 	}
-	st := s.loadState(ctx, charID)
-	ec := s.ensureExtractCard(st)
+	o := s.open(ctx, charID)
+	ec := s.ensureExtractCard(o.state)
 	left := intFromMap(ec, "left", 10)
 	if left <= 0 {
 		return nil, map[string]interface{}{
@@ -218,22 +218,17 @@ func (s *Service) ExtractCardActivityExtract(ctx context.Context, charID int64, 
 			"index": index,
 		}
 	}
-	var char *domainchar.Character
+	refused := map[string]interface{}{
+		"gid":   0,
+		"type":  0,
+		"left":  left,
+		"index": index,
+	}
 	freeUsed := intFromMap(ec, "freeUsed", 0)
 	if freeUsed < 1 {
 		ec["freeUsed"] = freeUsed + 1
-		char = s.loadChar(ctx, charID)
-	} else {
-		var paid bool
-		char, paid = s.deductGold(ctx, charID, 20)
-		if !paid {
-			return char, map[string]interface{}{
-				"gid":   0,
-				"type":  0,
-				"left":  left,
-				"index": index,
-			}
-		}
+	} else if !o.pay(20) {
+		return o.char, refused
 	}
 	gid := (index % 18) + 1
 	chars := mapFromState(ec, "chars")
@@ -242,8 +237,10 @@ func (s *Service) ExtractCardActivityExtract(ctx context.Context, charID int64, 
 	left--
 	ec["left"] = left
 	ec["drawn"] = intFromMap(ec, "drawn", 0) + 1
-	s.saveState(ctx, charID, st)
-	return char, map[string]interface{}{
+	if !o.commit() {
+		return o.char, refused
+	}
+	return o.who(), map[string]interface{}{
 		"gid":   gid,
 		"type":  1,
 		"left":  left,
@@ -253,8 +250,8 @@ func (s *Service) ExtractCardActivityExtract(ctx context.Context, charID int64, 
 }
 
 func (s *Service) ExtractCardActivityGetAward(ctx context.Context, charID int64, lvl, awardID int) (*domainchar.Character, map[string]interface{}) {
-	st := s.loadState(ctx, charID)
-	ec := s.ensureExtractCard(st)
+	o := s.open(ctx, charID)
+	ec := s.ensureExtractCard(o.state)
 	flagObj := s.buildExtractCardFlag(ec)
 	awardMap := s.buildExtractCardAwardMap(ec)
 	tier, ok := extractCardAwardCatalog[lvl]
@@ -275,10 +272,13 @@ func (s *Service) ExtractCardActivityGetAward(ctx context.Context, charID int64,
 		return nil, map[string]interface{}{"type": 0, "flag": false, "data": flagObj, "award": awardMap}
 	}
 	counts[key] = cur + 1
-	s.saveState(ctx, charID, st)
-	s.grantItem(ctx, charID, spec.ItemID, spec.Qty)
-	c := s.grantRewards(ctx, charID, 20000, 15000, 0, 0)
-	return c, map[string]interface{}{
+	o.give(spec.ItemID, spec.Qty)
+	o.earn(20000, 15000, 0, 0)
+	if !o.commit() {
+		ec = s.ensureExtractCard(o.state)
+		return o.char, map[string]interface{}{"type": 0, "flag": false, "data": s.buildExtractCardFlag(ec), "award": s.buildExtractCardAwardMap(ec)}
+	}
+	return o.char, map[string]interface{}{
 		"flag":  true,
 		"data":  s.buildExtractCardFlag(ec),
 		"award": s.buildExtractCardAwardMap(ec),

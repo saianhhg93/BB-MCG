@@ -192,7 +192,9 @@ func (h *Handler) StartFightMCZD(ctx *rtmp.RPCContext, _ []interface{}) (interfa
 	char, ack, fightRes := h.service.StartFightMCZD(ctx.Context, charID)
 	sendCharUPP(ctx, char)
 	_ = ctx.Connection.SendCallback("onStartFightMCZD", charID, ack)
-	_ = ctx.Connection.SendCallback("onMCZDFightResult", fightRes)
+	if fightRes != nil {
+		_ = ctx.Connection.SendCallback("onMCZDFightResult", fightRes)
+	}
 	return nil, nil
 }
 

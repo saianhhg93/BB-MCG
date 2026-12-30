@@ -12,7 +12,8 @@ import (
 var consumeStageThresholds = [6]int{100, 500, 1000, 2000, 5000, 10000}
 
 func (s *Service) TakeConsumeAward(ctx context.Context, charID int64) (*domainchar.Character, int) {
-	st := s.loadState(ctx, charID)
+	o := s.open(ctx, charID)
+	st := o.state
 	if boolFromMap(st, "consumeAwardTaken", false) {
 		return nil, 5
 	}
@@ -21,17 +22,20 @@ func (s *Service) TakeConsumeAward(ctx context.Context, charID int64) (*domainch
 		return nil, 3
 	}
 	st["consumeAwardTaken"] = true
-	s.saveState(ctx, charID, st)
-	s.grantItem(ctx, charID, 4724, 1)
-	c := s.grantRewards(ctx, charID, 20000, 20000, domainchar.CurrencyAnniConsume, 20)
-	return c, 1
+	o.give(4724, 1)
+	o.earn(20000, 20000, domainchar.CurrencyAnniConsume, 20)
+	if !o.commit() {
+		return o.char, 4
+	}
+	return o.char, 1
 }
 
 func (s *Service) TakeStageConsumeAward(ctx context.Context, charID int64, stageIdx int) (*domainchar.Character, int) {
 	if stageIdx < 0 || stageIdx >= len(consumeStageThresholds) {
 		return nil, 4
 	}
-	st := s.loadState(ctx, charID)
+	o := s.open(ctx, charID)
+	st := o.state
 	taken := mapFromState(st, "consumeStages")
 	if boolFromMap(taken, itoa(stageIdx), false) {
 		return nil, 5
@@ -41,10 +45,12 @@ func (s *Service) TakeStageConsumeAward(ctx context.Context, charID int64, stage
 		return nil, 3
 	}
 	taken[itoa(stageIdx)] = true
-	s.saveState(ctx, charID, st)
-	s.grantItem(ctx, charID, 4724+stageIdx, 1)
-	c := s.grantRewards(ctx, charID, int64(stageIdx+1)*10000, int64(stageIdx+1)*10000, domainchar.CurrencyAnniConsume, (stageIdx+1)*10)
-	return c, 1
+	o.give(4724+stageIdx, 1)
+	o.earn(int64(stageIdx+1)*10000, int64(stageIdx+1)*10000, domainchar.CurrencyAnniConsume, (stageIdx+1)*10)
+	if !o.commit() {
+		return o.char, 4
+	}
+	return o.char, 1
 }
 
 func (s *Service) TakeFeastGift(ctx context.Context, charID int64) (*domainchar.Character, bool) {
@@ -70,55 +76,66 @@ func (s *Service) TakeFeastGift(ctx context.Context, charID int64) (*domainchar.
 		return c, false
 	}
 
-	st := s.loadState(ctx, charID)
-	if stringFromMap(st, "feastGiftDay") == s.todayKey() {
+	o := s.open(ctx, charID)
+	if stringFromMap(o.state, "feastGiftDay") == s.todayKey() {
 		return nil, false
 	}
-	st["feastGiftDay"] = s.todayKey()
-	s.saveState(ctx, charID, st)
-	s.grantItem(ctx, charID, awardItemID, 1)
-	c := s.grantRewards(ctx, charID, 15000, 15000, 0, 0)
-	return c, true
+	o.state["feastGiftDay"] = s.todayKey()
+	o.give(awardItemID, 1)
+	o.earn(15000, 15000, 0, 0)
+	done := o.commit()
+	return o.char, done
 }
 
+var gameGiftKeys = [...]string{"0", "1"}
+
 func (s *Service) GetGameGift(ctx context.Context, charID int64, giftMap map[string]interface{}) (*domainchar.Character, map[string]interface{}) {
+	o := s.open(ctx, charID)
+	taken := mapFromState(o.state, "gameGift")
 	claimed := map[string]interface{}{}
-	for k := range giftMap {
-		claimed[k] = true
-		s.grantItem(ctx, charID, 4724, 1)
+	for _, key := range gameGiftKeys {
+		if _, asked := giftMap[key]; !asked || boolFromMap(taken, key, false) {
+			continue
+		}
+		taken[key] = true
+		claimed[key] = true
+		o.give(4724, 1)
+		o.earn(10000, 0, 0, 0)
 	}
-	c := s.grantRewards(ctx, charID, int64(len(claimed))*10000, 0, 0, 0)
-	return c, claimed
+	if len(claimed) == 0 {
+		return nil, claimed
+	}
+	if !o.commit() {
+		return o.char, map[string]interface{}{}
+	}
+	return o.char, claimed
 }
 
 func (s *Service) GetRedEnvelope(ctx context.Context, charID int64, v interface{}, reType int) (*domainchar.Character, map[string]interface{}) {
-	c := s.loadChar(ctx, charID)
+	o := s.open(ctx, charID)
 	charName := ""
-	if c != nil {
+	if c := o.who(); c != nil {
 		charName = c.Name
 	}
-	st := s.loadState(ctx, charID)
-	re := mapFromState(st, "redEnvelope")
+	re := mapFromState(o.state, "redEnvelope")
 	cash := 0
 	code := 1
 	if stringFromMap(re, "dayKey") != s.todayKey() {
 		re["dayKey"] = s.todayKey()
-		s.saveState(ctx, charID, st)
-		cash = 50
-		if c != nil {
-			_, _ = c.AddBasicCurrency(domainchar.BasicCurrencyGoldBind, int64(cash))
-			_ = s.charRepo.Update(ctx, c)
+		o.credit(domainchar.BasicCurrencyGoldBind, 50)
+		if o.commit() {
+			cash = 50
+			code = 3
 		}
-		code = 3
 	}
-	return c, map[string]interface{}{
+	return o.char, map[string]interface{}{
 		"code": code,
 		"data": map[string]interface{}{
-			"v": v,
+			"v":    v,
 			"type": reType,
-			"d": s.todayKey(),
-			"c": 10,
-			"g": 500,
+			"d":    s.todayKey(),
+			"c":    10,
+			"g":    500,
 			"clist": map[string]interface{}{
 				itoa(int(charID)): map[string]interface{}{"cname": charName, "cash": cash},
 			},
@@ -158,21 +175,19 @@ func (s *Service) stoneToGoldPayload(stg map[string]interface{}) map[string]inte
 }
 
 func (s *Service) GetStoneToGoldAward(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}) {
-	st := s.loadState(ctx, charID)
-	stg := s.ensureStoneToGold(st)
+	o := s.open(ctx, charID)
+	stg := s.ensureStoneToGold(o.state)
 	left := intFromMap(stg, "left", 5)
 	if left <= 0 {
 		return nil, s.stoneToGoldPayload(stg)
 	}
-	char, paid := s.deductGold(ctx, charID, stoneToGoldCost)
-	if !paid {
-		return char, s.stoneToGoldPayload(stg)
+	if o.pay(stoneToGoldCost) {
+		stg["left"] = left - 1
+		o.give(4724, 1)
+		o.earn(25000, 0, 0, 0)
+		o.commit()
 	}
-	stg["left"] = left - 1
-	s.saveState(ctx, charID, st)
-	s.grantItem(ctx, charID, 4724, 1)
-	char = s.grantRewards(ctx, charID, 25000, 0, 0, 0)
-	return char, s.stoneToGoldPayload(stg)
+	return o.char, s.stoneToGoldPayload(s.ensureStoneToGold(o.state))
 }
 
 func (s *Service) InitPPCHESData(ctx context.Context, charID int64) map[string]interface{} {
@@ -202,57 +217,45 @@ func (s *Service) GetPPCHESItem(ctx context.Context, charID int64, itemID int) (
 	if itemID != 1 && itemID != 2 {
 		return nil, s.InitPPCHESData(ctx, charID)
 	}
-	st := s.loadState(ctx, charID)
-	pp := mapFromState(st, "ppches")
-	var char *domainchar.Character
-	if !boolFromMap(pp, "bought_"+itoa(itemID), false) {
-		cost := int64(100)
-		if itemID == 2 {
-			cost = 300
-		}
-		var paid bool
-		char, paid = s.deductGold(ctx, charID, cost)
-		if paid {
-			pp["bought_"+itoa(itemID)] = true
-			pp["claimed_"+itoa(itemID)] = true
-			s.saveState(ctx, charID, st)
-			s.grantItem(ctx, charID, 4753, itemID)
-		}
+	o := s.open(ctx, charID)
+	pp := mapFromState(o.state, "ppches")
+	cost := int64(100)
+	if itemID == 2 {
+		cost = 300
 	}
-	return char, s.InitPPCHESData(ctx, charID)
+	if !boolFromMap(pp, "bought_"+itoa(itemID), false) && o.pay(cost) {
+		pp["bought_"+itoa(itemID)] = true
+		pp["claimed_"+itoa(itemID)] = true
+		o.give(4753, itemID)
+		o.commit()
+	}
+	return o.char, s.InitPPCHESData(ctx, charID)
 }
 
 func (s *Service) AddDragonBallNum(ctx context.Context, charID int64, count int, _ int64) (*domainchar.Character, int) {
+	o := s.open(ctx, charID)
 	if count <= 0 || count > 20 {
-		st := s.loadState(ctx, charID)
-		return nil, intFromMap(st, "dragonBallBought", 0)
+		return nil, intFromMap(o.state, "dragonBallBought", 0)
 	}
-	st := s.loadState(ctx, charID)
-	today := s.todayKey()
-	if stringFromMap(st, "dragonBallDay") != today {
-		st["dragonBallDay"] = today
-		st["dragonBallBought"] = 0
+	if today := s.todayKey(); stringFromMap(o.state, "dragonBallDay") != today {
+		o.state["dragonBallDay"] = today
+		o.state["dragonBallBought"] = 0
 	}
-	bought := intFromMap(st, "dragonBallBought", 0)
-	if bought+count > 50 {
-		return nil, bought
+	bought := intFromMap(o.state, "dragonBallBought", 0)
+	if bought+count > 50 || !o.pay(int64(count)*50) {
+		return o.char, bought
 	}
-	goldCost := int64(count) * 50
-	char, paid := s.deductGold(ctx, charID, goldCost)
-	if paid {
-		bought += count
-		st["dragonBallBought"] = bought
-		s.saveState(ctx, charID, st)
-		s.grantItem(ctx, charID, 4724, count)
+	o.state["dragonBallBought"] = bought + count
+	o.give(4724, count)
+	if !o.commit() {
+		return o.char, bought
 	}
-	return char, bought
+	return o.char, bought + count
 }
 
 func (s *Service) OnAddNeedDragonBall(ctx context.Context, charID int64, _ int64) (*domainchar.Character, bool) {
-	const goldCost = int64(50)
-	char, paid := s.deductGold(ctx, charID, goldCost)
-	if paid {
-		s.grantItem(ctx, charID, 4724, 1)
-	}
-	return char, paid
+	o := s.open(ctx, charID)
+	o.give(4724, 1)
+	done := o.pay(50) && o.commit()
+	return o.char, done
 }

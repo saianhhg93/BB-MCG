@@ -120,9 +120,9 @@ func (s *Service) GetReturnGift(ctx context.Context, charID int64, role string) 
 	if role != "returner" && role != "inviter" {
 		role = "returner"
 	}
-	st := s.loadState(ctx, charID)
-	ret := s.ensureReturnBucket(st)
-	char := s.loadChar(ctx, charID)
+	o := s.open(ctx, charID)
+	ret := s.ensureReturnBucket(o.state)
+	char := o.who()
 	if role == "returner" {
 		retSub := mapFromState(ret, "returner")
 		if !boolFromMap(retSub, "isReturner", false) || char == nil || char.Level < 50 {
@@ -132,10 +132,12 @@ func (s *Service) GetReturnGift(ctx context.Context, charID int64, role string) 
 			return nil, 0
 		}
 		retSub["gift"] = 1
-		s.saveState(ctx, charID, st)
-		s.grantItem(ctx, charID, 4753, 1)
-		c := s.grantRewards(ctx, charID, 30000, 30000, 0, 0)
-		return c, 1
+		o.give(4753, 1)
+		o.earn(30000, 30000, 0, 0)
+		if !o.commit() {
+			return o.char, 0
+		}
+		return o.char, 1
 	}
 
 	invSub := mapFromState(ret, "inviter")
@@ -151,19 +153,21 @@ func (s *Service) GetReturnGift(ctx context.Context, charID int64, role string) 
 	}
 	gift++
 	invSub["gift"] = gift
-	s.saveState(ctx, charID, st)
-	s.grantItem(ctx, charID, 4725, 1)
-	c := s.grantRewards(ctx, charID, 30000, 30000, 0, 0)
-	return c, gift
+	o.give(4725, 1)
+	o.earn(30000, 30000, 0, 0)
+	if !o.commit() {
+		return o.char, 0
+	}
+	return o.char, gift
 }
 
 func (s *Service) GetReturnReward(ctx context.Context, charID int64, role string) (*domainchar.Character, int) {
 	if role != "returner" && role != "inviter" {
 		role = "returner"
 	}
-	st := s.loadState(ctx, charID)
-	ret := s.ensureReturnBucket(st)
-	char := s.loadChar(ctx, charID)
+	o := s.open(ctx, charID)
+	ret := s.ensureReturnBucket(o.state)
+	char := o.who()
 	if role == "returner" {
 		retSub := mapFromState(ret, "returner")
 		if !boolFromMap(retSub, "isReturner", false) || char == nil || char.Level < 50 {
@@ -176,9 +180,11 @@ func (s *Service) GetReturnReward(ctx context.Context, charID int64, role string
 			return nil, 0
 		}
 		retSub["gold"] = claimedGold + claimable
-		s.saveState(ctx, charID, st)
-		c := s.grantGold(ctx, charID, int64(claimable))
-		return c, claimable
+		o.credit(domainchar.BasicCurrencyGold, int64(claimable))
+		if !o.commit() {
+			return o.char, 0
+		}
+		return o.char, claimable
 	}
 
 	invSub := mapFromState(ret, "inviter")
@@ -189,9 +195,11 @@ func (s *Service) GetReturnReward(ctx context.Context, charID int64, role string
 		return nil, 0
 	}
 	invSub["gold"] = claimedGold + claimable
-	s.saveState(ctx, charID, st)
-	c := s.grantGold(ctx, charID, int64(claimable))
-	return c, claimable
+	o.credit(domainchar.BasicCurrencyGold, int64(claimable))
+	if !o.commit() {
+		return o.char, 0
+	}
+	return o.char, claimable
 }
 
 func (s *Service) serverOpenStart() time.Time {
@@ -271,8 +279,8 @@ func sectionThreshold(actType, idx int) int64 {
 }
 
 func (s *Service) GetActAwardInfo(ctx context.Context, charID int64, actType int) map[string]interface{} {
-	st := s.loadState(ctx, charID)
-	act := mapFromState(st, "actAward")
+	o := s.open(ctx, charID)
+	act := mapFromState(o.state, "actAward")
 	taken := mapFromState(act, "taken_"+itoa(actType))
 	char := s.loadChar(ctx, charID)
 	label, point, rank, top := s.resolveNewServerMetric(ctx, char, actType)
@@ -330,45 +338,45 @@ func (s *Service) GetActAwardInfo(ctx context.Context, charID int64, actType int
 }
 
 func (s *Service) TakeActRankAward(ctx context.Context, charID int64, actType int) (*domainchar.Character, map[string]interface{}) {
-	st := s.loadState(ctx, charID)
-	act := mapFromState(st, "actAward")
+	o := s.open(ctx, charID)
+	act := mapFromState(o.state, "actAward")
 	rankKey := "rankTaken_" + itoa(actType)
 	if boolFromMap(act, rankKey, false) {
 		return nil, s.GetActAwardInfo(ctx, charID, actType)
 	}
-	char := s.loadChar(ctx, charID)
+	char := o.who()
 	_, point, rank, _ := s.resolveNewServerMetric(ctx, char, actType)
 	inWindow := !s.nowFn().After(s.serverOpenStart().Add(7 * 24 * time.Hour))
 	if !inWindow || ((rank < 1 || rank > 10) && point < 100) {
 		return nil, s.GetActAwardInfo(ctx, charID, actType)
 	}
 	act[rankKey] = true
-	s.saveState(ctx, charID, st)
-	s.grantItem(ctx, charID, 4753, 2)
-	c := s.grantRewards(ctx, charID, 50000, 30000, 0, 0)
-	return c, s.GetActAwardInfo(ctx, charID, actType)
+	o.give(4753, 2)
+	o.earn(50000, 30000, 0, 0)
+	o.commit()
+	return o.char, s.GetActAwardInfo(ctx, charID, actType)
 }
 
 func (s *Service) TakeSectionAward(ctx context.Context, charID int64, actType, sectionIdx int) (*domainchar.Character, map[string]interface{}) {
 	if sectionIdx < 0 || sectionIdx >= 4 {
 		return nil, s.GetActAwardInfo(ctx, charID, actType)
 	}
-	st := s.loadState(ctx, charID)
-	act := mapFromState(st, "actAward")
+	o := s.open(ctx, charID)
+	act := mapFromState(o.state, "actAward")
 	taken := mapFromState(act, "taken_"+itoa(actType))
 	idxKey := itoa(sectionIdx)
 	if boolFromMap(taken, idxKey, false) {
 		return nil, s.GetActAwardInfo(ctx, charID, actType)
 	}
-	char := s.loadChar(ctx, charID)
+	char := o.who()
 	_, point, _, _ := s.resolveNewServerMetric(ctx, char, actType)
 	inWindow := !s.nowFn().After(s.serverOpenStart().Add(7 * 24 * time.Hour))
 	if !inWindow || point < sectionThreshold(actType, sectionIdx) {
 		return nil, s.GetActAwardInfo(ctx, charID, actType)
 	}
 	taken[idxKey] = true
-	s.saveState(ctx, charID, st)
-	s.grantItem(ctx, charID, 4724+sectionIdx, sectionIdx+1)
-	c := s.grantRewards(ctx, charID, 15000, 15000, 0, 0)
-	return c, s.GetActAwardInfo(ctx, charID, actType)
+	o.give(4724+sectionIdx, sectionIdx+1)
+	o.earn(15000, 15000, 0, 0)
+	o.commit()
+	return o.char, s.GetActAwardInfo(ctx, charID, actType)
 }
