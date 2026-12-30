@@ -12,6 +12,7 @@ import (
 	appcombat "mcgame-server/internal/application/combat"
 	appdemonhall "mcgame-server/internal/application/demonhall"
 	appitem "mcgame-server/internal/application/item"
+	"mcgame-server/internal/domain/activitytime"
 	combatdomain "mcgame-server/internal/domain/combat"
 	domain "mcgame-server/internal/domain/demonhall"
 	domaingroup "mcgame-server/internal/domain/group"
@@ -166,7 +167,7 @@ func (h *Handler) Script(ctx *rtmp.RPCContext, charID int64, funcID string) bool
 	case strings.HasPrefix(funcID, enterPrefix):
 		h.enter(ctx, charID)
 	case strings.HasPrefix(funcID, guidePrefix):
-		_ = ctx.Connection.SendCallback("a", guideText)
+		_ = ctx.Connection.SendCallback("a", activitytime.Text(activitytime.DemonHall, guideText))
 	case funcID == leaveMenu:
 		h.menu(ctx, domain.KeeperNPC, "Đã rời đi thì hôm nay không thể vào lại Chu Ma Điện. Ngươi chắc chắn chứ?", "Rời đi", leaveYes, "Ở lại", leaveNo)
 	case funcID == leaveYes:

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	appguildwar "mcgame-server/internal/application/guildwar"
+	"mcgame-server/internal/domain/activitytime"
 	domain "mcgame-server/internal/domain/guildwar"
 	"mcgame-server/internal/infrastructure/rtmp"
 
@@ -53,7 +54,7 @@ func (h *Handler) enter(ctx *rtmp.RPCContext, charID int64) string {
 		return noteFailed
 	}
 	delete(h.away, charID)
-	note(conn, "Đã vào Chiến Trường Bang Hội. Giao chiến bắt đầu lúc 20:00, bạn có 100 điểm hành động.")
+	note(conn, activitytime.Text(activitytime.GuildWar, "Đã vào Chiến Trường Bang Hội. Giao chiến bắt đầu lúc 20:00, bạn có 100 điểm hành động."))
 	return ""
 }
 

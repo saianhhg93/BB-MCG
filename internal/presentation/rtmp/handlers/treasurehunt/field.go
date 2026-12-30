@@ -8,6 +8,7 @@ import (
 	"time"
 
 	apphunt "mcgame-server/internal/application/treasurehunt"
+	"mcgame-server/internal/domain/activitytime"
 	domain "mcgame-server/internal/domain/treasurehunt"
 	"mcgame-server/internal/infrastructure/rtmp"
 
@@ -51,7 +52,7 @@ func (h *Handler) gateCheck(ctx *rtmp.RPCContext, charID int64) (int, string) {
 	}
 	hunt := h.Hunt.Hunt()
 	if !hunt.Entering(h.Hunt.Now()) {
-		return 0, "Chỉ có thể vào Đấu Trường Đoạt Bảo từ 19:00 đến 19:15 thứ bảy."
+		return 0, activitytime.Text(activitytime.TreasureHunt, "Chỉ có thể vào Đấu Trường Đoạt Bảo từ 19:00 đến 19:15 thứ bảy.")
 	}
 	char, err := h.Chars.GetByID(ctx.Context, charID)
 	if err != nil || char == nil {
@@ -110,7 +111,7 @@ func (h *Handler) enter(ctx *rtmp.RPCContext, charID int64) string {
 		h.Hunt.Leave(ctx.Context, charID)
 		return noteFailed
 	}
-	note(conn, fmt.Sprintf("Bạn thuộc %s, nhóm %s. Hãy lập nhóm với đồng đội cùng màu, 19:15 Thủ Hộ Thú sẽ xuất hiện.", sideNames[in.Side], levels(in.Bracket)))
+	note(conn, fmt.Sprintf(activitytime.Text(activitytime.TreasureHunt, "Bạn thuộc %s, nhóm %s. Hãy lập nhóm với đồng đội cùng màu, 19:15 Thủ Hộ Thú sẽ xuất hiện."), sideNames[in.Side], levels(in.Bracket)))
 	return ""
 }
 

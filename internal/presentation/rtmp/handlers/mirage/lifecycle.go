@@ -8,6 +8,7 @@ import (
 	"time"
 
 	appmirage "mcgame-server/internal/application/mirage"
+	"mcgame-server/internal/domain/activitytime"
 	domain "mcgame-server/internal/domain/mirage"
 	"mcgame-server/internal/infrastructure/rtmp"
 	"mcgame-server/pkg/guard"
@@ -47,7 +48,7 @@ func (h *Handler) announce(event domain.Event, now time.Time) {
 	_, chests := event.Wave(now)
 	switch {
 	case event.Entering(now):
-		phase, text = "enter", "Phòng chờ Ảo Cảnh Tầm Bảo đã mở! Người chơi cấp 50 trở lên hãy đến kênh "+h.line().Name+", gặp Sứ Giả Ảo Cảnh ở Đông Huyền Thành trước 15:30."
+		phase, text = "enter", "Phòng chờ Ảo Cảnh Tầm Bảo đã mở! Người chơi cấp 50 trở lên hãy đến kênh "+h.line().Name+activitytime.Text(activitytime.Mirage, ", gặp Sứ Giả Ảo Cảnh ở Đông Huyền Thành trước 15:30.")
 	case chests:
 		phase, text = "chests", "Bảo rương đã xuất hiện trong Ảo Cảnh!"
 	case event.Climbing(now):

@@ -12,6 +12,7 @@ import (
 	appitem "mcgame-server/internal/application/item"
 	appskill "mcgame-server/internal/application/skill"
 	apptitle "mcgame-server/internal/application/title"
+	"mcgame-server/internal/domain/activitytime"
 	domainbuff "mcgame-server/internal/domain/buff"
 	domainchar "mcgame-server/internal/domain/character"
 	domain "mcgame-server/internal/domain/fishing"
@@ -137,7 +138,7 @@ func (s *Service) entrant(ctx context.Context, charID int64) (domain.Season, Sta
 	now := s.Now()
 	season := domain.SeasonAt(now)
 	if !season.Open(now) || s.Present == nil || !s.Present(charID) {
-		return season, Standing{}, appitem.Refusal(NoteClosed)
+		return season, Standing{}, appitem.Refusal(activitytime.Text(activitytime.Fishing, NoteClosed))
 	}
 	standing, err := s.Store.Standing(ctx, season.Key(), charID)
 	if err != nil {
@@ -153,7 +154,7 @@ func (s *Service) Join(ctx context.Context, charID int64) (*Outcome, error) {
 	now := s.Now()
 	season := domain.SeasonAt(now)
 	if !season.Open(now) {
-		return nil, appitem.Refusal(NoteClosed)
+		return nil, appitem.Refusal(activitytime.Text(activitytime.Fishing, NoteClosed))
 	}
 	defer s.Items.LockCharacter(charID)()
 	char, err := s.Chars.GetByID(ctx, charID)
@@ -239,7 +240,7 @@ func (s *Service) Exchange(ctx context.Context, charID int64) (*Outcome, error) 
 	}
 	out := &Outcome{Ledger: s.undone(ctx, charID, ledger)}
 	if err == nil {
-		return out, appitem.Refusal(NoteClosed)
+		return out, appitem.Refusal(activitytime.Text(activitytime.Fishing, NoteClosed))
 	}
 	return out, s.fail("add score", charID, err)
 }

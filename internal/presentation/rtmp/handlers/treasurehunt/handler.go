@@ -13,6 +13,7 @@ import (
 	appcombat "mcgame-server/internal/application/combat"
 	appitem "mcgame-server/internal/application/item"
 	apphunt "mcgame-server/internal/application/treasurehunt"
+	"mcgame-server/internal/domain/activitytime"
 	combatdomain "mcgame-server/internal/domain/combat"
 	domaingroup "mcgame-server/internal/domain/group"
 	domain "mcgame-server/internal/domain/treasurehunt"
@@ -182,7 +183,7 @@ func reason(err error) string { return appitem.RefusalText(err, noteFailed) }
 func (h *Handler) Click(ctx *rtmp.RPCContext, charID int64, npcID int) bool {
 	switch {
 	case npcID == domain.EnvoyNPC:
-		h.menu(ctx, npcID, "Đấu Trường Đoạt Bảo mở 19:00-20:10 thứ bảy hàng tuần. Hãy vào trong 15 phút đầu, trễ một chút là lỡ mất kho báu!",
+		h.menu(ctx, npcID, activitytime.Text(activitytime.TreasureHunt, "Đấu Trường Đoạt Bảo mở 19:00-20:10 thứ bảy hàng tuần. Hãy vào trong 15 phút đầu, trễ một chút là lỡ mất kho báu!"),
 			"Vào Đấu Trường Đoạt Bảo", enterFunc, "Xem điểm hai đội", scoreFunc, "Tìm hiểu Đoạt Bảo Kỳ Binh", guideFunc)
 	case npcID == apphunt.GateID:
 		h.menu(ctx, npcID, "Ta trị thương miễn phí cho mọi người trong đấu trường.", "Trị thương", healFunc, "Xem điểm hai đội", scoreFunc,
@@ -216,11 +217,11 @@ func (h *Handler) Script(ctx *rtmp.RPCContext, charID int64, funcID string) bool
 	case scoreFunc:
 		refusal = h.scores(ctx.Context)
 	case guideFunc:
-		_ = ctx.Connection.SendCallback("a", guideText)
+		_ = ctx.Connection.SendCallback("a", activitytime.Text(activitytime.TreasureHunt, guideText))
 	case healFunc:
 		refusal = h.heal(ctx, charID)
 	case leaveFunc:
-		h.menu(ctx, apphunt.GateID, "Sau 19:15 rời đi sẽ không thể quay lại và phí không được hoàn. Ngươi chắc chắn chứ?", "Rời đi", leaveYes, "Ở lại", closeFunc)
+		h.menu(ctx, apphunt.GateID, activitytime.Text(activitytime.TreasureHunt, "Sau 19:15 rời đi sẽ không thể quay lại và phí không được hoàn. Ngươi chắc chắn chứ?"), "Rời đi", leaveYes, "Ở lại", closeFunc)
 	case leaveYes:
 		refusal = h.leave(ctx, charID)
 	case closeFunc:

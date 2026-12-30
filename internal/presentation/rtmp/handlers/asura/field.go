@@ -8,6 +8,7 @@ import (
 	"time"
 
 	appasura "mcgame-server/internal/application/asura"
+	"mcgame-server/internal/domain/activitytime"
 	domain "mcgame-server/internal/domain/asura"
 	"mcgame-server/internal/infrastructure/rtmp"
 	"mcgame-server/pkg/guard"
@@ -45,9 +46,9 @@ func (h *Handler) admit(ctx *rtmp.RPCContext, charID int64) (appasura.Seat, stri
 	case contest.Lobby(now) && len(h.Server.GetSceneManager().GetSceneConnections(conn.GetChannelID(), domain.MapID, 0)) >= domain.Crowd:
 		return none, "Kênh này đã đủ 60 người, hãy thử kênh khác."
 	case !contest.Lobby(now) && !contest.Fighting(now):
-		return none, "Chiến Trường Tula chỉ mở từ 15:30 đến 18:00 thứ bảy."
+		return none, activitytime.Text(activitytime.Asura, "Chiến Trường Tula chỉ mở từ 15:30 đến 18:00 thứ bảy.")
 	case contest.Fighting(now) && !seated:
-		return none, "Trận chiến đã bắt đầu, hãy vào trước 16:00 thứ bảy tuần sau."
+		return none, activitytime.Text(activitytime.Asura, "Trận chiến đã bắt đầu, hãy vào trước 16:00 thứ bảy tuần sau.")
 	case contest.Fighting(now) && index != seat.Arena:
 		return none, "Hãy chuyển về kênh thi đấu của bạn để tiếp tục chiến đấu."
 	}
@@ -91,7 +92,7 @@ func (h *Handler) enter(ctx *rtmp.RPCContext, charID int64) string {
 		return refusal
 	}
 	x, y := h.Places.GetSafePoint(domain.MapID)
-	text := "Hãy chờ đến 16:00, hệ thống sẽ chia hai phe và trận chiến bắt đầu."
+	text := activitytime.Text(activitytime.Asura, "Hãy chờ đến 16:00, hệ thống sẽ chia hai phe và trận chiến bắt đầu.")
 	if seat.Side != 0 {
 		x, y = domain.Base(seat.Side, int(charID%2))
 		text = "Bạn trở lại chiến trường, phe " + campNames[seat.Side] + "."
@@ -156,7 +157,7 @@ func (h *Handler) Tick(ctx context.Context) {
 	contest, now, present := h.War.Contest(), h.War.Now(), h.present()
 	if contest.Lobby(now) && h.said != contest.Key() {
 		h.said = contest.Key()
-		h.Server.BroadcastToAll("onSystemMidMsg", "Chiến Trường Tula đã mở ở kênh "+h.channelNames()+"! Người chơi cấp 80 trở lên hãy vào trước 16:00.")
+		h.Server.BroadcastToAll("onSystemMidMsg", "Chiến Trường Tula đã mở ở kênh "+h.channelNames()+activitytime.Text(activitytime.Asura, "! Người chơi cấp 80 trở lên hãy vào trước 16:00."))
 	}
 	if contest.Drawing(now) {
 		for index, line := range h.lines() {

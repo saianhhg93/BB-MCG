@@ -10,6 +10,7 @@ import (
 
 	appasura "mcgame-server/internal/application/asura"
 	appcombat "mcgame-server/internal/application/combat"
+	"mcgame-server/internal/domain/activitytime"
 	domain "mcgame-server/internal/domain/asura"
 	domainchar "mcgame-server/internal/domain/character"
 	combatdomain "mcgame-server/internal/domain/combat"
@@ -111,7 +112,7 @@ func (h *Handler) Attack(ctx *rtmp.RPCContext, charID, targetID int64) bool {
 func (h *Handler) duel(ctx *rtmp.RPCContext, charID, targetID int64) string {
 	contest, now, target := h.War.Contest(), h.War.Now(), h.conn(targetID)
 	if !contest.Fighting(now) {
-		return "Chưa đến giờ giao chiến, trận Tu La bắt đầu lúc 16:00."
+		return activitytime.Text(activitytime.Asura, "Chưa đến giờ giao chiến, trận Tu La bắt đầu lúc 16:00.")
 	}
 	me, mine, ok := h.ready(ctx.Context, charID, ctx.Connection)
 	if !ok {

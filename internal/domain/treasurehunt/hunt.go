@@ -6,6 +6,7 @@ package treasurehunt
 import (
 	"time"
 
+	"mcgame-server/internal/domain/activitytime"
 	"mcgame-server/pkg/gametime"
 )
 
@@ -65,21 +66,25 @@ type Hunt struct {
 }
 
 func HuntOf(now time.Time) Hunt {
-	return Hunt{Saturday: gametime.StartOfWeekMonday(now).AddDate(0, 0, 5)}
+	return Hunt{Saturday: activitytime.DayOfWeek(gametime.StartOfWeekMonday(now), activitytime.TreasureHunt)}
 }
 
 func Latest(now time.Time) Hunt {
 	h := HuntOf(now)
-	if now.Before(h.Saturday.Add(enterAt)) {
+	if now.Before(h.at(enterAt)) {
 		h.Saturday = h.Saturday.AddDate(0, 0, -7)
 	}
 	return h
 }
 
+func (h Hunt) at(offset time.Duration) time.Time {
+	return h.Saturday.Add(offset + activitytime.Shift(activitytime.TreasureHunt))
+}
+
 func (h Hunt) Key() string { return gametime.DayKey(h.Saturday) }
 
 func (h Hunt) between(now time.Time, from, to time.Duration) bool {
-	return !now.Before(h.Saturday.Add(from)) && now.Before(h.Saturday.Add(to))
+	return activitytime.Enabled(activitytime.TreasureHunt) && !now.Before(h.at(from)) && now.Before(h.at(to))
 }
 
 func (h Hunt) Entering(now time.Time) bool { return h.between(now, enterAt, beastAt) }
@@ -88,14 +93,14 @@ func (h Hunt) Beasts(now time.Time) bool { return h.between(now, beastAt, matchA
 
 func (h Hunt) Matching(now time.Time) bool { return h.between(now, matchAt, digAt) }
 
-func (h Hunt) Locked(now time.Time) bool { return !now.Before(h.Saturday.Add(beastAt)) }
+func (h Hunt) Locked(now time.Time) bool { return !now.Before(h.at(beastAt)) }
 
 func (h Hunt) Digging(now time.Time) bool { return h.between(now, digAt, closeAt) }
 
 func (h Hunt) Open(now time.Time) bool { return h.between(now, enterAt, closeAt) }
 
-func (h Hunt) Over(now time.Time) bool { return !now.Before(h.Saturday.Add(closeAt)) }
+func (h Hunt) Over(now time.Time) bool { return !now.Before(h.at(closeAt)) }
 
-func (h Hunt) Wave(now time.Time) int { return int(now.Sub(h.Saturday.Add(digAt)) / waveGap) }
+func (h Hunt) Wave(now time.Time) int { return int(now.Sub(h.at(digAt)) / waveGap) }
 
 func Sealed(mapID int) bool { return mapID == MapID }

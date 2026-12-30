@@ -37,7 +37,7 @@ func (h *Handler) enterDungeon(ctx *rtmp.RPCContext, callerID int64, npcID int, 
 	}
 	now := h.dungeonRuns.Now()
 	if !spec.IsOpenAt(now) {
-		_ = ctx.Connection.SendCallback("onNpcMsg", npcID, dungeonOpenWindowMessage(spec))
+		_ = ctx.Connection.SendCallback("onNpcMsg", npcID, dungeonOpenWindowMessage(spec, now))
 		return nil
 	}
 

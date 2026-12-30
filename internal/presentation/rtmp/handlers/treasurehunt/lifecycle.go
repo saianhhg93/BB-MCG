@@ -9,6 +9,7 @@ import (
 	"time"
 
 	apphunt "mcgame-server/internal/application/treasurehunt"
+	"mcgame-server/internal/domain/activitytime"
 	domain "mcgame-server/internal/domain/treasurehunt"
 	"mcgame-server/internal/infrastructure/rtmp"
 	"mcgame-server/pkg/guard"
@@ -58,11 +59,11 @@ func (h *Handler) announce(d day) {
 	phase, text := "", ""
 	switch {
 	case d.hunt.Entering(d.now):
-		phase, text = "enter", "Đấu Trường Đoạt Bảo đã mở! Người chơi cấp 40 trở lên hãy gặp Sứ Giả Đoạt Bảo Kỳ Binh ở Đông Huyền Thành trước 19:15."
+		phase, text = "enter", activitytime.Text(activitytime.TreasureHunt, "Đấu Trường Đoạt Bảo đã mở! Người chơi cấp 40 trở lên hãy gặp Sứ Giả Đoạt Bảo Kỳ Binh ở Đông Huyền Thành trước 19:15.")
 	case d.hunt.Beasts(d.now):
-		phase, text = "beasts", "Thủ Hộ Thú đã xuất hiện! Hãy hạ Thủ Hộ Thú của đội đối phương trước 19:30."
+		phase, text = "beasts", activitytime.Text(activitytime.TreasureHunt, "Thủ Hộ Thú đã xuất hiện! Hãy hạ Thủ Hộ Thú của đội đối phương trước 19:30.")
 	case d.hunt.Matching(d.now):
-		phase, text = "match", "Thủ Hộ Thú đã biến mất. Hệ thống bắt đầu ghép cặp hai đội để giao chiến đến 20:00."
+		phase, text = "match", activitytime.Text(activitytime.TreasureHunt, "Thủ Hộ Thú đã biến mất. Hệ thống bắt đầu ghép cặp hai đội để giao chiến đến 20:00.")
 	}
 	if phase == "" || h.said[phase] {
 		return
@@ -125,7 +126,7 @@ func (h *Handler) proclaim(d day, st apphunt.Standing, v apphunt.Verdict) {
 	if v.Dice[domain.Red] > 0 {
 		dice = fmt.Sprintf(" Hai đội hòa, đổ xúc xắc: Đội Đỏ %d, Đội Xanh %d.", v.Dice[domain.Red], v.Dice[domain.Blue])
 	}
-	h.tell(d, st.Bracket, fmt.Sprintf("%s.%s %s thắng! Đội thắng hãy đào kho báu trước 20:10, mỗi người %d lần.", tally(st), dice, sideNames[v.Winner], apphunt.DigsEach))
+	h.tell(d, st.Bracket, fmt.Sprintf(activitytime.Text(activitytime.TreasureHunt, "%s.%s %s thắng! Đội thắng hãy đào kho báu trước 20:10, mỗi người %d lần."), tally(st), dice, sideNames[v.Winner], apphunt.DigsEach))
 }
 
 func (h *Handler) spawns(d day) map[int]map[int]apphunt.Spawn {

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	appguildwar "mcgame-server/internal/application/guildwar"
+	"mcgame-server/internal/domain/activitytime"
 	domain "mcgame-server/internal/domain/guildwar"
 	"mcgame-server/internal/infrastructure/rtmp"
 	"mcgame-server/pkg/guard"
@@ -79,7 +80,7 @@ func (h *Handler) drawPairs(ctx context.Context, war domain.War) {
 	}
 	for _, m := range matches {
 		for side, id := range m.Guilds {
-			h.tellGuild(ctx, id, fmt.Sprintf("Bang Hội Chiến: đối thủ tuần này là %s, giao chiến ở %s. 19:45 tối nay hãy gặp Quản Lý Bang Hội Chiến ở Đông Huyền Thành.",
+			h.tellGuild(ctx, id, fmt.Sprintf(activitytime.Text(activitytime.GuildWar, "Bang Hội Chiến: đối thủ tuần này là %s, giao chiến ở %s. 19:45 tối nay hãy gặp Quản Lý Bang Hội Chiến ở Đông Huyền Thành."),
 				m.Names[1-side], h.lineName(m.ChannelID)))
 		}
 	}
@@ -100,14 +101,14 @@ func (h *Handler) announce(war domain.War, now time.Time, matches []appguildwar.
 	case len(matches) == 0:
 	case war.Gathering(now):
 		if h.once("gather") {
-			h.Server.BroadcastToAll("onSystemMidMsg", "Chiến Trường Bang Hội đã mở! Thành viên các bang có trận hãy gặp Quản Lý Bang Hội Chiến ở Đông Huyền Thành trước 20:00.")
+			h.Server.BroadcastToAll("onSystemMidMsg", activitytime.Text(activitytime.GuildWar, "Chiến Trường Bang Hội đã mở! Thành viên các bang có trận hãy gặp Quản Lý Bang Hội Chiến ở Đông Huyền Thành trước 20:00."))
 		}
 	case war.Fighting(now):
 		if h.once("fight") {
 			h.toField(matches, "onSystemMidMsg", "Bang Hội Chiến bắt đầu! Hãy đánh bại thành viên bang đối địch.")
 		}
 	case h.once("truce"):
-		h.toField(matches, "onSystemMidMsg", "Đã hết giờ giao chiến. Kết quả sẽ có lúc 20:55.")
+		h.toField(matches, "onSystemMidMsg", activitytime.Text(activitytime.GuildWar, "Đã hết giờ giao chiến. Kết quả sẽ có lúc 20:55."))
 	}
 }
 
@@ -157,7 +158,7 @@ func (h *Handler) proclaim(ctx context.Context, m appguildwar.Match) {
 		return
 	}
 	h.Server.BroadcastToAll("onSystemMidMsg", fmt.Sprintf("Chúc mừng bang %s đã đánh bại bang %s trong Bang Hội Chiến!", m.Names[side], m.Names[1-side]))
-	h.tellGuild(ctx, m.Guilds[side], "Bang ta đã thắng! Người còn ở lại chiến trường hãy mở Bảo Rương Bang Hội Chiến trước 21:00, mỗi người 2 lần.")
+	h.tellGuild(ctx, m.Guilds[side], activitytime.Text(activitytime.GuildWar, "Bang ta đã thắng! Người còn ở lại chiến trường hãy mở Bảo Rương Bang Hội Chiến trước 21:00, mỗi người 2 lần."))
 	h.tellGuild(ctx, m.Guilds[1-side], "Bang ta đã thua. Người tham chiến hãy gặp Quản Lý Bang Hội Chiến để nhận thưởng trong 3 ngày.")
 }
 

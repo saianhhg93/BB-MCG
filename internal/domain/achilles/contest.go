@@ -6,6 +6,7 @@ package achilles
 import (
 	"time"
 
+	"mcgame-server/internal/domain/activitytime"
 	"mcgame-server/pkg/gametime"
 )
 
@@ -49,23 +50,27 @@ type Contest struct {
 }
 
 func Latest(now time.Time) Contest {
-	c := Contest{Saturday: gametime.StartOfWeekMonday(now).AddDate(0, 0, 5)}
-	if now.Before(c.Saturday.Add(openAt)) {
+	c := Contest{Saturday: activitytime.DayOfWeek(gametime.StartOfWeekMonday(now), activitytime.Achilles)}
+	if now.Before(c.at(openAt)) {
 		c.Saturday = c.Saturday.AddDate(0, 0, -7)
 	}
 	return c
 }
 
+func (c Contest) at(offset time.Duration) time.Time {
+	return c.Saturday.Add(offset + activitytime.Shift(activitytime.Achilles))
+}
+
 func (c Contest) Key() string { return gametime.DayKey(c.Saturday) }
 
 func (c Contest) Open(now time.Time) bool {
-	return !now.Before(c.Saturday.Add(openAt)) && now.Before(c.Saturday.Add(closeAt))
+	return activitytime.Enabled(activitytime.Achilles) && !now.Before(c.at(openAt)) && now.Before(c.at(closeAt))
 }
 
-func (c Contest) Round(now time.Time) int { return int(now.Sub(c.Saturday.Add(openAt)) / RoundGap) }
+func (c Contest) Round(now time.Time) int { return int(now.Sub(c.at(openAt)) / RoundGap) }
 
 func (c Contest) NextRound(now time.Time) time.Duration {
-	next := c.Saturday.Add(openAt + time.Duration(c.Round(now)+1)*RoundGap)
+	next := c.at(openAt + time.Duration(c.Round(now)+1)*RoundGap)
 	if !c.Open(next) {
 		return 0
 	}

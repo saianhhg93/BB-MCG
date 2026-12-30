@@ -9,6 +9,7 @@ import (
 	"time"
 
 	appdemonhall "mcgame-server/internal/application/demonhall"
+	"mcgame-server/internal/domain/activitytime"
 	domain "mcgame-server/internal/domain/demonhall"
 	"mcgame-server/internal/infrastructure/rtmp"
 	"mcgame-server/pkg/guard"
@@ -55,7 +56,7 @@ func (h *Handler) announce(now time.Time) {
 		return
 	}
 	if day.Registering(now) && h.once("open") {
-		h.Server.BroadcastToAll("onSystemMidMsg", "Chu Ma Điện đã mở! Nhóm từ 3 người cấp 120 trở lên hãy đến "+domain.ChannelName+", gặp Sứ Giả Ma Điện tại Tử Tức Đảo trước 13:05.")
+		h.Server.BroadcastToAll("onSystemMidMsg", "Chu Ma Điện đã mở! Nhóm từ 3 người cấp 120 trở lên hãy đến "+domain.ChannelName+activitytime.Text(activitytime.DemonHall, ", gặp Sứ Giả Ma Điện tại Tử Tức Đảo trước 13:05."))
 	}
 }
 

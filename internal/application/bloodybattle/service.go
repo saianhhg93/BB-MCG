@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"mcgame-server/internal/domain/activitytime"
 	domainchar "mcgame-server/internal/domain/character"
 	domaincombat "mcgame-server/internal/domain/combat"
 	domainmail "mcgame-server/internal/domain/mail"
@@ -51,13 +52,13 @@ type Service struct {
 	mailSender     MailSender
 	strictWindowFn func() bool
 	logger         *zap.Logger
-	mu            sync.RWMutex
-	scores        map[int64]*domaincombat.BloodyBattleEntry
-	active        bool
-	progressDate  string
-	lastStartDate string
-	lastEndDate   string
-	nowFn         func() time.Time
+	mu             sync.RWMutex
+	scores         map[int64]*domaincombat.BloodyBattleEntry
+	active         bool
+	progressDate   string
+	lastStartDate  string
+	lastEndDate    string
+	nowFn          func() time.Time
 }
 
 func NewService(repo Repository, charRepo CharacterStore, logger *zap.Logger) *Service {
@@ -98,6 +99,7 @@ func (s *Service) IsActive() bool {
 }
 
 func (s *Service) StartEvent(_ context.Context) {
+	s.logger.Info("bloody battle opened")
 	today := gametime.DayKey(s.nowFn())
 	s.mu.Lock()
 	s.scores = make(map[int64]*domaincombat.BloodyBattleEntry)
@@ -112,6 +114,7 @@ func (s *Service) StartEvent(_ context.Context) {
 }
 
 func (s *Service) EndEvent(ctx context.Context) {
+	s.logger.Info("bloody battle closed")
 	today := gametime.DayKey(s.nowFn())
 	s.mu.Lock()
 	wasActive := s.active
@@ -159,10 +162,8 @@ func (s *Service) EndEvent(ctx context.Context) {
 }
 
 func (s *Service) Tick(ctx context.Context, now time.Time) {
-	ict := gametime.InICT(now)
-	today := ict.Format("2006-01-02")
-	minuteOfDay := ict.Hour()*60 + ict.Minute()
-	inWindow := minuteOfDay >= 19*60+30 && minuteOfDay < 20*60
+	today := gametime.DayKey(now)
+	inWindow := activitytime.Open(activitytime.BloodyBattle, now)
 
 	s.mu.RLock()
 	active := s.active
@@ -174,26 +175,27 @@ func (s *Service) Tick(ctx context.Context, now time.Time) {
 		s.StartEvent(ctx)
 		return
 	}
-	if active && minuteOfDay >= 20*60 {
+	if active && !inWindow {
 		s.EndEvent(ctx)
 	}
 }
 
 func (s *Service) currentPhaseState(now time.Time) int {
-	ict := gametime.InICT(now)
-	m := ict.Hour()*60 + ict.Minute()
-	switch {
-	case m >= 19*60+20 && m < 19*60+30:
-		return 2
-	case m >= 19*60+30 && m < 19*60+55:
-		return 3
-	case m >= 19*60+55 && m < 20*60:
-		return 4
-	case m >= 20*60 && m < 20*60+10:
-		return 5
-	default:
+	if !activitytime.Enabled(activitytime.BloodyBattle) {
 		return 1
 	}
+	start, end := activitytime.Today(activitytime.BloodyBattle, now)
+	switch {
+	case now.Before(start.Add(-gatherLead)) || !now.Before(end.Add(resultSpan)):
+		return 1
+	case now.Before(start):
+		return 2
+	case now.Before(end.Add(-finalSpan)):
+		return 3
+	case now.Before(end):
+		return 4
+	}
+	return 5
 }
 
 func (s *Service) OnMap110BattleEnd(ctx context.Context, winnerCharIDs []int64, isPVP bool) {
@@ -254,16 +256,21 @@ func (s *Service) AddScore(ctx context.Context, charID int64, charName string, s
 	return cur.Score
 }
 
+const (
+	gatherLead = 10 * time.Minute
+	finalSpan  = 5 * time.Minute
+	resultSpan = 10 * time.Minute
+)
+
 func secondsUntilNextBBPhase(now time.Time) int {
-	ict := gametime.InICT(now)
-	secOfDay := ict.Hour()*3600 + ict.Minute()*60 + ict.Second()
-	targets := []int{19*3600 + 20*60, 19*3600 + 30*60, 19*3600 + 55*60, 20 * 3600}
-	for _, tgt := range targets {
-		if secOfDay < tgt {
-			return tgt - secOfDay
+	start, end := activitytime.Today(activitytime.BloodyBattle, now)
+	gather := start.Add(-gatherLead)
+	for _, next := range []time.Time{gather, start, end.Add(-finalSpan), end} {
+		if now.Before(next) {
+			return int(next.Sub(now).Seconds())
 		}
 	}
-	return 86400 - secOfDay + targets[0]
+	return int(gather.AddDate(0, 0, 1).Sub(now).Seconds())
 }
 
 func (s *Service) GetInfo(ctx context.Context) map[string]interface{} {
@@ -310,7 +317,7 @@ func (s *Service) EnterArena(ctx context.Context, charID int64) bool {
 	strict := s.strictWindowFn != nil && s.strictWindowFn()
 	active := s.active
 	s.mu.RUnlock()
-	if strict && !active {
+	if !active && (strict || !activitytime.Enabled(activitytime.BloodyBattle)) {
 		return false
 	}
 	if s.charRepo == nil || charID <= 0 {

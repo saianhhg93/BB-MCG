@@ -7,6 +7,7 @@ import (
 	"errors"
 
 	appitem "mcgame-server/internal/application/item"
+	"mcgame-server/internal/domain/activitytime"
 	domainchar "mcgame-server/internal/domain/character"
 	domain "mcgame-server/internal/domain/treasurehunt"
 
@@ -23,7 +24,7 @@ func (s *Service) Enter(ctx context.Context, charID int64, bracket int) (*Entran
 	defer s.Items.LockCharacter(charID)()
 	hunt := s.Hunt()
 	if !hunt.Entering(s.Now()) {
-		return nil, appitem.Refusal("Chỉ có thể vào Đấu Trường Đoạt Bảo từ 19:00 đến 19:15 thứ bảy.")
+		return nil, appitem.Refusal(activitytime.Text(activitytime.TreasureHunt, "Chỉ có thể vào Đấu Trường Đoạt Bảo từ 19:00 đến 19:15 thứ bảy."))
 	}
 	fee := domain.Brackets[bracket].Fee
 	place, err := s.Store.Enter(ctx, hunt.Key(), charID, bracket, fee, s.Roll(2))

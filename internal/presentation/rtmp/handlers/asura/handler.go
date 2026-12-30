@@ -11,6 +11,7 @@ import (
 	appasura "mcgame-server/internal/application/asura"
 	appcombat "mcgame-server/internal/application/combat"
 	appitem "mcgame-server/internal/application/item"
+	"mcgame-server/internal/domain/activitytime"
 	domain "mcgame-server/internal/domain/asura"
 	domainchar "mcgame-server/internal/domain/character"
 	combatdomain "mcgame-server/internal/domain/combat"
@@ -257,7 +258,7 @@ func (h *Handler) Script(ctx *rtmp.RPCContext, charID int64, funcID string) bool
 	refusal := ""
 	switch funcID {
 	case guideFunc:
-		_ = ctx.Connection.SendCallback("a", guideText)
+		_ = ctx.Connection.SendCallback("a", activitytime.Text(activitytime.Asura, guideText))
 	case healFunc:
 		refusal = h.heal(ctx, charID)
 	case leaveFunc:

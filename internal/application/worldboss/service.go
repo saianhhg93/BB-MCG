@@ -10,6 +10,7 @@ import (
 
 	appbuff "mcgame-server/internal/application/buff"
 	"mcgame-server/internal/application/rewards"
+	"mcgame-server/internal/domain/activitytime"
 	domainbuff "mcgame-server/internal/domain/buff"
 	domainchar "mcgame-server/internal/domain/character"
 	domaincombat "mcgame-server/internal/domain/combat"
@@ -19,11 +20,11 @@ import (
 )
 
 const (
-	WorldBossMaxHP         = int64(800000000)
-	WorldBossReliveGold    = 10
-	WorldBossInspireGold   = 2
-	WorldBossInspireSilver = 250000
-	WorldBossMaxStrongLv   = 5
+	WorldBossMaxHP          = int64(800000000)
+	WorldBossReliveGold     = 10
+	WorldBossInspireGold    = 2
+	WorldBossInspireSilver  = 250000
+	WorldBossMaxStrongLv    = 5
 	WorldBossSafeMapID      = 9
 	WorldBossSafeX          = 1200
 	WorldBossSafeY          = 900
@@ -128,12 +129,13 @@ func (s *Service) SetStrictWindowProvider(fn func() bool) {
 }
 
 func (s *Service) isWindowOpen(now time.Time) bool {
-	if s.strictWindowFn == nil || !s.strictWindowFn() {
+	if s.IsActive() {
 		return true
 	}
-	ict := gametime.InICT(now)
-	minOfDay := ict.Hour()*60 + ict.Minute()
-	return (minOfDay >= 20*60 && minOfDay < 20*60+30) || s.IsActive()
+	if s.strictWindowFn == nil || !s.strictWindowFn() {
+		return activitytime.Enabled(activitytime.WorldBoss)
+	}
+	return activitytime.Open(activitytime.WorldBoss, now)
 }
 
 func (s *Service) SetBroadcaster(b Broadcaster) {
@@ -174,9 +176,9 @@ func (s *Service) EnterMap(ctx context.Context, charID int64) (int, *domaincomba
 
 	leftSec := WorldBossDefaultLeftSec
 	if active {
-		ict := gametime.InICT(s.nowFn())
-		endAt := time.Date(ict.Year(), ict.Month(), ict.Day(), 20, 30, 0, 0, gametime.ICT)
-		rem := int(endAt.Sub(ict).Seconds())
+		now := s.nowFn()
+		_, endAt := activitytime.Today(activitytime.WorldBoss, now)
+		rem := int(endAt.Sub(now).Seconds())
 		if rem < 60 {
 			rem = 60
 		}

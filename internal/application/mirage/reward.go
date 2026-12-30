@@ -10,6 +10,7 @@ import (
 	"slices"
 
 	appitem "mcgame-server/internal/application/item"
+	"mcgame-server/internal/domain/activitytime"
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	domainmail "mcgame-server/internal/domain/mail"
@@ -251,7 +252,7 @@ func (s *Service) ClaimPrize(ctx context.Context, charID int64) (*Find, int, err
 	defer s.Items.LockCharacter(charID)()
 	event := s.Event()
 	if !event.Closed(s.Now()) {
-		return nil, 0, appitem.Refusal("Phần thưởng xếp hạng chỉ nhận được sau khi sự kiện kết thúc lúc 17:00.")
+		return nil, 0, appitem.Refusal(activitytime.Text(activitytime.Mirage, "Phần thưởng xếp hạng chỉ nhận được sau khi sự kiện kết thúc lúc 17:00."))
 	}
 	ranking, err := s.Ranking(ctx)
 	if err != nil {

@@ -8,6 +8,7 @@ import (
 
 	"mcgame-server/internal/application/dungeonrun"
 	apptower "mcgame-server/internal/application/tower"
+	"mcgame-server/internal/domain/activitytime"
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
@@ -243,7 +244,7 @@ func (h *Handler) tryHandleInstanceDoorClick(ctx *rtmp.RPCContext, npcID int) bo
 			{"label": fmt.Sprintf("Vào phụ bản %s", door.Name), "func": "inst_door_enter_" + door.Key},
 			{"label": "Rời đi", "func": fmt.Sprintf("inst_door_close_%d", npcID)},
 		}
-		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName, door.Prompt, options); err != nil {
+		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName, activitytime.Text(activitytime.MatDao, door.Prompt), options); err != nil {
 			h.logger.Error("Failed to send instance door onList", zap.Int("npc_id", npcID), zap.Error(err))
 		}
 		return true

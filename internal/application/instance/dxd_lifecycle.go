@@ -6,12 +6,15 @@ import (
 	"sync"
 	"time"
 
+	"mcgame-server/internal/domain/activitytime"
 	"mcgame-server/pkg/gametime"
 )
 
 type DXDBroadcaster interface {
 	BroadcastToAll(method string, data interface{})
 }
+
+const dxdSignUp = 30 * time.Minute
 
 type DXDLifecycle struct {
 	service     *Service
@@ -32,15 +35,14 @@ func (d *DXDLifecycle) Tick(ctx context.Context, now time.Time) {
 	if d == nil {
 		return
 	}
-	ict := gametime.InICT(now)
-	today := ict.Format("2006-01-02")
-	minOfDay := ict.Hour()*60 + ict.Minute()
+	today := gametime.DayKey(now)
 
 	phase := 0
-	if minOfDay >= 19*60+30 && minOfDay < 20*60 {
-		phase = 1
-	} else if minOfDay >= 20*60 && minOfDay < 20*60+30 {
+	if activitytime.Open(activitytime.DXD, now) {
 		phase = 2
+		if start, _ := activitytime.Today(activitytime.DXD, now); now.Before(start.Add(dxdSignUp)) {
+			phase = 1
+		}
 	}
 
 	d.mu.Lock()
@@ -61,7 +63,7 @@ func (d *DXDLifecycle) Tick(ctx context.Context, now time.Time) {
 	case 1:
 		b.BroadcastToAll("updateActivityState", map[string]interface{}{"id": 17, "flag": 1})
 		b.BroadcastToAll("onStartDXDRegister", map[string]interface{}{"canRegister": true})
-		b.BroadcastToAll("onSystemMidMsg", "Đã mở đăng ký Võ Đài Đông Huyền (19:30 - 20:00).")
+		b.BroadcastToAll("onSystemMidMsg", activitytime.Text(activitytime.DXD, "Đã mở đăng ký Võ Đài Đông Huyền (19:30 - 20:00)."))
 	case 2:
 		b.BroadcastToAll("updateActivityState", map[string]interface{}{"id": 17, "flag": 2})
 		b.BroadcastToAll("onStartDXDRegister", map[string]interface{}{"canRegister": false})

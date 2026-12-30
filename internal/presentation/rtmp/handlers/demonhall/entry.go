@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 
+	"mcgame-server/internal/domain/activitytime"
 	domain "mcgame-server/internal/domain/demonhall"
 	"mcgame-server/internal/infrastructure/rtmp"
 
@@ -31,7 +32,7 @@ func (h *Handler) enter(ctx *rtmp.RPCContext, charID int64) {
 			h.Hall.Cancel(ctx.Context, id)
 			continue
 		}
-		note(h.conn(id), fmt.Sprintf("Đã vào Chu Ma Điện (nhóm %d/%d). 13:07 yêu ma sẽ xuất hiện, hãy sẵn sàng chiến đấu!", team, domain.MaxTeams))
+		note(h.conn(id), fmt.Sprintf(activitytime.Text(activitytime.DemonHall, "Đã vào Chu Ma Điện (nhóm %d/%d). 13:07 yêu ma sẽ xuất hiện, hãy sẵn sàng chiến đấu!"), team, domain.MaxTeams))
 	}
 	h.Logger.Info("demon hall team entered", zap.Int("team", team), zap.Int64s("roster", roster))
 }

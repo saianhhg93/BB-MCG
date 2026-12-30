@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"mcgame-server/internal/domain/activitytime"
 	"mcgame-server/pkg/guard"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -119,10 +120,10 @@ func (s *Store) GatewayLine(id int) (GatewayLine, bool) {
 	return GatewayLine{}, false
 }
 
-func (s *Store) MaintenanceMode() bool       { return s.read().MaintenanceMode }
-func (s *Store) LoginEnabled() bool          { return s.read().LoginEnabled }
-func (s *Store) AnnouncementBanner() string  { return s.read().AnnouncementBanner }
-func (s *Store) GlobalMaxPlayers() int       { return s.read().GlobalMaxPlayers }
+func (s *Store) MaintenanceMode() bool      { return s.read().MaintenanceMode }
+func (s *Store) LoginEnabled() bool         { return s.read().LoginEnabled }
+func (s *Store) AnnouncementBanner() string { return s.read().AnnouncementBanner }
+func (s *Store) GlobalMaxPlayers() int      { return s.read().GlobalMaxPlayers }
 func (s *Store) ServerOpenDate() string {
 	if s == nil {
 		return ""
@@ -162,9 +163,9 @@ func (s *Store) RateTuning() RateTuning {
 	}
 	return s.read().Rates.withUpgradeBonus(s.EventEffects().Upgrade)
 }
-func (s *Store) ScheduleBossEnabled() bool   { return s.read().ScheduleBossEnabled }
+func (s *Store) ScheduleBossEnabled() bool       { return s.read().ScheduleBossEnabled }
 func (s *Store) ScheduleBossTick() time.Duration { return s.read().ScheduleBossTick }
-func (s *Store) AuditRetentionDays() int { return s.read().AuditRetentionDays }
+func (s *Store) AuditRetentionDays() int         { return s.read().AuditRetentionDays }
 
 func (s *Store) RepeatSysMsgs() []map[string]interface{} {
 	return append(s.fixedSysMsgs(), eventNotices(s.GMEvents(), time.Now())...)
@@ -358,6 +359,7 @@ func (s *Store) refreshKV(ctx context.Context, table string) error {
 			snap.DropMultiplier = decodeFloat(values["drop_multiplier"], defaults.DropMultiplier)
 			snap.GoldMultiplier = decodeFloat(values["gold_multiplier"], defaults.GoldMultiplier)
 			snap.Rates = decodeRateTuning(values)
+			activitytime.Apply(values["activity_schedule"])
 			snap.ScheduleBossEnabled = decodeBool(values["schedule_boss_enabled"], defaults.ScheduleBossEnabled)
 			snap.WorldBossStrictWindow = decodeBool(values["worldboss_strict_window"], defaults.WorldBossStrictWindow)
 			tickSeconds := decodeInt(values["schedule_boss_tick_seconds"], int(defaults.ScheduleBossTick/time.Second))

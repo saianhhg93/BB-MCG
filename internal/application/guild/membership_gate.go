@@ -7,7 +7,7 @@ import (
 	"fmt"
 )
 
-var ErrGuildAtWar = errors.New("Bang hội đang tham gia Bang Hội Chiến, không thể thay đổi thành viên trước 21:00")
+var ErrGuildAtWar = errors.New("Bang hội đang tham gia Bang Hội Chiến, không thể thay đổi thành viên cho đến khi trận chiến kết thúc")
 
 func (s *Service) SetWarGate(atWar func(ctx context.Context, guildID int64) (bool, error)) {
 	s.atWar = atWar

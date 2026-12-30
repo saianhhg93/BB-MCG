@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react"
 import { ChevronLeft, ChevronRight, Edit, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
+import { ActivityScheduleCard } from "@/components/events/activity-schedule"
 import { EventDialog } from "@/components/events/event-dialog"
 import { WeekCalendar } from "@/components/events/week-calendar"
 import { Badge } from "@/components/ui/badge"
@@ -239,6 +240,8 @@ export default function EventsPage() {
                     })}
                 </CardContent>
             </Card>
+
+            <ActivityScheduleCard />
 
             <EventDialog
                 key={`${editing?.id ?? "new"}-${dialogOpen}`}

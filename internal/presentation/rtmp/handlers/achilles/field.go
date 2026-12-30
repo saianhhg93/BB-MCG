@@ -10,6 +10,7 @@ import (
 
 	appachilles "mcgame-server/internal/application/achilles"
 	domain "mcgame-server/internal/domain/achilles"
+	"mcgame-server/internal/domain/activitytime"
 	"mcgame-server/internal/infrastructure/rtmp"
 	"mcgame-server/pkg/guard"
 
@@ -31,7 +32,7 @@ func (h *Handler) admit(ctx *rtmp.RPCContext, charID int64) string {
 		return noteBusy
 	}
 	if !h.Arena.Contest().Open(h.Arena.Now()) {
-		return noteClosed
+		return activitytime.Text(activitytime.Achilles, noteClosed)
 	}
 	line, ok := h.line()
 	if !ok {
@@ -166,7 +167,7 @@ func (h *Handler) announce(contest domain.Contest, now time.Time) {
 		return
 	}
 	h.said = contest.Key()
-	h.Server.BroadcastToAll("onSystemMidMsg", "Chiến Trường Achilles đã mở đến 22:00! Dũng sĩ từ cấp 50 hãy gặp Quản Lý Liên Đấu Server ở Quyến Cố Thành.")
+	h.Server.BroadcastToAll("onSystemMidMsg", activitytime.Text(activitytime.Achilles, "Chiến Trường Achilles đã mở đến 22:00! Dũng sĩ từ cấp 50 hãy gặp Quản Lý Liên Đấu Server ở Quyến Cố Thành."))
 }
 
 func (h *Handler) sweep(ctx context.Context, open bool, present []*rtmp.Connection) []*rtmp.Connection {

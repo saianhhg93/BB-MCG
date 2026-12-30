@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"mcgame-server/internal/application/dungeonrun"
+	"mcgame-server/internal/domain/activitytime"
 	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
@@ -30,8 +31,12 @@ type goldPayment struct {
 	wallet   map[string]interface{}
 }
 
-func dungeonOpenWindowMessage(spec dungeonrun.DungeonSpec) string {
-	return fmt.Sprintf("%s chỉ mở từ %02d:00 đến %02d:00 hằng ngày.", spec.Name, spec.OpenHourICT, spec.CloseHourICT)
+func dungeonOpenWindowMessage(spec dungeonrun.DungeonSpec, now time.Time) string {
+	if !activitytime.Enabled(spec.Activity) {
+		return spec.Name + " đang tạm đóng."
+	}
+	start, end := activitytime.Today(spec.Activity, now)
+	return fmt.Sprintf("%s chỉ mở từ %s đến %s hằng ngày.", spec.Name, start.Format("15:04"), end.Format("15:04"))
 }
 
 func charHasEntryGold(char *domainchar.Character, cost int64) bool {

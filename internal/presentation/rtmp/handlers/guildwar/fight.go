@@ -10,6 +10,7 @@ import (
 	"time"
 
 	appguildwar "mcgame-server/internal/application/guildwar"
+	"mcgame-server/internal/domain/activitytime"
 	combatdomain "mcgame-server/internal/domain/combat"
 	domain "mcgame-server/internal/domain/guildwar"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -42,7 +43,7 @@ func (h *Handler) Attack(ctx *rtmp.RPCContext, charID, targetID int64) bool {
 func (h *Handler) attack(ctx context.Context, charID, targetID int64) string {
 	war, now := h.War.War(), h.War.Now()
 	if !war.Fighting(now) {
-		return "Chỉ có thể giao chiến từ 20:00 đến 20:50."
+		return activitytime.Text(activitytime.GuildWar, "Chỉ có thể giao chiến từ 20:00 đến 20:50.")
 	}
 	matches, err := h.War.Matches(ctx, war)
 	if err != nil {

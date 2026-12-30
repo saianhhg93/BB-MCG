@@ -7,6 +7,7 @@ import (
 	"time"
 
 	appitem "mcgame-server/internal/application/item"
+	"mcgame-server/internal/domain/activitytime"
 	domain "mcgame-server/internal/domain/fishing"
 	domainitem "mcgame-server/internal/domain/item"
 
@@ -61,7 +62,7 @@ func (s *Service) expired(it *domainitem.Item) bool {
 func (s *Service) PlanCast(ctx context.Context, charID int64, npcID int) (Cast, error) {
 	cast := Cast{Level: domain.PoolLevel(npcID), Golden: npcID == domain.GoldenNPC}
 	if cast.Level == 0 {
-		return cast, appitem.Refusal(NoteClosed)
+		return cast, appitem.Refusal(activitytime.Text(activitytime.Fishing, NoteClosed))
 	}
 	_, standing, err := s.entrant(ctx, charID)
 	if err != nil {

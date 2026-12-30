@@ -10,6 +10,7 @@ import (
 
 	"mcgame-server/internal/application/dungeonrun"
 	appitem "mcgame-server/internal/application/item"
+	"mcgame-server/internal/domain/activitytime"
 	domainchar "mcgame-server/internal/domain/character"
 	domainmail "mcgame-server/internal/domain/mail"
 	domain "mcgame-server/internal/domain/mirage"
@@ -115,7 +116,7 @@ func (s *Service) Event() domain.Event { return domain.Latest(s.Now()) }
 func (s *Service) Enter(ctx context.Context, charID int64) error {
 	event := s.Event()
 	if !event.Entering(s.Now()) {
-		return appitem.Refusal("Chỉ có thể vào phòng chờ từ 15:00 đến 15:30.")
+		return appitem.Refusal(activitytime.Text(activitytime.Mirage, "Chỉ có thể vào phòng chờ từ 15:00 đến 15:30."))
 	}
 	if err := s.Store.Enter(ctx, event.Key(), charID); err != nil {
 		return s.fail("entry not saved", charID, err)

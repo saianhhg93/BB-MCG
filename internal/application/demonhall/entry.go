@@ -5,6 +5,7 @@ import (
 	"context"
 
 	appitem "mcgame-server/internal/application/item"
+	"mcgame-server/internal/domain/activitytime"
 	domain "mcgame-server/internal/domain/demonhall"
 
 	"go.uber.org/zap"
@@ -22,7 +23,7 @@ func (s *Service) dayKey() string { return domain.DayAt(s.Now()).Key() }
 func (s *Service) RegistrationRefusal() string {
 	now := s.Now()
 	if !domain.DayAt(now).Registering(now) {
-		return "Chu Ma Điện chỉ nhận đăng ký từ 13:00 đến 13:05 mỗi ngày."
+		return activitytime.Text(activitytime.DemonHall, "Chu Ma Điện chỉ nhận đăng ký từ 13:00 đến 13:05 mỗi ngày.")
 	}
 	return ""
 }

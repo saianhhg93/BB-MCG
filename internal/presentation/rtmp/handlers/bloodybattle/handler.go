@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	appbb "mcgame-server/internal/application/bloodybattle"
+	"mcgame-server/internal/domain/activitytime"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 )
@@ -101,7 +102,7 @@ func (h *Handler) EnterBloodyBattle(ctx *rtmp.RPCContext, _ []interface{}) (inte
 		return false, nil
 	}
 	if h.service != nil && !h.service.EnterArena(ctx.Context, charID) {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Huyết Chiến hiện chưa mở cửa (19:30 - 20:00 ICT).")
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", activitytime.Text(activitytime.BloodyBattle, "Huyết Chiến hiện chưa mở cửa (19:30 - 20:00 ICT)."))
 		return false, nil
 	}
 	rtmputils.TransportToScene(ctx, h.transporter, h.sceneManager, charID, appbb.BloodyBattleMapID, appbb.BloodyBattleSafeX, appbb.BloodyBattleSafeY)

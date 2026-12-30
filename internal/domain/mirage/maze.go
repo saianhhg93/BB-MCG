@@ -5,6 +5,7 @@ package mirage
 import (
 	"time"
 
+	"mcgame-server/internal/domain/activitytime"
 	"mcgame-server/pkg/gametime"
 )
 
@@ -72,10 +73,14 @@ type Event struct {
 
 func Latest(now time.Time) Event {
 	day := gametime.StartOfWeekMonday(now).AddDate(0, 0, 6)
-	for now.Before(day.Add(enterAt)) || int(day.Sub(firstSunday).Hours()/24+0.5)%cycle != 0 {
+	for now.Before(Event{Sunday: day}.at(enterAt)) || int(day.Sub(firstSunday).Hours()/24+0.5)%cycle != 0 {
 		day = day.AddDate(0, 0, -7)
 	}
 	return Event{Sunday: day}
+}
+
+func (e Event) at(offset time.Duration) time.Time {
+	return e.Sunday.Add(offset + activitytime.Shift(activitytime.Mirage))
 }
 
 func (e Event) Key() string { return gametime.DayKey(e.Sunday) }
@@ -83,7 +88,7 @@ func (e Event) Key() string { return gametime.DayKey(e.Sunday) }
 func (e Event) Next() time.Time { return e.Sunday.AddDate(0, 0, cycle) }
 
 func (e Event) between(now time.Time, from, to time.Duration) bool {
-	return !now.Before(e.Sunday.Add(from)) && now.Before(e.Sunday.Add(to))
+	return activitytime.Enabled(activitytime.Mirage) && !now.Before(e.at(from)) && now.Before(e.at(to))
 }
 
 func (e Event) Entering(now time.Time) bool { return e.between(now, enterAt, startAt) }
@@ -92,13 +97,13 @@ func (e Event) Climbing(now time.Time) bool { return e.between(now, startAt, clo
 
 func (e Event) Open(now time.Time) bool { return e.between(now, enterAt, closeAt) }
 
-func (e Event) Closed(now time.Time) bool { return !now.Before(e.Sunday.Add(closeAt)) }
+func (e Event) Closed(now time.Time) bool { return !now.Before(e.at(closeAt)) }
 
 func (e Event) Wave(now time.Time) (int, bool) {
 	if !e.between(now, chestAt, closeAt) {
 		return 0, false
 	}
-	return int(now.Sub(e.Sunday.Add(chestAt)) / ChestWave), true
+	return int(now.Sub(e.at(chestAt)) / ChestWave), true
 }
 
 func MapOf(floor int) int { return FirstRoom + Rooms - 1 + floor }

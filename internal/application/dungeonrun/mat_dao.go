@@ -1,7 +1,11 @@
 // Mật Đạo Phản Kích Chiến declaration: 3 floors, 21:00-22:00 ICT window, 20 gold fee, 1 entry/day via NPC 61, enemy scaling and map exp_multi.
 package dungeonrun
 
-import "time"
+import (
+	"time"
+
+	"mcgame-server/internal/domain/activitytime"
+)
 
 const (
 	MatDaoKey            = "mat_dao"
@@ -15,8 +19,6 @@ const (
 	MatDaoExitMapID      = 15
 	MatDaoMinLevel       = 30
 	MatDaoEntryGold      = 20
-	MatDaoOpenHourICT    = 21
-	MatDaoCloseHourICT   = 22
 	MatDaoDailyLimit     = 1
 	MatDaoDailyKey       = -140106
 	MatDaoDuration       = 60 * time.Minute
@@ -38,8 +40,7 @@ func init() {
 		MinPlayers:           1,
 		Duration:             MatDaoDuration,
 		EntryGold:            MatDaoEntryGold,
-		OpenHourICT:          MatDaoOpenHourICT,
-		CloseHourICT:         MatDaoCloseHourICT,
+		Activity:             activitytime.MatDao,
 		DailyEntryLimit:      MatDaoDailyLimit,
 		DailyEntryCounterKey: MatDaoDailyKey,
 		ScaleEnemyToMaxLevel: true,

@@ -16,6 +16,7 @@ import (
 	apppet "mcgame-server/internal/application/pet"
 	appquest "mcgame-server/internal/application/quest"
 	appsb "mcgame-server/internal/application/scheduleboss"
+	"mcgame-server/internal/domain/activitytime"
 	"mcgame-server/internal/domain/character"
 	"mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/domain/creature"
@@ -214,8 +215,7 @@ func (s *Service) now() time.Time {
 }
 
 func IsDoubleExpWindow(now time.Time) bool {
-	h := gametime.InICT(now).Hour()
-	return h >= 18 && h < 22
+	return activitytime.Open(activitytime.DoubleExp, now)
 }
 
 func (s *Service) SetRateProvider(p RateProvider) {

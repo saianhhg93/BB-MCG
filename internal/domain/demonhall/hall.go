@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"time"
 
+	"mcgame-server/internal/domain/activitytime"
 	"mcgame-server/pkg/gametime"
 )
 
@@ -46,7 +47,7 @@ type Day struct {
 }
 
 func DayAt(now time.Time) Day {
-	return Day{Start: gametime.StartOfDay(now).Add(startHour * time.Hour)}
+	return Day{Start: gametime.StartOfDay(now).Add(startHour*time.Hour + activitytime.Shift(activitytime.DemonHall))}
 }
 
 func (d Day) Key() string { return gametime.DayKey(d.Start) }
@@ -57,7 +58,7 @@ func (d Day) Number() int {
 }
 
 func (d Day) between(now time.Time, from, to time.Duration) bool {
-	return !now.Before(d.Start.Add(from)) && now.Before(d.Start.Add(to))
+	return activitytime.Enabled(activitytime.DemonHall) && !now.Before(d.Start.Add(from)) && now.Before(d.Start.Add(to))
 }
 
 func (d Day) Registering(now time.Time) bool { return d.between(now, 0, RegisterSpan) }

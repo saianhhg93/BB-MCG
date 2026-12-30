@@ -10,6 +10,7 @@ import (
 
 	appitem "mcgame-server/internal/application/item"
 	apptitle "mcgame-server/internal/application/title"
+	"mcgame-server/internal/domain/activitytime"
 	domainchar "mcgame-server/internal/domain/character"
 	domainguild "mcgame-server/internal/domain/guild"
 	domain "mcgame-server/internal/domain/guildwar"
@@ -208,7 +209,7 @@ func (s *Service) Fighters(ctx context.Context, war domain.War) (map[int64]Fight
 func (s *Service) Enter(ctx context.Context, charID int64) error {
 	war := s.War()
 	if !war.Gathering(s.Now()) {
-		return appitem.Refusal("Chỉ có thể vào Chiến Trường Bang Hội từ 19:45 đến 20:00 thứ sáu.")
+		return appitem.Refusal(activitytime.Text(activitytime.GuildWar, "Chỉ có thể vào Chiến Trường Bang Hội từ 19:45 đến 20:00 thứ sáu."))
 	}
 	ok, err := s.Store.Enter(ctx, war.Key(), charID)
 	if err != nil {

@@ -13,6 +13,7 @@ import (
 	appbuff "mcgame-server/internal/application/buff"
 	appitem "mcgame-server/internal/application/item"
 	domain "mcgame-server/internal/domain/achilles"
+	"mcgame-server/internal/domain/activitytime"
 	combatdomain "mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/domain/eventfield"
 	domaingroup "mcgame-server/internal/domain/group"
@@ -165,7 +166,7 @@ func (h *Handler) menu(ctx *rtmp.RPCContext, npcID int, text string, choices ...
 func (h *Handler) Click(ctx *rtmp.RPCContext, _ int64, npcID int) bool {
 	switch npcID {
 	case domain.MasterNPC:
-		h.menu(ctx, npcID, "Chiến Trường Achilles mở 19:00-22:00 thứ bảy hàng tuần cho dũng sĩ từ cấp 50. Mỗi lần vào tốn 10.000 Bạc.",
+		h.menu(ctx, npcID, activitytime.Text(activitytime.Achilles, "Chiến Trường Achilles mở 19:00-22:00 thứ bảy hàng tuần cho dũng sĩ từ cấp 50. Mỗi lần vào tốn 10.000 Bạc."),
 			"Vào Chiến Trường Achilles", enterFunc, "Tìm hiểu Trận Chiến Achilles", guideFunc)
 	case domain.GateNPC:
 		h.menu(ctx, npcID, "Ta trị thương miễn phí cho mọi dũng sĩ. Nếu rời chiến trường, muốn vào lại phải trả phí lần nữa.",
@@ -185,7 +186,7 @@ func (h *Handler) Script(ctx *rtmp.RPCContext, charID int64, funcID string) bool
 	case enterFunc:
 		refusal = h.enter(ctx, charID)
 	case guideFunc:
-		_ = ctx.Connection.SendCallback("a", guideText)
+		_ = ctx.Connection.SendCallback("a", activitytime.Text(activitytime.Achilles, guideText))
 	case healFunc:
 		refusal = h.heal(ctx, charID)
 	case leaveFunc:

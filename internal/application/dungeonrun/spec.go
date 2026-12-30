@@ -6,7 +6,7 @@ import (
 	"sort"
 	"time"
 
-	"mcgame-server/pkg/gametime"
+	"mcgame-server/internal/domain/activitytime"
 )
 
 const (
@@ -36,8 +36,7 @@ type DungeonSpec struct {
 	MinPlayers           int
 	Duration             time.Duration
 	EntryGold            int64
-	OpenHourICT          int
-	CloseHourICT         int
+	Activity             string
 	DailyEntryLimit      int
 	DailyEntryCounterKey int
 	ScaleEnemyToMaxLevel bool
@@ -171,11 +170,7 @@ func (s DungeonSpec) HasMap(mapID int) bool {
 }
 
 func (s DungeonSpec) IsOpenAt(now time.Time) bool {
-	if s.OpenHourICT == 0 && s.CloseHourICT == 0 {
-		return true
-	}
-	h := gametime.InICT(now).Hour()
-	return h >= s.OpenHourICT && h < s.CloseHourICT
+	return s.Activity == "" || activitytime.Open(s.Activity, now)
 }
 
 func (s DungeonSpec) DailyCounterKey() int {

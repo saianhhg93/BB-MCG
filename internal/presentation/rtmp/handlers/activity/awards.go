@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"time"
 
+	"mcgame-server/internal/domain/activitytime"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
 	"mcgame-server/pkg/gametime"
@@ -186,12 +187,9 @@ func (h *Handler) CheckDoubleExpTime(ctx *rtmp.RPCContext, args []interface{}) (
 	}
 
 	now := gametime.Now()
-	isDoubleExpActive := now.Hour() >= 18 && now.Hour() < 22
+	isDoubleExpActive := activitytime.Open(activitytime.DoubleExp, now)
 	if isDoubleExpActive {
-		endTime := time.Date(now.Year(), now.Month(), now.Day(), 22, 0, 0, 0, gametime.ICT)
-		if now.After(endTime) {
-			endTime = endTime.Add(24 * time.Hour)
-		}
+		_, endTime := activitytime.Today(activitytime.DoubleExp, now)
 		timeLeftSeconds := int64(endTime.Sub(now).Seconds())
 		buffData := map[string]interface{}{
 			"bid":      1001,

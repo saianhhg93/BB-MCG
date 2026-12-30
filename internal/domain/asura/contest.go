@@ -6,6 +6,7 @@ package asura
 import (
 	"time"
 
+	"mcgame-server/internal/domain/activitytime"
 	"mcgame-server/pkg/gametime"
 )
 
@@ -46,8 +47,8 @@ type Contest struct {
 }
 
 func latest(now time.Time, from time.Duration) Contest {
-	c := Contest{Saturday: gametime.StartOfWeekMonday(now).AddDate(0, 0, 5)}
-	if now.Before(c.Saturday.Add(from)) {
+	c := Contest{Saturday: activitytime.DayOfWeek(gametime.StartOfWeekMonday(now), activitytime.Asura)}
+	if now.Before(c.at(from)) {
 		c.Saturday = c.Saturday.AddDate(0, 0, -7)
 	}
 	return c
@@ -57,10 +58,14 @@ func Latest(now time.Time) Contest { return latest(now, openAt) }
 
 func Fought(now time.Time) Contest { return latest(now, startAt) }
 
+func (c Contest) at(offset time.Duration) time.Time {
+	return c.Saturday.Add(offset + activitytime.Shift(activitytime.Asura))
+}
+
 func (c Contest) Key() string { return gametime.DayKey(c.Saturday) }
 
 func (c Contest) between(now time.Time, from, to time.Duration) bool {
-	return !now.Before(c.Saturday.Add(from)) && now.Before(c.Saturday.Add(to))
+	return activitytime.Enabled(activitytime.Asura) && !now.Before(c.at(from)) && now.Before(c.at(to))
 }
 
 func (c Contest) Lobby(now time.Time) bool { return c.between(now, openAt, startAt) }
@@ -69,9 +74,9 @@ func (c Contest) Fighting(now time.Time) bool { return c.between(now, startAt, c
 
 func (c Contest) Drawing(now time.Time) bool { return c.between(now, startAt, startAt+DrawGrace) }
 
-func (c Contest) Over(now time.Time) bool { return !now.Before(c.Saturday.Add(closeAt)) }
+func (c Contest) Over(now time.Time) bool { return !now.Before(c.at(closeAt)) }
 
-func (c Contest) Wave(now time.Time) int { return int(now.Sub(c.Saturday.Add(startAt)) / waveGap) }
+func (c Contest) Wave(now time.Time) int { return int(now.Sub(c.at(startAt)) / waveGap) }
 
 func RankPack(rank, score int) int {
 	switch {

@@ -12,6 +12,7 @@ import (
 
 	appguildwar "mcgame-server/internal/application/guildwar"
 	appitem "mcgame-server/internal/application/item"
+	"mcgame-server/internal/domain/activitytime"
 	combatdomain "mcgame-server/internal/domain/combat"
 	domaingroup "mcgame-server/internal/domain/group"
 	domainguild "mcgame-server/internal/domain/guild"
@@ -190,7 +191,7 @@ func reason(err error) string { return appitem.RefusalText(err, noteFailed) }
 func (h *Handler) Click(ctx *rtmp.RPCContext, charID int64, npcID int) bool {
 	switch {
 	case npcID == domain.RegistrarNPC:
-		h.menu(ctx, npcID, "Bang Hội Chiến diễn ra 20:00 thứ sáu hàng tuần, báo danh vào thứ tư và thứ năm. Ngươi cần gì?",
+		h.menu(ctx, npcID, activitytime.Text(activitytime.GuildWar, "Bang Hội Chiến diễn ra 20:00 thứ sáu hàng tuần, báo danh vào thứ tư và thứ năm. Ngươi cần gì?"),
 			"Báo danh Bang Hội Chiến", registerFunc, "Xem danh sách ghép cặp", pairsFunc, "Vào Chiến Trường Bang Hội", enterFunc,
 			"Nhận thưởng Bang Hội Chiến", claimFunc, "Nhận danh hiệu bang mạnh nhất tháng", titleFunc, "Tìm hiểu Bang Hội Chiến", guideFunc)
 	case npcID == domain.HealerNPC:
@@ -220,7 +221,7 @@ func (h *Handler) Script(ctx *rtmp.RPCContext, charID int64, funcID string) bool
 	case titleFunc:
 		h.claimTitle(ctx, charID)
 	case guideFunc:
-		_ = ctx.Connection.SendCallback("a", guideText)
+		_ = ctx.Connection.SendCallback("a", activitytime.Text(activitytime.GuildWar, guideText))
 	case healFunc:
 		h.heal(ctx, charID)
 	case leaveFunc:

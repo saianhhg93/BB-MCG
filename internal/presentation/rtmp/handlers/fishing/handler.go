@@ -10,6 +10,7 @@ import (
 
 	appfishing "mcgame-server/internal/application/fishing"
 	appitem "mcgame-server/internal/application/item"
+	"mcgame-server/internal/domain/activitytime"
 	domain "mcgame-server/internal/domain/fishing"
 	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -100,7 +101,7 @@ func (h *Handler) name(npcID int) string {
 func (h *Handler) Click(ctx *rtmp.RPCContext, charID int64, npcID int) bool {
 	switch {
 	case npcID == domain.RegisterNPC:
-		h.menu(ctx, npcID, "Chào mừng các bạn đến Cuộc thi câu cá !! Người thắng cuộc không chỉ nhận được những danh hiệu quý giá mà còn có thể nhận được các phần thưởng giá trị!\n\n<font color=\"#FF0000\">Thời gian: 14:00~15:00 Chủ nhật hàng tuần</font>",
+		h.menu(ctx, npcID, activitytime.Text(activitytime.Fishing, "Chào mừng các bạn đến Cuộc thi câu cá !! Người thắng cuộc không chỉ nhận được những danh hiệu quý giá mà còn có thể nhận được các phần thưởng giá trị!\n\n<font color=\"#FF0000\">Thời gian: 14:00~15:00 Chủ nhật hàng tuần</font>"),
 			"Vào nơi thi câu cá", "fishing_enter", "Quy định cuộc thi", "fishing_rules", "Xem bảng xếp hạng", "fishing_ranking", "Nhận thưởng bù", "fishing_reward")
 	case npcID == domain.DeskNPC:
 		h.menu(ctx, npcID, "Nơi nhận cần câu, mua mồi và đổi cá thi đấu lấy điểm.",
@@ -143,7 +144,7 @@ func (h *Handler) Script(ctx *rtmp.RPCContext, charID int64, funcID string) bool
 	case "fishing_enter":
 		h.enter(ctx, charID)
 	case "fishing_rules":
-		say(ctx, domain.RegisterNPC, rulesText)
+		say(ctx, domain.RegisterNPC, activitytime.Text(activitytime.Fishing, rulesText))
 	case "fishing_ranking":
 		h.board(ctx, domain.RegisterNPC)
 	case "fishing_board":
@@ -156,7 +157,7 @@ func (h *Handler) Script(ctx *rtmp.RPCContext, charID int64, funcID string) bool
 		}
 	case "fishing_shop":
 		if !h.Contest.Open() || !h.present(charID) {
-			say(ctx, domain.DeskNPC, appfishing.NoteClosed)
+			say(ctx, domain.DeskNPC, activitytime.Text(activitytime.Fishing, appfishing.NoteClosed))
 		} else if err := h.OpenShop(ctx, domain.ShopID); err != nil {
 			h.Logger.Warn("fishing shop not opened", zap.Error(err))
 		}

@@ -5,6 +5,7 @@ package fishing
 import (
 	"time"
 
+	"mcgame-server/internal/domain/activitytime"
 	"mcgame-server/pkg/gametime"
 )
 
@@ -50,14 +51,21 @@ type Season struct {
 }
 
 func SeasonAt(now time.Time) Season {
-	return Season{Start: gametime.StartOfWeekAt(now, time.Sunday, contestStart)}
+	sunday := activitytime.DayOfWeek(gametime.StartOfWeekMonday(now), activitytime.Fishing)
+	start := sunday.Add(contestStart*time.Hour + activitytime.Shift(activitytime.Fishing))
+	if start.After(now) {
+		start = start.AddDate(0, 0, -7)
+	}
+	return Season{Start: start}
 }
 
 func (s Season) Key() string { return gametime.DayKey(s.Start) }
 
 func (s Season) End() time.Time { return s.Start.Add(contestSpan) }
 
-func (s Season) Open(now time.Time) bool { return !now.Before(s.Start) && now.Before(s.End()) }
+func (s Season) Open(now time.Time) bool {
+	return activitytime.Enabled(activitytime.Fishing) && !now.Before(s.Start) && now.Before(s.End())
+}
 
 func ClaimableSince(now time.Time) string {
 	current := SeasonAt(now)

@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"mcgame-server/internal/domain/activitytime"
 	domaingroup "mcgame-server/internal/domain/group"
 	domain "mcgame-server/internal/domain/mirage"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -39,7 +40,7 @@ func (h *Handler) enter(ctx *rtmp.RPCContext, charID int64, room int) string {
 		return noteBusy
 	}
 	if !h.Maze.Event().Entering(h.Maze.Now()) {
-		return "Chỉ có thể vào phòng chờ từ 15:00 đến 15:30 chủ nhật, lần kế tiếp là " + h.nextDay() + "."
+		return activitytime.Text(activitytime.Mirage, "Chỉ có thể vào phòng chờ từ 15:00 đến 15:30 chủ nhật, lần kế tiếp là ") + h.nextDay() + "."
 	}
 	char, err := h.Chars.GetByID(ctx.Context, charID)
 	if err != nil || char == nil {
@@ -58,7 +59,7 @@ func (h *Handler) enter(ctx *rtmp.RPCContext, charID int64, room int) string {
 		h.Maze.Leave(ctx.Context, charID)
 		return noteFailed
 	}
-	note(conn, fmt.Sprintf("Bạn đã vào phòng chờ %d. 15:30 hãy nói chuyện với sứ giả trong phòng để vào Ảo Cảnh.", room))
+	note(conn, fmt.Sprintf(activitytime.Text(activitytime.Mirage, "Bạn đã vào phòng chờ %d. 15:30 hãy nói chuyện với sứ giả trong phòng để vào Ảo Cảnh."), room))
 	return ""
 }
 
@@ -113,7 +114,7 @@ func (h *Handler) team(ctx context.Context, charID int64) ([]int64, string) {
 func (h *Handler) climbers(ctx *rtmp.RPCContext, charID int64) (ids []int64, floor int, refusal string) {
 	ids, refusal = h.team(ctx.Context, charID)
 	if refusal == "" && !h.Maze.Event().Climbing(h.Maze.Now()) {
-		refusal = noteNotYet
+		refusal = activitytime.Text(activitytime.Mirage, noteNotYet)
 	}
 	return ids, domain.FloorOf(placeOf(ctx.Connection)), refusal
 }
@@ -191,7 +192,7 @@ func (h *Handler) finish(ctx context.Context, ids []int64) {
 		return
 	}
 	for _, f := range done {
-		note(h.conn(f.CharacterID), fmt.Sprintf("Bạn là người thứ %d lên tới tầng 20! Sau 17:00 hãy gặp Sứ Giả Ảo Cảnh ở Đông Huyền Thành để nhận phần thưởng.", f.Rank))
+		note(h.conn(f.CharacterID), fmt.Sprintf(activitytime.Text(activitytime.Mirage, "Bạn là người thứ %d lên tới tầng 20! Sau 17:00 hãy gặp Sứ Giả Ảo Cảnh ở Đông Huyền Thành để nhận phần thưởng."), f.Rank))
 		if f.Rank <= topRanks {
 			h.Server.BroadcastToAll("onSystemMidMsg", fmt.Sprintf("%s là người thứ %d lên tới tầng 20 của Ảo Cảnh Tầm Bảo!", f.Name, f.Rank))
 		}

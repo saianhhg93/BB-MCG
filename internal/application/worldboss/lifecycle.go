@@ -5,6 +5,7 @@ import (
 	"context"
 	"time"
 
+	"mcgame-server/internal/domain/activitytime"
 	domaincombat "mcgame-server/internal/domain/combat"
 	"mcgame-server/pkg/gametime"
 )
@@ -55,11 +56,8 @@ func (s *Service) EndEvent(_ context.Context) {
 }
 
 func (s *Service) Tick(ctx context.Context, now time.Time) {
-	ict := gametime.InICT(now)
-	today := ict.Format("2006-01-02")
-	minuteOfDay := ict.Hour()*60 + ict.Minute()
-
-	inWindow := minuteOfDay >= 20*60 && minuteOfDay < 20*60+30
+	today := gametime.DayKey(now)
+	inWindow := activitytime.Open(activitytime.WorldBoss, now)
 
 	s.mu.RLock()
 	active := s.active
@@ -72,7 +70,7 @@ func (s *Service) Tick(ctx context.Context, now time.Time) {
 		s.StartEvent(ctx)
 		return
 	}
-	if active && (minuteOfDay >= 20*60+30 || bossHP <= 0) {
+	if active && (!inWindow || bossHP <= 0) {
 		s.EndEvent(ctx)
 	}
 }

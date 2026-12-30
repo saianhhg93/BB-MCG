@@ -14,6 +14,7 @@ import (
 	appcombat "mcgame-server/internal/application/combat"
 	appitem "mcgame-server/internal/application/item"
 	appmirage "mcgame-server/internal/application/mirage"
+	"mcgame-server/internal/domain/activitytime"
 	combatdomain "mcgame-server/internal/domain/combat"
 	domaingroup "mcgame-server/internal/domain/group"
 	domain "mcgame-server/internal/domain/mirage"
@@ -172,7 +173,7 @@ func note(conn *rtmp.Connection, text string) {
 func reason(err error) string { return appitem.RefusalText(err, noteFailed) }
 
 func (h *Handler) Reception(ctx *rtmp.RPCContext) {
-	h.menu(ctx, domain.CityEnvoy, "Ảo Cảnh Tầm Bảo mở phòng chờ 15:00-15:30 chủ nhật, cách tuần một lần, lần kế tiếp là "+h.nextDay()+". Ngươi muốn gì?",
+	h.menu(ctx, domain.CityEnvoy, activitytime.Text(activitytime.Mirage, "Ảo Cảnh Tầm Bảo mở phòng chờ 15:00-15:30 chủ nhật, cách tuần một lần, lần kế tiếp là ")+h.nextDay()+". Ngươi muốn gì?",
 		"Vào phòng chờ 1", roomPrefix+"1", "Vào phòng chờ 2", roomPrefix+"2", "Vào phòng chờ 3", roomPrefix+"3",
 		"Nhận phần thưởng xếp hạng", prizeFunc, "Hướng dẫn", guideFunc)
 }
@@ -191,7 +192,7 @@ func (h *Handler) Click(ctx *rtmp.RPCContext, charID int64, npcID int) bool {
 	case npcID == domain.CityEnvoy:
 		h.Reception(ctx)
 	case npcID <= domain.RoomEnvoy && npcID > domain.RoomEnvoy-domain.Rooms:
-		h.menu(ctx, npcID, "15:30 lối vào tầng 1 sẽ mở. Hãy lập nhóm trước khi lên đường.", "Vào Ảo Cảnh", startFunc, "Rời phòng chờ", leaveFunc, "Hướng dẫn", guideFunc)
+		h.menu(ctx, npcID, activitytime.Text(activitytime.Mirage, "15:30 lối vào tầng 1 sẽ mở. Hãy lập nhóm trước khi lên đường."), "Vào Ảo Cảnh", startFunc, "Rời phòng chờ", leaveFunc, "Hướng dẫn", guideFunc)
 	case npcID == domain.TopEnvoy:
 		h.menu(ctx, npcID, "Chúc mừng ngươi đã lên tới tầng cao nhất!", "Xuống tầng dưới", downFunc, "Rời Ảo Cảnh", leaveFunc, "Hướng dẫn", guideFunc)
 	case appmirage.IsEnvoy(npcID) && appmirage.GoesDown(npcID):
@@ -219,7 +220,7 @@ func (h *Handler) Script(ctx *rtmp.RPCContext, charID int64, funcID string) bool
 	case funcID == prizeFunc:
 		refusal = h.prize(ctx, charID)
 	case funcID == guideFunc:
-		_ = ctx.Connection.SendCallback("a", guideText)
+		_ = ctx.Connection.SendCallback("a", activitytime.Text(activitytime.Mirage, guideText))
 	case funcID == startFunc:
 		refusal = h.start(ctx, charID)
 	case funcID == upFunc:
@@ -227,7 +228,7 @@ func (h *Handler) Script(ctx *rtmp.RPCContext, charID int64, funcID string) bool
 	case funcID == downFunc:
 		refusal = h.down(ctx, charID)
 	case funcID == leaveFunc:
-		h.menu(ctx, domain.CityEnvoy, "Sau 15:30 rời đi sẽ không thể quay lại Ảo Cảnh. Ngươi chắc chắn chứ?", "Rời đi", leaveYes, "Ở lại", closeFunc)
+		h.menu(ctx, domain.CityEnvoy, activitytime.Text(activitytime.Mirage, "Sau 15:30 rời đi sẽ không thể quay lại Ảo Cảnh. Ngươi chắc chắn chứ?"), "Rời đi", leaveYes, "Ở lại", closeFunc)
 	case funcID == leaveYes:
 		refusal = h.leave(ctx, charID)
 	case funcID == closeFunc:
