@@ -1,5 +1,6 @@
 // Single configuration source for the Tet 2027 festival event (T1-T6).
 // LuckyMoneyBatchDay MUST stay separate from StartAt: shifting StartAt mid-event must never reset lucky money claims.
+// OpenEarly (TET_TEST_OPEN=1) moves both to today for play-testing, so lucky money taken in a test never uses up the real one.
 package festival
 
 import (
@@ -93,6 +94,14 @@ func DefaultTetConfig() TetConfig {
 		Word3BagCount:          DefaultTetWord3BagCount,
 		Word4BagCount:          DefaultTetWord4BagCount,
 	}
+}
+
+func (c TetConfig) OpenEarly(now time.Time) TetConfig {
+	if now.Before(c.StartAt) {
+		c.StartAt = gametime.StartOfDay(now)
+		c.LuckyMoneyBatchDay = c.StartAt
+	}
+	return c
 }
 
 func (c TetConfig) IsDropAndLuckyMoneyOpen(now time.Time) bool {
