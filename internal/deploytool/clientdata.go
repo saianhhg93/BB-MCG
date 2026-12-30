@@ -2,6 +2,7 @@
 //
 // The dashboard writes down every row it changes in zz_admin_panel_overrides.sql; the values come from the database. Rows published earlier
 // are remembered, so an edit that was taken back returns to its old text too. Files are saved before they change and can be put back.
+// The web server may hold a file open for a moment on Windows, so replacing one is tried a few times before it is written in place.
 package deploytool
 
 import (
@@ -32,6 +33,8 @@ const (
 	clientBackupDir = "docker/backups/client"
 	publishedList   = clientBackupDir + "/published.json"
 	backupManifest  = "manifest.json"
+	replaceTries    = 10
+	replaceWait     = 200 * time.Millisecond
 )
 
 var overrideKey = regexp.MustCompile(`(?m)^-- @override-start key=data\.(\w+):(\d+) `)
@@ -220,7 +223,7 @@ func writeClientFiles(root string, files map[string][]byte, now time.Time) error
 		return err
 	}
 	for path, content := range all {
-		if err := replaceFile(filepath.Join(root, path), content); err != nil {
+		if err := ReplaceFile(filepath.Join(root, path), content); err != nil {
 			return fmt.Errorf("%w; the old files are in %s", err, backup)
 		}
 	}
@@ -255,22 +258,29 @@ func RestoreClientData(root string) (string, error) {
 		}
 	}
 	for path, content := range old {
-		if err := replaceFile(filepath.Join(root, path), content); err != nil {
+		if err := ReplaceFile(filepath.Join(root, path), content); err != nil {
 			return "", err
 		}
 	}
 	return backup, os.Rename(filepath.Join(backup, backupManifest), filepath.Join(backup, "restored.json"))
 }
 
-func replaceFile(path string, content []byte) error {
+func ReplaceFile(path string, content []byte) error {
 	temp := path + ".tmp"
 	if err := os.WriteFile(temp, content, 0o644); err != nil {
 		return err
 	}
-	if err := os.Rename(temp, path); err != nil {
-		return errors.Join(err, os.Remove(temp))
+	var err error
+	for range replaceTries {
+		if err = os.Rename(temp, path); err == nil {
+			return nil
+		}
+		time.Sleep(replaceWait)
 	}
-	return nil
+	if direct := os.WriteFile(path, content, 0o644); direct != nil {
+		return errors.Join(err, direct, os.Remove(temp))
+	}
+	return os.Remove(temp)
 }
 
 func gzipBytes(content []byte) ([]byte, error) {

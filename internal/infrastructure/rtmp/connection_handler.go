@@ -1,6 +1,9 @@
 // RTMP connection handler implementing rtmp.Handler interface.
 // Handles OnConnect for authentication, OnClose for cleanup.
 // Supports global (tcn) and scene connection types with credential parsing.
+//
+// Flash only reads the reason of a refused login from an onStatus on an accepted connection, so a refused global login is accepted first,
+// told the reason and then closed. H5 reads the reason from the connect error.
 package rtmp
 
 import (
@@ -11,9 +14,9 @@ import (
 	"time"
 
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/guard"
 	"mcgame-server/pkg/rtmp"
 	rtmpmsg "mcgame-server/pkg/rtmp/message"
-	"mcgame-server/pkg/guard"
 
 	"github.com/yutopp/go-amf0"
 	"go.uber.org/zap"
@@ -79,7 +82,7 @@ func (c *Connection) handleGlobalConnect(cmd *rtmpmsg.NetConnectionConnect) erro
 					appCode = ServerNotReady
 				}
 
-				return NewConnectionCloseError(appCode, err.Error())
+				return c.rejectGlobalLogin(appCode, err.Error())
 			}
 		}
 
@@ -124,7 +127,7 @@ func (c *Connection) handleGlobalConnect(cmd *rtmpmsg.NetConnectionConnect) erro
 						zap.Bool("local_online", localOnline),
 						zap.Bool("remote_online", remoteOnline),
 						zap.Uint32("conn_id", c.ID))
-					return NewConnectionCloseError(ErrLogined, "account already logged in")
+					return c.rejectGlobalLogin(ErrLogined, "account already logged in")
 				}
 			}
 		}
@@ -233,27 +236,22 @@ func (c *Connection) handleSceneConnect(cmd *rtmpmsg.NetConnectionConnect) error
 	return nil
 }
 
-func (c *Connection) sendRejectionOnStatus(appCode string) {
-	c.logger.Info("Sending rejection onStatus callback",
-		zap.String("app_code", appCode),
-		zap.Uint32("conn_id", c.ID))
-	statusInfo := map[string]interface{}{
-		"level":       "error",
-		"code":        "NetConnection.Connect.Rejected",
-		"description": "Connection rejected",
-		"application": appCode,
+func (c *Connection) rejectGlobalLogin(appCode, reason string) error {
+	if _, ok := c.GetTransport().(*RTMPTransport); !ok {
+		return NewConnectionCloseError(appCode, reason)
 	}
-	if err := c.SendCallbackSync("onStatus", statusInfo); err != nil {
-		c.logger.Warn("Failed to send rejection onStatus",
-			zap.String("app_code", appCode),
-			zap.Uint32("conn_id", c.ID),
-			zap.Error(err))
-	} else {
-		c.logger.Info("Successfully sent rejection onStatus callback",
-			zap.String("app_code", appCode),
-			zap.Uint32("conn_id", c.ID))
-	}
-	time.Sleep(50 * time.Millisecond)
+	guard.Go(c.logger, "close rejected login", func() {
+		time.Sleep(rejectedLoginDelay)
+		if err := c.SendConnectionStatus(flashClosedStatus, appCode, reason); err != nil {
+			c.logger.Warn("Failed to tell the client why the login was rejected",
+				zap.String("app_code", appCode),
+				zap.Uint32("conn_id", c.ID),
+				zap.Error(err))
+		}
+		time.Sleep(rejectedLoginDelay)
+		c.Close()
+	})
+	return nil
 }
 
 func (c *Connection) runOnLineListRetryLoop() {

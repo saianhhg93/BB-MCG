@@ -104,6 +104,8 @@ func (f *Flash) index() error {
 
 func (f *Flash) Changed() bool { return f.dirty }
 
+func (f *Flash) Body() []byte { return bytes.Clone(f.body) }
+
 func (f *Flash) code(i int) []byte { return f.body[f.tags[i].start : f.tags[i].start+f.tags[i].length] }
 
 func (f *Flash) Bytes() ([]byte, error) {

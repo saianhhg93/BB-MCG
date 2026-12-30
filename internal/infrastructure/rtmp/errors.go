@@ -3,7 +3,10 @@
 // Supports both Rejected and Closed connection states for proper client handling.
 package rtmp
 
-import "fmt"
+import (
+	"fmt"
+	"time"
+)
 
 const (
 	ErrClassify      = "ERR_CLASSIFY"
@@ -19,6 +22,11 @@ const (
 	ErrIPBan         = "ERR_IP_BAN"
 	ErrInCrossServer = "IN_CROSS_SERVER"
 	ServerNotReady   = "SERVER_NOT_READY"
+)
+
+const (
+	flashClosedStatus  = "NetConnection.Connect.Closed"
+	rejectedLoginDelay = 300 * time.Millisecond
 )
 
 type ConnectionRejectError struct {
