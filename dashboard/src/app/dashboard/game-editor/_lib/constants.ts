@@ -77,26 +77,6 @@ export const ELEMENT_LABELS: Record<number, string> = {
     5: "Thổ (5)",
 }
 
-export const BUFF_PROP_LABELS: Record<number, string> = {
-    0: "Không (0)",
-    1: "Sức mạnh / Công vật lý (1)",
-    2: "Thân pháp / Né (2)",
-    3: "Thể lực / HP (3)",
-    4: "Trí lực / Công phép (4)",
-    5: "Tinh thần / MP (5)",
-    6: "Công vật lý (6)",
-    7: "Thủ vật lý (7)",
-    8: "Công phép (8)",
-    9: "Thủ phép (9)",
-    10: "Tốc độ (10)",
-    11: "HP tối đa (11)",
-    12: "MP tối đa (12)",
-    13: "Chính xác (13)",
-    14: "Né tránh (14)",
-    15: "Bạo kích (15)",
-    27: "Tăng sát thương % (27)",
-}
-
 export const CLASS_LABELS: Record<number, string> = {
     1: "Chiến Binh",
     2: "Nhạc Công",

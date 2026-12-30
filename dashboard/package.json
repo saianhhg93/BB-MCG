@@ -7,7 +7,7 @@
         "build": "next build",
         "start": "next start",
         "lint": "next lint",
-        "test": "node --test tests/access.test.ts tests/gm-events.test.ts tests/server-settings.test.ts tests/activity-schedule.test.ts",
+        "test": "node --test tests/access.test.ts tests/gm-events.test.ts tests/server-settings.test.ts tests/activity-schedule.test.ts tests/item-facts.test.ts tests/navigation.test.ts",
         "typecheck": "tsgo --noEmit",
         "typecheck:tsc": "tsc --noEmit",
         "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,css,scss,md}\"",

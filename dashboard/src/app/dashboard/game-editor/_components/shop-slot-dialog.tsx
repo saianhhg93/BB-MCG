@@ -135,13 +135,13 @@ export function ShopSlotDialog({
             const [itemRes, equipRes] = await Promise.all([
                 fetch(
                     buildDashboardAPIPath(
-                        `${DASHBOARD_API_ENDPOINTS.gameEditorItems}?source=item&pageSize=12&q=${qParam}`
+                        `${DASHBOARD_API_ENDPOINTS.gameEditorItems}?group=all&pageSize=12&q=${qParam}`
                     ),
                     { cache: "no-store" }
                 ),
                 fetch(
                     buildDashboardAPIPath(
-                        `${DASHBOARD_API_ENDPOINTS.gameEditorItems}?source=equipment&pageSize=8&q=${qParam}`
+                        `${DASHBOARD_API_ENDPOINTS.gameEditorItems}?group=equipment&pageSize=8&q=${qParam}`
                     ),
                     { cache: "no-store" }
                 ),
@@ -154,6 +154,7 @@ export function ShopSlotDialog({
                         id: Number(row.id),
                         label: row.name || `Item #${row.id}`,
                         sublabel: "Vật phẩm",
+                        itemType: 29,
                         iconCode: Number(row.icon_code ?? 0),
                     })
                 }
@@ -165,6 +166,7 @@ export function ShopSlotDialog({
                         id: Number(row.id),
                         label: row.name || `Trang bị #${row.id}`,
                         sublabel: "Trang bị",
+                        itemType: 19,
                         iconCode: Number(row.icon_code ?? 0),
                     })
                 }
@@ -304,11 +306,7 @@ export function ShopSlotDialog({
                             onSelect={opt => {
                                 setItemId(String(opt.id))
                                 setSelectedItemLabel(`#${opt.id} - ${opt.label}`)
-                                if (opt.sublabel === "Trang bị") {
-                                    setItemType("19")
-                                } else {
-                                    setItemType("29")
-                                }
+                                setItemType(String(opt.itemType ?? 29))
                             }}
                         />
                     </div>

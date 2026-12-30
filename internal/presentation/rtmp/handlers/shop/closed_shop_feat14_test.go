@@ -93,7 +93,7 @@ func TestClosedShopHandlers_SafePayloadsAndOnRedMsg(t *testing.T) {
 		t.Fatalf("ExchangeItem callbacks = %v, want onRedMsg", tr.callbacks)
 	}
 
-	entries := buildSystemShopConfigEntries(mgr)
+	entries := feedWith().entries(mgr, false)
 	if len(entries) != 1 || entries[0] != "0;obj.id=2000001;obj.sid=35;obj.st=5;" {
 		t.Fatalf("disabled gold shop config entries = %v, want [st=5]", entries)
 	}

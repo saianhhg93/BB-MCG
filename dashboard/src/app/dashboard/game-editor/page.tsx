@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation"
 import {
     ArchiveRestore,
     Award,
-    Database,
     Gift,
     Package,
     RefreshCw,
@@ -23,6 +22,7 @@ import { DASHBOARD_API_ENDPOINTS, buildDashboardAPIPath } from "@/lib/api/endpoi
 import { BackupDrawerDialog } from "./_components/backup-drawer-dialog"
 import { BoxesTab } from "./_tabs/boxes-tab"
 import { CreaturesTab } from "./_tabs/creatures-tab"
+import { ClientSyncNote } from "./_components/client-sync-note"
 import { ItemsTab } from "./_tabs/items-tab"
 import { ShopsTab } from "./_tabs/shops-tab"
 import { SkillsTab } from "./_tabs/skills-tab"
@@ -110,7 +110,7 @@ function GameEditorWorkspace() {
             const data = await res.json()
             if (!res.ok || !data.ok) {
                 throw new Error(
-                    data.message || "Không thể nạp lại cache server"
+                    data.message || "Không thể nạp lại máy chủ"
                 )
             }
             const msg = `Đã nạp lại ${data.tablesLoaded ?? 0} bảng (${Number(data.totalRecords ?? 0).toLocaleString("vi-VN")} bản ghi)`
@@ -120,7 +120,7 @@ function GameEditorWorkspace() {
             toast.error(
                 err instanceof Error
                     ? err.message
-                    : "Lỗi khi gửi lệnh Reload Cache Server"
+                    : "Không thể nạp lại máy chủ"
             )
         } finally {
             setReloading(false)
@@ -133,21 +133,20 @@ function GameEditorWorkspace() {
                 <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                         <h1 className="text-2xl font-bold tracking-tight">
-                            Quản lý & Chỉnh sửa Dữ liệu Game
+                            Dữ liệu game
                         </h1>
-                        <Badge variant="secondary" className="gap-1">
-                            <Database className="h-3.5 w-3.5" />
-                            {summary
-                                ? `${summary.overrideCount} bản ghi bảo lưu (zz_admin_panel_overrides.sql)`
-                                : "Đang kiểm tra file bảo lưu..."}
-                        </Badge>
+                        {summary ? (
+                            <Badge variant="secondary">
+                                {summary.overrideCount} mục đã sửa
+                            </Badge>
+                        ) : null}
                     </div>
                     <p className="text-sm text-muted-foreground">
-                        Thêm mới, chỉnh sửa, xem/tải lên hình minh họa & hiệu ứng, hoặc xóa (có sao lưu khôi phục) cho vật phẩm, túi quà, kỹ năng, pet và danh hiệu.
+                        Lưu là máy chủ nhận trong vài giây. Mục đã xoá có thể khôi phục.
                     </p>
                     {lastReloadInfo ? (
                         <p className="text-xs font-medium text-emerald-600">
-                            Trạng thái cache server: {lastReloadInfo}
+                            {lastReloadInfo}
                         </p>
                     ) : null}
                 </div>
@@ -159,7 +158,7 @@ function GameEditorWorkspace() {
                         onClick={() => setBackupOpen(true)}
                     >
                         <ArchiveRestore className="h-4 w-4" />
-                        Kho Backup ({backupCount})
+                        Đã xoá ({backupCount})
                     </Button>
                     <Button
                         type="button"
@@ -170,11 +169,13 @@ function GameEditorWorkspace() {
                             className={`h-4 w-4 ${reloading ? "animate-spin" : ""}`}
                         />
                         {reloading
-                            ? "Đang nạp lại Cache..."
-                            : "Áp dụng / Reload Cache Server"}
+                            ? "Đang nạp lại..."
+                            : "Nạp lại máy chủ"}
                     </Button>
                 </div>
             </div>
+
+            <ClientSyncNote />
 
             <Tabs
                 value={activeTab}
@@ -184,27 +185,27 @@ function GameEditorWorkspace() {
                 <TabsList className="flex h-auto flex-wrap justify-start gap-1 bg-muted/60 p-1.5">
                     <TabsTrigger value="items" className="gap-1.5">
                         <Package className="h-4 w-4" />
-                        1. Vật phẩm
+                        Vật phẩm
                     </TabsTrigger>
                     <TabsTrigger value="boxes" className="gap-1.5">
                         <Gift className="h-4 w-4" />
-                        2. Túi quà & Phần thưởng
+                        Túi quà & Phần thưởng
                     </TabsTrigger>
                     <TabsTrigger value="skills" className="gap-1.5">
                         <Swords className="h-4 w-4" />
-                        3. Kỹ năng
+                        Kỹ năng
                     </TabsTrigger>
                     <TabsTrigger value="creatures" className="gap-1.5">
                         <Sparkles className="h-4 w-4" />
-                        4. Pet & Sinh vật
+                        Pet & Sinh vật
                     </TabsTrigger>
                     <TabsTrigger value="titles" className="gap-1.5">
                         <Award className="h-4 w-4" />
-                        5. Danh hiệu
+                        Danh hiệu
                     </TabsTrigger>
                     <TabsTrigger value="shops" className="gap-1.5">
                         <Store className="h-4 w-4" />
-                        6. Shop
+                        Shop
                     </TabsTrigger>
                 </TabsList>
 

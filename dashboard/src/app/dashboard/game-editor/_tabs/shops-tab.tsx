@@ -50,6 +50,7 @@ import { DASHBOARD_API_ENDPOINTS, buildDashboardAPIPath } from "@/lib/api/endpoi
 
 import type { ShopCategory, ShopSlotRecord, ShopSummary } from "../_lib/types"
 import { ItemIconThumb } from "../_components/asset-media-picker"
+import { ShopNpcs } from "../_components/shop-npcs"
 import { ShopSlotDialog } from "../_components/shop-slot-dialog"
 
 type ShopsTabProps = {
@@ -670,7 +671,7 @@ export function ShopsTab({
                                         </Badge>
                                     </CardTitle>
                                     <CardDescription>
-                                        Nguồn: {selectedShop.source_table} · Nhóm: {selectedShop.category} · {slots.length} vật phẩm
+                                        {selectedShop.category} · {slots.length} món
                                     </CardDescription>
                                 </div>
                                 <div className="flex items-center gap-2">
@@ -699,6 +700,15 @@ export function ShopsTab({
                                 Chọn một Shop ở bên trái để xem chi tiết
                             </CardTitle>
                         )}
+                        {selectedShop?.source_table === "data_tbl_shop" ? (
+                            <ShopNpcs
+                                shopId={selectedShop.shop_id}
+                                onChanged={() => {
+                                    onOverrideUpdated()
+                                    void loadShops()
+                                }}
+                            />
+                        ) : null}
                     </CardHeader>
                     <CardContent className="max-h-[640px] overflow-y-auto p-0">
                         <Table>

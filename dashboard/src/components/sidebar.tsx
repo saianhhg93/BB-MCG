@@ -2,122 +2,51 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import {
-    CalendarCheck,
+    ArrowLeftRight,
+    Award,
     CalendarClock,
     CalendarDays,
     ChevronLeft,
     ChevronRight,
     Gift,
+    type LucideIcon,
     MapPin,
     Megaphone,
     Network,
     Package,
     PackageOpen,
-    Settings,
     Shield,
     SlidersHorizontal,
+    Sparkles,
+    Store,
     Swords,
     UserCog,
     Users,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { NAV_GROUPS, activeNavItem } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 
-type NavItem = {
-    title: string
-    href: string
-    icon: typeof Shield
-    children?: NavItem[]
-}
-
-const navItems: NavItem[] = [
-    {
-        title: "Quản lý tài khoản",
-        href: "/dashboard/accounts",
-        icon: UserCog,
-    },
-    {
-        title: "Kênh / Line",
-        href: "/dashboard",
-        icon: Network,
-        children: [
-            {
-                title: "Cân bằng máy chủ",
-                href: "/dashboard/game-config",
-                icon: Settings,
-            },
-        ],
-    },
-    {
-        title: "Cấu hình Dữ liệu Game",
-        href: "/dashboard/game-editor",
-        icon: SlidersHorizontal,
-    },
-    {
-        title: "Quản lý người chơi",
-        href: "/dashboard/players",
-        icon: Users,
-    },
-    {
-        title: "Mã quà tặng (Gift Code)",
-        href: "/dashboard/gift-codes",
-        icon: Gift,
-    },
-    {
-        title: "Quản lý vật phẩm",
-        href: "/dashboard/items",
-        icon: Package,
-    },
-    {
-        title: "Vật phẩm rương",
-        href: "/dashboard/box-items",
-        icon: PackageOpen,
-    },
-    {
-        title: "Tỷ lệ rơi đồ",
-        href: "/dashboard/loot",
-        icon: Swords,
-    },
-    {
-        title: "Quà rơi Boss",
-        href: "/dashboard/boss-loot",
-        icon: Swords,
-    },
-    {
-        title: "Sự kiện & hệ số",
-        href: "/dashboard/events",
-        icon: CalendarClock,
-    },
-    {
-        title: "Thông báo",
-        href: "/dashboard/server",
-        icon: Megaphone,
-    },
-    {
-        title: "Hoạt động",
-        href: "/dashboard/activities",
-        icon: CalendarDays,
-    },
-    {
-        title: "Điểm danh hàng ngày",
-        href: "/dashboard/daily-signin-rewards",
-        icon: CalendarCheck,
-    },
-    {
-        title: "Vật phẩm bản đồ",
-        href: "/dashboard/scene-items",
-        icon: MapPin,
-    },
-]
-
-function isActiveNavItem(pathname: string, href: string): boolean {
-    return (
-        pathname === href ||
-        (href !== "/dashboard" && pathname.startsWith(`${href}/`))
-    )
+const ICONS: Record<string, LucideIcon> = {
+    network: Network,
+    balance: SlidersHorizontal,
+    clock: CalendarClock,
+    megaphone: Megaphone,
+    users: Users,
+    account: UserCog,
+    send: ArrowLeftRight,
+    gift: Gift,
+    package: Package,
+    store: Store,
+    award: Award,
+    sparkles: Sparkles,
+    swords: Swords,
+    box: PackageOpen,
+    calendar: CalendarDays,
+    map: MapPin,
 }
 
 type SidebarProps = {
@@ -126,6 +55,7 @@ type SidebarProps = {
 
 export function Sidebar({ adminUser }: SidebarProps) {
     const pathname = usePathname()
+    const active = activeNavItem(pathname, useSearchParams().get("tab"))
     const [collapsed, setCollapsed] = useState(false)
 
     return (
@@ -156,15 +86,37 @@ export function Sidebar({ adminUser }: SidebarProps) {
                 </Button>
             </div>
 
-            <nav className="flex-1 space-y-1 p-2">
-                {navItems.map(item => (
-                    <NavEntry
-                        key={item.href}
-                        item={item}
-                        pathname={pathname}
-                        collapsed={collapsed}
-                        depth={0}
-                    />
+            <nav className="flex-1 space-y-4 overflow-y-auto p-2">
+                {NAV_GROUPS.map(group => (
+                    <div key={group.title} className="space-y-0.5">
+                        {!collapsed ? (
+                            <p className="px-3 pb-1 text-xs font-medium text-muted-foreground">
+                                {group.title}
+                            </p>
+                        ) : null}
+                        {group.items.map(item => {
+                            const Icon = ICONS[item.icon] ?? Package
+                            return (
+                                <Link
+                                    key={item.href}
+                                    href={item.href}
+                                    title={item.description}
+                                    aria-label={item.title}
+                                    aria-current={item === active ? "page" : undefined}
+                                    className={cn(
+                                        "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                                        item === active
+                                            ? "bg-primary text-primary-foreground"
+                                            : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                                        collapsed && "justify-center"
+                                    )}
+                                >
+                                    <Icon className="h-5 w-5 shrink-0" />
+                                    {!collapsed ? <span>{item.title}</span> : null}
+                                </Link>
+                            )
+                        })}
+                    </div>
                 ))}
             </nav>
 
@@ -179,47 +131,5 @@ export function Sidebar({ adminUser }: SidebarProps) {
                 ) : null}
             </div>
         </div>
-    )
-}
-
-type NavEntryProps = {
-    item: NavItem
-    pathname: string
-    collapsed: boolean
-    depth: number
-}
-
-function NavEntry({ item, pathname, collapsed, depth }: NavEntryProps) {
-    const Icon = item.icon
-    const isActive = isActiveNavItem(pathname, item.href)
-
-    return (
-        <>
-            <Link
-                href={item.href}
-                className={cn(
-                    "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                    isActive
-                        ? "bg-primary text-primary-foreground"
-                        : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
-                    collapsed && "justify-center",
-                    !collapsed && depth > 0 && "ml-4"
-                )}
-            >
-                <Icon className="h-5 w-5 shrink-0" />
-                {!collapsed ? <span>{item.title}</span> : null}
-            </Link>
-            {!collapsed && item.children
-                ? item.children.map(child => (
-                      <NavEntry
-                          key={child.href}
-                          item={child}
-                          pathname={pathname}
-                          collapsed={collapsed}
-                          depth={depth + 1}
-                      />
-                  ))
-                : null}
-        </>
     )
 }

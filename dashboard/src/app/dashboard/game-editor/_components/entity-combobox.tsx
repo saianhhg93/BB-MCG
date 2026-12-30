@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { Search } from "lucide-react"
 
 import { Input } from "@/components/ui/input"
+import { ItemFacts } from "@/components/items/item-facts"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
@@ -14,6 +15,7 @@ export type ComboboxOption = {
     label: string
     sublabel?: string
     iconCode?: number
+    itemType?: number
 }
 
 type EntityComboboxProps = {
@@ -80,7 +82,7 @@ export function EntityCombobox({
             </div>
 
             {open ? (
-                <div className="absolute z-50 mt-1 max-h-60 w-full overflow-y-auto rounded-md border bg-popover p-1 shadow-md">
+                <div className="absolute z-50 mt-1 max-h-80 w-full overflow-y-auto rounded-md border bg-popover p-1 shadow-md">
                     <div className="flex items-center justify-between border-b px-2 py-1 text-[11px] text-muted-foreground">
                         <span>
                             {loading
@@ -104,7 +106,7 @@ export function EntityCombobox({
                     ) : (
                         options.map(opt => (
                             <button
-                                key={opt.id}
+                                key={`${opt.itemType ?? 0}-${opt.id}`}
                                 type="button"
                                 className="flex w-full items-center justify-between rounded-sm px-2 py-1.5 text-left text-xs hover:bg-accent hover:text-accent-foreground"
                                 onClick={() => {
@@ -118,11 +120,16 @@ export function EntityCombobox({
                                         <ItemIconThumb
                                             iconCode={opt.iconCode}
                                             alt={opt.label}
-                                            size={22}
+                                            size={opt.itemType ? 36 : 22}
                                         />
                                     ) : null}
-                                    <span className="truncate font-medium">
-                                        #{opt.id} — {opt.label}
+                                    <span className="min-w-0">
+                                        <span className="block truncate font-medium">
+                                            #{opt.id} — {opt.label}
+                                        </span>
+                                        {opt.itemType ? (
+                                            <ItemFacts type={opt.itemType} id={opt.id} />
+                                        ) : null}
                                     </span>
                                 </span>
                                 {opt.sublabel ? (

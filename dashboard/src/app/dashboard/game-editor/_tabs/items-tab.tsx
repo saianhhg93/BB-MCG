@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { ArrowRightLeft, PackageOpen, Pencil, Plus, Search, Trash2 } from "lucide-react"
+import { ArrowRightLeft, Copy, PackageOpen, Pencil, Plus, Search, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
 import {
@@ -50,6 +50,8 @@ import {
 } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { DASHBOARD_API_ENDPOINTS, buildDashboardAPIPath } from "@/lib/api/endpoints"
+import { toFacts, type ItemFactRow } from "@/lib/item-facts"
+import { EQUIPMENT_STAT_NAMES } from "@/lib/stat-names"
 
 import {
     AssetMediaPicker,
@@ -57,6 +59,7 @@ import {
 } from "../_components/asset-media-picker"
 import { BoxAwardsPanel } from "../_components/box-awards-panel"
 import { ClassPicker } from "../_components/class-picker"
+import { StatSelect } from "../_components/stat-select"
 import { EffectSelector } from "../_components/effect-selector"
 import { PaginationBar } from "../_components/pagination-bar"
 import {
@@ -73,6 +76,14 @@ type ItemsTabProps = {
     onOverrideUpdated: () => void
 }
 
+function itemTypeLabel(source: ItemSourceType, row: GameItemRecord): string {
+    if (source === "equipment") return "Trang bị"
+    const target = ITEM_TRANSFER_TARGETS.find(
+        t => t.type === Number(row.type) && t.kind === Number(row.kind)
+    )
+    return target?.label ?? `Loại ${row.type ?? 0}`
+}
+
 export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
     const [q, setQ] = useState("")
     const [searchInput, setSearchInput] = useState("")
@@ -86,6 +97,7 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
 
     const [dialogOpen, setDialogOpen] = useState(false)
     const [editing, setEditing] = useState<GameItemRecord | null>(null)
+    const [copyOf, setCopyOf] = useState<GameItemRecord | null>(null)
     const [editSource, setEditSource] = useState<ItemSourceType>("item")
     const [form, setForm] = useState<Record<string, string>>({})
     const [saving, setSaving] = useState(false)
@@ -131,6 +143,7 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
 
     const openCreate = () => {
         setEditing(null)
+        setCopyOf(null)
         setEditSource(group === "equipment" ? "equipment" : "item")
         setShowBoxAwards(false)
         setForm({
@@ -176,6 +189,7 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
 
     const openEdit = (row: GameItemRecord) => {
         setEditing(row)
+        setCopyOf(null)
         setEditSource(source)
         const isBoxItem =
             source === "item" &&
@@ -189,6 +203,14 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
         }
         setForm(nextForm)
         setDialogOpen(true)
+    }
+
+    const openCopy = (row: GameItemRecord) => {
+        openEdit(row)
+        setEditing(null)
+        setCopyOf(row)
+        setShowBoxAwards(false)
+        setForm(prev => ({ ...prev, id: "", name: `${row.name || ""} (bản sao)` }))
     }
 
     const handleSave = async () => {
@@ -213,6 +235,8 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
             } else if (form.id && Number(form.id) > 0) {
                 payload.id = Number(form.id)
             }
+
+            if (copyOf) payload.copyFrom = copyOf.id
 
             if (editSource === "item") {
                 Object.assign(payload, {
@@ -353,7 +377,7 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                                     setQ(searchInput.trim())
                                 }
                             }}
-                            placeholder="Tìm theo ID, Tên vật phẩm hoặc Loại (type)..."
+                            placeholder="Tìm theo ID, Tên vật phẩm hoặc loại..."
                             className="pl-8"
                         />
                     </div>
@@ -411,10 +435,10 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                             <TableHead className="w-20">ID</TableHead>
                             <TableHead>Tên vật phẩm</TableHead>
                             <TableHead className="w-28">Phẩm chất</TableHead>
-                            <TableHead className="w-28">Loại / Kind</TableHead>
+                            <TableHead className="w-32">Loại</TableHead>
                             <TableHead className="w-20">Cấp YC</TableHead>
                             <TableHead className="w-28">Giá Bạc / Vàng</TableHead>
-                            <TableHead className="w-36 text-right">Thao tác</TableHead>
+                            <TableHead className="w-64 text-right">Thao tác</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -456,6 +480,14 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                                         <div className="line-clamp-1 text-xs text-muted-foreground">
                                             {row.description || "—"}
                                         </div>
+                                        {source === "equipment" ? (
+                                            <div className="mt-0.5 text-xs text-emerald-700 dark:text-emerald-400">
+                                                {toFacts(
+                                                    19,
+                                                    row as unknown as ItemFactRow
+                                                ).stats.join(" · ")}
+                                            </div>
+                                        ) : null}
                                         {row.req_class ? (
                                             <div className="mt-0.5 text-[11px] text-sky-600 dark:text-sky-400">
                                                 Nghề: {formatReqClassNames(row.req_class)}
@@ -474,10 +506,8 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                                             {formatColorLabel(row.color)}
                                         </Badge>
                                     </TableCell>
-                                    <TableCell className="font-mono text-xs">
-                                        {source === "equipment"
-                                            ? `Pos ${row.position ?? 0} / K${row.kind}`
-                                            : `T${row.type ?? 0} / K${row.kind}`}
+                                    <TableCell className="text-xs">
+                                        {itemTypeLabel(source, row)}
                                     </TableCell>
                                     <TableCell>{row.req_level ?? 0}</TableCell>
                                     <TableCell className="text-xs">
@@ -542,6 +572,16 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                                             <Button
                                                 type="button"
                                                 size="sm"
+                                                variant="outline"
+                                                title="Tạo vật phẩm mới giống vật phẩm này"
+                                                onClick={() => openCopy(row)}
+                                            >
+                                                <Copy className="h-3.5 w-3.5" />
+                                                Nhân bản
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                size="sm"
                                                 variant="destructive"
                                                 onClick={() =>
                                                     setDeleteTarget(row)
@@ -578,7 +618,9 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                         <DialogTitle>
                             {editing
                                 ? `Chỉnh sửa ${editSource === "equipment" ? "Trang bị" : "Vật phẩm"} #${editing.id}`
-                                : `Thêm mới ${editSource === "equipment" ? "Trang bị" : "Vật phẩm"}`}
+                                : copyOf
+                                  ? `Tạo mới từ "${copyOf.name}"`
+                                  : `Thêm mới ${editSource === "equipment" ? "Trang bị" : "Vật phẩm"}`}
                         </DialogTitle>
                     </DialogHeader>
 
@@ -586,9 +628,10 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                         {!editing ? (
                             <>
                                 <div className="space-y-1">
-                                    <Label>Bảng lưu</Label>
+                                    <Label>Loại dữ liệu</Label>
                                     <Select
                                         value={editSource}
+                                        disabled={copyOf !== null}
                                         onValueChange={v =>
                                             setEditSource(v as ItemSourceType)
                                         }
@@ -598,23 +641,23 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value="item">
-                                                Vật phẩm (data_tbl_item_template)
+                                                Vật phẩm
                                             </SelectItem>
                                             <SelectItem value="equipment">
-                                                Trang bị (data_tbl_equipt_template)
+                                                Trang bị
                                             </SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </div>
                                 <div className="space-y-1">
-                                    <Label>ID (để trống = tự tăng)</Label>
+                                    <Label>Mã số (để trống thì tự chọn)</Label>
                                     <Input
                                         type="number"
                                         value={form.id ?? ""}
                                         onChange={e =>
                                             setField("id", e.target.value)
                                         }
-                                        placeholder="Tự động cấp max(id)+1"
+                                        placeholder="Tự chọn"
                                     />
                                 </div>
                             </>
@@ -650,7 +693,7 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                             />
                         </div>
                         <div className="space-y-1">
-                            <Label>Phẩm chất / Màu (color)</Label>
+                            <Label>Phẩm chất</Label>
                             <Select
                                 value={form.color ?? "0"}
                                 onValueChange={v => setField("color", v)}
@@ -670,7 +713,7 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                             </Select>
                         </div>
                         <div className="space-y-1">
-                            <Label>Cấp độ yêu cầu (req_level)</Label>
+                            <Label>Cấp độ yêu cầu</Label>
                             <Input
                                 type="number"
                                 value={form.req_level ?? "0"}
@@ -686,17 +729,26 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                             />
                         </div>
                         <div className="space-y-1">
-                            <Label>Khóa (bind_type)</Label>
-                            <Input
-                                type="number"
-                                value={form.bind_type ?? "0"}
-                                onChange={e =>
-                                    setField("bind_type", e.target.value)
-                                }
-                            />
+                            <Label>Giao dịch</Label>
+                            <Select
+                                value={form.bind_type || "0"}
+                                onValueChange={v => setField("bind_type", v)}
+                            >
+                                <SelectTrigger>
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="0">
+                                        Không khóa
+                                    </SelectItem>
+                                    <SelectItem value="1">
+                                        Khóa vào nhân vật
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
                         </div>
                         <div className="space-y-1">
-                            <Label>Giá bán Bạc (price)</Label>
+                            <Label>Giá Bạc</Label>
                             <Input
                                 type="number"
                                 value={form.price ?? "0"}
@@ -704,7 +756,7 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                             />
                         </div>
                         <div className="space-y-1">
-                            <Label>Giá Vàng (gold)</Label>
+                            <Label>Giá Vàng</Label>
                             <Input
                                 type="number"
                                 value={form.gold ?? "0"}
@@ -715,15 +767,81 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                         {editSource === "item" ? (
                             <>
                                 <div className="space-y-1">
-                                    <Label>Thời hạn (t, -1 = vĩnh viễn)</Label>
+                                    <Label>Loại vật phẩm</Label>
+                                    <Select
+                                        value={
+                                            ITEM_TRANSFER_TARGETS.find(
+                                                t =>
+                                                    String(t.type) === form.type &&
+                                                    String(t.kind) === form.kind
+                                            )?.group ?? "keep"
+                                        }
+                                        onValueChange={value => {
+                                            const target =
+                                                ITEM_TRANSFER_TARGETS.find(
+                                                    t => t.group === value
+                                                )
+                                            if (!target) return
+                                            setField("type", String(target.type))
+                                            setField("kind", String(target.kind))
+                                            if ("use_type" in target) {
+                                                setField(
+                                                    "use_type",
+                                                    String(target.use_type)
+                                                )
+                                            }
+                                        }}
+                                    >
+                                        <SelectTrigger>
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="keep" disabled>
+                                                Loại riêng (giữ nguyên)
+                                            </SelectItem>
+                                            {ITEM_TRANSFER_TARGETS.map(t => (
+                                                <SelectItem
+                                                    key={t.group}
+                                                    value={t.group}
+                                                >
+                                                    {t.label}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="space-y-1">
+                                    <Label>Số lượng tối đa mỗi ô</Label>
+                                    <Input
+                                        type="number"
+                                        min={1}
+                                        value={form.stack_max ?? "1"}
+                                        onChange={e =>
+                                            setField("stack_max", e.target.value)
+                                        }
+                                    />
+                                </div>
+                                <div className="space-y-1">
+                                    <Label>Thời hạn (-1 là vĩnh viễn)</Label>
                                     <Input
                                         type="number"
                                         value={form.t ?? "-1"}
                                         onChange={e => setField("t", e.target.value)}
                                     />
                                 </div>
+                                <details className="rounded-md border p-3 sm:col-span-2">
+                                    <summary className="cursor-pointer text-sm font-medium">
+                                        Nâng cao: tác dụng khi dùng
+                                    </summary>
+                                    <p className="my-2 text-xs text-muted-foreground">
+                                        Các số này quyết định vật phẩm làm gì khi
+                                        dùng. Cách dễ nhất là nhân bản một vật
+                                        phẩm có tác dụng giống vậy và giữ nguyên
+                                        phần này.
+                                    </p>
+                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <div className="space-y-1">
-                                    <Label>Kiểu sử dụng (use_type)</Label>
+                                    <Label>Kiểu sử dụng</Label>
                                     <Input
                                         type="number"
                                         value={form.use_type ?? "0"}
@@ -733,7 +851,7 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                                     />
                                 </div>
                                 <div className="space-y-1">
-                                    <Label>Loại (type)</Label>
+                                    <Label>Loại chi tiết</Label>
                                     <Input
                                         type="number"
                                         value={form.type ?? "500"}
@@ -743,7 +861,7 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                                     />
                                 </div>
                                 <div className="space-y-1">
-                                    <Label>Nhóm (kind)</Label>
+                                    <Label>Nhóm</Label>
                                     <Input
                                         type="number"
                                         value={form.kind ?? "5"}
@@ -753,7 +871,7 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                                     />
                                 </div>
                                 <div className="space-y-1">
-                                    <Label>Loại thuộc tính (prop_type)</Label>
+                                    <Label>Mã tác dụng</Label>
                                     <Input
                                         type="number"
                                         value={form.prop_type ?? "0"}
@@ -763,7 +881,7 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                                     />
                                 </div>
                                 <div className="space-y-1">
-                                    <Label>Giá trị thuộc tính (propl_num)</Label>
+                                    <Label>Giá trị tác dụng</Label>
                                     <Input
                                         type="number"
                                         value={form.propl_num ?? "0"}
@@ -791,6 +909,8 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                                         )
                                     )}
                                 </div>
+                                    </div>
+                                </details>
                                 {editing ? (
                                     showBoxAwards ? (
                                         <BoxAwardsPanel
@@ -820,7 +940,7 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                         ) : (
                             <>
                                 <EffectSelector
-                                    label="Mã hình ngoài / Model (res_code)"
+                                    label="Hình dáng khi mặc"
                                     mode="equipment_model"
                                     previewIconCode={Number(
                                         form.icon_code || 0
@@ -829,7 +949,7 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                                     onChange={v => setField("res_code", v)}
                                 />
                                 <EffectSelector
-                                    label="Hiệu ứng phát sáng (bright_code)"
+                                    label="Hiệu ứng phát sáng"
                                     mode="bright"
                                     previewIconCode={Number(
                                         form.icon_code || 0
@@ -838,7 +958,7 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                                     onChange={v => setField("bright_code", v)}
                                 />
                                 <div className="space-y-1">
-                                    <Label>Độ bền tối đa (endure_max)</Label>
+                                    <Label>Độ bền tối đa</Label>
                                     <Input
                                         type="number"
                                         value={form.endure_max ?? "100"}
@@ -848,7 +968,7 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                                     />
                                 </div>
                                 <div className="space-y-1">
-                                    <Label>Số lỗ khảm (hole_num)</Label>
+                                    <Label>Số lỗ khảm</Label>
                                     <Input
                                         type="number"
                                         value={form.hole_num ?? "0"}
@@ -857,50 +977,38 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                                         }
                                     />
                                 </div>
-                                <div className="space-y-1">
-                                    <Label>Dòng chính 1 (main_prop1 / num1)</Label>
-                                    <div className="grid grid-cols-2 gap-2">
-                                        <Input
-                                            type="number"
-                                            value={form.main_prop1 ?? "0"}
-                                            onChange={e =>
-                                                setField("main_prop1", e.target.value)
-                                            }
-                                        />
-                                        <Input
-                                            type="number"
-                                            value={form.main_prop_num1 ?? "0"}
-                                            onChange={e =>
-                                                setField(
-                                                    "main_prop_num1",
-                                                    e.target.value
-                                                )
-                                            }
-                                        />
-                                    </div>
-                                </div>
-                                <div className="space-y-1">
-                                    <Label>Dòng chính 2 (main_prop2 / num2)</Label>
-                                    <div className="grid grid-cols-2 gap-2">
-                                        <Input
-                                            type="number"
-                                            value={form.main_prop2 ?? "0"}
-                                            onChange={e =>
-                                                setField("main_prop2", e.target.value)
-                                            }
-                                        />
-                                        <Input
-                                            type="number"
-                                            value={form.main_prop_num2 ?? "0"}
-                                            onChange={e =>
-                                                setField(
-                                                    "main_prop_num2",
-                                                    e.target.value
-                                                )
-                                            }
-                                        />
-                                    </div>
-                                </div>
+                                <StatSelect
+                                    label="Chỉ số chính 1"
+                                    names={EQUIPMENT_STAT_NAMES}
+                                    stat={form.main_prop1 ?? "0"}
+                                    amount={form.main_prop_num1 ?? "0"}
+                                    onStatChange={v => setField("main_prop1", v)}
+                                    onAmountChange={v => setField("main_prop_num1", v)}
+                                />
+                                <StatSelect
+                                    label="Chỉ số chính 2"
+                                    names={EQUIPMENT_STAT_NAMES}
+                                    stat={form.main_prop2 ?? "0"}
+                                    amount={form.main_prop_num2 ?? "0"}
+                                    onStatChange={v => setField("main_prop2", v)}
+                                    onAmountChange={v => setField("main_prop_num2", v)}
+                                />
+                                <StatSelect
+                                    label="Chỉ số phụ 1"
+                                    names={EQUIPMENT_STAT_NAMES}
+                                    stat={form.prop1 ?? "0"}
+                                    amount={form.prop_num1 ?? "0"}
+                                    onStatChange={v => setField("prop1", v)}
+                                    onAmountChange={v => setField("prop_num1", v)}
+                                />
+                                <StatSelect
+                                    label="Chỉ số phụ 2"
+                                    names={EQUIPMENT_STAT_NAMES}
+                                    stat={form.prop2 ?? "0"}
+                                    amount={form.prop_num2 ?? "0"}
+                                    onStatChange={v => setField("prop2", v)}
+                                    onAmountChange={v => setField("prop_num2", v)}
+                                />
                             </>
                         )}
                     </div>
@@ -937,14 +1045,12 @@ export function ItemsTab({ onOverrideUpdated }: ItemsTabProps) {
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>
-                            Xác nhận xóa & đưa vào Backup?
+                            Xóa vật phẩm này?
                         </AlertDialogTitle>
                         <AlertDialogDescription>
                             Vật phẩm #{deleteTarget?.id} —{" "}
                             <strong>{deleteTarget?.name}</strong> sẽ bị xóa khỏi
-                            bảng dữ liệu và được sao lưu tự động vào{" "}
-                            <code>supabase/seeds/backups/</code> để bạn có thể
-                            khôi phục bất cứ lúc nào.
+                            game. Bản sao lưu được giữ lại để bạn khôi phục khi cần.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

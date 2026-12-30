@@ -12,6 +12,7 @@ import Image from "next/image"
 import { ChevronRight, RefreshCcw, Save, Search, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
+import { ItemFacts } from "@/components/items/item-facts"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -526,9 +527,7 @@ export function DailySigninRewardWorkspace() {
                                             <div className="truncate font-medium">
                                                 {item.name}
                                             </div>
-                                            <div className="truncate text-xs text-muted-foreground">
-                                                {item.subtitle}
-                                            </div>
+                                            <ItemFacts type={item.templateTableId} id={item.itemId} />
                                         </div>
 
                                         <Button

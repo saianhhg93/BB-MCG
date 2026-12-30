@@ -147,12 +147,14 @@ func buildAndStageTools(root, toolsOutDir string) error {
 		{name: "bb-publish.exe", pkg: "./cmd/bbpublish", goos: "windows"},
 		{name: "bb-assets.exe", pkg: "./cmd/bbassets", goos: "windows"},
 		{name: "bb-admin.exe", pkg: "./cmd/bbadmin", goos: "windows"},
+		{name: "bb-client.exe", pkg: "./cmd/bbclient", goos: "windows"},
 		{name: "MCGameLauncher.exe", pkg: "./cmd/launcher", goos: "windows"},
 		{name: "bb-install-linux", pkg: "./cmd/bbinstall", goos: "linux"},
 		{name: "bb-update-linux", pkg: "./cmd/bbupdate", goos: "linux"},
 		{name: "bb-publish-linux", pkg: "./cmd/bbpublish", goos: "linux"},
 		{name: "bb-assets-linux", pkg: "./cmd/bbassets", goos: "linux"},
 		{name: "bb-admin-linux", pkg: "./cmd/bbadmin", goos: "linux"},
+		{name: "bb-client-linux", pkg: "./cmd/bbclient", goos: "linux"},
 	}
 
 	for _, t := range targets {

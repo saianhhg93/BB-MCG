@@ -1,11 +1,10 @@
 "use client"
 
 import { startTransition, useState } from "react"
-import { Bell, Search, User } from "lucide-react"
-import { usePathname, useRouter } from "next/navigation"
+import { User } from "lucide-react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
     DropdownMenu,
@@ -15,100 +14,24 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Input } from "@/components/ui/input"
 import { ThemeToggle } from "@/components/theme-toggle"
+import { activeNavItem } from "@/lib/navigation"
 import { APP_ROUTES } from "@/lib/routes"
 
-const PAGE_HEADER_META: Record<string, { title: string; description: string }> =
-    {
-        "/dashboard": {
-            title: "Tổng quan Kênh / Line",
-            description: "Quản lý kênh kết nối và chế độ bảo trì máy chủ",
-        },
-        "/dashboard/accounts": {
-            title: "Quản lý tài khoản",
-            description: "Tạo tài khoản, đặt lại mật khẩu và khóa/mở khóa người chơi",
-        },
-        "/dashboard/game-config": {
-            title: "Cân bằng máy chủ",
-            description: "Vận hành, tắt mở tính năng, tỉ lệ và hệ số",
-        },
-        "/dashboard/players": {
-            title: "Quản lý người chơi",
-            description: "Tìm kiếm và xem thông tin chi tiết nhân vật",
-        },
-        "/dashboard/items": {
-            title: "Quản lý vật phẩm",
-            description: "Tra cứu và gửi vật phẩm trong game",
-        },
-        "/dashboard/box-items": {
-            title: "Vật phẩm rương",
-            description: "Cấu hình danh sách phần thưởng khi mở rương / túi quà",
-        },
-        "/dashboard/loot": {
-            title: "Tỷ lệ rơi đồ",
-            description: "Quản lý bảng rơi vật phẩm theo quái vật",
-        },
-        "/dashboard/activities": {
-            title: "Hoạt động",
-            description: "Quản lý lịch và trạng thái hoạt động trong game",
-        },
-        "/dashboard/daily-signin-rewards": {
-            title: "Điểm danh hàng ngày",
-            description: "Cấu hình phần thưởng điểm danh hàng tháng",
-        },
-        "/dashboard/scene-items": {
-            title: "Vật phẩm bản đồ",
-            description: "Quản lý tọa độ vật phẩm xuất hiện trên bản đồ",
-        },
-        "/dashboard/events": {
-            title: "Sự kiện & hệ số",
-            description: "Hẹn giờ nhân kinh nghiệm, bạc, rơi đồ, cường hoá, giảm giá shop và thông báo",
-        },
-        "/dashboard/gift-codes": {
-            title: "Quản lý Mã quà tặng",
-            description: "Tạo và quản lý Gift Code",
-        },
-        "/dashboard/server": {
-            title: "Thông báo toàn máy chủ",
-            description: "Gửi tin nhắn ngay cho mọi người đang chơi",
-        },
-        "/dashboard/map-viewer": {
-            title: "Xem bản đồ",
-            description: "Kiểm tra ô bản đồ và thông tin tọa độ",
-        },
-    }
-
-function resolvePageMeta(pathname: string) {
+function resolvePageMeta(pathname: string, tab: string | null) {
     if (pathname.startsWith("/dashboard/players/")) {
         return {
             title: "Chi tiết người chơi",
-            description: "Quản lý chỉ số, túi đồ, thú cưng và các hệ thống game của nhân vật",
+            description: "Chỉ số, túi đồ, thú cưng và các hệ thống của nhân vật",
         }
     }
-    if (pathname.startsWith("/dashboard/box-items/")) {
-        return {
-            title: "Phần thưởng Rương vật phẩm",
-            description: "Chỉnh sửa danh sách phần thưởng cho vật phẩm đã chọn",
-        }
+    if (pathname === "/dashboard/map-viewer") {
+        return { title: "Xem bản đồ", description: "Kiểm tra ô bản đồ và toạ độ" }
     }
-    if (pathname === "/dashboard/boss-loot") {
-        return {
-            title: "Quà rơi Boss",
-            description: "Cấu hình phần thưởng Boss định kỳ và Boss hàng ngày",
-        }
-    }
-    if (pathname.startsWith("/dashboard/boss-loot/")) {
-        return {
-            title: "Chỉnh sửa Quà rơi Boss",
-            description: "Điều chỉnh tỷ lệ rơi, số lượng và loại phần thưởng Boss",
-        }
-    }
-
     return (
-        PAGE_HEADER_META[pathname] ?? {
-            title: "Bảng điều khiển GM",
-            description: "Hệ thống quản trị và vận hành máy chủ game",
+        activeNavItem(pathname, tab) ?? {
+            title: "Bảng điều khiển",
+            description: "Quản trị và vận hành máy chủ",
         }
     )
 }
@@ -121,7 +44,7 @@ export function Header({ adminUser }: HeaderProps) {
     const pathname = usePathname()
     const router = useRouter()
     const [isLoggingOut, setIsLoggingOut] = useState(false)
-    const pageMeta = resolvePageMeta(pathname)
+    const pageMeta = resolvePageMeta(pathname, useSearchParams().get("tab"))
 
     async function handleLogout() {
         setIsLoggingOut(true)
@@ -149,51 +72,10 @@ export function Header({ adminUser }: HeaderProps) {
                             {pageMeta.description}
                         </p>
                     </div>
-
-                    <div className="relative hidden w-full max-w-md lg:block">
-                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                        <Input
-                            type="search"
-                            placeholder="Tìm kiếm người chơi, vật phẩm, giao dịch..."
-                            className="pl-10"
-                        />
-                    </div>
                 </div>
 
                 <div className="flex shrink-0 items-center gap-4">
                     <ThemeToggle />
-
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="relative"
-                            >
-                                <Bell className="h-5 w-5" />
-                                <Badge className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full p-0 text-xs">
-                                    3
-                                </Badge>
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-80">
-                            <DropdownMenuLabel>Thông báo</DropdownMenuLabel>
-                            <DropdownMenuSeparator />
-                            <div className="max-h-96 overflow-y-auto">
-                                <DropdownMenuItem className="flex flex-col items-start gap-1">
-                                    <div className="flex items-center gap-2">
-                                        <Badge variant="outline">Hệ thống</Badge>
-                                        <span className="text-xs text-muted-foreground">
-                                            Sẵn sàng
-                                        </span>
-                                    </div>
-                                    <p className="text-sm">
-                                        Bảng quản trị GM Tiếng Việt đã sẵn sàng hoạt động.
-                                    </p>
-                                </DropdownMenuItem>
-                            </div>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
 
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -218,10 +100,6 @@ export function Header({ adminUser }: HeaderProps) {
                             <DropdownMenuItem disabled>
                                 <User className="mr-2 h-4 w-4" />
                                 <span>{adminUser}</span>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem disabled>
-                                <Bell className="mr-2 h-4 w-4" />
-                                <span>Phiên quản trị đang hoạt động</span>
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem

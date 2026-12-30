@@ -21,6 +21,7 @@ import {
 import { toast } from "sonner"
 
 import { getUseTypeLabel } from "@/app/dashboard/items/_lib/shared"
+import { ItemFacts } from "@/components/items/item-facts"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -789,9 +790,13 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                                             <div className="truncate font-medium">
                                                 {availableAward.name}
                                             </div>
-                                            <div className="truncate text-xs text-muted-foreground">
-                                                {availableAward.subtitle}
-                                            </div>
+                                            {availableAward.type === 19 || availableAward.type === 29 ? (
+                                                <ItemFacts type={availableAward.type} id={availableAward.awardId} />
+                                            ) : (
+                                                <div className="truncate text-xs text-muted-foreground">
+                                                    {availableAward.subtitle}
+                                                </div>
+                                            )}
                                         </div>
 
                                         <Button

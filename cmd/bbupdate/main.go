@@ -165,6 +165,7 @@ func run(o options) error {
 	if err := updateDatabase(ctx, o, db); err != nil {
 		return withBackup(err, backup)
 	}
+	publishClientData(ctx, db)
 	if o.skipDocker {
 		fmt.Println("\n[7/7] Khong khoi dong lai server (-skip-docker).")
 		return nil

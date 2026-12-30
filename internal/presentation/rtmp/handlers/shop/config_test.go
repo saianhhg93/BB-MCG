@@ -11,6 +11,7 @@ import (
 	"sync"
 	"testing"
 
+	"mcgame-server/internal/clientdata"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/infrastructure/rtmp"
 
@@ -18,8 +19,8 @@ import (
 )
 
 type captureShopTransport struct {
-	mu       sync.Mutex
-	kind     string
+	mu        sync.Mutex
+	kind      string
 	callbacks []string
 }
 
@@ -103,14 +104,33 @@ func mustLoadShopSlotManager(t *testing.T, slots []string) *gamedata.Manager {
 	return mgr
 }
 
+func feedWith(known ...clientdata.ShopSlot) *flashFeed {
+	slots := map[int64]clientdata.ShopSlot{}
+	for _, slot := range known {
+		slots[slot.ID] = slot
+	}
+	return &flashFeed{known: func() map[int64]clientdata.ShopSlot { return slots }, sent: map[int64]int64{}}
+}
+
+func TestRemovedSlotIsHidden(t *testing.T) {
+	kept := clientdata.ShopSlot{ID: 100, Sid: 36, Type: 29, ItemID: 1001, Gold: 10, Amount: -1, R: 1}
+	mgr := mustLoadShopSlotManager(t, []string{
+		`{"id":100,"sid":36,"item_id":1001,"type":29,"gold":10,"money":0,"point":0,"gt":0,"sale":0,"amount":-1,"quality":0,"r":1,"position":1,"st":0}`,
+	})
+	entries := feedWith(kept, clientdata.ShopSlot{ID: 7, Sid: 36}, clientdata.ShopSlot{ID: 8, Sid: 36, St: 5}).entries(mgr, false)
+	if len(entries) != 1 || entries[0] != "0;obj.id=7;obj.sid=36;obj.st=5;" {
+		t.Fatalf("entries = %v", entries)
+	}
+}
+
 func TestBuildSystemShopConfigEntries_EmptyWithoutTestSlots(t *testing.T) {
 	mgr := mustLoadShopSlotManager(t, []string{
 		`{"id":100,"sid":36,"item_id":1001,"type":29,"gold":10,"money":0,"point":0,"gt":0,"sale":0,"amount":-1,"quality":0,"r":1,"position":1,"st":0}`,
 	})
 
-	entries := buildSystemShopConfigEntries(mgr)
+	entries := feedWith(clientdata.ShopSlot{ID: 100, Sid: 36, Type: 29, ItemID: 1001, Gold: 10, Amount: -1, R: 1}).entries(mgr, false)
 	if len(entries) != 0 {
-		t.Fatalf("len(entries) = %d, want 0 when no test slots exist", len(entries))
+		t.Fatalf("len(entries) = %d, want 0 when the client already has every slot right", len(entries))
 	}
 }
 
@@ -121,7 +141,7 @@ func TestBuildSystemShopConfigEntries_FormatsHiddenActiveAndTestSlots(t *testing
 		`{"id":2000001,"sid":36,"item_id":50301,"type":29,"gold":1,"money":0,"point":0,"gt":1,"sale":0,"amount":-1,"quality":15,"r":1,"position":101,"st":0}`,
 	})
 
-	entries := buildSystemShopConfigEntries(mgr)
+	entries := feedWith().entries(mgr, false)
 	if len(entries) != 3 {
 		t.Fatalf("len(entries) = %d, want 3", len(entries))
 	}

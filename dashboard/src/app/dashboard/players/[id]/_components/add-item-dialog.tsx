@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
+import { ItemFacts } from "@/components/items/item-facts"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import { useDebounce } from "@/hooks/use-common"
@@ -195,14 +196,7 @@ export function AddItemDialog({
                                                         {item.name ||
                                                             `#${item.itemId}`}
                                                     </p>
-                                                    <p className="truncate text-[10px] text-muted-foreground">
-                                                        #{item.itemId} · tbl{" "}
-                                                        {item.templateTableId} ·
-                                                        stack {item.maxStack}
-                                                        {item.requiredLevel >
-                                                            0 &&
-                                                            ` · lv ${item.requiredLevel}`}
-                                                    </p>
+                                                    <ItemFacts type={item.templateTableId} id={item.itemId} />
                                                 </div>
                                                 <Badge
                                                     variant="secondary"

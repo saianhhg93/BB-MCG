@@ -324,10 +324,27 @@ export async function POST(request: NextRequest) {
                       single_flag: 0,
                   }
 
+        const copyFrom = asInt(body.copyFrom, 0)
+        let newRow = insertRow
+        if (copyFrom > 0) {
+            const { data: original, error: copyError } = await admin
+                .schema("data")
+                .from(tableName)
+                .select("*")
+                .eq("id", copyFrom)
+                .maybeSingle()
+            if (copyError) throw new Error(copyError.message)
+            if (!original) return badRequest("Không tìm thấy vật phẩm gốc để nhân bản")
+            const changed = Object.fromEntries(
+                Object.entries(insertRow).filter(([key]) => body[key] !== undefined)
+            )
+            newRow = { ...original, ...changed, id }
+        }
+
         const { data: created, error } = await admin
             .schema("data")
             .from(tableName)
-            .insert(insertRow)
+            .insert(newRow)
             .select("*")
             .single()
 

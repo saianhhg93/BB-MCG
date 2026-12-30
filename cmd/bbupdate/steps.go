@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"mcgame-server/internal/deploytool"
 )
@@ -115,4 +116,15 @@ func pickVal(a, b string) string {
 		return strings.TrimSpace(a)
 	}
 	return strings.TrimSpace(b)
+}
+
+func publishClientData(ctx context.Context, db deploytool.DBBootstrapOptions) {
+	res, err := deploytool.PublishClientData(ctx, db, time.Now())
+	if err != nil {
+		fmt.Printf("[CHU Y] Chua dua duoc vat pham da sua vao game (server van cap nhat tiep): %v\n", err)
+		return
+	}
+	if len(res.Files) > 0 {
+		fmt.Printf("[OK] Da dua vat pham da sua vao game: Flash %d dong, H5 %d dong.\n", res.Flash, res.H5)
+	}
 }

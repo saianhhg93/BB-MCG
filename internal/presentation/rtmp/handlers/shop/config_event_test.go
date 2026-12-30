@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	appshop "mcgame-server/internal/application/shop"
+	"mcgame-server/internal/clientdata"
 	"mcgame-server/internal/gamedata"
 
 	"go.uber.org/zap"
@@ -31,16 +32,23 @@ func TestShopConfigFollowsEventDiscount(t *testing.T) {
 	percent := 50
 	appshop.SetEventDiscount(gd, func() int { return percent })
 	defer appshop.SetEventDiscount(nil, nil)
-	prices := strings.Join(buildSystemShopConfigEntries(gd), "\n")
-	if !strings.Contains(prices, "obj.id=100;obj.sid=36;obj.gold=5;") || !strings.Contains(prices, "obj.id=101;obj.sid=36;obj.gold=200;") {
+	feed := feedWith(clientdata.ShopSlot{ID: 100, Sid: 36, Type: 29, ItemID: 1001, Gold: 10, Amount: -1, R: 1})
+	if first := feed.entries(gd, false); len(first) != 2 {
+		t.Fatalf("two slots differ from the client during the event: %v", first)
+	}
+	prices := strings.Join(feed.entries(gd, false), "\n")
+	if !strings.Contains(prices, "obj.id=100;obj.sid=36;obj.itemId=1001;obj.type=29;obj.gold=5;") || !strings.Contains(prices, "obj.id=101;obj.sid=36;obj.itemId=1274;obj.type=29;obj.gold=200;") {
 		t.Fatalf("during the event: %s", prices)
 	}
 	percent = 0
-	batches := ShopConfigBatches(gd)
+	if quiet := feed.entries(gd, false); len(quiet) != 1 {
+		t.Fatalf("a new login needs only the slot the client does not know: %v", quiet)
+	}
+	batches := shopConfigBatches(feed.entries(gd, true))
 	if len(batches) != 1 {
 		t.Fatalf("after the event: %d batches", len(batches))
 	}
-	if first := batches[0][2].([]interface{})[0].(string); !strings.Contains(first, "obj.id=100;obj.sid=36;obj.gold=10;") {
+	if first := batches[0][2].([]interface{})[0].(string); !strings.Contains(first, "obj.id=100;obj.sid=36;obj.itemId=1001;obj.type=29;obj.gold=10;") {
 		t.Fatalf("after the event: %s", first)
 	}
 }

@@ -42,11 +42,11 @@ import {
 } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { DASHBOARD_API_ENDPOINTS, buildDashboardAPIPath } from "@/lib/api/endpoints"
+import { BUFF_STAT_NAMES } from "@/lib/stat-names"
 
 import { ItemIconThumb } from "../_components/asset-media-picker"
 import { EntityCombobox, type ComboboxOption } from "../_components/entity-combobox"
 import { PaginationBar } from "../_components/pagination-bar"
-import { BUFF_PROP_LABELS } from "../_lib/constants"
 import type { TitleRecord } from "../_lib/types"
 
 type TitlesTabProps = {
@@ -82,10 +82,11 @@ function summarizeTitleBuff(row: TitleRecord): string {
         [b.prop4, b.prop_num4],
     ]) {
         if (Number(p) > 0 && Number(v) !== 0) {
-            parts.push(`P${p}:+${v}`)
+            const name = BUFF_STAT_NAMES[Number(p)] ?? `Chỉ số ${p}`
+            parts.push(`${name} ${Number(v) > 0 ? "+" : ""}${v}`)
         }
     }
-    return parts.length > 0 ? parts.join(", ") : `Buff #${b.id}`
+    return parts.length > 0 ? parts.join(", ") : b.name || "Không cộng chỉ số"
 }
 
 const FRAME_PRESETS = [
@@ -356,8 +357,8 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
                         <TableRow>
                             <TableHead className="w-20">ID</TableHead>
                             <TableHead>Xem trước Danh hiệu</TableHead>
-                            <TableHead>Điều kiện / Mô tả (i)</TableHead>
-                            <TableHead className="w-48">Chỉ số Buff</TableHead>
+                            <TableHead>Mô tả</TableHead>
+                            <TableHead className="w-48">Chỉ số cộng thêm</TableHead>
                             <TableHead className="w-36 text-right">Thao tác</TableHead>
                         </TableRow>
                     </TableHeader>
@@ -498,13 +499,13 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
                                             id: e.target.value,
                                         }))
                                     }
-                                    placeholder="Tự động cấp max(id)+1"
+                                    placeholder="Tự chọn"
                                 />
                             </div>
                         ) : null}
 
                         <div className="space-y-1 sm:col-span-2">
-                            <Label>Tên danh hiệu (n)</Label>
+                            <Label>Tên danh hiệu</Label>
                             <Input
                                 value={form.n ?? ""}
                                 onChange={e =>
@@ -513,7 +514,7 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
                             />
                         </div>
                         <div className="space-y-1 sm:col-span-2">
-                            <Label>Mô tả điều kiện (i)</Label>
+                            <Label>Mô tả cách nhận</Label>
                             <Textarea
                                 rows={2}
                                 value={form.i ?? ""}
@@ -523,7 +524,7 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
                             />
                         </div>
                         <div className="space-y-1 sm:col-span-2">
-                            <Label>Màu sắc & Khung ký hiệu (a)</Label>
+                            <Label>Màu chữ và khung</Label>
                             <div className="flex flex-wrap items-center gap-2">
                                 <input
                                     type="color"
@@ -565,8 +566,13 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
                                 ))}
                             </div>
                         </div>
+                        <details className="rounded-md border p-3 sm:col-span-2">
+                            <summary className="cursor-pointer text-sm font-medium">
+                                Nâng cao
+                            </summary>
+                            <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div className="space-y-1">
-                            <Label>Thời hạn / Nhóm (t)</Label>
+                            <Label>Mã nhóm danh hiệu</Label>
                             <Input
                                 type="number"
                                 value={form.t ?? "0"}
@@ -576,7 +582,7 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
                             />
                         </div>
                         <div className="space-y-1">
-                            <Label>Trạng thái đặc biệt (s: -1 thường, 1 đặc biệt)</Label>
+                            <Label>Loại đặc biệt (-1 thường, 1 đặc biệt)</Label>
                             <Input
                                 type="number"
                                 value={form.s ?? "-1"}
@@ -585,14 +591,16 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
                                 }
                             />
                         </div>
+                            </div>
+                        </details>
                         <div className="space-y-1 sm:col-span-2">
-                            <Label>ID Buff (b / buff_id)</Label>
+                            <Label>Chỉ số cộng thêm lấy từ</Label>
                             <EntityCombobox
-                                placeholder="Tìm Buff chỉ số..."
+                                placeholder="Tìm theo tên hiệu ứng..."
                                 selectedLabel={
                                     Number(form.buff_id || form.b || 0) > 0
                                         ? `Buff #${form.buff_id || form.b}`
-                                        : "Không gắn Buff"
+                                        : "Không cộng chỉ số"
                                 }
                                 onSearch={searchBuffs}
                                 onSelect={opt =>
@@ -603,34 +611,13 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
                                     }))
                                 }
                             />
-                            <div className="mt-1 grid grid-cols-2 gap-2">
-                                <Input
-                                    type="number"
-                                    value={form.b ?? "0"}
-                                    onChange={e =>
-                                        setForm(p => ({ ...p, b: e.target.value }))
-                                    }
-                                    placeholder="b"
-                                />
-                                <Input
-                                    type="number"
-                                    value={form.buff_id ?? ""}
-                                    onChange={e =>
-                                        setForm(p => ({
-                                            ...p,
-                                            buff_id: e.target.value,
-                                        }))
-                                    }
-                                    placeholder="buff_id (tùy chọn)"
-                                />
-                            </div>
                         </div>
                     </div>
 
                     {editing && Number(form.buff_id || form.b || 0) > 0 ? (
                         <div className="space-y-3 rounded-md border bg-muted/20 p-3">
                             <div className="text-xs font-semibold uppercase text-muted-foreground">
-                                Chỉ số cộng thêm của Buff #{form.buff_id || form.b} (prop1..prop4)
+                                Chỉ số cộng thêm
                             </div>
                             {[1, 2, 3, 4].map(idx => {
                                 const pKey = `prop${idx}`
@@ -654,8 +641,11 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
                                                     <SelectValue />
                                                 </SelectTrigger>
                                                 <SelectContent>
+                                                    <SelectItem value="0">
+                                                        Không có
+                                                    </SelectItem>
                                                     {Object.entries(
-                                                        BUFF_PROP_LABELS
+                                                        BUFF_STAT_NAMES
                                                     ).map(([k, label]) => (
                                                         <SelectItem
                                                             key={k}
@@ -716,13 +706,12 @@ export function TitlesTab({ onOverrideUpdated }: TitlesTabProps) {
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>
-                            Xác nhận xóa & đưa vào Backup?
+                            Xóa danh hiệu này?
                         </AlertDialogTitle>
                         <AlertDialogDescription>
                             Danh hiệu #{deleteTarget?.id} —{" "}
                             <strong>{deleteTarget?.n}</strong> sẽ bị xóa khỏi
-                            bảng dữ liệu và được sao lưu tự động vào{" "}
-                            <code>supabase/seeds/backups/</code>.
+                            game. Bản sao lưu được giữ lại để bạn khôi phục khi cần.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

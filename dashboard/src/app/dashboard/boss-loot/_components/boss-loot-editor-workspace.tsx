@@ -12,6 +12,7 @@ import Link from "next/link"
 import { ArrowLeft, ChevronLeft, RefreshCcw, Save, Search, Plus } from "lucide-react"
 import { toast } from "sonner"
 
+import { ItemFacts } from "@/components/items/item-facts"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -492,9 +493,7 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
                                         )}
                                         <div className="min-w-0 flex-1">
                                             <div className="truncate font-medium">{opt.name}</div>
-                                            <div className="truncate text-xs text-muted-foreground">
-                                                #{opt.itemId} · type {opt.templateType}
-                                            </div>
+                                            <ItemFacts type={addType} id={opt.itemId} />
                                         </div>
                                         <Plus className="h-4 w-4" />
                                     </button>

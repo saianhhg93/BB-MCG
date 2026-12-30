@@ -20,6 +20,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
+import { ItemFacts } from "@/components/items/item-facts"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -552,10 +553,7 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                                             <div className="truncate font-medium">
                                                 {opt.name}
                                             </div>
-                                            <div className="truncate text-xs text-muted-foreground">
-                                                #{opt.itemId} · type{" "}
-                                                {opt.templateType}
-                                            </div>
+                                            <ItemFacts type={addType} id={opt.itemId} />
                                         </div>
 
                                         <Button
