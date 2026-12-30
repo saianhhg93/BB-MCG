@@ -1,5 +1,5 @@
 // Fresh Supabase secrets and legacy HS256 API keys (port of docker/utils/generate-keys.sh).
-package main
+package deploytool
 
 import (
 	"crypto/hmac"
@@ -49,7 +49,7 @@ func signHS256(secret, payload string) string {
 	return content + "." + b64url(mac.Sum(nil))
 }
 
-func legacySecrets() (map[string]string, error) {
+func LegacySecrets() (map[string]string, error) {
 	out := map[string]string{}
 	var err error
 	gen := func(key string, fn func(int) (string, error), n int) {
@@ -71,6 +71,7 @@ func legacySecrets() (map[string]string, error) {
 	gen("MINIO_ROOT_PASSWORD", genHex, 16)
 	gen("POSTGRES_PASSWORD", genHex, 16)
 	gen("DASHBOARD_PASSWORD", genHex, 16)
+	gen("ADMIN_DASHBOARD_SECRET", genHex, 32)
 	if err != nil {
 		return nil, err
 	}

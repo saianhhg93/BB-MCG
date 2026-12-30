@@ -1,6 +1,7 @@
 import crypto from "crypto"
 import { NextRequest } from "next/server"
 import { jsonError, jsonSuccess } from "@/lib/api/response"
+import { changePasswordLimiter } from "@/lib/server/attempt-limiter"
 import { createAdminClient } from "@/lib/supabase/admin"
 
 export async function POST(request: NextRequest) {
@@ -52,24 +53,35 @@ export async function POST(request: NextRequest) {
     const oldMd5 = crypto.createHash("md5").update(oldPassword).digest("hex")
     const newMd5 = crypto.createHash("md5").update(newPassword).digest("hex")
 
+    const limiterKey = username.toLowerCase()
+    if (changePasswordLimiter.isBlocked(limiterKey)) {
+        return jsonError({
+            code: "TOO_MANY_ATTEMPTS",
+            message: "Sai quá nhiều lần. Vui lòng thử lại sau 15 phút.",
+            status: 429,
+        })
+    }
+    changePasswordLimiter.record(limiterKey)
+
     const db = createAdminClient()
-    const { data: verified, error: rpcError } = await db.rpc(
-        "verify_account_password",
+    const { data: changed, error: rpcError } = await db.rpc(
+        "change_account_password",
         {
             p_username: username,
-            p_md5_password: oldMd5,
+            p_old_md5: oldMd5,
+            p_new_md5: newMd5,
         }
     )
 
     if (rpcError) {
         return jsonError({
             code: "DB_ERROR",
-            message: "Không thể xác thực mật khẩu cũ.",
+            message: "Không thể đổi mật khẩu lúc này.",
             status: 500,
         })
     }
 
-    if (!verified) {
+    if (!changed) {
         return jsonError({
             code: "UNAUTHORIZED",
             message: "Tên tài khoản hoặc mật khẩu cũ không chính xác.",
@@ -77,21 +89,7 @@ export async function POST(request: NextRequest) {
         })
     }
 
-    const { error: updateError } = await db
-        .from("accounts")
-        .update({ password_hash: newMd5 })
-        .or(
-            `username.ilike.${username.replace(/[%(),*\\]/g, "")},email.ilike.${username.replace(/[%(),*\\]/g, "")}`
-        )
-
-    if (updateError) {
-        return jsonError({
-            code: "DB_ERROR",
-            message: "Không thể cập nhật mật khẩu mới.",
-            status: 500,
-        })
-    }
-
+    changePasswordLimiter.clear(limiterKey)
     return jsonSuccess({
         ok: true,
         message:

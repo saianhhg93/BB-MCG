@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"mcgame-server/internal/deploytool"
 )
 
 func decodeSig(t *testing.T, token string) (string, []byte) {
@@ -28,7 +30,7 @@ func decodeSig(t *testing.T, token string) (string, []byte) {
 }
 
 func TestLegacySecretsSignHS256(t *testing.T) {
-	secrets, err := legacySecrets()
+	secrets, err := deploytool.LegacySecrets()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +43,7 @@ func TestLegacySecretsSignHS256(t *testing.T) {
 }
 
 func TestAuthKeysSignES256(t *testing.T) {
-	keys, err := authKeys("secret")
+	keys, err := deploytool.AuthKeys("secret")
 	if err != nil {
 		t.Fatal(err)
 	}

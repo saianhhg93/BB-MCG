@@ -69,14 +69,10 @@ export async function POST(request: NextRequest) {
     }
 
     const db = createAdminClient()
-    const { data: existing, error: lookupError } = await db
-        .from("accounts")
-        .select("id")
-        .or(
-            `username.ilike.${username.replace(/[%(),*\\]/g, "")},email.ilike.${username.replace(/[%(),*\\]/g, "")}`
-        )
-        .limit(1)
-        .maybeSingle()
+    const { data: existing, error: lookupError } = await db.rpc(
+        "account_exists_by_username",
+        { p_username: username }
+    )
 
     if (lookupError) {
         return jsonError({

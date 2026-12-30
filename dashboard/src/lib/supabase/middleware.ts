@@ -26,7 +26,7 @@ export async function updateSession(request: NextRequest) {
     let supabaseResponse = NextResponse.next({ request })
 
     if (!hasAuthCookies(request)) {
-        return { user: null, supabaseResponse }
+        return { isAdmin: false, supabaseResponse }
     }
 
     const supabase = createServerClient(
@@ -56,9 +56,15 @@ export async function updateSession(request: NextRequest) {
     } = await supabase.auth.getUser()
 
     if (error) {
-        clearAuthCookies(request, supabaseResponse)
-        return { user: null, supabaseResponse }
+        if (error.status === 401 || error.status === 403) {
+            clearAuthCookies(request, supabaseResponse)
+        }
+        return { isAdmin: false, supabaseResponse }
+    }
+    if (!user) {
+        return { isAdmin: false, supabaseResponse }
     }
 
-    return { user, supabaseResponse }
+    const { data: isAdmin, error: adminError } = await supabase.rpc("is_admin")
+    return { isAdmin: !adminError && isAdmin === true, supabaseResponse }
 }

@@ -1,6 +1,6 @@
 // Asymmetric auth keys (port of docker/utils/add-new-auth-keys.sh): EC P-256 key pair as JWKS,
 // ES256 API keys and opaque sb_publishable_ / sb_secret_ keys. Replaces the node dependency.
-package main
+package deploytool
 
 import (
 	"crypto/ecdsa"
@@ -71,7 +71,7 @@ func opaqueKey(prefix string) (string, error) {
 	return intermediate + "_" + base64.RawURLEncoding.EncodeToString(sum[:])[:8], nil
 }
 
-func authKeys(jwtSecret string) (map[string]string, error) {
+func AuthKeys(jwtSecret string) (map[string]string, error) {
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		return nil, err
@@ -134,7 +134,7 @@ func authKeys(jwtSecret string) (map[string]string, error) {
 
 var composeJWKSLine = regexp.MustCompile(`(?m)^([ ]*)#((?:GOTRUE_JWT_KEYS|API_JWT_JWKS|JWT_JWKS|SUPABASE_JWKS):)`)
 
-func enableComposeJWKS(path string) error {
+func EnableComposeJWKS(path string) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return err

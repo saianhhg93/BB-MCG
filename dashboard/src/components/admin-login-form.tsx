@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { createClient } from "@/lib/supabase/client"
 import { APP_ROUTES } from "@/lib/routes"
 
 export function AdminLoginForm() {
@@ -31,16 +30,14 @@ export function AdminLoginForm() {
         setError(null)
 
         try {
-            const supabase = createClient()
-            const { error: authError } = await supabase.auth.signInWithPassword(
-                {
-                    email,
-                    password,
-                }
-            )
-
-            if (authError) {
-                setError(authError.message)
+            const response = await fetch("/api/admin/session", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, password }),
+            })
+            if (!response.ok) {
+                const payload = await response.json().catch(() => null)
+                setError(payload?.message ?? "Không thể đăng nhập lúc này.")
                 return
             }
 
@@ -52,7 +49,7 @@ export function AdminLoginForm() {
             setError(
                 err instanceof Error
                     ? err.message
-                    : "Unable to connect to the auth server"
+                    : "Không kết nối được dashboard."
             )
         } finally {
             setIsSubmitting(false)

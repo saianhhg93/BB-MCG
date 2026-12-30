@@ -34,6 +34,7 @@ type options struct {
 	skipSeeds          bool
 	skipBackup         bool
 	dryRunSeeds        bool
+	seedsOnly          bool
 	baselineSeeds      bool
 	baselineMigrations string
 	noPause            bool
@@ -68,6 +69,7 @@ func parseFlags() options {
 	flag.BoolVar(&o.skipSeeds, "skip-seeds", false, "Bo qua buoc tu dong ap seed zzz_fix*.sql")
 	flag.BoolVar(&o.skipBackup, "skip-backup", false, "Khong sao luu database truoc khi cap nhat")
 	flag.BoolVar(&o.dryRunSeeds, "dry-run-seeds", false, "Chi liet ke seed zzz_fix*.sql se chay/bo qua, khong ghi DB")
+	flag.BoolVar(&o.seedsOnly, "seeds-only", false, "Chi ap cac seed zzz_fix*.sql con thieu, khong tai code, khong build")
 	flag.BoolVar(&o.baselineSeeds, "baseline-seeds", false, "Danh dau toan bo seed apply vao public.applied_fix_seeds ma khong thuc thi")
 	flag.StringVar(&o.baselineMigrations, "baseline-migrations", "", "Danh dau da ap moi migration toi phien ban nay ma khong thuc thi")
 	flag.StringVar(&o.h5Source, "h5-source", "", "Nguon tai hinh H5 con thieu (mac dinh H5_ASSETS_SOURCE trong docker/.env)")
@@ -103,7 +105,7 @@ func run(o options) error {
 		DBName:   env["POSTGRES_DB"],
 		Logf:     func(f string, a ...any) { fmt.Printf("[DB] "+f+"\n", a...) },
 	}
-	if o.dryRunSeeds || o.baselineSeeds || o.baselineMigrations != "" {
+	if o.dryRunSeeds || o.seedsOnly || o.baselineSeeds || o.baselineMigrations != "" {
 		return runMaintenance(ctx, o, db)
 	}
 	if _, err := os.Stat(filepath.Join(root, "docker", ".env")); err != nil {
@@ -133,6 +135,13 @@ func run(o options) error {
 	if o.skipDocker {
 		fmt.Println("\n[3/7] Bo qua build (-skip-docker).")
 	} else {
+		hardened, err := deploytool.HardenEnv(root)
+		if err != nil {
+			return fmt.Errorf("khong cap nhat duoc khoa bi mat trong docker/.env: %w", err)
+		}
+		if len(hardened) > 0 {
+			fmt.Printf("\n[BAO MAT] Da thay gia tri mac dinh trong docker/.env: %s\n", strings.Join(hardened, ", "))
+		}
 		fmt.Println("\n[3/7] Build ban moi (server cu van dang chay)...")
 		if err := compose(root, "build", "mcgame-server", "dashboard"); err != nil {
 			return fmt.Errorf("build that bai, server cu khong bi dong toi: %w", err)
@@ -173,6 +182,9 @@ func run(o options) error {
 		return withBackup(err, backup)
 	}
 	fmt.Printf("\n[HOAN TAT] Server dang chay ban %s.\n", after)
+	if admins, err := deploytool.CountDashboardAdmins(ctx, db); err == nil && admins == "0" {
+		fmt.Println("[CHU Y] Dashboard chua co tai khoan quan tri nao: chay bb-admin.exe de tao.")
+	}
 	return nil
 }
 

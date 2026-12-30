@@ -64,6 +64,13 @@ upsert_env "API_EXTERNAL_URL" "http://${SERVER_PUBLIC_HOST}:8000/auth/v1"
 [ -n "$ASSETS_MEDIAFIRE_URL" ] && upsert_env "ASSETS_MEDIAFIRE_URL" "$ASSETS_MEDIAFIRE_URL"
 [ -n "$ASSETS_GITHUB_RELEASE_URL" ] && upsert_env "ASSETS_GITHUB_RELEASE_URL" "$ASSETS_GITHUB_RELEASE_URL"
 
+# The example secrets are public, so every server gets its own before anything reads the file.
+mkdir -p "$TARGET_DIR/bin"
+docker run --rm -u "$(id -u):$(id -g)" -v "$TARGET_DIR:/src" -w /src \
+  -e HOME=/tmp -e GOCACHE=/tmp/gocache -e GOMODCACHE=/tmp/gomod -e GOFLAGS=-buildvcs=false -e CGO_ENABLED=0 \
+  golang:1.26-alpine go build -o bin/bb-admin-linux ./cmd/bbadmin
+"$TARGET_DIR/bin/bb-admin-linux" -dir "$TARGET_DIR" -harden-only
+
 # Reload env values for fallback URLs
 # shellcheck disable=SC1090
 set -a && source "$ENV_FILE" && set +a
@@ -375,3 +382,4 @@ bootstrap_database
 echo "[7/7] Starting full Docker Compose stack (including mcgame-server)..."
 docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --build
 echo "[DONE] BB MCG installed! Web: http://${SERVER_PUBLIC_HOST}:${WEB_HTTP_PORT} | H5: http://${SERVER_PUBLIC_HOST}:${WEB_HTTP_PORT}/h5/ | Admin: http://${SERVER_PUBLIC_HOST}:${DASHBOARD_PORT}"
+echo "Create a dashboard admin: $TARGET_DIR/bin/bb-admin-linux -dir $TARGET_DIR"

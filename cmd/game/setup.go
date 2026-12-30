@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"mcgame-server/internal/deploytool"
 )
 
 var carriedKeys = []string{"GOOGLE_ENABLED", "GOOGLE_CLIENT_ID", "GOOGLE_SECRET"}
@@ -38,14 +40,15 @@ func (s *stack) setup() error {
 		env.set(key, value)
 	}
 
-	secrets, err := legacySecrets()
+	secrets, err := deploytool.LegacySecrets()
 	if err != nil {
 		return err
 	}
-	keys, err := authKeys(secrets["JWT_SECRET"])
+	keys, err := deploytool.AuthKeys(secrets["JWT_SECRET"])
 	if err != nil {
 		return err
 	}
+	secrets["DISABLE_SIGNUP"] = "true"
 	for _, group := range []map[string]string{secrets, keys} {
 		for key, value := range group {
 			env.set(key, value)
@@ -57,7 +60,7 @@ func (s *stack) setup() error {
 	if err := os.Chmod(s.envPath, 0o600); err != nil {
 		return err
 	}
-	if err := enableComposeJWKS(s.composePath); err != nil {
+	if err := deploytool.EnableComposeJWKS(s.composePath); err != nil {
 		fmt.Fprintln(os.Stderr, "warning:", err)
 	}
 	fmt.Println("===> docker/.env is ready; start the stack with: game up")

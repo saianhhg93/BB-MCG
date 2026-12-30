@@ -7,7 +7,10 @@ export function getSupabaseServerUrl(): string {
 }
 
 export function getSupabasePublishableKey(): string {
-    return process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
+    return (
+        process.env.SUPABASE_PUBLISHABLE_KEY ||
+        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
+    )
 }
 
 export function getSupabaseServiceRoleKey(): string {

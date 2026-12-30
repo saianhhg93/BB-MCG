@@ -17,7 +17,6 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { ThemeToggle } from "@/components/theme-toggle"
-import { createClient } from "@/lib/supabase/client"
 import { APP_ROUTES } from "@/lib/routes"
 
 const PAGE_HEADER_META: Record<string, { title: string; description: string }> =
@@ -136,8 +135,7 @@ export function Header({ adminUser }: HeaderProps) {
         setIsLoggingOut(true)
 
         try {
-            const supabase = createClient()
-            await supabase.auth.signOut()
+            await fetch("/api/admin/session", { method: "DELETE" })
         } finally {
             startTransition(() => {
                 router.replace(APP_ROUTES.login)

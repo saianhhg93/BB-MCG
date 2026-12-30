@@ -100,7 +100,7 @@ services:
       studio:
         condition: service_healthy
     ports:
-      - ${API_GW_HTTP_PORT:-${KONG_HTTP_PORT:-8000}}:8000/tcp
+      - ${API_GW_BIND:-127.0.0.1}:${API_GW_HTTP_PORT:-${KONG_HTTP_PORT:-8000}}:8000/tcp
     volumes:
       - ./volumes/api/envoy/envoy.yaml:/etc/envoy/envoy.yaml:ro
       - ./volumes/api/envoy/cds.yaml:/etc/envoy/cds.yaml:ro
@@ -637,7 +637,7 @@ services:
       mcgame-server:
         condition: service_started
     ports:
-      - ${DASHBOARD_PORT:-${ADMIN_DASHBOARD_PORT:-3000}}:3000
+      - ${DASHBOARD_BIND:-0.0.0.0}:${DASHBOARD_PORT:-${ADMIN_DASHBOARD_PORT:-3000}}:3000
     volumes:
       - ../frontend/s/res:/app/frontend/s/res
       - ../supabase/seeds:/app/supabase/seeds
@@ -651,7 +651,8 @@ services:
       - NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY:-${ANON_KEY}}
       - SUPABASE_INTERNAL_URL=http://api-gw:8000
       - SUPABASE_SERVICE_ROLE_KEY=${SERVICE_ROLE_KEY}
-      - ADMIN_SECRET=${ADMIN_DASHBOARD_SECRET:-admin}
+      - SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY:-${ANON_KEY}}
+      - ADMIN_SECRET=${ADMIN_DASHBOARD_SECRET:?run bb-update or game setup}
 
   redis:
     container_name: mcgame-redis
@@ -721,7 +722,7 @@ services:
       - MCGAME_ADMIN_HTTP_PORT=8080
       - MCGAME_ADMIN_HTTP_ADMIN_HOST=0.0.0.0
       - MCGAME_ADMIN_HTTP_ADMIN_PORT=8081
-      - MCGAME_ADMIN_HTTP_SECRET=${ADMIN_DASHBOARD_SECRET:-admin}
+      - MCGAME_ADMIN_HTTP_SECRET=${ADMIN_DASHBOARD_SECRET:?run bb-update or game setup}
       - MCGAME_ADMIN_HTTP_WS_ALLOWED_ORIGINS=${MCGAME_WS_ALLOWED_ORIGINS:-}
       - MCGAME_RTMP_HOST=0.0.0.0
       - MCGAME_RTMP_PORT=1935

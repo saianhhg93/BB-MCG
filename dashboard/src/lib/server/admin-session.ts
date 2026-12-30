@@ -3,20 +3,30 @@ import {
     type AdminSession,
     getAdminSecret,
 } from "@/lib/admin-auth"
+import { createClient } from "@/lib/supabase/server"
 
-function buildOpenSession(): AdminSession {
+export async function readAdminSessionFromCookies(): Promise<AdminSession | null> {
+    const supabase = await createClient()
+    const {
+        data: { user },
+    } = await supabase.auth.getUser()
+    if (!user) {
+        return null
+    }
+
+    const { data: isAdmin, error } = await supabase.rpc("is_admin")
+    if (error || isAdmin !== true) {
+        return null
+    }
+
     return {
         secret: getAdminSecret(),
-        user: DEFAULT_ADMIN_USER,
+        user: user.email ?? DEFAULT_ADMIN_USER,
     }
-}
-
-export async function readAdminSessionFromCookies(): Promise<AdminSession> {
-    return buildOpenSession()
 }
 
 export async function readAdminSessionFromRequest(
     _request?: unknown
-): Promise<AdminSession> {
-    return buildOpenSession()
+): Promise<AdminSession | null> {
+    return readAdminSessionFromCookies()
 }

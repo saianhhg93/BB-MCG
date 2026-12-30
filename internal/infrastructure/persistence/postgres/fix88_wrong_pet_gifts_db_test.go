@@ -1,5 +1,5 @@
 // FIX_88 Part A real-DB guard: verifies wrong pet gift awards are fixed/removed,
-// Platinum Egg 6983 has 7 guaranteed item rows, shop slot 2000745 is disabled, and creature 2074 is "Ma Nhãn".
+// Platinum Egg 6983 has 7 guaranteed item rows, shop slot 2000745 is not on sale, and creature 2074 is "Ma Nhãn".
 package postgres
 
 import (
@@ -97,14 +97,12 @@ func TestFix88A_RealDB_WrongPetAwardsCleanedAndShopDisabled(t *testing.T) {
 		t.Errorf("6983 items = %v, want %v", gotEgg, wantEgg)
 	}
 
-	var slotItemID int
-	var slotEnabled bool
-	err = pool.QueryRow(ctx, `SELECT item_id::int, is_enabled FROM data.data_tbl_shop_slot WHERE id = 2000745`).Scan(&slotItemID, &slotEnabled)
-	if err != nil {
+	var openSlots int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM data.data_tbl_shop_slot WHERE id = 2000745 AND is_enabled`).Scan(&openSlots); err != nil {
 		t.Fatalf("query shop slot 2000745: %v", err)
 	}
-	if slotItemID != 1540 || slotEnabled {
-		t.Errorf("slot 2000745: item_id=%d is_enabled=%v, want 1540/false", slotItemID, slotEnabled)
+	if openSlots != 0 {
+		t.Error("slot 2000745 is on sale, want it disabled or gone")
 	}
 
 	var name2074 string

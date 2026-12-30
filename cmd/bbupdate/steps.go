@@ -43,6 +43,9 @@ func runMaintenance(ctx context.Context, o options, db deploytool.DBBootstrapOpt
 	if o.baselineSeeds {
 		return runSeeds(ctx, db, deploytool.SeedModeBaseline)
 	}
+	if o.seedsOnly && !o.dryRunSeeds {
+		return runSeeds(ctx, db, deploytool.SeedModeApply)
+	}
 	return runSeeds(ctx, db, deploytool.SeedModeDryRun)
 }
 

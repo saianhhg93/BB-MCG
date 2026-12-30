@@ -1,28 +1,11 @@
-import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { AdminLoginForm } from "@/components/admin-login-form"
 import { APP_ROUTES } from "@/lib/routes"
-import { createClient } from "@/lib/supabase/server"
-
-async function hasValidSession(): Promise<boolean> {
-    const cookieStore = await cookies()
-    const hasAuth = cookieStore
-        .getAll()
-        .some(c => c.name.startsWith("sb-") && c.name.includes("-auth-token"))
-    if (!hasAuth) {
-        return false
-    }
-
-    const supabase = await createClient()
-    const {
-        data: { user },
-    } = await supabase.auth.getUser()
-    return Boolean(user)
-}
+import { readAdminSessionFromCookies } from "@/lib/server/admin-session"
 
 export default async function LoginPage() {
-    if (await hasValidSession()) {
+    if (await readAdminSessionFromCookies()) {
         redirect(APP_ROUTES.dashboard)
     }
 

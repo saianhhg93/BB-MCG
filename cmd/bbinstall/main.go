@@ -110,6 +110,14 @@ func run() error {
 		fmt.Printf("[OK] Da cap nhat %s\n", envPath)
 	}
 
+	hardened, err := deploytool.HardenEnv(absDir)
+	if err != nil {
+		return fmt.Errorf("khong tao duoc khoa bi mat rieng cho server: %w", err)
+	}
+	if len(hardened) > 0 {
+		fmt.Printf("[OK] Da tao %d khoa bi mat rieng cho server nay.\n", len(hardened))
+	}
+
 	if needsAssets(absDir) {
 		tmpZip := filepath.Join(absDir, "temp", "bb-mcg-assets.zip")
 		src, err := deploytool.DownloadAssetsWithFallback(context.Background(), deploytool.DownloadOptions{
@@ -178,6 +186,7 @@ func run() error {
 	}
 	fmt.Printf("\n[HOAN TAT] BB MCG da khoi dong! Web: http://%s:%s | H5: http://%s:%s/h5/ | Admin: http://%s:%s\n",
 		hostVal, httpVal, hostVal, httpVal, hostVal, dashVal)
+	fmt.Println("Tao tai khoan quan tri dashboard: chay bb-admin.exe")
 	return nil
 }
 
