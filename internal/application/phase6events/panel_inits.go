@@ -214,21 +214,6 @@ func (s *Service) ExtractCardActivityGetData(ctx context.Context, charID int64) 
 	}
 }
 
-func (s *Service) UpdateAnniversaryCrossRank(ctx context.Context) map[string]interface{} {
-	out := map[string]interface{}{}
-	if s.eventRepo == nil {
-		return out
-	}
-	if rows, err := s.eventRepo.ListEventBroadcasts(ctx, "anni", 10); err == nil {
-		list := make([]interface{}, 0, len(rows))
-		for _, r := range rows {
-			list = append(list, map[string]interface{}{"c": r.CharName, "i": r.II})
-		}
-		out["list"] = list
-	}
-	return out
-}
-
 func (s *Service) GetGrouponInfo(ctx context.Context, charID int64) (map[string]interface{}, map[string]interface{}) {
 	st := s.loadState(ctx, charID)
 	gr := mapFromState(st, "groupon")
@@ -291,9 +276,4 @@ func (s *Service) GetWorldCupShopLimitDataTcn(ctx context.Context, charID int64)
 	st := s.loadState(ctx, charID)
 	wc := mapFromState(st, "worldCup")
 	return intFromMap(wc, "freeShopLimit", 0)
-}
-
-func (s *Service) GetWeightMasterData(ctx context.Context, charID int64) map[string]interface{} {
-	st := s.loadState(ctx, charID)
-	return mapFromState(st, "weightMaster")
 }

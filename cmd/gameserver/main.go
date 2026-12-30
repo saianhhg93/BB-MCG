@@ -59,6 +59,7 @@ import (
 	applotto "mcgame-server/internal/application/lotto"
 	appmagiccrystal "mcgame-server/internal/application/magiccrystal"
 	appmagicking "mcgame-server/internal/application/magicking"
+	appmagicparty "mcgame-server/internal/application/magicparty"
 	appmagicweapon "mcgame-server/internal/application/magicweapon"
 	appmail "mcgame-server/internal/application/mail"
 	appmarriage "mcgame-server/internal/application/marriage"
@@ -152,6 +153,7 @@ import (
 	lottohandler "mcgame-server/internal/presentation/rtmp/handlers/lotto"
 	magiccrystalhandler "mcgame-server/internal/presentation/rtmp/handlers/magiccrystal"
 	magickinghandler "mcgame-server/internal/presentation/rtmp/handlers/magicking"
+	magicpartyhandler "mcgame-server/internal/presentation/rtmp/handlers/magicparty"
 	magicweaponhandler "mcgame-server/internal/presentation/rtmp/handlers/magicweapon"
 	mailhandler "mcgame-server/internal/presentation/rtmp/handlers/mail"
 	marriagehandler "mcgame-server/internal/presentation/rtmp/handlers/marriage"
@@ -1310,6 +1312,13 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	minigameHandler.SetSceneTransporter(sceneHandler)
 	minigameHandler.SetDailyActRecorder(dailyActService)
 	minigameHandler.RegisterHandlers(dispatcher)
+
+	magicPartyHandler := magicpartyhandler.NewHandler(magicpartyhandler.Deps{
+		Party: appmagicparty.New(appmagicparty.Deps{Store: postgres.NewMagicPartyRepository(gameDb), Items: itemService, Logger: log}),
+		Bag:   itemService, Data: gameDataManager, Logger: log,
+	})
+	magicPartyHandler.RegisterHandlers(dispatcher)
+	sceneHandler.AddEventSpawns(magicPartyHandler)
 
 	phase6cEventsRepo := postgres.NewPhase6CEventsRepository(gameDb)
 	flopPassService := appflop.NewService(statFeatureRepo, characterRepo, phase6cEventsRepo, p5ItemAdapter, log)

@@ -19,13 +19,11 @@ func (h *Handler) registerPanelInitHandlers(d *rtmp.RPCDispatcher) {
 	d.Register("initManJiuJianPanelData", h.InitManJiuJianPanelData)
 	d.Register("initJuHuaSuanData", h.InitJuHuaSuanData)
 	d.Register("initHappyFrontLineData", h.InitHappyFrontLineData)
-	d.Register("updateAnniversaryCrossRank", h.UpdateAnniversaryCrossRank)
 	d.Register("extractCardActivityGetData", h.ExtractCardActivityGetData)
 	d.Register("getGrouponInfo", h.GetGrouponInfo)
 	d.Register("getReturnRewardInfo", h.GetReturnRewardInfo)
 	d.Register("getWelfareData", h.GetWelfareData)
 	d.Register("getWorldCupShopLimitDataTcn", h.GetWorldCupShopLimitDataTcn)
-	d.Register("getWeightMasterData", h.GetWeightMasterData)
 }
 
 func (h *Handler) InitTreasureBowl(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
@@ -107,15 +105,6 @@ func (h *Handler) InitHappyFrontLineData(ctx *rtmp.RPCContext, _ []interface{}) 
 	return h.service.InitHappyFrontLineData(ctx.Context, charID), nil
 }
 
-func (h *Handler) UpdateAnniversaryCrossRank(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.service == nil {
-		return map[string]interface{}{}, nil
-	}
-	payload := h.service.UpdateAnniversaryCrossRank(ctx.Context)
-	_ = ctx.Connection.SendCallback("onUpdateAnniRank", payload)
-	return payload, nil
-}
-
 func (h *Handler) ExtractCardActivityGetData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
 	charID, ok := charIDFromCtx(ctx)
 	if !ok || h.service == nil {
@@ -168,12 +157,4 @@ func (h *Handler) GetWorldCupShopLimitDataTcn(ctx *rtmp.RPCContext, _ []interfac
 	val := h.service.GetWorldCupShopLimitDataTcn(ctx.Context, charID)
 	_ = ctx.Connection.SendCallback("startWorldCupFreeShopByPveToClient", val)
 	return val, nil
-}
-
-func (h *Handler) GetWeightMasterData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
-	charID, ok := charIDFromCtx(ctx)
-	if !ok || h.service == nil {
-		return map[string]interface{}{}, nil
-	}
-	return h.service.GetWeightMasterData(ctx.Context, charID), nil
 }
