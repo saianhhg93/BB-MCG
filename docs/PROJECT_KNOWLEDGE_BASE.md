@@ -94,6 +94,7 @@ This file is an **index** of per-feature memory documents under `docs/memory/`. 
 - [Viễn Chinh Vô Ưu](memory/expedition.md) — hoạt động 34, 12:00 thứ sáu đến hết thứ bảy, chiếm thành bằng trận thật, BOSS khu, lượt và chỉnh đốn, ba giải sau sự kiện và số tự đặt (`FIX_95`).
 - [Bang Hội Chiến](memory/guild-war.md) — báo danh thứ tư–thứ năm, 20:00 thứ sáu ở map 54, điểm hành động, phân thắng bại, rương, thưởng an ủi, danh hiệu tháng và số tự đặt (`FIX_96`).
 - [Đoạt Bảo Kỳ Binh](memory/treasure-hunt.md) — thứ bảy 19:00–20:10 ở map 101, hai đội Đỏ và Xanh, Thủ Hộ Thú, ghép cặp, đào kho báu, hoàn phí và số tự đặt (`FIX_97`).
+- [Ảo Cảnh Tầm Bảo](memory/mirage-maze.md) — chủ nhật cách tuần 15:00–17:00, 20 tầng ở map 538–557, chìa khóa, bùa, rương, bảng hạng và số tự đặt (`FIX_98`).
 - [Mini-Games System](memory/minigames.md) — `FEAT_08B` 52 RPCs (`Duiduipeng`, `Sudoku`, `SmallGame`, `HorseRace`, `Monopoly`, `Diabetes`, `Wasteland`, `XCDS`, `TripleTown`, `Hula`, `Quiz/Tickets/MQDT`, `CardGamePoker` incl. `FIX_24` `CardGamePoker` 5-RPC flow & anti-dupe).
 - [Events, Lottery, Welfare & Flop Pass](memory/events-lottery-floppass.md) — `FEAT_08C` 93 RPCs (`lotto`, `floppass`, `phase6events` incl. WaWa, Anniversary, Commercial/Welfare, MYTC, TXKC, MCZD, Seasonal, and final 3 stubs -> `0` compat / `0` stub remaining).
 - [TBL_ANSWER](database/details/TBL_ANSWER.md) — 3627 quiz questions; t/a/b/c/d/r fields for Maze and Answer panel events.
