@@ -41,6 +41,7 @@ type Handler struct {
 	groupService        *appgroup.Service
 	questService        *appquest.Service
 	skillService        *appskill.Service
+	artifactSkills ArtifactSkillSyncer
 	itemService         *appitem.Service
 	petService          *apppet.Service
 	buffService         buffLister
@@ -134,6 +135,8 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("battleUpdateCmd", h.BattleUpdateCmd)
 	dispatcher.Register("skillLearnByClient", h.LearnSkill)
 	dispatcher.Register("skillLearn", h.LearnSkillFromNPC)
+	dispatcher.Register("addTrainingSkill", h.AddTrainingSkill)
+	dispatcher.Register("addMagicWeaponSkill", h.AddMagicWeaponSkill)
 	dispatcher.Register("addGuildSkill", h.AddGuildSkill)
 	dispatcher.Register("improveGuildSkill", h.ImproveGuildSkill)
 	dispatcher.Register("reliveSwitch", h.ReliveSwitch)

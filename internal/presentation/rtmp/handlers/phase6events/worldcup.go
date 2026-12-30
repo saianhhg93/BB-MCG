@@ -2,6 +2,7 @@
 package phase6events
 
 import (
+	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/infrastructure/rtmp"
 )
 
@@ -12,6 +13,16 @@ func (h *Handler) registerWorldCupHandlers(d *rtmp.RPCDispatcher) {
 	d.Register("updateCharWorldCupData", h.UpdateCharWorldCupData)
 	d.Register("updateCharWorldCupDataByGold", h.UpdateCharWorldCupDataByGold)
 	d.Register("addWorldCupPointByGold", h.AddWorldCupPointByGold)
+}
+
+func sendWorldCupBalance(ctx *rtmp.RPCContext, c *domainchar.Character) {
+	if c == nil {
+		return
+	}
+	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
+		"worldCupPoint":     c.WorldCupPoint,
+		"worldCupGoldPoint": c.GoldWorldCup,
+	})
 }
 
 func (h *Handler) InitWorldCupPanelData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
@@ -39,7 +50,8 @@ func (h *Handler) GetWorldCupFreePoint(ctx *rtmp.RPCContext, _ []interface{}) (i
 	if !ok || h.service == nil {
 		return nil, nil
 	}
-	data := h.service.GetWorldCupFreePoint(ctx.Context, charID)
+	char, data := h.service.GetWorldCupFreePoint(ctx.Context, charID)
+	sendWorldCupBalance(ctx, char)
 	_ = ctx.Connection.SendCallback("onUpdateCharWorldCupData", data)
 	return nil, nil
 }
@@ -62,7 +74,8 @@ func (h *Handler) UpdateCharWorldCupData(ctx *rtmp.RPCContext, args []interface{
 	if len(args) > 1 {
 		amount = parseIntArg(args[1])
 	}
-	data := h.service.UpdateCharWorldCupData(ctx.Context, charID, matchID, amount)
+	char, data := h.service.UpdateCharWorldCupData(ctx.Context, charID, matchID, amount)
+	sendWorldCupBalance(ctx, char)
 	_ = ctx.Connection.SendCallback("onUpdateCharWorldCupData", data)
 	return nil, nil
 }
@@ -99,6 +112,7 @@ func (h *Handler) AddWorldCupPointByGold(ctx *rtmp.RPCContext, args []interface{
 	gold := parseInt64Arg(args[0])
 	char, data := h.service.AddWorldCupPointByGold(ctx.Context, charID, gold)
 	sendCharUPP(ctx, char)
+	sendWorldCupBalance(ctx, char)
 	_ = ctx.Connection.SendCallback("onUpdateCharWorldCupData", data)
 	return nil, nil
 }

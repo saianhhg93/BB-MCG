@@ -289,31 +289,6 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		return nil, nil
 	}
 
-	if npcID == 211 {
-		npcName := "Chiến trường Bang Hội"
-		if h.gameData != nil {
-			if npc := h.gameData.GetNPC(npcID); npc != nil {
-				npcName = npc.Name
-			}
-		}
-
-		content := "Bang Hội Chiến là nơi thể hiện sức mạnh của Bang hội. Hãy tham gia ngay để nhận nhiều phần quà hấp dẫn."
-		options := []map[string]interface{}{
-			{"label": "Báo danh tham chiến", "func": "gwc_register"},
-			{"label": "Xem phân đội", "func": "gwc_view_team"},
-			{"label": "Vào bản đồ bang hội chiến", "func": "gwc_enter_map"},
-			{"label": "Thưởng cá nhân BHC ( bang thua)", "func": "gwc_reward_personal_loss"},
-			{"label": "Thưởng xếp hạng BHC tháng", "func": "gwc_reward_ranking_month"},
-			{"label": "Xem báo danh bang hội chiến", "func": "gwc_view_registration"},
-			{"label": "Xem quy tắc", "func": "gwc_view_rules"},
-		}
-
-		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName, content, options); err != nil {
-			h.logger.Error("Failed to send onList callback", zap.Error(err))
-		}
-		return nil, nil
-	}
-
 	if npcID == 949 {
 		hasGuild, err := h.hasGuildMembership(ctx.Context, characterID)
 		if err != nil {
@@ -337,12 +312,8 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 			}
 		}
 
-		content := "Ngươi muốn nhận thưởng gì?"
+		content := "Mỗi ngày hoàn thành hoạt động sẽ nhận điểm năng nổ. Ngươi muốn xem gì?"
 		options := []map[string]interface{}{
-			{"label": "Nhận x2 thần tu", "func": "receive_x2_spirit"},
-			{"label": "Nhận exp gấp đôi", "func": "receive_double_exp"},
-			{"label": "Đổi chứng chiến thần", "func": "exchange_war_god_token"},
-			{"label": "Nhận ma huyết linh lung", "func": "receive_ma_huyet"},
 			{"label": "Xem tổng điểm năng nổ", "func": "view_activity_points"},
 		}
 
@@ -363,8 +334,6 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		content := "Ngươi muốn gì?"
 		options := []map[string]interface{}{
 			{"label": "Vào thám hiểm bí cảnh", "func": "enter_secret_realm"},
-			{"label": "Nhận thưởng xếp hạng điểm", "func": "receive_ranking_reward"},
-			{"label": "Nhận thưởng xếp hạng tốc đấu", "func": "receive_speed_ranking_reward"},
 			{"label": "Hướng dẫn", "func": "secret_realm_guide"},
 		}
 
@@ -374,48 +343,7 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		return nil, nil
 	}
 
-	if npcID == 47 {
-		npcName := "Đăng Ký"
-		if h.gameData != nil {
-			if npc := h.gameData.GetNPC(npcID); npc != nil {
-				npcName = npc.Name
-			}
-		}
-
-		content := "Ngươi muốn gì?"
-		options := []map[string]interface{}{
-			{"label": "Ta muốn đăng kí", "func": "register_activity"},
-			{"label": "Tìm hiểu quy tắc", "func": "view_rules"},
-		}
-
-		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName, content, options); err != nil {
-			h.logger.Error("Failed to send onList callback", zap.Error(err))
-		}
-		return nil, nil
-	}
-
 	if h.tryHandleClassMasterClick(ctx, characterID, npcID) {
-		return nil, nil
-	}
-
-	if npcID == 1153 {
-		npcName := "Thử Thách Gia Tộc"
-		if h.gameData != nil {
-			if npc := h.gameData.GetNPC(npcID); npc != nil {
-				npcName = npc.Name
-			}
-		}
-
-		content := "Ngươi muốn gì?"
-		options := []map[string]interface{}{
-			{"label": "Xin chỉ giáo", "func": "clan_training_ask"},
-			{"label": "Ta cần chuẩn bị đã", "func": "close_dialog"},
-			{"label": "Xem chiến đấu", "func": "view_battle"},
-		}
-
-		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName, content, options); err != nil {
-			h.logger.Error("Failed to send onList callback", zap.Error(err))
-		}
 		return nil, nil
 	}
 
@@ -436,11 +364,9 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 			}
 		}
 
-		content := "Người chơi có cấp độ≥140 có thể đến đổi lấy thuốc tiềm năng để tăng điểm cộng thuộc tính cho nhân vật."
+		content := "Thuốc tiềm năng giúp nhân vật tăng thêm điểm thuộc tính."
 		options := []map[string]interface{}{
-			{"label": "Nhận và dùng thuốc tiềm năng", "func": "potential_drug_use"},
 			{"label": "Thuốc tiềm năng là gì ?", "func": "potential_drug_info"},
-			{"label": "Bạn đã đổi lấy bao nhiêu thuốc rồi", "func": "potential_drug_count"},
 		}
 
 		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName, content, options); err != nil {
@@ -459,8 +385,7 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 
 		content := "Nơi này đã từng là 1 chiến trường khốc liệt, chỉ có những dũng sĩ tài năng mới trở thành truyền nhân chân chính"
 		options := []map[string]interface{}{
-			{"label": "Nhận danh hiệu", "func": "battlefield_get_title"},
-			{"label": "Xem tổng phần thưởng", "func": "battlefield_view_rewards"},
+			{"label": "Xem Huy Chương Dũng Sĩ", "func": "battlefield_view_rewards"},
 			{"label": "Phần thưởng bổ sung", "func": "battlefield_extra_reward"},
 			{"label": "Dũng sĩ chiến trường", "func": "battlefield_guide"},
 		}
@@ -479,14 +404,12 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 			}
 		}
 
-		content := "Có muốn thay đổi hình dáng không? Thay đổi thành hình dáng những pet đáng yêu của Vua Pháp Thuật? Hay thay đổi cánh trở thành độc nhất vô nhị? Ta có thể giúp ngươi thay đổi!"
+		content := "Có muốn thay đổi hình dáng không? Hay thay đổi cánh trở thành độc nhất vô nhị? Ta có thể giúp ngươi thay đổi!"
 		options := []map[string]interface{}{
 			{"label": "Ta muốn nhuộm màu cho bản thân", "func": "dye_self"},
 			{"label": "Ta muốn nhuộm cánh", "func": "dye_wings_orange"},
 			{"label": "Cánh Chiến Thần Hoàng Kim", "func": "dye_wings_war_god"},
 			{"label": "Đổi hình dạng cánh Khổng Tước", "func": "change_wing_peacock"},
-			{"label": "Nhuộm cánh (hiệu quả duy trì 21 ngày )", "func": "dye_wings_timed"},
-			{"label": "Đổi hình dạng nhân vật", "func": "change_char_shape"},
 			{"label": "Tìm hiểu cách nhuộm", "func": "dye_how_to"},
 		}
 
@@ -545,11 +468,9 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 			}
 		}
 
-		content := "Hai anh em ta có nhiệm vụ bảo vệ thành phố này. Ở đây đầy rẫy cơ quan nguy hiểm. Hấy cẩn thận! Nếu không ngươi sẽ bị lạc trong đó. Có thể dùng điểm thần tu thừa để đổi"
+		content := "Hai anh em ta có nhiệm vụ bảo vệ thành phố này. Ở đây đầy rẫy cơ quan nguy hiểm. Hãy cẩn thận! Nếu không ngươi sẽ bị lạc trong đó."
 		options := []map[string]interface{}{
 			{"label": "Xem nhiệm vụ", "func": "view_quest_937"},
-			{"label": "Đổi 250", "func": "exchange_250"},
-			{"label": "Đổi 25", "func": "exchange_25"},
 			{"label": "Xem điểm thần tu", "func": "view_spirit_points"},
 		}
 
@@ -704,7 +625,6 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 			{"label": "Phụ Bản Quỷ Hút Máu (Dễ)", "func": fmt.Sprintf("quy_hut_mau_1_%d", npcID)},
 			{"label": "Phụ Bản Quỷ Hút Máu (Thường)", "func": fmt.Sprintf("quy_hut_mau_2_%d", npcID)},
 			{"label": "Phụ Bản Quỷ Hút Máu (Khó)", "func": fmt.Sprintf("quy_hut_mau_3_%d", npcID)},
-			{"label": "Tự động hoàn thành phụ bản", "func": fmt.Sprintf("quy_hut_mau_auto_%d", npcID)},
 			{"label": "Hướng dẫn phụ bản", "func": fmt.Sprintf("quy_hut_mau_guide_%d", npcID)},
 		}
 

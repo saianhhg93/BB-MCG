@@ -63,6 +63,7 @@ func (h *Handler) RegisterHandlers(d *rtmp.RPCDispatcher) {
 	d.Register("buyJuHuaSuanOne", h.BuyJuHuaSuanOne)
 	d.Register("getJuHuaSuanOne", h.GetJuHuaSuanOne)
 	d.Register("getManagePlanInfo", h.GetManagePlanInfo)
+	d.Register("getFirstAward", h.GetFirstAward)
 	d.Register("buyManagePlan", h.BuyManagePlan)
 	d.Register("takeManagePlanAward", h.TakeManagePlanAward)
 	d.Register("buyManJiuJianItem", h.BuyManJiuJianItem)

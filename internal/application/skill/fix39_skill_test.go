@@ -150,6 +150,11 @@ func TestFix39_UpgradeSkill_RejectsInsufficientFunds(t *testing.T) {
 		MoneyBind:  0,
 		Money:      0,
 	}
+	seed := domainskill.NewCharacterSkill(103, 2215)
+	seed.Level = 1
+	if err := skillRepo.Create(context.Background(), seed); err != nil {
+		t.Fatal(err)
+	}
 	charRepo := &fix39CharRepo{chars: map[int64]*domainchar.Character{103: char}}
 	svc := NewService(skillRepo, zap.NewNop())
 	svc.SetCharacterRepository(charRepo)

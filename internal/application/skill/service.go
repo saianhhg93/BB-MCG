@@ -213,31 +213,19 @@ func (s *Service) UpgradeSkill(ctx context.Context, charID int64, requestedSkill
 	}
 
 	current, currentTemplate := s.findSkillFamilyEntry(learnedSkills, requestedTemplate)
-	if current != nil && skillTemplateLevel(currentTemplate) >= skillTemplateLevel(requestedTemplate) {
+	if current == nil {
+		return nil, pkgerrors.ErrInvalidInput
+	}
+	if skillTemplateLevel(currentTemplate) >= skillTemplateLevel(requestedTemplate) {
 		return current, nil
+	}
+	if skillTemplateLevel(requestedTemplate) != skillTemplateLevel(currentTemplate)+1 {
+		return nil, pkgerrors.ErrInvalidInput
 	}
 
 	costCharged, chargeDetail, err := s.chargeNormalSkillCost(ctx, char, requestedTemplate)
 	if err != nil {
 		return nil, err
-	}
-
-	if current == nil {
-		sk := domainskill.NewCharacterSkill(charID, requestedSkillID)
-		sk.Level = skillTemplateLevel(requestedTemplate)
-		if err := s.skillRepo.Create(ctx, sk); err != nil {
-			if costCharged {
-				s.refundNormalSkillCost(ctx, char, chargeDetail)
-			}
-			return nil, err
-		}
-		if s.logger != nil {
-			s.logger.Info("Character learned skill via upgrade",
-				zap.Int64("character_id", charID),
-				zap.Int("skill_id", requestedSkillID),
-				zap.Int("skill_level", sk.Level))
-		}
-		return sk, nil
 	}
 
 	current.SkillID = requestedSkillID

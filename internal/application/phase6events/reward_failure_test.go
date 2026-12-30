@@ -29,6 +29,11 @@ func (d openDay) ServerOpenDate() string { return string(d) }
 
 func newWorld(t *testing.T) *world {
 	t.Helper()
+	return newWorldWithPlans(t, managePlanTypes...)
+}
+
+func newWorldWithPlans(t *testing.T, plans ...string) *world {
+	t.Helper()
 	w := &world{features: rewardfake.NewFeatures()}
 	w.chars = rewardfake.NewChars(11, func(c *domainchar.Character) {
 		c.Gold, c.MoneyBind = 50000, 1000
@@ -45,8 +50,10 @@ func newWorld(t *testing.T) *world {
 	mapFromState(st, "consume")["total"] = 20000
 	mapFromState(st, "consume")["dayKey"] = w.svc.todayKey()
 	mapFromState(st, "jhs")["4724"] = map[string]interface{}{"bt": 5, "ht": "0"}
-	plan := mapFromState(mapFromState(st, "managePlan"), "gold")
-	plan["isBuy"], plan["num"], plan["buyAt"] = true, 1, 5
+	for _, name := range plans {
+		plan := mapFromState(mapFromState(st, "managePlan"), name)
+		plan["isBuy"], plan["num"], plan["buyAt"] = true, 1, 5
+	}
 	mw := w.svc.ensureMonthWelfare(st)
 	entry := func(id int) interface{} {
 		return map[string]interface{}{"item": map[string]interface{}{"iid": id}, "n": 1, "iid": id}
@@ -101,7 +108,7 @@ var actions = []action{
 	{"group buy daily", true, func(s *Service, ctx context.Context) { s.GetJuHuaSuanOne(ctx, 11, 4724) }},
 	{"plan buy", false, func(s *Service, ctx context.Context) { s.BuyManagePlan(ctx, 11, "silver", 1) }},
 	{"plan award", true, func(s *Service, ctx context.Context) { s.TakeManagePlanAward(ctx, 11, "gold", 1) }},
-	{"plan total award", false, func(s *Service, ctx context.Context) { s.TakeManagePlanAward(ctx, 11, "all", 0) }},
+	{"plan total award", true, func(s *Service, ctx context.Context) { s.TakeManagePlanAward(ctx, 11, "all", 0) }},
 	{"saver items", true, func(s *Service, ctx context.Context) { s.BuyManJiuJianItem(ctx, 11, "4724-2|4725-1", "") }},
 	{"saver special", true, func(s *Service, ctx context.Context) { s.BuyManJiuJianSpecialItem(ctx, 11) }},
 	{"saver wheel", false, func(s *Service, ctx context.Context) { s.PlayManJiuJianTurnTable(ctx, 11, 2) }},

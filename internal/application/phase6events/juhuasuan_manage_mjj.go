@@ -3,6 +3,7 @@ package phase6events
 
 import (
 	"context"
+	"slices"
 
 	domainchar "mcgame-server/internal/domain/character"
 )
@@ -75,6 +76,58 @@ func (s *Service) GetJuHuaSuanOne(ctx context.Context, charID int64, iid int) (i
 	return bt, today, true
 }
 
+var managePlanTypes = []string{"silver", "gold", "crystal", "diamond"}
+
+const (
+	managePlanMax        = 3
+	managePlanAllGiftID  = 4753
+	managePlanAllGiftQty = 5
+)
+
+func managePlanKey(planType string) string {
+	if planType == "sliver" {
+		return "silver"
+	}
+	return planType
+}
+
+func managePlansBought(mp map[string]interface{}) int {
+	n := 0
+	for _, planType := range managePlanTypes {
+		if sub, ok := mp[planType].(map[string]interface{}); ok && boolFromMap(sub, "isBuy", false) {
+			n++
+		}
+	}
+	return n
+}
+
+func (s *Service) managePlanState(st map[string]interface{}) map[string]interface{} {
+	mp := mapFromState(st, "managePlan")
+	if old, ok := mp["sliver"].(map[string]interface{}); ok {
+		if cur, _ := mp["silver"].(map[string]interface{}); !boolFromMap(cur, "isBuy", false) {
+			mp["silver"] = old
+		}
+		delete(mp, "sliver")
+	}
+	return mp
+}
+
+func (s *Service) managePlanTotal(st map[string]interface{}) map[string]interface{} {
+	mp := s.managePlanState(st)
+	all, _ := mp["all"].(map[string]interface{})
+	return map[string]interface{}{
+		"type":     "all",
+		"num":      managePlansBought(mp),
+		"take0":    boolFromMap(all, "take0", false),
+		"overTake": false,
+		"award":    []interface{}{map[string]interface{}{"itemId": managePlanAllGiftID, "stackNum": managePlanAllGiftQty, "quality": 4}},
+	}
+}
+
+func (s *Service) GetManagePlanTotal(ctx context.Context, charID int64) map[string]interface{} {
+	return s.managePlanTotal(s.loadState(ctx, charID))
+}
+
 func planCostAndName(planType string) (int64, string) {
 	switch planType {
 	case "gold":
@@ -89,8 +142,7 @@ func planCostAndName(planType string) (int64, string) {
 }
 
 func (s *Service) buildManagePlanInfo(st map[string]interface{}, planType string) map[string]interface{} {
-	mp := mapFromState(st, "managePlan")
-	p := mapFromState(mp, planType)
+	p := mapFromState(s.managePlanState(st), managePlanKey(planType))
 	needPoint, typeName := planCostAndName(planType)
 	now := s.nowFn().Unix()
 	buyAt := int64(intFromMap(p, "buyAt", 0))
@@ -147,10 +199,11 @@ func (s *Service) BuyManagePlan(ctx context.Context, charID int64, planType stri
 	}
 	unitCost, _ := planCostAndName(planType)
 	o := s.open(ctx, charID)
-	if o.pay(unitCost * int64(count)) {
-		p := mapFromState(mapFromState(o.state, "managePlan"), planType)
+	p := mapFromState(s.managePlanState(o.state), managePlanKey(planType))
+	count = min(count, managePlanMax-intFromMap(p, "num", 0))
+	if slices.Contains(managePlanTypes, managePlanKey(planType)) && count > 0 && o.pay(unitCost*int64(count)) {
 		p["isBuy"] = true
-		p["num"] = min(3, intFromMap(p, "num", 0)+count)
+		p["num"] = intFromMap(p, "num", 0) + count
 		if intFromMap(p, "buyAt", 0) == 0 {
 			p["buyAt"] = s.nowFn().Unix()
 		}
@@ -162,36 +215,22 @@ func (s *Service) BuyManagePlan(ctx context.Context, charID int64, planType stri
 func (s *Service) TakeManagePlanAward(ctx context.Context, charID int64, planType string, index int) (*domainchar.Character, map[string]interface{}) {
 	o := s.open(ctx, charID)
 	st := o.state
-	mp := mapFromState(st, "managePlan")
+	mp := s.managePlanState(st)
 	if planType == "all" {
-		hasBoughtAny := false
-		for _, pt := range []string{"silver", "gold", "crystal", "diamond"} {
-			if sub, ok := mp[pt].(map[string]interface{}); ok && boolFromMap(sub, "isBuy", false) {
-				hasBoughtAny = true
-				break
-			}
-		}
 		all := mapFromState(mp, "all")
-		if !hasBoughtAny || boolFromMap(all, "take0", false) {
-			return nil, map[string]interface{}{"type": "all", "overTake": boolFromMap(all, "take0", false)}
+		if managePlansBought(mp) < len(managePlanTypes) || boolFromMap(all, "take0", false) {
+			return nil, s.managePlanTotal(st)
 		}
 		all["take0"] = true
+		o.give(managePlanAllGiftID, managePlanAllGiftQty)
 		o.earn(50000, 50000, domainchar.CurrencyGenericPoint, 100)
-		if !o.commit() {
-			return o.char, map[string]interface{}{"type": "all", "overTake": false}
-		}
-		return o.char, map[string]interface{}{
-			"type":     "all",
-			"num":      1,
-			"take0":    true,
-			"overTake": true,
-			"award":    []interface{}{map[string]interface{}{"itemId": 4753, "stackNum": 5, "quality": 4}},
-		}
+		o.commit()
+		return o.char, s.managePlanTotal(o.state)
 	}
 	if index < 1 || index > 3 {
 		index = 1
 	}
-	p := mapFromState(mp, planType)
+	p := mapFromState(mp, managePlanKey(planType))
 	takeKey := "take" + itoa(index)
 	if !boolFromMap(p, "isBuy", false) || boolFromMap(p, takeKey, false) {
 		return nil, s.buildManagePlanInfo(st, planType)
@@ -201,8 +240,9 @@ func (s *Service) TakeManagePlanAward(ctx context.Context, charID int64, planTyp
 		return nil, s.buildManagePlanInfo(st, planType)
 	}
 	p[takeKey] = true
-	o.give(4724+index, index+1)
-	o.earn(int64(index)*20000, int64(index)*25000, 0, 0)
+	bought := max(1, intFromMap(p, "num", 1))
+	o.give(4724+index, (index+1)*bought)
+	o.earn(int64(index*bought)*20000, int64(index*bought)*25000, 0, 0)
 	o.commit()
 	return o.char, s.buildManagePlanInfo(o.state, planType)
 }

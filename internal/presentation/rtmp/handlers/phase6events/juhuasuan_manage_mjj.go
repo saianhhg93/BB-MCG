@@ -57,6 +57,15 @@ func (h *Handler) GetManagePlanInfo(ctx *rtmp.RPCContext, args []interface{}) (i
 	return info, nil
 }
 
+func (h *Handler) GetFirstAward(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	charID, ok := charIDFromCtx(ctx)
+	if !ok || h.service == nil || len(args) == 0 || parseStringArg(args[0]) != "all" {
+		return nil, nil
+	}
+	_ = ctx.Connection.SendCallback("onGetManagePlanInfo", h.service.GetManagePlanTotal(ctx.Context, charID))
+	return nil, nil
+}
+
 func (h *Handler) BuyManagePlan(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	charID, ok := charIDFromCtx(ctx)
 	if !ok || h.service == nil || len(args) < 2 {

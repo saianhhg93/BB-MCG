@@ -2,12 +2,22 @@ package shop
 
 // BuyResult contains the result of a shop item purchase
 type BuyResult struct {
+	Spent         []CurrencySpent          `json:"spent,omitempty"`
 	NewMoney      int64                    `json:"newMoney"`
 	Cost          int64                    `json:"cost"`
 	CurrencyType  int                      `json:"currencyType"`
 	ItemData      map[string]interface{}   `json:"itemData"`
 	AddedItemDTO  map[string]interface{}   `json:"addedItemDto"`
 	AddedItemDTOs []map[string]interface{} `json:"addedItemDtos"`
+}
+
+// CurrencySpent is one event or medal currency a purchase used: the balance key the client knows, what was paid and
+// what is left.
+type CurrencySpent struct {
+	Key    string `json:"key"`
+	Label  string `json:"label"`
+	Amount int64  `json:"amount"`
+	Left   int64  `json:"left"`
 }
 
 type SellResult struct {

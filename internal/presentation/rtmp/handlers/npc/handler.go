@@ -73,6 +73,7 @@ type Handler struct {
 	fishingContest      FishingContest
 	demonHall           DemonHall
 	guildWar            GuildWar
+	activityPoints      ActivityPoints
 	treasureHunt        TreasureHunt
 	mirage              Mirage
 	achilles            Achilles

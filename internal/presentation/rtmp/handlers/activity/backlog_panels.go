@@ -42,7 +42,7 @@ func (h *Handler) GetWorldCupGoldPoint(ctx *rtmp.RPCContext, _ []interface{}) (i
 	if char == nil {
 		return 0, nil
 	}
-	return char.GoldWorldCup, nil
+	return map[string]interface{}{"sc_gold": char.GoldWorldCup}, nil
 }
 
 func legacyStartedActList() []interface{} {

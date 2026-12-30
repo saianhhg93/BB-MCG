@@ -124,15 +124,12 @@ func (h *Handler) BuyVipShopItem(ctx *rtmp.RPCContext, args []interface{}) (inte
 	}
 
 	if result.Purchase != nil {
-		currencyName := getCurrencyName(result.Purchase.CurrencyType)
+		currencyName := purchaseCurrencyName(result.Purchase)
 		_ = ctx.Connection.SendCallback("onBlueMsg", fmt.Sprintf("Mua thành công x%d. Tiêu tốn %d %s.", amount, result.Purchase.Cost, currencyName))
 		_ = ctx.Connection.SendCallback("onAddItem", result.Purchase.ItemData)
 		sendPurchaseSlotUpdates(ctx, result.Purchase)
 
-		currencyKey := getCurrencyKey(result.Purchase.CurrencyType)
-		if currencyKey != "" {
-			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{currencyKey: result.Purchase.NewMoney})
-		}
+		sendPurchaseBalance(ctx, charID, result.Purchase)
 	}
 
 	h.checkQuestUpdates(ctx, charID)

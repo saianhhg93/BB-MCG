@@ -72,6 +72,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("getRemainShopConfig", h.GetRemainShopConfig)
 	dispatcher.Register("buyAmountItemClient", h.BuyAmountItemClient)
 	dispatcher.Register("buyItemClient", h.BuyItemClient)
+	dispatcher.Register("buyWorldCupItem", h.BuyWorldCupItem)
 	dispatcher.Register("buyVipShopItem", h.BuyVipShopItem)
 	dispatcher.Register("buySystemItemClient", h.BuySystemItemClient)
 	dispatcher.Register("sellItem", h.SellItem)

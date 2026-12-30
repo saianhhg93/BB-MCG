@@ -217,49 +217,6 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		return nil, nil
 	}
 
-	if strings.HasPrefix(funcID, "plant_special_") {
-		idStr := funcID[len("plant_special_"):]
-		npcID, _ := strconv.Atoi(idStr)
-		options := []map[string]interface{}{
-			{"label": "Trồng cây kim tiền ( cần hạt giống )", "func": fmt.Sprintf("plant_money_tree_%d", npcID)},
-		}
-		ctx.Connection.SendCallback("onList", npcID, "Nông sản đặc biệt", "Chọn loại nông sản đặc biệt:", options)
-		return nil, nil
-	}
-
-	if strings.HasPrefix(funcID, "farm_operation_") {
-		idStr := funcID[len("farm_operation_"):]
-		npcID, _ := strconv.Atoi(idStr)
-		options := []map[string]interface{}{
-			{"label": "Sử dụng thuốc tăng trưởng", "func": fmt.Sprintf("farm_use_booster_%d", npcID)},
-			{"label": "Lập tức thu hoạch", "func": fmt.Sprintf("farm_harvest_now_%d", npcID)},
-			{"label": "Tiêu diệt", "func": fmt.Sprintf("farm_destroy_%d", npcID)},
-		}
-		ctx.Connection.SendCallback("onList", npcID, "Thao tác nông trường", "Bạn muốn thao tác gì?", options)
-		return nil, nil
-	}
-
-	if strings.HasPrefix(funcID, "farm_harvest_now_") {
-		idStr := funcID[len("farm_harvest_now_"):]
-		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", npcID, "Bạn chưa trồng")
-		return nil, nil
-	}
-
-	if strings.HasPrefix(funcID, "farm_destroy_") {
-		idStr := funcID[len("farm_destroy_"):]
-		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", npcID, "Bạn không phải là chủ nhân của khu đất này, không sở hữu nông sản ở đây nên không thế thao tác")
-		return nil, nil
-	}
-
-	if strings.HasPrefix(funcID, "farm_use_booster_") || strings.HasPrefix(funcID, "plant_money_tree_") {
-		idStr := funcID[strings.LastIndex(funcID, "_")+1:]
-		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", npcID, "Tính năng đang phát triển")
-		return nil, nil
-	}
-
 	if strings.HasPrefix(funcID, "view_planting_guide_") {
 		guide := `1. Muốn trồng nông sản trước tiên cần học kỹ năng trồng trọt, sau khi đạt cấp 50 có thể đến Điêu Linh Thôn gặp Đại Sư Kỹ Năng Sống để học.
 2. Khi trồng cần có đất trồng, có thể đến Nông Trường Pháp Thuật chọn 1 mảnh đất trống để trồng. Nông sản gồm có ngắn ngày và dài ngày, cấp thấp và cấp cao. Nông sản có cấp độ trồng trọt càng cao thì càng cần kỹ năng cao.
@@ -304,13 +261,6 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		if err := h.enterClassicInstance(ctx, characterID, npcID, &spec); err != nil {
 			return nil, err
 		}
-		return nil, nil
-	}
-
-	if strings.HasPrefix(funcID, "quy_hut_mau_auto_") {
-		idStr := funcID[strings.LastIndex(funcID, "_")+1:]
-		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", npcID, "Tính năng đang phát triển")
 		return nil, nil
 	}
 
@@ -363,7 +313,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if strings.HasPrefix(funcID, "army_get_title_") {
 		idStr := funcID[len("army_get_title_"):]
 		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onSystemSay", npcID, " Đã nhận danh hiệu Quân Đoàn, sau khi hết hạn mới có thể nhận tiếp!")
+		ctx.Connection.SendCallback("onNpcMsg", npcID, "Danh hiệu Quân Hàm hiện chưa mở.")
 		return nil, nil
 	}
 
@@ -373,44 +323,12 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		if err := ctx.Connection.SendCallbackSync("openShopById", 1); err != nil {
 			h.logger.Error("Failed to send openShopById callback", zap.Error(err))
 		}
-	case "gwc_register":
-		hasGuild, err := h.hasGuildMembership(ctx.Context, characterID)
-		if err != nil {
-			return nil, err
-		}
-		if !hasGuild {
-			ctx.Connection.SendCallback("onNpcMsg", 211, "Bạn chưa gia nhập bang hội.")
-			return nil, nil
-		}
-	case "gwc_enter_map":
-		hasGuild, err := h.hasGuildMembership(ctx.Context, characterID)
-		if err != nil {
-			return nil, err
-		}
-		if !hasGuild {
-			ctx.Connection.SendCallback("onNpcMsg", 211, "Bạn chưa  gia nhập bang hội.")
-			return nil, nil
-		}
-		if err := h.teleportToPosition(ctx, characterID, 54, 2600, 760); err != nil {
-			return nil, err
-		}
-		return nil, nil
-	case "gwc_view_team":
-		ctx.Connection.SendCallback("a", "Danh sách các đội")
-	case "gwc_view_rules":
-		ctx.Connection.SendCallback("a", "Thông tin mô tả")
-	case "gwc_reward_personal_loss":
-		ctx.Connection.SendCallback("onSystemSay", "Nội trong 3 ngày khi Bang Hội Chiến kết thúc có thể nhận thưởng cá nhân!")
-	case "gwc_reward_ranking_month":
-		ctx.Connection.SendCallback("onNpcMsg", 211, "Tính năng chiến trường đang phát triển")
-	case "receive_x2_spirit", "receive_double_exp", "exchange_war_god_token", "receive_ma_huyet", "view_activity_points":
-		ctx.Connection.SendCallback("onNpcMsg", 186, "Tính năng đang phát triển")
+	case "view_activity_points":
+		h.tellActivityPoints(ctx, characterID)
 	case "enter_secret_realm":
 		h.handleSecretRealmEnter(ctx)
-	case "receive_ranking_reward", "receive_speed_ranking_reward", "secret_realm_guide":
-		ctx.Connection.SendCallback("onNpcMsg", 2351, "Tính năng đang phát triển")
-	case "register_activity", "view_rules":
-		ctx.Connection.SendCallback("onNpcMsg", 47, "Tính năng đang phát triển")
+	case "secret_realm_guide":
+		_ = ctx.Connection.SendCallback("a", secretRealmRules)
 	case "open_shop_45":
 		if err := sendDirectNPCShop(ctx, h.gameData, 45); err != nil {
 			h.logger.Error("Failed to send onOpenShop callback", zap.Error(err))
@@ -421,10 +339,6 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		}
 	case "related_quests_280":
 		h.sendOpenNPCInteraction(ctx, characterID, 280)
-	case "clan_training_ask":
-		ctx.Connection.SendCallback("onNpcMsg", 1153, "Bạn chưa khiêu chiến nhiệm vụ tu hành của gia tộc này, hãy đến gặp Trưởng Lão Vô")
-	case "view_battle":
-		ctx.Connection.SendCallback("onNpcMsg", 1153, "Tính năng đang phát triển")
 	case "close_dialog":
 	case "adopt_free_fairy":
 		h.adoptFreeFairy(ctx)
@@ -458,14 +372,12 @@ Thông qua các cách nuôi dưỡng Tinh Linh mà tăng thuộc tính trưởng
 		msg := `【Cách Thủ Hộ Chủ Nhân】
 Sau khi tinh linh ở trạng thái {Thủ hộ} thì có thể tăng 5 thuộc tính của bản thân (nhẫn, lực, xảo, thần, trí). Thuộc tính của tinh linh và Lực Thủ Hộ càng cao thì thuộc tính cộng thêm cho nhân vật chủ nhân sẽ càng nhiều.`
 		ctx.Connection.SendCallback("a", msg)
-	case "auto_cultivation":
-		ctx.Connection.SendCallback("onNpcMsg", 434, "Tính năng đang phát triển")
-	case "potential_drug_use", "potential_drug_info", "potential_drug_count":
-		ctx.Connection.SendCallback("onNpcMsg", 1666, "Tính năng đang phát triển")
-	case "battlefield_get_title":
-		ctx.Connection.SendCallback("onNpcMsg", 1860, "Tính năng đang phát triển")
+	case "auto_cultivation", "auto_spirit_929":
+		_ = ctx.Connection.SendCallback("a", autoCultivationGuide)
+	case "potential_drug_info":
+		_ = ctx.Connection.SendCallback("a", potentialDrugInfo)
 	case "battlefield_view_rewards":
-		ctx.Connection.SendCallback("a", "Bạn có tổng cộng x huy chương dũng sĩ")
+		h.tellCurrency(ctx, characterID, character.CurrencyThreePvpPoint, "Bạn có tổng cộng %d Huy Chương Dũng Sĩ.")
 	case "battlefield_extra_reward":
 		ctx.Connection.SendCallback("onSystemSay", 1860, "Nhận quà bổ sung ở kênh 1")
 	case "battlefield_guide":
@@ -484,8 +396,6 @@ Sau khi tinh linh ở trạng thái {Thủ hộ} thì có thể tăng 5 thuộc 
 		ctx.Connection.SendCallback("onNpcMsg", 1502, "Để nhuộm Cánh Chiến Thần cần tiêu phí 1 Chứng Nhận Chiến Thần!")
 	case "change_wing_peacock":
 		ctx.Connection.SendCallback("onNpcMsg", 1502, "Vật phẩm không đủ.")
-	case "dye_wings_timed", "change_char_shape":
-		ctx.Connection.SendCallback("onNpcMsg", 1502, "Tính năng đang phát triển")
 	case "dye_how_to":
 		howTo := `1.Nhuộm màu cần trả một lượng bạc và một số vật phẩm cần thiết. Nhuộm nhân vật cần 3 Thất Sắc Hoa, nhuộm pet cần 3 Cỏ Cầu Vồng.
 2.Thất Sắc Hoa và Cỏ Cầu Vồng có thể mua ở shop hoặc có được khi làm nhiệm vụ sự kiện hoặc nông trường.
@@ -517,14 +427,10 @@ Sau khi tinh linh ở trạng thái {Thủ hộ} thì có thể tăng 5 thuộc 
 		ctx.Connection.SendCallback("a", info)
 	case "view_quest_937":
 		h.sendOpenNPCInteraction(ctx, characterID, 937)
-	case "exchange_250", "exchange_25":
-		ctx.Connection.SendCallback("onNpcMsg", 937, "Tính năng đang phát triển")
 	case "view_spirit_points":
-		ctx.Connection.SendCallback("a", "Điểm thần tu 100")
+		h.tellCurrency(ctx, characterID, character.CurrencySpirituality, "Điểm thần tu hiện có: %d")
 	case "quest_spirit_929":
 		h.sendOpenNPCInteraction(ctx, characterID, 929)
-	case "auto_spirit_929":
-		ctx.Connection.SendCallback("onNpcMsg", 929, "Tính năng đang phát triển")
 	default:
 		h.logger.Warn("Unknown NPC script function", zap.String("func_id", funcID))
 	}

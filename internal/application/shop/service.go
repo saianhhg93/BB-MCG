@@ -28,6 +28,7 @@ type GuildContributionSync interface {
 // ShopService handles business logic for NPC and system shops.
 type ShopService interface {
 	BuyItem(ctx context.Context, characterID int64, shopSlotID int, amount int) (*BuyResult, error)
+	BuyWorldCupItem(ctx context.Context, characterID int64, shopSlotID, templateID int) (*BuyResult, error)
 	BuySystemItem(ctx context.Context, characterID int64, shopSlotID int, amount int) (*BuyResult, error)
 	BuySystemItemMulti(ctx context.Context, characterID int64, purchases []PurchaseRequest) (*BuySystemItemMultiResult, error)
 	GetVIPShopConfig(ctx context.Context, characterID int64) (*VIPShopConfigResult, error)
@@ -199,6 +200,7 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 	var newMoney int64
 	var normalContribSpent int64
 	var donateContribSpent int64
+	var spent []CurrencySpent
 
 	effGold, effMoney, _, effPNum1, onSale := EffectiveSlotComponents(shopSlot, gametime.Now())
 	shopGold := float64(effGold)
@@ -229,7 +231,8 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 				donateContribSpent += cost
 			}
 		}
-		newMoney = 0
+		spent = append(spent, currencySpent(char, currencyType, cost))
+		newMoney = spent[0].Left
 	} else if shopGold > 0 {
 		if int(shopSlot.Gt) == 1 {
 			currencyType = 4
@@ -310,6 +313,7 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 		} else if currencyType2 == character.CurrencyDonateContrib {
 			donateContribSpent += cost2
 		}
+		spent = append(spent, currencySpent(char, currencyType2, cost2))
 	}
 
 	colorCode := int(math.Ceil(shopSlot.Quality / 5))
@@ -347,7 +351,8 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 	}
 
 	return &BuyResult{
-		NewMoney:     newMoney, // In Special Currency case, client might ignore this or need specific field update
+		Spent:        spent,
+		NewMoney:     newMoney,
 		Cost:         cost,
 		CurrencyType: currencyType,
 		ItemData: map[string]interface{}{

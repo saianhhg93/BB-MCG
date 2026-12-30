@@ -8,7 +8,6 @@ import (
 const (
 	secretRealmNPCID   = 2351
 	secretRealmGuide   = "Hãy bấm biểu tượng [Thám Hiểm Bí Cảnh] ở khu hoạt động để tham gia."
-	secretRealmPending = "Tính năng đang phát triển"
 )
 
 func TestSecretRealmEnvoy_H5AndFlash(t *testing.T) {
@@ -17,8 +16,8 @@ func TestSecretRealmEnvoy_H5AndFlash(t *testing.T) {
 		d.conns[1].SetProtocol("ws")
 		d.click(1, secretRealmNPCID)
 		_, opts := d.menu(1)
-		if len(opts) != 4 {
-			t.Fatalf("expected 4 options for NPC 2351, got %v", opts)
+		if len(opts) != 2 {
+			t.Fatalf("expected 2 options for NPC 2351, got %v", opts)
 		}
 		d.script(1, "enter_secret_realm")
 		if got := d.all(1, "onSTHShowPanel"); len(got) != 1 || len(got[0]) != 0 {
@@ -43,24 +42,17 @@ func TestSecretRealmEnvoy_H5AndFlash(t *testing.T) {
 	})
 
 	for _, proto := range []string{"ws", "rtmp"} {
-		t.Run("other three options unchanged on "+proto, func(t *testing.T) {
+		t.Run("guide is shown and unlisted rewards stay silent on "+proto, func(t *testing.T) {
 			d, _ := newKhongGianTrip(t, 9, 1)
 			d.conns[1].SetProtocol(proto)
-			others := []string{"receive_ranking_reward", "receive_speed_ranking_reward", "secret_realm_guide"}
-			for _, fn := range others {
+			for _, fn := range []string{"receive_ranking_reward", "receive_speed_ranking_reward", "secret_realm_guide"} {
 				d.script(1, fn)
 			}
-			if got := d.all(1, "onSTHShowPanel"); len(got) != 0 {
-				t.Fatalf("%s must not receive onSTHShowPanel for other options, got %+v", proto, got)
+			if got := d.all(1, "onNpcMsg"); len(got) != 0 {
+				t.Fatalf("no placeholder may be sent, got %+v", got)
 			}
-			msgs := d.all(1, "onNpcMsg")
-			if len(msgs) != len(others) {
-				t.Fatalf("%s expected %d onNpcMsg callbacks, got %+v", proto, len(others), msgs)
-			}
-			for i, m := range msgs {
-				if len(m) != 2 || m[0] != secretRealmNPCID || m[1] != secretRealmPending {
-					t.Fatalf("%s msg[%d] = %+v, want (2351, %q)", proto, i, m, secretRealmPending)
-				}
+			if got := d.all(1, "a"); len(got) != 1 {
+				t.Fatalf("expected one guide text, got %+v", got)
 			}
 		})
 	}

@@ -67,21 +67,21 @@ func TestFIX29_P2SeasonalEventsFlows(t *testing.T) {
 	if ver != "1" {
 		t.Fatalf("expected WorldCup version=1, got %q", ver)
 	}
-	fp := svc.GetWorldCupFreePoint(ctx, 11)
+	_, fp := svc.GetWorldCupFreePoint(ctx, 11)
 	if fp["points"] != 10 {
 		t.Fatalf("expected WorldCup free point=10, got %#v", fp)
 	}
-	fp2 := svc.GetWorldCupFreePoint(ctx, 11)
+	_, fp2 := svc.GetWorldCupFreePoint(ctx, 11)
 	if fp2["points"] != 10 {
 		t.Fatalf("expected WorldCup free point deduped same day, got %#v", fp2)
 	}
-	wcBet := svc.UpdateCharWorldCupData(ctx, 11, 1, 10)
+	_, wcBet := svc.UpdateCharWorldCupData(ctx, 11, 1, 10)
 	if wcBet["points"] != 0 {
 		t.Fatalf("expected WorldCup bet spent points, got %#v", wcBet)
 	}
-	_, wcConv := svc.AddWorldCupPointByGold(ctx, 11, 25)
-	if wcConv["points"] != 25 {
-		t.Fatalf("expected WorldCup gold->point conversion, got %#v", wcConv)
+	wcChar, _ := svc.AddWorldCupPointByGold(ctx, 11, 25)
+	if wcChar == nil || wcChar.GoldWorldCup != 25 {
+		t.Fatalf("expected 25 gold to become 25 football tickets, got %#v", wcChar)
 	}
 
 	_, _, fightRes := svc.StartFightMCZD(ctx, 11)

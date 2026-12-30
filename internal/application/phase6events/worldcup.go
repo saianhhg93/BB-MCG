@@ -1,4 +1,7 @@
 // WorldCup seasonal event state, betting, free points, gold conversion, and rankings (ID 47).
+//
+// The balances live on the character, where the World Cup shop spends them: points (currency 29) and football tickets
+// (currency 30, 1 gold = 1 ticket). Older saves kept points in the event state; they move over on the next action.
 package phase6events
 
 import (
@@ -6,6 +9,8 @@ import (
 
 	domainchar "mcgame-server/internal/domain/character"
 )
+
+const maxTicketGold = 1000000
 
 func (s *Service) ensureWorldCup(st map[string]interface{}) map[string]interface{} {
 	wc := mapFromState(st, "worldCup")
@@ -35,7 +40,7 @@ func (s *Service) InitWorldCupPanelData(ctx context.Context, charID int64) (map[
 	}
 	requireObj := map[string]interface{}{"minPoint": 10}
 	flagObj := map[string]interface{}{
-		"points":  intFromMap(wc, "points", 0),
+		"points":  worldCupPoints(wc, s.loadChar(ctx, charID)),
 		"freeDay": stringFromMap(wc, "freeDay"),
 		"bets":    mapFromState(wc, "bets"),
 	}
@@ -59,38 +64,54 @@ func (s *Service) GetWorldCupRank(ctx context.Context, _ int64) ([]interface{}, 
 	return out, "1"
 }
 
-func (s *Service) worldCupAnswer(st map[string]interface{}) map[string]interface{} {
-	wc := s.ensureWorldCup(st)
+func (s *Service) worldCupAnswer(o *order) map[string]interface{} {
+	wc := s.ensureWorldCup(o.state)
 	return map[string]interface{}{
-		"points":  intFromMap(wc, "points", 0),
+		"points":  worldCupPoints(wc, o.char),
 		"freeDay": stringFromMap(wc, "freeDay"),
 		"bets":    mapFromState(wc, "bets"),
 	}
 }
 
-func (s *Service) GetWorldCupFreePoint(ctx context.Context, charID int64) map[string]interface{} {
-	o := s.open(ctx, charID)
-	wc := s.ensureWorldCup(o.state)
-	if today := s.todayKey(); stringFromMap(wc, "freeDay") != today {
-		wc["freeDay"] = today
-		wc["points"] = intFromMap(wc, "points", 0) + 10
-		o.commit()
+func worldCupPoints(wc map[string]interface{}, c *domainchar.Character) int {
+	points := intFromMap(wc, "points", 0)
+	if c != nil {
+		points += c.WorldCupPoint
 	}
-	return s.worldCupAnswer(o.state)
+	return points
 }
 
-func (s *Service) UpdateCharWorldCupData(ctx context.Context, charID int64, matchID int, amount int) map[string]interface{} {
+func (s *Service) openWorldCup(ctx context.Context, charID int64) (*order, map[string]interface{}) {
+	o := s.open(ctx, charID)
+	wc := s.ensureWorldCup(o.state)
+	if old := intFromMap(wc, "points", 0); old > 0 && o.who() != nil {
+		wc["points"] = 0
+		o.earn(0, 0, domainchar.CurrencyWorldCup, old)
+	}
+	o.who()
+	return o, wc
+}
+
+func (s *Service) GetWorldCupFreePoint(ctx context.Context, charID int64) (*domainchar.Character, map[string]interface{}) {
+	o, wc := s.openWorldCup(ctx, charID)
+	if today := s.todayKey(); stringFromMap(wc, "freeDay") != today {
+		wc["freeDay"] = today
+		o.earn(0, 0, domainchar.CurrencyWorldCup, 10)
+		o.commit()
+	}
+	return o.char, s.worldCupAnswer(o)
+}
+
+func (s *Service) UpdateCharWorldCupData(ctx context.Context, charID int64, matchID int, amount int) (*domainchar.Character, map[string]interface{}) {
 	if amount <= 0 {
 		amount = 10
 	}
-	o := s.open(ctx, charID)
-	wc := s.ensureWorldCup(o.state)
-	if pts := intFromMap(wc, "points", 0); pts >= amount {
-		wc["points"] = pts - amount
+	o, wc := s.openWorldCup(ctx, charID)
+	if o.char != nil && o.char.DeductCurrency(domainchar.CurrencyWorldCup, amount) == nil {
 		addWorldCupBet(wc, matchID, amount)
 		o.commit()
 	}
-	return s.worldCupAnswer(o.state)
+	return o.char, s.worldCupAnswer(o)
 }
 
 func addWorldCupBet(wc map[string]interface{}, matchID, amount int) {
@@ -101,23 +122,22 @@ func addWorldCupBet(wc map[string]interface{}, matchID, amount int) {
 
 func (s *Service) UpdateCharWorldCupDataByGold(ctx context.Context, charID int64, matchID int, gold int64) (*domainchar.Character, map[string]interface{}) {
 	gold = max(10, gold)
-	o := s.open(ctx, charID)
+	o, wc := s.openWorldCup(ctx, charID)
 	if o.pay(gold) {
-		addWorldCupBet(s.ensureWorldCup(o.state), matchID, int(gold))
+		addWorldCupBet(wc, matchID, int(gold))
 		o.commit()
 	}
-	return o.char, s.worldCupAnswer(o.state)
+	return o.char, s.worldCupAnswer(o)
 }
 
 func (s *Service) AddWorldCupPointByGold(ctx context.Context, charID int64, gold int64) (*domainchar.Character, map[string]interface{}) {
 	if gold <= 0 {
 		return nil, map[string]interface{}{"points": 0}
 	}
-	o := s.open(ctx, charID)
-	if o.pay(gold) {
-		wc := s.ensureWorldCup(o.state)
-		wc["points"] = intFromMap(wc, "points", 0) + int(gold)
+	o, _ := s.openWorldCup(ctx, charID)
+	if gold <= maxTicketGold && o.pay(gold) {
+		o.earn(0, 0, domainchar.CurrencyGoldWorldCup, int(gold))
 		o.commit()
 	}
-	return o.char, s.worldCupAnswer(o.state)
+	return o.char, s.worldCupAnswer(o)
 }
