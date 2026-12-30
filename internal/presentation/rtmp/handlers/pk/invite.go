@@ -10,6 +10,9 @@ import (
 )
 
 func (h *Handler) PKInvite(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	if h.openPKClosed(ctx) {
+		return map[string]interface{}{"success": false, "blocked": "pk_closed"}, nil
+	}
 	if len(args) < 1 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}

@@ -39,6 +39,8 @@ var (
 	ErrCharacterNotFound  = errors.New("character not found")
 	ErrCharacterNotOwned  = errors.New("character not owned by account")
 	ErrServerMaintenance  = errors.New("server under maintenance")
+	ErrServerFull         = errors.New("server is full")
+	ErrLoginLocked        = errors.New("too many wrong passwords, try again later")
 )
 
 // Scene errors
@@ -95,7 +97,7 @@ var expectedErrors = []error{
 	ErrInsufficientClassRank, ErrSkillRequiresRebirth,
 	ErrUnauthorized, ErrInvalidCredentials, ErrSessionExpired,
 	ErrAccountBanned, ErrAccountNotFound,
-	ErrCharacterNotFound, ErrCharacterNotOwned, ErrServerMaintenance,
+	ErrCharacterNotFound, ErrCharacterNotOwned, ErrServerMaintenance, ErrServerFull, ErrLoginLocked,
 	ErrNPCNotFound, ErrSceneItemNotFound, ErrSceneItemExpired,
 	ErrCannotPickup, ErrInvalidTeleport,
 	ErrItemNotFound, ErrItemNotOwned, ErrInvalidSlot,

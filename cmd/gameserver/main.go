@@ -321,6 +321,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	centerService.Start(ctx)
 
 	authService := appauth.NewService(accountRepo, sessionRepo, log)
+	authService.SetLockoutPolicy(configStore.LoginLockout)
 	charService := appchar.NewService(characterRepo, log)
 	charService.SetGameDataManager(gameDataManager)
 	premiumService := appactivity.NewPremiumService(characterRepo, accountRepo, log)
@@ -428,15 +429,16 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	rtmpServer.SetChatLinkResolver(chatfmt.NewGameDataLinkResolver(gameDataManager, itemRepo))
 
 	var sbService *appsb.Service
+	var sbCache *appsb.ConfigCache
+	sbConfigRepo := postgres.NewScheduleBossConfigRepository(gameDb)
 	var warSpace *appwarspace.Service
 	if configStore.ScheduleBossEnabled() {
-		sbConfigRepo := postgres.NewScheduleBossConfigRepository(gameDb)
 		sbStateRepo := postgres.NewScheduleBossStateRepository(gameDb)
 		sbConfigs, err := sbConfigRepo.List(ctx)
 		if err != nil {
 			log.Fatal("load schedule boss configs", zap.Error(err))
 		}
-		sbCache := appsb.NewConfigCache(sbConfigs)
+		sbCache = appsb.NewConfigCache(sbConfigs)
 		sbPayloads := infrasb.NewPayloadBuilder(gameDataManager)
 		sbService = appsb.New(sbStateRepo, sbCache, rtmpServer.GetSceneManager(), sbPayloads, log)
 		gatewayLines := configStore.GatewayLines()
@@ -621,6 +623,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	pkHandler.SetCombatService(combatService)
 	pkHandler.SetCharacterService(charService)
 	pkHandler.SetBattleService(battleService)
+	pkHandler.SetOpenPKSwitch(featureSwitch(configStore, featurePK))
 	pkHandler.RegisterHandlers(dispatcher)
 
 	petHandler := pethandler.NewHandler(petService, accountRepo, log)
@@ -973,6 +976,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	marriageHandler := marriagehandler.NewHandler(marriageService, log)
 	marriageHandler.SetRTMPServer(rtmpServer)
+	marriageHandler.SetSwitch(featureSwitch(configStore, featureMarriage))
 	marriageHandler.SetTransporter(sceneHandler.TransportPlayer)
 	marriageHandler.RegisterHandlers(dispatcher)
 
@@ -1580,9 +1584,9 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	adminServer.SetTitleGranter(titleService)
 	adminServer.SetVoiceProvider(voiceService)
 	adminServer.SetWebSocketHandler(rtmpServer)
-	adminServer.SetOnGameDataReload(func() {
-		_ = appheiyaoshi.InitFromGameData(gameDataManager)
-	})
+	live := liveData{log: log, gameData: gameDataManager, bossLoot: bossLootService, bosses: sbCache, bossRepo: sbConfigRepo, server: rtmpServer}
+	adminServer.SetOnGameDataReload(live.refreshCopies)
+	configStore.SetGameDataHandler(live.reload)
 	adminErr := make(chan error, 1)
 	go func() {
 		if err := adminServer.Start(); err != nil {

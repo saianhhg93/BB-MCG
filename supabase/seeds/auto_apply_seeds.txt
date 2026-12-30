@@ -42,3 +42,4 @@ apply zzz_fix88_wrong_pet_gifts.sql
 apply zzz_fix102_zombie_lair.sql
 apply zzz_fix104_original_shop_prices.sql
 apply zzz_fix106_unfinishable_quests.sql
+apply zzz_fix112_unused_setting.sql

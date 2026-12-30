@@ -760,6 +760,14 @@ export function ShopsTab({
                                                                 ? ` · Giới hạn ${slot.limit_num}`
                                                                 : ""}
                                                         </div>
+                                                        {slot.item_description ? (
+                                                            <div
+                                                                className="line-clamp-2 max-w-md text-xs text-muted-foreground"
+                                                                title={slot.item_description}
+                                                            >
+                                                                {slot.item_description}
+                                                            </div>
+                                                        ) : null}
                                                     </div>
                                                 </div>
                                             </TableCell>

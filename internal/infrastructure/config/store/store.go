@@ -31,6 +31,8 @@ type Store struct {
 	gatewayLineStatusHandler GatewayLineStatusHandler
 	maintenanceModeHandler   MaintenanceModeHandler
 
+	gameData gameDataWatch
+
 	cancel context.CancelFunc
 	done   chan struct{}
 }
@@ -405,6 +407,9 @@ func (s *Store) refreshByTable(ctx context.Context, table string) error {
 		return s.refreshKV(ctx, table)
 	case TableGMEvents:
 		return s.refreshEvents(ctx)
+	case NoticeGameData:
+		s.gameDataChanged()
+		return nil
 	default:
 		return s.refreshAll(ctx)
 	}

@@ -11,6 +11,7 @@ import {
     ChevronRight,
     Gift,
     MapPin,
+    Megaphone,
     Network,
     Package,
     PackageOpen,
@@ -89,6 +90,11 @@ const navItems: NavItem[] = [
         title: "Sự kiện & hệ số",
         href: "/dashboard/events",
         icon: CalendarClock,
+    },
+    {
+        title: "Thông báo",
+        href: "/dashboard/server",
+        icon: Megaphone,
     },
     {
         title: "Hoạt động",

@@ -26,6 +26,7 @@ type Handler struct {
 	achilles      Achilles
 	asura         FieldWar
 	transporter   rtmputils.SceneTransporter
+	openPK        func() bool
 	logger        *zap.Logger
 }
 
@@ -47,6 +48,20 @@ func (h *Handler) SetCombatService(service *appcombat.Service) {
 
 func (h *Handler) SetCharacterService(service *appchar.Service) {
 	h.charService = service
+}
+
+func (h *Handler) SetOpenPKSwitch(enabled func() bool) {
+	h.openPK = enabled
+}
+
+func (h *Handler) openPKClosed(ctx *rtmp.RPCContext) bool {
+	if h.openPK == nil || h.openPK() {
+		return false
+	}
+	if ctx.Connection != nil {
+		_ = ctx.Connection.SendCallback("onMidNote", "PK tự do đang tạm đóng.")
+	}
+	return true
 }
 
 func (h *Handler) SetBattleService(service *appbattle.Service) {

@@ -61,10 +61,6 @@ const PAGE_HEADER_META: Record<string, { title: string; description: string }> =
             title: "Vật phẩm bản đồ",
             description: "Quản lý tọa độ vật phẩm xuất hiện trên bản đồ",
         },
-        "/dashboard/economy": {
-            title: "Quản lý kinh tế",
-            description: "Theo dõi giao dịch, cửa hàng và cảnh báo kinh tế",
-        },
         "/dashboard/events": {
             title: "Sự kiện & hệ số",
             description: "Hẹn giờ nhân kinh nghiệm, bạc, rơi đồ, cường hoá, giảm giá shop và thông báo",
@@ -74,12 +70,8 @@ const PAGE_HEADER_META: Record<string, { title: string; description: string }> =
             description: "Tạo và quản lý Gift Code",
         },
         "/dashboard/server": {
-            title: "Quản lý máy chủ",
-            description: "Giám sát và điều khiển trạng thái máy chủ game",
-        },
-        "/dashboard/actions": {
-            title: "Thao tác GM",
-            description: "Thực hiện các lệnh quản trị người chơi",
+            title: "Thông báo toàn máy chủ",
+            description: "Gửi tin nhắn ngay cho mọi người đang chơi",
         },
         "/dashboard/map-viewer": {
             title: "Xem bản đồ",

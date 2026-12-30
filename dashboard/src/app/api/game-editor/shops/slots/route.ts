@@ -74,66 +74,62 @@ function computeSaleActive(
     return true
 }
 
+const EQUIPMENT_TYPE = 19
+
+type ItemMeta = { name: string; iconCode: number; description: string }
+
+function itemKey(type: unknown, itemId: unknown): string {
+    const table = Number(type) === EQUIPMENT_TYPE ? "equip" : "item"
+    return `${table}:${Number(itemId ?? 0)}`
+}
+
 async function resolveItemLookup(
     admin: ReturnType<typeof createAdminClient>,
-    itemIds: number[]
-): Promise<Map<number, { name: string; iconCode: number }>> {
-    const map = new Map<number, { name: string; iconCode: number }>()
-    const uniqueIds = Array.from(new Set(itemIds.filter(id => id > 0)))
-    if (uniqueIds.length === 0) return map
-
-    for (let i = 0; i < uniqueIds.length; i += 200) {
-        const chunk = uniqueIds.slice(i, i + 200)
-        const [{ data: items }, { data: equips }] = await Promise.all([
-            admin
+    rows: Array<Record<string, unknown>>
+): Promise<Map<string, ItemMeta>> {
+    const map = new Map<string, ItemMeta>()
+    const load = async (table: string, prefix: string, ids: number[]) => {
+        for (let i = 0; i < ids.length; i += 200) {
+            const { data, error } = await admin
                 .schema("data")
-                .from("data_tbl_item")
-                .select("id, name, icon_code")
-                .in("id", chunk),
-            admin
-                .schema("data")
-                .from("data_tbl_equip")
-                .select("id, name, icon_code")
-                .in("id", chunk),
-        ])
-
-        for (const row of (items || []) as Array<{
-            id: number
-            name: string | null
-            icon_code?: number | null
-        }>) {
-            if (row.name) {
-                map.set(Number(row.id), {
-                    name: row.name,
+                .from(table)
+                .select("id, name, icon_code, description")
+                .in("id", ids.slice(i, i + 200))
+            if (error) throw new Error(error.message)
+            for (const row of data || []) {
+                map.set(`${prefix}:${row.id}`, {
+                    name: row.name || "",
                     iconCode: Number(row.icon_code ?? 0),
-                })
-            }
-        }
-        for (const row of (equips || []) as Array<{
-            id: number
-            name: string | null
-            icon_code?: number | null
-        }>) {
-            if (!map.has(Number(row.id)) && row.name) {
-                map.set(Number(row.id), {
-                    name: row.name,
-                    iconCode: Number(row.icon_code ?? 0),
+                    description: row.description || "",
                 })
             }
         }
     }
-
+    const idsOf = (equipment: boolean) => [
+        ...new Set(
+            rows
+                .filter(
+                    row => (Number(row.type) === EQUIPMENT_TYPE) === equipment
+                )
+                .map(row => Number(row.item_id ?? 0))
+                .filter(id => id > 0)
+        ),
+    ]
+    await Promise.all([
+        load("data_tbl_equipt_template", "equip", idsOf(true)),
+        load("data_tbl_item_template", "item", idsOf(false)),
+    ])
     return map
 }
 
 function normalizeSlotRow(
     row: Record<string, unknown>,
     isCredit: boolean,
-    itemLookup: Map<number, { name: string; iconCode: number }>,
+    itemLookup: Map<string, ItemMeta>,
     nowMs: number
 ) {
     const itemId = Number(row.item_id ?? 0)
-    const meta = itemLookup.get(itemId)
+    const meta = itemLookup.get(itemKey(row.type, itemId))
     const salePrice =
         row.sale_price === null || row.sale_price === undefined
             ? null
@@ -154,7 +150,8 @@ function normalizeSlotRow(
             position: Number(row.position ?? 0),
             type: Number(row.type ?? 0),
             item_id: itemId,
-            item_name: meta?.name ?? null,
+            item_name: meta?.name || null,
+            item_description: meta?.description ?? "",
             icon_code: meta?.iconCode ?? 0,
             quality: Number(row.quality ?? 0),
             currency_kind: "credit",
@@ -217,7 +214,8 @@ function normalizeSlotRow(
         position: Number(row.position ?? 0),
         type: Number(row.type ?? 0),
         item_id: itemId,
-        item_name: meta?.name ?? null,
+        item_name: meta?.name || null,
+            item_description: meta?.description ?? "",
         icon_code: meta?.iconCode ?? 0,
         quality: Number(row.quality ?? 0),
         currency_kind: currencyKind,
@@ -276,10 +274,7 @@ export async function GET(request: NextRequest) {
         if (error) throw new Error(error.message)
 
         const rawRows = (rows || []) as Array<Record<string, unknown>>
-        const itemLookup = await resolveItemLookup(
-            admin,
-            rawRows.map(r => Number(r.item_id ?? 0))
-        )
+        const itemLookup = await resolveItemLookup(admin, rawRows)
         const nowMs = Date.now()
         const items = rawRows
             .map(r => normalizeSlotRow(r, isCredit, itemLookup, nowMs))
@@ -476,7 +471,9 @@ async function upsertSlot(request: NextRequest, isCreate: boolean) {
             row: saved as Record<string, unknown>,
         })
 
-        const lookup = await resolveItemLookup(admin, [itemId])
+        const lookup = await resolveItemLookup(admin, [
+            saved as Record<string, unknown>,
+        ])
         const normalized = normalizeSlotRow(
             saved as Record<string, unknown>,
             isCredit,
@@ -530,9 +527,9 @@ export async function DELETE(request: NextRequest) {
             return badRequest(`Không tìm thấy bản ghi #${id} trong ${table}`)
         }
 
-        const itemLookup = await resolveItemLookup(admin, [Number(existing.item_id ?? 0)])
+        const itemLookup = await resolveItemLookup(admin, [existing])
         const itemName =
-            itemLookup.get(Number(existing.item_id ?? 0))?.name ||
+            itemLookup.get(itemKey(existing.type, existing.item_id))?.name ||
             `Item #${existing.item_id}`
 
         await appendDeleteBackup({

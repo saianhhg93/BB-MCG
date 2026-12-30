@@ -58,6 +58,13 @@ func (h *Handler) OnConnectAuth(ctx *rtmp.RPCContext, args []interface{}) (inter
 		return nil, pkgerrors.ErrInvalidCredentials
 	}
 
+	if h.configStore != nil && h.rtmpServer != nil {
+		if limit := h.configStore.GlobalMaxPlayers(); limit > 0 && h.rtmpServer.OnlineAccountsBesides(username) >= limit {
+			h.logger.Info("Login blocked: server is full", zap.Int("limit", limit))
+			return nil, pkgerrors.ErrServerFull
+		}
+	}
+
 	resp, err := h.authService.Login(ctx.Context, &appauth.LoginRequest{
 		Username:  username,
 		Password:  password,

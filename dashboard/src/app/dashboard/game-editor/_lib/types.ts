@@ -357,6 +357,7 @@ export type ShopSlotRecord = {
     type: number
     item_id: number
     item_name: string | null
+    item_description: string
     icon_code: number
     quality: number
     currency_kind: string

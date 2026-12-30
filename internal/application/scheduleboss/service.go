@@ -3,6 +3,7 @@ package scheduleboss
 
 import (
 	"context"
+	"sync/atomic"
 	"time"
 
 	"go.uber.org/zap"
@@ -110,20 +111,26 @@ func (s *Service) HiddenScheduleBosses(ctx context.Context, channelID int, candi
 }
 
 type ConfigCache struct {
-	byNID map[int]*domain.BossConfig
+	byNID atomic.Pointer[map[int]*domain.BossConfig]
 }
 
 func NewConfigCache(items []domain.BossConfig) *ConfigCache {
-	c := &ConfigCache{byNID: make(map[int]*domain.BossConfig, len(items))}
-	for i := range items {
-		it := items[i]
-		c.byNID[it.NID] = &it
-	}
+	c := &ConfigCache{}
+	c.Replace(items)
 	return c
 }
 
+func (c *ConfigCache) Replace(items []domain.BossConfig) {
+	byNID := make(map[int]*domain.BossConfig, len(items))
+	for i := range items {
+		it := items[i]
+		byNID[it.NID] = &it
+	}
+	c.byNID.Store(&byNID)
+}
+
 func (c *ConfigCache) LookupConfig(nid int) (*domain.BossConfig, bool) {
-	v, ok := c.byNID[nid]
+	v, ok := (*c.byNID.Load())[nid]
 	return v, ok
 }
 

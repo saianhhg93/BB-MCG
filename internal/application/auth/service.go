@@ -23,6 +23,7 @@ type Service struct {
 	accountRepo auth.AccountRepository
 	sessionRepo auth.SessionRepository
 	logger      *zap.Logger
+	lockout     *lockout
 }
 
 func NewService(
@@ -65,11 +66,18 @@ func (s *Service) Login(ctx context.Context, req *LoginRequest) (*LoginResponse,
 		return nil, err
 	}
 
+	if s.lockout.blocked(account.ID.String()) {
+		return nil, pkgerrors.ErrLoginLocked
+	}
+
 	if !account.CheckPassword(req.Password) {
+		s.lockout.fail(account.ID.String())
 		s.logger.Debug("Login failed: invalid password",
 			zap.String("username", identifier))
 		return nil, pkgerrors.ErrInvalidCredentials
 	}
+
+	s.lockout.clear(account.ID.String())
 
 	if !auth.IsBcryptHash(account.PasswordHash) {
 		s.rehashLegacyPassword(ctx, account)

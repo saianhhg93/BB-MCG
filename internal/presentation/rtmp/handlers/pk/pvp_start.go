@@ -41,6 +41,10 @@ func (h *Handler) PVPStartClient(ctx *rtmp.RPCContext, args []interface{}) (inte
 		return resp, nil
 	}
 
+	if h.openPKClosed(ctx) {
+		return map[string]interface{}{"success": false, "blocked": "pk_closed"}, nil
+	}
+
 	if !h.targetAllowsPVP(ctx.Context, targetCID) {
 		if ctx.Connection != nil {
 			_ = ctx.Connection.SendCallback("onMidNote", "Mục tiêu chưa bật PK, không thể tấn công.")
