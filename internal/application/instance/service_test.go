@@ -1,4 +1,4 @@
-// Unit tests for Phase 5 instance systems: Dota, Trials, Nine Floor, HMT (omitting awd key), and DXD.
+// Unit tests for Phase 5 instance systems: Trials, Nine Floor, HMT (omitting awd key), and DXD.
 package instance
 
 import (
@@ -79,14 +79,6 @@ func TestInstanceModesContracts(t *testing.T) {
 	items := &instItemGranter{granted: map[int]int{}}
 	svc := NewService(feat, &instCharRepo{c: c}, items, zap.NewNop())
 	ctx := context.Background()
-
-	okDota, _, _ := svc.DotaGotoMap(ctx, 15)
-	if okDota {
-		t.Fatalf("DotaGotoMap must be blocked while closed")
-	}
-	if _, _, ok := svc.DotaAttackNPC(ctx, 15, 1001); ok {
-		t.Fatalf("DotaAttackNPC must be blocked while closed")
-	}
 
 	if _, _, _, started := svc.TrialsStart(ctx, 15, 1); !started {
 		t.Fatalf("TrialsStart floor 1 must succeed while open")

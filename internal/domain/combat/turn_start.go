@@ -14,6 +14,7 @@ func (tp *TurnProcessor) beginActorTurn(actor *Participant) ([]*BattleAction, bo
 	round := tp.battle.CurrentRound
 	damageImmune := tp.hasDamageImmune(actor.ID)
 	turnResult := tp.statusManager.ProcessTurnStart(actor.ID, actor)
+	turnResult.DamageTaken += tp.battle.supportDamage(actor)
 	if damageImmune {
 		turnResult.DamageTaken = 0
 		if turnResult.HPChange < 0 {

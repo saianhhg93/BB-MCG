@@ -1,5 +1,6 @@
 // Battles between two teams that other features start, and the field of Bang Hội Chiến, where only the war decides who may be attacked. In Đấu
-// Trường Đoạt Bảo nobody picks an opponent: the hunt matches them. In Chiến Trường Achilles an attack costs a Gai Achilles.
+// Trường Đoạt Bảo nobody picks an opponent: the hunt matches them. In Chiến Trường Achilles an attack costs a Gai Achilles, in
+// Chiến Trường Tu La it is open to the other camp.
 package pk
 
 import (
@@ -7,6 +8,7 @@ import (
 	"strconv"
 
 	"mcgame-server/internal/domain/achilles"
+	"mcgame-server/internal/domain/asura"
 	combatdomain "mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/domain/guildwar"
 	"mcgame-server/internal/domain/mirage"
@@ -27,6 +29,8 @@ type Achilles interface {
 }
 
 func (h *Handler) SetAchilles(arena Achilles) { h.achilles = arena }
+
+func (h *Handler) SetAsura(war FieldWar) { h.asura = war }
 
 func (h *Handler) strike(ctx *rtmp.RPCContext, charID, targetID int64) interface{} {
 	if h.achilles != nil && h.achilles.Attack(ctx, charID, targetID) {
@@ -72,6 +76,12 @@ func (h *Handler) attackOnField(ctx *rtmp.RPCContext, charID, targetID int64) (i
 	}
 	if achilles.Sealed(mapID) {
 		return h.strike(ctx, charID, targetID), true
+	}
+	if asura.Sealed(mapID) {
+		if h.asura != nil && h.asura.Attack(ctx, charID, targetID) {
+			return map[string]interface{}{"success": true}, true
+		}
+		return map[string]interface{}{"success": false, "blocked": "asura"}, true
 	}
 	if !guildwar.Sealed(mapID) {
 		return nil, false

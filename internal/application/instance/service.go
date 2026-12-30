@@ -1,4 +1,4 @@
-// Core application service for Phase 5 instanced modes (Dota, Trials, Nine Floor, HMT/Adv, DXD).
+// Core application service for Phase 5 instanced modes (Trials, Nine Floor, HMT/Adv, DXD).
 package instance
 
 import (

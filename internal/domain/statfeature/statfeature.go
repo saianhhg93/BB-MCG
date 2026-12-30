@@ -52,7 +52,6 @@ const (
 	FeatureNineFloor       = "nine_floor"
 	FeatureCorridor        = "corridor"
 	FeatureHMTXLS          = "hmt_xls"
-	FeatureDota            = "dota"
 	FeatureDXD             = "dxd"
 	FeatureCrossContention = "cross_contention"
 	FeatureCrossPK         = "cross_pk"

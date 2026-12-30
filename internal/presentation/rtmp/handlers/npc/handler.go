@@ -78,6 +78,7 @@ type Handler struct {
 	treasureHunt        TreasureHunt
 	mirage              Mirage
 	achilles            Achilles
+	asura               Achilles
 	warSpace            WarSpace
 	entryBuffs          *appbuff.Service
 	corridorService     *stagerun.CorridorService

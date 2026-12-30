@@ -80,6 +80,9 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if h.achilles != nil && h.achilles.Script(ctx, characterID, funcID) {
 		return nil, nil
 	}
+	if h.asura != nil && h.asura.Script(ctx, characterID, funcID) {
+		return nil, nil
+	}
 	if h.warSpace != nil && h.warSpace.Script(ctx, characterID, funcID) {
 		return nil, nil
 	}

@@ -687,6 +687,7 @@ type Battle struct {
 	stageRecorded            bool
 	BossCtx                  *BossContext
 	ruleState                ruleState
+	support                  SupportFire
 	mu                       sync.RWMutex
 	roundMu                  sync.Mutex
 	claimMu                  sync.Mutex

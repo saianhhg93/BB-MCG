@@ -22,18 +22,6 @@ func TestFIX66D3_ClosedInstanceGates(t *testing.T) {
 	if !TrialsOpen() || !NineFloorOpen() {
 		t.Fatalf("TrialsOpen and NineFloorOpen must be true in FIX_79")
 	}
-	if DotaOpen() {
-		t.Fatalf("DotaOpen must remain closed")
-	}
-	if ok, _, _ := svc.DotaGotoMap(ctx, c.ID); ok {
-		t.Fatalf("DotaGotoMap must be closed")
-	}
-	if _, _, ok := svc.DotaAttackNPC(ctx, c.ID, 1); ok {
-		t.Fatalf("DotaAttackNPC must be closed")
-	}
-	if _, ok := svc.ClaimDotaAward(ctx, c.ID, "win"); ok {
-		t.Fatalf("ClaimDotaAward must be closed")
-	}
 	if res, err := svc.ResetHMTProgress(ctx, c.ID); err != nil || res.OK {
 		t.Fatalf("ResetHMTProgress without tower records must refuse: %+v %v", res, err)
 	}

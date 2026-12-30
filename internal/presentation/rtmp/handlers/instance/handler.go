@@ -1,4 +1,4 @@
-// Instance RTMP handlers covering Dota, Trials, Nine Floor, HMT/Adv, Watch, and DXD (18 RPCs).
+// Instance RTMP handlers covering Trials, Nine Floor, HMT/Adv, Watch, and DXD (19 RPCs).
 // Trials handlers live in trials.go, HMT rooms in hmt.go, scene transport in scene_transport.go.
 // Clients have no onChangeScene callback, so map changes use onSceneEnter (FIX_26).
 package instance
@@ -57,12 +57,6 @@ func NewHandler(service *appinstance.Service, charRepo domainchar.Repository, sc
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
-	dispatcher.Register("dotaGotoMap", h.DotaGotoMap)
-	dispatcher.Register("dotaPlayerVSNPC", h.DotaPlayerVSNPC)
-	dispatcher.Register("dotaGetPanelData", h.DotaGetPanelData)
-	dispatcher.Register("dotaGetRankAward", h.DotaGetRankAward)
-	dispatcher.Register("dotaGetWinAward", h.DotaGetWinAward)
-	dispatcher.Register("dotaGetLossAward", h.DotaGetLossAward)
 	dispatcher.Register("trialsStart", h.TrialsStart)
 	dispatcher.Register("trialsPanelInit", h.TrialsPanelInit)
 	dispatcher.Register("trialsOut", h.TrialsOut)
@@ -82,50 +76,6 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("dxdRegister", h.DXDRegister)
 	dispatcher.Register("dxdGetIn", h.DXDGetIn)
 	dispatcher.Register("initNineFloorPanel", h.InitNineFloorPanel)
-}
-
-func (h *Handler) DotaGotoMap(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.service == nil {
-		return nil, nil
-	}
-	if !appinstance.DotaOpen() {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", appinstance.FeatureNotOpenMessage)
-		return nil, nil
-	}
-	charID := ctx.Connection.GetCharacterID()
-	ok, dotaData, panelData := h.service.DotaGotoMap(ctx.Context, charID)
-	if !ok {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Cần cấp độ 80 trở lên để vào Chiến Trường Dota.")
-		return nil, nil
-	}
-	oldMap, _ := ctx.Connection.GetSceneInfo()
-	h.transportTo(ctx, charID, oldMap, appinstance.DotaMapID, 1200, 900)
-	if h.dailyActRecorder != nil {
-		_ = h.dailyActRecorder.RecordTask(ctx.Context, charID, "43", 1)
-	}
-	_ = ctx.Connection.SendCallback("onGetDotaData", dotaData)
-	_ = ctx.Connection.SendCallback("onDataGetPanelData", panelData)
-	return nil, nil
-}
-
-func (h *Handler) DotaPlayerVSNPC(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.service == nil || len(args) < 1 {
-		return nil, nil
-	}
-	if !appinstance.DotaOpen() {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", appinstance.FeatureNotOpenMessage)
-		return nil, nil
-	}
-	idx, ok := parseInstInt(args[0])
-	if !ok || idx <= 0 {
-		return nil, nil
-	}
-	npcEnd, syncData, dealt := h.service.DotaAttackNPC(ctx.Context, ctx.Connection.GetCharacterID(), idx)
-	if dealt {
-		_ = ctx.Connection.SendCallback("onDotaNpcBattleWithPlayerEnd", npcEnd)
-		_ = ctx.Connection.SendCallback("onDotaSynchroData", syncData)
-	}
-	return nil, nil
 }
 
 func (h *Handler) StartWatch(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {

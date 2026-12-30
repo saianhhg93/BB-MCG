@@ -26,6 +26,7 @@ type Handler struct {
 	replayFn      ReplayProvider
 	fieldWar      FieldWar
 	achilles      Achilles
+	asura         FieldWar
 	transporter   rtmputils.SceneTransporter
 	logger        *zap.Logger
 }

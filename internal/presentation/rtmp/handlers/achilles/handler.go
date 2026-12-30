@@ -14,6 +14,7 @@ import (
 	appitem "mcgame-server/internal/application/item"
 	domain "mcgame-server/internal/domain/achilles"
 	combatdomain "mcgame-server/internal/domain/combat"
+	"mcgame-server/internal/domain/eventfield"
 	domaingroup "mcgame-server/internal/domain/group"
 	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -37,12 +38,6 @@ const (
 		"5. Anh Hùng Bảng xếp hạng theo tổng số trận thắng. Từ trận truy sát thắng thứ 51 trở đi không được tính thêm.\n" +
 		"6. Trong chiến trường không thể dùng Shop, lập nhóm hay giao dịch. Hãy mua sẵn Gai Achilles ở Shop Điểm Thưởng Giác Đấu."
 )
-
-var closedInside = map[string]bool{
-	"buyItemClient": true, "buyAmountItemClient": true, "buySystemItemClient": true, "buySystemItemMulti": true, "buyVipShopItem": true,
-	"buyLimitTimeItem": true, "openShopDirect": true, "clickShop": true, "newTrade": true, "pkInvite": true,
-	"groupInvite": true, "groupJoin": true, "groupAdd": true, "groupRequest": true, "reqAddGroup": true,
-}
 
 type Line struct {
 	ID   int
@@ -205,7 +200,7 @@ func (h *Handler) Script(ctx *rtmp.RPCContext, charID int64, funcID string) bool
 }
 
 func (h *Handler) Forbids(ctx *rtmp.RPCContext) bool {
-	if !closedInside[ctx.Method] || ctx.Connection == nil || !inside(ctx.Connection) {
+	if !eventfield.ClosedToSolo(ctx.Method) || ctx.Connection == nil || !inside(ctx.Connection) {
 		return false
 	}
 	note(ctx.Connection, "Trong Chiến Trường Achilles không thể dùng Shop, lập nhóm hay giao dịch.")

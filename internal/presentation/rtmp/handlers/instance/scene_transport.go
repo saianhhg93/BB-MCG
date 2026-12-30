@@ -1,6 +1,6 @@
 // Open-sourced by BaoLT
 
-// Scene transport helper for instance maps (Dota, Trials). Prefers the scene
+// Scene transport helper for instance maps (Trials, DXD). Prefers the scene
 // handler's TransportPlayer (same path as admin/world-boss transport); otherwise it
 // moves the connection between scenes, broadcasts onCharLeaveScene to the old scene
 // and sends onSceneEnter(mapID, x, y, -1), the callback both Flash and H5 implement.

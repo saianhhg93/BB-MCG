@@ -1,4 +1,4 @@
-// Hands the two NPCs of Trận Chiến Achilles and their menus to the arena handler.
+// Hands the NPCs of Trận Chiến Achilles and Đấu Trường Tu La and their menus to the handlers of these events.
 package npc
 
 import "mcgame-server/internal/infrastructure/rtmp"
@@ -9,3 +9,5 @@ type Achilles interface {
 }
 
 func (h *Handler) SetAchilles(arena Achilles) { h.achilles = arena }
+
+func (h *Handler) SetAsura(war Achilles) { h.asura = war }

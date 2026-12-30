@@ -23,6 +23,7 @@ import (
 	appachilles "mcgame-server/internal/application/achilles"
 	appactivity "mcgame-server/internal/application/activity"
 	appastrology "mcgame-server/internal/application/astrology"
+	appasura "mcgame-server/internal/application/asura"
 	appauction "mcgame-server/internal/application/auction"
 	appauth "mcgame-server/internal/application/auth"
 	appautodungeon "mcgame-server/internal/application/autodungeon"
@@ -122,6 +123,7 @@ import (
 	achilleshandler "mcgame-server/internal/presentation/rtmp/handlers/achilles"
 	activityhandler "mcgame-server/internal/presentation/rtmp/handlers/activity"
 	astrologyhandler "mcgame-server/internal/presentation/rtmp/handlers/astrology"
+	asurahandler "mcgame-server/internal/presentation/rtmp/handlers/asura"
 	auctionhandler "mcgame-server/internal/presentation/rtmp/handlers/auction"
 	authhandler "mcgame-server/internal/presentation/rtmp/handlers/auth"
 	awakenhandler "mcgame-server/internal/presentation/rtmp/handlers/awaken"
@@ -1253,6 +1255,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	var treasureHuntHandler *treasurehunthandler.Handler
 	var mirageHandler *miragehandler.Handler
 	var achillesHandler *achilleshandler.Handler
+	var asuraHandler *asurahandler.Handler
 	combatHandler.SetPostBattleClearHook(func(ctx context.Context, charID int64) {
 		sunkenHandler.AfterBattle(ctx, charID)
 		towerHandler.AfterBattle(ctx, charID)
@@ -1263,6 +1266,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		treasureHuntHandler.AfterBattle(ctx, charID)
 		mirageHandler.AfterBattle(ctx, charID)
 		achillesHandler.AfterBattle(ctx, charID)
+		asuraHandler.AfterBattle(ctx, charID)
 		dungeonLifecycle.FlushPendingEvictAfterBattle(ctx, charID)
 	})
 	authHandler.SetStageLoginHook(func(ctx *rtmp.RPCContext, char *domainchar.Character) {
@@ -1385,7 +1389,17 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	})
 	npcHandler.SetAchilles(achillesHandler)
 	pkHandler.SetAchilles(achillesHandler)
-	dispatcher.SetForbids(achillesHandler.Forbids)
+	asuraHandler = asurahandler.NewHandler(asurahandler.Deps{
+		War:   appasura.New(appasura.Deps{Store: postgres.NewAsuraRepository(gameDb), Items: itemService, Data: gameDataManager, Logger: log}),
+		Chars: charService, Bag: itemService, Groups: groupService, Duels: pkHandler, Battles: combatHandler, Healer: npcHandler, Scenes: sceneHandler,
+		Places: sceneService, Data: gameDataManager, Daily: dailyActService, Closed: closedToTravel,
+		Lines: func() []asurahandler.Line { return asuraLines(configStore) }, Server: rtmpServer, Logger: log,
+	})
+	asuraHandler.RegisterHandlers(dispatcher)
+	stageDispatcher.Register(appasura.StageKey, asuraHandler.OnStageBattleEnd)
+	npcHandler.SetAsura(asuraHandler)
+	pkHandler.SetAsura(asuraHandler)
+	dispatcher.SetForbids(func(ctx *rtmp.RPCContext) bool { return achillesHandler.Forbids(ctx) || asuraHandler.Forbids(ctx) })
 	mirageHandler = miragehandler.NewHandler(miragehandler.Deps{
 		Maze: appmirage.New(appmirage.Deps{
 			Store: postgres.NewMirageRepository(gameDb), Chars: charService, Items: itemService, Achievements: achievementService, Mail: mailService,
@@ -1400,7 +1414,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	sceneHandler.AddEventSpawns(mirageHandler)
 	itemHandler.SetMazeCharms(mirageHandler)
 	sthHandler.SetMaze(mirageHandler)
-	combatService.SetPVPEndObserver(everyPVPEnd(guildWarHandler.OnPVPEnd, treasureHuntHandler.OnPVPEnd, achillesHandler.OnPVPEnd))
+	combatService.SetPVPEndObserver(everyPVPEnd(guildWarHandler.OnPVPEnd, treasureHuntHandler.OnPVPEnd, achillesHandler.OnPVPEnd, asuraHandler.OnPVPEnd))
 	pkHandler.SetFieldWar(guildWarHandler)
 	npcHandler.SetGuildWar(guildWarHandler)
 	guildService.SetWarGate(guildWarHandler.AtWar)
@@ -1486,6 +1500,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	go treasureHuntHandler.Run(lifecycleCtx)
 	go mirageHandler.Run(lifecycleCtx)
 	go achillesHandler.Run(lifecycleCtx)
+	go asuraHandler.Run(lifecycleCtx)
 	go warSpaceHandler.Run(lifecycleCtx)
 
 	rankingHandler := rankinghandler.NewHandler(log)
