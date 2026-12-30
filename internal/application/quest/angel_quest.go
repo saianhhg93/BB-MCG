@@ -6,6 +6,8 @@ import (
 	"errors"
 
 	appangel "mcgame-server/internal/application/angel"
+	"mcgame-server/internal/application/item"
+	pkgitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/domain/quest"
 	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/gamedata/predef"
@@ -82,4 +84,24 @@ func (s *Service) revertAngelQuestAccept(ctx context.Context, charID int64, clai
 		return
 	}
 	s.angelGate.RollbackAccept(ctx, charID, claim)
+}
+
+func angelExtraGrants(subType string) []item.BagGrant {
+	reward, ok := appangel.CalcReward(subType, 1)
+	if !ok || len(reward.Items) == 0 {
+		return nil
+	}
+	grants := make([]item.BagGrant, 0, len(reward.Items))
+	for _, it := range reward.Items {
+		if it.TemplateID <= 0 || it.Count <= 0 {
+			continue
+		}
+		grants = append(grants, item.BagGrant{
+			TemplateID: it.TemplateID,
+			ItemType:   pkgitem.ItemTypeConsumable,
+			Count:      it.Count,
+			IsBound:    true,
+		})
+	}
+	return grants
 }

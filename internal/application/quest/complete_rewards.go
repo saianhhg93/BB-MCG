@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	appangel "mcgame-server/internal/application/angel"
 	"mcgame-server/internal/application/item"
 	"mcgame-server/internal/domain/creature"
 	pkgitem "mcgame-server/internal/domain/item"
@@ -42,6 +43,14 @@ func (s *Service) applySelectedRewardsWithLedger(ctx context.Context, ledger *it
 			}
 			totalExp = predef.CalcClassQuestExp(rewardLv, roundIdx)
 			totalMoney = predef.CalcClassQuestMoney(rewardLv, roundIdx)
+		case predef.QuestTypeAngel:
+			if reward, ok := appangel.CalcReward(questTpl.SubType, char.Level); ok {
+				totalExp = reward.Exp
+				totalMoney = reward.MoneyBind
+			}
+			if totalExp < 0 {
+				totalExp = 0
+			}
 		default:
 			totalExp = int64(questTpl.AwardExpRe)
 		}
@@ -171,24 +180,29 @@ func (s *Service) applySelectedRewardsWithLedger(ctx context.Context, ledger *it
 		moneyAmount = int64(questTpl.MoneyNum)
 	}
 	if moneyAmount > 0 && questTpl != nil {
-		mType := int(questTpl.MoneyType)
-		switch mType {
-		case 1:
+		if int(questTpl.Type) == predef.QuestTypeAngel {
 			char.MoneyBind += moneyAmount
 			currencyChanges["moneyBind"] += moneyAmount
-		case 2:
-			char.Money += moneyAmount
-			currencyChanges["money"] += moneyAmount
-		case 3:
-			char.GoldBind += moneyAmount
-			currencyChanges["goldBind"] += moneyAmount
-		case 4:
-			char.Gold += moneyAmount
-			currencyChanges["gold"] += moneyAmount
-		default:
-			if err := s.addCurrency(char, mType, int(moneyAmount)); err != nil {
+		} else {
+			mType := int(questTpl.MoneyType)
+			switch mType {
+			case 1:
 				char.MoneyBind += moneyAmount
 				currencyChanges["moneyBind"] += moneyAmount
+			case 2:
+				char.Money += moneyAmount
+				currencyChanges["money"] += moneyAmount
+			case 3:
+				char.GoldBind += moneyAmount
+				currencyChanges["goldBind"] += moneyAmount
+			case 4:
+				char.Gold += moneyAmount
+				currencyChanges["gold"] += moneyAmount
+			default:
+				if err := s.addCurrency(char, mType, int(moneyAmount)); err != nil {
+					char.MoneyBind += moneyAmount
+					currencyChanges["moneyBind"] += moneyAmount
+				}
 			}
 		}
 	}

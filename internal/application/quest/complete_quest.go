@@ -72,12 +72,17 @@ func (s *Service) CompleteQuestWithChoice(ctx context.Context, charID int64, que
 	if err != nil {
 		return nil, nil, err
 	}
-	var callBoardExtras []item.BagGrant
+	var extraGrants []item.BagGrant
 	isCallBoard := questTpl != nil && int(questTpl.Type) == predef.QuestTypeCallboard
 	if isCallBoard {
 		color := s.GetCallBoardColorOrDefault(charID, questID, 0)
-		callBoardExtras = rollCallBoardExtraGrants(color, s.roll)
-		grants = append(grants, callBoardExtras...)
+		extraGrants = append(extraGrants, rollCallBoardExtraGrants(color, s.roll)...)
+	}
+	if questTpl != nil && int(questTpl.Type) == predef.QuestTypeAngel {
+		extraGrants = append(extraGrants, angelExtraGrants(questTpl.SubType)...)
+	}
+	if len(extraGrants) > 0 {
+		grants = append(grants, extraGrants...)
 	}
 	isClassQuest := questTpl != nil && int(questTpl.Type) == predef.QuestTypeClass
 	var classQuestSt *classQuestState
@@ -155,8 +160,8 @@ func (s *Service) CompleteQuestWithChoice(ctx context.Context, charID int64, que
 		return nil, nil, wrapRollbackErr(err, ledger)
 	}
 
-	if len(callBoardExtras) > 0 && ledger != nil && s.itemService != nil {
-		if _, err := s.applyLoopMilestoneBonusWithLedger(ctx, ledger, charID, callBoardExtras, 0, rewards); err != nil {
+	if len(extraGrants) > 0 && ledger != nil && s.itemService != nil {
+		if _, err := s.applyLoopMilestoneBonusWithLedger(ctx, ledger, charID, extraGrants, 0, rewards); err != nil {
 			if ledger != nil {
 				_ = ledger.Undo(ctx)
 			}
