@@ -84,6 +84,12 @@ func packageOutput(root string, buildTools, mirror, assets bool) error {
 			return err
 		}
 	}
+	if buildTools {
+		launcher := filepath.Join(root, "bin", "MCGameLauncher.exe")
+		if err := deploytool.CopyFile(launcher, filepath.Join(root, "client", "MCGameLauncher.exe"), 0o755); err != nil {
+			return err
+		}
+	}
 	for _, name := range []string{"caidat.bat", "install_server.sh", "set_endpoint.ps1"} {
 		if err := deploytool.CopyFile(filepath.Join(root, "scripts", name), filepath.Join(toolsOutDir, name), 0o755); err != nil {
 			return err
@@ -147,7 +153,7 @@ func buildAndStageTools(root, toolsOutDir string) error {
 
 	for _, t := range targets {
 		binPath := filepath.Join(root, "bin", t.name)
-		cmd := exec.Command("go", "build", "-o", binPath, t.pkg)
+		cmd := exec.Command("go", "build", "-trimpath", "-buildvcs=false", "-o", binPath, t.pkg)
 		cmd.Dir = root
 		cmd.Env = append(os.Environ(), "GOOS="+t.goos, "GOARCH=amd64")
 		cmd.Stdout = os.Stdout

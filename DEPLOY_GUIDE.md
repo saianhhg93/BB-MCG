@@ -47,6 +47,8 @@ Trước khi chạy cài đặt, hãy đảm bảo máy đã cài đủ 3 phần
 | **Admin Panel** | `http://localhost:3000` |
 | **Flash Link** | `http://localhost:8888/s/sv/GameLoaders.swf?isExpand=true` |
 
+**Client đi kèm trong git, không cần tải riêng:** `frontend/` chứa đủ client Flash và H5, `docs/flashplayer/` chứa Flash Player, `client/MCGameLauncher.exe` mở thẳng game Flash trên máy đã kéo mã nguồn. Launcher đọc địa chỉ server từ `client/launcher.json`, file này tự tạo khi chạy lần đầu.
+
 ---
 
 ## 4. Cập nhật server đã cài

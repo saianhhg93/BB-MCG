@@ -72,4 +72,6 @@ temp/online_client/
 /supabase/snippets/
 /supabase/seeds/backups/
 /docker/backups/
+/client/launcher.json
+/*.exe
 *.dump
