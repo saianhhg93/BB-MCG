@@ -28,6 +28,7 @@ import (
 
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata/models"
+	pkgerrors "mcgame-server/pkg/errors"
 )
 
 var (
@@ -134,6 +135,9 @@ func (s *Service) MakeMysTre(
 		}
 		if it.CharacterID != charID || it.TemplateID != in.templateID || !itemMatchesQuality(it, in.quality) || it.StackCount < in.count {
 			return nil, ErrMaterialMissing
+		}
+		if it.Guarded() {
+			return nil, pkgerrors.ErrItemGuarded
 		}
 	}
 

@@ -2,6 +2,7 @@
 //
 // The dashboard writes down every row it changes in zz_admin_panel_overrides.sql; the values come from the database. Rows published earlier
 // are remembered, so an edit that was taken back returns to its old text too. Files are saved before they change and can be put back.
+// The Flash file is compared without our own code tag (clientext.go), so installing a newer tag does not block putting files back.
 // The web server may hold a file open for a moment on Windows, so replacing one is tried a few times before it is written in place.
 package deploytool
 
@@ -36,6 +37,8 @@ const (
 	replaceTries    = 10
 	replaceWait     = 200 * time.Millisecond
 )
+
+var ErrNoClientBackup = errors.New("chua co ban luu nao cua client")
 
 var overrideKey = regexp.MustCompile(`(?m)^-- @override-start key=data\.(\w+):(\d+) `)
 
@@ -213,11 +216,14 @@ func writeClientFiles(root string, files map[string][]byte, now time.Time) error
 	}
 	backup := filepath.Join(root, clientBackupDir, now.Format("20060102-150405"))
 	manifest := map[string]string{}
+	var err error
 	for path, content := range all {
 		if err := CopyFile(filepath.Join(root, path), filepath.Join(backup, path), 0o644); err != nil {
 			return err
 		}
-		manifest[path] = contentHash(content)
+		if manifest[path], err = publishedHash(path, content); err != nil {
+			return err
+		}
 	}
 	if err := writeJSON(filepath.Join(backup, backupManifest), manifest); err != nil {
 		return err
@@ -233,7 +239,7 @@ func writeClientFiles(root string, files map[string][]byte, now time.Time) error
 func RestoreClientData(root string) (string, error) {
 	found, err := filepath.Glob(filepath.Join(root, clientBackupDir, "*", backupManifest))
 	if err != nil || len(found) == 0 {
-		return "", errors.Join(err, errors.New("chua co ban luu nao cua client"))
+		return "", errors.Join(err, ErrNoClientBackup)
 	}
 	slices.Sort(found)
 	backup := filepath.Dir(found[len(found)-1])
@@ -253,7 +259,11 @@ func RestoreClientData(root string) (string, error) {
 		if old[path], err = os.ReadFile(filepath.Join(backup, path)); err != nil {
 			return "", err
 		}
-		if contentHash(current) != hash && !bytes.Equal(current, old[path]) {
+		now, err := publishedHash(path, current)
+		if err != nil {
+			return "", err
+		}
+		if now != hash && contentHash(current) != hash && !bytes.Equal(current, old[path]) {
 			return "", fmt.Errorf("%s da bi thay doi sau lan cap nhat nay, khong ghi de", path)
 		}
 	}
@@ -305,6 +315,14 @@ func writeJSON(path string, value any) error {
 		return err
 	}
 	return os.WriteFile(path, content, 0o644)
+}
+
+func publishedHash(path string, content []byte) (string, error) {
+	if path != flashMainFile {
+		return contentHash(content), nil
+	}
+	plain, err := withFlashExtension(content, nil)
+	return contentHash(plain), err
 }
 
 func contentHash(content []byte) string {

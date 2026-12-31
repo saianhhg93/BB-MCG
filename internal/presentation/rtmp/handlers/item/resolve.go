@@ -83,6 +83,9 @@ func (h *Handler) EquResolve(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	if gear.SlotType != domainitem.SlotTypeBag {
 		return refuse(noticeResolveWorn)
 	}
+	if gear.Guarded() {
+		return refuse(pkgerrors.ErrItemGuarded.Error())
+	}
 	color, ok := resolveMaterialColor(gear)
 	if !ok {
 		return refuse(noticeResolveColor)

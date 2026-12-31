@@ -159,6 +159,7 @@ func (h *Handler) AddMail(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 
 	res, err := h.service.SendMail(ctx.Context, charID, req)
 	if err != nil {
+		rtmputils.NoticeGuarded(ctx.Connection, err)
 		h.logger.Warn("addMail failed", zap.Int64("sender_id", charID), zap.Error(err))
 		return false, nil
 	}

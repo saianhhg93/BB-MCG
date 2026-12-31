@@ -258,6 +258,9 @@ func (s *Service) ConsumeItemByID(ctx context.Context, charID int64, itemID int6
 	if it == nil || it.CharacterID != charID {
 		return pkgerrors.ErrItemNotOwned
 	}
+	if err := refuseGuarded(it); err != nil {
+		return err
+	}
 	it.StackCount--
 	if it.StackCount <= 0 {
 		return s.itemRepo.Delete(ctx, it.ID)
@@ -275,6 +278,9 @@ func (s *Service) ConsumeItemStackByID(ctx context.Context, charID int64, itemID
 	}
 	if it == nil || it.CharacterID != charID {
 		return nil, false, pkgerrors.ErrItemNotOwned
+	}
+	if err := refuseGuarded(it); err != nil {
+		return nil, false, err
 	}
 	if it.StackCount < count {
 		return nil, false, pkgerrors.ErrInsufficientFunds
@@ -304,7 +310,7 @@ func (s *Service) ConsumeItemByTemplateIDs(ctx context.Context, charID int64, te
 
 	byTemplate := make(map[int]*item.Item, len(items))
 	for _, it := range items {
-		if _, exists := byTemplate[it.TemplateID]; !exists {
+		if _, exists := byTemplate[it.TemplateID]; !exists && !it.Guarded() {
 			byTemplate[it.TemplateID] = it
 		}
 	}
@@ -517,7 +523,7 @@ func (s *Service) findCarriedItemsByTemplate(ctx context.Context, charID int64, 
 
 	items := make([]*item.Item, 0)
 	for _, it := range append(questItems, bagItems...) {
-		if it.TemplateID != templateID {
+		if it.TemplateID != templateID || it.Guarded() {
 			continue
 		}
 		if tableType != 0 && !itemMatchesTableType(it, tableType) {
@@ -1097,6 +1103,9 @@ func (s *Service) DropItem(ctx context.Context, charID int64, itemID int64) (*it
 	if it.CharacterID != charID {
 		return nil, pkgerrors.ErrItemNotOwned
 	}
+	if err := refuseGuarded(it); err != nil {
+		return nil, err
+	}
 
 	if err := s.itemRepo.Delete(ctx, itemID); err != nil {
 		return nil, err
@@ -1381,6 +1390,9 @@ func (s *Service) UseItemOnTarget(ctx context.Context, charID int64, slotID int6
 
 	if hasUsageHint(it.TemplateID) {
 		return nil, pkgerrors.ErrCannotUseItem
+	}
+	if err := refuseGuarded(it); err != nil {
+		return nil, err
 	}
 
 	// For target items (like identification scrolls), consume the item
@@ -2184,7 +2196,7 @@ func (s *Service) ConsumeItemByTemplateID(ctx context.Context, charID int64, tem
 
 	var targetItem *item.Item
 	for _, it := range items {
-		if it.TemplateID == templateID {
+		if it.TemplateID == templateID && !it.Guarded() {
 			targetItem = it
 			break
 		}
@@ -2541,6 +2553,9 @@ func (s *Service) ConsumeItemStack(ctx context.Context, charID, itemID int64, co
 	if err != nil {
 		return nil, false, err
 	}
+	if err := refuseGuarded(it); err != nil {
+		return nil, false, err
+	}
 	if it.StackCount < count {
 		return nil, false, pkgerrors.ErrInvalidInput
 	}
@@ -2616,7 +2631,7 @@ func (s *Service) ConsumeItemsByTemplateID(ctx context.Context, charID int64, te
 		return false, err
 	}
 	for _, it := range items {
-		if it.TemplateID == templateID && it.StackCount >= count {
+		if it.TemplateID == templateID && it.StackCount >= count && !it.Guarded() {
 			it.StackCount -= count
 			if it.StackCount <= 0 {
 				return true, s.itemRepo.Delete(ctx, it.ID)

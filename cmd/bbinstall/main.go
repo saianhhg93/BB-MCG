@@ -147,6 +147,10 @@ func run() error {
 		fmt.Println("[OK] Da sinh frontend/s/sv/profile/config.xml tu config.xml.template.")
 	}
 
+	if _, err := deploytool.InstallClientExtension(absDir); err != nil {
+		fmt.Printf("[CANH BAO] Chua cai duoc nut Bao ve vao game: %v\n", err)
+	}
+
 	installedEnv, _ := deploytool.ReadEnvMap(envPath)
 	h5Res, h5Err := deploytool.UpdateH5Assets(context.Background(), absDir, installedEnv, *h5Source,
 		func(f string, a ...any) { fmt.Printf("[H5] "+f+"\n", a...) })

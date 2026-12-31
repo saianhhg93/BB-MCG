@@ -356,6 +356,9 @@ func (s *Service) validateLockItems(ctx context.Context, charID int64, itemIDs m
 		if it.IsBound {
 			return nil, fmt.Errorf("bound items cannot be traded")
 		}
+		if it.Guarded() {
+			return nil, pkgerrors.ErrItemGuarded
+		}
 
 		dto := it.ToDTO()
 		items[slot] = &offeredItem{
@@ -555,6 +558,9 @@ func (s *Service) resolveTradeItems(ctx context.Context, ownerID int64, items ma
 		}
 		if it.IsBound {
 			return nil, fmt.Errorf("bound items cannot be traded")
+		}
+		if it.Guarded() {
+			return nil, pkgerrors.ErrItemGuarded
 		}
 		resolved[slot] = it
 	}

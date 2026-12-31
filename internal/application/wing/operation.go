@@ -56,6 +56,9 @@ func (o *operation) take(ctx context.Context, it *domainitem.Item, count int) er
 	if it == nil {
 		return pkgerrors.ErrItemNotFound
 	}
+	if it.Guarded() {
+		return pkgerrors.ErrItemGuarded
+	}
 	record := o.record(it.ID)
 	if record == nil {
 		record = &spentStack{before: cloneWing(it), after: cloneWing(it)}

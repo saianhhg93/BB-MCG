@@ -68,6 +68,9 @@ func (s *Service) findOwnedBagItem(ctx context.Context, charID, itemID int64) (*
 	if it.SlotType != domainitem.SlotTypeBag || it.StackCount <= 0 {
 		return nil, pkgerrors.ErrItemNotFound
 	}
+	if it.Guarded() {
+		return nil, newPetOperationError(pkgerrors.ErrItemGuarded.Error(), pkgerrors.ErrItemGuarded)
+	}
 	return it, nil
 }
 
@@ -75,6 +78,9 @@ func (s *Service) consumeBagStack(ctx context.Context, it *domainitem.Item, coun
 	use := PetMaterialUse{ItemID: it.ID, SID: it.CalculateSID(), Remaining: it.StackCount - count}
 	if count <= 0 || use.Remaining < 0 {
 		return PetMaterialUse{}, pkgerrors.ErrInsufficientItems
+	}
+	if it.Guarded() {
+		return PetMaterialUse{}, pkgerrors.ErrItemGuarded
 	}
 	if use.Remaining == 0 {
 		return use, s.itemRepo.Delete(ctx, it.ID)
@@ -90,7 +96,7 @@ func (s *Service) consumeBagTemplate(ctx context.Context, charID int64, template
 	stacks := make([]*domainitem.Item, 0, len(items))
 	total := 0
 	for _, it := range items {
-		if it != nil && it.TemplateID == templateID && it.StackCount > 0 {
+		if it != nil && it.TemplateID == templateID && it.StackCount > 0 && !it.Guarded() {
 			stacks = append(stacks, it)
 			total += it.StackCount
 		}

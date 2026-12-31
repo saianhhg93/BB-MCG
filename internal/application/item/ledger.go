@@ -51,6 +51,9 @@ func (l *Ledger) Take(ctx context.Context, itemID int64, count int) error {
 	if err != nil {
 		return err
 	}
+	if err := refuseGuarded(it); err != nil {
+		return err
+	}
 	if it.StackCount < count {
 		return pkgerrors.ErrInsufficientFunds
 	}

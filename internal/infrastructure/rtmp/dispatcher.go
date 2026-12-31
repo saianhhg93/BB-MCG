@@ -365,6 +365,8 @@ func ErrorToResponse(err error) *RPCResponse {
 		return NewErrorResponse(400, "Không đủ ô trống.")
 	case pkgerrors.Is(err, pkgerrors.ErrCannotUseItem):
 		return NewErrorResponse(400, "Vật phẩm này không thể sử dụng trực tiếp.")
+	case pkgerrors.Is(err, pkgerrors.ErrItemGuarded):
+		return NewErrorResponse(400, pkgerrors.ErrItemGuarded.Error())
 	case pkgerrors.Is(err, pkgerrors.ErrInBattle):
 		return NewErrorResponse(400, "Đang trong trận chiến.")
 	case pkgerrors.Is(err, pkgerrors.ErrRateLimited):

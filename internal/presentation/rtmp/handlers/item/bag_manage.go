@@ -54,6 +54,9 @@ func (h *Handler) DropItem(ctx *rtmp.RPCContext, args []interface{}) (interface{
 
 	_, err = h.itemService.DropItem(ctx.Context, characterID, itemID)
 	if err != nil {
+		if rtmputils.NoticeGuarded(ctx.Connection, err) {
+			return map[string]interface{}{"success": false}, nil
+		}
 		return rtmp.ErrorToResponse(err), nil
 	}
 

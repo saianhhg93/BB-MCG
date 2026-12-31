@@ -119,6 +119,11 @@ func pickVal(a, b string) string {
 }
 
 func publishClientData(ctx context.Context, db deploytool.DBBootstrapOptions) {
+	if added, err := deploytool.InstallClientExtension(db.RepoRoot); err != nil {
+		fmt.Printf("[CHU Y] Chua cai duoc nut Bao ve vao game (server van cap nhat tiep): %v\n", err)
+	} else if len(added) > 0 {
+		fmt.Println("[OK] Da cai nut Bao ve vao tui do (Flash va H5).")
+	}
 	res, err := deploytool.PublishClientData(ctx, db, time.Now())
 	if err != nil {
 		fmt.Printf("[CHU Y] Chua dua duoc vat pham da sua vao game (server van cap nhat tiep): %v\n", err)

@@ -1,5 +1,6 @@
 // Brings names, pictures, descriptions and stats that were edited in the dashboard into the Flash and H5 game files: bb-client
-// Running it again changes nothing. bb-client -revert puts back the files from before the last change.
+// It also installs the "Bảo vệ" button of the bag. Running it again changes nothing.
+// bb-client -revert puts back the files from before the last change and takes the button out.
 package main
 
 import (
@@ -18,7 +19,7 @@ import (
 func main() {
 	noPause := flag.Bool("no-pause", false, "Khong cho nhan Enter khi ket thuc")
 	dir := flag.String("dir", "", "Thu muc cai dat BB MCG (mac dinh tu tim)")
-	revert := flag.Bool("revert", false, "Tra lai file game truoc lan cap nhat gan nhat")
+	revert := flag.Bool("revert", false, "Tra lai file game truoc lan cap nhat gan nhat va go nut Bao ve")
 	flag.Parse()
 
 	err := run(*dir, *revert)
@@ -48,11 +49,14 @@ func run(dir string, revert bool) error {
 		return errors.New("khong tim thay thu muc cai dat; hay them -dir <duong dan>")
 	}
 	if revert {
-		backup, err := deploytool.RestoreClientData(root)
-		if err == nil {
-			fmt.Printf("[OK] Da tra lai file game tu %s\n", backup)
-		}
-		return err
+		return putBack(root)
+	}
+	added, err := deploytool.InstallClientExtension(root)
+	if err != nil {
+		return fmt.Errorf("khong cai duoc nut Bao ve: %w", err)
+	}
+	if len(added) > 0 {
+		fmt.Println("[OK] Da cai nut Bao ve vao tui do (Flash va H5).")
 	}
 	env, err := deploytool.ReadEnvMap(filepath.Join(root, "docker", ".env"))
 	if err != nil {
@@ -76,4 +80,23 @@ func run(dir string, revert bool) error {
 	}
 	fmt.Println("Nguoi choi can tai lai trang (H5) hoac mo lai game (Flash) de thay thay doi.")
 	return nil
+}
+
+func putBack(root string) error {
+	backup, err := deploytool.RestoreClientData(root)
+	if err != nil && !errors.Is(err, deploytool.ErrNoClientBackup) {
+		return err
+	}
+	if err == nil {
+		fmt.Printf("[OK] Da tra lai file game tu %s\n", backup)
+	}
+	removed, removeErr := deploytool.RemoveClientExtension(root)
+	if removeErr != nil {
+		return removeErr
+	}
+	if len(removed) > 0 {
+		fmt.Println("[OK] Da go nut Bao ve khoi Flash va H5. Chay lai bb-client hoac bb-update se cai lai.")
+		return nil
+	}
+	return err
 }

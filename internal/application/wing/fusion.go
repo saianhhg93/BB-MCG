@@ -59,6 +59,9 @@ func (s *Service) WingJoin(ctx context.Context, charID, mainID int64, subIDs []i
 		return failedFusion(nil), ErrWingFusionMain
 	}
 	subs, mismatched, err := s.validateSubWings(ctx, charID, mainWing, subIDs, false)
+	if errors.Is(err, pkgerrors.ErrItemGuarded) {
+		return failedFusion(mainWing), err
+	}
 	if err != nil || len(subs) != wingJoinSubCount {
 		return failedFusion(mainWing), ErrWingFusionSubs
 	}
@@ -78,6 +81,9 @@ func (s *Service) WingSeniorJoin(ctx context.Context, charID, mainID int64, subI
 		return failedFusion(nil), ErrWingFusionMain
 	}
 	subs, _, err := s.validateSubWings(ctx, charID, mainWing, subIDs, true)
+	if errors.Is(err, pkgerrors.ErrItemGuarded) {
+		return failedFusion(mainWing), err
+	}
 	if err != nil {
 		return failedFusion(mainWing), ErrWingFusionSubs
 	}
@@ -105,6 +111,9 @@ func (s *Service) validateSubWings(ctx context.Context, charID int64, mainWing *
 		sub, _, err := s.resolveWingItem(ctx, charID, id)
 		if err != nil {
 			return nil, 0, err
+		}
+		if sub.Guarded() {
+			return nil, 0, pkgerrors.ErrItemGuarded
 		}
 		if sub.SlotType != domainitem.SlotTypeBag || sub.ColorCode != mainWing.ColorCode {
 			return nil, 0, pkgerrors.ErrInvalidInput

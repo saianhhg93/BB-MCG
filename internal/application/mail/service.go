@@ -141,6 +141,9 @@ func (s *Service) SendMail(ctx context.Context, senderID int64, req SendRequest)
 		if it.IsBound || it.SlotType == domainitem.SlotTypeEquipped {
 			return nil, errors.New("cannot attach bound or equipped item")
 		}
+		if it.Guarded() {
+			return nil, pkgerrors.ErrItemGuarded
+		}
 		attachedItem = it
 		removedSID = it.CalculateSID()
 		packedProps := domainitem.PackTransferProperties(it, nil)

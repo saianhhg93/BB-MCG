@@ -5,6 +5,7 @@ import (
 	"fmt"
 	appshop "mcgame-server/internal/application/shop"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	"strconv"
 
 	"go.uber.org/zap"
@@ -110,6 +111,9 @@ func (h *Handler) SellItem(ctx *rtmp.RPCContext, args []interface{}) (interface{
 	charID, _ := strconv.ParseInt(ctx.CharacterID, 10, 64)
 
 	res, err := h.shopService.SellItem(ctx.Context, charID, inventoryItemID)
+	if rtmputils.NoticeGuarded(ctx.Connection, err) {
+		return false, nil
+	}
 	if err != nil {
 		return nil, err
 	}

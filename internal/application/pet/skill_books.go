@@ -81,7 +81,7 @@ func (s *Service) LearnSkillFromBook(ctx context.Context, charID int64, petID in
 		}
 		return nil, err
 	}
-	if bookItem == nil || bookItem.CharacterID != charID || bookItem.StackCount <= 0 {
+	if bookItem == nil || bookItem.CharacterID != charID || bookItem.StackCount <= 0 || bookItem.Guarded() {
 		return nil, newPetSkillBookError(PetSkillBookFailureInput, -1, nil)
 	}
 

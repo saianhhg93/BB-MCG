@@ -156,6 +156,8 @@ func (h *Handler) MakeMysTre(ctx *rtmp.RPCContext, args []interface{}) (interfac
 				msg = "Bạn chưa học công thức Mật Bảo này."
 			case errors.Is(err, appmystre.ErrMaterialMissing):
 				msg = "Nguyên liệu chế tạo không đủ hoặc sai phẩm chất."
+			case errors.Is(err, pkgerrors.ErrItemGuarded):
+				msg = err.Error()
 			case errors.Is(err, appmystre.ErrMakeCapReached):
 				msg = "Đã hết lượt chế tạo Mật Bảo hôm nay."
 			}

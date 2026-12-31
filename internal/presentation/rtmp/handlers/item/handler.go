@@ -253,6 +253,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("getChongZhuProp", h.GetChongZhuProp)
 	dispatcher.Register("updateChongZhu", h.UpdateChongZhu)
 	dispatcher.Register("bindItem", h.BindItem)
+	dispatcher.Register("changeLock", h.ChangeLock)
 	dispatcher.Register("changeName", h.ChangeName)
 	dispatcher.Register("changePrefix", h.ChangePrefix)
 	dispatcher.Register("sureChangePrefix", h.SureChangePrefix)

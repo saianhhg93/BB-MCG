@@ -9,6 +9,7 @@ import (
 	appwing "mcgame-server/internal/application/wing"
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/infrastructure/rtmp"
+	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
 )
@@ -43,7 +44,8 @@ func (h *Handler) runFusion(ctx *rtmp.RPCContext, args []interface{}, fuse fusio
 			zap.Int64("char_id", charID), zap.Int64("main_id", mainID), zap.Error(fuseErr))
 	}
 	if ctx.Connection != nil {
-		if errors.Is(fuseErr, appwing.ErrWingFusionMain) || errors.Is(fuseErr, appwing.ErrWingFusionSubs) {
+		if errors.Is(fuseErr, appwing.ErrWingFusionMain) || errors.Is(fuseErr, appwing.ErrWingFusionSubs) ||
+			errors.Is(fuseErr, pkgerrors.ErrItemGuarded) {
 			_ = ctx.Connection.SendCallback("onSystemMidMsg", fuseErr.Error())
 		}
 		h.pushFusionSlots(ctx.Connection, outcome)

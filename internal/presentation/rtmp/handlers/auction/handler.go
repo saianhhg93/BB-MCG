@@ -11,6 +11,7 @@ import (
 	appitem "mcgame-server/internal/application/item"
 	domainauction "mcgame-server/internal/domain/auction"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
 	"go.uber.org/zap"
 )
@@ -161,6 +162,7 @@ func (h *Handler) processCreate(ctx *rtmp.RPCContext, charID int64, payload map[
 
 	res, err := h.service.CreateAuction(ctx.Context, charID, req)
 	if err != nil {
+		rtmputils.NoticeGuarded(ctx.Connection, err)
 		h.logger.Warn("addAuction failed", zap.Int64("char_id", charID), zap.Error(err))
 		return false
 	}

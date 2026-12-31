@@ -36,6 +36,7 @@ import (
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
@@ -155,6 +156,13 @@ func (h *Handler) ExchangeItem(ctx *rtmp.RPCContext, args []interface{}) (interf
 	for _, it := range inventory {
 		if it != nil {
 			invByID[it.ID] = it
+		}
+	}
+
+	for _, id := range itemIDs {
+		if invByID[id].Guarded() {
+			rtmputils.NoticeGuarded(ctx.Connection, pkgerrors.ErrItemGuarded)
+			return nil, nil
 		}
 	}
 

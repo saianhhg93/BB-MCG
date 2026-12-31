@@ -56,6 +56,7 @@ var (
 var (
 	ErrItemNotFound       = errors.New("item not found")
 	ErrItemNotOwned       = errors.New("item not owned by character")
+	ErrItemGuarded        = errors.New("Món này đang được bảo vệ, hãy gỡ bảo vệ trước.")
 	ErrInvalidSlot        = errors.New("invalid slot")
 	ErrCannotEquip        = errors.New("cannot equip item")
 	ErrCannotUnequip      = errors.New("cannot unequip item")
@@ -100,7 +101,7 @@ var expectedErrors = []error{
 	ErrCharacterNotFound, ErrCharacterNotOwned, ErrServerMaintenance, ErrServerFull, ErrLoginLocked,
 	ErrNPCNotFound, ErrSceneItemNotFound, ErrSceneItemExpired,
 	ErrCannotPickup, ErrInvalidTeleport,
-	ErrItemNotFound, ErrItemNotOwned, ErrInvalidSlot,
+	ErrItemNotFound, ErrItemNotOwned, ErrItemGuarded, ErrInvalidSlot,
 	ErrCannotEquip, ErrCannotUnequip, ErrItemBroken,
 	ErrCannotStack, ErrCannotUseItem, ErrInvalidTempBagItem,
 	ErrMethodNotFound, ErrRateLimited, ErrInvalidArgs,

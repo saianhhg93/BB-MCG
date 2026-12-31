@@ -105,7 +105,7 @@ func (s *Service) consumePetSkillDeleteItem(ctx context.Context, charID int64) (
 		}
 
 		for _, item := range items {
-			if item == nil || item.TemplateID != petSkillDeleteItemTemplateID || item.StackCount <= 0 {
+			if item == nil || item.TemplateID != petSkillDeleteItemTemplateID || item.StackCount <= 0 || item.Guarded() {
 				continue
 			}
 

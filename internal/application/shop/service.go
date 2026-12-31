@@ -15,6 +15,7 @@ import (
 	pkgitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
+	pkgerrors "mcgame-server/pkg/errors"
 	"mcgame-server/pkg/gametime"
 
 	"github.com/google/uuid"
@@ -555,6 +556,9 @@ func (s *shopService) SellItem(ctx context.Context, characterID int64, inventory
 	}
 	if it.CharacterID != characterID || it.SlotType != pkgitem.SlotTypeBag || it.StackCount <= 0 {
 		return nil, errors.New("item cannot be sold")
+	}
+	if it.Guarded() {
+		return nil, pkgerrors.ErrItemGuarded
 	}
 	unitPrice := s.resolveSellUnitPrice(it)
 	totalValue, ok := mulInt64Checked(unitPrice, int64(it.StackCount))

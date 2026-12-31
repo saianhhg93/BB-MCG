@@ -10,6 +10,7 @@ import (
 	domainauction "mcgame-server/internal/domain/auction"
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
+	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
 )
@@ -67,6 +68,10 @@ func (s *Service) CreateAuction(ctx context.Context, sellerID int64, req domaina
 	}
 	if it.IsBound || it.SlotType == domainitem.SlotTypeEquipped {
 		return nil, &UserError{Code: "item_bound", Message: "Không thể đấu giá vật phẩm đang khóa hoặc đang trang bị."}
+	}
+
+	if it.Guarded() {
+		return nil, pkgerrors.ErrItemGuarded
 	}
 
 	beforeRows, err := s.repo.ListActiveBySeller(ctx, sellerID)

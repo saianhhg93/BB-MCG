@@ -156,7 +156,7 @@ func (s *Service) UseOrConsumePreferredItem(ctx context.Context, charID int64, t
 			continue
 		}
 		for _, it := range items {
-			if it == nil || it.TemplateID != templateID {
+			if it == nil || it.Guarded() || it.TemplateID != templateID {
 				continue
 			}
 			expMs := ResolveItemExpiryMs(it, tpl)
@@ -173,7 +173,7 @@ func (s *Service) UseOrConsumePreferredItem(ctx context.Context, charID int64, t
 	}
 	for _, templateID := range templateIDs {
 		for _, it := range items {
-			if it == nil || it.TemplateID != templateID {
+			if it == nil || it.Guarded() || it.TemplateID != templateID {
 				continue
 			}
 			var tpl *models.ItemTemplateTemplate
