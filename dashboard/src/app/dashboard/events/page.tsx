@@ -6,6 +6,7 @@ import { toast } from "sonner"
 
 import { ActivityScheduleCard } from "@/components/events/activity-schedule"
 import { EventDialog } from "@/components/events/event-dialog"
+import { GoldDiggingCard } from "@/components/events/gold-digging"
 import { WeekCalendar } from "@/components/events/week-calendar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -242,6 +243,7 @@ export default function EventsPage() {
             </Card>
 
             <ActivityScheduleCard />
+            <GoldDiggingCard />
 
             <EventDialog
                 key={`${editing?.id ?? "new"}-${dialogOpen}`}

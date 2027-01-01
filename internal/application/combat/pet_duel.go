@@ -63,7 +63,7 @@ func (s *Service) SimulatePetDuel(challenger, defender []petarena.DuelUnit, duel
 func (s *Service) addPetDuelTeam(battle *domaincombat.Battle, getter domaincombat.SkillGetter, team []petarena.DuelUnit, side domaincombat.Side) []petDuelActor {
 	actors := make([]petDuelActor, 0, len(team))
 	for _, unit := range team {
-		if unit.Pet == nil || unit.Seat < petarena.DuelFirstSeat || unit.Seat > petarena.DuelLastSeat {
+		if unit.Pet == nil || unit.Seat < petarena.FieldFirstSeat || unit.Seat > petarena.DuelLastSeat {
 			continue
 		}
 		fighter := unit.Pet.Clone()

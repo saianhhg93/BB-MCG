@@ -105,3 +105,27 @@ func TestFix42CarvingBonusesReachDuelPets(t *testing.T) {
 		t.Fatalf("no carving must give nothing: %+v", other)
 	}
 }
+
+func TestFieldFormationUsesTenSeatsAndEightPets(t *testing.T) {
+	repo := &duelPetRepo{}
+	pairs := []interface{}{}
+	for i := 1; i <= 9; i++ {
+		repo.pets = append(repo.pets, duelMember(int64(i), 100+i, 90+i, 1.9, true))
+		pairs = append(pairs, string(rune('0'+i)), i)
+	}
+	svc, ctx := NewService(repo, zap.NewNop()), context.Background()
+	rules := DuelRules{OwnerLevel: 95, Seats: 8, FullField: true, MinTopGrowth: 1.9}
+	if err := svc.CheckDuelFormation(ctx, 1, seats(pairs...), rules); !errors.Is(err, ErrDuelTooMany) {
+		t.Fatalf("nine pets: %v", err)
+	}
+	eight := seats(append([]interface{}{"0", 1}, pairs[2:16]...)...)
+	if err := svc.CheckDuelFormation(ctx, 1, eight, rules); err != nil {
+		t.Fatal(err)
+	}
+	if team, err := svc.FieldTeam(ctx, 1, eight); err != nil || len(team) != 8 || team[0].Seat != 0 {
+		t.Fatalf("team %v %v", team, err)
+	}
+	if roster, err := svc.FieldRoster(ctx, 1, 90); err != nil || len(roster) != 5 || roster[0].Level != 95 {
+		t.Fatalf("roster %v %v", roster, err)
+	}
+}

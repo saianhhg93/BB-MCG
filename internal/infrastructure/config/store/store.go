@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"mcgame-server/internal/domain/activitytime"
+	"mcgame-server/internal/domain/golddigging"
 	"mcgame-server/pkg/guard"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -360,6 +361,7 @@ func (s *Store) refreshKV(ctx context.Context, table string) error {
 			snap.GoldMultiplier = decodeFloat(values["gold_multiplier"], defaults.GoldMultiplier)
 			snap.Rates = decodeRateTuning(values)
 			activitytime.Apply(values["activity_schedule"])
+			golddigging.Apply(values["gold_digging"])
 			snap.ScheduleBossEnabled = decodeBool(values["schedule_boss_enabled"], defaults.ScheduleBossEnabled)
 			snap.WorldBossStrictWindow = decodeBool(values["worldboss_strict_window"], defaults.WorldBossStrictWindow)
 			tickSeconds := decodeInt(values["schedule_boss_tick_seconds"], int(defaults.ScheduleBossTick/time.Second))

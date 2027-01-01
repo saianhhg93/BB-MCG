@@ -47,6 +47,7 @@ import (
 	appfarm "mcgame-server/internal/application/farm"
 	appfestival "mcgame-server/internal/application/festival"
 	appfishing "mcgame-server/internal/application/fishing"
+	appgolddigging "mcgame-server/internal/application/golddigging"
 	appflop "mcgame-server/internal/application/floppass"
 	appgroup "mcgame-server/internal/application/group"
 	appguild "mcgame-server/internal/application/guild"
@@ -144,6 +145,7 @@ import (
 	fairyhandler "mcgame-server/internal/presentation/rtmp/handlers/fairy"
 	farmhandler "mcgame-server/internal/presentation/rtmp/handlers/farm"
 	fishinghandler "mcgame-server/internal/presentation/rtmp/handlers/fishing"
+	golddigginghandler "mcgame-server/internal/presentation/rtmp/handlers/golddigging"
 	floppasshandler "mcgame-server/internal/presentation/rtmp/handlers/floppass"
 	gamedatahandler "mcgame-server/internal/presentation/rtmp/handlers/gamedata"
 	grouphandler "mcgame-server/internal/presentation/rtmp/handlers/group"
@@ -389,6 +391,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	petArenaService := apppetarena.NewService(petArenaRepo, log)
 	petArenaService.SetCharacterRepository(characterRepo)
 	petArenaService.SetDuelDependencies(petService, combatService)
+	openKingArena(petArenaService, log)
 	questService := appquest.NewService(questRepo, log)
 	questService.SetGameDataManager(gameDataManager)
 	questService.SetCharacterRepository(characterRepo)
@@ -1349,6 +1352,9 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	shopService.SetFishingContestDesk(fishingService)
 	npcHandler.SetFishingContest(fishingHandler)
 	sceneHandler.AddEventSpawns(fishingHandler)
+
+	goldDiggingService := appgolddigging.NewService(postgres.NewGoldDiggingRepository(gameDb), charService, itemService, log)
+	golddigginghandler.NewHandler(goldDiggingService, itemService).RegisterHandlers(dispatcher)
 
 	magicKingService := appmagicking.NewService(phase5SunkenMKRepo, characterRepo, petRepo, rewardDelivery, log)
 	magicKingHandler := magickinghandler.NewHandler(magicKingService, rtmpServer.GetSceneManager())

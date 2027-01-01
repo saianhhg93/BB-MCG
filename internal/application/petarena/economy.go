@@ -19,19 +19,23 @@ const (
 )
 
 func (s *Service) buy(ctx context.Context, entry *petarena.Entry, cost int, apply func()) (*domainchar.Character, error) {
+	return s.spend(ctx, entry, domainchar.BasicCurrencyGold, cost, ErrGold, apply)
+}
+
+func (s *Service) spend(ctx context.Context, entry *petarena.Entry, currency, cost int, short error, apply func()) (*domainchar.Character, error) {
 	char, err := s.character(ctx, entry.CharacterID)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := char.DeductBasicCurrency(domainchar.BasicCurrencyGold, int64(cost)); err != nil {
-		return nil, ErrGold
+	if _, err := char.DeductBasicCurrency(currency, int64(cost)); err != nil {
+		return nil, short
 	}
 	if err := s.charRepo.Update(ctx, char); err != nil {
 		return nil, err
 	}
 	apply()
 	if err := s.arenaRepo.SaveEntry(ctx, entry); err != nil {
-		_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyGold, int64(cost))
+		_, _ = char.AddBasicCurrency(currency, int64(cost))
 		if refundErr := s.charRepo.Update(ctx, char); refundErr != nil {
 			s.logger.Error("pet arena refund failed", zap.Int64("character_id", char.ID), zap.Int("gold", cost), zap.Error(refundErr))
 		}

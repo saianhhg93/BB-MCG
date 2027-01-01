@@ -259,3 +259,11 @@ func TestLevelRegions(t *testing.T) {
 		}
 	}
 }
+
+func (f *fakeTeams) FieldTeam(ctx context.Context, id int64, conf map[string]interface{}) ([]petarena.DuelUnit, error) {
+	return f.DuelTeam(ctx, id, conf)
+}
+
+func (f *fakeTeams) FieldRoster(context.Context, int64, int) ([]*domainpet.Pet, error) {
+	return nil, nil
+}

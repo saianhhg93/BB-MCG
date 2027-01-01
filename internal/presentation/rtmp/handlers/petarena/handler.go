@@ -26,11 +26,12 @@ type Handler struct {
 	ppveReplay       PPVEReplayProvider
 	dailyActRecorder DailyTaskRecorder
 	connections      ConnectionFinder
+	replays          replayQueue
 	logger           *zap.Logger
 }
 
 func NewHandler(arenaService *apppetarena.Service, logger *zap.Logger) *Handler {
-	return &Handler{arenaService: arenaService, logger: logger}
+	return &Handler{arenaService: arenaService, logger: logger, replays: replayQueue{delay: replayRoundsDelay}}
 }
 
 func (h *Handler) SetPPVEReplayProvider(provider PPVEReplayProvider) {
@@ -72,4 +73,5 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("replayPetPVEFight", h.ReplayPetPVEFight)
 	dispatcher.Register("getLastPetArenaRank", h.GetLastPetArenaRank)
 	dispatcher.Register("getLastPetArenaRankActivity", h.GetLastPetArenaRankActivity)
+	h.registerKing(dispatcher)
 }

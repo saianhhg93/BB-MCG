@@ -4,6 +4,7 @@ package petarena
 import (
 	"reflect"
 	"testing"
+	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -97,6 +98,9 @@ func TestArenaFlowFlashAndH5(t *testing.T) {
 		hero.Connection = w.online["55"]
 		if ok, err := w.handler.ReplayPetFight(hero, []interface{}{"1"}); err != nil || ok != true {
 			t.Fatalf("replay = %v %v", ok, err)
+		}
+		for wait := 0; wait < 100 && len(w.wires["55"].methods()) < 2; wait++ {
+			time.Sleep(10 * time.Millisecond)
 		}
 		if got := w.wires["55"].methods(); !reflect.DeepEqual(got, []string{"onBattleReplay", "onBattlePlayList"}) {
 			t.Fatalf("ws=%v replay pushes %v", ws, got)

@@ -135,9 +135,3 @@ func (h *Handler) ReplayPetPVEFight(ctx *rtmp.RPCContext, args []interface{}) (i
 	h.push(ctx, "onSystemMidMsg", "Không tìm thấy chiến báo!")
 	return false, nil
 }
-
-func (h *Handler) sendReplay(ctx *rtmp.RPCContext, start map[string]interface{}, rounds []interface{}) (interface{}, error) {
-	h.push(ctx, "onBattleReplay", start)
-	h.push(ctx, "onBattlePlayList", rounds)
-	return true, nil
-}

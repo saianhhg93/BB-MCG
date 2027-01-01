@@ -199,6 +199,7 @@ func newArenaWorld() *arenaWorld {
 	svc.SetCharacterRepository(w.chars)
 	svc.SetDuelDependencies(scriptedDuel{}, scriptedDuel{})
 	w.handler = NewHandler(svc, zap.NewNop())
+	w.handler.replays.delay = 0
 	w.handler.SetDailyActRecorder(w.tasks)
 	w.handler.SetConnectionFinder(w.online)
 	return w
@@ -226,4 +227,12 @@ func assertAMF0(t *testing.T, label string, value interface{}) {
 	if err := amf0.NewEncoder(&buf).Encode(value); err != nil {
 		t.Fatalf("%s failed AMF0 encode: %v", label, err)
 	}
+}
+
+func (d scriptedDuel) FieldTeam(ctx context.Context, id int64, conf map[string]interface{}) ([]domainarena.DuelUnit, error) {
+	return d.DuelTeam(ctx, id, conf)
+}
+
+func (scriptedDuel) FieldRoster(context.Context, int64, int) ([]*domainpet.Pet, error) {
+	return []*domainpet.Pet{{ID: 9007199254740993, Name: "Mèo", Level: 90, TemplateID: 5, GrowRate: 1.9}}, nil
 }

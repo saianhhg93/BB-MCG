@@ -87,3 +87,30 @@ func TestFix42PetDuelTargetCodes(t *testing.T) {
 		}
 	}
 }
+
+func TestEightAgainstEightFillsBothRows(t *testing.T) {
+	svc := &Service{}
+	team := func(first int64, owner int64) []petarena.DuelUnit {
+		units := make([]petarena.DuelUnit, 0, 8)
+		for i, seat := range []int{0, 1, 2, 3, 5, 6, 7, 9} {
+			units = append(units, petarena.DuelUnit{Pet: duelPet(first+int64(i), 90, 1500), OwnerID: owner, Seat: seat})
+		}
+		return units
+	}
+	result := svc.SimulatePetDuel(team(1, 5), team(101, 6), "king")
+	cList, _ := result.Replay.Start["cList"].(map[string]interface{})
+	if len(cList) != 16 || cList["0"] == nil || cList["9"] == nil || cList["10"] == nil || cList["19"] == nil {
+		t.Fatalf("seats %v", cList)
+	}
+	if len(result.Replay.Rounds) < 2 {
+		t.Fatal("no rounds")
+	}
+	guard := []petarena.DuelCommand{{Action: domaincombat.ClientActionDefend}}
+	a, b := team(1, 5), team(101, 6)
+	for i := range a {
+		a[i].Commands, b[i].Commands = guard, guard
+	}
+	if result := svc.SimulatePetDuel(a, b, "limit"); result.ChallengerWon || !result.Unfinished {
+		t.Fatalf("after 24 rounds: %+v", result)
+	}
+}
