@@ -40,10 +40,10 @@ type RepairResult struct {
 
 // UpdateLimitResult contains purchase limit information
 type UpdateLimitResult struct {
-	DayDict   map[string]int `json:"dayDict"`
-	WeekDict  map[string]int `json:"weekDict"`
-	MonthDict map[string]int `json:"monthDict"`
-	TotalDict map[string]int `json:"totalDict"`
+	DayDict   map[string]int `json:"dayDict" amf0:"dayDict"`
+	WeekDict  map[string]int `json:"weekDict" amf0:"weekDict"`
+	MonthDict map[string]int `json:"monthDict" amf0:"monthDict"`
+	TotalDict map[string]int `json:"totalDict" amf0:"totalDict"`
 }
 
 // ChangeMoneyTypeResult contains the result of changing money type

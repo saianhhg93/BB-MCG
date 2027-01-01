@@ -1,5 +1,5 @@
 // The question window of stage 2. Both clients draw questions from their own copy of the table, so only ids are sent, and a right
-// answer earns nothing by itself: it only counts towards passing the stage.
+// answer earns nothing by itself: it only counts towards passing the stage. The list goes out keyed by number, H5 refuses a plain list.
 package skypark
 
 import (
@@ -16,7 +16,11 @@ func quizView(leaderID int64, quiz *app.Quiz, members []int64) map[string]interf
 	for _, id := range members {
 		process[strconv.FormatInt(id, 10)] = quiz.Done[id]
 	}
-	return map[string]interface{}{"leader_cid": leaderID, "qList": quiz.Questions, "process": process}
+	questions := make(map[string]interface{}, len(quiz.Questions))
+	for i, id := range quiz.Questions {
+		questions[strconv.Itoa(i)] = id
+	}
+	return map[string]interface{}{"leader_cid": leaderID, "qList": questions, "process": process}
 }
 
 func (h *Handler) AnswerMQDT(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {

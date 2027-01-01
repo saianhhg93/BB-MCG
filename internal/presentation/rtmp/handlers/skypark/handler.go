@@ -197,7 +197,7 @@ func (h *Handler) enter(ctx *rtmp.RPCContext, charID int64) string {
 	for _, id := range ids {
 		h.bringIn(run, id)
 		if conn := h.conn(id); conn != nil {
-			_ = conn.SendCallback("onOpenTKYYHInfoPanel")
+			_ = conn.SendCallback("onOpenTKYYHInfoPanel", true)
 		}
 	}
 	return ""

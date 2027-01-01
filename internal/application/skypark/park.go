@@ -120,6 +120,14 @@ func (h *Hunt) Tries() int {
 	return tries
 }
 
+func chestShift(slot int) int {
+	side := (slot + 1) / 2 * chestGap
+	if slot%2 == 0 {
+		return -side
+	}
+	return side
+}
+
 func boxPoint(slot int) dungeonrun.Point {
 	return dungeonrun.Point{X: boxOrigin.X + boxStep.X*(slot%BoxColumns), Y: boxOrigin.Y + boxStep.Y*(slot/BoxColumns)}
 }
@@ -138,7 +146,7 @@ func (k *Park) spawns(runID int64, mapID int) []dungeonrun.Spawn {
 			host := k.rule().Host
 			out = append(out, dungeonrun.Spawn{
 				ID: base + BoxCount + slot, NPCID: ChestNPC + k.Stage - 1, MapID: mapID, Slot: slot,
-				X: host.X + chestStep.X*slot + chestOffset.X, Y: host.Y + chestStep.Y*slot + chestOffset.Y, Name: fmt.Sprintf("Rương của %s", owner.Name),
+				X: host.X + chestShift(slot), Y: host.Y + chestBelow, Name: fmt.Sprintf("Rương của %s", owner.Name),
 			})
 		}
 		return out

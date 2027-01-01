@@ -3,6 +3,7 @@
 package shop
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"testing"
@@ -12,6 +13,7 @@ import (
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
 
+	"github.com/yutopp/go-amf0"
 	"go.uber.org/zap"
 )
 
@@ -73,5 +75,17 @@ func TestTicketShopGateAndLimit(t *testing.T) {
 	limits, _ := svc.GetUpdateLimit(ctx, 1)
 	if limits.MonthDict["370"] != 10 || len(limits.DayDict)+len(limits.WeekDict)+len(limits.TotalDict) != 0 {
 		t.Fatalf("limits %+v", limits)
+	}
+}
+
+func TestTheClientReadsTheMonthlyCount(t *testing.T) {
+	var wire bytes.Buffer
+	if err := amf0.NewEncoder(&wire).Encode(&UpdateLimitResult{MonthDict: map[string]int{"372": 2}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"dayDict", "weekDict", "monthDict", "totalDict"} {
+		if !bytes.Contains(wire.Bytes(), []byte(key)) {
+			t.Errorf("the client looks for %q", key)
+		}
 	}
 }

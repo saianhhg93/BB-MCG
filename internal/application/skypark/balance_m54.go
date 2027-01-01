@@ -28,8 +28,8 @@ var (
 	boxOrigin = dungeonrun.Point{X: 520, Y: 690}
 	boxStep   = dungeonrun.Point{X: 142, Y: 105}
 
-	chestOffset = dungeonrun.Point{X: -160, Y: 90}
-	chestStep   = dungeonrun.Point{X: 80, Y: 0}
+	chestBelow = 90
+	chestGap   = 140
 
 	unitScale = dungeonrun.StatScale{HP: 1, Atk: 4, Def: 8}
 )

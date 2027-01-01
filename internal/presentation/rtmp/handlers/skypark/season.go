@@ -1,4 +1,5 @@
 // Messages kept until a battle has been watched to the end, and the end of a season: runs close and unspent tickets are taken back.
+// A player who logs in hears about lost tickets a little later, because the client drops messages until its screen is built.
 package skypark
 
 import (
@@ -17,7 +18,10 @@ import (
 	"go.uber.org/zap"
 )
 
-const tickInterval = 5 * time.Second
+const (
+	tickInterval = 5 * time.Second
+	loginWait    = 12 * time.Second
+)
 
 type parcel struct {
 	runID int64
@@ -62,11 +66,11 @@ func (h *Handler) OnLogin(ctx *rtmp.RPCContext, charID int64) {
 	delete(h.parcels, charID)
 	h.mu.Unlock()
 	if domain.BetweenSeasons(h.Runs.Now()) {
-		h.takeBack(ctx.Context, charID)
+		h.takeBack(ctx.Context, charID, loginWait)
 	}
 }
 
-func (h *Handler) takeBack(ctx context.Context, charID int64) {
+func (h *Handler) takeBack(ctx context.Context, charID int64, wait time.Duration) {
 	unlock := h.Items.LockCharacter(charID)
 	defer unlock()
 	ch, err := h.Chars.GetByID(ctx, charID)
@@ -85,8 +89,13 @@ func (h *Handler) takeBack(ctx context.Context, charID int64) {
 	h.Logger.Info("sky park tickets taken back", zap.Int64("char_id", charID), zap.Int("tickets", lost))
 	if conn := h.conn(charID); conn != nil {
 		_ = conn.SendCallback("onUPP", map[string]interface{}{"tkyyhpointV2": 0})
-		say(conn, fmt.Sprintf("Lễ hội Công Viên Trên Không đã kết thúc, %d Vé Hội Vui Chơi còn lại đã hết hạn.", lost))
 	}
+	text := fmt.Sprintf("Lễ hội Công Viên Trên Không đã kết thúc, %d Vé Hội Vui Chơi còn lại đã hết hạn.", lost)
+	if wait <= 0 {
+		say(h.conn(charID), text)
+		return
+	}
+	time.AfterFunc(wait, func() { say(h.conn(charID), text) })
 }
 
 func (h *Handler) Run(ctx context.Context) {
@@ -110,7 +119,7 @@ func (h *Handler) Tick(ctx context.Context) {
 	h.cleared = now
 	for _, raw := range h.Server.GetOnlineCharacterIDs() {
 		if charID, err := strconv.ParseInt(raw, 10, 64); err == nil {
-			h.takeBack(ctx, charID)
+			h.takeBack(ctx, charID, 0)
 		}
 	}
 }

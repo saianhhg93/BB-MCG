@@ -752,6 +752,7 @@ func (s *shopService) exchangeItem(ctx context.Context, characterID int64, credi
 	} else if c2, charErr := s.charRepo.FindByID(ctx, characterID); charErr == nil && c2 != nil {
 		points = c2.AchillesMedal
 	}
+	itemName, itemKind := s.exchangeNotice(itemTableType, int(creditTpl.ItemID))
 	return &ExchangeResult{
 		NewPoints:   points,
 		CurrencyKey: currencyKey,
@@ -761,6 +762,7 @@ func (s *shopService) exchangeItem(ctx context.Context, characterID int64, credi
 			"q": amount,
 			"s": "",
 			"c": pkgitem.PopupNoticeColor(itType, addedItem.ColorCode),
+			"n": itemName, "tt": itemKind,
 		},
 		AddedItemDTOs: addedItemDTOs,
 	}, nil
