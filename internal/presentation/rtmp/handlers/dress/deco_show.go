@@ -5,7 +5,6 @@ import (
 	"strconv"
 
 	appdress "mcgame-server/internal/application/dress"
-	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
@@ -255,7 +254,5 @@ func (h *Handler) pushStatRefresh(ctx *rtmp.RPCContext, charID int64) {
 	if err != nil || char == nil {
 		return
 	}
-	bonuses := h.itemService.AggregateEquipmentStats(ctx.Context, charID)
-	rtmputils.SendExpAndLevelUpCallbacksWithEquipment(ctx.Connection, char, 0, false, &bonuses)
-	_ = ctx.Connection.SendCallback("onInitViewProp", domainchar.BuildViewPropertiesWithEquipment(char, bonuses))
+	rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
 }

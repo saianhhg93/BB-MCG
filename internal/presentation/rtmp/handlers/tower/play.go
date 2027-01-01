@@ -144,7 +144,7 @@ func (h *Handler) hand(charID int64, conn *rtmp.Connection, p parcel) {
 	if err != nil || char == nil {
 		return
 	}
-	rtmputils.SendExpAndLevelUpCallbacks(conn, char, p.exp, p.leveledUp)
+	rtmputils.SendExpAndLevelUpWithRefresh(context.Background(), conn, h.Items, char, p.exp, p.leveledUp)
 	_ = conn.SendCallback("onSystemMidMsg", fmt.Sprintf("Nhận %d EXP vượt tháp.", p.exp))
 }
 

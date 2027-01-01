@@ -4,7 +4,6 @@ package character
 import (
 	"strconv"
 
-	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/infrastructure/rtmp"
 	"mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
@@ -74,14 +73,11 @@ func (h *Handler) ChangeProperty(ctx *rtmp.RPCContext, args []interface{}) (inte
 		return nil, err
 	}
 
-	var payload map[string]interface{}
+	var refreshSvc utils.StatRefreshService
 	if h.itemService != nil {
-		bonuses := h.itemService.AggregateEquipmentStats(ctx.Context, charID)
-		payload = domainchar.BuildStatRefreshUPPPayloadWithEquipment(char, bonuses)
-	} else {
-		payload = domainchar.BuildStatRefreshUPPPayload(char)
+		refreshSvc = h.itemService
 	}
-	ctx.Connection.SendCallback("onUPP", payload)
+	utils.RefreshAndPushCharacterStats(ctx, refreshSvc, char)
 
 	h.logger.Info("changeProperty applied",
 		zap.Int64("char_id", charID),
@@ -94,4 +90,3 @@ func (h *Handler) ChangeProperty(ctx *rtmp.RPCContext, args []interface{}) (inte
 
 	return nil, nil
 }
-

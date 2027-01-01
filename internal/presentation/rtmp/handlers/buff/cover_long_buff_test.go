@@ -48,8 +48,17 @@ func (r *p5BuffRepo) Delete(_ context.Context, id int64) error {
 	delete(r.items, id)
 	return nil
 }
-func (r *p5BuffRepo) DeleteExpired(context.Context, int64, time.Time) (int64, error) { return 0, nil }
-func (r *p5BuffRepo) DecrementBattleTurn(context.Context, int64) error              { return nil }
+func (r *p5BuffRepo) DeleteExpired(_ context.Context, cid int64, now time.Time) (int64, error) {
+	var removed int64
+	for id, b := range r.items {
+		if b.CharacterID == cid && b.IsExpired(now) {
+			delete(r.items, id)
+			removed++
+		}
+	}
+	return removed, nil
+}
+func (r *p5BuffRepo) DecrementBattleTurn(context.Context, int64) error { return nil }
 
 func TestCoverLongBuffReplacesSameBuff(t *testing.T) {
 	repo := &p5BuffRepo{nextID: 1, items: map[int64]*domainbuff.Buff{

@@ -50,14 +50,7 @@ func (h *Handler) SetEventBus(bus *appevents.Bus) {
 }
 
 func (h *Handler) sendExpCallbacksWithEquipment(ctx *rtmp.RPCContext, char *domainchar.Character, expGained int64, leveledUp bool) {
-	if h.itemService != nil {
-		h.itemService.ApplyCharacterElementState(ctx.Context, char)
-		h.itemService.ApplyCharacterMakerSetState(ctx.Context, char)
-		bonuses := h.itemService.AggregateEquipmentStats(ctx.Context, char.ID)
-		rtmputils.SendExpAndLevelUpCallbacksWithEquipment(ctx.Connection, char, expGained, leveledUp, &bonuses)
-	} else {
-		rtmputils.SendExpAndLevelUpCallbacks(ctx.Connection, char, expGained, leveledUp)
-	}
+	rtmputils.SendExpAndLevelUpWithRefresh(ctx.Context, ctx.Connection, h.itemService, char, expGained, leveledUp)
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {

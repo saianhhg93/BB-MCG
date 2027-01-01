@@ -65,7 +65,7 @@ func TestFIX69_EveryRuneReachesTheParticipant(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return fix69SheetOf(char), fix69SheetOf(svc.buildPetParticipantFromPet(pet, 1, 15))
+		return fix69SheetOf(char), fix69SheetOf(svc.buildPetParticipantFromPet(context.Background(), pet, 1, 15))
 	}
 	baseChar, basePet := sheets(map[string]interface{}{})
 	expect := func(t *testing.T, name string, got, base fix69Sheet, prop int, by float64) {

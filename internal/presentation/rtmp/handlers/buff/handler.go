@@ -61,7 +61,10 @@ func (h *Handler) DelBuffClient(ctx *rtmp.RPCContext, args []interface{}) (inter
 			h.logger.Info("delBuffClient: refused non-removable buff",
 				zap.Int64("character_id", charID),
 				zap.Int64("buff_id", id))
-		case errors.Is(err, appbuff.ErrBuffNotFound), errors.Is(err, appbuff.ErrBuffWrongOwner):
+		case errors.Is(err, appbuff.ErrBuffNotFound):
+			_ = ctx.Connection.SendCallback("delBuff", id)
+			h.pushStatRefresh(ctx, charID)
+		case errors.Is(err, appbuff.ErrBuffWrongOwner):
 			_ = ctx.Connection.SendCallback("delBuff", id)
 		default:
 			h.logger.Warn("delBuffClient: failed",
@@ -77,11 +80,21 @@ func (h *Handler) DelBuffClient(ctx *rtmp.RPCContext, args []interface{}) (inter
 	if h.characterRepo != nil && h.itemService != nil {
 		char, ferr := h.characterRepo.FindByID(ctx.Context, charID)
 		if ferr == nil && char != nil {
-			rtmputils.SendStatRefreshUPP(ctx, h.itemService, char)
+			rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
 		}
 	}
 
 	return nil, nil
+}
+
+func (h *Handler) pushStatRefresh(ctx *rtmp.RPCContext, charID int64) {
+	if h.characterRepo == nil || h.itemService == nil {
+		return
+	}
+	char, ferr := h.characterRepo.FindByID(ctx.Context, charID)
+	if ferr == nil && char != nil {
+		rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
+	}
 }
 
 func (h *Handler) characterID(ctx *rtmp.RPCContext) (int64, error) {

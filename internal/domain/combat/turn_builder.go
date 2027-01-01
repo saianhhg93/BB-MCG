@@ -320,6 +320,7 @@ func (tp *TurnProcessor) buildComboActions(
 		Name:        sk.Name,
 		SkillType:   sk.SkillType,
 		TargetType:  sk.TargetType,
+		Element:     sk.Element,
 		FrontEffID:  sk.FrontEffID,
 		AttackEffID: sk.AttackEffID,
 		SkillEffID:  sk.SkillEffID,

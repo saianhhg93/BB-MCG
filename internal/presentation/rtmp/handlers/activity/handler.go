@@ -159,8 +159,7 @@ func (h *Handler) pushStatRefresh(ctx *rtmp.RPCContext, charID int64) {
 	if err != nil || char == nil {
 		return
 	}
-	rtmputils.SendStatRefreshUPP(ctx, svc, char)
-	rtmputils.SendInitViewProp(ctx, svc, char)
+	rtmputils.RefreshAndPushCharacterStats(ctx, svc, char)
 }
 
 func (h *Handler) SetCharacterRepository(repo domainchar.Repository) {

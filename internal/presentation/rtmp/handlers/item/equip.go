@@ -10,6 +10,7 @@ import (
 	domainitem "mcgame-server/internal/domain/item"
 	domainmw "mcgame-server/internal/domain/magicweapon"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
@@ -119,6 +120,9 @@ func (h *Handler) EquipOn(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 
 	displaced, err := h.itemService.EquipItem(ctx.Context, characterID, itemID, domainitem.EquipSlot(slotID))
 	if err != nil {
+		if pkgerrors.Is(err, pkgerrors.ErrInsufficientLevel) && ctx.Connection != nil {
+			_ = ctx.Connection.SendCallback("onSystemMidMsgOrNote", "Cấp độ không đủ!")
+		}
 		return rtmp.ErrorToResponse(err), nil
 	}
 
@@ -140,10 +144,9 @@ func (h *Handler) EquipOn(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 
 	if char != nil {
 		h.syncHPMPAfterEquipChange(ctx.Context, ctx.Connection, char)
-		h.sendCharacterElementUpdate(ctx, char)
-		h.sendStatUpdate(ctx, char)
+		refreshed := rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
 		ctx.Connection.SendCallback("onEquipActiveList", h.itemService.BuildEquipActiveList(ctx.Context, characterID))
-		h.sendEquipAppearanceCallbacks(ctx, char, itAfter)
+		h.sendEquipAppearanceCallbacks(ctx, refreshed, itAfter)
 	}
 
 	h.logger.Info("Item equipped",
@@ -227,10 +230,9 @@ func (h *Handler) EquipOff(ctx *rtmp.RPCContext, args []interface{}) (interface{
 
 	if char != nil {
 		h.syncHPMPAfterEquipChange(ctx.Context, ctx.Connection, char)
-		h.sendCharacterElementUpdate(ctx, char)
-		h.sendStatUpdate(ctx, char)
+		refreshed := rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
 		ctx.Connection.SendCallback("onEquipActiveList", h.itemService.BuildEquipActiveList(ctx.Context, characterID))
-		h.sendUnequipAppearanceCallbacks(ctx, char, unequipped)
+		h.sendUnequipAppearanceCallbacks(ctx, refreshed, unequipped)
 		ctx.Connection.SendCallback("stoneSealOnEquipChange")
 	}
 

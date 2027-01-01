@@ -69,6 +69,5 @@ func (h *Handler) pushViewProps(ctx *rtmp.RPCContext, charID int64) {
 	if err != nil || char == nil {
 		return
 	}
-	rtmputils.SendStatRefreshUPP(ctx, h.itemService, char)
-	rtmputils.SendInitViewProp(ctx, h.itemService, char)
+	rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
 }

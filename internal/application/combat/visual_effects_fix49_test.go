@@ -55,7 +55,7 @@ func TestFix49_SpecialPetsStandInBattleWithTheirModel(t *testing.T) {
 	for _, tid := range petseed.SpecialPetIDs {
 		pet := &domainpet.Pet{ID: 9, TemplateID: tid, Name: "Pet", Level: 60, GrowRate: 1.5, CurrentHP: 100, MaxHP: 100, Property: map[string]interface{}{}}
 		svc.populateBattlePetCreatureData(pet)
-		dto := svc.buildPetParticipantFromPet(pet, 1, 15).ToDTO()
+		dto := svc.buildPetParticipantFromPet(context.Background(), pet, 1, 15).ToDTO()
 		if want := int(data.GetCreature(tid).ResCode); dto["resCode"] != want || want/1e9 != 2060 {
 			t.Fatalf("pet %d: battle resCode %v, want %d", tid, dto["resCode"], want)
 		}
@@ -66,7 +66,7 @@ func TestFix49_SpecialPetsStandInBattleWithTheirModel(t *testing.T) {
 			t.Fatalf("pet %d has no special form on", tid)
 		}
 		pet.Property["isShowPSV"] = int64(2060100100063)
-		if got := svc.buildPetParticipantFromPet(pet, 1, 15).ToDTO()["isShowPSV"]; got != int64(2060100100063) {
+		if got := svc.buildPetParticipantFromPet(context.Background(), pet, 1, 15).ToDTO()["isShowPSV"]; got != int64(2060100100063) {
 			t.Fatalf("pet %d: battle isShowPSV = %T %v", tid, got, got)
 		}
 	}

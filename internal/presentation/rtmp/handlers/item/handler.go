@@ -371,28 +371,6 @@ func (h *Handler) getCharacterViewProps(ctx context.Context, char *character.Cha
 	return h.charService.BuildViewPropertiesWithEquipment(char, bonuses)
 }
 
-func (h *Handler) sendStatUpdate(ctx *rtmp.RPCContext, char *character.Character) {
-	if ctx == nil || ctx.Connection == nil || char == nil || h.itemService == nil {
-		return
-	}
-	props := h.getCharacterViewProps(ctx.Context, char)
-	ctx.Connection.SendCallback("onUPP", map[string]interface{}{
-		"property": props,
-	})
-}
-
-func (h *Handler) sendCharacterElementUpdate(ctx *rtmp.RPCContext, char *character.Character) {
-	if ctx == nil || ctx.Connection == nil || char == nil {
-		return
-	}
-
-	ctx.Connection.SendCallback("onUPP", map[string]interface{}{
-		"ee": char.Ee,
-		"en": char.En,
-		"ef": char.Ef,
-	})
-}
-
 func (h *Handler) getFlyerOnPayload(templateID int, characterID int64) map[string]interface{} {
 	if h.itemService == nil {
 		return nil

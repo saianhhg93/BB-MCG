@@ -118,7 +118,7 @@ func (h *Handler) pushStatRefresh(ctx *rtmp.RPCContext, charID int64) {
 	if char == nil {
 		return
 	}
-	rtmputils.SendStatRefreshUPP(ctx, h.itemService, char)
+	rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
 }
 
 func (h *Handler) CancelStarLvUp(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {

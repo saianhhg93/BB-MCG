@@ -7,17 +7,45 @@
 package awaken
 
 import (
+	"context"
 	"strconv"
 
 	appawaken "mcgame-server/internal/application/awaken"
+	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
 	"go.uber.org/zap"
 )
 
+type characterLoader interface {
+	GetByID(ctx context.Context, characterID int64) (*domainchar.Character, error)
+}
+
 type Handler struct {
-	service *appawaken.Service
-	logger  *zap.Logger
+	service     *appawaken.Service
+	chars       characterLoader
+	itemService rtmputils.StatRefreshService
+	logger      *zap.Logger
+}
+
+func (h *Handler) SetStatRefreshDeps(chars characterLoader, items rtmputils.StatRefreshService) {
+	h.chars = chars
+	h.itemService = items
+}
+
+func (h *Handler) pushStatRefresh(ctx *rtmp.RPCContext, charID int64, data map[string]interface{}) {
+	if success, _ := data["success"].(bool); !success {
+		return
+	}
+	if h == nil || ctx == nil || ctx.Connection == nil || h.chars == nil {
+		return
+	}
+	char, err := h.chars.GetByID(ctx.Context, charID)
+	if err != nil || char == nil {
+		return
+	}
+	rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
 }
 
 func NewHandler(service *appawaken.Service, logger *zap.Logger) *Handler {
@@ -45,6 +73,7 @@ func (h *Handler) Awakening(ctx *rtmp.RPCContext, args []interface{}) (interface
 		h.logger.Warn("awakening failed", zap.Int64("char_id", charID), zap.Error(err))
 		return nil, nil
 	}
+	h.pushStatRefresh(ctx, charID, data)
 	return data, nil
 }
 
@@ -58,6 +87,7 @@ func (h *Handler) EnsureBuyAwaken(ctx *rtmp.RPCContext, args []interface{}) (int
 		h.logger.Warn("ensureBuyAwaken failed", zap.Int64("char_id", charID), zap.Error(err))
 		return nil, nil
 	}
+	h.pushStatRefresh(ctx, charID, data)
 	return data, nil
 }
 

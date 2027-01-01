@@ -33,6 +33,8 @@ type itemService interface {
 	ApplyDressStateToAppearance(appearance appitem.CharacterAppearance, gender int, dressInfo string, dressHidden bool) appitem.CharacterAppearance
 	AddItemWithBind(ctx context.Context, charID int64, templateID int, itemType domainitem.ItemType, stackCount int, isBound bool) (*domainitem.Item, error)
 	AddItemWithBindAndColor(ctx context.Context, charID int64, templateID int, itemType domainitem.ItemType, stackCount int, isBound bool, colorCode int) (*domainitem.Item, error)
+	ApplyCharacterElementState(ctx context.Context, char *domainchar.Character)
+	ApplyCharacterMakerSetState(ctx context.Context, char *domainchar.Character)
 	AggregateEquipmentStats(ctx context.Context, charID int64) domainchar.EquipmentStatBonuses
 	BuildClientItemDTO(it *domainitem.Item) map[string]interface{}
 	GetEquipmentTemplate(templateID int) *models.EquiptTemplateTemplate

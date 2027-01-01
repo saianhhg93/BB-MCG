@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"context"
 	"strconv"
 
 	domainchar "mcgame-server/internal/domain/character"
@@ -10,6 +11,22 @@ import (
 type ExpCallbackSender interface {
 	SendCallback(method string, args ...interface{}) error
 	AddExpSkill(amount int64) int64
+}
+
+func SendExpAndLevelUpWithRefresh(ctx context.Context, sender ExpCallbackSender, service StatRefreshService, char *domainchar.Character, expGained int64, leveledUp bool) *domainchar.Character {
+	if sender == nil || char == nil {
+		return char
+	}
+	snapshot := char.Clone()
+	if !isNilStatRefreshService(service) {
+		service.ApplyCharacterElementState(ctx, snapshot)
+		service.ApplyCharacterMakerSetState(ctx, snapshot)
+		bonuses := service.AggregateEquipmentStats(ctx, snapshot.ID)
+		SendExpAndLevelUpCallbacksWithEquipment(sender, snapshot, expGained, leveledUp, &bonuses)
+	} else {
+		SendExpAndLevelUpCallbacks(sender, snapshot, expGained, leveledUp)
+	}
+	return snapshot
 }
 
 func SendExpAndLevelUpCallbacks(sender ExpCallbackSender, char *domainchar.Character, expGained int64, leveledUp bool) {
@@ -39,6 +56,7 @@ func SendExpAndLevelUpCallbacksWithEquipment(sender ExpCallbackSender, char *dom
 	_ = sender.SendCallback("onUPP", uppData)
 
 	if leveledUp {
+		sendInitViewPropPayload(sender, uppData["property"])
 		_ = sender.SendCallback("onPlayerLevelUp", map[string]interface{}{
 			"id":         strconv.FormatInt(char.ID, 10),
 			"exp":        char.CumulativeExpCapped(),

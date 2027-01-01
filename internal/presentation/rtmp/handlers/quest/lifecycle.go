@@ -273,14 +273,7 @@ func (h *Handler) FinishQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		}
 
 		if (totalExp > 0 || totalMoney > 0) && char != nil {
-			if h.itemService != nil {
-				h.itemService.ApplyCharacterElementState(ctx.Context, char)
-				h.itemService.ApplyCharacterMakerSetState(ctx.Context, char)
-				bonuses := h.itemService.AggregateEquipmentStats(ctx.Context, characterID)
-				rtmputils.SendExpAndLevelUpCallbacksWithEquipment(ctx.Connection, char, totalExp, isLevelUp, &bonuses)
-			} else {
-				rtmputils.SendExpAndLevelUpCallbacks(ctx.Connection, char, totalExp, isLevelUp)
-			}
+			rtmputils.SendExpAndLevelUpWithRefresh(ctx.Context, ctx.Connection, h.itemService, char, totalExp, isLevelUp)
 			if isLevelUp && h.eventBus != nil {
 				h.eventBus.EmitLevelUp(ctx.Context, char.ID, preLevel, char.Level)
 			}
@@ -343,8 +336,7 @@ func (h *Handler) FinishQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		if spDelta, ok := rewards["spiritualityDelta"].(int64); ok && spDelta > 0 && char != nil {
 			spTotal, _ := rewards["spiritualityTotal"].(int64)
 			_ = ctx.Connection.SendCallback("onAddMoney", float64(characterID), "spirituality", float64(spDelta), float64(spTotal))
-			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"spirituality": char.Spirituality})
-			rtmputils.SendInitViewProp(ctx, h.itemService, char)
+			rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
 		}
 		if notices, ok := rewards["notices"].([]string); ok {
 			for _, msg := range notices {

@@ -47,7 +47,7 @@ func (h *Handler) pushStatRefreshFor(ctx *rtmp.RPCContext, char *domainchar.Char
 	if h == nil || ctx == nil || ctx.Connection == nil || h.itemService == nil || char == nil {
 		return
 	}
-	rtmputils.SendStatRefreshUPP(ctx, h.itemService, char)
+	rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
 }
 
 func (h *Handler) pushWalletDelta(ctx *rtmp.RPCContext, delta appwarsprite.ResourceDelta) {

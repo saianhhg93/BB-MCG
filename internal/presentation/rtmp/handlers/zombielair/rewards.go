@@ -264,7 +264,7 @@ func (h *Handler) settleGain(ctx context.Context, runID, charID int64, conn *rtm
 			_ = conn.SendCallback("onAddMoney", float64(charID), "moneyBind", float64(out.MoneyBind), float64(next.MoneyBind))
 		}
 		if out.Exp > 0 || leveled {
-			rtmputils.SendExpAndLevelUpCallbacks(conn, next, out.Exp, leveled)
+			rtmputils.SendExpAndLevelUpWithRefresh(ctx, conn, h.Items, next, out.Exp, leveled)
 		}
 		midMsg(conn, outcomeMessage(out))
 	}

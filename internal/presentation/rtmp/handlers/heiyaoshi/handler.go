@@ -43,17 +43,6 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 }
 
 func (h *Handler) pushStatRefresh(ctx *rtmp.RPCContext, charID int64) {
-	if h == nil || ctx == nil || ctx.Connection == nil || h.itemService == nil || h.chars == nil {
-		return
-	}
-	char, err := h.chars.GetByID(ctx.Context, charID)
-	if err != nil || char == nil {
-		return
-	}
-	rtmputils.SendStatRefreshUPP(ctx, h.itemService, char)
-}
-
-func (h *Handler) pushViewProps(ctx *rtmp.RPCContext, charID int64) {
 	if h == nil || ctx == nil || ctx.Connection == nil || h.chars == nil {
 		return
 	}
@@ -61,5 +50,5 @@ func (h *Handler) pushViewProps(ctx *rtmp.RPCContext, charID int64) {
 	if err != nil || char == nil {
 		return
 	}
-	rtmputils.SendInitViewProp(ctx, h.itemService, char)
+	rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
 }

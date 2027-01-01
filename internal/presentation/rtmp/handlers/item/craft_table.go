@@ -206,11 +206,9 @@ func (h *Handler) refreshWornGear(ctx *rtmp.RPCContext, charID int64, gear *doma
 		return
 	}
 	h.syncHPMPAfterEquipChange(ctx.Context, ctx.Connection, char)
-	rtmputils.SendStatRefreshUPP(ctx, h.itemService, char)
-	h.sendCharacterElementUpdate(ctx, char)
-	ctx.Connection.SendCallback("onInitViewProp", h.getCharacterViewProps(ctx.Context, char))
+	refreshed := rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
 	ctx.Connection.SendCallback("onEquipActiveList", h.itemService.BuildEquipActiveList(ctx.Context, charID))
-	h.sendEquipAppearanceCallbacks(ctx, char, gear)
+	h.sendEquipAppearanceCallbacks(ctx, refreshed, gear)
 }
 
 func (h *Handler) refreshPetGear(ctx *rtmp.RPCContext, charID, itemID int64) {

@@ -227,7 +227,7 @@ func (h *Handler) openPackageBatch(ctx *rtmp.RPCContext, char *domainchar.Charac
 		if opened < count-1 {
 			delete(result, "message")
 		}
-		if resultNeedsInitViewProp(result) {
+		if refresh, _ := result["refresh_character_view"].(bool); refresh || resultNeedsInitViewProp(result) {
 			needInitViewProp = true
 		}
 		result["defer_init_view_prop"] = true
@@ -244,7 +244,7 @@ func (h *Handler) openPackageBatch(ctx *rtmp.RPCContext, char *domainchar.Charac
 		h.logger.Error("Failed to update character after opening packages", zap.Error(err))
 	}
 	if needInitViewProp {
-		rtmputils.SendInitViewProp(ctx, h.itemService, char)
+		rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
 	}
 	if openErr != nil {
 		h.notifyPackageError(ctx, openErr)

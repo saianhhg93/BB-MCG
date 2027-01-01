@@ -64,7 +64,7 @@ func (h *Handler) pushViewProps(ctx *rtmp.RPCContext, charID int64) {
 	if err != nil || char == nil {
 		return
 	}
-	rtmputils.SendInitViewProp(ctx, h.itemService, char)
+	rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
 }
 
 func (h *Handler) emitMinusMoneyNew(ctx *rtmp.RPCContext, charID int64, remaining int) {

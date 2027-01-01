@@ -35,7 +35,7 @@ func TestFIX68_BattlePetCarriesDecoStats(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	before := svc.buildPetParticipantFromPet(bare, 1, 15)
+	before := svc.buildPetParticipantFromPet(context.Background(), bare, 1, 15)
 	if err := features.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
 		CharacterID: 1, FeatureKey: domainfeature.FeatureDecoHole,
 		State: map[string]interface{}{"positions": map[string]interface{}{"2": map[string]interface{}{"hid": 104, "r2": 840, "r4": 1520}}},
@@ -47,7 +47,7 @@ func TestFIX68_BattlePetCarriesDecoStats(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	started := svc.buildPetParticipantFromPet(active, 1, 15)
+	started := svc.buildPetParticipantFromPet(context.Background(), active, 1, 15)
 	called, err := svc.ResolveBattlePetSelection(ctx, 1, 2, 15)
 	if err != nil {
 		t.Fatal(err)

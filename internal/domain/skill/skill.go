@@ -40,6 +40,7 @@ type SkillTemplate struct {
 	Name          string
 	SkillType     SkillType
 	TargetType    TargetType
+	Element       int
 	AttackCount   int
 	FrontEffID    int
 	AttackEffID   int

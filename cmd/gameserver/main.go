@@ -47,8 +47,8 @@ import (
 	appfarm "mcgame-server/internal/application/farm"
 	appfestival "mcgame-server/internal/application/festival"
 	appfishing "mcgame-server/internal/application/fishing"
-	appgolddigging "mcgame-server/internal/application/golddigging"
 	appflop "mcgame-server/internal/application/floppass"
+	appgolddigging "mcgame-server/internal/application/golddigging"
 	appgroup "mcgame-server/internal/application/group"
 	appguild "mcgame-server/internal/application/guild"
 	appguildpassive "mcgame-server/internal/application/guildpassive"
@@ -86,6 +86,7 @@ import (
 	appshop "mcgame-server/internal/application/shop"
 	appskill "mcgame-server/internal/application/skill"
 	appskillgem "mcgame-server/internal/application/skillgem"
+	appskypark "mcgame-server/internal/application/skypark"
 	appsocial "mcgame-server/internal/application/social"
 	appsoul "mcgame-server/internal/application/soul"
 	appsoultrain "mcgame-server/internal/application/soultrain"
@@ -95,7 +96,6 @@ import (
 	appstatfeature "mcgame-server/internal/application/statfeature"
 	appsth "mcgame-server/internal/application/sth"
 	appstoneseal "mcgame-server/internal/application/stoneseal"
-	appskypark "mcgame-server/internal/application/skypark"
 	appsunken "mcgame-server/internal/application/sunken"
 	apptitle "mcgame-server/internal/application/title"
 	apptower "mcgame-server/internal/application/tower"
@@ -147,9 +147,9 @@ import (
 	fairyhandler "mcgame-server/internal/presentation/rtmp/handlers/fairy"
 	farmhandler "mcgame-server/internal/presentation/rtmp/handlers/farm"
 	fishinghandler "mcgame-server/internal/presentation/rtmp/handlers/fishing"
-	golddigginghandler "mcgame-server/internal/presentation/rtmp/handlers/golddigging"
 	floppasshandler "mcgame-server/internal/presentation/rtmp/handlers/floppass"
 	gamedatahandler "mcgame-server/internal/presentation/rtmp/handlers/gamedata"
+	golddigginghandler "mcgame-server/internal/presentation/rtmp/handlers/golddigging"
 	grouphandler "mcgame-server/internal/presentation/rtmp/handlers/group"
 	guildhandler "mcgame-server/internal/presentation/rtmp/handlers/guild"
 	guildwarhandler "mcgame-server/internal/presentation/rtmp/handlers/guildwar"
@@ -187,6 +187,7 @@ import (
 	scenehandler "mcgame-server/internal/presentation/rtmp/handlers/scene"
 	shophandler "mcgame-server/internal/presentation/rtmp/handlers/shop"
 	skillgemhandler "mcgame-server/internal/presentation/rtmp/handlers/skillgem"
+	skyparkhandler "mcgame-server/internal/presentation/rtmp/handlers/skypark"
 	socialhandler "mcgame-server/internal/presentation/rtmp/handlers/social"
 	soulhandler "mcgame-server/internal/presentation/rtmp/handlers/soul"
 	soultrainhandler "mcgame-server/internal/presentation/rtmp/handlers/soultrain"
@@ -195,7 +196,6 @@ import (
 	sthhandler "mcgame-server/internal/presentation/rtmp/handlers/sth"
 	stonesealhandler "mcgame-server/internal/presentation/rtmp/handlers/stoneseal"
 	stubhandler "mcgame-server/internal/presentation/rtmp/handlers/stub"
-	skyparkhandler "mcgame-server/internal/presentation/rtmp/handlers/skypark"
 	sunkenhandler "mcgame-server/internal/presentation/rtmp/handlers/sunken"
 	titlehandler "mcgame-server/internal/presentation/rtmp/handlers/title"
 	towerhandler "mcgame-server/internal/presentation/rtmp/handlers/tower"
@@ -855,6 +855,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	awakenService.SetItemPort(itemService)
 	awakenService.SetProgressionWriter(awakenProgressionAdapter{repo: characterRepo})
 	awakenHandler := awakenhandler.NewHandler(awakenService, log)
+	awakenHandler.SetStatRefreshDeps(charService, itemService)
 	awakenHandler.RegisterHandlers(dispatcher)
 
 	petTalentService := apppettalent.NewService(statFeatureRepo, characterRepo, itemService, gameDataManager, log)
@@ -1148,6 +1149,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	worldBossService.SetStrictWindowProvider(configStore.WorldBossStrictWindow)
 	worldBossService.SetBroadcaster(rtmpServer)
 	worldBossHandler := worldbosshandler.NewHandler(worldBossService, rtmpServer.GetSceneManager(), buffService)
+	worldBossHandler.SetItemService(itemService)
 	worldBossHandler.SetSceneTransporter(sceneHandler)
 	worldBossHandler.RegisterHandlers(dispatcher)
 

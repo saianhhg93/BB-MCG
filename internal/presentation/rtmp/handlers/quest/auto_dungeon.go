@@ -74,7 +74,7 @@ func (h *Handler) AutoTaskCancel(ctx *rtmp.RPCContext, args []interface{}) (inte
 			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"moneyBind": res.Char.MoneyBind, "money": res.Char.Money})
 		}
 	} else if res.Char != nil && (res.ExpGained > 0 || res.LeveledUp) {
-		rtmputils.SendExpAndLevelUpCallbacks(ctx.Connection, res.Char, res.ExpGained, res.LeveledUp)
+		rtmputils.SendExpAndLevelUpWithRefresh(ctx.Context, ctx.Connection, h.itemService, res.Char, res.ExpGained, res.LeveledUp)
 	}
 	_ = ctx.Connection.SendCallback("onAutoTaskStart", res.Wire)
 	return nil, nil
@@ -153,7 +153,7 @@ func (h *Handler) AutoTaskGetAward(ctx *rtmp.RPCContext, args []interface{}) (in
 		_ = ctx.Connection.SendCallback("onAddMoney", float64(charID), "moneyBind", float64(res.MoneyBind), totalMB)
 	}
 	if res.Char != nil && (res.ExpGained > 0 || res.LeveledUp) {
-		rtmputils.SendExpAndLevelUpCallbacks(ctx.Connection, res.Char, res.ExpGained, res.LeveledUp)
+		rtmputils.SendExpAndLevelUpWithRefresh(ctx.Context, ctx.Connection, h.itemService, res.Char, res.ExpGained, res.LeveledUp)
 	}
 	_ = ctx.Connection.SendCallback("onSystemMidMsg", fmt.Sprintf("Nhận thưởng %s: %d EXP, %d bạc khoá.", res.DungeonName, res.ExpGained, res.MoneyBind))
 	_ = ctx.Connection.SendCallback("onAutoTaskStart", res.Wire)

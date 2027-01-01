@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"mcgame-server/internal/domain/combat"
+	domainelement "mcgame-server/internal/domain/element"
 	"mcgame-server/internal/domain/skill"
 	"mcgame-server/internal/gamedata"
 	gamedatamodels "mcgame-server/internal/gamedata/models"
@@ -73,6 +74,7 @@ func buildSkillInfoFromGamedata(tpl *gamedatamodels.SkillTemplate) *combat.Skill
 		Name:          tpl.Name,
 		SkillType:     mapSkillType(int(tpl.Type)),
 		TargetType:    mapTargetType(int(tpl.TargetType)),
+		Element:       domainelement.NormalizeClientElementID(int(tpl.Element)),
 		AttackCount:   resolveAttackCount(tpl.AttackNum),
 		BaseDamage:    0,
 		Multiplier:    resolveDescriptionMultiplier(tpl.Description),

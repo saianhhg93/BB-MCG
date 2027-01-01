@@ -10,7 +10,6 @@ import (
 	"time"
 
 	appquest "mcgame-server/internal/application/quest"
-	domainchar "mcgame-server/internal/domain/character"
 	combatdomain "mcgame-server/internal/domain/combat"
 	domainquest "mcgame-server/internal/domain/quest"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -558,12 +557,7 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 						skills = loadedSkills
 					}
 				}
-				var bonusesPtr *domainchar.EquipmentStatBonuses
-				if h.itemService != nil {
-					bonuses := h.itemService.AggregateEquipmentStats(ctx.Context, characterID)
-					bonusesPtr = &bonuses
-				}
-				sendBattleCharacterProgressCallbacks(ctx.Connection, char, expReward, leveledUp, bonusesPtr, skills)
+				sendBattleCharacterProgressWithRefresh(ctx.Context, ctx.Connection, h.itemService, char, expReward, leveledUp, skills)
 				battlePet, hasBattlePet := playerBattlePetParticipantByOwner(battle.Participants, ctx.CharacterID)
 				if hasBattlePet && h.petService != nil {
 					refreshedPet, petErr := h.petService.GetPetDetail(ctx.Context, characterID, battlePet.EntityID)

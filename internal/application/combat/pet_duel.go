@@ -5,6 +5,7 @@
 package combat
 
 import (
+	"context"
 	"math/rand"
 
 	domaincombat "mcgame-server/internal/domain/combat"
@@ -72,7 +73,7 @@ func (s *Service) addPetDuelTeam(battle *domaincombat.Battle, getter domaincomba
 		if side == domaincombat.SidePlayer {
 			seat += petarena.DuelChallengerGap
 		}
-		participant := s.buildPetParticipantFromPet(fighter, unit.OwnerID, seat)
+		participant := s.buildPetParticipantFromPet(context.Background(), fighter, unit.OwnerID, seat)
 		if participant == nil {
 			continue
 		}

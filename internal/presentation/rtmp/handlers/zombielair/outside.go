@@ -161,7 +161,7 @@ func (h *Handler) exchange(ctx *rtmp.RPCContext, charID int64, toPet, all bool) 
 		return
 	}
 	if res.Char != nil {
-		rtmputils.SendExpAndLevelUpCallbacks(ctx.Connection, res.Char, res.ExpGained, res.LeveledUp)
+		rtmputils.SendExpAndLevelUpWithRefresh(ctx.Context, ctx.Connection, h.Items, res.Char, res.ExpGained, res.LeveledUp)
 	}
 	npcMsg(ctx.Connection, appzombielair.EntryNPCID, fmt.Sprintf("Đổi thành công %d Cổ Đồng: nhận %d EXP.", res.CoinsUsed, res.ExpGained))
 }

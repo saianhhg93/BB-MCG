@@ -3,6 +3,7 @@
 package combat
 
 import (
+	"math"
 	"math/rand"
 	"os"
 
@@ -47,7 +48,7 @@ func effectiveStatsFor(p *Participant) stats.EffectiveStats {
 	return shimEffStats(p)
 }
 
-func resolveHitsWithStats(_ *Participant, def *Participant, aStats, dStats *stats.EffectiveStats, sk *SkillInfo, rng *rand.Rand) []HitResult {
+func resolveHitsWithStats(atk *Participant, def *Participant, aStats, dStats *stats.EffectiveStats, sk *SkillInfo, rng *rand.Rand) []HitResult {
 	isMagic := sk != nil && sk.Template.SkillType == skill.SkillTypeMagic
 	isBasicPhys := sk == nil
 
@@ -55,7 +56,7 @@ func resolveHitsWithStats(_ *Participant, def *Participant, aStats, dStats *stat
 
 	results := make([]HitResult, 0, hitCount)
 	for range hitCount {
-		r := resolveOneHit(def, aStats, dStats, sk, isBasicPhys, isMagic, rng)
+		r := resolveOneHit(atk, def, aStats, dStats, sk, isBasicPhys, isMagic, rng)
 		results = append(results, r)
 		if r.IsDeathSave {
 			break
@@ -86,7 +87,7 @@ func computeHitCount(aStats *stats.EffectiveStats, sk *SkillInfo, isBasicPhys bo
 	return 1
 }
 
-func resolveOneHit(def *Participant, aStats, dStats *stats.EffectiveStats, sk *SkillInfo, isBasicPhys, isMagic bool, rng *rand.Rand) HitResult {
+func resolveOneHit(atk, def *Participant, aStats, dStats *stats.EffectiveStats, sk *SkillInfo, isBasicPhys, isMagic bool, rng *rand.Rand) HitResult {
 	r := HitResult{}
 
 	dodgeChancePM := stats.ClampPM(dStats.Get(stats.PropDodge) - aStats.Get(stats.PropAccuracy))
@@ -152,6 +153,19 @@ func resolveOneHit(def *Participant, aStats, dStats *stats.EffectiveStats, sk *S
 		dmg = stats.MulPM(dmg, critBaseMultiplier)
 		if bonus := aStats.Get(stats.PropCritDmgBonus); bonus > 0 {
 			dmg = stats.MulPM(dmg, stats.PerMille+bonus)
+		}
+	}
+
+	if dmg > 0 {
+		var skTpl *skill.SkillTemplate
+		if sk != nil {
+			skTpl = sk.Template
+		}
+		if elemMod := ComputeCombatElementMultiplier(atk, def, skTpl); elemMod != 1.0 {
+			dmg = int64(math.Round(float64(dmg) * elemMod))
+			if dmg < 1 {
+				dmg = 1
+			}
 		}
 	}
 

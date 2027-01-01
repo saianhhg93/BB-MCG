@@ -279,7 +279,7 @@ func (h *Handler) tellExp(charID, exp int64, leveledUp bool) {
 	if err != nil || char == nil {
 		return
 	}
-	rtmputils.SendExpAndLevelUpCallbacks(conn, char, exp, leveledUp)
+	rtmputils.SendExpAndLevelUpWithRefresh(context.Background(), conn, h.Items, char, exp, leveledUp)
 	note(conn, fmt.Sprintf("Nhận %d EXP Mê Trận.", exp))
 }
 

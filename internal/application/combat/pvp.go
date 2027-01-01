@@ -42,7 +42,7 @@ func (s *Service) StartPVPBattle(ctx context.Context, attackerID, targetID int64
 	battle.AddParticipant(targetChar)
 
 	if targetPet, _ := s.getBattlePet(ctx, targetID); targetPet != nil {
-		targetPetParticipant := s.buildPetParticipantFromPet(targetPet, targetID, combat.PosEnemyPetCenter.ToInt())
+		targetPetParticipant := s.buildPetParticipantFromPet(ctx, targetPet, targetID, combat.PosEnemyPetCenter.ToInt())
 		if targetPetParticipant != nil {
 			targetPetParticipant.Side = combat.SideEnemy
 			battle.AddParticipant(targetPetParticipant)
@@ -117,7 +117,7 @@ func (s *Service) StartTeamPVPBattle(ctx context.Context, teamA, teamB []int64, 
 		pChar.Side = combat.SideEnemy
 		battle.AddParticipant(pChar)
 		if pet, _ := s.getBattlePet(ctx, charID); pet != nil {
-			pPet := s.buildPetParticipantFromPet(pet, charID, combat.EnemyPetPositions[i].ToInt())
+			pPet := s.buildPetParticipantFromPet(ctx, pet, charID, combat.EnemyPetPositions[i].ToInt())
 			if pPet != nil {
 				pPet.Side = combat.SideEnemy
 				battle.AddParticipant(pPet)

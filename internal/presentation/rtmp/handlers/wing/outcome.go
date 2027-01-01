@@ -121,11 +121,7 @@ func (h *Handler) pushWingStatRefresh(ctx *rtmp.RPCContext, charID int64) {
 	if err != nil || char == nil {
 		return
 	}
-	h.itemService.ApplyCharacterElementState(ctx.Context, char)
-	h.itemService.ApplyCharacterMakerSetState(ctx.Context, char)
-	bonuses := h.itemService.AggregateEquipmentStats(ctx.Context, char.ID)
-	rtmputils.SendStatRefreshUPP(ctx, h.itemService, char)
-	_ = ctx.Connection.SendCallback("onInitViewProp", h.charService.BuildViewPropertiesWithEquipment(char, bonuses))
+	rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
 }
 
 func (h *Handler) broadcastWingOn(ctx *rtmp.RPCContext, charID, resCode int64) {

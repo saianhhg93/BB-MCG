@@ -87,8 +87,7 @@ func (h *Handler) pushStatRefresh(ctx *rtmp.RPCContext, charID int64) {
 	if err != nil || char == nil {
 		return
 	}
-	rtmputils.SendStatRefreshUPP(ctx, h.itemService, char)
-	rtmputils.SendInitViewProp(ctx, h.itemService, char)
+	rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
 }
 
 func (h *Handler) SetGameDataManager(mgr *gamedata.Manager) {

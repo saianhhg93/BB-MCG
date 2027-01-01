@@ -37,8 +37,7 @@ func (h *Handler) pushStatRefresh(ctx *rtmp.RPCContext, charID int64) {
 	if err != nil || char == nil {
 		return
 	}
-	rtmputils.SendStatRefreshUPP(ctx, h.items, char)
-	rtmputils.SendInitViewProp(ctx, h.items, char)
+	rtmputils.RefreshAndPushCharacterStats(ctx, h.items, char)
 }
 
 func (h *Handler) finish(ctx *rtmp.RPCContext, charID int64, response map[string]interface{}, ledger *appitem.Ledger, err error) map[string]interface{} {

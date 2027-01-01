@@ -114,11 +114,10 @@ func (h *Handler) sendStructuredRewardCallbacks(ctx *rtmp.RPCContext, result map
 		_ = ctx.Connection.SendCallback("updateMysTreBook", codex.MysBook)
 	}
 
-	if refreshView, _ := result["refresh_character_view"].(bool); refreshView {
-		rtmputils.SendStatRefreshUPP(ctx, h.itemService, char)
-	}
-	if deferInit, _ := result["defer_init_view_prop"].(bool); !deferInit && resultNeedsInitViewProp(result) {
-		rtmputils.SendInitViewProp(ctx, h.itemService, char)
+	refreshView, _ := result["refresh_character_view"].(bool)
+	deferInit, _ := result["defer_init_view_prop"].(bool)
+	if !deferInit && (refreshView || resultNeedsInitViewProp(result)) {
+		rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
 	}
 }
 

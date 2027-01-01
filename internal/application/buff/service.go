@@ -1,12 +1,12 @@
 // Buff application service: persistence, aggregation, and Flash payload helpers.
 //
 // Buffs live in player.character_buffs. They feed two sinks:
-//   1. AggregateCharacterStatBonuses contributes to the character bonus pipeline
-//      consumed by item.Service.AggregateEquipmentStats so heal MaxHP/MaxMP and
-//      stat refresh stay correct.
-//   2. BuildLongBuffPayload / BuildInitLongBuffPayload produce the AMF objects
-//      expected by the Flash LongBuffCanvas (initLongBuff, onAddLongBuff,
-//      upLongBuff, delBuff).
+//  1. AggregateCharacterStatBonuses contributes to the character bonus pipeline
+//     consumed by item.Service.AggregateEquipmentStats so heal MaxHP/MaxMP and
+//     stat refresh stay correct.
+//  2. BuildLongBuffPayload / BuildInitLongBuffPayload produce the AMF objects
+//     expected by the Flash LongBuffCanvas (initLongBuff, onAddLongBuff,
+//     upLongBuff, delBuff).
 package buff
 
 import (
@@ -15,19 +15,19 @@ import (
 	"sync"
 	"time"
 
+	statfeatureapp "mcgame-server/internal/application/statfeature"
 	domainbuff "mcgame-server/internal/domain/buff"
 	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/gamedata"
-	statfeatureapp "mcgame-server/internal/application/statfeature"
 
 	"go.uber.org/zap"
 )
 
 var (
-	ErrBuffNotFound      = errors.New("buff: not found")
-	ErrBuffNotRemovable  = errors.New("buff: not user-removable")
-	ErrBuffWrongOwner    = errors.New("buff: not owned by character")
-	ErrUnknownBuffID     = errors.New("buff: unknown template id")
+	ErrBuffNotFound     = errors.New("buff: not found")
+	ErrBuffNotRemovable = errors.New("buff: not user-removable")
+	ErrBuffWrongOwner   = errors.New("buff: not owned by character")
+	ErrUnknownBuffID    = errors.New("buff: unknown template id")
 )
 
 type Service struct {
@@ -46,13 +46,13 @@ func NewService(repo domainbuff.Repository, gameData *gamedata.Manager, logger *
 }
 
 type AddRequest struct {
-	BuffID        int
-	BuffType      int
-	Source        string
-	Duration      time.Duration
-	BattlesLeft   *int
-	RoundsLeft    *int
-	StackCount    int
+	BuffID      int
+	BuffType    int
+	Source      string
+	Duration    time.Duration
+	BattlesLeft *int
+	RoundsLeft  *int
+	StackCount  int
 }
 
 func (s *Service) AddOrRefresh(ctx context.Context, characterID int64, req AddRequest) (*domainbuff.Buff, error) {
@@ -148,7 +148,7 @@ func (s *Service) RemoveByClient(ctx context.Context, characterID int64, id int6
 	if b.CharacterID != characterID {
 		return nil, ErrBuffWrongOwner
 	}
-	if !s.IsRemovable(b.BuffID) {
+	if !b.IsExpired(time.Now()) && !s.IsRemovable(b.BuffID) {
 		return nil, ErrBuffNotRemovable
 	}
 	if err := s.repo.Delete(ctx, id); err != nil {

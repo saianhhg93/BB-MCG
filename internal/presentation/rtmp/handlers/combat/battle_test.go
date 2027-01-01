@@ -353,14 +353,17 @@ func TestSendBattleCharacterProgressCallbacks_RefreshesSkillsAfterLevelUp(t *tes
 
 	sendBattleCharacterProgressCallbacks(recorder, char, 54, true, nil, skills)
 
-	if len(recorder.calls) != 5 {
-		t.Fatalf("SendCallback call count = %d, want 5", len(recorder.calls))
+	if len(recorder.calls) != 6 {
+		t.Fatalf("SendCallback call count = %d, want 6", len(recorder.calls))
 	}
-	if recorder.calls[3].method != "onSkillUpdate" {
-		t.Fatalf("fourth callback = %q, want onSkillUpdate", recorder.calls[3].method)
+	if recorder.calls[1].method != "onInitViewProp" {
+		t.Fatalf("second callback = %q, want onInitViewProp", recorder.calls[1].method)
 	}
-	if recorder.calls[4].method != "onMWeaponSkillUpdate" {
-		t.Fatalf("fifth callback = %q, want onMWeaponSkillUpdate", recorder.calls[4].method)
+	if recorder.calls[4].method != "onSkillUpdate" {
+		t.Fatalf("fifth callback = %q, want onSkillUpdate", recorder.calls[4].method)
+	}
+	if recorder.calls[5].method != "onMWeaponSkillUpdate" {
+		t.Fatalf("sixth callback = %q, want onMWeaponSkillUpdate", recorder.calls[5].method)
 	}
 }
 

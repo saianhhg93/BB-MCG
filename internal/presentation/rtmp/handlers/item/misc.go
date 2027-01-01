@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
@@ -42,6 +43,13 @@ func (h *Handler) Repair(ctx *rtmp.RPCContext, args []interface{}) (interface{},
 			zap.Uint32("conn_id", ctx.ConnID),
 			zap.Error(err))
 	}
+	if result.Cost > 0 {
+		if it, ierr := h.itemService.GetItemByID(ctx.Context, characterID, itemID); ierr == nil && it != nil && it.IsEquipped() {
+			if char, cerr := h.charService.GetByID(ctx.Context, characterID); cerr == nil && char != nil {
+				rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
+			}
+		}
+	}
 
 	h.logger.Info("Item repaired",
 		zap.Int64("character_id", characterID),
@@ -71,6 +79,11 @@ func (h *Handler) RepairAll(ctx *rtmp.RPCContext, args []interface{}) (interface
 		h.logger.Warn("Failed to send repair-all money update",
 			zap.Uint32("conn_id", ctx.ConnID),
 			zap.Error(err))
+	}
+	if result.Cost > 0 {
+		if char, cerr := h.charService.GetByID(ctx.Context, characterID); cerr == nil && char != nil {
+			rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
+		}
 	}
 
 	h.logger.Info("All equipment repaired",

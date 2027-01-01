@@ -163,7 +163,7 @@ func (s *DungeonRewardService) flushRewards(ctx context.Context, conn *rtmp.Conn
 				_ = conn.SendCallback("onAddMoney", float64(char.ID), "moneyBind", float64(rec.Reward.MoneyBind), fresh.MoneyBind)
 			}
 			if rec.Reward.Exp > 0 || leveledUp {
-				rtmputils.SendExpAndLevelUpCallbacks(conn, fresh, rec.Reward.Exp, leveledUp)
+				rtmputils.SendExpAndLevelUpWithRefresh(ctx, conn, s.itemSvc, fresh, rec.Reward.Exp, leveledUp)
 			}
 			_ = conn.SendCallback("onSystemMidMsg", fmt.Sprintf("Nhận thưởng %s: %d EXP, %d bạc khoá.", dungeonDisplayName(rec.Dungeon), rec.Reward.Exp, rec.Reward.MoneyBind))
 		}

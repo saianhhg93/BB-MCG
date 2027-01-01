@@ -96,6 +96,7 @@ func copyCharStatsToParticipant(p *combat.Participant, c *character.Character) {
 	p.Ee = c.Ee
 	p.Ef = c.Ef
 	p.En = c.En
+	p.Element = parseCharacterElementID(c.Ee)
 }
 
 func (s *Service) addPetParticipant(ctx context.Context, battle *combat.Battle, charID int64, position int) {
@@ -104,7 +105,7 @@ func (s *Service) addPetParticipant(ctx context.Context, battle *combat.Battle, 
 		return
 	}
 
-	petParticipant := s.buildPetParticipantFromPet(battlePet, charID, position)
+	petParticipant := s.buildPetParticipantFromPet(ctx, battlePet, charID, position)
 	if petParticipant == nil {
 		return
 	}
@@ -116,7 +117,7 @@ func (s *Service) addPetParticipant(ctx context.Context, battle *combat.Battle, 
 		zap.String("pet_name", battlePet.Name))
 }
 
-func (s *Service) buildPetParticipantFromPet(battlePet *domainpet.Pet, charID int64, position int) *combat.Participant {
+func (s *Service) buildPetParticipantFromPet(ctx context.Context, battlePet *domainpet.Pet, charID int64, position int) *combat.Participant {
 	if battlePet == nil {
 		return nil
 	}
@@ -193,6 +194,7 @@ func (s *Service) buildPetParticipantFromPet(battlePet *domainpet.Pet, charID in
 		petParticipant.PetColor = creatureDataInt(battlePet.CreatureData["c"])
 	}
 	petParticipant.ShowPSV = battlePet.ShownPSVResCode()
+	s.applyPetSublimationElementMods(ctx, petParticipant, battlePet)
 
 	return petParticipant
 }
@@ -643,6 +645,7 @@ func (s *Service) buildPlayerParticipant(ctx context.Context, charID int64, posi
 	s.applyArtifactEffects(ctx, player, charID)
 	s.applyPlayerClassPassives(ctx, player, charID)
 	s.applyFairySkills(ctx, player, charID, char.ClassID)
+	s.applyCharacterSublimationElementMods(ctx, player, charID)
 	player.EntityType = combat.ParticipantTypeCharacter
 	player.EntityID = charID
 	player.Position = position

@@ -38,10 +38,10 @@ func (h *Handler) LightHeiyaoshiPoint(ctx *rtmp.RPCContext, args []any) (any, er
 			if point, ok := appheiyaoshi.LookupPoint(figureIdx, pointID); ok && point.Gold > 0 {
 				_ = ctx.Connection.SendCallback("goldBuyHeiyaoshi", point.Gold, pointID)
 				return successResponse(map[string]any{
-					"figure":      figureIdx,
-					"pointId":     pointID,
+					"figure":       figureIdx,
+					"pointId":      pointID,
 					"goldFallback": true,
-					"goldCost":    point.Gold,
+					"goldCost":     point.Gold,
 				}), nil
 			}
 		}
@@ -57,7 +57,6 @@ func (h *Handler) LightHeiyaoshiPoint(ctx *rtmp.RPCContext, args []any) (any, er
 	h.pushActivationCallbacks(ctx, result)
 	h.pushDeltas(ctx, result.WalletDeltas)
 	h.pushStatRefresh(ctx, charID)
-	h.pushViewProps(ctx, charID)
 
 	return successResponse(map[string]any{
 		"figure":          result.Figure,
@@ -103,7 +102,6 @@ func (h *Handler) ActivateHeiyaoshiPoint(ctx *rtmp.RPCContext, args []any) (any,
 	h.pushActivationCallbacks(ctx, result)
 	h.pushDeltas(ctx, result.WalletDeltas)
 	h.pushStatRefresh(ctx, charID)
-	h.pushViewProps(ctx, charID)
 
 	return successResponse(map[string]any{
 		"figure":          result.Figure,

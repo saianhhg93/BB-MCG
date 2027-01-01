@@ -7,6 +7,7 @@ import (
 
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
@@ -68,6 +69,12 @@ func (h *Handler) MoveItem(ctx *rtmp.RPCContext, args []interface{}) (interface{
 			}
 			return nil, nil
 		}
+		if pkgerrors.Is(err, pkgerrors.ErrInsufficientLevel) {
+			if ctx.Connection != nil {
+				_ = ctx.Connection.SendCallback("onSystemMidMsgOrNote", "Cấp độ không đủ!")
+			}
+			return rtmp.ErrorToResponse(err), nil
+		}
 		h.logger.Error("MoveItem: failed", zap.Error(err))
 		return rtmp.ErrorToResponse(err), nil
 	}
@@ -115,6 +122,12 @@ func (h *Handler) MoveItem(ctx *rtmp.RPCContext, args []interface{}) (interface{
 
 	if existing != nil {
 		ctx.Connection.SendCallback("onSwapItem", float64(fromSlot), float64(toSlot))
+		if toSlotType == domainitem.SlotTypeEquipped || fromSlotType == domainitem.SlotTypeEquipped {
+			if char, cerr := h.charService.GetByID(ctx.Context, characterID); cerr == nil && char != nil {
+				h.syncHPMPAfterEquipChange(ctx.Context, ctx.Connection, char)
+				rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
+			}
+		}
 		return map[string]interface{}{"success": true}, nil
 	}
 
@@ -122,6 +135,10 @@ func (h *Handler) MoveItem(ctx *rtmp.RPCContext, args []interface{}) (interface{
 
 	if toSlotType == domainitem.SlotTypeEquipped || fromSlotType == domainitem.SlotTypeEquipped {
 		ctx.Connection.SendCallback("onEquipOn")
+		if char, cerr := h.charService.GetByID(ctx.Context, characterID); cerr == nil && char != nil {
+			h.syncHPMPAfterEquipChange(ctx.Context, ctx.Connection, char)
+			rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
+		}
 	}
 	if fromSlotType == domainitem.SlotTypeEquipped && toSlotType != domainitem.SlotTypeEquipped && h.isFlyerEquipChange(fromSlotIndex, it) {
 		ctx.Connection.SetFlying(false)

@@ -82,7 +82,7 @@ func (h *Handler) bless(ctx context.Context, charID int64, buffID, charm int) {
 
 func (h *Handler) refreshStats(ctx context.Context, charID int64, conn *rtmp.Connection) {
 	if char, err := h.Chars.GetByID(ctx, charID); err == nil && char != nil && conn != nil {
-		rtmputils.SendStatRefreshUPP(&rtmp.RPCContext{Context: ctx, Connection: conn}, h.Items, char.Clone())
+		rtmputils.RefreshAndPushCharacterStats(&rtmp.RPCContext{Context: ctx, Connection: conn}, h.Items, char.Clone())
 	}
 }
 

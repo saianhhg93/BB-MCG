@@ -74,7 +74,7 @@ func TestFix16_GetBattlePet_UsesEnrichedBattlePetProvider(t *testing.T) {
 		t.Fatalf("expected non-nil battle pet")
 	}
 
-	participant := svc.buildPetParticipantFromPet(gotPet, 1, 15)
+	participant := svc.buildPetParticipantFromPet(context.Background(), gotPet, 1, 15)
 	uiStats := enriched.GetCombatStats()
 
 	if participant.MaxHP != enriched.MaxHP || participant.MaxMP != enriched.MaxMP {

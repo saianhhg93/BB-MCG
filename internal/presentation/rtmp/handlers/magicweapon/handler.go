@@ -117,7 +117,7 @@ func (h *Handler) refreshStats(ctx *rtmp.RPCContext, char *character.Character) 
 	if char == nil || h.itemService == nil {
 		return
 	}
-	utils.SendStatRefreshUPP(ctx, h.itemService, char)
+	utils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
 }
 
 func (h *Handler) refuse(ctx *rtmp.RPCContext, method string, out *appmw.Outcome, err error) {
@@ -161,12 +161,7 @@ func (h *Handler) push(ctx *rtmp.RPCContext, out *appmw.Outcome) {
 	_, hasSpirit := out.Wallet["spirituality"]
 	if out.Worn || hasSpirit {
 		if char, err := h.charService.GetByID(ctx.Context, charID); err == nil && char != nil {
-			if out.Worn {
-				h.refreshStats(ctx, char)
-			}
-			if hasSpirit {
-				utils.SendInitViewProp(ctx, h.itemService, char)
-			}
+			h.refreshStats(ctx, char)
 		}
 	}
 }

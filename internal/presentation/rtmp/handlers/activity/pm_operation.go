@@ -332,14 +332,7 @@ func (h *Handler) sendPMExperienceCallbacks(ctx *rtmp.RPCContext, characterID in
 	if h == nil || ctx == nil || ctx.Connection == nil || char == nil {
 		return
 	}
-	if h.itemService != nil {
-		h.itemService.ApplyCharacterElementState(ctx.Context, char)
-		h.itemService.ApplyCharacterMakerSetState(ctx.Context, char)
-		bonuses := h.itemService.AggregateEquipmentStats(ctx.Context, characterID)
-		rtmputils.SendExpAndLevelUpCallbacksWithEquipment(ctx.Connection, char, expGained, leveledUp, &bonuses)
-	} else {
-		rtmputils.SendExpAndLevelUpCallbacks(ctx.Connection, char, expGained, leveledUp)
-	}
+	rtmputils.SendExpAndLevelUpWithRefresh(ctx.Context, ctx.Connection, h.itemService, char, expGained, leveledUp)
 	_ = ctx.Connection.SendCallback("onBlueMsg", fmt.Sprintf("Nhận %d kinh nghiệm VIP", expGained))
 }
 

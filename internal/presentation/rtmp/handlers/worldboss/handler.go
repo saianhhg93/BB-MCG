@@ -8,6 +8,7 @@ import (
 
 	appwb "mcgame-server/internal/application/worldboss"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 )
 
 type SceneTransporter interface {
@@ -18,6 +19,7 @@ type Handler struct {
 	service      *appwb.Service
 	sceneManager *rtmp.SceneManager
 	buffSender   appwb.BuffApplier
+	itemService  rtmputils.StatRefreshService
 	transporter  SceneTransporter
 }
 
@@ -27,6 +29,10 @@ func NewHandler(service *appwb.Service, sceneManager *rtmp.SceneManager, buffSen
 		sceneManager: sceneManager,
 		buffSender:   buffSender,
 	}
+}
+
+func (h *Handler) SetItemService(svc rtmputils.StatRefreshService) {
+	h.itemService = svc
 }
 
 func (h *Handler) SetSceneTransporter(t SceneTransporter) {
@@ -240,6 +246,7 @@ func (h *Handler) WbStrongBattle(ctx *rtmp.RPCContext, args []interface{}) (inte
 		if appliedBuff != nil && h.buffSender != nil {
 			_ = ctx.Connection.SendCallback("onAddLongBuff", h.buffSender.BuildLongBuffPayload(appliedBuff))
 		}
+		rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
 		_ = ctx.Connection.SendCallback("onSystemMidMsg", fmt.Sprintf("Cổ vũ thành công! Cấp cổ vũ hiện tại: %d.", newLv))
 	} else {
 		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Cổ vũ thất bại.")

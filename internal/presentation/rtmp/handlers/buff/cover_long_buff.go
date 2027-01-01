@@ -37,7 +37,7 @@ func (h *Handler) CoverLongBuff(ctx *rtmp.RPCContext, args []interface{}) (inter
 	}
 	if h.characterRepo != nil && h.itemService != nil {
 		if char, ferr := h.characterRepo.FindByID(ctx.Context, charID); ferr == nil && char != nil {
-			rtmputils.SendStatRefreshUPP(ctx, h.itemService, char)
+			rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
 		}
 	}
 	return nil, nil

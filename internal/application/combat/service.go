@@ -478,7 +478,7 @@ func (s *Service) ResolveBattlePetSelection(ctx context.Context, charID int64, p
 	} else {
 		s.populateBattlePetCreatureData(petEntity)
 	}
-	petParticipant := s.buildPetParticipantFromPet(petEntity, charID, position)
+	petParticipant := s.buildPetParticipantFromPet(ctx, petEntity, charID, position)
 	s.applyPetClassPassives(ctx, petParticipant, charID)
 	return petParticipant, nil
 }

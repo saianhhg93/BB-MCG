@@ -730,6 +730,10 @@ func (s *Service) EquipItem(ctx context.Context, charID int64, itemID int64, equ
 		return nil, pkgerrors.ErrCannotEquip
 	}
 
+	if err := s.checkEquipLevelRequirement(ctx, charID, nil, it); err != nil {
+		return nil, err
+	}
+
 	// For auto-selection (slot -1)
 	if equipSlot < 0 {
 		tpl := s.gameDataRec.GetEquipment(it.TemplateID)
@@ -830,6 +834,11 @@ func (s *Service) MoveItem(ctx context.Context, charID int64, itemID int64, toSl
 	if err := s.validateMove(ctx, it, toSlotType, toSlotIndex); err != nil {
 		return err
 	}
+	if toSlotType == item.SlotTypeEquipped {
+		if err := s.validateEquipPlacement(ctx, charID, it, toSlotIndex); err != nil {
+			return err
+		}
+	}
 
 	// 3. Check Destination Slot
 	existing, err := s.itemRepo.FindBySlot(ctx, charID, toSlotType, toSlotIndex)
@@ -871,6 +880,11 @@ func (s *Service) MoveItem(ctx context.Context, charID int64, itemID int64, toSl
 		// Case B: Swapping
 		srcSlotType := it.SlotType
 		srcSlotIndex := it.SlotIndex
+		if srcSlotType == item.SlotTypeEquipped {
+			if err := s.validateEquipPlacement(ctx, charID, existing, srcSlotIndex); err != nil {
+				return err
+			}
+		}
 
 		s.logger.Info("MoveItem: Swapping items",
 			zap.Int64("srcID", it.ID), zap.Int("srcSlot", srcSlotIndex),
@@ -1136,10 +1150,8 @@ func (s *Service) UseItem(ctx context.Context, char *character.Character, itemID
 
 	// Handle Equipment (Auto-Equip)
 	if it.IsEquipment() {
-		if s.gameDataRec != nil {
-			if eqTpl := s.gameDataRec.GetEquipment(it.TemplateID); eqTpl != nil && char.Level < int(eqTpl.ReqLevel) {
-				return nil, nil, pkgerrors.ErrInsufficientLevel
-			}
+		if err := s.checkEquipLevelRequirement(ctx, char.ID, char, it); err != nil {
+			return nil, nil, err
 		}
 		displaced, err := s.EquipItem(ctx, char.ID, itemID, -1) // -1 for auto-slot
 		if err != nil {

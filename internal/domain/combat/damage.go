@@ -1,7 +1,7 @@
 // Damage calculation utilities for combat system.
 // Implements dodge, defense penetration, damage enhancement/reduction, critical hits.
 // Supports counter-attack checks, EXP/money rewards, turn ordering, and target selection.
-// Element advantage cycle (Wuxing): Metal(1)->Wood(4)->Earth(5)->Water(2)->Fire(3)->Metal(1).
+// Element advantage uses the 7x7 client element matrix and two-step formula in element.go.
 package combat
 
 import (
@@ -313,13 +313,16 @@ func CalculateDamageWithAccuracy(attacker, defender *Participant, sk *skill.Skil
 		damage = 1
 	}
 
-	elemMod := getElementModifier(attacker.Element, defender.Element)
+	elemMod := ComputeCombatElementMultiplier(attacker, defender, sk)
 	damage *= elemMod
 
 	variance := 0.9 + rand.Float64()*0.2
 	damage *= variance
 
 	result.Damage = int(math.Round(damage))
+	if result.Damage < 1 {
+		result.Damage = 1
+	}
 	return result
 }
 
@@ -425,30 +428,6 @@ func SelectFrontlineTarget(battle *Battle, side Side) *Participant {
 		return frontline[rand.Intn(len(frontline))]
 	}
 	return SelectRandomTarget(battle, side)
-}
-
-var elementAdvantage = map[[2]int]float64{
-	{1, 4}: 1.25,
-	{4, 5}: 1.25,
-	{5, 2}: 1.25,
-	{2, 3}: 1.25,
-	{3, 1}: 1.25,
-
-	{4, 1}: 0.75,
-	{5, 4}: 0.75,
-	{2, 5}: 0.75,
-	{3, 2}: 0.75,
-	{1, 3}: 0.75,
-}
-
-func getElementModifier(attackerElement, defenderElement int) float64 {
-	if attackerElement == defenderElement || attackerElement == 0 || defenderElement == 0 {
-		return 1.0
-	}
-	if mod, ok := elementAdvantage[[2]int{attackerElement, defenderElement}]; ok {
-		return mod
-	}
-	return 1.0
 }
 
 func clampFloat(v, min, max float64) float64 {

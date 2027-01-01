@@ -149,8 +149,7 @@ func (h *Handler) refreshCharacterBonuses(ctx *rtmp.RPCContext, charID int64) {
 		return
 	}
 
-	bonuses := h.itemService.AggregateEquipmentStats(context.Background(), charID)
-	rtmputils.SendExpAndLevelUpCallbacksWithEquipment(ctx.Connection, char, 0, false, &bonuses)
+	rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
 }
 
 func sendSpendNotices(sender dressCallbackSender, spend appdress.SpendSummary) {

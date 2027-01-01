@@ -10,6 +10,7 @@ import (
 	domainmw "mcgame-server/internal/domain/magicweapon"
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
@@ -188,10 +189,9 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		if domainmw.IsMWTemplate(h.itemService.GetEquipmentTemplate(usedItem.TemplateID)) {
 			h.syncArtifactSkills(ctx, characterID, usedItem.ID)
 		}
-		h.sendCharacterElementUpdate(ctx, char)
-		h.sendStatUpdate(ctx, char)
+		refreshed := rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
 		ctx.Connection.SendCallback("onEquipActiveList", h.itemService.BuildEquipActiveList(ctx.Context, characterID))
-		h.sendEquipAppearanceCallbacks(ctx, char, usedItem)
+		h.sendEquipAppearanceCallbacks(ctx, refreshed, usedItem)
 
 		h.logger.Info("Item auto-equipped via use",
 			zap.Int64("character_id", characterID),

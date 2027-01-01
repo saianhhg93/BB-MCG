@@ -1,6 +1,8 @@
 package combat
 
 import (
+	"context"
+
 	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
@@ -15,6 +17,16 @@ type skillCallbackSender interface {
 type battleProgressCallbackSender interface {
 	rtmputils.ExpCallbackSender
 	skillCallbackSender
+}
+
+func sendBattleCharacterProgressWithRefresh(ctx context.Context, sender battleProgressCallbackSender, service rtmputils.StatRefreshService, char *domainchar.Character, expGained int64, leveledUp bool, skills []map[string]interface{}) {
+	if sender == nil || char == nil {
+		return
+	}
+	rtmputils.SendExpAndLevelUpWithRefresh(ctx, sender, service, char, expGained, leveledUp)
+	if leveledUp {
+		sendSkillCallbackUpdates(sender, skills)
+	}
 }
 
 func sendBattleCharacterProgressCallbacks(sender battleProgressCallbackSender, char *domainchar.Character, expGained int64, leveledUp bool, bonuses *domainchar.EquipmentStatBonuses, skills []map[string]interface{}) {
@@ -89,9 +101,6 @@ func (h *Handler) pushSkillCharacterRefresh(ctx *rtmp.RPCContext, characterID in
 	}
 	_ = ctx.Connection.SendCallback("onUPP", upp)
 	if h.itemService != nil {
-		rtmputils.SendStatRefreshUPP(ctx, h.itemService, char)
-		bonuses := h.itemService.AggregateEquipmentStats(ctx.Context, char.ID)
-		props := h.charService.BuildViewPropertiesWithEquipment(char, bonuses)
-		_ = ctx.Connection.SendCallback("onInitViewProp", props)
+		rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
 	}
 }

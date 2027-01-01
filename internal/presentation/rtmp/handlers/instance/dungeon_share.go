@@ -41,7 +41,7 @@ func (s *DungeonRewardService) giveWinShare(ctx context.Context, conn *rtmp.Conn
 	*char = *fresh
 	if conn != nil {
 		_ = conn.SendCallback("onAddMoney", float64(char.ID), "moneyBind", float64(money), fresh.MoneyBind)
-		rtmputils.SendExpAndLevelUpCallbacks(conn, fresh, exp, leveledUp)
+		rtmputils.SendExpAndLevelUpWithRefresh(ctx, conn, s.itemSvc, fresh, exp, leveledUp)
 		_ = conn.SendCallback("onSystemMidMsg", fmt.Sprintf("Thắng trận: %d EXP, %d bạc khoá.", exp, money))
 	}
 	return nil
