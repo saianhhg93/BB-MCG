@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	appmystre "mcgame-server/internal/application/mysterytreasure"
 	"mcgame-server/internal/domain/character"
 	"mcgame-server/internal/gamedata/models"
 	pkgerrors "mcgame-server/pkg/errors"
@@ -24,7 +25,7 @@ func IsPackageTemplate(tpl *models.ItemTemplateTemplate) bool {
 }
 
 func PackageOpenCost(tpl *models.ItemTemplateTemplate) int64 {
-	if tpl == nil || hasUsageHint(int(tpl.ID)) || !IsPackageTemplate(tpl) {
+	if tpl == nil || hasUsageHint(int(tpl.ID)) || (!IsPackageTemplate(tpl) && !appmystre.IsBiDien(int(tpl.ID))) {
 		return 0
 	}
 	text := strings.Join(strings.Fields(tpl.Description), " ")

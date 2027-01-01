@@ -101,15 +101,7 @@ func buildBattleRewardItemNotice(itemReward map[string]interface{}, gameData *ga
 			colorCode = domainitem.EquipmentColorCodeFromDisplayColor(battleRewardInt(itemData["color"]))
 		}
 
-		return map[string]interface{}{
-			"i":  templateID,
-			"q":  count,
-			"s":  "",
-			"c":  domainitem.PopupNoticeColor(domainitem.ItemTypeEquipment, colorCode),
-			"t":  tableType,
-			"n":  domainitem.FormatEquipmentDisplayNameWithCurrentForKind(equipTpl.Name, itemData["preNameType"], colorCode, int(equipTpl.Kind)),
-			"tt": int(equipTpl.Kind),
-		}
+		return domainitem.BuildAddItemNotice(templateID, count, count, domainitem.PopupNoticeColor(domainitem.ItemTypeEquipment, colorCode), tableType, domainitem.FormatEquipmentDisplayNameWithCurrentForKind(equipTpl.Name, itemData["preNameType"], colorCode, int(equipTpl.Kind)), int(equipTpl.Kind))
 	}
 
 	itemTpl := gameData.GetItem(templateID)
@@ -122,15 +114,7 @@ func buildBattleRewardItemNotice(itemReward map[string]interface{}, gameData *ga
 		noticeColor = domainitem.PopupNoticeColor(domainitem.ItemTypeConsumable, battleRewardInt(itemData["colorCode"]))
 	}
 
-	return map[string]interface{}{
-		"i":  templateID,
-		"q":  count,
-		"s":  "",
-		"c":  noticeColor,
-		"t":  tableType,
-		"n":  itemTpl.Name,
-		"tt": int(itemTpl.Kind),
-	}
+	return domainitem.BuildAddItemNotice(templateID, count, count, noticeColor, tableType, itemTpl.Name, int(itemTpl.Kind))
 }
 
 func battleRewardInt(value interface{}) int {

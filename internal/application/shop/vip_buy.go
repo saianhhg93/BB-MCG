@@ -75,18 +75,10 @@ func (s *shopService) buyVIPSlotItem(
 	}
 
 	return &BuyResult{
-		NewMoney:     char.Gold,
-		Cost:         cost,
-		CurrencyType: vipShopCurrencyType,
-		ItemData: map[string]any{
-			"i":  addedItem.TemplateID,
-			"q":  amount,
-			"s":  "",
-			"c":  pkgitem.PopupNoticeColor(itType, addedItem.ColorCode),
-			"t":  itemTableType,
-			"n":  itemName,
-			"tt": itemKind,
-		},
+		NewMoney:      char.Gold,
+		Cost:          cost,
+		CurrencyType:  vipShopCurrencyType,
+		ItemData:      pkgitem.BuildAddItemNotice(addedItem.TemplateID, amount, amount, pkgitem.PopupNoticeColor(itType, addedItem.ColorCode), itemTableType, itemName, itemKind),
 		AddedItemDTO:  addedItem.ToDTO(),
 		AddedItemDTOs: addedItemDTOs,
 	}, nil

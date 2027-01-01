@@ -202,6 +202,9 @@ func (h *Handler) EquipOff(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		h.logger.Error("Failed to unequip item", zap.Error(err))
 		return nil, err
 	}
+	if ctx.Connection != nil && h.isFlyerEquipChange(int(targetSlot), unequipped) {
+		ctx.Connection.SetFlying(false)
+	}
 	if unequipID == -1 {
 		unequipID = unequipped.ID
 	}

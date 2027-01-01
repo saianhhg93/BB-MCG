@@ -123,6 +123,9 @@ func (h *Handler) MoveItem(ctx *rtmp.RPCContext, args []interface{}) (interface{
 	if toSlotType == domainitem.SlotTypeEquipped || fromSlotType == domainitem.SlotTypeEquipped {
 		ctx.Connection.SendCallback("onEquipOn")
 	}
+	if fromSlotType == domainitem.SlotTypeEquipped && toSlotType != domainitem.SlotTypeEquipped && h.isFlyerEquipChange(fromSlotIndex, it) {
+		ctx.Connection.SetFlying(false)
+	}
 
 	return map[string]interface{}{"success": true}, nil
 }

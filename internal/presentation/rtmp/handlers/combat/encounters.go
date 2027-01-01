@@ -162,6 +162,15 @@ func (h *Handler) runRandomEncounterCheck(
 		}
 	}
 
+	flying := h.effectiveFlyingState(ctx.Context, ctx.Connection, characterID)
+	if (currentMapID == skyEncounterMapID && !flying) || (currentMapID != skyEncounterMapID && flying) {
+		return map[string]interface{}{
+			"success":     true,
+			"inBattle":    false,
+			"encountered": false,
+		}
+	}
+
 	constantEncounter := h.hasActiveBuff(ctx.Context, characterID, domainbuff.ConstantEncounterID)
 	if !constantEncounter && h.hasActiveBuff(ctx.Context, characterID, noEncounterBuffID) {
 		return map[string]interface{}{
@@ -364,6 +373,28 @@ func (h *Handler) getEnemyCountForPlayers(playerCount int) int {
 
 func (h *Handler) selectRandomMapCreatures(entries []*models.MapCreatureTemplate, count int) []*models.MapCreatureTemplate {
 	return selectRandomMapCreaturesWithRoll(entries, count, nil, nil)
+}
+
+const skyEncounterMapID = 71
+
+func (h *Handler) effectiveFlyingState(ctx context.Context, conn *rtmp.Connection, characterID int64) bool {
+	if h != nil && h.groupService != nil && h.rtmpServer != nil {
+		if grp, err := h.groupService.GetGroupByMember(ctx, characterID); err == nil && grp != nil && grp.LeaderID != characterID {
+			isAFK := false
+			for _, m := range grp.Members {
+				if m.CharID == characterID {
+					isAFK = m.AFK
+					break
+				}
+			}
+			if !isAFK {
+				if leaderConn := h.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(grp.LeaderID, 10)); leaderConn != nil {
+					return leaderConn.IsFlying()
+				}
+			}
+		}
+	}
+	return conn.IsFlying()
 }
 
 func isWildEncounterEligibleMap(gameData *gamedata.Manager, mapID int) bool {

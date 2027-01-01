@@ -210,6 +210,8 @@ func (i *Item) ToDTO() map[string]interface{} {
 	}
 	if i.ItemType == ItemTypeEquipment {
 		dto["color"] = EquipmentDisplayColorFromColorCode(i.ColorCode)
+	} else if i.ColorCode < 0 {
+		dto["color"] = 0
 	}
 
 	if i.Durability != nil {
@@ -243,6 +245,8 @@ func (i *Item) ToDTO() map[string]interface{} {
 		if prefixType > 0 {
 			dto["preNameType"] = prefixType
 		}
+	} else if displayIntValue(dto["color"]) < 0 {
+		dto["color"] = 0
 	}
 
 	dto["id"] = i.ID

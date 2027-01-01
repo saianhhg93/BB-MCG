@@ -159,15 +159,7 @@ func (s *Service) applySelectedRewardsWithLedger(ctx context.Context, ledger *it
 			itemName = itTpl.Name
 			itemKind = int(itTpl.Kind)
 		}
-		notifiedItems = append(notifiedItems, map[string]interface{}{
-			"i":  templateID,
-			"q":  notifyQ,
-			"s":  "",
-			"c":  notifyColor,
-			"t":  itemTableType,
-			"n":  itemName,
-			"tt": itemKind,
-		})
+		notifiedItems = append(notifiedItems, pkgitem.BuildAddItemNotice(templateID, notifyQ, int(award.Num), notifyColor, itemTableType, itemName, itemKind))
 	}
 
 	leveledUp := false

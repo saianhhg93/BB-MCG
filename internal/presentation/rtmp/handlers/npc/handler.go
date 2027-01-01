@@ -68,6 +68,7 @@ type Handler struct {
 	dailyUseLimiter     appitem.DailyUseLimiter
 	dungeonChests       dungeonChestPayer
 	quizDesk            quizDesk
+	questQuiz           questQuizDesk
 	spawnRunners        map[string]SpawnRunner
 	towerDesk           TowerDesk
 	fishingContest      FishingContest

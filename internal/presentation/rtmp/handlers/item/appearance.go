@@ -14,7 +14,19 @@ const (
 	handlerEquipmentPositionFlyer  = 14
 	handlerEquipmentPositionDress  = 21
 	handlerEquipmentPositionWing   = 22
+	handlerFlyerEquipSlotIndex     = 13
 )
+
+func (h *Handler) isFlyerEquipChange(slotIndex int, it *domainitem.Item) bool {
+	if slotIndex == handlerFlyerEquipSlotIndex {
+		return true
+	}
+	if h == nil || h.itemService == nil || it == nil {
+		return false
+	}
+	tpl := h.itemService.GetEquipmentTemplate(it.TemplateID)
+	return tpl != nil && int(tpl.Position) == handlerEquipmentPositionFlyer
+}
 
 func (h *Handler) sendEquipAppearanceCallbacks(ctx *rtmp.RPCContext, char *character.Character, equippedItem *domainitem.Item) {
 	if h == nil || h.itemService == nil || ctx == nil || ctx.Connection == nil || char == nil || equippedItem == nil {

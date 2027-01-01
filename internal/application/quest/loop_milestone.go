@@ -46,15 +46,7 @@ func (s *Service) applyLoopMilestoneBonusWithLedger(
 					itemKind = int(tpl.Kind)
 				}
 			}
-			notified = append(notified, map[string]interface{}{
-				"i":  g.TemplateID,
-				"q":  g.Count,
-				"s":  "",
-				"c":  domainitem.PopupNoticeColor(g.ItemType, added.ColorCode),
-				"t":  29,
-				"n":  itemName,
-				"tt": itemKind,
-			})
+			notified = append(notified, domainitem.BuildAddItemNotice(g.TemplateID, g.Count, g.Count, domainitem.PopupNoticeColor(g.ItemType, added.ColorCode), domainitem.TableItemTemplate, itemName, itemKind))
 		}
 		rewards["items"] = itemsSlice
 		rewards["notifiedItems"] = notified

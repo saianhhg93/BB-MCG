@@ -484,6 +484,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	bossDailyService.SetBossLootResolver(bossLootService)
 
 	var groupHandler *grouphandler.Handler
+	var npcHandler *npchandler.Handler
 	var mwService *appmagicweapon.Service
 	var dailyActService *appactivity.DailyActService
 	rtmpServer.SetCharacterDisconnectHandler(func(ctx context.Context, conn *rtmp.Connection, charID int64) {
@@ -523,6 +524,9 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		}
 		if dailyActService != nil {
 			dailyActService.OnDisconnect(ctx, charID)
+		}
+		if npcHandler != nil {
+			npcHandler.ClearQuestQuiz(charID)
 		}
 	})
 
@@ -701,7 +705,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		return nil
 	})
 
-	npcHandler := npchandler.NewHandler(sceneService, charService, questService, rtmpServer.GetSceneManager(), accountRepo, log)
+	npcHandler = npchandler.NewHandler(sceneService, charService, questService, rtmpServer.GetSceneManager(), accountRepo, log)
 	npcHandler.SetGameDataManager(gameDataManager)
 	npcHandler.SetCombatService(combatService)
 	npcHandler.SetGroupService(groupService)
@@ -712,6 +716,17 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	npcHandler.SetRTMPServer(rtmpServer)
 	npcHandler.SetPresenceStore(presenceStore)
 	npcHandler.SetGroupStateRefresher(groupHandler.BroadcastGroupJoinedByID)
+	authhandler.SetCharSessionResetHook(npcHandler.ClearQuestQuiz)
+	rtmpServer.SetMapChangeHandler(func(conn *rtmp.Connection, charID int64, oldMapID, newMapID int) {
+		if gameDataManager != nil {
+			if mt := gameDataManager.GetMap(newMapID); mt != nil && int(mt.Flyable) != 1 {
+				conn.SetFlying(false)
+			}
+		}
+		if npcHandler != nil {
+			npcHandler.ClearQuestQuiz(charID)
+		}
+	})
 	npcHandler.RegisterHandlers(dispatcher)
 
 	sceneHandler.SetGroupService(groupService)
@@ -753,6 +768,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	questHandler.SetQuestNotifyHelper(questNotify)
 	questHandler.SetRTMPServer(rtmpServer)
 	questHandler.SetAutoTaskSweepService(appquest.NewAutoTaskSweepService(statFeatureRepo, characterRepo, phase5ItemAdapter{itemSvc: itemService}))
+	questHandler.SetOnQuestAbandoned(npcHandler.ClearQuestQuizForQuest)
 	questHandler.RegisterHandlers(dispatcher)
 
 	shopService := appshop.NewService()
@@ -872,6 +888,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	mysteryTreasureService.SetChipBagProvider(runeService)
 	mysteryTreasureService.SetGameData(gameDataManager)
 	mysteryTreasureService.SetItemBag(itemService)
+	itemService.SetMysteryCodexUnlocker(mysteryTreasureService)
 	authHandler.SetMysteryTreasureService(mysteryTreasureService)
 	itemHandler.SetMysteryTreasureService(mysteryTreasureService)
 	mysteryTreasureHandler := mysterytreasurehandler.NewHandler(mysteryTreasureService, runeService, log)

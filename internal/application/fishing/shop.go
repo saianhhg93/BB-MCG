@@ -10,6 +10,7 @@ import (
 	appshop "mcgame-server/internal/application/shop"
 	domainchar "mcgame-server/internal/domain/character"
 	domain "mcgame-server/internal/domain/fishing"
+	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata/models"
 )
 
@@ -75,14 +76,16 @@ func (s *Service) checkFree(ctx context.Context, charID int64, templateID, amoun
 }
 
 func (s *Service) notice(templateID int, equipment bool, amount int) map[string]interface{} {
-	data := map[string]interface{}{"i": templateID, "q": amount, "s": "", "c": 0, "t": 29, "n": "", "tt": 0}
+	tableType := domainitem.TableItemTemplate
+	name := ""
+	kind := 0
 	if equipment {
-		data["t"] = 19
+		tableType = domainitem.TableEquiptTemplate
 		if tpl := s.Data.GetEquipment(templateID); tpl != nil {
-			data["n"], data["tt"] = tpl.Name, int(tpl.Kind)
+			name, kind = tpl.Name, int(tpl.Kind)
 		}
 	} else if tpl := s.Data.GetItem(templateID); tpl != nil {
-		data["n"], data["tt"] = tpl.Name, int(tpl.Kind)
+		name, kind = tpl.Name, int(tpl.Kind)
 	}
-	return data
+	return domainitem.BuildAddItemNotice(templateID, amount, amount, 0, tableType, name, kind)
 }

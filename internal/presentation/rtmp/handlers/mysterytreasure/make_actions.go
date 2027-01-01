@@ -66,6 +66,9 @@ func (h *Handler) AddLimitMakeTimes(ctx *rtmp.RPCContext, _ []interface{}) (inte
 		h.logger.Error("addLimitMakeTimes: character accessor not configured", zap.Int64("char_id", charID))
 		return nil, pkgerrors.ErrSystemError
 	}
+	if h.charLocker != nil {
+		defer h.charLocker.LockCharacter(charID)()
+	}
 
 	today := todayKey()
 	st, err := h.mysService.Load(ctx.Context, charID)
@@ -143,6 +146,9 @@ func (h *Handler) MakeMysTre(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	if len(slotMap) == 0 {
 		h.logger.Warn("makeMysTre: empty slot map", zap.Int64("char_id", charID))
 		return nil, nil
+	}
+	if h.charLocker != nil {
+		defer h.charLocker.LockCharacter(charID)()
 	}
 
 	res, err := h.mysService.MakeMysTre(ctx.Context, charID, recipeID, slotMap, stackMap, todayKey())

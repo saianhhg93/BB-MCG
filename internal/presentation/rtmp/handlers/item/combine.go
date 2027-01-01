@@ -159,9 +159,7 @@ func (h *Handler) combineItems(ctx *rtmp.RPCContext, args []interface{}, all boo
 		if _, ok := table.give(recipe.grant); !ok {
 			return refused, nil
 		}
-		ctx.Connection.SendCallback("onAddItem", map[string]interface{}{
-			"t": 29, "i": recipe.grant.TemplateID, "n": recipe.name, "c": recipe.color, "q": recipe.color, "tt": recipe.kind, "s": "",
-		})
+		ctx.Connection.SendCallback("onAddItem", domainitem.BuildAddItemNotice(recipe.grant.TemplateID, recipe.color, made, recipe.color, domainitem.TableItemTemplate, recipe.name, recipe.kind))
 	}
 	left = table.ledger.Left(source.ID)
 	table.finish(nil)

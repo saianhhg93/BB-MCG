@@ -42,11 +42,16 @@ type characterAccessor interface {
 	Save(ctx context.Context, char *domainchar.Character) error
 }
 
+type characterLocker interface {
+	LockCharacter(charID int64) func()
+}
+
 type Handler struct {
 	logger      *zap.Logger
 	mysService  *appmystre.Service
 	runeService *apprune.Service
 	chars       characterAccessor
+	charLocker  characterLocker
 	itemService rtmputils.StatRefreshService
 	gameData    *gamedata.Manager
 }
@@ -65,6 +70,13 @@ func (h *Handler) SetCharacterService(svc characterAccessor) {
 
 func (h *Handler) SetItemService(svc rtmputils.StatRefreshService) {
 	h.itemService = svc
+	if l, ok := svc.(characterLocker); ok {
+		h.charLocker = l
+	}
+}
+
+func (h *Handler) SetCharacterLocker(locker characterLocker) {
+	h.charLocker = locker
 }
 
 func (h *Handler) pushStatRefresh(ctx *rtmp.RPCContext, charID int64) {

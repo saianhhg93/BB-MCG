@@ -6,6 +6,7 @@ package item
 import (
 	"context"
 
+	appmystre "mcgame-server/internal/application/mysterytreasure"
 	domainbuff "mcgame-server/internal/domain/buff"
 	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
@@ -44,6 +45,8 @@ type ItemEffectResult struct {
 	GrantedFairies       []map[string]interface{}
 	GrantedMounts        []GrantedMountResult
 	GrantedRunes         *GrantedRunesResult
+	UnlockedMysteryCodex *appmystre.UnlockResult
+	Rollback             func(context.Context) error
 	TeleportMapID        int
 	SystemSay            string
 	MonsterHeartWire     map[string]interface{}

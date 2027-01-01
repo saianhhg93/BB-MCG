@@ -94,6 +94,9 @@ func (h *Handler) ObjResolve(ctx *rtmp.RPCContext, args []interface{}) (interfac
 			zap.Int64("char_id", charID))
 		return nil, nil
 	}
+	if h.charLocker != nil {
+		defer h.charLocker.LockCharacter(charID)()
+	}
 
 	st, loadErr := h.mysService.Load(ctx.Context, charID)
 	if loadErr != nil {

@@ -57,6 +57,8 @@ type Connection struct {
 	randomEncounterUntil    time.Time
 	offlineSeconds          int64
 	playerInFront           bool
+	isFlying                bool
+	onMapChange             func(conn *Connection, charID int64, oldMapID, newMapID int)
 	creatureCacheMu         sync.Mutex
 	loadedCreatureTemplates map[int]bool
 	creatureTemplateWaiters map[int][]chan struct{}
@@ -262,14 +264,31 @@ func (c *Connection) SetProtocol(protocol string) {
 	c.session.Protocol = protocol
 }
 
-func (c *Connection) SetSceneInfo(mapID int, characterID int64) {
+func (c *Connection) SetOnMapChangeCallback(fn func(conn *Connection, charID int64, oldMapID, newMapID int)) {
+	if c == nil {
+		return
+	}
 	c.mutex.Lock()
-	defer c.mutex.Unlock()
+	c.onMapChange = fn
+	c.mutex.Unlock()
+}
+
+func (c *Connection) SetSceneInfo(mapID int, characterID int64) {
+	if c == nil {
+		return
+	}
+	c.mutex.Lock()
+	oldMapID := c.currentMapID
 	if c.currentMapID != mapID {
 		c.npcQuestStates = nil
 	}
 	c.currentMapID = mapID
 	c.characterIDNum = characterID
+	hook := c.onMapChange
+	c.mutex.Unlock()
+	if hook != nil && oldMapID > 0 && mapID > 0 && oldMapID != mapID {
+		hook(c, characterID, oldMapID, mapID)
+	}
 }
 
 func (c *Connection) ShouldSendNpcQuestState(npcID, state int) bool {

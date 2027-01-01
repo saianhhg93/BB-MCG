@@ -104,15 +104,7 @@ func (h *Handler) tryHandleClassHerbNPCClick(ctx *rtmp.RPCContext, characterID i
 	if added != nil {
 		colorCode = added.ColorCode
 	}
-	_ = ctx.Connection.SendCallback("onAddItem", map[string]interface{}{
-		"i":  herbItemID,
-		"q":  1,
-		"s":  "",
-		"c":  colorCode,
-		"t":  29,
-		"n":  itemName,
-		"tt": itemKind,
-	})
+	_ = ctx.Connection.SendCallback("onAddItem", domainitem.BuildAddItemNotice(herbItemID, 1, 1, colorCode, domainitem.TableItemTemplate, itemName, itemKind))
 	unlock()
 
 	if h.questNotify != nil {

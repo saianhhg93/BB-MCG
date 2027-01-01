@@ -356,19 +356,11 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 	}
 
 	return &BuyResult{
-		Spent:        spent,
-		NewMoney:     newMoney,
-		Cost:         cost,
-		CurrencyType: currencyType,
-		ItemData: map[string]interface{}{
-			"i":  addedItem.TemplateID, // Template ID
-			"q":  amount,               // Purchase quantity
-			"s":  "",                   // Slot Index
-			"c":  pkgitem.PopupNoticeColor(itType, addedItem.ColorCode),
-			"t":  itemTableType, // TBL_ITEM_TEMPLATE or TBL_EQUIPT_TEMPLATE
-			"n":  itemName,      // Name
-			"tt": itemKind,      //Kind
-		},
+		Spent:         spent,
+		NewMoney:      newMoney,
+		Cost:          cost,
+		CurrencyType:  currencyType,
+		ItemData:      pkgitem.BuildAddItemNotice(addedItem.TemplateID, amount, amount, pkgitem.PopupNoticeColor(itType, addedItem.ColorCode), itemTableType, itemName, itemKind),
 		AddedItemDTO:  addedItem.ToDTO(),
 		AddedItemDTOs: addedItemDTOs,
 	}, nil
@@ -530,18 +522,10 @@ func (s *shopService) BuySystemItem(ctx context.Context, characterID int64, shop
 	}
 
 	return &BuyResult{
-		NewMoney:     newMoney,
-		Cost:         cost,
-		CurrencyType: currencyType,
-		ItemData: map[string]interface{}{
-			"i":  addedItem.TemplateID, // Template ID
-			"q":  amount,               // Purchase quantity
-			"s":  "",                   // Slot Index
-			"c":  pkgitem.PopupNoticeColor(itType, addedItem.ColorCode),
-			"t":  itemTableType, // TBL_ITEM_TEMPLATE or TBL_EQUIPT_TEMPLATE
-			"n":  itemName,      // Name
-			"tt": itemKind,      //Kind
-		},
+		NewMoney:      newMoney,
+		Cost:          cost,
+		CurrencyType:  currencyType,
+		ItemData:      pkgitem.BuildAddItemNotice(addedItem.TemplateID, amount, amount, pkgitem.PopupNoticeColor(itType, addedItem.ColorCode), itemTableType, itemName, itemKind),
 		AddedItemDTO:  addedItem.ToDTO(),
 		AddedItemDTOs: addedItemDTOs,
 	}, nil
@@ -754,16 +738,9 @@ func (s *shopService) exchangeItem(ctx context.Context, characterID int64, credi
 	}
 	itemName, itemKind := s.exchangeNotice(itemTableType, int(creditTpl.ItemID))
 	return &ExchangeResult{
-		NewPoints:   points,
-		CurrencyKey: currencyKey,
-		ItemData: map[string]interface{}{
-			"t": itemTableType,
-			"i": addedItem.TemplateID,
-			"q": amount,
-			"s": "",
-			"c": pkgitem.PopupNoticeColor(itType, addedItem.ColorCode),
-			"n": itemName, "tt": itemKind,
-		},
+		NewPoints:     points,
+		CurrencyKey:   currencyKey,
+		ItemData:      pkgitem.BuildAddItemNotice(addedItem.TemplateID, amount, amount, pkgitem.PopupNoticeColor(itType, addedItem.ColorCode), itemTableType, itemName, itemKind),
 		AddedItemDTOs: addedItemDTOs,
 	}, nil
 }
@@ -1025,15 +1002,7 @@ func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64,
 			itemTableType = 19
 		}
 
-		resultItems = append(resultItems, map[string]interface{}{
-			"i":  addedItem.TemplateID,
-			"q":  item.Amount,
-			"s":  "",
-			"c":  pkgitem.PopupNoticeColor(itType, addedItem.ColorCode),
-			"t":  itemTableType,
-			"n":  displayName,
-			"tt": item.ItemKind,
-		})
+		resultItems = append(resultItems, pkgitem.BuildAddItemNotice(addedItem.TemplateID, item.Amount, item.Amount, pkgitem.PopupNoticeColor(itType, addedItem.ColorCode), itemTableType, displayName, item.ItemKind))
 		resultDTOs = append(resultDTOs, addedItemDTOs...)
 	}
 

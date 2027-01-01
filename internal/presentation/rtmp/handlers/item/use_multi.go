@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	appitem "mcgame-server/internal/application/item"
+	appmystre "mcgame-server/internal/application/mysterytreasure"
 	domainitem "mcgame-server/internal/domain/item"
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -29,6 +30,12 @@ func (h *Handler) isLearnBook(ctx *rtmp.RPCContext, charID, slotID int64) bool {
 		if it, err = h.itemService.GetItemInSlot(ctx.Context, charID, slotType, slotIndex); err != nil || it == nil {
 			return false
 		}
+	}
+	if it.IsEquipment() {
+		return false
+	}
+	if appmystre.IsBiDien(it.TemplateID) {
+		return true
 	}
 	if _, ok := lifeSkillTypeForBookTemplate(it.TemplateID); ok {
 		return true

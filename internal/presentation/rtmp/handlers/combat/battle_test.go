@@ -261,8 +261,11 @@ func TestSendBattleRewardItemCallbacks_SendsPopupAndBagUpdate(t *testing.T) {
 	if got := notice["t"]; got != 29 {
 		t.Fatalf("notice t = %#v, want 29", got)
 	}
-	if got := notice["n"]; got != "Bao Tu Nam Luc" {
-		t.Fatalf("notice n = %#v, want Bao Tu Nam Luc", got)
+	if got := notice["n"]; got != "Bao Tu Nam Luc x" {
+		t.Fatalf("notice n = %#v, want Bao Tu Nam Luc x", got)
+	}
+	if got := notice["s"]; got != 1 {
+		t.Fatalf("notice s = %#v, want 1", got)
 	}
 	if got := notice["tt"]; got != 5 {
 		t.Fatalf("notice tt = %#v, want 5", got)

@@ -46,6 +46,7 @@ type Server struct {
 	chatLinkResolver        chatfmt.LinkResolver
 	disconnectNotifier      DisconnectNotifier
 	characterDisconnectFn   func(context.Context, *Connection, int64)
+	mapChangeFn             func(conn *Connection, charID int64, oldMapID, newMapID int)
 	sceneManager            *SceneManager
 	playerCache             PlayerCacheInterface
 	wsAllowedOrigins        []string
@@ -112,6 +113,13 @@ func (s *Server) AllocateConnection() *Connection {
 
 	if s.disconnectNotifier != nil {
 		conn.SetDisconnectNotifier(s.disconnectNotifier)
+	}
+
+	s.connMutex.Lock()
+	mapChangeFn := s.mapChangeFn
+	s.connMutex.Unlock()
+	if mapChangeFn != nil {
+		conn.SetOnMapChangeCallback(mapChangeFn)
 	}
 
 	s.sessions.Store(connID, conn)
@@ -241,7 +249,28 @@ func (s *Server) RegisterConnection(conn *Connection) {
 	if s == nil || conn == nil {
 		return
 	}
+	s.connMutex.Lock()
+	mapChangeFn := s.mapChangeFn
+	s.connMutex.Unlock()
+	if mapChangeFn != nil {
+		conn.SetOnMapChangeCallback(mapChangeFn)
+	}
 	s.sessions.Store(conn.ID, conn)
+}
+
+func (s *Server) SetMapChangeHandler(fn func(conn *Connection, charID int64, oldMapID, newMapID int)) {
+	if s == nil {
+		return
+	}
+	s.connMutex.Lock()
+	s.mapChangeFn = fn
+	s.connMutex.Unlock()
+	s.sessions.Range(func(_, value interface{}) bool {
+		if conn, ok := value.(*Connection); ok && conn != nil {
+			conn.SetOnMapChangeCallback(fn)
+		}
+		return true
+	})
 }
 
 func (s *Server) BroadcastToAll(method string, data interface{}) {

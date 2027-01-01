@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	appitem "mcgame-server/internal/application/item"
+	appmystre "mcgame-server/internal/application/mysterytreasure"
 	domainbuff "mcgame-server/internal/domain/buff"
 	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -109,6 +110,10 @@ func (h *Handler) sendStructuredRewardCallbacks(ctx *rtmp.RPCContext, result map
 		}
 	}
 
+	if codex, ok := result["unlocked_mystery_codex"].(*appmystre.UnlockResult); ok && codex != nil {
+		_ = ctx.Connection.SendCallback("updateMysTreBook", codex.MysBook)
+	}
+
 	if refreshView, _ := result["refresh_character_view"].(bool); refreshView {
 		rtmputils.SendStatRefreshUPP(ctx, h.itemService, char)
 	}
@@ -120,6 +125,9 @@ func (h *Handler) sendStructuredRewardCallbacks(ctx *rtmp.RPCContext, result map
 func resultNeedsInitViewProp(result map[string]interface{}) bool {
 	if result == nil {
 		return false
+	}
+	if result["unlocked_mystery_codex"] != nil {
+		return true
 	}
 	if grants, ok := result["granted_currencies"].([]appitem.GrantedCurrencyResult); ok {
 		for _, grant := range grants {

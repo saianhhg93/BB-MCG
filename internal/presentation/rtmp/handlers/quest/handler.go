@@ -15,18 +15,19 @@ import (
 )
 
 type Handler struct {
-	questService    *appquest.Service
-	autoTaskSweep   *appquest.AutoTaskSweepService
-	autoDungeon     *autodungeon.Service
-	dungeonRuns     *dungeonrun.Service
-	charService     *appchar.Service
-	itemService     *appitem.Service
-	petService      *apppet.Service
-	gameDataManager *gamedata.Manager
-	questNotify     *QuestNotifyHelper
-	eventBus        *appevents.Bus
-	rtmpServer      *rtmp.Server
-	logger          *zap.Logger
+	questService     *appquest.Service
+	autoTaskSweep    *appquest.AutoTaskSweepService
+	autoDungeon      *autodungeon.Service
+	dungeonRuns      *dungeonrun.Service
+	charService      *appchar.Service
+	itemService      *appitem.Service
+	petService       *apppet.Service
+	gameDataManager  *gamedata.Manager
+	questNotify      *QuestNotifyHelper
+	eventBus         *appevents.Bus
+	rtmpServer       *rtmp.Server
+	onQuestAbandoned func(charID int64, questID int)
+	logger           *zap.Logger
 }
 
 func NewHandler(questService *appquest.Service, logger *zap.Logger) *Handler {
@@ -63,6 +64,10 @@ func (h *Handler) SetRTMPServer(server *rtmp.Server) {
 
 func (h *Handler) SetAutoTaskSweepService(svc *appquest.AutoTaskSweepService) {
 	h.autoTaskSweep = svc
+}
+
+func (h *Handler) SetOnQuestAbandoned(fn func(charID int64, questID int)) {
+	h.onQuestAbandoned = fn
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {

@@ -429,6 +429,9 @@ func (h *Handler) BeginFlying(ctx *rtmp.RPCContext, args []interface{}) (interfa
 			zap.Error(err))
 		return nil, err
 	}
+	if ctx.Connection != nil {
+		ctx.Connection.SetFlying(true)
+	}
 
 	callbackData := map[string]interface{}{
 		"id": res.CharacterID,
@@ -463,6 +466,9 @@ func (h *Handler) StopFlying(ctx *rtmp.RPCContext, args []interface{}) (interfac
 			zap.Int64("character_id", characterID),
 			zap.Error(err))
 		return nil, err
+	}
+	if ctx.Connection != nil {
+		ctx.Connection.SetFlying(false)
 	}
 
 	callbackData := map[string]interface{}{

@@ -1,9 +1,11 @@
 package item
 
 import (
+	"errors"
 	"strconv"
 
 	appitem "mcgame-server/internal/application/item"
+	appmystre "mcgame-server/internal/application/mysterytreasure"
 	domainitem "mcgame-server/internal/domain/item"
 	domainmw "mcgame-server/internal/domain/magicweapon"
 	domainpet "mcgame-server/internal/domain/pet"
@@ -82,22 +84,24 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		zap.Int("template_id", it.TemplateID),
 		zap.String("char_name", char.Name))
 
-	if h.questService != nil {
-		if _, ok := h.questService.LoopBossItemQuest(it.TemplateID); ok {
-			return h.useLoopBossOrderItem(ctx, characterID, char, it)
+	if !it.IsEquipment() {
+		if h.questService != nil {
+			if _, ok := h.questService.LoopBossItemQuest(it.TemplateID); ok {
+				return h.useLoopBossOrderItem(ctx, characterID, char, it)
+			}
 		}
-	}
 
-	if response, handled := h.useSummonStone(ctx, characterID, it); handled {
-		return response, nil
-	}
+		if response, handled := h.useSummonStone(ctx, characterID, it); handled {
+			return response, nil
+		}
 
-	if response, handled := h.useMazeCharm(ctx, characterID, it); handled {
-		return response, nil
-	}
+		if response, handled := h.useMazeCharm(ctx, characterID, it); handled {
+			return response, nil
+		}
 
-	if response, handled := h.useTunnelScroll(ctx, characterID, char, it); handled {
-		return response, nil
+		if response, handled := h.useTunnelScroll(ctx, characterID, char, it); handled {
+			return response, nil
+		}
 	}
 
 	petEquipTarget := int64(0)
@@ -108,25 +112,32 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		return response, nil
 	}
 
-	if response, handled := h.preparePaidPackage(ctx, char, it); handled {
-		return response, nil
+	if !it.IsEquipment() {
+		if response, handled := h.preparePaidPackage(ctx, char, it); handled {
+			return response, nil
+		}
 	}
 
 	oldSID := it.CalculateSID()
 
-	pendingBookUse, earlyResponse, handled := h.prepareBookUse(ctx, characterID, it)
-	if handled {
-		return earlyResponse, nil
+	var pendingBookUse *pendingBookUse
+	if !it.IsEquipment() {
+		var earlyResponse interface{}
+		var handled bool
+		pendingBookUse, earlyResponse, handled = h.prepareBookUse(ctx, characterID, it)
+		if handled {
+			return earlyResponse, nil
+		}
 	}
 
 	uctx := &appitem.UseContext{
 		TargetType: targetType,
 		TargetID:   targetID,
-		ChoiceOnly: h.packageCost(it.TemplateID) > 0,
+		ChoiceOnly: !it.IsEquipment() && h.packageCost(it.TemplateID) > 0,
 	}
 	if targetType == int(recoverTargetPet) && targetID > 0 {
 		uctx.PetID = targetID
-	} else if targetID > 0 && h.gameData != nil {
+	} else if !it.IsEquipment() && targetID > 0 && h.gameData != nil {
 		if tpl := h.gameData.GetItem(it.TemplateID); tpl != nil && int(tpl.Type) == 507 {
 			uctx.PetID = targetID
 		}
@@ -134,6 +145,10 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 	usedItem, result, err := h.itemService.UseItem(ctx.Context, char, it.ID, uctx)
 	if err != nil {
 		h.rollbackBookUse(ctx.Context, characterID, pendingBookUse)
+		if errors.Is(err, appmystre.ErrAllThreeStarUnlocked) {
+			h.notifyPackageError(ctx, err)
+			return map[string]interface{}{"success": false}, nil
+		}
 		if pkgerrors.Is(err, pkgerrors.ErrInventoryFull) || pkgerrors.Is(err, appitem.ErrClassRequired) || pkgerrors.Is(err, appitem.ErrMountPermanent) {
 			h.notifyPackageError(ctx, err)
 		}

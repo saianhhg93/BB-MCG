@@ -106,15 +106,7 @@ func (h *Handler) grantItem(ctx *rtmp.RPCContext, characterID int64, templateID 
 			itemKind = int(tpl.Kind)
 		}
 	}
-	_ = ctx.Connection.SendCallback("onAddItem", map[string]interface{}{
-		"i":  templateID,
-		"q":  qty,
-		"s":  "",
-		"c":  added.ColorCode,
-		"t":  28,
-		"n":  itemName,
-		"tt": itemKind,
-	})
+	_ = ctx.Connection.SendCallback("onAddItem", domainitem.BuildAddItemNotice(templateID, qty, qty, added.ColorCode, domainitem.TableItemInstance, itemName, itemKind))
 	_ = ctx.Connection.SendCallback("onAddCharactorSlot", added.ToDTO())
 }
 

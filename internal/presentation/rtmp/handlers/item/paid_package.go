@@ -5,10 +5,12 @@
 package item
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 
 	appitem "mcgame-server/internal/application/item"
+	appmystre "mcgame-server/internal/application/mysterytreasure"
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -49,6 +51,8 @@ func (h *Handler) notifyPackageError(ctx *rtmp.RPCContext, err error) {
 		h.notify(ctx, "Bạn đã sở hữu vĩnh viễn thú cưỡi này, túi quà được giữ lại!")
 	case pkgerrors.Is(err, pkgerrors.ErrInsufficientLevel):
 		h.notify(ctx, "Cấp độ không đủ!")
+	case errors.Is(err, appmystre.ErrAllThreeStarUnlocked):
+		h.notify(ctx, "Bạn đã kích hoạt đủ toàn bộ Bí Bảo 3 sao loại này!")
 	default:
 		h.notify(ctx, "Không thể mở túi quà, vui lòng thử lại!")
 	}
@@ -58,6 +62,12 @@ func (h *Handler) preparePaidPackage(ctx *rtmp.RPCContext, char *domainchar.Char
 	cost := h.packageCost(it.TemplateID)
 	if cost <= 0 {
 		return nil, false
+	}
+	if appmystre.IsBiDien(it.TemplateID) && h.gameData != nil {
+		if err := h.itemService.CheckMysteryCodexAvailable(ctx.Context, char, h.gameData.GetItem(it.TemplateID)); err != nil {
+			h.notifyPackageError(ctx, err)
+			return map[string]interface{}{"success": false}, true
+		}
 	}
 	if char.Gold < cost {
 		h.notify(ctx, fmt.Sprintf("Không đủ Vàng! Cần %d Vàng để mở.", cost))
@@ -125,7 +135,7 @@ func (h *Handler) OnUsePackageByMoney(ctx *rtmp.RPCContext, args []interface{}) 
 
 	slotType, slotIdx := domainitem.ParseSID(int(sid))
 	box, err := h.itemService.GetItemInSlot(ctx.Context, charID, slotType, slotIdx)
-	if err != nil || box == nil {
+	if err != nil || box == nil || box.IsEquipment() {
 		return false, nil
 	}
 	cost := h.packageCost(box.TemplateID)
@@ -140,7 +150,12 @@ func (h *Handler) OnUsePackageByMoney(ctx *rtmp.RPCContext, args []interface{}) 
 	if err != nil || char == nil {
 		return false, nil
 	}
-	if err := h.itemService.CheckPackageCapacity(ctx.Context, char, tpl); err != nil {
+	if appmystre.IsBiDien(box.TemplateID) {
+		if err := h.itemService.CheckMysteryCodexAvailable(ctx.Context, char, tpl); err != nil {
+			h.notifyPackageError(ctx, err)
+			return false, nil
+		}
+	} else if err := h.itemService.CheckPackageCapacity(ctx.Context, char, tpl); err != nil {
 		h.notifyPackageError(ctx, err)
 		return false, nil
 	}
@@ -179,7 +194,7 @@ func (h *Handler) findPackageItem(ctx *rtmp.RPCContext, charID, slotID int64) *d
 			return nil
 		}
 	}
-	if !it.IsConsumable() || !appitem.IsPackageTemplate(h.gameData.GetItem(it.TemplateID)) {
+	if it.IsEquipment() || !it.IsConsumable() || !appitem.IsPackageTemplate(h.gameData.GetItem(it.TemplateID)) {
 		return nil
 	}
 	return it

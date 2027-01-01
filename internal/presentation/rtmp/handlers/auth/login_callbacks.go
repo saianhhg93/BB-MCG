@@ -54,6 +54,10 @@ func (h *Handler) sendOnChooseCharactorCallback(ctx *rtmp.RPCContext, char *char
 		if offlineSeconds, ok := payloadOfflineSeconds(data); ok {
 			ctx.Connection.SetOfflineSeconds(offlineSeconds)
 		}
+		if cData, ok := data["cData"].(map[string]interface{}); ok {
+			flying, _ := cData["isFlying"].(bool)
+			ctx.Connection.SetFlying(flying)
+		}
 	}
 
 	if err := ctx.Connection.SendCallback("onChooseCharactor", data); err != nil {

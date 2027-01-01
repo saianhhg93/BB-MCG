@@ -4,6 +4,7 @@ package auth
 
 import (
 	"strconv"
+	"sync"
 
 	appchar "mcgame-server/internal/application/character"
 	"mcgame-server/internal/domain/character"
@@ -13,6 +14,29 @@ import (
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
+
+var (
+	charSessionResetMu sync.RWMutex
+	charSessionResetFn func(int64)
+)
+
+func SetCharSessionResetHook(fn func(int64)) {
+	charSessionResetMu.Lock()
+	charSessionResetFn = fn
+	charSessionResetMu.Unlock()
+}
+
+func (h *Handler) notifyCharSessionReset(charID int64) {
+	if charID <= 0 {
+		return
+	}
+	charSessionResetMu.RLock()
+	fn := charSessionResetFn
+	charSessionResetMu.RUnlock()
+	if fn != nil {
+		fn(charID)
+	}
+}
 
 func (h *Handler) GetLineInfo(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if h.lineListProvider == nil {
@@ -139,6 +163,8 @@ func (h *Handler) BackToCharSelect(ctx *rtmp.RPCContext, args []interface{}) (in
 			h.sceneManager.BroadcastToScene(channelID, mapID, ctx.ConnID, "onCharLeaveScene", charID)
 			ctx.Connection.SetSceneInfo(0, 0)
 			ctx.Connection.SetInstanceRunID(0)
+			ctx.Connection.SetFlying(false)
+			h.notifyCharSessionReset(charID)
 			h.logger.Debug("BackToCharSelect: removed player from scene",
 				zap.Int("map_id", mapID),
 				zap.Int64("char_id", charID))

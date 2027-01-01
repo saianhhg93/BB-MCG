@@ -83,6 +83,7 @@ type Service struct {
 	medalGranter          MedalGranter
 	fairyGranter          FairyGranter
 	runeGranter           RuneGranter
+	mysteryCodex          MysteryCodexUnlocker
 	mountGranter          MountGranter
 	monsterHeartGranter   MonsterHeartGranter
 	petTalentStoneGranter PetTalentStoneGranter
@@ -1135,6 +1136,11 @@ func (s *Service) UseItem(ctx context.Context, char *character.Character, itemID
 
 	// Handle Equipment (Auto-Equip)
 	if it.IsEquipment() {
+		if s.gameDataRec != nil {
+			if eqTpl := s.gameDataRec.GetEquipment(it.TemplateID); eqTpl != nil && char.Level < int(eqTpl.ReqLevel) {
+				return nil, nil, pkgerrors.ErrInsufficientLevel
+			}
+		}
 		displaced, err := s.EquipItem(ctx, char.ID, itemID, -1) // -1 for auto-slot
 		if err != nil {
 			return nil, nil, err
@@ -1214,11 +1220,17 @@ func (s *Service) UseItem(ctx context.Context, char *character.Character, itemID
 			it.StackCount--
 			if it.StackCount <= 0 {
 				if err := s.itemRepo.Delete(ctx, itemID); err != nil {
+					if effectResult.Rollback != nil {
+						_ = effectResult.Rollback(ctx)
+					}
 					refundDailyUse()
 					return nil, nil, err
 				}
 			} else {
 				if err := s.itemRepo.UpdateStack(ctx, itemID, it.StackCount); err != nil {
+					if effectResult.Rollback != nil {
+						_ = effectResult.Rollback(ctx)
+					}
 					refundDailyUse()
 					return nil, nil, err
 				}
@@ -1335,6 +1347,9 @@ func (s *Service) effectResultToMap(r *ItemEffectResult) map[string]interface{} 
 	}
 	if r.GrantedRunes != nil {
 		result["granted_runes"] = r.GrantedRunes
+	}
+	if r.UnlockedMysteryCodex != nil {
+		result["unlocked_mystery_codex"] = r.UnlockedMysteryCodex
 	}
 	if r.TeleportMapID > 0 {
 		result["teleport_map_id"] = r.TeleportMapID

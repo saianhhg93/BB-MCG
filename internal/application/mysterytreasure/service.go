@@ -25,6 +25,7 @@ type Service struct {
 	chipProvider ChipBagProvider
 	gameData     GameDataPort
 	items        ItemBagProvider
+	randIntn     func(int) int
 	logger       *zap.Logger
 }
 

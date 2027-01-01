@@ -350,6 +350,10 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		return nil, nil
 	}
 
+	if h.tryHandleQuestQuizClick(ctx, characterID, npcID) {
+		return nil, nil
+	}
+
 	if h.tryHandleClassMasterClick(ctx, characterID, npcID) {
 		return nil, nil
 	}

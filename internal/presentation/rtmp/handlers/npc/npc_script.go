@@ -48,6 +48,10 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		return nil, nil
 	}
 
+	if h.handleQuestQuizScript(ctx, characterID, funcID) {
+		return nil, nil
+	}
+
 	if h.guildBuilding != nil {
 		if handled, err := h.guildBuilding.ExecBuildNPCScript(ctx, characterID, funcID); handled || err != nil {
 			return nil, err

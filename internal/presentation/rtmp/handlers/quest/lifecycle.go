@@ -178,15 +178,7 @@ func (h *Handler) grantQuestStartItems(ctx *rtmp.RPCContext, characterID int64, 
 			}
 		}
 
-		itemDTO := map[string]interface{}{
-			"i":  grant.templateID,
-			"q":  grant.amount,
-			"s":  "",
-			"c":  addedItem.ColorCode,
-			"t":  28,
-			"n":  itemName,
-			"tt": itemKind,
-		}
+		itemDTO := domainitem.BuildAddItemNotice(grant.templateID, grant.amount, grant.amount, addedItem.ColorCode, domainitem.TableItemInstance, itemName, itemKind)
 		ctx.Connection.SendCallback("onAddItem", itemDTO)
 		ctx.Connection.SendCallback("onAddCharactorSlot", addedItem.ToDTO())
 	}
@@ -420,6 +412,9 @@ func (h *Handler) CancelQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return failPayload, nil
 	}
 
+	if h.onQuestAbandoned != nil {
+		h.onQuestAbandoned(characterID, questID)
+	}
 	activeQuests, err := h.questService.GetActiveQuests(ctx.Context, characterID)
 	if err != nil {
 		h.logger.Error("CancelQuest: failed to get active quests", zap.Error(err))
