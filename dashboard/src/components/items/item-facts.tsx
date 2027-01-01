@@ -68,9 +68,14 @@ function request(key: string, done: Waiter): void {
     }, 30)
 }
 
-type ItemFactsProps = { type: number; id: number; className?: string }
+type ItemFactsProps = {
+    type: number
+    id: number
+    className?: string
+    hideId?: boolean
+}
 
-export function ItemFacts({ type, id, className }: ItemFactsProps) {
+export function ItemFacts({ type, id, className, hideId }: ItemFactsProps) {
     const [facts, setFacts] = useState<ItemFactsData | null>(null)
 
     useEffect(() => {
@@ -95,17 +100,19 @@ export function ItemFacts({ type, id, className }: ItemFactsProps) {
             title={facts?.description || undefined}
         >
             <span className="block truncate">
-                #{id}
+                {hideId ? null : `#${id}`}
                 {quality ? (
                     <span className={cn("font-medium", quality.className)}>
-                        {" · "}
+                        {hideId ? "" : " · "}
                         {quality.name}
                     </span>
                 ) : null}
-                {kind ? ` · ${kind}` : null}
-                {facts && facts.level > 1 ? ` · Cấp ${facts.level}` : null}
+                {kind ? `${!hideId || quality ? " · " : ""}${kind}` : null}
+                {facts && facts.level > 1
+                    ? `${!hideId || quality || kind ? " · " : ""}Cấp ${facts.level}`
+                    : null}
                 {facts && facts.stats.length > 0
-                    ? ` · ${facts.stats.join(", ")}`
+                    ? `${!hideId || quality || kind || (facts && facts.level > 1) ? " · " : ""}${facts.stats.join(", ")}`
                     : null}
             </span>
             {facts?.description ? (

@@ -5,7 +5,6 @@
 package item
 
 import (
-	"math/rand"
 	"strconv"
 
 	appitem "mcgame-server/internal/application/item"
@@ -69,56 +68,20 @@ func changeSoulPropertyInt(value interface{}) int {
 	}
 }
 
-var (
-	changeSoulAttackPool  = []int{1, 2, 3, 4}
-	changeSoulDefensePool = []int{5, 6, 7, 8}
-	changeSoulPropRanges  = map[int][2]int{
-		1: {1, 6},
-		2: {1, 6},
-		3: {1, 6},
-		4: {1, 6},
-		5: {1, 6},
-		6: {1, 6},
-		7: {1, 4},
-		8: {1, 6},
-	}
-)
-
 func changeSoulPoolForPosition(position int) []int {
-	switch position {
-	case 3, 6, 7, 8, 9, 11, 50, 51, 52, 56:
-		return changeSoulAttackPool
-	default:
-		return changeSoulDefensePool
-	}
+	return appitem.SoulPoolForPosition(position)
 }
 
 func changeSoulPropRange(propType, templateCap int) (int, int) {
-	r, ok := changeSoulPropRanges[propType]
-	if !ok {
-		r = [2]int{1, 6}
-	}
-	minVal, maxVal := r[0], r[1]
-	if templateCap > 0 && templateCap < maxVal {
-		maxVal = templateCap
-	}
-	if maxVal < minVal {
-		maxVal = minVal
-	}
-	return minVal, maxVal
+	return appitem.SoulPropRange(propType, templateCap)
 }
 
 func changeSoulRollPropType(position int) int {
-	pool := changeSoulPoolForPosition(position)
-	return pool[rand.Intn(len(pool))]
+	return appitem.RollSoulPropType(position)
 }
 
 func changeSoulRollPropNum(propType, templateCap int) int {
-	minVal, maxVal := changeSoulPropRange(propType, templateCap)
-	if maxVal <= minVal {
-		return minVal
-	}
-	return minVal + rand.Intn(maxVal-minVal+1)
+	return appitem.RollSoulPropNum(propType, templateCap)
 }
 
 func (h *Handler) ChangeSoul(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {

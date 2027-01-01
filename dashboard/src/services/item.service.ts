@@ -3,6 +3,7 @@
  */
 
 import { DASHBOARD_API_ENDPOINTS } from "@/lib/api/endpoints"
+import type { ItemCategoryKey } from "@/lib/item-categories"
 
 import { fetchAPI, buildQueryString } from "./api"
 
@@ -24,6 +25,12 @@ export interface ItemSearchQuery {
     search?: string
     kind?: string
     templateType?: string
+    tableId?: 19 | 29
+    classId?: number
+    classOnly?: 1
+    levelMin?: number
+    levelMax?: number
+    category?: ItemCategoryKey
     sortBy?: ItemSortBy
     sortDir?: ItemSortDir
     page?: number
@@ -79,6 +86,9 @@ export interface ItemBrowserRow {
     maxStack: number
     dungeonId: number
     meta: ItemMetaSummary
+    reqClass: string
+    isBox: boolean
+    category: ItemCategoryKey
 }
 
 export interface ItemSearchResult {

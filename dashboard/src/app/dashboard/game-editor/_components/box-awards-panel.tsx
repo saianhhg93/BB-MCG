@@ -35,8 +35,12 @@ import {
 
 import { COLOR_QUALITY_LABELS, formatColorLabel } from "../_lib/constants"
 import type { BoxAwardRecord } from "../_lib/types"
+import { ItemPicker } from "@/components/items/item-picker"
 import { ItemIconThumb } from "./asset-media-picker"
 import { EntityCombobox, type ComboboxOption } from "./entity-combobox"
+
+const AWARD_TABLE_19: ReadonlyArray<19 | 29> = [19]
+const AWARD_TABLE_29: ReadonlyArray<19 | 29> = [29]
 
 interface BoxAwardsPanelProps {
     boxId: number
@@ -430,6 +434,28 @@ export function BoxAwardsPanel({
                                 <Input
                                     value="Kinh nghiệm (award_id = 0)"
                                     disabled
+                                />
+                            ) : numericType === 19 || numericType === 29 ? (
+                                <ItemPicker
+                                    tables={
+                                        numericType === 19
+                                            ? AWARD_TABLE_19
+                                            : AWARD_TABLE_29
+                                    }
+                                    layout="popover"
+                                    selectedLabel={
+                                        form.awardId && form.awardName
+                                            ? `#${form.awardId} - ${form.awardName}`
+                                            : undefined
+                                    }
+                                    placeholder="Tìm theo ID hoặc tên..."
+                                    onSelect={row =>
+                                        setForm(prev => ({
+                                            ...prev,
+                                            awardId: String(row.itemId),
+                                            awardName: row.name || "",
+                                        }))
+                                    }
                                 />
                             ) : (
                                 <EntityCombobox

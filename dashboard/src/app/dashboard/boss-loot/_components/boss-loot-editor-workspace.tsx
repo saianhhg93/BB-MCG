@@ -4,7 +4,6 @@ import {
     useCallback,
     useEffect,
     useMemo,
-    useRef,
     useState,
 } from "react"
 import Image from "next/image"
@@ -12,7 +11,8 @@ import Link from "next/link"
 import { ArrowLeft, ChevronLeft, RefreshCcw, Save, Search, Plus } from "lucide-react"
 import { toast } from "sonner"
 
-import { ItemFacts } from "@/components/items/item-facts"
+import { ItemPicker } from "@/components/items/item-picker"
+import type { ItemBrowserRow } from "@/services/item.service"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -43,8 +43,10 @@ import {
     type BossLootDetailResult,
     type BossLootDropInput,
     type BossLootDropRow,
-    type BossLootItemOption,
 } from "@/services/boss-loot.service"
+
+const BOSS_LOOT_TABLE_19: ReadonlyArray<19 | 29> = [19]
+const BOSS_LOOT_TABLE_29: ReadonlyArray<19 | 29> = [29]
 
 import {
     BOSS_LOOT_BASIC_CURRENCY_OPTIONS,
@@ -110,13 +112,13 @@ function rowToDraft(row: BossLootDropRow): DraftRow {
     }
 }
 
-function draftFromItemOption(option: BossLootItemOption, rewardType: number): DraftRow {
+function draftFromBrowserRow(row: ItemBrowserRow, rewardType: number): DraftRow {
     return {
         _key: nextKey(),
         rewardType,
-        awardId: option.itemId,
-        itemName: option.name,
-        iconDataUrl: option.iconDataUrl,
+        awardId: row.itemId,
+        itemName: row.name,
+        iconDataUrl: row.iconDataUrl,
         rate: 1000,
         quality: 0,
         qtyMin: 1,
@@ -155,11 +157,7 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState("")
     const [search, setSearch] = useState("")
-    const [options, setOptions] = useState<BossLootItemOption[]>([])
-    const [optionsLoading, setOptionsLoading] = useState(false)
     const [addType, setAddType] = useState<number>(29)
-
-    const searchReqRef = useRef(0)
 
     const load = useCallback(async () => {
         setLoading(true)
@@ -181,29 +179,8 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
         void load()
     }, [load])
 
-    useEffect(() => {
-        if (isCurrencyReward(addType)) {
-            setOptions([])
-            setOptionsLoading(false)
-            return
-        }
-        const reqId = ++searchReqRef.current
-        const timer = window.setTimeout(async () => {
-            setOptionsLoading(true)
-            try {
-                const res = await bossLootService.itemOptions(search.trim())
-                if (reqId === searchReqRef.current) setOptions(res.items)
-            } catch {
-                if (reqId === searchReqRef.current) setOptions([])
-            } finally {
-                if (reqId === searchReqRef.current) setOptionsLoading(false)
-            }
-        }, 250)
-        return () => window.clearTimeout(timer)
-    }, [search, addType])
-
-    const addItem = useCallback((option: BossLootItemOption) => {
-        setRows(prev => [...prev, draftFromItemOption(option, addType)])
+    const addBrowserRow = useCallback((row: ItemBrowserRow) => {
+        setRows(prev => [...prev, draftFromBrowserRow(row, addType)])
     }, [addType])
 
     const addCurrency = useCallback((awardId: number) => {
@@ -388,20 +365,37 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
                                 </SelectContent>
                             </Select>
 
-                            {!isCurrencyReward(addType) ? (
+                            {addType === 35 ? (
                                 <div className="relative">
                                     <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                                     <Input
                                         type="text"
                                         value={search}
                                         onChange={e => setSearch(e.target.value)}
-                                        placeholder="Tìm vật phẩm theo ID hoặc tên..."
+                                        placeholder="Tìm theo tên tiền tệ..."
                                         className="pl-10"
                                     />
+                                </div>
+                            ) : !isCurrencyReward(addType) ? (
+                                <div className="text-xs text-muted-foreground self-center">
+                                    Bảng{" "}
+                                    {addType === 19 ? "19 (Trang bị)" : "29 (Vật phẩm)"}
                                 </div>
                             ) : null}
                         </div>
 
+                        {!isCurrencyReward(addType) ? (
+                            <ItemPicker
+                                tables={
+                                    addType === 19
+                                        ? BOSS_LOOT_TABLE_19
+                                        : BOSS_LOOT_TABLE_29
+                                }
+                                layout="inline"
+                                listHeightClassName="h-[calc(100vh-28rem)] min-h-[260px]"
+                                onSelect={addBrowserRow}
+                            />
+                        ) : (
                         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto pr-1">
                             {addType === 30 ? (
                                 BOX_ITEM_CURRENCY_OPTIONS.map(opt => (
@@ -440,7 +434,7 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
                                     </div>
                                     <Plus className="h-4 w-4" />
                                 </button>
-                            ) : addType === 35 ? (
+                            ) : (
                                 BOX_ITEM_GAME_CURRENCY_OPTIONS.filter(opt =>
                                     !search.trim() ||
                                     opt.label.toLowerCase().includes(search.toLowerCase()) ||
@@ -461,45 +455,9 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
                                         <Plus className="h-4 w-4" />
                                     </button>
                                 ))
-                            ) : optionsLoading ? (
-                                <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
-                                    Đang tải danh sách vật phẩm...
-                                </div>
-                            ) : options.length === 0 ? (
-                                <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
-                                    Không có vật phẩm phù hợp.
-                                </div>
-                            ) : (
-                                options.map(opt => (
-                                    <button
-                                        key={`${opt.itemId}-${opt.templateType}`}
-                                        type="button"
-                                        onClick={() => addItem(opt)}
-                                        className="flex items-center gap-3 rounded-lg border bg-background p-3 text-left transition-colors hover:bg-accent/50"
-                                    >
-                                        {opt.iconDataUrl ? (
-                                            <Image
-                                                className="h-12 w-12 rounded-md border object-cover"
-                                                src={opt.iconDataUrl}
-                                                alt={opt.name}
-                                                width={48}
-                                                height={48}
-                                                unoptimized
-                                            />
-                                        ) : (
-                                            <div className="flex h-12 w-12 items-center justify-center rounded-md border text-[11px] text-muted-foreground">
-                                                No icon
-                                            </div>
-                                        )}
-                                        <div className="min-w-0 flex-1">
-                                            <div className="truncate font-medium">{opt.name}</div>
-                                            <ItemFacts type={addType} id={opt.itemId} />
-                                        </div>
-                                        <Plus className="h-4 w-4" />
-                                    </button>
-                                ))
                             )}
                         </div>
+                        )}
                     </CardContent>
                 </Card>
 

@@ -33,6 +33,8 @@ export type SendPlayerItemPayload = {
         flag?: string
         flag2?: string
         flag3?: string
+        wingLevel?: number
+        expiresInMinutes?: number
         rawProperties?: Record<string, unknown>
     }
 }
@@ -74,6 +76,13 @@ export type SendPlayerItemResult = {
         propLineCount: number
         gemsCount: number
         rawPropertyCount: number
+        preNameType?: number
+        element?: number
+        maker?: string
+        soulType?: number
+        soulValue?: number
+        wingLevel?: number
+        expiresAt?: string
     }
     statusMessage: string
 }

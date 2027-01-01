@@ -10,12 +10,24 @@ import {
     resolveHashedIcon,
     resolveIconDirectory,
 } from "@/lib/icons/resolver"
+import {
+    type ItemCategoryKey,
+    buildCategoryPostgrestExpression,
+    classifyItemCategory,
+    parseItemSearchFilters,
+} from "@/lib/item-categories"
 import { createAdminClient } from "@/lib/supabase/admin"
 
 type ItemQuery = {
     search: string
     kind: number
     templateType: number
+    tableId: 19 | 29 | null
+    classId: number | null
+    classOnly: boolean
+    levelMin: number | null
+    levelMax: number | null
+    category: ItemCategoryKey | null
     sortBy:
         | "item_id"
         | "name"
@@ -52,6 +64,8 @@ type DbItemRow = {
     max_stack: number
     dungeon_id: number
     meta: unknown
+    req_class: string | null
+    is_box: boolean | null
 }
 
 type ItemMetaStat = {
@@ -98,6 +112,9 @@ type ItemRow = {
     maxStack: number
     dungeonId: number
     meta: ItemMetaSummary
+    reqClass: string
+    isBox: boolean
+    category: ItemCategoryKey
 }
 
 type ItemTypeSummary = {
@@ -164,8 +181,15 @@ function asNumber(value: unknown, fallback = 0): number {
     return fallback
 }
 
-function normalizeItemQuery(request: NextRequest): ItemQuery {
+function normalizeItemQuery(
+    request: NextRequest
+): { ok: true; query: ItemQuery } | { ok: false; error: string } {
     const searchParams = request.nextUrl.searchParams
+
+    const parsedFilters = parseItemSearchFilters(searchParams)
+    if (!parsedFilters.ok) {
+        return parsedFilters
+    }
 
     const sortByRaw = (searchParams.get("sortBy") || "item_id").toLowerCase()
     const sortDirRaw = (searchParams.get("sortDir") || "asc").toLowerCase()
@@ -194,13 +218,22 @@ function normalizeItemQuery(request: NextRequest): ItemQuery {
     const templateType = Number.isFinite(templateTypeParsed) ? templateTypeParsed : -1
 
     return {
-        search: (searchParams.get("search") || "").trim(),
-        kind,
-        templateType,
-        sortBy,
-        sortDir,
-        page,
-        pageSize,
+        ok: true,
+        query: {
+            search: (searchParams.get("search") || "").trim(),
+            kind,
+            templateType,
+            tableId: parsedFilters.filters.tableId,
+            classId: parsedFilters.filters.classId,
+            classOnly: parsedFilters.filters.classOnly,
+            levelMin: parsedFilters.filters.levelMin,
+            levelMax: parsedFilters.filters.levelMax,
+            category: parsedFilters.filters.category,
+            sortBy,
+            sortDir,
+            page,
+            pageSize,
+        },
     }
 }
 
@@ -328,6 +361,14 @@ function mapItemRows(
             maxStack: Math.max(1, asInt(row.max_stack, 1)),
             dungeonId: asInt(row.dungeon_id),
             meta: parseItemMetaSummary(row.meta),
+            reqClass: row.req_class || "",
+            isBox: Boolean(row.is_box),
+            category: classifyItemCategory({
+                templateTableId: asInt(row.template_table_id),
+                kind: asInt(row.kind),
+                templateType: asInt(row.template_type),
+                isBox: Boolean(row.is_box),
+            }),
         }
     })
 }
@@ -357,7 +398,28 @@ function buildItemTypeSummary(rows: ItemRow[]): ItemTypeSummary[] {
 
 export async function GET(request: NextRequest) {
     const now = new Date().toISOString()
-    const query = normalizeItemQuery(request)
+    const normalized = normalizeItemQuery(request)
+
+    if (!normalized.ok) {
+        return NextResponse.json(
+            {
+                items: [],
+                total: 0,
+                page: 1,
+                pageSize: DEFAULT_PAGE_SIZE,
+                totalPages: 0,
+                itemTypes: [],
+                iconDirectory: "",
+                iconCount: 0,
+                itemCount: 0,
+                lastRefresh: now,
+                lastError: normalized.error,
+            },
+            { status: HTTP_STATUS.BAD_REQUEST }
+        )
+    }
+
+    const query = normalized.query
 
     const fallbackResult: ItemSearchResult = {
         items: [],
@@ -384,12 +446,43 @@ export async function GET(request: NextRequest) {
             .from("vw_item_source")
             .select("*", { count: "exact" })
 
+        if (query.tableId !== null) {
+            baseQuery = baseQuery.eq("template_table_id", query.tableId)
+        }
+
         if (query.kind >= 0) {
             baseQuery = baseQuery.eq("kind", query.kind)
         }
 
         if (query.templateType >= 0) {
             baseQuery = baseQuery.eq("template_type", query.templateType)
+        }
+
+        if (query.levelMin !== null) {
+            baseQuery = baseQuery.gte("required_level", query.levelMin)
+        }
+
+        if (query.levelMax !== null) {
+            baseQuery = baseQuery.lte("required_level", query.levelMax)
+        }
+
+        const andClauses: string[] = []
+        if (query.classId !== null) {
+            if (query.classOnly) {
+                baseQuery = baseQuery.eq("req_class", `|${query.classId}|`)
+            } else {
+                andClauses.push(
+                    `or(req_class.eq.,req_class.is.null,req_class.like.*|${query.classId}|*)`
+                )
+            }
+        }
+
+        if (query.category !== null) {
+            andClauses.push(buildCategoryPostgrestExpression(query.category))
+        }
+
+        if (andClauses.length > 0) {
+            baseQuery = baseQuery.or(`and(${andClauses.join(",")})`)
         }
 
         if (query.search) {

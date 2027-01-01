@@ -75,10 +75,4 @@ export const lootService = {
             { method: "PUT", body: JSON.stringify({ drops }) }
         )
     },
-    async itemOptions(search: string) {
-        const qs = buildQueryString({ search, limit: 50 })
-        return fetchAPI<{ items: LootItemOption[] }>(
-            `${DASHBOARD_API_ENDPOINTS.lootItemOptions}${qs ? `?${qs}` : ""}`
-        )
-    },
 }

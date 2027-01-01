@@ -19,6 +19,7 @@ export type GiftCodeRewardDraft = {
     type: GiftCodeRewardType
     amount: string
     itemId: string
+    templateTableId?: number
     count: string
     itemName: string
     itemIconPath: string
@@ -133,6 +134,11 @@ export function mapRewardForEdit(
 
     if (reward.type === "item") {
         const itemId = asNumberValue(payload?.item_id, 0)
+        const templateTableIdRaw = asNumberValue(payload?.template_table_id, 0)
+        const templateTableId =
+            templateTableIdRaw === 19 || templateTableIdRaw === 29
+                ? templateTableIdRaw
+                : undefined
         const count = asNumberValue(payload?.count, reward.amount || 1)
         const itemName =
             typeof payload?.item_name === "string" ? payload.item_name : ""
@@ -143,6 +149,7 @@ export function mapRewardForEdit(
 
         if (payload) {
             delete payload.item_id
+            delete payload.template_table_id
             delete payload.count
             delete payload.item_name
             delete payload.item_icon_path
@@ -151,6 +158,7 @@ export function mapRewardForEdit(
         return {
             ...createRewardDraft("item"),
             itemId: itemId > 0 ? String(itemId) : "",
+            templateTableId,
             count: String(Math.max(1, count)),
             itemName,
             itemIconPath,
@@ -215,11 +223,17 @@ export function buildRewardInputFromDraft(
         const itemMeta = {
             ...(meta || {}),
             ...(draft.itemName ? { item_name: draft.itemName } : {}),
+            ...(draft.templateTableId
+                ? { template_table_id: draft.templateTableId }
+                : {}),
         }
 
         return {
             type: "item",
             itemId: parseInteger(draft.itemId, 0),
+            ...(draft.templateTableId
+                ? { templateTableId: draft.templateTableId }
+                : {}),
             count: Math.max(1, parseInteger(draft.count, 1)),
             meta: Object.keys(itemMeta).length > 0 ? itemMeta : undefined,
         }

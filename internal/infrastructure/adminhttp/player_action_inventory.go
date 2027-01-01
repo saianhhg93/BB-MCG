@@ -10,6 +10,7 @@ import (
 	"go.uber.org/zap"
 
 	"mcgame-server/internal/domain/character"
+	domainitem "mcgame-server/internal/domain/item"
 )
 
 type removeItemPayload struct {
@@ -130,6 +131,13 @@ func (s *Server) executeUpdateItem(w http.ResponseWriter, _ context.Context, cha
 		return
 	}
 
+	changedKeys, err := validateUpdateItemPayload(targetItem, &payload, s.templateProvider)
+	if err != nil {
+		s.writeJSON(w, http.StatusBadRequest, adminErrorResponse{OK: false, Message: err.Error()})
+		return
+	}
+
+	tpl := buildTemplateFromTargetItem(targetItem, s.templateProvider)
 	changes := map[string]interface{}{}
 	if payload.StackCount != nil {
 		targetItem.StackCount = *payload.StackCount
@@ -139,17 +147,9 @@ func (s *Server) executeUpdateItem(w http.ResponseWriter, _ context.Context, cha
 		targetItem.IsBound = *payload.IsBound
 		changes["isBound"] = *payload.IsBound
 	}
-	if payload.ColorCode != nil {
-		targetItem.ColorCode = *payload.ColorCode
-		changes["colorCode"] = *payload.ColorCode
-	}
 	if payload.EnchantLevel != nil {
 		targetItem.EnchantLevel = *payload.EnchantLevel
 		changes["enchantLevel"] = *payload.EnchantLevel
-	}
-	if payload.StarLevel != nil {
-		targetItem.StarLevel = *payload.StarLevel
-		changes["starLevel"] = *payload.StarLevel
 	}
 	if payload.Durability != nil {
 		targetItem.Durability = payload.Durability
@@ -159,23 +159,13 @@ func (s *Server) executeUpdateItem(w http.ResponseWriter, _ context.Context, cha
 		targetItem.MaxDurability = payload.MaxDurability
 		changes["maxDurability"] = *payload.MaxDurability
 	}
-	if payload.PreNameType != nil {
-		if targetItem.Properties == nil {
-			targetItem.Properties = make(map[string]interface{})
-		}
-		normalized := *payload.PreNameType
-		if normalized < 0 {
-			normalized = 0
-		}
-		if normalized > 5 {
-			normalized = 5
-		}
-		targetItem.Properties["preNameType"] = normalized
-		changes["preNameType"] = normalized
-	}
 	if payload.Properties != nil {
 		if payload.ReplaceProperties {
-			targetItem.Properties = payload.Properties
+			normalizedProps := make(map[string]interface{}, len(payload.Properties))
+			for k, v := range payload.Properties {
+				normalizedProps[k] = normalizeRawPropertyValue(k, v)
+			}
+			targetItem.Properties = normalizedProps
 		} else {
 			if targetItem.Properties == nil {
 				targetItem.Properties = make(map[string]interface{})
@@ -184,11 +174,54 @@ func (s *Server) executeUpdateItem(w http.ResponseWriter, _ context.Context, cha
 				if v == nil {
 					delete(targetItem.Properties, k)
 				} else {
-					targetItem.Properties[k] = v
+					targetItem.Properties[k] = normalizeRawPropertyValue(k, v)
 				}
 			}
 		}
+		if payload.ColorCode == nil && changedKeys["colorCode"] {
+			if rawCC, ok := parseStrictPropInt(targetItem.Properties["colorCode"]); ok {
+				targetItem.ColorCode = rawCC
+				if !changedKeys["color"] {
+					targetItem.Properties["color"] = displayColorForTemplate(tpl, rawCC)
+				}
+			}
+		}
+		if payload.StarLevel == nil && changedKeys["upgradeNum"] {
+			if rawUp, ok := parseStrictPropInt(targetItem.Properties["upgradeNum"]); ok {
+				targetItem.StarLevel = rawUp
+			}
+		}
 		changes["properties"] = payload.Properties
+	}
+	if payload.ColorCode != nil {
+		targetItem.ColorCode = *payload.ColorCode
+		changes["colorCode"] = *payload.ColorCode
+		if targetItem.Properties == nil {
+			targetItem.Properties = make(map[string]interface{})
+		}
+		if tpl.TemplateTableID == 19 && tpl.Kind == domainitem.WingKind {
+			wingColor := domainitem.ClampWingColor(*payload.ColorCode)
+			targetItem.Properties["colorCode"] = wingColor
+			targetItem.Properties["color"] = wingColor
+		} else {
+			targetItem.Properties["colorCode"] = *payload.ColorCode
+			targetItem.Properties["color"] = displayColorForTemplate(tpl, *payload.ColorCode)
+		}
+	}
+	if payload.StarLevel != nil {
+		targetItem.StarLevel = *payload.StarLevel
+		changes["starLevel"] = *payload.StarLevel
+		if targetItem.Properties == nil {
+			targetItem.Properties = make(map[string]interface{})
+		}
+		targetItem.Properties["upgradeNum"] = *payload.StarLevel
+	}
+	if payload.PreNameType != nil {
+		if targetItem.Properties == nil {
+			targetItem.Properties = make(map[string]interface{})
+		}
+		targetItem.Properties["preNameType"] = *payload.PreNameType
+		changes["preNameType"] = *payload.PreNameType
 	}
 
 	if len(changes) == 0 {

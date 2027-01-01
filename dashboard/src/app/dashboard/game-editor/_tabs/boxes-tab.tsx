@@ -51,11 +51,15 @@ import {
 } from "@/lib/box-item-awards"
 import { DASHBOARD_API_ENDPOINTS, buildDashboardAPIPath } from "@/lib/api/endpoints"
 
+import { ItemPicker } from "@/components/items/item-picker"
 import {
     AssetMediaPicker,
     ItemIconThumb,
 } from "../_components/asset-media-picker"
 import { EntityCombobox, type ComboboxOption } from "../_components/entity-combobox"
+
+const ITEM_TABLE_29: ReadonlyArray<19 | 29> = [29]
+const ITEM_TABLE_19: ReadonlyArray<19 | 29> = [19]
 import { PaginationBar } from "../_components/pagination-bar"
 import { COLOR_QUALITY_LABELS, formatColorLabel } from "../_lib/constants"
 import type { BoxAwardRecord, BoxSummary } from "../_lib/types"
@@ -724,7 +728,9 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
                                                 size={34}
                                             />
                                             <div className="flex-1">
-                                                <EntityCombobox
+                                                <ItemPicker
+                                                    tables={ITEM_TABLE_29}
+                                                    layout="popover"
                                                     placeholder="Chọn vật phẩm nhận được khi mở..."
                                                     selectedLabel={
                                                         Number(
@@ -733,11 +739,10 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
                                                             ? `#${boxMetaForm.i1} — ${simpleRewardName || "Vật phẩm"}`
                                                             : "Chưa gắn (dùng bảng phần thưởng bên dưới)"
                                                     }
-                                                    onSearch={searchRewardItems}
-                                                    onSelect={opt => {
+                                                    onSelect={row => {
                                                         setBoxMetaForm(prev => ({
                                                             ...prev,
-                                                            i1: String(opt.id),
+                                                            i1: String(row.itemId),
                                                             i2:
                                                                 Number(
                                                                     prev.i2 || 0
@@ -746,7 +751,10 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
                                                                     : "1",
                                                         }))
                                                         setSimpleRewardName(
-                                                            opt.label
+                                                            row.name
+                                                        )
+                                                        setSimpleRewardIcon(
+                                                            row.iconId
                                                         )
                                                     }}
                                                 />
@@ -990,19 +998,20 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
                                 <Label className="text-xs">
                                     Vật phẩm nhận được khi mở (tùy chọn)
                                 </Label>
-                                <EntityCombobox
+                                <ItemPicker
+                                    tables={ITEM_TABLE_29}
+                                    layout="popover"
                                     placeholder="Tìm vật phẩm sẽ nhận..."
                                     selectedLabel={
                                         Number(newBoxForm.i1 || 0) > 0
                                             ? `#${newBoxForm.i1} — ${newBoxForm.i1Name}`
                                             : undefined
                                     }
-                                    onSearch={searchRewardItems}
-                                    onSelect={opt =>
+                                    onSelect={row =>
                                         setNewBoxForm(prev => ({
                                             ...prev,
-                                            i1: String(opt.id),
-                                            i1Name: opt.label,
+                                            i1: String(row.itemId),
+                                            i1Name: row.name,
                                         }))
                                     }
                                 />
@@ -1164,9 +1173,42 @@ export function BoxesTab({ onOverrideUpdated }: BoxesTabProps) {
                             <div className="rounded-md border bg-muted/40 p-2 text-xs text-muted-foreground">
                                 Phần thưởng Kinh nghiệm sử dụng award_id = 0, hãy nhập số EXP vào ô Số lượng bên dưới.
                             </div>
+                        ) : numericType === 19 || numericType === 29 ? (
+                            <div className="space-y-1">
+                                <Label>Tìm & Chọn {numericType === 19 ? "Trang bị" : "Vật phẩm"}</Label>
+                                <ItemPicker
+                                    tables={numericType === 19 ? ITEM_TABLE_19 : ITEM_TABLE_29}
+                                    layout="popover"
+                                    placeholder="Gõ tên hoặc ID để tìm..."
+                                    selectedLabel={
+                                        awardForm.awardId
+                                            ? `#${awardForm.awardId} — ${awardForm.awardName}`
+                                            : undefined
+                                    }
+                                    onSelect={row =>
+                                        setAwardForm(prev => ({
+                                            ...prev,
+                                            awardId: String(row.itemId),
+                                            awardName: row.name,
+                                        }))
+                                    }
+                                />
+                                <Input
+                                    type="number"
+                                    value={awardForm.awardId}
+                                    onChange={e =>
+                                        setAwardForm(prev => ({
+                                            ...prev,
+                                            awardId: e.target.value,
+                                        }))
+                                    }
+                                    placeholder="Hoặc nhập ID trực tiếp"
+                                    className="mt-1"
+                                />
+                            </div>
                         ) : (
                             <div className="space-y-1">
-                                <Label>Tìm & Chọn Vật phẩm / Pet / Danh hiệu</Label>
+                                <Label>Tìm & Chọn Pet / Danh hiệu / Buff / Kỹ năng</Label>
                                 <EntityCombobox
                                     placeholder="Gõ tên hoặc ID để gợi ý..."
                                     selectedLabel={

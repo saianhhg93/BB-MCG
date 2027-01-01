@@ -273,6 +273,8 @@ export type InventoryItem = {
     templateName: string
     templateTableId: number
     itemType: number
+    kind?: number
+    templateType?: number
     slotType: number
     slotIndex: number
     sid: number

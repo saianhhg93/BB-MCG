@@ -22,6 +22,8 @@ import { toast } from "sonner"
 
 import { getUseTypeLabel } from "@/app/dashboard/items/_lib/shared"
 import { ItemFacts } from "@/components/items/item-facts"
+import { ItemPicker } from "@/components/items/item-picker"
+import type { ItemBrowserRow } from "@/services/item.service"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -101,6 +103,9 @@ type AvailableAward = {
 type BoxItemAwardWorkspaceProps = {
     itemId: number
 }
+
+const BOX_PICKER_19: ReadonlyArray<19 | 29> = [19]
+const BOX_PICKER_29: ReadonlyArray<19 | 29> = [29]
 
 let keyCounter = 0
 
@@ -539,8 +544,56 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
         void loadAwards(item.itemId)
     }, [item, loadAwards])
 
+    const addBrowserRow = useCallback(
+        (row: ItemBrowserRow) => {
+            addAvailableAward({
+                key: `${row.templateTableId}:${row.itemId}`,
+                awardId: row.itemId,
+                type: row.templateTableId,
+                name: row.name,
+                subtitle: row.templateTableId === 19 ? "Trang bị" : "Vật phẩm",
+                iconId: row.iconId,
+                iconDataUrl: row.iconDataUrl,
+                count: 1,
+                rate: 100,
+                quality: 0,
+                preNameType: 0,
+                payloadText: "",
+            })
+        },
+        [addAvailableAward]
+    )
+
+    const handleBrowserDragStart = useCallback(
+        (row: ItemBrowserRow) => (event: DragEvent<HTMLDivElement>) => {
+            dragItemRef.current = {
+                key: `${row.templateTableId}:${row.itemId}`,
+                awardId: row.itemId,
+                type: row.templateTableId,
+                name: row.name,
+                subtitle: row.templateTableId === 19 ? "Trang bị" : "Vật phẩm",
+                iconId: row.iconId,
+                iconDataUrl: row.iconDataUrl,
+                count: 1,
+                rate: 100,
+                quality: 0,
+                preNameType: 0,
+                payloadText: "",
+            }
+            event.dataTransfer.effectAllowed = "copy"
+            event.dataTransfer.setData("text/plain", `${row.templateTableId}:${row.itemId}`)
+        },
+        []
+    )
+
     useEffect(() => {
         const requestId = ++availableRequestRef.current
+
+        if (selectedAvailableType === 19 || selectedAvailableType === 29) {
+            setAvailableLoading(false)
+            setAvailableResults([])
+            return
+        }
 
         if (
             boxItemAwardUsesCurrencyOptions(selectedAvailableType) ||
@@ -735,20 +788,55 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                                 </SelectContent>
                             </Select>
 
-                            <div className="relative">
-                                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                                <Input
-                                    type="text"
-                                    value={availableSearch}
-                                    onChange={event =>
-                                        setAvailableSearch(event.target.value)
-                                    }
-                                    placeholder="Tìm theo tên hoặc ID..."
-                                    className="pl-10"
-                                />
-                            </div>
+                            {selectedAvailableType === 19 ||
+                            selectedAvailableType === 29 ? (
+                                <div className="text-xs text-muted-foreground self-center">
+                                    Dùng bộ lọc bên dưới để tìm và kéo thả.
+                                </div>
+                            ) : (
+                                <div className="relative">
+                                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                                    <Input
+                                        type="text"
+                                        value={availableSearch}
+                                        onChange={event =>
+                                            setAvailableSearch(event.target.value)
+                                        }
+                                        placeholder="Tìm theo tên hoặc ID..."
+                                        className="pl-10"
+                                    />
+                                </div>
+                            )}
                         </div>
 
+                        {selectedAvailableType === 19 ||
+                        selectedAvailableType === 29 ? (
+                            <ItemPicker
+                                tables={
+                                    selectedAvailableType === 19
+                                        ? BOX_PICKER_19
+                                        : BOX_PICKER_29
+                                }
+                                layout="inline"
+                                draggable
+                                listHeightClassName="h-[calc(100vh-28rem)] min-h-[260px]"
+                                onSelect={addBrowserRow}
+                                onItemDragStart={handleBrowserDragStart}
+                                onItemDragEnd={handleDragEnd}
+                                renderRowAction={row => (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-7 w-7"
+                                        onClick={() => addBrowserRow(row)}
+                                        aria-label={`Thêm ${row.name}`}
+                                    >
+                                        <ChevronRight className="h-4 w-4" />
+                                    </Button>
+                                )}
+                            />
+                        ) : (
                         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto pr-1">
                             {availableLoading ? (
                                 <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
@@ -816,6 +904,7 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                                 ))
                             )}
                         </div>
+                        )}
                     </CardContent>
                 </Card>
 

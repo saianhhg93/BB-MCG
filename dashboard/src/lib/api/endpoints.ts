@@ -46,13 +46,10 @@ export const DASHBOARD_API_ENDPOINTS = {
     sceneItems: "/scene-items",
     activities: "/activities",
     dailySigninRewards: "/daily-signin-rewards",
-    dailySigninRewardOptions: "/daily-signin-rewards/options",
     loot: "/loot",
     lootDetail: (cid: number | string) => `/loot/${cid}`,
-    lootItemOptions: "/loot/item-options",
     bossLoot: "/boss-loot",
     bossLootDetail: (nid: number | string) => `/boss-loot/${nid}`,
-    bossLootItemOptions: "/boss-loot/item-options",
     itemGems: "/items/gems",
     itemEquipSuitDefaults: "/items/equip-suit-defaults",
     mapChunks: (mapId: string | number) =>

@@ -20,6 +20,7 @@ type GiftCodeRewardInput = {
     type?: string
     amount?: number
     itemId?: number
+    templateTableId?: number
     count?: number
     meta?: Record<string, unknown> | null
 }
@@ -129,6 +130,7 @@ type CompiledReward = {
 
 type DbItemTemplateRow = {
     item_id: number | string
+    template_table_id: number | string
     name: string
     icon_id: number | string | null
 }
@@ -321,10 +323,18 @@ function compileGiftCodeRewards(
             }
 
             const count = Math.max(1, parseInteger(reward.count, 1))
-            const payload = {
-                ...(cloneMeta(reward.meta) || {}),
+            const meta = cloneMeta(reward.meta) || {}
+            const tableIDRaw = parseInteger(
+                reward.templateTableId ?? meta.template_table_id,
+                0
+            )
+            const payload: Record<string, unknown> = {
+                ...meta,
                 item_id: itemID,
                 count,
+                ...(tableIDRaw === 19 || tableIDRaw === 29
+                    ? { template_table_id: tableIDRaw }
+                    : {}),
             }
 
             return {
@@ -448,21 +458,35 @@ async function validateGiftCodeItemRewards(
     }
 
     const { data: templates, error } = await supabase
-        .from("item_templates")
-        .select("item_id, name, icon_id")
+        .from("vw_item_source")
+        .select("item_id, template_table_id, name, icon_id")
         .in("item_id", itemIDs)
 
     if (error) {
         throw new Error(error.message)
     }
 
+    const templateByPair = new Map<string, DbItemTemplateRow>()
     const templateMap = new Map<number, DbItemTemplateRow>()
     for (const row of templates || []) {
-        templateMap.set(asNumber(row.item_id), row as DbItemTemplateRow)
+        const typed = row as DbItemTemplateRow
+        const iid = asNumber(typed.item_id)
+        const tid = asNumber(typed.template_table_id)
+        templateByPair.set(`${tid}:${iid}`, typed)
+        if (!templateMap.has(iid) || tid === 29) {
+            templateMap.set(iid, typed)
+        }
     }
 
-    for (const itemID of itemIDs) {
-        if (!templateMap.has(itemID)) {
+    for (const reward of rewards) {
+        if (reward.type !== "item") continue
+        const itemID = asNumber(reward.payload?.item_id)
+        const tableID = asNumber(reward.payload?.template_table_id)
+        const found =
+            tableID === 19 || tableID === 29
+                ? templateByPair.get(`${tableID}:${itemID}`)
+                : templateMap.get(itemID)
+        if (!found) {
             throw new Error(
                 API_MESSAGE_BUILDERS.giftCodes.missingItemTemplate(itemID)
             )
@@ -475,7 +499,11 @@ async function validateGiftCodeItemRewards(
         }
 
         const itemID = asNumber(reward.payload?.item_id)
-        const template = templateMap.get(itemID)
+        const tableID = asNumber(reward.payload?.template_table_id)
+        const template =
+            tableID === 19 || tableID === 29
+                ? templateByPair.get(`${tableID}:${itemID}`)
+                : templateMap.get(itemID)
         if (!template) {
             return reward
         }
@@ -483,6 +511,7 @@ async function validateGiftCodeItemRewards(
         const nextPayload = {
             ...(reward.payload || {}),
             item_id: itemID,
+            template_table_id: asNumber(template.template_table_id),
             count: asNumber(reward.payload?.count) || reward.amount,
             item_name: template.name,
         }

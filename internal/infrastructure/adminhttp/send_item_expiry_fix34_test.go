@@ -247,8 +247,8 @@ func TestHandlePlayerSendItem_LivePushTimedAndPermanent(t *testing.T) {
 	if !ok || ms < beforeMs+int64(6*24*time.Hour/time.Millisecond) {
 		t.Fatalf("created 1515 missing valid Unix ms expiry: %#v", itemRepo.items[0].Properties["t"])
 	}
-	if len(tr.cmds) != 1 || tr.cmds[0].method != "onAddCharactorSlot" {
-		t.Fatalf("expected onAddCharactorSlot push, got %+v", tr.cmds)
+	if len(tr.cmds) != 2 || tr.cmds[0].method != "onAddCharactorSlot" || tr.cmds[1].method != "onAddItem" {
+		t.Fatalf("expected onAddCharactorSlot followed by onAddItem push, got %+v", tr.cmds)
 	}
 	dto, _ := tr.cmds[0].args[0].(map[string]interface{})
 	if dtoMs, dtoOK := appitem.ParseInstanceExpiryMs(dto); !dtoOK || dtoMs != ms {

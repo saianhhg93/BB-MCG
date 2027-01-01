@@ -20,7 +20,8 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
-import { ItemFacts } from "@/components/items/item-facts"
+import { ItemPicker } from "@/components/items/item-picker"
+import type { ItemBrowserRow } from "@/services/item.service"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -51,8 +52,10 @@ import {
     type LootDetailResult,
     type LootDropInput,
     type LootDropRow,
-    type LootItemOption,
 } from "@/services/loot.service"
+
+const LOOT_TABLE_19: ReadonlyArray<19 | 29> = [19]
+const LOOT_TABLE_29: ReadonlyArray<19 | 29> = [29]
 
 import { LOOT_RATE_MAX } from "../_lib/shared"
 
@@ -115,12 +118,12 @@ function rowsFromServer(rows: LootDropRow[]): DraftRow[] {
     }))
 }
 
-function draftFromOption(option: LootItemOption, type: number): DraftRow {
+function draftFromBrowserRow(row: ItemBrowserRow, type: number): DraftRow {
     return {
         _key: nextKey(),
-        itemId: option.itemId,
-        itemName: option.name,
-        iconDataUrl: option.iconDataUrl,
+        itemId: row.itemId,
+        itemName: row.name,
+        iconDataUrl: row.iconDataUrl,
         rate: 1000,
         quality: 0,
         bind: 0,
@@ -161,13 +164,10 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState("")
     const [search, setSearch] = useState("")
-    const [options, setOptions] = useState<LootItemOption[]>([])
-    const [optionsLoading, setOptionsLoading] = useState(false)
     const [dropActive, setDropActive] = useState(false)
     const [addType, setAddType] = useState<number>(29)
 
-    const searchReqRef = useRef(0)
-    const dragOptionRef = useRef<LootItemOption | null>(null)
+    const dragItemRef = useRef<ItemBrowserRow | null>(null)
 
     const load = useCallback(async () => {
         setLoading(true)
@@ -189,30 +189,9 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
         void load()
     }, [load])
 
-    useEffect(() => {
-        if (isCurrencyType(addType)) {
-            setOptions([])
-            setOptionsLoading(false)
-            return
-        }
-        const reqId = ++searchReqRef.current
-        const timer = window.setTimeout(async () => {
-            setOptionsLoading(true)
-            try {
-                const res = await lootService.itemOptions(search.trim())
-                if (reqId === searchReqRef.current) setOptions(res.items)
-            } catch {
-                if (reqId === searchReqRef.current) setOptions([])
-            } finally {
-                if (reqId === searchReqRef.current) setOptionsLoading(false)
-            }
-        }, 250)
-        return () => window.clearTimeout(timer)
-    }, [search, addType])
-
-    const addOption = useCallback(
-        (option: LootItemOption) => {
-            setRows(prev => [...prev, draftFromOption(option, addType)])
+    const addBrowserRow = useCallback(
+        (row: ItemBrowserRow) => {
+            setRows(prev => [...prev, draftFromBrowserRow(row, addType)])
         },
         [addType]
     )
@@ -276,29 +255,29 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
         }
     }, [cid, rows, load])
 
-    const handleDragStart = useCallback((option: LootItemOption) => {
+    const handleDragStart = useCallback((row: ItemBrowserRow) => {
         return (event: DragEvent<HTMLDivElement>) => {
-            dragOptionRef.current = option
+            dragItemRef.current = row
             event.dataTransfer.effectAllowed = "copy"
-            event.dataTransfer.setData("text/plain", String(option.itemId))
+            event.dataTransfer.setData("text/plain", `${row.templateTableId}:${row.itemId}`)
         }
     }, [])
 
     const handleDragEnd = useCallback(() => {
-        dragOptionRef.current = null
+        dragItemRef.current = null
         setDropActive(false)
     }, [])
 
     const handleDrop = useCallback(
         (event: DragEvent<HTMLDivElement>) => {
             event.preventDefault()
-            const option = dragOptionRef.current
-            dragOptionRef.current = null
+            const row = dragItemRef.current
+            dragItemRef.current = null
             setDropActive(false)
-            if (!option) return
-            addOption(option)
+            if (!row) return
+            addBrowserRow(row)
         },
-        [addOption]
+        [addBrowserRow]
     )
 
     if (loading) {
@@ -434,15 +413,9 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                             </Select>
 
                             {!isCurrencyType(addType) ? (
-                                <div className="relative">
-                                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                                    <Input
-                                        type="text"
-                                        value={search}
-                                        onChange={e => setSearch(e.target.value)}
-                                        placeholder="Tìm vật phẩm theo ID hoặc tên..."
-                                        className="pl-10"
-                                    />
+                                <div className="text-xs text-muted-foreground self-center">
+                                    Dùng bộ lọc bên dưới để tìm theo đúng bảng{" "}
+                                    {addType === 19 ? "19 (Trang bị)" : "29 (Vật phẩm)"}.
                                 </div>
                             ) : addType === 35 ? (
                                 <div className="relative">
@@ -458,6 +431,29 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                             ) : null}
                         </div>
 
+                        {!isCurrencyType(addType) ? (
+                            <ItemPicker
+                                tables={addType === 19 ? LOOT_TABLE_19 : LOOT_TABLE_29}
+                                layout="inline"
+                                draggable
+                                listHeightClassName="h-[calc(100vh-28rem)] min-h-[260px]"
+                                onSelect={addBrowserRow}
+                                onItemDragStart={handleDragStart}
+                                onItemDragEnd={handleDragEnd}
+                                renderRowAction={row => (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-7 w-7"
+                                        onClick={() => addBrowserRow(row)}
+                                        aria-label={`Thêm ${row.name}`}
+                                    >
+                                        <ChevronRight className="h-4 w-4" />
+                                    </Button>
+                                )}
+                            />
+                        ) : (
                         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto pr-1">
                             {addType === 30 ? (
                                 BOX_ITEM_CURRENCY_OPTIONS.map(opt => (
@@ -496,7 +492,7 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                                     </div>
                                     <ChevronRight className="h-4 w-4" />
                                 </button>
-                            ) : addType === 35 ? (
+                            ) : (
                                 BOX_ITEM_GAME_CURRENCY_OPTIONS.filter(opt =>
                                     !search.trim() ||
                                     opt.label.toLowerCase().includes(search.toLowerCase()) ||
@@ -517,58 +513,9 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                                         <ChevronRight className="h-4 w-4" />
                                     </button>
                                 ))
-                            ) : optionsLoading ? (
-                                <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
-                                    Đang tải danh sách vật phẩm...
-                                </div>
-                            ) : options.length === 0 ? (
-                                <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
-                                    Không có vật phẩm phù hợp.
-                                </div>
-                            ) : (
-                                options.map(opt => (
-                                    <div
-                                        key={`${opt.itemId}-${opt.templateType}`}
-                                        draggable
-                                        onDragStart={handleDragStart(opt)}
-                                        onDragEnd={handleDragEnd}
-                                        className="flex items-center gap-3 rounded-lg border bg-background p-3 transition-colors hover:bg-accent/50"
-                                    >
-                                        {opt.iconDataUrl ? (
-                                            <Image
-                                                className="h-12 w-12 rounded-md border object-cover"
-                                                src={opt.iconDataUrl}
-                                                alt={opt.name}
-                                                width={48}
-                                                height={48}
-                                                unoptimized
-                                            />
-                                        ) : (
-                                            <div className="flex h-12 w-12 items-center justify-center rounded-md border text-[11px] text-muted-foreground">
-                                                No icon
-                                            </div>
-                                        )}
-
-                                        <div className="min-w-0 flex-1">
-                                            <div className="truncate font-medium">
-                                                {opt.name}
-                                            </div>
-                                            <ItemFacts type={addType} id={opt.itemId} />
-                                        </div>
-
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="icon"
-                                            onClick={() => addOption(opt)}
-                                            aria-label={`Thêm ${opt.name}`}
-                                        >
-                                            <ChevronRight className="h-4 w-4" />
-                                        </Button>
-                                    </div>
-                                ))
                             )}
                         </div>
+                        )}
                     </CardContent>
                 </Card>
 

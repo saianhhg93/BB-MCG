@@ -18,7 +18,20 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import {
+    EQUIP_COLOR_OPTIONS,
+    MATERIAL_LEVEL_OPTIONS,
+    PREFIX_OPTIONS,
+    WING_COLOR_OPTIONS,
+} from "@/lib/item-options"
 import {
     Tooltip,
     TooltipContent,
@@ -681,22 +694,76 @@ function ItemEditDialog({
                         />
                     </div>
                     <div className="space-y-1">
-                        <Label className="text-xs">Mã màu (0–5)</Label>
-                        <Input
-                            type="number"
-                            placeholder={String(item.colorCode)}
-                            value={colorCode}
-                            onChange={e => setColorCode(e.target.value)}
-                        />
+                        <Label className="text-xs">
+                            {item.templateTableId === 19 && item.kind === 13
+                                ? "Màu cánh"
+                                : item.templateTableId === 29 &&
+                                    (item.templateType ?? 0) >= 600 &&
+                                    (item.templateType ?? 0) <= 605
+                                  ? "Cấp nguyên liệu"
+                                  : "Màu phẩm chất"}
+                        </Label>
+                        <Select
+                            value={colorCode || "__keep__"}
+                            onValueChange={v =>
+                                setColorCode(v === "__keep__" ? "" : v)
+                            }
+                        >
+                            <SelectTrigger className="h-9 text-xs">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="__keep__">
+                                    Giữ nguyên ({item.colorCode})
+                                </SelectItem>
+                                {(item.templateTableId === 19 &&
+                                item.kind === 13
+                                    ? WING_COLOR_OPTIONS
+                                    : item.templateTableId === 29 &&
+                                        (item.templateType ?? 0) >= 600 &&
+                                        (item.templateType ?? 0) <= 605
+                                      ? MATERIAL_LEVEL_OPTIONS
+                                      : EQUIP_COLOR_OPTIONS
+                                )
+                                    .filter(opt => opt.value !== "")
+                                    .map(opt => (
+                                        <SelectItem
+                                            key={opt.value}
+                                            value={opt.value}
+                                        >
+                                            {opt.label}
+                                        </SelectItem>
+                                    ))}
+                            </SelectContent>
+                        </Select>
                     </div>
                     <div className="space-y-1">
-                        <Label className="text-xs">Tiền tố phẩm chất (0–5)</Label>
-                        <Input
-                            type="number"
-                            placeholder={String(item.preNameType)}
-                            value={preNameType}
-                            onChange={e => setPreNameType(e.target.value)}
-                        />
+                        <Label className="text-xs">Tiền tố phẩm chất</Label>
+                        <Select
+                            value={preNameType || "__keep__"}
+                            onValueChange={v =>
+                                setPreNameType(v === "__keep__" ? "" : v)
+                            }
+                        >
+                            <SelectTrigger className="h-9 text-xs">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="__keep__">
+                                    Giữ nguyên ({item.preNameType})
+                                </SelectItem>
+                                {PREFIX_OPTIONS.filter(
+                                    opt => opt.value !== ""
+                                ).map(opt => (
+                                    <SelectItem
+                                        key={opt.value}
+                                        value={opt.value}
+                                    >
+                                        {opt.label}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                     </div>
                     <div className="space-y-1">
                         <Label className="text-xs">Cấp cường hóa</Label>

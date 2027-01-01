@@ -1,5 +1,5 @@
 import { DASHBOARD_API_ENDPOINTS } from "@/lib/api/endpoints"
-import { buildQueryString, fetchAPI } from "./api"
+import { fetchAPI } from "./api"
 
 export type DailySigninRewardInc = 1 | 2 | 4
 
@@ -46,12 +46,6 @@ interface RewardsResponse {
     message?: string
 }
 
-interface OptionsResponse {
-    ok: boolean
-    items: DailySigninItemOption[]
-    message?: string
-}
-
 interface DeleteResponse {
     ok: boolean
     deletedId?: number
@@ -87,27 +81,5 @@ export const dailySigninRewardService = {
                 body: JSON.stringify({ reward_id: rewardId }),
             }
         )
-    },
-
-    async searchItems(
-        params: DailySigninItemSearchParams
-    ): Promise<DailySigninItemOption[]> {
-        const queryString = buildQueryString({
-            search: params.search ?? "",
-            kind:
-                params.kind === null || params.kind === undefined
-                    ? "all"
-                    : params.kind,
-            templateType:
-                params.templateType === null ||
-                params.templateType === undefined
-                    ? "all"
-                    : params.templateType,
-            limit: params.limit ?? 30,
-        })
-        const res = await fetchAPI<OptionsResponse>(
-            `${DASHBOARD_API_ENDPOINTS.dailySigninRewardOptions}?${queryString}`
-        )
-        return res.items || []
     },
 }

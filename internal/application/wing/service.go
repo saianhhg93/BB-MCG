@@ -35,7 +35,7 @@ func wingQualityMultiplierRange(colorCode int) (float64, float64) {
 	return domainitem.WingQualityMultiplierRange(colorCode)
 }
 
-func wingAdvanceMultiplier(level int) float64 {
+func AdvanceMultiplier(level int) float64 {
 	if level <= 0 {
 		return 1.0
 	}
@@ -43,6 +43,10 @@ func wingAdvanceMultiplier(level int) float64 {
 		level = wingMaxAdvanceLvl
 	}
 	return 1.0 + float64(wingProTotalAdd[level-1])/100.0
+}
+
+func wingAdvanceMultiplier(level int) float64 {
+	return AdvanceMultiplier(level)
 }
 
 func wingMaxBindPercentForColor(tpl *models.EquiptTemplateTemplate, colorCode int) int {
@@ -182,7 +186,7 @@ func decodeWingHoles(holeNum int) (int, int) {
 	return holeNum / 10, holeNum % 10
 }
 
-func maxWingHoleNum(color int) int {
+func MaxWingHoleNum(color int) int {
 	if color >= 4 {
 		return 55
 	}
@@ -190,6 +194,10 @@ func maxWingHoleNum(color int) int {
 		return 33
 	}
 	return 22
+}
+
+func maxWingHoleNum(color int) int {
+	return MaxWingHoleNum(color)
 }
 
 func deductSilverAuto(char *domainchar.Character, cost int64) error {

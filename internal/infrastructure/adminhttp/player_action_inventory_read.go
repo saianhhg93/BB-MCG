@@ -45,6 +45,8 @@ type inventoryItemView struct {
 	TemplateName    string                 `json:"templateName"`
 	TemplateTableID int                    `json:"templateTableId"`
 	ItemType        int                    `json:"itemType"`
+	Kind            int                    `json:"kind,omitempty"`
+	TemplateType    int                    `json:"templateType,omitempty"`
 	SlotType        int                    `json:"slotType"`
 	SlotIndex       int                    `json:"slotIndex"`
 	SID             int                    `json:"sid"`
@@ -151,6 +153,8 @@ func (s *Server) buildInventoryItemView(it *item.Item) inventoryItemView {
 				view.TemplateName = tpl.Name
 				view.IconCode = int(math.Trunc(tpl.IconCode))
 				view.ResCode = int(math.Trunc(tpl.ResCode))
+				view.Kind = int(math.Trunc(tpl.Kind))
+				view.TemplateType = int(math.Trunc(tpl.Type))
 			}
 		}
 		if it.Properties != nil {
@@ -162,6 +166,8 @@ func (s *Server) buildInventoryItemView(it *item.Item) inventoryItemView {
 			if tpl := s.templateProvider.GetItemTemplate(it.TemplateID); tpl != nil {
 				view.TemplateName = tpl.Name
 				view.IconCode = int(math.Trunc(tpl.IconCode))
+				view.Kind = int(math.Trunc(tpl.Kind))
+				view.TemplateType = int(math.Trunc(tpl.Type))
 			}
 		}
 	}

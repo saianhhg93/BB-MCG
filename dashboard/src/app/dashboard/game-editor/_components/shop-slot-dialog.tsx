@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -21,10 +21,12 @@ import {
     SelectValue,
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
+import { ItemPicker } from "@/components/items/item-picker"
 import { DASHBOARD_API_ENDPOINTS, buildDashboardAPIPath } from "@/lib/api/endpoints"
 
 import type { ShopSlotRecord, ShopSummary } from "../_lib/types"
-import { EntityCombobox, type ComboboxOption } from "./entity-combobox"
+
+const SHOP_ITEM_TABLES: ReadonlyArray<19 | 29> = [19, 29]
 
 type SaleMode = "none" | "fixed" | "percent"
 
@@ -128,53 +130,6 @@ export function ShopSlotDialog({
             setSaleEndAt("")
         }
     }, [open, editingSlot, isCredit])
-
-    const handleSearchItem = useCallback(
-        async (query: string): Promise<ComboboxOption[]> => {
-            const qParam = encodeURIComponent(query)
-            const [itemRes, equipRes] = await Promise.all([
-                fetch(
-                    buildDashboardAPIPath(
-                        `${DASHBOARD_API_ENDPOINTS.gameEditorItems}?group=all&pageSize=12&q=${qParam}`
-                    ),
-                    { cache: "no-store" }
-                ),
-                fetch(
-                    buildDashboardAPIPath(
-                        `${DASHBOARD_API_ENDPOINTS.gameEditorItems}?group=equipment&pageSize=8&q=${qParam}`
-                    ),
-                    { cache: "no-store" }
-                ),
-            ])
-            const options: ComboboxOption[] = []
-            if (itemRes.ok) {
-                const d = await itemRes.json()
-                for (const row of d.items || []) {
-                    options.push({
-                        id: Number(row.id),
-                        label: row.name || `Item #${row.id}`,
-                        sublabel: "Vật phẩm",
-                        itemType: 29,
-                        iconCode: Number(row.icon_code ?? 0),
-                    })
-                }
-            }
-            if (equipRes.ok) {
-                const d = await equipRes.json()
-                for (const row of d.items || []) {
-                    options.push({
-                        id: Number(row.id),
-                        label: row.name || `Trang bị #${row.id}`,
-                        sublabel: "Trang bị",
-                        itemType: 19,
-                        iconCode: Number(row.icon_code ?? 0),
-                    })
-                }
-            }
-            return options.slice(0, 18)
-        },
-        []
-    )
 
     const computeSalePrice = (): { ok: true; value: number | null } | { ok: false; message: string } => {
         if (saleMode === "none") {
@@ -300,13 +255,22 @@ export function ShopSlotDialog({
                 <div className="space-y-4">
                     <div className="space-y-1.5">
                         <Label>Tìm vật phẩm / trang bị</Label>
-                        <EntityCombobox
+                        <ItemPicker
+                            tables={SHOP_ITEM_TABLES}
+                            layout="popover"
                             selectedLabel={selectedItemLabel || undefined}
-                            onSearch={handleSearchItem}
-                            onSelect={opt => {
-                                setItemId(String(opt.id))
-                                setSelectedItemLabel(`#${opt.id} - ${opt.label}`)
-                                setItemType(String(opt.itemType ?? 29))
+                            value={
+                                Number(itemId) > 0
+                                    ? {
+                                          itemId: Number(itemId),
+                                          templateTableId: Number(itemType) || undefined,
+                                      }
+                                    : null
+                            }
+                            onSelect={row => {
+                                setItemId(String(row.itemId))
+                                setSelectedItemLabel(`#${row.itemId} - ${row.name}`)
+                                setItemType(String(row.templateTableId))
                             }}
                         />
                     </div>

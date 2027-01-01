@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react"
 import { Plus } from "lucide-react"
 import { toast } from "sonner"
 
+import { ItemPicker } from "@/components/items/item-picker"
 import { Button } from "@/components/ui/button"
 import {
     Card,
@@ -36,6 +37,7 @@ import { getErrorMessage } from "@/services/api"
 import { gameConfigService } from "@/services/game-config.service"
 
 const CLOSED: GoldDiggingSetting = { enabled: false, start: "", end: "" }
+const GOLD_DIGGING_TABLES: ReadonlyArray<19 | 29> = [29]
 
 async function call(init?: RequestInit) {
     const response = await fetch(
@@ -53,6 +55,7 @@ export function GoldDiggingCard() {
     const [setting, setSetting] = useState(CLOSED)
     const [goods, setGoods] = useState<GoldDiggingGood[] | null>(null)
     const [newItem, setNewItem] = useState("")
+    const [newItemLabel, setNewItemLabel] = useState("")
     const [busy, setBusy] = useState(false)
 
     const loadGoods = useCallback(async () => {
@@ -160,26 +163,46 @@ export function GoldDiggingCard() {
                     ) : null}
                 </div>
                 <form
-                    className="flex gap-2"
+                    className="flex flex-wrap items-center gap-2"
                     onSubmit={event => {
                         event.preventDefault()
                         void saveGood({
                             itemId: Number(newItem),
-                            name: "",
+                            name: newItemLabel,
                             amount: 1,
                             price: 0,
                             weight: 1,
                             enabled: true,
-                        }).then(() => setNewItem(""))
+                        }).then(() => {
+                            setNewItem("")
+                            setNewItemLabel("")
+                        })
                     }}
                 >
-                    <Input
-                        className="w-40"
-                        inputMode="numeric"
-                        placeholder="Mã vật phẩm"
-                        value={newItem}
-                        onChange={event => setNewItem(event.target.value)}
-                    />
+                    <div className="w-72">
+                        <ItemPicker
+                            tables={GOLD_DIGGING_TABLES}
+                            layout="popover"
+                            placeholder="Chọn vật phẩm (bảng 29)..."
+                            value={
+                                /^\d+$/.test(newItem)
+                                    ? {
+                                          itemId: Number(newItem),
+                                          templateTableId: 29,
+                                      }
+                                    : null
+                            }
+                            selectedLabel={
+                                /^\d+$/.test(newItem)
+                                    ? `#${newItem} — ${newItemLabel || "Vật phẩm"}`
+                                    : undefined
+                            }
+                            onSelect={row => {
+                                setNewItem(String(row.itemId))
+                                setNewItemLabel(row.name)
+                            }}
+                        />
+                    </div>
                     <Button
                         type="submit"
                         size="sm"

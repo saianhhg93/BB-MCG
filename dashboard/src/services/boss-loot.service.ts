@@ -91,10 +91,4 @@ export const bossLootService = {
             { method: "PUT", body: JSON.stringify({ drops }) }
         )
     },
-    async itemOptions(search: string) {
-        const qs = buildQueryString({ search, limit: 50 })
-        return fetchAPI<{ items: BossLootItemOption[] }>(
-            `${DASHBOARD_API_ENDPOINTS.bossLootItemOptions}${qs ? `?${qs}` : ""}`
-        )
-    },
 }

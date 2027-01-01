@@ -12,11 +12,9 @@ import (
 
 	"go.uber.org/zap"
 
-	appitem "mcgame-server/internal/application/item"
 	"mcgame-server/internal/domain/item"
 	domainmw "mcgame-server/internal/domain/magicweapon"
 	pkgerrors "mcgame-server/pkg/errors"
-	"mcgame-server/pkg/gametime"
 )
 
 type itemDTOBuilder interface {
@@ -55,6 +53,8 @@ type adminSendItemOptions struct {
 	Flag             *string                 `json:"flag,omitempty"`
 	Flag2            *string                 `json:"flag2,omitempty"`
 	Flag3            *string                 `json:"flag3,omitempty"`
+	WingLevel        *int                    `json:"wingLevel,omitempty"`
+	ExpiresInMinutes *int64                  `json:"expiresInMinutes,omitempty"`
 	RawProperties    map[string]interface{}  `json:"rawProperties,omitempty"`
 }
 
@@ -71,6 +71,8 @@ type adminSendItemTemplate struct {
 	TemplateTableName string
 	ItemType          item.ItemType
 	Kind              int
+	TemplateType      int
+	Position          int
 	MaxStack          int
 	BindType          int
 	ColorCode         int
@@ -98,13 +100,20 @@ type adminInsertedItemInfo struct {
 }
 
 type adminSendItemAppliedOptions struct {
-	Binded           bool `json:"binded"`
-	Color            int  `json:"color"`
-	StrengthenLevel  int  `json:"strengthenLevel"`
-	HoleNum          int  `json:"holeNum"`
-	PropLineCount    int  `json:"propLineCount"`
-	GemsCount        int  `json:"gemsCount"`
-	RawPropertyCount int  `json:"rawPropertyCount"`
+	Binded           bool   `json:"binded"`
+	Color            int    `json:"color"`
+	StrengthenLevel  int    `json:"strengthenLevel"`
+	HoleNum          int    `json:"holeNum"`
+	PropLineCount    int    `json:"propLineCount"`
+	GemsCount        int    `json:"gemsCount"`
+	RawPropertyCount int    `json:"rawPropertyCount"`
+	PreNameType      int    `json:"preNameType,omitempty"`
+	Element          int    `json:"element,omitempty"`
+	Maker            string `json:"maker,omitempty"`
+	SoulType         int    `json:"soulType,omitempty"`
+	SoulValue        int    `json:"soulValue,omitempty"`
+	WingLevel        int    `json:"wingLevel,omitempty"`
+	ExpiresAt        string `json:"expiresAt,omitempty"`
 }
 
 type adminSendItemResponse struct {
@@ -210,6 +219,14 @@ func (s *Server) handlePlayerSendItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if err := validateAdminSendItemOptions(templateData, req.Options, s.templateProvider); err != nil {
+		s.writeJSON(w, http.StatusBadRequest, adminErrorResponse{
+			OK:      false,
+			Message: err.Error(),
+		})
+		return
+	}
+
 	bagSlots := clampBagSlots(characterData.MaxBagSlots())
 	bagItems, err := s.itemProvider.FindByCharacterAndSlotType(ctx, req.PlayerID, item.SlotTypeBag)
 	if err != nil {
@@ -223,6 +240,15 @@ func (s *Server) handlePlayerSendItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	rawColorOverride, _, err := resolveRawColorAndStar(req.Options)
+	if err != nil {
+		s.writeJSON(w, http.StatusBadRequest, adminErrorResponse{
+			OK:      false,
+			Message: err.Error(),
+		})
+		return
+	}
+
 	isBound := defaultBoundFromTemplate(templateData.BindType)
 	if req.Options != nil && req.Options.Binded != nil {
 		isBound = *req.Options.Binded
@@ -231,9 +257,22 @@ func (s *Server) handlePlayerSendItem(w http.ResponseWriter, r *http.Request) {
 	colorCode := templateData.ColorCode
 	if req.Options != nil && req.Options.Color != nil {
 		colorCode = max(0, *req.Options.Color)
+	} else if rawColorOverride != nil {
+		colorCode = *rawColorOverride
 	}
 
-	stackTargets, usedSlots, err := planAdminSendItemStacks(bagItems, bagSlots, templateData, isBound, colorCode, req.Count)
+	createdBy := strings.TrimSpace(req.CreatedBy)
+	previewItem := buildAdminSendItemInstance(req.PlayerID, 0, 1, templateData, req.Options, isBound, colorCode, createdBy)
+	if err := validateAdminItemProperties(templateData, previewItem.Properties, nil, s.templateProvider); err != nil {
+		s.writeJSON(w, http.StatusBadRequest, adminErrorResponse{
+			OK:      false,
+			Message: err.Error(),
+		})
+		return
+	}
+
+	allowStack := !hasPerInstanceOptions(req.Options)
+	stackTargets, usedSlots, err := planAdminSendItemStacks(bagItems, bagSlots, templateData, isBound, colorCode, req.Count, allowStack)
 	if err != nil {
 		s.writeJSON(w, http.StatusConflict, adminErrorResponse{
 			OK:      false,
@@ -266,7 +305,6 @@ func (s *Server) handlePlayerSendItem(w http.ResponseWriter, r *http.Request) {
 	}
 
 	remainingCount := req.Count - stackedCount
-	createdBy := strings.TrimSpace(req.CreatedBy)
 
 	for remainingCount > 0 {
 		slotIndex := findNextEmptyBagSlot(usedSlots, bagSlots)
@@ -343,6 +381,13 @@ func (s *Server) handlePlayerSendItem(w http.ResponseWriter, r *http.Request) {
 			refreshRecommended = false
 			statusMessage = "Nhan vat dang online. Item da duoc day vao client qua onAddCharactorSlot."
 		}
+		notice := buildAdminSendItemNotice(templateData, req.Count, previewItem.ColorCode, previewItem.Properties["preNameType"])
+		if err := conn.SendCallback("onAddItem", notice); err != nil {
+			s.logger.Warn("admin send-item: failed to push onAddItem notice",
+				zap.Int64("character_id", req.PlayerID),
+				zap.Int("template_id", templateData.ItemID),
+				zap.Error(err))
+		}
 	}
 
 	resp := adminSendItemResponse{
@@ -373,15 +418,36 @@ func (s *Server) handlePlayerSendItem(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if req.Options != nil {
-		resp.AppliedOptions = &adminSendItemAppliedOptions{
+		applied := &adminSendItemAppliedOptions{
 			Binded:           isBound,
-			Color:            colorCode,
-			StrengthenLevel:  maxOptionInt(req.Options.StrengthenLevel),
+			Color:            previewItem.ColorCode,
+			StrengthenLevel:  previewItem.StarLevel,
 			HoleNum:          maxOptionInt(req.Options.HoleNum),
 			PropLineCount:    len(req.Options.PropLines),
 			GemsCount:        len(req.Options.Gems),
 			RawPropertyCount: len(req.Options.RawProperties),
+			WingLevel:        maxOptionInt(req.Options.WingLevel),
+			ExpiresAt:        formatExpiryTimestampLabel(previewItem.Properties["t"]),
 		}
+		if v, ok := parseStrictPropInt(previewItem.Properties["holeNum"]); ok {
+			applied.HoleNum = v
+		}
+		if v, ok := parseStrictPropInt(previewItem.Properties["preNameType"]); ok {
+			applied.PreNameType = v
+		}
+		if v, ok := parseStrictPropInt(previewItem.Properties["element"]); ok {
+			applied.Element = v
+		}
+		if v, ok := previewItem.Properties["maker"].(string); ok {
+			applied.Maker = v
+		}
+		if v, ok := parseStrictPropInt(previewItem.Properties["activeProp"]); ok {
+			applied.SoulType = v
+		}
+		if v, ok := parseStrictPropInt(previewItem.Properties["activePropNum"]); ok {
+			applied.SoulValue = v
+		}
+		resp.AppliedOptions = applied
 	}
 
 	s.writeJSON(w, http.StatusOK, resp)
@@ -391,80 +457,6 @@ type adminStackTarget struct {
 	Item     *item.Item
 	ID       int64
 	StackAdd int
-}
-
-func validateAdminSendItemRequest(req *adminSendItemRequest) error {
-	if req.PlayerID <= 0 {
-		return errors.New("playerId must be greater than 0")
-	}
-	if req.ItemID <= 0 {
-		return errors.New("itemId must be greater than 0")
-	}
-	if req.TemplateTableID != 19 && req.TemplateTableID != 29 {
-		return errors.New("templateTableId must be 19 or 29")
-	}
-	if req.Count <= 0 {
-		return errors.New("count must be greater than 0")
-	}
-	if req.Count > adminSendItemMaxCount {
-		return errors.New("count is too large")
-	}
-	if req.Options == nil {
-		return nil
-	}
-
-	for _, value := range []*int{
-		req.Options.Color,
-		req.Options.StrengthenLevel,
-		req.Options.EndureLeft,
-		req.Options.EndureMax,
-		req.Options.Element,
-		req.Options.PreNameType,
-		req.Options.HoleNum,
-		req.Options.BindMainPropNum1,
-		req.Options.BindMainPropNum2,
-	} {
-		if value != nil && *value < 0 {
-			return errors.New("option values must be greater than or equal to 0")
-		}
-	}
-
-	if req.Options.HoleNum != nil && *req.Options.HoleNum > 10 {
-		return errors.New("holeNum must be between 0 and 10")
-	}
-	if req.Options.Element != nil && (*req.Options.Element < 0 || *req.Options.Element > 6) {
-		return errors.New("element must be between 0 and 6")
-	}
-
-	validSlots := map[string]struct{}{
-		"main1":  {},
-		"main2":  {},
-		"prop1":  {},
-		"prop2":  {},
-		"active": {},
-	}
-	for _, line := range req.Options.PropLines {
-		if _, ok := validSlots[line.Slot]; !ok {
-			return errors.New("propLines contain an invalid slot")
-		}
-		if line.Type <= 0 {
-			return errors.New("propLines contain an invalid type")
-		}
-		if line.Value < 0 {
-			return errors.New("propLines contain an invalid value")
-		}
-	}
-
-	if len(req.Options.Gems) > 10 {
-		return errors.New("gems cannot exceed 10 sockets")
-	}
-	for _, gemID := range req.Options.Gems {
-		if gemID <= 0 {
-			return errors.New("gems contain an invalid item ID")
-		}
-	}
-
-	return nil
 }
 
 func (s *Server) resolveSendItemTemplate(itemID int, templateTableID int) (*adminSendItemTemplate, error) {
@@ -491,6 +483,8 @@ func (s *Server) resolveSendItemTemplate(itemID int, templateTableID int) (*admi
 			TemplateTableName: "equipt_template",
 			ItemType:          item.ItemTypeEquipment,
 			Kind:              int(math.Trunc(equipmentTemplate.Kind)),
+			TemplateType:      int(math.Trunc(equipmentTemplate.Type)),
+			Position:          int(math.Trunc(equipmentTemplate.Position)),
 			MaxStack:          maxStack,
 			BindType:          max(0, int(math.Trunc(equipmentTemplate.BindType))),
 			ColorCode:         colorCode,
@@ -541,6 +535,7 @@ func (s *Server) resolveSendItemTemplate(itemID int, templateTableID int) (*admi
 		TemplateTableName: "item_template",
 		ItemType:          itemType,
 		Kind:              max(0, int(math.Trunc(itemTemplate.Kind))),
+		TemplateType:      max(0, int(math.Trunc(itemTemplate.Type))),
 		MaxStack:          maxStack,
 		BindType:          max(0, int(math.Trunc(itemTemplate.BindType))),
 		ColorCode:         colorCode,
@@ -557,6 +552,7 @@ func planAdminSendItemStacks(
 	isBound bool,
 	colorCode int,
 	count int,
+	allowStack bool,
 ) ([]*adminStackTarget, map[int]struct{}, error) {
 	visibleBagItems := make([]*item.Item, 0, len(bagItems))
 	usedSlots := make(map[int]struct{})
@@ -579,7 +575,7 @@ func planAdminSendItemStacks(
 	stackTargets := make([]*adminStackTarget, 0)
 	remaining := count
 
-	if templateData.MaxStack > 1 && templateData.TemplateT <= 0 {
+	if allowStack && templateData.MaxStack > 1 && templateData.TemplateT <= 0 {
 		for _, bagItem := range visibleBagItems {
 			if remaining <= 0 {
 				break
@@ -644,10 +640,19 @@ func buildAdminSendItemInstance(
 	instance.ColorCode = colorCode
 
 	if templateData.ItemType == item.ItemTypeEquipment {
+		_, rawStar, _ := resolveRawColorAndStar(options)
 		if templateData.Kind == item.WingKind {
-			instance.ColorCode = item.ClampWingColor(colorCode)
+			hasRawCC := options != nil && options.RawProperties != nil && options.RawProperties["colorCode"] != nil
+			if !hasRawCC {
+				instance.ColorCode = item.ClampWingColor(colorCode)
+			}
 		}
 		strengthenLevel := maxOptionInt(optionsValue(options, func(o *adminSendItemOptions) *int { return o.StrengthenLevel }))
+		if options == nil || options.StrengthenLevel == nil {
+			if rawStar != nil {
+				strengthenLevel = *rawStar
+			}
+		}
 		resolvedEndureMax := templateData.EndureMax
 		if value := optionsValue(options, func(o *adminSendItemOptions) *int { return o.EndureMax }); value != nil {
 			resolvedEndureMax = max(0, *value)
@@ -684,7 +689,13 @@ func buildAdminEquipmentProperties(
 ) map[string]interface{} {
 	holeNum := templateData.HoleNum
 	if value := optionsValue(options, func(o *adminSendItemOptions) *int { return o.HoleNum }); value != nil {
-		holeNum = clamp(*value, 0, 10)
+		if templateData.Kind == item.WingKind {
+			holeNum = max(0, *value)
+		} else {
+			holeNum = clamp(*value, 0, 10)
+		}
+	} else if options != nil && len(options.Gems) > holeNum && templateData.Kind != item.WingKind {
+		holeNum = clamp(len(options.Gems), 0, 10)
 	}
 
 	properties := map[string]interface{}{
@@ -740,7 +751,8 @@ func buildAdminEquipmentProperties(
 	}
 
 	if templateData.Kind == item.WingKind {
-		applyAdminWingRolls(properties, templateData, colorCode)
+		wingLevel := maxOptionInt(optionsValue(options, func(o *adminSendItemOptions) *int { return o.WingLevel }))
+		applyAdminWingRolls(properties, templateData, colorCode, wingLevel)
 	}
 
 	if options != nil {
@@ -807,25 +819,44 @@ func buildAdminEquipmentProperties(
 		}
 		if len(options.RawProperties) > 0 {
 			for key, value := range options.RawProperties {
-				properties[key] = value
+				properties[key] = normalizeRawPropertyValue(key, value)
 			}
 		}
 	}
 
 	properties["tid"] = templateData.ItemID
-	properties["holeNum"] = holeNum
-	properties["upgradeNum"] = strengthenLevel
+	if options == nil || options.RawProperties == nil || options.RawProperties["holeNum"] == nil {
+		properties["holeNum"] = holeNum
+	}
+	if options == nil || options.RawProperties == nil || options.RawProperties["upgradeNum"] == nil {
+		properties["upgradeNum"] = strengthenLevel
+	}
 	properties["binded"] = boolToFlagString(isBound)
-	properties["colorCode"] = colorCode
-	properties["color"] = item.EquipmentDisplayColorFromColorCode(colorCode)
+	if options == nil || options.RawProperties == nil || options.RawProperties["colorCode"] == nil {
+		properties["colorCode"] = colorCode
+		if options == nil || options.RawProperties == nil || options.RawProperties["color"] == nil {
+			properties["color"] = item.EquipmentDisplayColorFromColorCode(colorCode)
+		}
+	} else if options.RawProperties["color"] == nil {
+		if templateData.Kind == item.WingKind {
+			properties["color"] = colorCode
+		} else {
+			properties["color"] = item.EquipmentDisplayColorFromColorCode(colorCode)
+		}
+	}
 	if templateData.Kind == item.WingKind {
-		properties["colorCode"] = item.ClampWingColor(colorCode)
-		properties["color"] = item.ClampWingColor(colorCode)
+		if options == nil || options.RawProperties == nil || options.RawProperties["colorCode"] == nil {
+			wingColor := item.ClampWingColor(colorCode)
+			properties["colorCode"] = wingColor
+			if options == nil || options.RawProperties == nil || options.RawProperties["color"] == nil {
+				properties["color"] = wingColor
+			}
+		}
 		item.StripWingQualityKeys(properties)
 	}
 	properties["endureLeft"] = strconv.Itoa(endureLeft)
 	properties["endureMax"] = strconv.Itoa(endureMax)
-	properties["t"] = normalizeAdminItemExpiry(properties["t"], templateData.TemplateT)
+	properties["t"] = resolveAdminExpiryOverride(options, properties["t"], templateData.TemplateT)
 
 	return properties
 }
@@ -841,109 +872,26 @@ func buildAdminItemProperties(
 		"t":         buildTemplateTimeValue(templateData.TemplateT),
 		"binded":    boolToFlagString(isBound),
 		"colorCode": colorCode,
-		"color":     item.EquipmentDisplayColorFromColorCode(colorCode),
+		"color":     displayColorForTemplate(templateData, colorCode),
 	}
 
 	if options != nil && len(options.RawProperties) > 0 {
 		for key, value := range options.RawProperties {
-			properties[key] = value
+			properties[key] = normalizeRawPropertyValue(key, value)
 		}
 	}
 
-	properties["t"] = normalizeAdminItemExpiry(properties["t"], templateData.TemplateT)
+	properties["t"] = resolveAdminExpiryOverride(options, properties["t"], templateData.TemplateT)
 	properties["tid"] = templateData.ItemID
 	properties["binded"] = boolToFlagString(isBound)
-	properties["colorCode"] = colorCode
-	properties["color"] = item.EquipmentDisplayColorFromColorCode(colorCode)
+	if options == nil || options.RawProperties == nil || options.RawProperties["colorCode"] == nil {
+		properties["colorCode"] = colorCode
+		if options == nil || options.RawProperties == nil || options.RawProperties["color"] == nil {
+			properties["color"] = displayColorForTemplate(templateData, colorCode)
+		}
+	} else if options.RawProperties["color"] == nil {
+		properties["color"] = displayColorForTemplate(templateData, colorCode)
+	}
 
 	return properties
-}
-
-func normalizeAdminItemExpiry(raw interface{}, templateT int64) string {
-	if raw != nil {
-		if ms, ok := appitem.ParseInstanceExpiryMs(map[string]interface{}{"t": raw}); ok {
-			if ms > 0 {
-				return strconv.FormatInt(ms, 10)
-			}
-			if templateT <= 0 {
-				return "-1"
-			}
-		}
-	}
-	return buildTemplateTimeValue(templateT)
-}
-
-func buildTemplateTimeValue(templateValue int64) string {
-	return appitem.ComputeTemplateExpiryValue(float64(templateValue), gametime.Now())
-}
-
-func templateTimeToInt64(value float64) int64 {
-	return int64(math.Trunc(value))
-}
-
-func defaultBoundFromTemplate(bindType int) bool {
-	return bindType > 0
-}
-
-func clampBagSlots(value int) int {
-	return clamp(value, adminMinBagSlots, adminMaxBagSlots)
-}
-
-func clamp(value int, minValue int, maxValue int) int {
-	if value < minValue {
-		return minValue
-	}
-	if value > maxValue {
-		return maxValue
-	}
-	return value
-}
-
-func findNextEmptyBagSlot(usedSlots map[int]struct{}, bagSlots int) int {
-	for slotIndex := 0; slotIndex < bagSlots; slotIndex++ {
-		if _, ok := usedSlots[slotIndex]; !ok {
-			return slotIndex
-		}
-	}
-	return -1
-}
-
-func boolToFlagString(value bool) string {
-	if value {
-		return "1"
-	}
-	return "0"
-}
-
-func intPointer(value int) *int {
-	v := value
-	return &v
-}
-
-func max(a int, b int) int {
-	if a > b {
-		return a
-	}
-	return b
-}
-
-func min(a int, b int) int {
-	if a < b {
-		return a
-	}
-	return b
-}
-
-func maxOptionInt(value *int) int {
-	if value == nil {
-		return 0
-	}
-	return max(0, *value)
-}
-
-func optionsValue[T any](options *adminSendItemOptions, getter func(*adminSendItemOptions) *T) *T {
-	if options == nil {
-		return nil
-	}
-	return getter(options)
 }

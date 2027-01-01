@@ -1,9 +1,9 @@
-﻿"use client"
+"use client"
 
 import * as React from "react"
-import { Loader2, PackageSearch, Plus, Search, Trash2 } from "lucide-react"
+import { PackageSearch, Plus, Trash2 } from "lucide-react"
 import Image from "next/image"
-import { toast } from "sonner"
+import { ItemPicker } from "@/components/items/item-picker"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -29,7 +29,7 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { itemService, type ItemBrowserRow } from "@/services/item.service"
+import type { ItemBrowserRow } from "@/services/item.service"
 import {
     GIFT_CODE_REWARD_OPTIONS,
     NUMERIC_GIFT_CODE_REWARD_OPTIONS,
@@ -52,6 +52,8 @@ type GiftCodeRewardBuilderProps = {
     onRemoveReward: (rewardId: string) => void
 }
 
+const GIFT_CODE_TABLES: ReadonlyArray<19 | 29> = [19, 29]
+
 export function GiftCodeRewardBuilder({
     rewards,
     disabled,
@@ -60,61 +62,15 @@ export function GiftCodeRewardBuilder({
     onRewardTypeChange,
     onRemoveReward,
 }: GiftCodeRewardBuilderProps) {
-    const [loadingRewardId, setLoadingRewardId] = React.useState<string | null>(
-        null
-    )
-    const [itemResultsByRewardId, setItemResultsByRewardId] = React.useState<
-        Record<string, ItemBrowserRow[]>
-    >({})
-
-    const searchItems = React.useCallback(
-        async (reward: GiftCodeRewardDraft) => {
-            const query = reward.itemSearch.trim() || reward.itemId.trim()
-            if (!query) {
-                toast.error("Enter item name or ID before searching.")
-                return
-            }
-
-            setLoadingRewardId(reward.id)
-            try {
-                const response = await itemService.search({
-                    search: query,
-                    page: 1,
-                    pageSize: 6,
-                    sortBy: "item_id",
-                    sortDir: "asc",
-                })
-                setItemResultsByRewardId(prev => ({
-                    ...prev,
-                    [reward.id]: Array.isArray(response.items)
-                        ? response.items
-                        : [],
-                }))
-            } catch (error) {
-                const message =
-                    error instanceof Error ? error.message : "Item not found"
-                toast.error(message)
-            } finally {
-                setLoadingRewardId(current =>
-                    current === reward.id ? null : current
-                )
-            }
-        },
-        []
-    )
-
     const applySelectedItem = React.useCallback(
         (rewardId: string, item: ItemBrowserRow) => {
             onRewardChange(rewardId, {
                 itemId: String(item.itemId),
+                templateTableId: item.templateTableId,
                 itemName: item.name || `Item #${item.itemId}`,
                 itemIconPath: item.iconDataUrl || item.iconPath || "",
                 itemSearch: item.name || String(item.itemId),
             })
-            setItemResultsByRewardId(prev => ({
-                ...prev,
-                [rewardId]: [],
-            }))
         },
         [onRewardChange]
     )
@@ -167,8 +123,6 @@ export function GiftCodeRewardBuilder({
                               option => option.value === reward.type
                           )
                         : undefined
-                    const itemResults = itemResultsByRewardId[reward.id] || []
-                    const searching = loadingRewardId === reward.id
 
                     return (
                         <Card key={reward.id} className="border-dashed">
@@ -295,49 +249,33 @@ export function GiftCodeRewardBuilder({
 
                                 {reward.type === "item" ? (
                                     <div className="flex flex-col gap-4">
-                                        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto]">
-                                            <div className="flex flex-col gap-2">
-                                                <Label>
-                                                    Search item by name or ID
-                                                </Label>
-                                                <Input
-                                                    placeholder="e.g. 9020 or item name"
-                                                    value={reward.itemSearch}
-                                                    onChange={event =>
-                                                        onRewardChange(
-                                                            reward.id,
-                                                            {
-                                                                itemSearch:
-                                                                    event.target
-                                                                        .value,
-                                                            }
-                                                        )
-                                                    }
-                                                    disabled={disabled}
-                                                />
-                                            </div>
-                                            <div className="flex items-end">
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    onClick={() =>
-                                                        void searchItems(reward)
-                                                    }
-                                                    disabled={
-                                                        disabled || searching
-                                                    }
-                                                >
-                                                    {searching ? (
-                                                        <Loader2
-                                                            className="animate-spin"
-                                                            data-icon="inline-start"
-                                                        />
-                                                    ) : (
-                                                        <Search data-icon="inline-start" />
-                                                    )}
-                                                    Search item
-                                                </Button>
-                                            </div>
+                                        <div className="flex flex-col gap-2">
+                                            <Label>Chọn vật phẩm / trang bị</Label>
+                                            <ItemPicker
+                                                tables={GIFT_CODE_TABLES}
+                                                layout="popover"
+                                                disabled={disabled}
+                                                value={
+                                                    Number(reward.itemId) > 0
+                                                        ? {
+                                                              itemId: Number(reward.itemId),
+                                                              templateTableId:
+                                                                  reward.templateTableId,
+                                                          }
+                                                        : null
+                                                }
+                                                selectedLabel={
+                                                    reward.itemId
+                                                        ? `#${reward.itemId} — ${reward.itemName || "Vật phẩm"}${reward.templateTableId ? ` (${reward.templateTableId === 19 ? "Trang bị" : "Vật phẩm"})` : ""}`
+                                                        : undefined
+                                                }
+                                                onSelect={item =>
+                                                    applySelectedItem(
+                                                        reward.id,
+                                                        item
+                                                    )
+                                                }
+                                            />
                                         </div>
 
                                         <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_160px]">
@@ -412,6 +350,14 @@ export function GiftCodeRewardBuilder({
                                                                 #{reward.itemId}
                                                             </Badge>
                                                         ) : null}
+                                                        {reward.templateTableId ? (
+                                                            <Badge variant="secondary">
+                                                                {reward.templateTableId ===
+                                                                19
+                                                                    ? "Trang bị"
+                                                                    : "Vật phẩm"}
+                                                            </Badge>
+                                                        ) : null}
                                                     </div>
                                                     <Tooltip>
                                                         <TooltipTrigger asChild>
@@ -428,81 +374,6 @@ export function GiftCodeRewardBuilder({
                                                 </div>
                                             </div>
                                         </div>
-
-                                        {itemResults.length > 0 ? (
-                                            <div className="grid gap-3 lg:grid-cols-2">
-                                                {itemResults.map(item => (
-                                                    <button
-                                                        key={`${reward.id}-${item.itemId}`}
-                                                        type="button"
-                                                        className="flex items-start gap-3 rounded-lg border p-3 text-left transition-colors hover:border-primary hover:bg-muted/30"
-                                                        onClick={() =>
-                                                            applySelectedItem(
-                                                                reward.id,
-                                                                item
-                                                            )
-                                                        }
-                                                        disabled={disabled}
-                                                    >
-                                                        {item.iconDataUrl ||
-                                                        item.iconPath ? (
-                                                            <Image
-                                                                src={
-                                                                    item.iconDataUrl ||
-                                                                    item.iconPath
-                                                                }
-                                                                alt={item.name}
-                                                                width={48}
-                                                                height={48}
-                                                                unoptimized
-                                                                className="size-12 rounded-md border object-contain bg-background"
-                                                            />
-                                                        ) : (
-                                                            <div className="flex size-12 items-center justify-center rounded-md border bg-background text-muted-foreground">
-                                                                <PackageSearch className="h-5 w-5" />
-                                                            </div>
-                                                        )}
-                                                        <div className="min-w-0 flex-1">
-                                                            <div className="flex flex-wrap items-center gap-2">
-                                                                <Badge variant="secondary">
-                                                                    #
-                                                                    {
-                                                                        item.itemId
-                                                                    }
-                                                                </Badge>
-                                                                {item.requiredLevel >
-                                                                0 ? (
-                                                                    <Badge variant="outline">
-                                                                        Lv{" "}
-                                                                        {
-                                                                            item.requiredLevel
-                                                                        }
-                                                                    </Badge>
-                                                                ) : null}
-                                                            </div>
-                                                            <Tooltip>
-                                                                <TooltipTrigger
-                                                                    asChild
-                                                                >
-                                                                    <div className="mt-2 truncate font-medium">
-                                                                        {
-                                                                            item.name
-                                                                        }
-                                                                    </div>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    {item.name}
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                            <p className="mt-1 text-sm text-muted-foreground line-clamp-2">
-                                                                {item.description ||
-                                                                    "No description."}
-                                                            </p>
-                                                        </div>
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        ) : null}
                                     </div>
                                 ) : null}
                             </CardContent>

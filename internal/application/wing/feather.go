@@ -31,7 +31,7 @@ func (s *Service) GetFeatherData(ctx context.Context, charID, wingID int64) (map
 	return s.buildWingDTO(wing), nil
 }
 
-func isFeatherHoleUnlocked(holeNum int, holeIdx int) bool {
+func IsFeatherHoleUnlocked(holeNum int, holeIdx int) bool {
 	if holeIdx < 1 || holeIdx > wingHoleCount {
 		return false
 	}
@@ -40,6 +40,10 @@ func isFeatherHoleUnlocked(holeNum int, holeIdx int) bool {
 		return (holeIdx+1)/2 <= charH
 	}
 	return holeIdx/2 <= petH
+}
+
+func isFeatherHoleUnlocked(holeNum int, holeIdx int) bool {
+	return IsFeatherHoleUnlocked(holeNum, holeIdx)
 }
 
 func holeKey(holeIdx int) string {

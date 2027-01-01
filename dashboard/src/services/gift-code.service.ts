@@ -13,6 +13,7 @@ export type GiftCodeRewardInput = {
     type: string
     amount?: number
     itemId?: number
+    templateTableId?: number
     count?: number
     meta?: Record<string, unknown>
 }
