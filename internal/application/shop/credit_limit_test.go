@@ -78,6 +78,34 @@ func TestTicketShopGateAndLimit(t *testing.T) {
 	}
 }
 
+func TestEveryCreditShopCountsItsLimit(t *testing.T) {
+	ctx := context.Background()
+	gd := gamedata.NewManager(nil, zap.NewNop())
+	reward, _ := json.Marshal(models.ItemTemplateTemplate{ID: 7219, Name: "Reward", StackMax: 99})
+	limited, _ := json.Marshal(models.CreditTemplate{ID: 50, ItemID: 7219, Type: 29, CType1: 72, CNum1: 1, IsSell: 1, ShopID: 3, LimitType: 2, LimitNum: 2})
+	free, _ := json.Marshal(models.CreditTemplate{ID: 51, ItemID: 7219, Type: 29, CType1: 72, CNum1: 1, IsSell: 1, ShopID: 1})
+	_ = gd.GetCache().LoadTable(models.TableItemTemplate, []json.RawMessage{reward})
+	_ = gd.GetCache().LoadTable(models.TableCredit, []json.RawMessage{limited, free})
+	items := appitem.NewService(newPurchaseSyncItemRepo(), zap.NewNop())
+	items.SetGameDataManager(gd)
+	uses := memCreditUses{}
+	svc := NewService()
+	svc.SetGameDataManager(gd)
+	svc.SetItemService(items)
+	svc.SetCharacterRepository(newVIPShopCharacterRepo(&character.Character{ID: 1, SkyParkTickets: 100, BagSlotNum: 10}))
+	svc.SetCreditUseStore(uses)
+
+	if res, err := svc.ExchangeItem(ctx, 1, "50", 2); err != nil || res.Used["50"] != 2 {
+		t.Fatalf("exchange: %+v %v", res, err)
+	}
+	if _, err := svc.ExchangeItem(ctx, 1, "50", 1); err == nil {
+		t.Fatal("a third purchase this week must be refused")
+	}
+	if _, err := svc.ExchangeItem(ctx, 1, "51", 9); err != nil || uses[51].Used != 0 {
+		t.Fatalf("a row without limit trades freely: %v", err)
+	}
+}
+
 func TestTheClientReadsTheMonthlyCount(t *testing.T) {
 	var wire bytes.Buffer
 	if err := amf0.NewEncoder(&wire).Encode(&UpdateLimitResult{MonthDict: map[string]int{"372": 2}}); err != nil {

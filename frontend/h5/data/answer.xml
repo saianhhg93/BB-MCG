@@ -2,7 +2,7 @@
 <table id="61" name="answer" rows="3627">
 <r id="1" t="Đại dương nào có diện tích nhỏ nhất trên thế giới?" r="D" a="Thái Bình Dương" b="Đại Tây Dương" c="Ấn Độ Dương" d="Bắc Băng Dương"/>
 <r id="2" t="Núi nào cao nhất trên thế giới so với mặt nước biển?" r="B" a="Đỉnh Chogon" b="Đỉnh Chomolungma" c="Đỉnh Kanchenjunga" d="Đỉnh Kongor"/>
-<r id="3" t="Dựa trên số lượng hàng xuất nhập thì cảng nào lớn nhất trên thế giới?" r="C" a="Cảng New York" b="Cảng Kobe" c="Cảng Rotterdam" d="Cảng Thượng Hải"/>
+<r id="3" t="Dựa trên số lượng hàng xuất nhập thì cảng nào lớn nhất thế giới năm 2000?" r="C" a="Cảng New York" b="Cảng Kobe" c="Cảng Rotterdam" d="Cảng Thượng Hải"/>
 <r id="4" t="Nước Mỹ phóng tàu thám hiểm mặt trăng lần đầu tiên vào năm nào?" r="C" a="1964" b="1965" c="1966" d="1967"/>
 <r id="5" t="Núi Nga My nằm ở tỉnh nào của Trung Quốc?" r="A" a="Tứ Xuyên" b="Vân Nam" c="Quý Châu" d="Tây Tạng"/>
 <r id="6" t="Phần lớn thủ đô các nước đều được đặt tên theo tên nhân vật lịch sử, thủ đô nào sau đây Không như vậy?" r="B" a="Washington" b="Matxcơva" c="Paris" d="Columbus"/>
@@ -22,7 +22,7 @@
 <r id="20" t="Tượng nữ thần tự do ở Mỹ nằm ở thành phố nào?" r="A" a="New York" b="Washington" c="Los Angeles" d="San Francisco"/>
 <r id="21" t="Công trình kiến trúc nào dưới đây không thuộc nước Pháp?" r="B" a="Khải Hoàn Môn" b="Tháp nghiêng Pisa" c="Tháp Effeil" d="Cung điện Louvre"/>
 <r id="22" t="Đài thiên văn Greenwich nằm ở thành phố nào? " r="C" a="Washington" b="Paris" c="London" d="Berlin"/>
-<r id="23" t="Toà tháp cao nhất thế giới?" r="B" a="Tháp Effeil" b="Tháp Toronto" c="Tháp Đông Berlin" d="Tháp Maxtcova"/>
+<r id="23" t="Toà tháp cao nhất thế giới năm 2000?" r="B" a="Tháp Effeil" b="Tháp Toronto" c="Tháp Đông Berlin" d="Tháp Maxtcova"/>
 <r id="24" t="Chiến dịch cổ đại nào sau đây đã lập nên thế trận chân vạc Tam quốc ở Trung Quốc?" r="B" a="Quan Độ" b="Xích Bích" c="Di Lăng" d="Trường Bình"/>
 <r id="25" t="Quyển binh thư cổ nhất còn lưu giữ được ở Trung Quốc?" r="C" a="《Binh Pháp Tôn Tẫn》" b="《Ngô Tử》" c="《Binh Pháp Tôn Tử》" d="《Lục Thao》"/>
 <r id="26" t="Kế nào trong 36 kế dùng để ví cho hình ảnh chuyển thế bị động thành chủ động?" r="D" a="Giương đông kích tây" b="Lấy mai thay đào" c="Lấy cầm thay tòng" d="Chuyển khách thành chủ"/>
@@ -128,7 +128,7 @@
 <r id="126" t="Giải bơi lội thế giới 1500m dành cho nam sử dụng kiểu bơi nào?" r="A" a="Bơi tự do" b="Bơi ếch" c="Bơi ngửa" d="Bơi bướm"/>
 <r id="127" t="Môn thể thao nào sau đây không bắt buộc nam phải mặc quần dài khi thi đấu chính thức?" r="B" a="Ngựa gỗ tay quay" b="Nhảy ngựa" c=" Xà đơn" d="Xà đôi"/>
 <r id="128" t="Môn thể thao nào sau đây cho phép có thể thay người bất cứ lúc nào?" r="D" a="Bóng đá" b="Bóng rổ" c="Bóng chuyền" d="Bóng ném"/>
-<r id="129" t="Chủ tịch uỷ ban Olympic quốc tế là ai?" r="B" a="Bikelas" b="Rogge" c="Coubertin" d="Toriello"/>
+<r id="129" t="Chủ tịch uỷ ban Olympic quốc tế năm 2010 là ai?" r="B" a="Bikelas" b="Rogge" c="Coubertin" d="Toriello"/>
 <r id="130" t="Khẩu hiệu nào sau đây không phải khẩu hiện Olympic?" r="D" a="Cao hơn" b="Nhanh hơn" c="Mạnh hơn" d="Tốt hơn"/>
 <r id="131" t="Sau khi ăn no không nên vận động mạnh vì dễ dẫn đến" r="B" a="Viêm ruột thừa" b="Cản trở tiêu hóa" c="Thần kinh suy nhược" d="Nôn mửa"/>
 <r id="132" t="Môn thể thao nào khi thi đấu 1 đội đội mũ trắng , 1 đội đội mũ xanh còn thủ môn đội mũ đỏ?" r="C" a="Hockey trên băng" b="Bóng bầu dục" c="Bóng nước" d="Khúc côn cầu"/>
@@ -168,11 +168,11 @@
 <r id="166" t="Liên hiệp quốc được thành lập vào năm nào?" r="B" a="Tháng 1 năm 1944" b="Tháng 1 năm 1945" c="Tháng 1 năm 1946" d="Tháng 1 năm 1950"/>
 <r id="167" t="Tổ chức nào sau đây không thuộc Liên hiệp quốc?" r="D" a="Đại hội liên hiệp quốc" b="Hội đồng bảo an" c="Toà án quốc tế" d="Hội đồng Olympic"/>
 <r id="168" t="Trụ sở Liên hiệp quốc nằm ở thành phố nào?" r="B" a="Paris" b="New York" c="London" d="Bắc Kinh"/>
-<r id="169" t="Tổng thư ký Liên hiệp quốc hiện tại là ai?" r="D" a="Kurt Waldheim" b="de Cuellar" c="Ghali" d="Ban Kimun"/>
+<r id="169" t="Tổng thư ký Liên hiệp quốc năm 2010 là ai?" r="D" a="Kurt Waldheim" b="de Cuellar" c="Ghali" d="Ban Ki-moon"/>
 <r id="170" t="Quốc gia Lucxambua ở châu Âu theo thể chế nào?" r="A" a="Đại công" b="Cộng hòa" c="Liên bang" d="Quốc gia tù trưởng"/>
 <r id="171" t="Quốc gia phân chia giai cấp tư sản đầu tiên trên thế giới?" r="D" a="Anh" b="Mỹ" c="Đức" d="Hà Lan"/>
 <r id="172" t="Thành phố nào được mệnh danh là Paris của Phương Đông ?" r="C" a="Hồ Chí Minh" b="HongKong" c="Thượng Hải" d="Bangkok"/>
-<r id="173" t="Tổng thống Mỹ hiện nay là ai?" r="B" a="Lincon" b="Obama" c="Clinton" d="Bush"/>
+<r id="173" t="Tổng thống Mỹ năm 2010 là ai?" r="B" a="Lincon" b="Obama" c="Clinton" d="Bush"/>
 <r id="174" t="Ngân hàng đứng đầu thế giới nằm ở quốc gia nào?" r="C" a="Trung Quốc" b="Nhật Bản" c="Mỹ" d="Anh"/>
 <r id="175" t="Quốc gia hoàng kim là ám chỉ quốc gia nào?" r="D" a="Mỹ" b="Arab Saudi" c="Ai Cập" d="Nam Phi"/>
 <r id="176" t="Tiền tệ của quốc gia nào sau đây không gọi là đồng?" r="B" a="Ấn Độ" b="Kenya" c="Hà Lan" d="Việt Nam"/>
@@ -215,7 +215,7 @@
 <r id="213" t="Bộ phận lão hoá sớm nhất trong cơ thể người?" r="C" a="Răng" b="Tim" c="Mắt" d="Não"/>
 <r id="214" t="Bệnh gây tử vong nào sau đây là nghiêm trọng nhất?" r="A" a="Bệnh tim" b="U ác tính" c="Trúng gió" d="Viêm đại tràng"/>
 <r id="215" t="Ngày Thế giới không thuốc lá là ngày nào?" r="B" a="2009/3/26" b="2009/5/31" c="2009/8/11" d="2009/7/31"/>
-<r id="216" t="Nước nào có sản lượng lá trà nhiều nhất trên thế giới?" r="D" a="Trung Quốc" b="Triều Tiên" c="Nhật Bản" d="Ấn Độ"/>
+<r id="216" t="Nước nào có sản lượng lá trà nhiều nhất trên thế giới?" r="A" a="Trung Quốc" b="Triều Tiên" c="Nhật Bản" d="Ấn Độ"/>
 <r id="217" t="Người trưởng thành có tổng cộng bao nhiêu răng?" r="B" a="30" b="32" c="34" d="36"/>
 <r id="218" t="Động vật biển hung dữ nhất?" r="D" a="Cá mập" b="Cá kiếm" c="Bạch tuộc" d="Cá voi sát thủ"/>
 <r id="219" t="Loài rết có bao nhiêu chân?" r="B" a="10" b="20" c="30" d="50"/>
@@ -512,7 +512,7 @@
 <r id="510" t="Viếng Lăng Bác, một bài thơ rất nổi tiếng của nhà thơ?" r="A" a="Viễn Phương" b="Huy Cận" c="Tố Hữu" d="Nguyễn Tuân"/>
 <r id="511" t="Tại AFF Cup 2008, đội tuyển bóng đá Việt Nam đạt danh hiệu gì?" r="C" a="Hạng nhì" b="Hạng ba" c="Vô địch" d="Bị loại từ vòng bảng"/>
 <r id="512" t="Trong sự nghiệp thi đấu của mình, tiền đạo Lê Huỳnh Đức đạt được bao nhiêu Quả Bóng Vàng?" r="C" a="1" b="2" c="3" d="4"/>
-<r id="513" t="Tính đến nay, thành tích cao nhất của thể thao Việt Nam  tại các kỳ Olympic?" r="B" a="Huy chương Vàng" b="Huy chương Bạc" c="Huy chương Đồng" d="Không có huy chương"/>
+<r id="513" t="Tính đến nay, thành tích cao nhất của thể thao Việt Nam  tại các kỳ Olympic?" r="A" a="Huy chương Vàng" b="Huy chương Bạc" c="Huy chương Đồng" d="Không có huy chương"/>
 <r id="514" t="Cầu thủ nào của Việt Nam đạt hạng nhì trong cuộc thi kỹ thuật bóng đá thế giới do Pepsi tổ chức năm 2000?" r="A" a="Hồng Sơn" b="Huỳnh Đức" c="Công Vinh" d="Văn Quyến"/>
 <r id="515" t="Tiger Cup 1998, đội tuyển Việt Nam đã thắng đội nào trong trận bán kết?" r="D" a="Indonesia" b="Malaysia" c="Lào" d="Thái Lan"/>
 <r id="516" t="Seagame 22 được tổ chức tại nước nào?" r="A" a="Việt Nam" b="Philippines" c="Thái Lan" d="Indonesia"/>
@@ -527,8 +527,8 @@
 <r id="525" t="Bạn hãy cho biết tên đội bóng xuất sắc nhất thế kỷ 20?" r="C" a="Manchester United" b="Barcelona" c="Real Madrid" d="AC Milan"/>
 <r id="526" t="Huy chương đầu tiên tại đấu trường Olympic của thể thao Việt Nam là của bộ môn nào?" r="B" a="Wushu" b="Taekwondo" c="Vovinam" d="Judo"/>
 <r id="527" t="Môn võ Vovinam còn được gọi là?" r="B" a="Vịnh Xuân Quyền" b="Việt Võ Đạo" c="Pencak Silat" d="Võ Bình Định"/>
-<r id="528" t="Vận động viên đua xe đạp 7 lần vô địch Tour de France tên gì?" r="D" a="Michael Schumacher" b="Tiger Woods" c="Michael Phelps" d="Lance Armstrong"/>
-<r id="529" t="Nữ thủ môn duy nhất đến nay đạt danh hiệu Quả Bóng Vàng Việt Nam?" r="C" a="Kim Chi" b="Ngọc Mai" c="Kim Hồng" d="Ngọc Châm"/>
+<r id="528" t="Vận động viên đua xe đạp nào bị tước 7 danh hiệu Tour de France năm 2012?" r="D" a="Michael Schumacher" b="Tiger Woods" c="Michael Phelps" d="Lance Armstrong"/>
+<r id="529" t="Nữ thủ môn đầu tiên đạt danh hiệu Quả Bóng Vàng Việt Nam?" r="C" a="Kim Chi" b="Ngọc Mai" c="Kim Hồng" d="Ngọc Châm"/>
 <r id="530" t="Ở trận Bạch Đằng và Chi Lăng vua Lê Đại Hành đánh thắng quân nào?" r="C" a="Tần" b="Hán" c="Tống" d="Minh"/>
 <r id="531" t="Vệ tinh đầu tiên của Việt Nam đã được phóng thành công vào thời gian nào?" r="D" a="19/4/2005" b="19/4/2006" c="19/4/2007" d="19/04/2008"/>
 <r id="532" t="Biển báo nguy hiểm có hình gì?" r="C" a="Hình tròn" b="Hình vuông" c="Hình tam giác" d="Hình chữ nhật"/>
@@ -604,9 +604,9 @@
 <r id="602" t="Hai con sông chính của miền Nam là gì?" r="A" a="Cửu Long và sông Đồng Nai" b="Đồng Nai và sông Hậu" c="Sông Sài Gòn và sông Tiền" d="Sông Vàm Cỏ và sông Tiền"/>
 <r id="603" t="Hai sông chính của miền Bắc là sông nào?" r="B" a="Me kong và sông Cả" b="Sông Hồng và sông Thái Bình" c="Sông Mã và sông Hồng" d="Sông Thái Bình và sông Me kong"/>
 <r id="604" t="Hai con sông chính của miền Trung là sông gì ?" r="C" a="Sông Hậu và sông Mã" b="Sông Gianh sông Cả" c="Sông Mã và sông Cả" d="Sông Bến Hải và sông Gianh"/>
-<r id="605" t="Sông Vu Gia ở tỉnh nào?" r="A" a="Quãng Nam" b="Quãng Ngãi" c="Quãng Trị" d="An Giang"/>
-<r id="606" t="Hiện nay thái dương hệ có mấy hành tinh?" r="D" a="6" b="7" c="8" d="9"/>
-<r id="607" t="Vùng đất khô hạn nhất nước ta thuộc tỉnh nào dưới đây?" r="D" a="Quảng Trị " b="Quảng Bình" c="Bắc Cạn " d="Ninh Thuận"/>
+<r id="605" t="Sông Vu Gia ở tỉnh nào (trước tháng 7/2025)?" r="A" a="Quãng Nam" b="Quãng Ngãi" c="Quãng Trị" d="An Giang"/>
+<r id="606" t="Hiện nay thái dương hệ có mấy hành tinh?" r="C" a="6" b="7" c="8" d="9"/>
+<r id="607" t="Vùng đất khô hạn nhất nước ta thuộc tỉnh nào (trước tháng 7/2025)?" r="D" a="Quảng Trị " b="Quảng Bình" c="Bắc Cạn " d="Ninh Thuận"/>
 <r id="608" t="Đặc sản của Sài Gòn là gì?" r="B" a="Bún Riêu" b="Cơm  tấm" c="Bánh mì" d="Bánh bao"/>
 <r id="609" t="Món nào sau đây không phải món hấp?" r="B" a="Bánh bao" b="Bánh mì" c="Xôi" d="Há cảo"/>
 <r id="610" t="Nơi đăng cai Thế Vận Hội mùa hè 2008?" r="C" a="Hồng Kông" b="Thượng Hải" c="Bắc Kinh" d="Ma Cao"/>
@@ -628,7 +628,7 @@
 <r id="626" t="Việt Nam có bao nhiêu dân tộc?" r="C" a="56" b="65" c="54" d="45"/>
 <r id="627" t="Pháp có chung biên giới với bao nhiêu nước?" r="A" a="8" b="9" c="7" d="6"/>
 <r id="628" t="Tháp Eiffel được hoàn tất vào năm nào?" r="D" a="1886" b="1887" c="1888" d="1889"/>
-<r id="629" t="Cây cầu Đà Rằng nổi tiếng thuộc địa phận tỉnh nào ở nước ta?" r="B" a="Nam Định" b="Phú Yên" c="Bình Định" d="Hải Phòng"/>
+<r id="629" t="Cây cầu Đà Rằng nổi tiếng thuộc địa phận tỉnh nào (trước tháng 7/2025)?" r="B" a="Nam Định" b="Phú Yên" c="Bình Định" d="Hải Phòng"/>
 <r id="630" t="Nước cộng hòa tại Nam Á, phía đông và đông nam tiếp giáp với Ấn Độ?" r="A" a="Pakistan" b="Irac" c="Triều Tiên" d="Nhật Bản"/>
 <r id="631" t="Nước cộng hòa tại trung tâm châu Âu, phía bắc giáp với Cộng hòa Czech?" r="D" a="Anh" b="Đức" c="Pháp" d="Áo"/>
 <r id="632" t="Nhà thám hiểm Bồ Đào Nha, người đầu tiên tới Ấn Độ bằng đường biển ?" r="A" a="Vasco da Gama" b="Vasco de Gama" c="Vasco the Gama" d="Vasco de Game"/>
@@ -770,7 +770,7 @@
 <r id="768" t="Dưới thời Trần, ai là thầy giáo, nhà nho được triều đình trọng dụng nhất." r="B" a="Trương Hán Siêu" b="Chu Văn An" c="Nguyễn Trãi" d="Phạm Sư Mạnh"/>
 <r id="769" t="Ai là tác giả của tác phẩm Bạch đằng giang phú, một tác phẩm thể hiện niềm tự hào dân tộc." r="C" a="Trần Quốc Tuấn" b="Nguyễn Trãi" c="Trương Hán Siêu" d="Lý Thường Kiệt"/>
 <r id="770" t="Hồ nước ngọt nào lớn nhất Đông Nam Á?" r="B" a="Hồ Ba Bể" b="Biển hồ Campuchia" c="Hồ Thanh Hải" d="Hồ Tây - Hà Nội"/>
-<r id="771" t="Phần lãnh thổ Việt Nam hẹp nhất theo chiều Đông Tây thuộc địa bàn tỉnh nào?" r="B" a="Nghệ An" b="Quảng Bình" c="Huế" d="Đà Nẵng"/>
+<r id="771" t="Phần lãnh thổ Việt Nam hẹp nhất theo chiều Đông Tây thuộc tỉnh nào (trước tháng 7/2025)?" r="B" a="Nghệ An" b="Quảng Bình" c="Huế" d="Đà Nẵng"/>
 <r id="772" t="Đời nhà Lý có bao nhiêu vị vua trị vì?" r="D" a="3" b="5" c="7" d="9"/>
 <r id="773" t="Vụ thảm sát Mỹ Lai diễn ra vào năm nào?" r="B" a="1975" b="1968" c="1954" d="1952"/>
 <r id="774" t="Ai đã nói câu nói nổi tiếng : Nếu bệ hạ muốn hàng thì hãy chém đầu thần trước !!!" r="A" a="Trần Thủ Độ" b="Trần Quốc Toản" c="Trần Hưng Đạo" d="Trần Nguyên Hãn"/>
@@ -873,12 +873,12 @@
 <r id="871" t="Trong Truyện Kiều, Thuý Kiều đã lưu lạc gia đình bao nhiêu năm?" r="B" a="14" b="15" c="16" d="17"/>
 <r id="872" t="Vị trạng nguyên trẻ tuổi  nhất của Nước ta" r="A" a="Nguyễn Hiền" b="Nguyễn Bỉnh Khiêm" c="Nguyễn Xuân Chính" d="Mạc Đĩnh Chi"/>
 <r id="873" t="Dãy núi dài nhất Nam Mỹ là dãy núi nào? " r="D" a="Cascade" b="Olympus" c="Alps" d="Andes"/>
-<r id="874" t="Chùa Hương thuộc huyện nào của tỉnh Hà Tây? " r="B" a="Ba Vì" b="Mỹ Đức" c="Quốc Oai" d="Phúc Thọ"/>
+<r id="874" t="Chùa Hương thuộc huyện nào của tỉnh Hà Tây cũ?" r="B" a="Ba Vì" b="Mỹ Đức" c="Quốc Oai" d="Phúc Thọ"/>
 <r id="875" t="Chùa Đồng lớn nhất Việt nam được đặt ở đâu? " r="B" a="Núi Hồng Lĩnh" b="Núi Yên Tử " c="Núi Ngự Bình" d="Núi Tô Thị"/>
-<r id="876" t="Khu di tích Côn Sơn thuộc tỉnh nào?" r="C" a="Hà Nội" b="Huế" c="Hải Dương" d="Bình Định"/>
+<r id="876" t="Khu di tích Côn Sơn thuộc tỉnh nào (trước tháng 7/2025)?" r="C" a="Hà Nội" b="Huế" c="Hải Dương" d="Bình Định"/>
 <r id="877" t="Trái Đất là hành tinh thư mấy của hệ mặt Trời? " r="A" a="3" b="4" c="5" d="6"/>
 <r id="878" t="Ai được mệnh danh là nữ hoàng sắc đẹp của Hollywood?" r="B" a="AUDREY HEPBURN" b="Marilyn Moroe" c="JANE FONDA " d="FARRAH FAWCETT"/>
-<r id="879" t="Hồ Ba Bể thuộc tỉnh nào?" r="D" a="Lào Cai" b="Lạng Sơn" c="Yên Bái" d="Bắc Cạn"/>
+<r id="879" t="Hồ Ba Bể thuộc tỉnh nào (trước tháng 7/2025)?" r="D" a="Lào Cai" b="Lạng Sơn" c="Yên Bái" d="Bắc Cạn"/>
 <r id="880" t="Hội Tao Đàn do vua Lê Thánh Tông lập ra có bao nhiêu người? " r="B" a="27" b="28" c="29" d="30"/>
 <r id="881" t="Ông tổ nghề Tuồng là ai? " r="A" a="Đào Duy Từ" b="Trần Quốc Tuấn" c="Lê Long Đĩnh" d="Lý Nguyên Cát"/>
 <r id="882" t="Lễ hội Hoa Ban là của dân tộc nào?" r="B" a="Tày" b="Thái" c="Nùng" d="Chăm"/>
@@ -1185,7 +1185,7 @@
 <r id="1183" t="Tại nước nào người ta đón năm mới bằng cách vừa ăn mì ống vừa nghe tiếng chuông điểm 108 hồi liên tiếp?" r="A" a="Nhật Bản" b="Italy" c="Pháp" d="Hàn Quốc"/>
 <r id="1184" t="Người nước nào đón năm mới bằng cách xách một chiếc vali đi quanh nhà?" r="C" a="Mỹ" b="Canada" c="Venezuela" d="Philippine"/>
 <r id="1185" t="Mật độ dân số thành phố nào đông nhất trong những thành phố sau?" r="C" a="Hà Nội" b="Tokyo" c="New york" d="Moskva"/>
-<r id="1186" t="Quốc gia nào lớn nhất châu Phi?" r="B" a="Nam Phi" b="Sudan" c="Ai Cập" d="Cameroon"/>
+<r id="1186" t="Quốc gia nào lớn nhất châu Phi trước năm 2011?" r="B" a="Nam Phi" b="Sudan" c="Ai Cập" d="Cameroon"/>
 <r id="1187" t="Nguồn gốc tên nước này có nghĩa là ngôi làng đó là nước nào?" r="D" a="Đài Loan" b="Mexico" c="Hàn Quốc" d="Canada"/>
 <r id="1188" t="Tên nước này có nghĩa là 'tự do', bạn cho biết đó là nước nào?" r="A" a="Thái Lan" b="Lào" c="Myanma" d="Indonesia"/>
 <r id="1189" t="Hồ nước ngọt nào lớn nhất Đông Nam Á?" r="B" a="Hồ Ba Bể" b="Biển hồ Campuchia" c="Hồ Thanh Hải" d="Hồ Tây - Hà Nội"/>
@@ -1196,12 +1196,12 @@
 <r id="1194" t="Đậu tương, lạc, thuốc lá được trồng nhiều nhất trên loại đất nào?" r="C" a="Đất nhiễm mặn" b="Đất phù sa" c="Đất bạc màu" d="Đất xám"/>
 <r id="1195" t="Hang động băng lớn nhất thế Giới ở đâu?" r="C" a="Bắc cực" b="Anh" c="Áo" d="Trung Quốc"/>
 <r id="1196" t="Trong các nước có chung đường biên giới với Việt Nam thì nước nào có đường biên giới chung với Việt Nam dài nhất?" r="C" a="Campuchia" b="Trung Quốc" c="Lào" d="Thái Lan"/>
-<r id="1197" t="Phần lãnh thổ Việt Nam hẹp nhất theo chiều Đông Tây thuộc địa bàn tỉnh nào?" r="B" a="Nghệ An" b="Quảng Bình" c="Huế" d="Đà Nẵng"/>
+<r id="1197" t="Phần lãnh thổ Việt Nam hẹp nhất theo chiều Đông Tây thuộc tỉnh nào (trước tháng 7/2025)?" r="B" a="Nghệ An" b="Quảng Bình" c="Huế" d="Đà Nẵng"/>
 <r id="1198" t="Loại đá nào được hình thành từ xác động vật?" r="A" a="Đá vôi" b="Đá catket" c="Đá trầm tích" d="Đá magma"/>
 <r id="1199" t="Nếu bạn đang ở vĩ độ 0, kinh độ 0, bạn đang ở:" r="A" a="Greenwich" b="Ðại Tây Dương" c="Ghana" d="Hawaii"/>
 <r id="1200" t="Đại dương nào có diện tích nhỏ nhất trên thế giới?" r="D" a="Thái Bình Dương" b="Đại Tây Dương" c="Ấn Độ Dương" d="Bắc Băng Dương"/>
 <r id="1201" t="Núi nào cao nhất trên thế giới so với mặt nước biển?" r="B" a="Đỉnh Chogon" b="Đỉnh Chomolungma" c="Đỉnh Kanchenjunga" d="Đỉnh Kongor"/>
-<r id="1202" t="Dựa trên số lượng hàng xuất nhập thì cảng nào lớn nhất trên thế giới?" r="C" a="Cảng New York" b="Cảng Kobe" c="Cảng Rotterdam" d="Cảng Thượng Hải"/>
+<r id="1202" t="Dựa trên số lượng hàng xuất nhập thì cảng nào lớn nhất thế giới năm 2000?" r="C" a="Cảng New York" b="Cảng Kobe" c="Cảng Rotterdam" d="Cảng Thượng Hải"/>
 <r id="1203" t="Nước Mỹ phóng tàu thám hiểm mặt trăng lần đầu tiên vào năm nào?" r="C" a="1964" b="1965" c="1966" d="1967"/>
 <r id="1204" t="Núi Nga My nằm ở tỉnh nào của Trung Quốc?" r="A" a="Tứ Xuyên" b="Vân Nam" c="Quý Châu" d="Tây Tạng"/>
 <r id="1205" t="Phần lớn thủ đô các nước đều được đặt tên theo tên nhân vật lịch sử, thủ đô nào sau đây Không như vậy?" r="B" a="Washington" b="Matxcơva" c="Paris" d="Columbus"/>
@@ -1221,7 +1221,7 @@
 <r id="1219" t="Tượng nữ thần tự do ở Mỹ nằm ở thành phố nào?" r="A" a="New York" b="Washington" c="Los Angeles" d="San Francisco"/>
 <r id="1220" t="Công trình kiến trúc nào dưới đây không thuộc nước Pháp?" r="B" a="Khải Hoàn Môn" b="Tháp nghiêng Pisa" c="Tháp Effeil" d="Cung điện Louvre"/>
 <r id="1221" t="Đài thiên văn Greenwich nằm ở thành phố nào? " r="C" a="Washington" b="Paris" c="London" d="Berlin"/>
-<r id="1222" t="Toà tháp cao nhất thế giới?" r="B" a="Tháp Effeil" b="Tháp Toronto" c="Tháp Đông Berlin" d="Tháp Maxtcova"/>
+<r id="1222" t="Toà tháp cao nhất thế giới năm 2000?" r="B" a="Tháp Effeil" b="Tháp Toronto" c="Tháp Đông Berlin" d="Tháp Maxtcova"/>
 <r id="1223" t="Chiến dịch cổ đại nào sau đây đã lập nên thế trận chân vạc Tam quốc ở Trung Quốc?" r="B" a="Quan Độ" b="Xích Bích" c="Di Lăng" d="Trường Bình"/>
 <r id="1224" t="Quyển binh thư cổ nhất còn lưu giữ được ở Trung Quốc?" r="C" a="《Binh Pháp Tôn Tẫn》" b="《Ngô Tử》" c="《Binh Pháp Tôn Tử》" d="《Lục Thao》"/>
 <r id="1225" t="Kế nào trong 36 kế dùng để ví cho hình ảnh chuyển thế bị động thành chủ động?" r="D" a="Giương đông kích tây" b="Lấy mai thay đào" c="Lấy cầm thay tòng" d="Chuyển khách thành chủ"/>
@@ -1419,7 +1419,7 @@
 <r id="1417" t="Giải bơi lội thế giới 1500m dành cho nam sử dụng kiểu bơi nào?" r="A" a="Bơi tự do" b="Bơi ếch" c="Bơi ngửa" d="Bơi bướm"/>
 <r id="1418" t="Môn thể thao nào sau đây không bắt buộc nam phải mặc quần dài khi thi đấu chính thức?" r="B" a="Ngựa gỗ tay quay" b="Nhảy ngựa" c=" Xà đơn" d="Xà đôi"/>
 <r id="1419" t="Môn thể thao nào sau đây cho phép có thể thay người bất cứ lúc nào?" r="D" a="Bóng đá" b="Bóng rổ" c="Bóng chuyền" d="Bóng ném"/>
-<r id="1420" t="Chủ tịch uỷ ban Olympic quốc tế là ai?" r="B" a="Bikelas" b="Rogge" c="Coubertin" d="Toriello"/>
+<r id="1420" t="Chủ tịch uỷ ban Olympic quốc tế năm 2010 là ai?" r="B" a="Bikelas" b="Rogge" c="Coubertin" d="Toriello"/>
 <r id="1421" t="Khẩu hiệu nào sau đây không phải khẩu hiện Olympic?" r="D" a="Cao hơn" b="Nhanh hơn" c="Mạnh hơn" d="Tốt hơn"/>
 <r id="1422" t="Sau khi ăn no không nên vận động mạnh vì dễ dẫn đến" r="B" a="Viêm ruột thừa" b="Cản trở tiêu hóa" c="Thần kinh suy nhược" d="Nôn mửa"/>
 <r id="1423" t="Môn thể thao nào khi thi đấu 1 đội đội mũ trắng , 1 đội đội mũ xanh còn thủ môn đội mũ đỏ?" r="C" a="Hockey trên băng" b="Bóng bầu dục" c="Bóng nước" d="Khúc côn cầu"/>
@@ -1438,7 +1438,7 @@
 <r id="1436" t="Eo biển nổi tiếng nối liền giữa châu Á và châu Âu?" r="B" a="Eo Malacca" b="Eo Thổ Nhĩ Kỳ" c="Eo Gibralta" d=""/>
 <r id="1437" t="Đại dương nào có diện tích nhỏ nhất trên thế giới?" r="D" a="Thái Bình Dương" b="Đại Tây Dương" c="Ấn Độ Dương" d="Bắc Băng Dương"/>
 <r id="1438" t="Núi nào cao nhất trên thế giới so với mặt nước biển?" r="B" a="Đỉnh Chogon" b="Đỉnh Chomolungma" c="Đỉnh Kanchenjunga" d="Đỉnh Kongor"/>
-<r id="1439" t="Dựa trên số lượng hàng xuất nhập thì cảng nào lớn nhất trên thế giới?" r="C" a="Cảng New York" b="Cảng Kobe" c="Cảng Rotterdam" d="Cảng Thượng Hải"/>
+<r id="1439" t="Dựa trên số lượng hàng xuất nhập thì cảng nào lớn nhất thế giới năm 2000?" r="C" a="Cảng New York" b="Cảng Kobe" c="Cảng Rotterdam" d="Cảng Thượng Hải"/>
 <r id="1440" t="Nước Mỹ phóng tàu thám hiểm mặt trăng lần đầu tiên vào năm nào?" r="C" a="1964" b="1965" c="1966" d="1967"/>
 <r id="1441" t="Núi Nga My nằm ở tỉnh nào của Trung Quốc?" r="A" a="Tứ Xuyên" b="Vân Nam" c="Quý Châu" d="Tây Tạng"/>
 <r id="1442" t="Phần lớn thủ đô các nước đều được đặt tên theo tên nhân vật lịch sử, thủ đô nào sau đây Không như vậy?" r="B" a="Washington" b="Matxcơva" c="Paris" d="Columbus"/>
@@ -1458,7 +1458,7 @@
 <r id="1456" t="Tượng nữ thần tự do ở Mỹ nằm ở thành phố nào?" r="A" a="New York" b="Washington" c="Los Angeles" d="San Francisco"/>
 <r id="1457" t="Công trình kiến trúc nào dưới đây không thuộc nước Pháp?" r="B" a="Khải Hoàn Môn" b="Tháp nghiêng Pisa" c="Tháp Effeil" d="Cung điện Louvre"/>
 <r id="1458" t="Đài thiên văn Greenwich nằm ở thành phố nào? " r="C" a="Washington" b="Paris" c="London" d="Berlin"/>
-<r id="1459" t="Toà tháp cao nhất thế giới?" r="B" a="Tháp Effeil" b="Tháp Toronto" c="Tháp Đông Berlin" d="Tháp Maxtcova"/>
+<r id="1459" t="Toà tháp cao nhất thế giới năm 2000?" r="B" a="Tháp Effeil" b="Tháp Toronto" c="Tháp Đông Berlin" d="Tháp Maxtcova"/>
 <r id="1460" t="Chiến dịch cổ đại nào sau đây đã lập nên thế trận chân vạc Tam quốc ở Trung Quốc?" r="B" a="Quan Độ" b="Xích Bích" c="Di Lăng" d="Trường Bình"/>
 <r id="1461" t="Quyển binh thư cổ nhất còn lưu giữ được ở Trung Quốc?" r="C" a="《Binh Pháp Tôn Tẫn》" b="《Ngô Tử》" c="《Binh Pháp Tôn Tử》" d="《Lục Thao》"/>
 <r id="1462" t="Kế nào trong 36 kế dùng để ví cho hình ảnh chuyển thế bị động thành chủ động?" r="D" a="Giương đông kích tây" b="Lấy mai thay đào" c="Lấy cầm thay tòng" d="Chuyển khách thành chủ"/>
@@ -1564,7 +1564,7 @@
 <r id="1562" t="Giải bơi lội thế giới 1500m dành cho nam sử dụng kiểu bơi nào?" r="A" a="Bơi tự do" b="Bơi ếch" c="Bơi ngửa" d="Bơi bướm"/>
 <r id="1563" t="Môn thể thao nào sau đây không bắt buộc nam phải mặc quần dài khi thi đấu chính thức?" r="B" a="Ngựa gỗ tay quay" b="Nhảy ngựa" c=" Xà đơn" d="Xà đôi"/>
 <r id="1564" t="Môn thể thao nào sau đây cho phép có thể thay người bất cứ lúc nào?" r="D" a="Bóng đá" b="Bóng rổ" c="Bóng chuyền" d="Bóng ném"/>
-<r id="1565" t="Chủ tịch uỷ ban Olympic quốc tế là ai?" r="B" a="Bikelas" b="Rogge" c="Coubertin" d="Toriello"/>
+<r id="1565" t="Chủ tịch uỷ ban Olympic quốc tế năm 2010 là ai?" r="B" a="Bikelas" b="Rogge" c="Coubertin" d="Toriello"/>
 <r id="1566" t="Khẩu hiệu nào sau đây không phải khẩu hiện Olympic?" r="D" a="Cao hơn" b="Nhanh hơn" c="Mạnh hơn" d="Tốt hơn"/>
 <r id="1567" t="Sau khi ăn no không nên vận động mạnh vì dễ dẫn đến" r="B" a="Viêm ruột thừa" b="Cản trở tiêu hóa" c="Thần kinh suy nhược" d="Nôn mửa"/>
 <r id="1568" t="Môn thể thao nào khi thi đấu 1 đội đội mũ trắng , 1 đội đội mũ xanh còn thủ môn đội mũ đỏ?" r="C" a="Hockey trên băng" b="Bóng bầu dục" c="Bóng nước" d="Khúc côn cầu"/>
@@ -1604,11 +1604,11 @@
 <r id="1602" t="Liên hiệp quốc được thành lập vào năm nào?" r="B" a="Tháng 1 năm 1944" b="Tháng 1 năm 1945" c="Tháng 1 năm 1946" d="Tháng 1 năm 1950"/>
 <r id="1603" t="Tổ chức nào sau đây không thuộc Liên hiệp quốc?" r="D" a="Đại hội liên hiệp quốc" b="Hội đồng bảo an" c="Toà án quốc tế" d="Hội đồng Olympic"/>
 <r id="1604" t="Trụ sở Liên hiệp quốc nằm ở thành phố nào?" r="B" a="Paris" b="New York" c="London" d="Bắc Kinh"/>
-<r id="1605" t="Tổng thư ký Liên hiệp quốc hiện tại là ai?" r="D" a="Kurt Waldheim" b="de Cuellar" c="Ghali" d="Ban Kimun"/>
+<r id="1605" t="Tổng thư ký Liên hiệp quốc năm 2010 là ai?" r="D" a="Kurt Waldheim" b="de Cuellar" c="Ghali" d="Ban Ki-moon"/>
 <r id="1606" t="Quốc gia Lucxambua ở châu Âu theo thể chế nào?" r="A" a="Đại công" b="Cộng hòa" c="Liên bang" d="Quốc gia tù trưởng"/>
 <r id="1607" t="Quốc gia phân chia giai cấp tư sản đầu tiên trên thế giới?" r="D" a="Anh" b="Mỹ" c="Đức" d="Hà Lan"/>
 <r id="1608" t="Thành phố nào được mệnh danh là Paris của Phương Đông ?" r="C" a="Hồ Chí Minh" b="HongKong" c="Thượng Hải" d="Bangkok"/>
-<r id="1609" t="Tổng thống Mỹ hiện nay là ai?" r="B" a="Lincon" b="Obama" c="Clinton" d="Bush"/>
+<r id="1609" t="Tổng thống Mỹ năm 2010 là ai?" r="B" a="Lincon" b="Obama" c="Clinton" d="Bush"/>
 <r id="1610" t="Ngân hàng đứng đầu thế giới nằm ở quốc gia nào?" r="C" a="Trung Quốc" b="Nhật Bản" c="Mỹ" d="Anh"/>
 <r id="1611" t="Quốc gia hoàng kim là ám chỉ quốc gia nào?" r="D" a="Mỹ" b="Arab Saudi" c="Ai Cập" d="Nam Phi"/>
 <r id="1612" t="Tiền tệ của quốc gia nào sau đây không gọi là đồng?" r="B" a="Ấn Độ" b="Kenya" c="Hà Lan" d="Việt Nam"/>
@@ -1651,7 +1651,7 @@
 <r id="1649" t="Bộ phận lão hoá sớm nhất trong cơ thể người?" r="C" a="Răng" b="Tim" c="Mắt" d="Não"/>
 <r id="1650" t="Bệnh gây tử vong nào sau đây là nghiêm trọng nhất?" r="A" a="Bệnh tim" b="U ác tính" c="Trúng gió" d="Viêm đại tràng"/>
 <r id="1651" t="Ngày Thế giới không thuốc lá là ngày nào?" r="B" a="39898" b="39964" c="40036" d="40025"/>
-<r id="1652" t="Nước nào có sản lượng lá trà nhiều nhất trên thế giới?" r="D" a="Trung Quốc" b="Triều Tiên" c="Nhật Bản" d="Ấn Độ"/>
+<r id="1652" t="Nước nào có sản lượng lá trà nhiều nhất trên thế giới?" r="A" a="Trung Quốc" b="Triều Tiên" c="Nhật Bản" d="Ấn Độ"/>
 <r id="1653" t="Người trưởng thành có tổng cộng bao nhiêu răng?" r="B" a="30" b="32" c="34" d="36"/>
 <r id="1654" t="Động vật biển hung dữ nhất?" r="D" a="Cá mập" b="Cá kiếm" c="Bạch tuộc" d="Cá voi sát thủ"/>
 <r id="1655" t="Loài rết có bao nhiêu chân?" r="B" a="10" b="20" c="30" d="50"/>
@@ -1948,7 +1948,7 @@
 <r id="3254" t="Viếng Lăng Bác, một bài thơ rất nổi tiếng của nhà thơ?" r="A" a="Viễn Phương" b="Huy Cận" c="Tố Hữu" d="Nguyễn Tuân"/>
 <r id="3255" t="Tại AFF Cup 2008, đội tuyển bóng đá Việt Nam đạt danh hiệu gì?" r="C" a="Hạng nhì" b="Hạng ba" c="Vô địch" d="Bị loại từ vòng bảng"/>
 <r id="3256" t="Trong sự nghiệp thi đấu của mình, tiền đạo Lê Huỳnh Đức đạt được bao nhiêu Quả Bóng Vàng?" r="C" a="1" b="2" c="3" d="4"/>
-<r id="3257" t="Tính đến nay, thành tích cao nhất của thể thao Việt Nam  tại các kỳ Olympic?" r="B" a="Huy chương Vàng" b="Huy chương Bạc" c="Huy chương Đồng" d="Không có huy chương"/>
+<r id="3257" t="Tính đến nay, thành tích cao nhất của thể thao Việt Nam  tại các kỳ Olympic?" r="A" a="Huy chương Vàng" b="Huy chương Bạc" c="Huy chương Đồng" d="Không có huy chương"/>
 <r id="3258" t="Cầu thủ nào của Việt Nam đạt hạng nhì trong cuộc thi kỹ thuật bóng đá thế giới do Pepsi tổ chức năm 2000?" r="A" a="Hồng Sơn" b="Huỳnh Đức" c="Công Vinh" d="Văn Quyến"/>
 <r id="3259" t="Tiger Cup 1998, đội tuyển Việt Nam đã thắng đội nào trong trận bán kết?" r="D" a="Indonesia" b="Malaysia" c="Lào" d="Thái Lan"/>
 <r id="3260" t="Seagame 22 được tổ chức tại nước nào?" r="A" a="Việt Nam" b="Philippines" c="Thái Lan" d="Indonesia"/>
@@ -1963,8 +1963,8 @@
 <r id="3269" t="Bạn hãy cho biết tên đội bóng xuất sắc nhất thế kỷ 20?" r="C" a="Manchester United" b="Barcelona" c="Real Madrid" d="AC Milan"/>
 <r id="3270" t="Huy chương đầu tiên tại đấu trường Olympic của thể thao Việt Nam là của bộ môn nào?" r="B" a="Wushu" b="Taekwondo" c="Vovinam" d="Judo"/>
 <r id="3271" t="Môn võ Vovinam còn được gọi là?" r="B" a="Vịnh Xuân Quyền" b="Việt Võ Đạo" c="Pencak Silat" d="Võ Bình Định"/>
-<r id="3272" t="Vận động viên đua xe đạp 7 lần vô địch Tour de France tên gì?" r="D" a="Michael Schumacher" b="Tiger Woods" c="Michael Phelps" d="Lance Armstrong"/>
-<r id="3273" t="Nữ thủ môn duy nhất đến nay đạt danh hiệu Quả Bóng Vàng Việt Nam?" r="C" a="Kim Chi" b="Ngọc Mai" c="Kim Hồng" d="Ngọc Châm"/>
+<r id="3272" t="Vận động viên đua xe đạp nào bị tước 7 danh hiệu Tour de France năm 2012?" r="D" a="Michael Schumacher" b="Tiger Woods" c="Michael Phelps" d="Lance Armstrong"/>
+<r id="3273" t="Nữ thủ môn đầu tiên đạt danh hiệu Quả Bóng Vàng Việt Nam?" r="C" a="Kim Chi" b="Ngọc Mai" c="Kim Hồng" d="Ngọc Châm"/>
 <r id="3274" t="Ở trận Bạch Đằng và Chi Lăng vua Lê Đại Hành đánh thắng quân nào?" r="C" a="Tần" b="Hán" c="Tống" d="Minh"/>
 <r id="3275" t="Vệ tinh đầu tiên của Việt Nam đã được phóng thành công vào thời gian nào?" r="D" a="19/4/2005" b="19/4/2006" c="19/4/2007" d="19/04/2008"/>
 <r id="3276" t="Biển báo nguy hiểm có hình gì?" r="C" a="Hình tròn" b="Hình vuông" c="Hình tam giác" d="Hình chữ nhật"/>
@@ -2040,9 +2040,9 @@
 <r id="3346" t="Hai con sông chính của miền Nam là gì?" r="A" a="Cửu Long và sông Đồng Nai" b="Đồng Nai và sông Hậu" c="Sông Sài Gòn và sông Tiền" d="Sông Vàm Cỏ và sông Tiền"/>
 <r id="3347" t="Hai sông chính của miền Bắc là sông nào?" r="B" a="Me kong và sông Cả" b="Sông Hồng và sông Thái Bình" c="Sông Mã và sông Hồng" d="Sông Thái Bình và sông Me kong"/>
 <r id="3348" t="Hai con sông chính của miền Trung là sông gì ?" r="C" a="Sông Hậu và sông Mã" b="Sông Gianh sông Cả" c="Sông Mã và sông Cả" d="Sông Bến Hải và sông Gianh"/>
-<r id="3349" t="Sông Vu Gia ở tỉnh nào?" r="A" a="Quãng Nam" b="Quãng Ngãi" c="Quãng Trị" d="An Giang"/>
-<r id="3350" t="Hiện nay thái dương hệ có mấy hành tinh?" r="D" a="6" b="7" c="8" d="9"/>
-<r id="3351" t="Vùng đất khô hạn nhất nước ta thuộc tỉnh nào dưới đây?" r="D" a="Quảng Trị " b="Quảng Bình" c="Bắc Cạn " d="Ninh Thuận"/>
+<r id="3349" t="Sông Vu Gia ở tỉnh nào (trước tháng 7/2025)?" r="A" a="Quãng Nam" b="Quãng Ngãi" c="Quãng Trị" d="An Giang"/>
+<r id="3350" t="Hiện nay thái dương hệ có mấy hành tinh?" r="C" a="6" b="7" c="8" d="9"/>
+<r id="3351" t="Vùng đất khô hạn nhất nước ta thuộc tỉnh nào (trước tháng 7/2025)?" r="D" a="Quảng Trị " b="Quảng Bình" c="Bắc Cạn " d="Ninh Thuận"/>
 <r id="3352" t="Đặc sản của Sài Gòn là gì?" r="B" a="Bún Riêu" b="Cơm  tấm" c="Bánh mì" d="Bánh bao"/>
 <r id="3353" t="Món nào sau đây không phải món hấp?" r="B" a="Bánh bao" b="Bánh mì" c="Xôi" d="Há cảo"/>
 <r id="3354" t="Nơi đăng cai Thế Vận Hội mùa hè 2008?" r="C" a="Hồng Kông" b="Thượng Hải" c="Bắc Kinh" d="Ma Cao"/>
@@ -2064,7 +2064,7 @@
 <r id="3371" t="Việt Nam có bao nhiêu dân tộc?" r="C" a="56" b="65" c="54" d="45"/>
 <r id="3372" t="Pháp có chung biên giới với bao nhiêu nước?" r="A" a="8" b="9" c="7" d="6"/>
 <r id="3373" t="Tháp Eiffel được hoàn tất vào năm nào?" r="D" a="1886" b="1887" c="1888" d="1889"/>
-<r id="3374" t="Cây cầu Đà Rằng nổi tiếng thuộc địa phận tỉnh nào ở nước ta?" r="B" a="Nam Định" b="Phú Yên" c="Bình Định" d="Hải Phòng"/>
+<r id="3374" t="Cây cầu Đà Rằng nổi tiếng thuộc địa phận tỉnh nào (trước tháng 7/2025)?" r="B" a="Nam Định" b="Phú Yên" c="Bình Định" d="Hải Phòng"/>
 <r id="3375" t="Nước cộng hòa tại Nam Á, phía đông và đông nam tiếp giáp với Ấn Độ?" r="A" a="Pakistan" b="Irac" c="Triều Tiên" d="Nhật Bản"/>
 <r id="3376" t="Nước cộng hòa tại trung tâm châu Âu, phía bắc giáp với Cộng hòa Czech?" r="D" a="Anh" b="Đức" c="Pháp" d="Áo"/>
 <r id="3377" t="Nhà thám hiểm Bồ Đào Nha, người đầu tiên tới Ấn Độ bằng đường biển ?" r="A" a="Vasco da Gama" b="Vasco de Gama" c="Vasco the Gama" d="Vasco de Game"/>
@@ -2206,7 +2206,7 @@
 <r id="3514" t="Dưới thời Trần, ai là thầy giáo, nhà nho được triều đình trọng dụng nhất." r="B" a="Trương Hán Siêu" b="Chu Văn An" c="Nguyễn Trãi" d="Phạm Sư Mạnh"/>
 <r id="3515" t="Ai là tác giả của tác phẩm Bạch đằng giang phú, một tác phẩm thể hiện niềm tự hào dân tộc." r="C" a="Trần Quốc Tuấn" b="Nguyễn Trãi" c="Trương Hán Siêu" d="Lý Thường Kiệt"/>
 <r id="3516" t="Hồ nước ngọt nào lớn nhất Đông Nam Á?" r="B" a="Hồ Ba Bể" b="Biển hồ Campuchia" c="Hồ Thanh Hải" d="Hồ Tây - Hà Nội"/>
-<r id="3517" t="Phần lãnh thổ Việt Nam hẹp nhất theo chiều Đông Tây thuộc địa bàn tỉnh nào?" r="B" a="Nghệ An" b="Quảng Bình" c="Huế" d="Đà Nẵng"/>
+<r id="3517" t="Phần lãnh thổ Việt Nam hẹp nhất theo chiều Đông Tây thuộc tỉnh nào (trước tháng 7/2025)?" r="B" a="Nghệ An" b="Quảng Bình" c="Huế" d="Đà Nẵng"/>
 <r id="3518" t="Đời nhà Lý có bao nhiêu vị vua trị vì?" r="D" a="3" b="5" c="7" d="9"/>
 <r id="3519" t="Vụ thảm sát Mỹ Lai diễn ra vào năm nào?" r="B" a="1975" b="1968" c="1954" d="1952"/>
 <r id="3520" t="Ai đã nói câu nói nổi tiếng : Nếu bệ hạ muốn hàng thì hãy chém đầu thần trước !!!" r="A" a="Trần Thủ Độ" b="Trần Quốc Toản" c="Trần Hưng Đạo" d="Trần Nguyên Hãn"/>
@@ -2309,12 +2309,12 @@
 <r id="3618" t="Trong Truyện Kiều, Thuý Kiều đã lưu lạc gia đình bao nhiêu năm?" r="B" a="14" b="15" c="16" d="17"/>
 <r id="3619" t="Vị trạng nguyên trẻ tuổi  nhất của Nước ta" r="A" a="Nguyễn Hiền" b="Nguyễn Bỉnh Khiêm" c="Nguyễn Xuân Chính" d="Mạc Đĩnh Chi"/>
 <r id="3620" t="Dãy núi dài nhất Nam Mỹ là dãy núi nào? " r="D" a="Cascade" b="Olympus" c="Alps" d="Andes"/>
-<r id="3621" t="Chùa Hương thuộc huyện nào của tỉnh Hà Tây? " r="B" a="Ba Vì" b="Mỹ Đức" c="Quốc Oai" d="Phúc Thọ"/>
+<r id="3621" t="Chùa Hương thuộc huyện nào của tỉnh Hà Tây cũ?" r="B" a="Ba Vì" b="Mỹ Đức" c="Quốc Oai" d="Phúc Thọ"/>
 <r id="3622" t="Chùa Đồng lớn nhất Việt nam được đặt ở đâu? " r="B" a="Núi Hồng Lĩnh" b="Núi Yên Tử " c="Núi Ngự Bình" d="Núi Tô Thị"/>
-<r id="3623" t="Khu di tích Côn Sơn thuộc tỉnh nào?" r="C" a="Hà Nội" b="Huế" c="Hải Dương" d="Bình Định"/>
+<r id="3623" t="Khu di tích Côn Sơn thuộc tỉnh nào (trước tháng 7/2025)?" r="C" a="Hà Nội" b="Huế" c="Hải Dương" d="Bình Định"/>
 <r id="3624" t="Trái Đất là hành tinh thư mấy của hệ mặt Trời? " r="A" a="3" b="4" c="5" d="6"/>
 <r id="3625" t="Ai được mệnh danh là nữ hoàng sắc đẹp của Hollywood?" r="B" a="AUDREY HEPBURN" b="Marilyn Moroe" c="JANE FONDA " d="FARRAH FAWCETT"/>
-<r id="3626" t="Hồ Ba Bể thuộc tỉnh nào?" r="D" a="Lào Cai" b="Lạng Sơn" c="Yên Bái" d="Bắc Cạn"/>
+<r id="3626" t="Hồ Ba Bể thuộc tỉnh nào (trước tháng 7/2025)?" r="D" a="Lào Cai" b="Lạng Sơn" c="Yên Bái" d="Bắc Cạn"/>
 <r id="3627" t="Hội Tao Đàn do vua Lê Thánh Tông lập ra có bao nhiêu người? " r="B" a="27" b="28" c="29" d="30"/>
 <r id="3628" t="Ông tổ nghề Tuồng là ai? " r="A" a="Đào Duy Từ" b="Trần Quốc Tuấn" c="Lê Long Đĩnh" d="Lý Nguyên Cát"/>
 <r id="3629" t="Lễ hội Hoa Ban là của dân tộc nào?" r="B" a="Tày" b="Thái" c="Nùng" d="Chăm"/>
@@ -2621,7 +2621,7 @@
 <r id="3932" t="Tại nước nào người ta đón năm mới bằng cách vừa ăn mì ống vừa nghe tiếng chuông điểm 108 hồi liên tiếp?" r="A" a="Nhật Bản" b="Italy" c="Pháp" d="Hàn Quốc"/>
 <r id="3933" t="Người nước nào đón năm mới bằng cách xách một chiếc vali đi quanh nhà?" r="C" a="Mỹ" b="Canada" c="Venezuela" d="Philippine"/>
 <r id="3934" t="Mật độ dân số thành phố nào đông nhất trong những thành phố sau?" r="C" a="Hà Nội" b="Tokyo" c="New york" d="Moskva"/>
-<r id="3935" t="Quốc gia nào lớn nhất châu Phi?" r="B" a="Nam Phi" b="Sudan" c="Ai Cập" d="Cameroon"/>
+<r id="3935" t="Quốc gia nào lớn nhất châu Phi trước năm 2011?" r="B" a="Nam Phi" b="Sudan" c="Ai Cập" d="Cameroon"/>
 <r id="3936" t="Nguồn gốc tên nước này có nghĩa là 'ngôi làng' đó là nước nào?" r="D" a="Đài Loan" b="Mexico" c="Hàn Quốc" d="Canada"/>
 <r id="3937" t="Tên nước này có nghĩa là 'tự do', bạn cho biết đó là nước nào?" r="A" a="Thái Lan" b="Lào" c="Myanma" d="Indonesia"/>
 <r id="3938" t="Hồ nước ngọt nào lớn nhất Đông Nam Á?" r="B" a="Hồ Ba Bể" b="Biển hồ Campuchia" c="Hồ Thanh Hải" d="Hồ Tây - Hà Nội"/>
@@ -2632,12 +2632,12 @@
 <r id="3943" t="Đậu tương, lạc, thuốc lá được trồng nhiều nhất trên loại đất nào?" r="C" a="Đất nhiễm mặn" b="Đất phù sa" c="Đất bạc màu" d="Đất xám"/>
 <r id="3944" t="Hang động băng lớn nhất thế Giới ở đâu?" r="C" a="Bắc cực" b="Anh" c="Áo" d="Trung Quốc"/>
 <r id="3945" t="Trong các nước có chung đường biên giới với Việt Nam thì nước nào có đường biên giới chung với Việt Nam dài nhất?" r="C" a="Campuchia" b="Trung Quốc" c="Lào" d="Thái Lan"/>
-<r id="3946" t="Phần lãnh thổ Việt Nam hẹp nhất theo chiều Đông Tây thuộc địa bàn tỉnh nào?" r="B" a="Nghệ An" b="Quảng Bình" c="Huế" d="Đà Nẵng"/>
+<r id="3946" t="Phần lãnh thổ Việt Nam hẹp nhất theo chiều Đông Tây thuộc tỉnh nào (trước tháng 7/2025)?" r="B" a="Nghệ An" b="Quảng Bình" c="Huế" d="Đà Nẵng"/>
 <r id="3947" t="Loại đá nào được hình thành từ xác động vật?" r="A" a="Đá vôi" b="Đá catket" c="Đá trầm tích" d="Đá magma"/>
 <r id="3948" t="Nếu bạn đang ở vĩ độ 0, kinh độ 0, bạn đang ở:" r="A" a="Greenwich" b="Ðại Tây Dương" c="Ghana" d="Hawaii"/>
 <r id="3949" t="Đại dương nào có diện tích nhỏ nhất trên thế giới?" r="D" a="Thái Bình Dương" b="Đại Tây Dương" c="Ấn Độ Dương" d="Bắc Băng Dương"/>
 <r id="3950" t="Núi nào cao nhất trên thế giới so với mặt nước biển?" r="B" a="Đỉnh Chogon" b="Đỉnh Chomolungma" c="Đỉnh Kanchenjunga" d="Đỉnh Kongor"/>
-<r id="3951" t="Dựa trên số lượng hàng xuất nhập thì cảng nào lớn nhất trên thế giới?" r="C" a="Cảng New York" b="Cảng Kobe" c="Cảng Rotterdam" d="Cảng Thượng Hải"/>
+<r id="3951" t="Dựa trên số lượng hàng xuất nhập thì cảng nào lớn nhất thế giới năm 2000?" r="C" a="Cảng New York" b="Cảng Kobe" c="Cảng Rotterdam" d="Cảng Thượng Hải"/>
 <r id="3952" t="Nước Mỹ phóng tàu thám hiểm mặt trăng lần đầu tiên vào năm nào?" r="C" a="1964" b="1965" c="1966" d="1967"/>
 <r id="3953" t="Núi Nga My nằm ở tỉnh nào của Trung Quốc?" r="A" a="Tứ Xuyên" b="Vân Nam" c="Quý Châu" d="Tây Tạng"/>
 <r id="3954" t="Phần lớn thủ đô các nước đều được đặt tên theo tên nhân vật lịch sử, thủ đô nào sau đây Không như vậy?" r="B" a="Washington" b="Matxcơva" c="Paris" d="Columbus"/>
@@ -2657,7 +2657,7 @@
 <r id="3968" t="Tượng nữ thần tự do ở Mỹ nằm ở thành phố nào?" r="A" a="New York" b="Washington" c="Los Angeles" d="San Francisco"/>
 <r id="3969" t="Công trình kiến trúc nào dưới đây không thuộc nước Pháp?" r="B" a="Khải Hoàn Môn" b="Tháp nghiêng Pisa" c="Tháp Effeil" d="Cung điện Louvre"/>
 <r id="3970" t="Đài thiên văn Greenwich nằm ở thành phố nào? " r="C" a="Washington" b="Paris" c="London" d="Berlin"/>
-<r id="3971" t="Toà tháp cao nhất thế giới?" r="B" a="Tháp Effeil" b="Tháp Toronto" c="Tháp Đông Berlin" d="Tháp Maxtcova"/>
+<r id="3971" t="Toà tháp cao nhất thế giới năm 2000?" r="B" a="Tháp Effeil" b="Tháp Toronto" c="Tháp Đông Berlin" d="Tháp Maxtcova"/>
 <r id="3972" t="Chiến dịch cổ đại nào sau đây đã lập nên thế trận chân vạc Tam quốc ở Trung Quốc?" r="B" a="Quan Độ" b="Xích Bích" c="Di Lăng" d="Trường Bình"/>
 <r id="3973" t="Quyển binh thư cổ nhất còn lưu giữ được ở Trung Quốc?" r="C" a="《Binh Pháp Tôn Tẫn》" b="《Ngô Tử》" c="《Binh Pháp Tôn Tử》" d="《Lục Thao》"/>
 <r id="3974" t="Kế nào trong 36 kế dùng để ví cho hình ảnh chuyển thế bị động thành chủ động?" r="D" a="Giương đông kích tây" b="Lấy mai thay đào" c="Lấy cầm thay tòng" d="Chuyển khách thành chủ"/>
@@ -2763,7 +2763,7 @@
 <r id="4074" t="Giải bơi lội thế giới 1500m dành cho nam sử dụng kiểu bơi nào?" r="A" a="Bơi tự do" b="Bơi ếch" c="Bơi ngửa" d="Bơi bướm"/>
 <r id="4075" t="Môn thể thao nào sau đây không bắt buộc nam phải mặc quần dài khi thi đấu chính thức?" r="B" a="Ngựa gỗ tay quay" b="Nhảy ngựa" c=" Xà đơn" d="Xà đôi"/>
 <r id="4076" t="Môn thể thao nào sau đây cho phép có thể thay người bất cứ lúc nào?" r="D" a="Bóng đá" b="Bóng rổ" c="Bóng chuyền" d="Bóng ném"/>
-<r id="4077" t="Chủ tịch uỷ ban Olympic quốc tế là ai?" r="B" a="Bikelas" b="Rogge" c="Coubertin" d="Toriello"/>
+<r id="4077" t="Chủ tịch uỷ ban Olympic quốc tế năm 2010 là ai?" r="B" a="Bikelas" b="Rogge" c="Coubertin" d="Toriello"/>
 <r id="4078" t="Khẩu hiệu nào sau đây không phải khẩu hiện Olympic?" r="D" a="Cao hơn" b="Nhanh hơn" c="Mạnh hơn" d="Tốt hơn"/>
 <r id="4079" t="Sau khi ăn no không nên vận động mạnh vì dễ dẫn đến" r="B" a="Viêm ruột thừa" b="Cản trở tiêu hóa" c="Thần kinh suy nhược" d="Nôn mửa"/>
 <r id="4080" t="Môn thể thao nào khi thi đấu 1 đội đội mũ trắng , 1 đội đội mũ xanh còn thủ môn đội mũ đỏ?" r="C" a="Hockey trên băng" b="Bóng bầu dục" c="Bóng nước" d="Khúc côn cầu"/>
@@ -2803,11 +2803,11 @@
 <r id="4114" t="Liên hiệp quốc được thành lập vào năm nào?" r="B" a="Tháng 1 năm 1944" b="Tháng 1 năm 1945" c="Tháng 1 năm 1946" d="Tháng 1 năm 1950"/>
 <r id="4115" t="Tổ chức nào sau đây không thuộc Liên hiệp quốc?" r="D" a="Đại hội liên hiệp quốc" b="Hội đồng bảo an" c="Toà án quốc tế" d="Hội đồng Olympic"/>
 <r id="4116" t="Trụ sở Liên hiệp quốc nằm ở thành phố nào?" r="B" a="Paris" b="New York" c="London" d="Bắc Kinh"/>
-<r id="4117" t="Tổng thư ký Liên hiệp quốc hiện tại là ai?" r="D" a="Kurt Waldheim" b="de Cuellar" c="Ghali" d="Ban Kimun"/>
+<r id="4117" t="Tổng thư ký Liên hiệp quốc năm 2010 là ai?" r="D" a="Kurt Waldheim" b="de Cuellar" c="Ghali" d="Ban Ki-moon"/>
 <r id="4118" t="Quốc gia Lucxambua ở châu Âu theo thể chế nào?" r="A" a="Đại công" b="Cộng hòa" c="Liên bang" d="Quốc gia tù trưởng"/>
 <r id="4119" t="Quốc gia phân chia giai cấp tư sản đầu tiên trên thế giới?" r="D" a="Anh" b="Mỹ" c="Đức" d="Hà Lan"/>
 <r id="4120" t="Thành phố nào được mệnh danh là Paris của Phương Đông ?" r="C" a="Hồ Chí Minh" b="HongKong" c="Thượng Hải" d="Bangkok"/>
-<r id="4121" t="Tổng thống Mỹ hiện nay là ai?" r="B" a="Lincon" b="Obama" c="Clinton" d="Bush"/>
+<r id="4121" t="Tổng thống Mỹ năm 2010 là ai?" r="B" a="Lincon" b="Obama" c="Clinton" d="Bush"/>
 <r id="4122" t="Ngân hàng đứng đầu thế giới nằm ở quốc gia nào?" r="C" a="Trung Quốc" b="Nhật Bản" c="Mỹ" d="Anh"/>
 <r id="4123" t="Quốc gia hoàng kim là ám chỉ quốc gia nào?" r="D" a="Mỹ" b="Arab Saudi" c="Ai Cập" d="Nam Phi"/>
 <r id="4124" t="Tiền tệ của quốc gia nào sau đây không gọi là đồng?" r="B" a="Ấn Độ" b="Kenya" c="Hà Lan" d="Việt Nam"/>
@@ -2850,7 +2850,7 @@
 <r id="4161" t="Bộ phận lão hoá sớm nhất trong cơ thể người?" r="C" a="Răng" b="Tim" c="Mắt" d="Não"/>
 <r id="4162" t="Bệnh gây tử vong nào sau đây là nghiêm trọng nhất?" r="A" a="Bệnh tim" b="U ác tính" c="Trúng gió" d="Viêm đại tràng"/>
 <r id="4163" t="Ngày Thế giới không thuốc lá là ngày nào?" r="B" a="39898" b="39964" c="40036" d="40025"/>
-<r id="4164" t="Nước nào có sản lượng lá trà nhiều nhất trên thế giới?" r="D" a="Trung Quốc" b="Triều Tiên" c="Nhật Bản" d="Ấn Độ"/>
+<r id="4164" t="Nước nào có sản lượng lá trà nhiều nhất trên thế giới?" r="A" a="Trung Quốc" b="Triều Tiên" c="Nhật Bản" d="Ấn Độ"/>
 <r id="4165" t="Người trưởng thành có tổng cộng bao nhiêu răng?" r="B" a="30" b="32" c="34" d="36"/>
 <r id="4166" t="Động vật biển hung dữ nhất?" r="D" a="Cá mập" b="Cá kiếm" c="Bạch tuộc" d="Cá voi sát thủ"/>
 <r id="4167" t="Loài rết có bao nhiêu chân?" r="B" a="10" b="20" c="30" d="50"/>
@@ -3147,7 +3147,7 @@
 <r id="4458" t="Viếng Lăng Bác, một bài thơ rất nổi tiếng của nhà thơ?" r="A" a="Viễn Phương" b="Huy Cận" c="Tố Hữu" d="Nguyễn Tuân"/>
 <r id="4459" t="Tại AFF Cup 2008, đội tuyển bóng đá Việt Nam đạt danh hiệu gì?" r="C" a="Hạng nhì" b="Hạng ba" c="Vô địch" d="Bị loại từ vòng bảng"/>
 <r id="4460" t="Trong sự nghiệp thi đấu của mình, tiền đạo Lê Huỳnh Đức đạt được bao nhiêu Quả Bóng Vàng?" r="C" a="1" b="2" c="3" d="4"/>
-<r id="4461" t="Tính đến nay, thành tích cao nhất của thể thao Việt Nam  tại các kỳ Olympic?" r="B" a="Huy chương Vàng" b="Huy chương Bạc" c="Huy chương Đồng" d="Không có huy chương"/>
+<r id="4461" t="Tính đến nay, thành tích cao nhất của thể thao Việt Nam  tại các kỳ Olympic?" r="A" a="Huy chương Vàng" b="Huy chương Bạc" c="Huy chương Đồng" d="Không có huy chương"/>
 <r id="4462" t="Cầu thủ nào của Việt Nam đạt hạng nhì trong cuộc thi kỹ thuật bóng đá thế giới do Pepsi tổ chức năm 2000?" r="A" a="Hồng Sơn" b="Huỳnh Đức" c="Công Vinh" d="Văn Quyến"/>
 <r id="4463" t="Tiger Cup 1998, đội tuyển Việt Nam đã thắng đội nào trong trận bán kết?" r="D" a="Indonesia" b="Malaysia" c="Lào" d="Thái Lan"/>
 <r id="4464" t="Seagame 22 được tổ chức tại nước nào?" r="A" a="Việt Nam" b="Philippines" c="Thái Lan" d="Indonesia"/>
@@ -3162,8 +3162,8 @@
 <r id="4473" t="Bạn hãy cho biết tên đội bóng xuất sắc nhất thế kỷ 20?" r="C" a="Manchester United" b="Barcelona" c="Real Madrid" d="AC Milan"/>
 <r id="4474" t="Huy chương đầu tiên tại đấu trường Olympic của thể thao Việt Nam là của bộ môn nào?" r="B" a="Wushu" b="Taekwondo" c="Vovinam" d="Judo"/>
 <r id="4475" t="Môn võ Vovinam còn được gọi là?" r="B" a="Vịnh Xuân Quyền" b="Việt Võ Đạo" c="Pencak Silat" d="Võ Bình Định"/>
-<r id="4476" t="Vận động viên đua xe đạp 7 lần vô địch Tour de France tên gì?" r="D" a="Michael Schumacher" b="Tiger Woods" c="Michael Phelps" d="Lance Armstrong"/>
-<r id="4477" t="Nữ thủ môn duy nhất đến nay đạt danh hiệu Quả Bóng Vàng Việt Nam?" r="C" a="Kim Chi" b="Ngọc Mai" c="Kim Hồng" d="Ngọc Châm"/>
+<r id="4476" t="Vận động viên đua xe đạp nào bị tước 7 danh hiệu Tour de France năm 2012?" r="D" a="Michael Schumacher" b="Tiger Woods" c="Michael Phelps" d="Lance Armstrong"/>
+<r id="4477" t="Nữ thủ môn đầu tiên đạt danh hiệu Quả Bóng Vàng Việt Nam?" r="C" a="Kim Chi" b="Ngọc Mai" c="Kim Hồng" d="Ngọc Châm"/>
 <r id="4478" t="Ở trận Bạch Đằng và Chi Lăng vua Lê Đại Hành đánh thắng quân nào?" r="C" a="Tần" b="Hán" c="Tống" d="Minh"/>
 <r id="4479" t="Vệ tinh đầu tiên của Việt Nam đã được phóng thành công vào thời gian nào?" r="D" a="19/4/2005" b="19/4/2006" c="19/4/2007" d="19/04/2008"/>
 <r id="4480" t="Biển báo nguy hiểm có hình gì?" r="C" a="Hình tròn" b="Hình vuông" c="Hình tam giác" d="Hình chữ nhật"/>
@@ -3239,9 +3239,9 @@
 <r id="4550" t="Hai con sông chính của miền Nam là gì?" r="A" a="Cửu Long và sông Đồng Nai" b="Đồng Nai và sông Hậu" c="Sông Sài Gòn và sông Tiền" d="Sông Vàm Cỏ và sông Tiền"/>
 <r id="4551" t="Hai sông chính của miền Bắc là sông nào?" r="B" a="Me kong và sông Cả" b="Sông Hồng và sông Thái Bình" c="Sông Mã và sông Hồng" d="Sông Thái Bình và sông Me kong"/>
 <r id="4552" t="Hai con sông chính của miền Trung là sông gì ?" r="C" a="Sông Hậu và sông Mã" b="Sông Gianh sông Cả" c="Sông Mã và sông Cả" d="Sông Bến Hải và sông Gianh"/>
-<r id="4553" t="Sông Vu Gia ở tỉnh nào?" r="A" a="Quãng Nam" b="Quãng Ngãi" c="Quãng Trị" d="An Giang"/>
-<r id="4554" t="Hiện nay thái dương hệ có mấy hành tinh?" r="D" a="6" b="7" c="8" d="9"/>
-<r id="4555" t="Vùng đất khô hạn nhất nước ta thuộc tỉnh nào dưới đây?" r="D" a="Quảng Trị " b="Quảng Bình" c="Bắc Cạn " d="Ninh Thuận"/>
+<r id="4553" t="Sông Vu Gia ở tỉnh nào (trước tháng 7/2025)?" r="A" a="Quãng Nam" b="Quãng Ngãi" c="Quãng Trị" d="An Giang"/>
+<r id="4554" t="Hiện nay thái dương hệ có mấy hành tinh?" r="C" a="6" b="7" c="8" d="9"/>
+<r id="4555" t="Vùng đất khô hạn nhất nước ta thuộc tỉnh nào (trước tháng 7/2025)?" r="D" a="Quảng Trị " b="Quảng Bình" c="Bắc Cạn " d="Ninh Thuận"/>
 <r id="4556" t="Đặc sản của Sài Gòn là gì?" r="B" a="Bún Riêu" b="Cơm  tấm" c="Bánh mì" d="Bánh bao"/>
 <r id="4557" t="Món nào sau đây không phải món hấp?" r="B" a="Bánh bao" b="Bánh mì" c="Xôi" d="Há cảo"/>
 <r id="4558" t="Nơi đăng cai Thế Vận Hội mùa hè 2008?" r="C" a="Hồng Kông" b="Thượng Hải" c="Bắc Kinh" d="Ma Cao"/>
@@ -3263,7 +3263,7 @@
 <r id="4574" t="Việt Nam có bao nhiêu dân tộc?" r="C" a="56" b="65" c="54" d="45"/>
 <r id="4575" t="Pháp có chung biên giới với bao nhiêu nước?" r="A" a="8" b="9" c="7" d="6"/>
 <r id="4576" t="Tháp Eiffel được hoàn tất vào năm nào?" r="D" a="1886" b="1887" c="1888" d="1889"/>
-<r id="4577" t="Cây cầu Đà Rằng nổi tiếng thuộc địa phận tỉnh nào ở nước ta?" r="B" a="Nam Định" b="Phú Yên" c="Bình Định" d="Hải Phòng"/>
+<r id="4577" t="Cây cầu Đà Rằng nổi tiếng thuộc địa phận tỉnh nào (trước tháng 7/2025)?" r="B" a="Nam Định" b="Phú Yên" c="Bình Định" d="Hải Phòng"/>
 <r id="4578" t="Nước cộng hòa tại Nam Á, phía đông và đông nam tiếp giáp với Ấn Độ?" r="A" a="Pakistan" b="Irac" c="Triều Tiên" d="Nhật Bản"/>
 <r id="4579" t="Nước cộng hòa tại trung tâm châu Âu, phía bắc giáp với Cộng hòa Czech?" r="D" a="Anh" b="Đức" c="Pháp" d="Áo"/>
 <r id="4580" t="Nhà thám hiểm Bồ Đào Nha, người đầu tiên tới Ấn Độ bằng đường biển ?" r="A" a="Vasco da Gama" b="Vasco de Gama" c="Vasco the Gama" d="Vasco de Game"/>
@@ -3405,7 +3405,7 @@
 <r id="4716" t="Dưới thời Trần, ai là thầy giáo, nhà nho được triều đình trọng dụng nhất." r="B" a="Trương Hán Siêu" b="Chu Văn An" c="Nguyễn Trãi" d="Phạm Sư Mạnh"/>
 <r id="4717" t="Ai là tác giả của tác phẩm Bạch đằng giang phú, một tác phẩm thể hiện niềm tự hào dân tộc." r="C" a="Trần Quốc Tuấn" b="Nguyễn Trãi" c="Trương Hán Siêu" d="Lý Thường Kiệt"/>
 <r id="4718" t="Hồ nước ngọt nào lớn nhất Đông Nam Á?" r="B" a="Hồ Ba Bể" b="Biển hồ Campuchia" c="Hồ Thanh Hải" d="Hồ Tây - Hà Nội"/>
-<r id="4719" t="Phần lãnh thổ Việt Nam hẹp nhất theo chiều Đông Tây thuộc địa bàn tỉnh nào?" r="B" a="Nghệ An" b="Quảng Bình" c="Huế" d="Đà Nẵng"/>
+<r id="4719" t="Phần lãnh thổ Việt Nam hẹp nhất theo chiều Đông Tây thuộc tỉnh nào (trước tháng 7/2025)?" r="B" a="Nghệ An" b="Quảng Bình" c="Huế" d="Đà Nẵng"/>
 <r id="4720" t="Đời nhà Lý có bao nhiêu vị vua trị vì?" r="D" a="3" b="5" c="7" d="9"/>
 <r id="4721" t="Vụ thảm sát Mỹ Lai diễn ra vào năm nào?" r="B" a="1975" b="1968" c="1954" d="1952"/>
 <r id="4722" t="Ai đã nói câu nói nổi tiếng : Nếu bệ hạ muốn hàng thì hãy chém đầu thần trước !!!" r="A" a="Trần Thủ Độ" b="Trần Quốc Toản" c="Trần Hưng Đạo" d="Trần Nguyên Hãn"/>
@@ -3508,12 +3508,12 @@
 <r id="4819" t="Trong Truyện Kiều, Thuý Kiều đã lưu lạc gia đình bao nhiêu năm?" r="B" a="14" b="15" c="16" d="17"/>
 <r id="4820" t="Vị trạng nguyên trẻ tuổi  nhất của Nước ta" r="A" a="Nguyễn Hiền" b="Nguyễn Bỉnh Khiêm" c="Nguyễn Xuân Chính" d="Mạc Đĩnh Chi"/>
 <r id="4821" t="Dãy núi dài nhất Nam Mỹ là dãy núi nào? " r="D" a="Cascade" b="Olympus" c="Alps" d="Andes"/>
-<r id="4822" t="Chùa Hương thuộc huyện nào của tỉnh Hà Tây? " r="B" a="Ba Vì" b="Mỹ Đức" c="Quốc Oai" d="Phúc Thọ"/>
+<r id="4822" t="Chùa Hương thuộc huyện nào của tỉnh Hà Tây cũ?" r="B" a="Ba Vì" b="Mỹ Đức" c="Quốc Oai" d="Phúc Thọ"/>
 <r id="4823" t="Chùa Đồng lớn nhất Việt nam được đặt ở đâu? " r="B" a="Núi Hồng Lĩnh" b="Núi Yên Tử " c="Núi Ngự Bình" d="Núi Tô Thị"/>
-<r id="4824" t="Khu di tích Côn Sơn thuộc tỉnh nào?" r="C" a="Hà Nội" b="Huế" c="Hải Dương" d="Bình Định"/>
+<r id="4824" t="Khu di tích Côn Sơn thuộc tỉnh nào (trước tháng 7/2025)?" r="C" a="Hà Nội" b="Huế" c="Hải Dương" d="Bình Định"/>
 <r id="4825" t="Trái Đất là hành tinh thư mấy của hệ mặt Trời? " r="A" a="3" b="4" c="5" d="6"/>
 <r id="4826" t="Ai được mệnh danh là nữ hoàng sắc đẹp của Hollywood?" r="B" a="AUDREY HEPBURN" b="Marilyn Moroe" c="JANE FONDA " d="FARRAH FAWCETT"/>
-<r id="4827" t="Hồ Ba Bể thuộc tỉnh nào?" r="D" a="Lào Cai" b="Lạng Sơn" c="Yên Bái" d="Bắc Cạn"/>
+<r id="4827" t="Hồ Ba Bể thuộc tỉnh nào (trước tháng 7/2025)?" r="D" a="Lào Cai" b="Lạng Sơn" c="Yên Bái" d="Bắc Cạn"/>
 <r id="4828" t="Hội Tao Đàn do vua Lê Thánh Tông lập ra có bao nhiêu người? " r="B" a="27" b="28" c="29" d="30"/>
 <r id="4829" t="Ông tổ nghề Tuồng là ai? " r="A" a="Đào Duy Từ" b="Trần Quốc Tuấn" c="Lê Long Đĩnh" d="Lý Nguyên Cát"/>
 <r id="4830" t="Lễ hội Hoa Ban là của dân tộc nào?" r="B" a="Tày" b="Thái" c="Nùng" d="Chăm"/>

@@ -214,6 +214,7 @@ type Character struct {
 	ShopGold            int // ID 61
 	MCBeans             int // ID 64
 	SkyParkTickets      int // ID 72
+	CurrenciesLoaded    bool
 
 	MagicCrystalRec   int
 	MagicCrystalPre   int

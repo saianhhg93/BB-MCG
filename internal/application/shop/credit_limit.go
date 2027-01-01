@@ -1,5 +1,5 @@
-// Credit shops that belong to an event: they trade only while the event is open and count every purchase against the limit of the
-// row (1 a day, 2 a week, 3 a month, 4 ever). Shops never registered here behave as before.
+// Limits of the credit shops: every purchase counts against the limit of its row (1 a day, 2 a week, 3 a month, 4 ever). A shop that
+// belongs to an event also trades only while the event is open, and refuses everything when purchases cannot be counted.
 //
 // The count is taken before the trade and given back when the trade fails, so two requests at once cannot pass the limit together.
 package shop
@@ -69,7 +69,7 @@ func limitPeriod(limitType int, now time.Time) string {
 	return ""
 }
 
-func (s *shopService) eventCredit(creditID string) (*models.CreditTemplate, func() bool) {
+func (s *shopService) creditRow(creditID string) (*models.CreditTemplate, func() bool) {
 	if s.gameDataRec == nil {
 		return nil, nil
 	}
@@ -85,11 +85,11 @@ func (s *shopService) eventCredit(creditID string) (*models.CreditTemplate, func
 }
 
 func (s *shopService) ExchangeItem(ctx context.Context, characterID int64, creditID string, amount int) (*ExchangeResult, error) {
-	tpl, isOpen := s.eventCredit(creditID)
-	if isOpen == nil {
+	tpl, isOpen := s.creditRow(creditID)
+	if tpl == nil || (isOpen == nil && s.creditUses == nil) {
 		return s.exchangeItem(ctx, characterID, creditID, amount)
 	}
-	if !isOpen() {
+	if isOpen != nil && !isOpen() {
 		return nil, errCreditClosed
 	}
 	limitType, limit := int(tpl.LimitType), int(tpl.LimitNum)

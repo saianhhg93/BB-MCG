@@ -44,3 +44,5 @@ apply zzz_fix104_original_shop_prices.sql
 apply zzz_fix106_unfinishable_quests.sql
 apply zzz_fix112_unused_setting.sql
 apply zzz_fix111_gold_digging.sql
+apply zzz_fix113_outdated_questions.sql
+apply zzz_fix113_gold_digging_prices.sql

@@ -1,5 +1,6 @@
 // Character select/scan helpers and JSONB marshalling.
 // Loads source character data and hydrates runtime combat stats in Go after scan.
+// A currency spent to nothing is saved as 0 only when every balance was read before, so a failed read never wipes a wallet.
 package postgres
 
 import (
@@ -164,16 +165,19 @@ func (r *CharacterRepository) loadCharacterCurrencies(ctx context.Context, char 
 	}
 	defer rows.Close()
 
+	complete := true
 	for rows.Next() {
 		var cType int
 		var amount int64
 		if err := rows.Scan(&cType, &amount); err != nil {
+			complete = false
 			continue
 		}
 		if a, ok := character.LookupGameKVAccessor(cType); ok {
 			a.Set(char, amount)
 		}
 	}
+	char.CurrenciesLoaded = complete && rows.Err() == nil
 }
 
 func (r *CharacterRepository) loadCharacterClassProgress(ctx context.Context, char *character.Character) {
@@ -199,12 +203,19 @@ func upsertCharacterClassProgress(ctx context.Context, q pgxQueryer, char *chara
 }
 
 func upsertCharacterCurrencies(ctx context.Context, q pgxQueryer, char *character.Character) {
+	var spent []int32
 	for _, a := range character.GameKVCurrencyAccessors() {
 		amount := a.Get(char)
-		if amount > 0 || a.Descriptor.AlwaysPersist {
-			var upserted bool
-			_ = q.QueryRow(ctx, "select player.upsert_character_currency($1, $2, $3)", char.ID, a.Descriptor.TypeID, amount).Scan(&upserted)
+		if amount <= 0 && !a.Descriptor.AlwaysPersist {
+			spent = append(spent, int32(a.Descriptor.TypeID))
+			continue
 		}
+		var upserted bool
+		_ = q.QueryRow(ctx, "select player.upsert_character_currency($1, $2, $3)", char.ID, a.Descriptor.TypeID, amount).Scan(&upserted)
+	}
+	if char.CurrenciesLoaded && len(spent) > 0 {
+		var cleared bool
+		_ = q.QueryRow(ctx, "select player.clear_character_currencies($1, $2)", char.ID, spent).Scan(&cleared)
 	}
 }
 
