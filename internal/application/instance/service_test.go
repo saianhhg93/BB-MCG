@@ -56,9 +56,6 @@ func (r *instFeatureRepo) ListPetFeatureStates(context.Context, int64) ([]*domai
 func (r *instFeatureRepo) UpsertPetFeatureState(context.Context, *domainfeature.PetFeatureState) error {
 	return nil
 }
-func (r *instFeatureRepo) GetActiveMount(context.Context, int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
-}
 func (r *instFeatureRepo) PPVEChallengeNextFloor(context.Context, int64, int, int, string) (*domainfeature.PPVEChallengeResult, error) {
 	return nil, nil
 }

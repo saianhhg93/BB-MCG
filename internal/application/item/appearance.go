@@ -130,7 +130,7 @@ func (s *Service) BuildCharacterAppearance(ctx context.Context, charID int64, ge
 		EquiptList: map[string]interface{}{},
 	}
 
-	equipment, err := s.GetEquipment(ctx, charID)
+	equipment, err := s.GetActiveEquipment(ctx, charID)
 	if err != nil {
 		return appearance
 	}

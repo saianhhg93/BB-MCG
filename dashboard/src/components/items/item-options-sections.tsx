@@ -247,8 +247,9 @@ export function ExpirySection({
             </div>
             {profile.isEquipment ? (
                 <p className="text-[11px] text-muted-foreground">
-                    Lưu ý: server hiện chưa tự gỡ trang bị hết hạn đang mặc,
-                    tooltip chỉ hiển thị ngày giờ hết hạn.
+                    Lưu ý: trang bị đang mặc (nhân vật và pet) sẽ bị xóa khi hết
+                    hạn; món hết hạn trong túi/kho không bị xóa và không mặc lại
+                    được.
                 </p>
             ) : null}
         </div>

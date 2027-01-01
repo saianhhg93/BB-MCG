@@ -75,6 +75,12 @@ func (h *Handler) MoveItem(ctx *rtmp.RPCContext, args []interface{}) (interface{
 			}
 			return rtmp.ErrorToResponse(err), nil
 		}
+		if pkgerrors.Is(err, pkgerrors.ErrItemExpired) {
+			if ctx.Connection != nil {
+				_ = ctx.Connection.SendCallback("onSystemMidMsg", "Trang bị đã hết hạn!")
+			}
+			return rtmp.ErrorToResponse(err), nil
+		}
 		h.logger.Error("MoveItem: failed", zap.Error(err))
 		return rtmp.ErrorToResponse(err), nil
 	}

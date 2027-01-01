@@ -15,13 +15,14 @@ func (s *Service) AggregatePetSublimationElementMods(ctx context.Context, p *dom
 	if s == nil || s.itemRepo == nil || s.gameDataManager == nil || p == nil {
 		return bonus, reduce
 	}
+	nowMs := s.now().UnixMilli()
 	for slot := 1; slot <= domainpet.TotalPetEquipmentSlots; slot++ {
 		itemID := p.EquipmentItemID(slot)
 		if itemID <= 0 {
 			continue
 		}
 		eq, err := s.itemRepo.FindByID(ctx, itemID)
-		if err != nil || eq == nil || eq.SlotType != domainitem.SlotTypePetEquipped {
+		if err != nil || eq == nil || eq.SlotType != domainitem.SlotTypePetEquipped || domainitem.IsExpiredAt(eq, nowMs) {
 			continue
 		}
 		flagMap := parsePetFlagMap(eq.Properties["flag"])

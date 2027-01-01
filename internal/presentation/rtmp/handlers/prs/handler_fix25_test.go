@@ -105,9 +105,6 @@ func (r *memPRSFeatureRepo) GetCharacterProgression(context.Context, int64) (*do
 func (r *memPRSFeatureRepo) UpsertCharacterSoulProgression(context.Context, int64, int, int64) error {
 	return nil
 }
-func (r *memPRSFeatureRepo) GetActiveMount(context.Context, int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
-}
 func (r *memPRSFeatureRepo) PPVEChallengeNextFloor(context.Context, int64, int, int, string) (*domainfeature.PPVEChallengeResult, error) {
 	return nil, nil
 }

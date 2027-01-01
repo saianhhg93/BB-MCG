@@ -112,10 +112,6 @@ func (r *Features) GetCharacterProgression(context.Context, int64) (*domainfeatu
 	return nil, nil
 }
 
-func (r *Features) GetActiveMount(context.Context, int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
-}
-
 func (r *Features) ListPetFeatureStates(context.Context, int64) ([]*domainfeature.PetFeatureState, error) {
 	return nil, nil
 }

@@ -19,8 +19,9 @@ func (s *Service) AggregateSublimationElementMods(ctx context.Context, charID in
 	if err != nil {
 		return bonus, reduce
 	}
+	now := s.now()
 	for _, eq := range equipped {
-		if eq == nil || len(eq.Properties) == 0 {
+		if eq == nil || len(eq.Properties) == 0 || IsEquipmentExpiredAt(eq, now) {
 			continue
 		}
 		rawFlag, ok := eq.Properties["flag"].(string)

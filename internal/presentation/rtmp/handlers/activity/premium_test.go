@@ -171,10 +171,6 @@ func (r *premiumHandlerStatFeatureRepo) UpsertPetFeatureState(ctx context.Contex
 	return nil
 }
 
-func (r *premiumHandlerStatFeatureRepo) GetActiveMount(ctx context.Context, charID int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
-}
-
 func (r *premiumHandlerStatFeatureRepo) PPVEChallengeNextFloor(_ context.Context, _ int64, _ int, _ int, _ string) (*domainfeature.PPVEChallengeResult, error) {
 	return nil, nil
 }

@@ -24,7 +24,7 @@ func (s *Service) ToggleGuard(ctx context.Context, charID, itemID int64) (*domai
 	}
 	gear := it.Clone()
 	on := !gear.Guarded()
-	if _, expires := ParseInstanceExpiryMs(gear.Properties); on && expires {
+	if ms, expires := ParseInstanceExpiryMs(gear.Properties); on && expires && ms > 0 {
 		return nil, refuseGuardExpiry
 	}
 	gear.SetGuarded(on)

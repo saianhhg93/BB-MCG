@@ -24,7 +24,7 @@ func (s *Service) ApplyCharacterElementState(ctx context.Context, char *characte
 }
 
 func (s *Service) GetCharacterElementState(ctx context.Context, charID int64) (int, int) {
-	equipment, err := s.GetEquipment(ctx, charID)
+	equipment, err := s.GetActiveEquipment(ctx, charID)
 	if err != nil {
 		return domainelement.ClientElementNeutral, 0
 	}
@@ -73,7 +73,7 @@ func (s *Service) checkAllSoulsActive(ctx context.Context, charID int64) bool {
 		return false
 	}
 
-	equipment, err := s.GetEquipment(ctx, charID)
+	equipment, err := s.GetActiveEquipment(ctx, charID)
 	if err != nil || len(equipment) < minEquippedForSoulGlow {
 		return false
 	}

@@ -18,7 +18,7 @@ func (s *Service) fillArtifactSkills(it *domainitem.Item, tpl *models.EquiptTemp
 }
 
 func (s *Service) WornArtifacts(ctx context.Context, charID int64) ([]*domainitem.Item, error) {
-	equipment, err := s.GetEquipment(ctx, charID)
+	equipment, err := s.GetActiveEquipment(ctx, charID)
 	if err != nil {
 		return nil, err
 	}

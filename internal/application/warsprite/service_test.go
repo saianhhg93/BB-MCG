@@ -49,10 +49,6 @@ func (f *fakeRepo) UpsertPetFeatureState(_ context.Context, _ *domainfeature.Pet
 	return nil
 }
 
-func (f *fakeRepo) GetActiveMount(_ context.Context, _ int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
-}
-
 func (f *fakeRepo) PPVEChallengeNextFloor(_ context.Context, _ int64, _ int, _ int, _ string) (*domainfeature.PPVEChallengeResult, error) {
 	return nil, nil
 }

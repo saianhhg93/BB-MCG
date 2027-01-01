@@ -17,8 +17,8 @@ import (
 	"mcgame-server/internal/infrastructure/config"
 	"mcgame-server/internal/presentation/rtmp/chatfmt"
 
-	"mcgame-server/pkg/rtmp"
 	"mcgame-server/pkg/guard"
+	"mcgame-server/pkg/rtmp"
 
 	proxyproto "github.com/pires/go-proxyproto"
 	"github.com/sirupsen/logrus"
@@ -214,6 +214,10 @@ func (s *Server) buildShutdownStatusPayload() map[string]interface{} {
 		"description": "Server is shutting down",
 		"application": ServerNotReady,
 	}
+}
+
+func (s *Server) SnapshotConnections() []*Connection {
+	return s.snapshotConnections()
 }
 
 func (s *Server) snapshotConnections() []*Connection {
@@ -711,4 +715,3 @@ func (s *Server) cleanupStaleConnections() {
 		s.logger.Info("Cleaned up stale connections", zap.Int("count", len(staleConns)), zap.Int("remaining", s.ConnectionCount()))
 	}
 }
-

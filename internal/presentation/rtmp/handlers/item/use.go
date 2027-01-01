@@ -168,6 +168,10 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 			ctx.Connection.SendCallback("onSystemMidMsgOrNote", "Cấp độ không đủ!")
 			return nil, nil
 		}
+		if pkgerrors.Is(err, pkgerrors.ErrItemExpired) {
+			ctx.Connection.SendCallback("onSystemMidMsg", "Trang bị đã hết hạn!")
+			return nil, nil
+		}
 		return rtmp.ErrorToResponse(err), nil
 	}
 

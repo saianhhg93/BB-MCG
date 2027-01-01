@@ -41,9 +41,6 @@ func (r *stubMysFeatRepo) GetCharacterProgression(context.Context, int64) (*doma
 func (r *stubMysFeatRepo) UpsertCharacterSoulProgression(context.Context, int64, int, int64) error {
 	return nil
 }
-func (r *stubMysFeatRepo) GetActiveMount(context.Context, int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
-}
 func (r *stubMysFeatRepo) PPVEChallengeNextFloor(context.Context, int64, int, int, string) (*domainfeature.PPVEChallengeResult, error) {
 	return nil, nil
 }

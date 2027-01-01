@@ -8,6 +8,7 @@ import (
 	appchar "mcgame-server/internal/application/character"
 	appcombat "mcgame-server/internal/application/combat"
 	appevents "mcgame-server/internal/application/events"
+	appgiftcode "mcgame-server/internal/application/giftcode"
 	appgroup "mcgame-server/internal/application/group"
 	appitem "mcgame-server/internal/application/item"
 	apppet "mcgame-server/internal/application/pet"
@@ -41,7 +42,7 @@ type Handler struct {
 	groupService        *appgroup.Service
 	questService        *appquest.Service
 	skillService        *appskill.Service
-	artifactSkills ArtifactSkillSyncer
+	artifactSkills      ArtifactSkillSyncer
 	itemService         *appitem.Service
 	petService          *apppet.Service
 	buffService         buffLister
@@ -55,7 +56,7 @@ type Handler struct {
 	questNotify         *questhandler.QuestNotifyHelper
 	accountRepo         auth.AccountRepository
 	featureRepo         domainfeature.Repository
-	giftCodeRepo        GiftCodeRedeemer
+	giftCodeService     *appgiftcode.Service
 	battleInfoLookup    func(string) (*combatdomain.Battle, error)
 	eventBus            *appevents.Bus
 	logger              *zap.Logger

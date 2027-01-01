@@ -581,7 +581,7 @@ func (s *Service) BuildEquipActiveList(ctx context.Context, charID int64) map[st
 		return result
 	}
 
-	equipment, err := s.GetEquipment(ctx, charID)
+	equipment, err := s.GetActiveEquipment(ctx, charID)
 	if err != nil {
 		s.logger.Warn("BuildEquipActiveList: failed to get equipment",
 			zap.Int64("character_id", charID),
@@ -724,6 +724,10 @@ func (s *Service) EquipItem(ctx context.Context, charID int64, itemID int64, equ
 
 	if it.IsBroken() {
 		return nil, pkgerrors.ErrItemBroken
+	}
+
+	if IsEquipmentExpiredAt(it, s.now()) {
+		return nil, pkgerrors.ErrItemExpired
 	}
 
 	if s.isPetEquipmentItem(it) {

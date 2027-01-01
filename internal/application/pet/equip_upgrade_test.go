@@ -48,9 +48,6 @@ func (r *p3FeatureRepo) ListPetFeatureStates(context.Context, int64) ([]*domainf
 func (r *p3FeatureRepo) UpsertPetFeatureState(context.Context, *domainfeature.PetFeatureState) error {
 	return nil
 }
-func (r *p3FeatureRepo) GetActiveMount(context.Context, int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
-}
 func (r *p3FeatureRepo) PPVEChallengeNextFloor(context.Context, int64, int, int, string) (*domainfeature.PPVEChallengeResult, error) {
 	return nil, nil
 }

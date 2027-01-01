@@ -61,6 +61,7 @@ var (
 	ErrCannotEquip        = errors.New("cannot equip item")
 	ErrCannotUnequip      = errors.New("cannot unequip item")
 	ErrItemBroken         = errors.New("item is broken")
+	ErrItemExpired        = errors.New("Trang bị đã hết hạn!")
 	ErrCannotStack        = errors.New("cannot stack items")
 	ErrCannotUseItem      = errors.New("cannot use item")
 	ErrInvalidTempBagItem = errors.New("invalid item for this temporary bag")
@@ -102,7 +103,7 @@ var expectedErrors = []error{
 	ErrNPCNotFound, ErrSceneItemNotFound, ErrSceneItemExpired,
 	ErrCannotPickup, ErrInvalidTeleport,
 	ErrItemNotFound, ErrItemNotOwned, ErrItemGuarded, ErrInvalidSlot,
-	ErrCannotEquip, ErrCannotUnequip, ErrItemBroken,
+	ErrCannotEquip, ErrCannotUnequip, ErrItemBroken, ErrItemExpired,
 	ErrCannotStack, ErrCannotUseItem, ErrInvalidTempBagItem,
 	ErrMethodNotFound, ErrRateLimited, ErrInvalidArgs,
 }

@@ -47,9 +47,6 @@ func (r *adHandlerFeatRepo) ListPetFeatureStates(context.Context, int64) ([]*dom
 func (r *adHandlerFeatRepo) UpsertPetFeatureState(context.Context, *domainfeature.PetFeatureState) error {
 	return nil
 }
-func (r *adHandlerFeatRepo) GetActiveMount(context.Context, int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
-}
 func (r *adHandlerFeatRepo) PPVEChallengeNextFloor(context.Context, int64, int, int, string) (*domainfeature.PPVEChallengeResult, error) {
 	return nil, nil
 }

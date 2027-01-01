@@ -6,6 +6,7 @@ package pet
 import (
 	"context"
 	"sync"
+	"time"
 
 	appitem "mcgame-server/internal/application/item"
 	"mcgame-server/internal/domain/character"
@@ -14,6 +15,7 @@ import (
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
 	pkgerrors "mcgame-server/pkg/errors"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -44,6 +46,7 @@ type Service struct {
 	upgradeLocks         sync.Map
 	buffChecker          ActiveBuffChecker
 	fusionRollFn         func(int) int
+	nowFunc              func() time.Time
 }
 
 const (
@@ -56,6 +59,19 @@ func NewService(petRepo domainpet.Repository, logger *zap.Logger) *Service {
 		petRepo: petRepo,
 		logger:  logger,
 	}
+}
+
+func (s *Service) SetNowFunc(fn func() time.Time) {
+	if s != nil {
+		s.nowFunc = fn
+	}
+}
+
+func (s *Service) now() time.Time {
+	if s != nil && s.nowFunc != nil {
+		return s.nowFunc()
+	}
+	return gametime.Now()
 }
 
 type FeatureBonusProvider interface {

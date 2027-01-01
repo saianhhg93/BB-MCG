@@ -59,9 +59,6 @@ func (r *actFix21FeatureRepo) ListPetFeatureStates(context.Context, int64) ([]*d
 func (r *actFix21FeatureRepo) UpsertPetFeatureState(context.Context, *domainfeature.PetFeatureState) error {
 	return nil
 }
-func (r *actFix21FeatureRepo) GetActiveMount(context.Context, int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
-}
 func (r *actFix21FeatureRepo) PPVEChallengeNextFloor(context.Context, int64, int, int, string) (*domainfeature.PPVEChallengeResult, error) {
 	return nil, nil
 }
@@ -93,9 +90,9 @@ func (t *actFix21Transport) WriteCommandSync(_ context.Context, method string, a
 	return t.WriteCommand(context.Background(), method, args)
 }
 func (t *actFix21Transport) WriteResult(context.Context, int64, interface{}) error { return nil }
-func (t *actFix21Transport) WriteError(context.Context, int64, error) error       { return nil }
-func (t *actFix21Transport) Kind() string                                        { return "mock" }
-func (t *actFix21Transport) Close() error                                        { return nil }
+func (t *actFix21Transport) WriteError(context.Context, int64, error) error        { return nil }
+func (t *actFix21Transport) Kind() string                                          { return "mock" }
+func (t *actFix21Transport) Close() error                                          { return nil }
 
 func TestSendCombineAndFindBackPersistence_RestartAndGuards(t *testing.T) {
 	ctxBg := context.Background()

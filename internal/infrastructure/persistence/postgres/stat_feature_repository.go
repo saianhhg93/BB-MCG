@@ -223,25 +223,6 @@ func (r *StatFeatureRepository) PPVEGetRank(ctx context.Context, charID int64, l
 	return &statfeature.PPVERankResult{Entries: entries, MyRank: payload.MyRank}, nil
 }
 
-func (r *StatFeatureRepository) GetActiveMount(ctx context.Context, charID int64) (*statfeature.ActiveMount, error) {
-	active := &statfeature.ActiveMount{}
-	err := r.db.pool.QueryRow(ctx, "select * from player.get_active_mount($1)", charID).Scan(
-		&active.CharacterID,
-		&active.MountID,
-		&active.Level,
-		&active.Experience,
-		&active.IsActive,
-	)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, nil
-		}
-		return nil, pkgerrors.Wrap(err, "failed to load active mount")
-	}
-
-	return active, nil
-}
-
 func normalizeFeatureState(state map[string]interface{}) map[string]interface{} {
 	if state == nil {
 		return map[string]interface{}{}

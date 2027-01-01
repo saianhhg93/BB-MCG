@@ -88,7 +88,11 @@ func (s *Service) loadState(ctx context.Context, charID int64) (*MountState, err
 	}
 	for _, st := range states {
 		if st != nil && st.FeatureKey == featureKeyMount {
-			return mountStateFromMap(st.State), nil
+			state := mountStateFromMap(st.State)
+			if s.gameData != nil {
+				state.Lv = domainfeature.ClampMountLevel(state.Lv, s.gameData)
+			}
+			return state, nil
 		}
 	}
 	return defaultMountState(), nil
@@ -103,36 +107,30 @@ func (s *Service) saveState(ctx context.Context, charID int64, state *MountState
 }
 
 func (s *Service) ownedDresses(state *MountState) map[int]int64 {
-	owned := map[int]int64{}
-	if s.gameData != nil {
-		for lvl := 0; lvl <= state.UpLv; lvl++ {
-			row := s.gameData.FindMountByTypeAndLevel(2, lvl)
-			if row == nil {
-				continue
-			}
-			if did := int(row.DressID); did > 0 {
-				owned[did] = 1
-			}
-		}
+	nowMs := time.Now().UnixMilli()
+	if s != nil && s.nowFunc != nil {
+		nowMs = s.nowFunc().UnixMilli()
 	}
-	for id, expiry := range state.ExtraDresses {
-		n, err := strconv.Atoi(id)
-		if err != nil || owned[n] == permanentExpiry || s.dressExpired(expiry) {
-			continue
-		}
-		owned[n] = expiry
+	var lookup domainfeature.MountTemplateLookup
+	if s != nil && s.gameData != nil {
+		lookup = s.gameData
 	}
-	return owned
+	return domainfeature.OwnedMountDresses(state.UpLv, state.ExtraDresses, nowMs, lookup)
 }
 
 func (s *Service) levelCap(upLv int) int {
-	if s.gameData == nil {
+	if s == nil || s.gameData == nil {
 		return 0
 	}
+	maxTableLv := domainfeature.MaxMountLevel(s.gameData)
 	if row := s.gameData.FindMountByTypeAndLevel(2, upLv); row != nil {
-		return int(row.MountLevLimit)
+		capLv := int(row.MountLevLimit)
+		if maxTableLv > 0 && (capLv <= 0 || capLv > maxTableLv) {
+			return maxTableLv
+		}
+		return capLv
 	}
-	return 0
+	return maxTableLv
 }
 
 func (s *Service) MountInfoForLogin(ctx context.Context, charID int64) string {

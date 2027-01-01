@@ -75,9 +75,6 @@ func (r *classQuestMemFeatureRepo) ListPetFeatureStates(context.Context, int64) 
 func (r *classQuestMemFeatureRepo) UpsertPetFeatureState(context.Context, *domainfeature.PetFeatureState) error {
 	return nil
 }
-func (r *classQuestMemFeatureRepo) GetActiveMount(context.Context, int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
-}
 func (r *classQuestMemFeatureRepo) PPVEChallengeNextFloor(context.Context, int64, int, int, string) (*domainfeature.PPVEChallengeResult, error) {
 	return nil, nil
 }

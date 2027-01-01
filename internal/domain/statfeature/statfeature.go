@@ -91,14 +91,6 @@ type PetFeatureState struct {
 	State      map[string]interface{}
 }
 
-type ActiveMount struct {
-	CharacterID int64
-	MountID     int
-	Level       int
-	Experience  int64
-	IsActive    bool
-}
-
 type PPVEChallengeResult struct {
 	NewFloor     int
 	FreeTime     int
@@ -126,6 +118,5 @@ type Repository interface {
 	UpsertCharacterFeatureState(ctx context.Context, state *CharacterFeatureState) error
 	ListPetFeatureStates(ctx context.Context, petID int64) ([]*PetFeatureState, error)
 	UpsertPetFeatureState(ctx context.Context, state *PetFeatureState) error
-	GetActiveMount(ctx context.Context, charID int64) (*ActiveMount, error)
 	PPVEChallengeNextFloor(ctx context.Context, charID int64, maxFloor int, freeChallenges int, today string) (*PPVEChallengeResult, error)
 }

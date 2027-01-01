@@ -48,6 +48,7 @@ import (
 	appfestival "mcgame-server/internal/application/festival"
 	appfishing "mcgame-server/internal/application/fishing"
 	appflop "mcgame-server/internal/application/floppass"
+	appgiftcode "mcgame-server/internal/application/giftcode"
 	appgolddigging "mcgame-server/internal/application/golddigging"
 	appgroup "mcgame-server/internal/application/group"
 	appguild "mcgame-server/internal/application/guild"
@@ -971,6 +972,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	mountService.SetRateProvider(rateAdapter)
 	authHandler.SetMountService(mountService)
 	mountHandler := mounthandler.NewHandler(mountService, log)
+	mountHandler.SetStatRefreshDeps(charService, itemService)
 	mountHandler.RegisterHandlers(dispatcher)
 	mountHandler.SetSceneBroadcaster(rtmpServer.GetSceneManager())
 	mountHandler.RegisterRiding(dispatcher, petHandler.BeginMounting, nil)
@@ -1120,7 +1122,11 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	rewardDelivery := apprewards.NewDelivery(p5ItemAdapter, log)
 
 	combatHandler.SetStatFeatureRepo(statFeatureRepo)
-	combatHandler.SetGiftCodeRepo(phase5PVERepo)
+	giftCodeRepo := postgres.NewGiftCodeRepository(gameDb)
+	giftCodeService := appgiftcode.NewService(giftCodeRepo, charService, itemService, gameDataManager, log)
+	giftCodeService.SetGuildContribSync(guildService)
+	giftCodeService.SetPlayerSaver(playerCache)
+	combatHandler.SetGiftCodeService(giftCodeService)
 
 	pkRoomService := apppk.NewRoomService(phase5PVPRepo, characterRepo, log)
 	combatService.SetTeamPVPEndRecorder(pkRoomService)
@@ -1348,6 +1354,10 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	var mirageHandler *miragehandler.Handler
 	var achillesHandler *achilleshandler.Handler
 	var asuraHandler *asurahandler.Handler
+	expirySweeper := itemhandler.NewExpirySweeper(rtmpServer, itemHandler, log)
+	expirySweeper.SetPetPurger(petService)
+	expirySweeper.SetMountPurger(mountService)
+	expirySweeper.SetInBattleCheck(combatHandler.IsCharacterInBattle)
 	combatHandler.SetPostBattleClearHook(func(ctx context.Context, charID int64) {
 		sunkenHandler.AfterBattle(ctx, charID)
 		skyParkHandler.AfterBattle(ctx, charID)
@@ -1363,6 +1373,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		zombieLairHandler.AfterBattle(ctx, charID)
 		angelHandler.AfterBattle(ctx, charID)
 		dungeonLifecycle.FlushPendingEvictAfterBattle(ctx, charID)
+		expirySweeper.SweepCharacterByID(ctx, charID)
 	})
 	authHandler.SetStageLoginHook(func(ctx *rtmp.RPCContext, char *domainchar.Character) {
 		instanceHandler.HandleStageLogin(ctx, char)
@@ -1595,6 +1606,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	lifecycleCtx, lifecycleCancel := context.WithCancel(context.Background())
 	defer lifecycleCancel()
 	eventLifecycleScheduler.Start(lifecycleCtx)
+	expirySweeper.Run(lifecycleCtx)
 	go sunkenHandler.Run(lifecycleCtx)
 	go skyParkHandler.Run(lifecycleCtx)
 	go zombieLairHandler.Run(lifecycleCtx)

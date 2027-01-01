@@ -56,8 +56,9 @@ export const API_MESSAGES = {
         tilesLoadFailed: "Failed to load map data",
     },
     giftCodes: {
-        giftCodeLengthInvalid: "gift code must be 4-64 chars",
-        giftCodeCharactersInvalid: "gift code contains invalid characters",
+        giftCodeLengthInvalid: "Mã quà tặng phải dài từ 6 đến 12 ký tự.",
+        giftCodeCharactersInvalid:
+            "Mã quà tặng chỉ được chứa chữ hoa A–Z và số 0–9.",
         campaignKeyTooLong: "campaign key too long",
         campaignKeyCharactersInvalid:
             "campaign key contains invalid characters",

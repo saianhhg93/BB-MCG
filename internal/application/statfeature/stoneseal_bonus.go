@@ -30,7 +30,19 @@ func (s *Service) applyStoneSealBonus(
 		return
 	}
 
-	worn := buildEquippedItemsByEquipSid(equipped)
+	nowMs := s.now().UnixMilli()
+	active := make([]*domainitem.Item, 0, len(equipped))
+	for _, eq := range equipped {
+		if eq == nil || domainitem.IsExpiredAt(eq, nowMs) {
+			continue
+		}
+		active = append(active, eq)
+	}
+	if len(active) == 0 {
+		return
+	}
+
+	worn := buildEquippedItemsByEquipSid(active)
 	applySteleStones(state, worn, s.gameDataManager, bonuses)
 
 	addBlock := computeStoneSealAddBlock(state, worn, s.gameDataManager)

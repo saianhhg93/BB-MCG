@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	appchar "mcgame-server/internal/application/character"
+	appgiftcode "mcgame-server/internal/application/giftcode"
 	domainauth "mcgame-server/internal/domain/auth"
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
@@ -77,9 +78,6 @@ func (r *p5FeatureRepo) ListPetFeatureStates(context.Context, int64) ([]*domainf
 func (r *p5FeatureRepo) UpsertPetFeatureState(context.Context, *domainfeature.PetFeatureState) error {
 	return nil
 }
-func (r *p5FeatureRepo) GetActiveMount(context.Context, int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
-}
 func (r *p5FeatureRepo) PPVEChallengeNextFloor(context.Context, int64, int, int, string) (*domainfeature.PPVEChallengeResult, error) {
 	return nil, nil
 }
@@ -106,20 +104,39 @@ type p5GiftCodeRepo struct {
 	used map[string]bool
 }
 
-func (r *p5GiftCodeRepo) RedeemGiftCode(_ context.Context, code string, _ int64) (bool, error) {
-	if r.used[code] {
-		return false, nil
-	}
-	r.used[code] = true
-	return true, nil
+func (r *p5GiftCodeRepo) PreviewCampaignCode(_ context.Context, _ string, _ int64) (*appgiftcode.CampaignPreview, error) {
+	return &appgiftcode.CampaignPreview{OK: false, Reason: appgiftcode.ReasonNotFound}, nil
 }
 
-func (r *p5GiftCodeRepo) RedeemGiftCodeV2(_ context.Context, code string, _ int64) (bool, int64, int64, int, int, error) {
+func (r *p5GiftCodeRepo) RedeemCampaignCode(_ context.Context, _ string, _ int64) (*appgiftcode.CampaignRedeem, error) {
+	return &appgiftcode.CampaignRedeem{OK: false, Reason: appgiftcode.ReasonNotFound}, nil
+}
+
+func (r *p5GiftCodeRepo) RefundCampaignRedemption(_ context.Context, _ int64) (bool, error) {
+	return false, nil
+}
+
+func (r *p5GiftCodeRepo) PreviewLegacyCode(_ context.Context, code string, _ int64) (*appgiftcode.LegacyReward, error) {
 	if r.used[code] {
-		return false, 0, 0, 0, 0, nil
+		return &appgiftcode.LegacyReward{OK: false, Reason: appgiftcode.ReasonAlreadyRedeemed}, nil
+	}
+	return &appgiftcode.LegacyReward{OK: true, Reason: appgiftcode.ReasonOK, GoldBind: 50}, nil
+}
+
+func (r *p5GiftCodeRepo) RedeemLegacyCode(_ context.Context, code string, _ int64) (*appgiftcode.LegacyReward, error) {
+	if r.used[code] {
+		return &appgiftcode.LegacyReward{OK: false, Reason: appgiftcode.ReasonAlreadyRedeemed}, nil
 	}
 	r.used[code] = true
-	return true, 0, ucRewardGoldBind, 0, 0, nil
+	return &appgiftcode.LegacyReward{OK: true, Reason: appgiftcode.ReasonOK, GoldBind: 50}, nil
+}
+
+func (r *p5GiftCodeRepo) RefundLegacyCode(_ context.Context, code string, _ int64) (bool, error) {
+	if !r.used[code] {
+		return false, nil
+	}
+	delete(r.used, code)
+	return true, nil
 }
 
 func TestPhase5CombatBloodBagAndStubs(t *testing.T) {
@@ -140,7 +157,7 @@ func TestPhase5CombatBloodBagAndStubs(t *testing.T) {
 
 	h := NewHandler(nil, nil, charSvc, nil, nil, nil, accRepo, zap.NewNop())
 	h.SetStatFeatureRepo(featRepo)
-	h.SetGiftCodeRepo(giftRepo)
+	h.SetGiftCodeService(appgiftcode.NewService(giftRepo, charSvc, nil, nil, zap.NewNop()))
 
 	conn := rtmp.NewConnection(1, nil, nil, zap.NewNop())
 	conn.SetCharacter("10")
@@ -175,8 +192,8 @@ func TestPhase5CombatBloodBagAndStubs(t *testing.T) {
 
 	_, _ = h.RedeemGiftCodeRPC(ctx, []interface{}{"VIPCODE1"})
 	_, _ = h.RedeemGiftCodeRPC(ctx, []interface{}{"VIPCODE1"})
-	if char.GoldBind != ucRewardGoldBind {
-		t.Fatalf("uc expected one-time %d GoldBind, got %d", ucRewardGoldBind, char.GoldBind)
+	if charRepo.c.GoldBind != 50 {
+		t.Fatalf("uc expected one-time %d GoldBind, got %d", 50, charRepo.c.GoldBind)
 	}
 
 	inGuildMap, _ := h.InInstanceMap(ctx, []interface{}{float64(49)})

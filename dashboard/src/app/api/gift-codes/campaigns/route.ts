@@ -7,6 +7,14 @@ import {
     isNumericGiftCodeRewardType,
 } from "@/constants/gift-code-reward-types"
 import { HTTP_STATUS } from "@/constants/http-status"
+import {
+    GIFTCODE_DEFAULT_PREFIX,
+    GIFTCODE_DEFAULT_TOTAL_LENGTH,
+    GIFTCODE_MAX_GENERATE_COUNT,
+    generateGiftCodeWithTotalLength,
+    validateGiftCode,
+    validateGiftCodeGenerator,
+} from "@/lib/gift-code-validation"
 import { readAdminSessionFromRequest } from "@/lib/server/admin-session"
 import { createClient } from "@/lib/supabase/server"
 
@@ -140,8 +148,15 @@ type SupabaseClient = Awaited<ReturnType<typeof createClient>>
 const defaultGiftCodeListLimit = 50
 const maxGiftCodeListLimit = 200
 const defaultGiftCodeMaxUses = 1
-const defaultGiftCodeGenLength = 12
-const maxGiftCodeGenerateCount = 500
+const defaultGiftCodeGenLength = GIFTCODE_DEFAULT_TOTAL_LENGTH
+const maxGiftCodeGenerateCount = GIFTCODE_MAX_GENERATE_COUNT
+
+class GiftCodeValidationError extends Error {
+    constructor(message: string) {
+        super(message)
+        this.name = "GiftCodeValidationError"
+    }
+}
 
 export const dynamic = "force-dynamic"
 
@@ -164,14 +179,13 @@ function formatRFC3339(value: Date | string | null | undefined): string {
 }
 
 function normalizeGiftCode(raw: string): string {
-    const code = raw.trim().toUpperCase()
-    if (code.length < 4 || code.length > 64) {
-        throw new Error(API_MESSAGES.giftCodes.giftCodeLengthInvalid)
+    const check = validateGiftCode(raw)
+    if (!check.valid) {
+        throw new GiftCodeValidationError(
+            check.reason || API_MESSAGES.giftCodes.giftCodeLengthInvalid
+        )
     }
-    if (!/^[A-Z0-9_-]+$/.test(code)) {
-        throw new Error(API_MESSAGES.giftCodes.giftCodeCharactersInvalid)
-    }
-    return code
+    return check.normalized
 }
 
 function slugifyGiftCodeCampaignKey(raw: string): string {
@@ -351,15 +365,9 @@ function compileGiftCodeRewards(
     })
 }
 
-function generateGiftCodeValue(prefix: string, randomLen: number): string {
-    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-    const length = randomLen > 0 ? randomLen : defaultGiftCodeGenLength
-
-    let code = prefix
-    for (let i = 0; i < length; i++) {
-        code += alphabet[randomInt(alphabet.length)]
-    }
-    return code
+function generateGiftCodeValue(prefix: string, totalLength: number): string {
+    const length = totalLength > 0 ? totalLength : defaultGiftCodeGenLength
+    return generateGiftCodeWithTotalLength(prefix, length, randomInt)
 }
 
 function resolveGiftCodeValues(
@@ -397,22 +405,24 @@ function resolveGiftCodeValues(
     }
 
     const count = parseInteger(generateSpec?.count, 0)
-    if (count <= 0 || count > maxGiftCodeGenerateCount) {
-        throw new Error(
-            API_MESSAGE_BUILDERS.giftCodes.generateCountOutOfRange(
-                maxGiftCodeGenerateCount
-            )
+    const length = parseInteger(generateSpec?.length, defaultGiftCodeGenLength)
+    const rawPrefix =
+        generateSpec?.prefix === undefined
+            ? GIFTCODE_DEFAULT_PREFIX
+            : String(generateSpec.prefix)
+    const genCheck = validateGiftCodeGenerator(rawPrefix, length, count)
+    if (!genCheck.valid) {
+        throw new GiftCodeValidationError(
+            genCheck.reason ||
+                API_MESSAGE_BUILDERS.giftCodes.generateCountOutOfRange(
+                    maxGiftCodeGenerateCount
+                )
         )
     }
-
-    const length = parseInteger(generateSpec?.length, defaultGiftCodeGenLength)
-    const prefix = String(generateSpec?.prefix || "")
-        .trim()
-        .toUpperCase()
     const generated = new Set<string>()
 
     while (generated.size < count) {
-        generated.add(generateGiftCodeValue(prefix, length))
+        generated.add(generateGiftCodeValue(genCheck.prefix, length))
     }
 
     return Array.from(generated)
@@ -722,7 +732,11 @@ function mapDatabaseError(error: unknown): {
     }
 }
 
-function isInvalidRequestMessage(message: string): boolean {
+function isInvalidRequestMessage(error: unknown): boolean {
+    if (error instanceof GiftCodeValidationError) {
+        return true
+    }
+    const message = error instanceof Error ? error.message : String(error || "")
     return (
         message.includes("required") ||
         message.includes("invalid") ||
@@ -1109,7 +1123,7 @@ export async function PUT(request: NextRequest) {
                 )
             }
 
-            if (isInvalidRequestMessage(error.message)) {
+            if (isInvalidRequestMessage(error)) {
                 return NextResponse.json(
                     {
                         ok: false,
@@ -1419,7 +1433,7 @@ export async function POST(request: NextRequest) {
         )
     } catch (error) {
         if (error instanceof Error) {
-            if (isInvalidRequestMessage(error.message)) {
+            if (isInvalidRequestMessage(error)) {
                 return NextResponse.json(
                     {
                         ok: false,

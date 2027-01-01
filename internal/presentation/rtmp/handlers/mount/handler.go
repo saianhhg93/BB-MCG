@@ -12,17 +12,37 @@ import (
 	"errors"
 	"strconv"
 
+	appchar "mcgame-server/internal/application/character"
 	appmount "mcgame-server/internal/application/mount"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
 	"go.uber.org/zap"
 )
 
 type Handler struct {
-	service    *appmount.Service
-	scene      SceneBroadcaster
-	appearance DismountAppearance
-	logger     *zap.Logger
+	service     *appmount.Service
+	charService *appchar.Service
+	itemService rtmputils.StatRefreshService
+	scene       SceneBroadcaster
+	appearance  DismountAppearance
+	logger      *zap.Logger
+}
+
+func (h *Handler) SetStatRefreshDeps(charService *appchar.Service, itemService rtmputils.StatRefreshService) {
+	h.charService = charService
+	h.itemService = itemService
+}
+
+func (h *Handler) refreshStats(ctx *rtmp.RPCContext, charID int64) {
+	if h.charService == nil || ctx == nil || ctx.Connection == nil {
+		return
+	}
+	char, err := h.charService.GetByID(ctx.Context, charID)
+	if err != nil || char == nil {
+		return
+	}
+	rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
 }
 
 func NewHandler(service *appmount.Service, logger *zap.Logger) *Handler {
@@ -82,6 +102,7 @@ func (h *Handler) AddMountExp(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return rtmp.ErrorToResponse(err), nil
 	}
 	_ = ctx.Connection.SendCallback("onAddMountExp", payload)
+	h.refreshStats(ctx, charID)
 	return nil, nil
 }
 
@@ -95,6 +116,9 @@ func (h *Handler) AddMountUpExp(ctx *rtmp.RPCContext, args []interface{}) (inter
 		return rtmp.ErrorToResponse(err), nil
 	}
 	_ = ctx.Connection.SendCallback("onAddMountExp", payload)
+	if _, evolved := payload["upLv"]; evolved {
+		h.refreshStats(ctx, charID)
+	}
 	return nil, nil
 }
 
@@ -114,6 +138,7 @@ func (h *Handler) RenewMount(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	if err != nil {
 		return rtmp.ErrorToResponse(err), nil
 	}
+	h.refreshStats(ctx, charID)
 	return map[string]interface{}{"id": dressID, "time": expiry}, nil
 }
 

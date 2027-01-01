@@ -39,9 +39,9 @@ func (t *medalCaptureTransport) WriteCommandSync(ctx context.Context, method str
 }
 
 func (t *medalCaptureTransport) WriteResult(context.Context, int64, interface{}) error { return nil }
-func (t *medalCaptureTransport) WriteError(context.Context, int64, error) error       { return nil }
-func (t *medalCaptureTransport) Kind() string                                         { return "ws" }
-func (t *medalCaptureTransport) Close() error                                         { return nil }
+func (t *medalCaptureTransport) WriteError(context.Context, int64, error) error        { return nil }
+func (t *medalCaptureTransport) Kind() string                                          { return "ws" }
+func (t *medalCaptureTransport) Close() error                                          { return nil }
 
 func (t *medalCaptureTransport) hasStatPush() bool {
 	t.mu.Lock()
@@ -61,7 +61,7 @@ func (t *medalCaptureTransport) hasStatPush() bool {
 
 type medalStatRefreshStub struct{}
 
-func (medalStatRefreshStub) ApplyCharacterElementState(context.Context, *domainchar.Character) {}
+func (medalStatRefreshStub) ApplyCharacterElementState(context.Context, *domainchar.Character)  {}
 func (medalStatRefreshStub) ApplyCharacterMakerSetState(context.Context, *domainchar.Character) {}
 func (medalStatRefreshStub) AggregateEquipmentStats(context.Context, int64) domainchar.EquipmentStatBonuses {
 	b := domainchar.NewEquipmentStatBonuses()
@@ -104,9 +104,6 @@ func (f *medalFeatureRepo) ListPetFeatureStates(context.Context, int64) ([]*doma
 }
 func (f *medalFeatureRepo) UpsertPetFeatureState(context.Context, *domainfeature.PetFeatureState) error {
 	return nil
-}
-func (f *medalFeatureRepo) GetActiveMount(context.Context, int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
 }
 func (f *medalFeatureRepo) PPVEChallengeNextFloor(context.Context, int64, int, int, string) (*domainfeature.PPVEChallengeResult, error) {
 	return nil, nil

@@ -21,7 +21,7 @@ type mytcStatRefreshStub struct {
 	bonus int
 }
 
-func (s *mytcStatRefreshStub) ApplyCharacterElementState(context.Context, *domainchar.Character) {}
+func (s *mytcStatRefreshStub) ApplyCharacterElementState(context.Context, *domainchar.Character)  {}
 func (s *mytcStatRefreshStub) ApplyCharacterMakerSetState(context.Context, *domainchar.Character) {}
 func (s *mytcStatRefreshStub) AggregateEquipmentStats(context.Context, int64) domainchar.EquipmentStatBonuses {
 	b := domainchar.NewEquipmentStatBonuses()
@@ -67,9 +67,6 @@ func (r *mytcFeatureRepo) ListPetFeatureStates(context.Context, int64) ([]*domai
 }
 func (r *mytcFeatureRepo) UpsertPetFeatureState(context.Context, *domainfeature.PetFeatureState) error {
 	return nil
-}
-func (r *mytcFeatureRepo) GetActiveMount(context.Context, int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
 }
 func (r *mytcFeatureRepo) PPVEChallengeNextFloor(context.Context, int64, int, int, string) (*domainfeature.PPVEChallengeResult, error) {
 	return nil, nil

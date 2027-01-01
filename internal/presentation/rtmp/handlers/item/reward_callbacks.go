@@ -128,6 +128,9 @@ func resultNeedsInitViewProp(result map[string]interface{}) bool {
 	if result["unlocked_mystery_codex"] != nil {
 		return true
 	}
+	if mounts, ok := result["granted_mounts"].([]appitem.GrantedMountResult); ok && len(mounts) > 0 {
+		return true
+	}
 	if grants, ok := result["granted_currencies"].([]appitem.GrantedCurrencyResult); ok {
 		for _, grant := range grants {
 			if grant.ClientKey == "spirituality" && grant.Delta > 0 {

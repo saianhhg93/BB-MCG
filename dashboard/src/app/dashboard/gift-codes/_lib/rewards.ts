@@ -70,9 +70,9 @@ export function createDefaultGiftCodeForm(): GiftCodeFormState {
         maxTotalUses: "0",
         maxUsesPerPlayer: "1",
         codeMaxUses: "1",
-        generatePrefix: "",
+        generatePrefix: "G",
         generateCount: "",
-        generateLength: "8",
+        generateLength: "12",
         createdBy: "admin-dashboard",
         codesText: "",
         rewards: [
@@ -199,9 +199,9 @@ export function mapCampaignToForm(
         maxTotalUses: String(campaign.maxTotalUses),
         maxUsesPerPlayer: String(campaign.maxUsesPerPlayer),
         codeMaxUses,
-        generatePrefix: "",
+        generatePrefix: "G",
         generateCount: "",
-        generateLength: "8",
+        generateLength: "12",
         createdBy: campaign.createdBy || "admin-dashboard",
         codesText: codes.map(item => item.code).join("\n"),
         rewards:

@@ -2,8 +2,6 @@
 package pet
 
 import (
-	"fmt"
-
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 )
@@ -65,15 +63,8 @@ func (h *Handler) PetEquipOff(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return rtmp.ErrorToResponse(err), nil
 	}
 
-	slotKey := fmt.Sprintf("equ%d", result.Slot)
-	_ = ctx.Connection.SendCallback("onMoveItem", float64(result.Move.FromSID), float64(result.Move.ToSID), float64(result.Move.ItemID))
-	_ = ctx.Connection.SendCallback("onUpdatePet", float64(result.Pet.ID), slotKey, float64(0))
-	rtmputils.SendPetSkillSlots(ctx.Connection, result.Pet, result.Slot)
-	sendPetPropRefresh(ctx, result.Pet)
-	_ = ctx.Connection.SendCallback("onPetEquipOff", map[string]interface{}{
-		"pid": result.Pet.ID,
-		"pos": result.Slot,
-		"sid": result.ItemID,
+	rtmputils.SendPetEquipRemovalCallbacks(ctx.Connection, result.Pet, result.Slot, result.ItemID, func() {
+		_ = ctx.Connection.SendCallback("onMoveItem", float64(result.Move.FromSID), float64(result.Move.ToSID), float64(result.Move.ItemID))
 	})
 
 	return map[string]interface{}{"success": true}, nil

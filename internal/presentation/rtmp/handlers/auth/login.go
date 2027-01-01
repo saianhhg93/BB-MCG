@@ -145,6 +145,30 @@ func (h *Handler) ChooseCharacter(ctx *rtmp.RPCContext, args []interface{}) (int
 		}
 	}
 
+	var expiredNames []string
+	if h.itemService != nil {
+		if purged, pErr := h.itemService.PurgeExpiredEquipped(ctx.Context, char.ID); pErr != nil {
+			h.logger.Warn("ChooseCharacter: expired equipped purge failed",
+				zap.Int64("character_id", char.ID),
+				zap.Error(pErr))
+		} else {
+			for _, p := range purged {
+				expiredNames = append(expiredNames, p.Name)
+			}
+		}
+	}
+	if h.petService != nil {
+		if purgedPet, pErr := h.petService.PurgeExpiredPetEquipment(ctx.Context, char.ID); pErr != nil {
+			h.logger.Warn("ChooseCharacter: expired pet gear purge failed",
+				zap.Int64("character_id", char.ID),
+				zap.Error(pErr))
+		} else {
+			for _, p := range purgedPet {
+				expiredNames = append(expiredNames, p.Name)
+			}
+		}
+	}
+
 	if h.artifactSkills != nil {
 		if err := h.artifactSkills.Sync(ctx.Context, char.ID); err != nil {
 			h.logger.Warn("ChooseCharacter: divine artifact skills not updated", zap.Int64("character_id", char.ID), zap.Error(err))
@@ -168,6 +192,9 @@ func (h *Handler) ChooseCharacter(ctx *rtmp.RPCContext, args []interface{}) (int
 		h.stageLoginHook(ctx, char)
 	}
 	h.pushPMExpChangeCallbacks(ctx, pmExpChange)
+	for _, name := range expiredNames {
+		_ = ctx.Connection.SendCallback("onSystemMidMsg", fmt.Sprintf("%s của bạn đã hết hạn!", name))
+	}
 
 	return nil, nil
 }

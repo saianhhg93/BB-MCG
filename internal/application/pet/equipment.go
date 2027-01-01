@@ -54,6 +54,9 @@ func (s *Service) EquipPetItem(ctx context.Context, charID int64, petID int64, i
 	if !item.IsEquipment() || item.SlotType != domainitem.SlotTypeBag {
 		return nil, pkgerrors.ErrCannotEquip
 	}
+	if domainitem.IsExpiredAt(item, s.now().UnixMilli()) {
+		return nil, newPetOperationError("Trang bị đã hết hạn!", pkgerrors.ErrItemExpired)
+	}
 
 	template := s.gameDataManager.GetEquipment(item.TemplateID)
 	if err := petEquipRejection(p, template, s.petSkillClassID(p)); err != nil {
@@ -251,6 +254,7 @@ func (s *Service) syncPetEquipmentBonuses(ctx context.Context, p *domainpet.Pet)
 		return
 	}
 
+	nowMs := s.now().UnixMilli()
 	for slot := 1; slot <= domainpet.TotalPetEquipmentSlots; slot++ {
 		itemID := p.EquipmentItemID(slot)
 		if itemID <= 0 {
@@ -258,7 +262,7 @@ func (s *Service) syncPetEquipmentBonuses(ctx context.Context, p *domainpet.Pet)
 		}
 
 		item, err := s.itemRepo.FindByID(ctx, itemID)
-		if err != nil || item == nil || item.CharacterID != p.CharacterID {
+		if err != nil || item == nil || item.CharacterID != p.CharacterID || domainitem.IsExpiredAt(item, nowMs) {
 			continue
 		}
 

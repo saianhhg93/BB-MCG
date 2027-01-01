@@ -3,11 +3,13 @@ package statfeature
 
 import (
 	"context"
+	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
+	"mcgame-server/pkg/gametime"
 
 	"go.uber.org/zap"
 )
@@ -17,6 +19,7 @@ type Service struct {
 	itemRepo        domainitem.Repository
 	charRepo        domainchar.Repository
 	gameDataManager *gamedata.Manager
+	nowFunc         func() time.Time
 	logger          *zap.Logger
 }
 
@@ -39,8 +42,19 @@ func (s *Service) SetGameDataManager(mgr *gamedata.Manager) {
 	s.gameDataManager = mgr
 }
 
+func (s *Service) SetNowFunc(fn func() time.Time) {
+	s.nowFunc = fn
+}
+
+func (s *Service) now() time.Time {
+	if s != nil && s.nowFunc != nil {
+		return s.nowFunc()
+	}
+	return gametime.Now()
+}
+
 func (s *Service) BuildCharacterLoginState(ctx context.Context, charID int64) (map[string]interface{}, error) {
-	progression, featureStates, _, err := s.loadCharacterState(ctx, charID)
+	progression, featureStates, err := s.loadCharacterState(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
@@ -104,7 +118,7 @@ func (s *Service) GetCharacterLoginBlobs(ctx context.Context, charID int64, equi
 	if s == nil || s.repo == nil {
 		return BuildLoginBlobs(map[string]map[string]interface{}{}, nil, nil, nil), nil
 	}
-	progression, featureStates, _, err := s.loadCharacterState(ctx, charID)
+	progression, featureStates, err := s.loadCharacterState(ctx, charID)
 	if err != nil {
 		return LoginBlobs{}, err
 	}
@@ -115,27 +129,22 @@ func (s *Service) GetCharacterLoginBlobs(ctx context.Context, charID int64, equi
 	return BuildLoginBlobs(featureStates, progression, buildEquippedItemsByEquipSid(equippedItems), accessor), nil
 }
 
-func (s *Service) loadCharacterState(ctx context.Context, charID int64) (*domainfeature.CharacterProgression, map[string]map[string]interface{}, *domainfeature.ActiveMount, error) {
+func (s *Service) loadCharacterState(ctx context.Context, charID int64) (*domainfeature.CharacterProgression, map[string]map[string]interface{}, error) {
 	if s == nil || s.repo == nil {
-		return nil, map[string]map[string]interface{}{}, nil, nil
+		return nil, map[string]map[string]interface{}{}, nil
 	}
 
 	progression, err := s.repo.GetCharacterProgression(ctx, charID)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, err
 	}
 
 	states, err := s.repo.ListCharacterFeatureStates(ctx, charID)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, err
 	}
 
-	activeMount, err := s.repo.GetActiveMount(ctx, charID)
-	if err != nil {
-		return nil, nil, nil, err
-	}
-
-	return progression, buildCharacterStateMap(states), activeMount, nil
+	return progression, buildCharacterStateMap(states), nil
 }
 
 func (s *Service) loadPetState(ctx context.Context, petID int64) (map[string]map[string]interface{}, error) {

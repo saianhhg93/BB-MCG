@@ -169,9 +169,6 @@ func (r *fix84NPCMemFeatureRepo) ListPetFeatureStates(context.Context, int64) ([
 func (r *fix84NPCMemFeatureRepo) UpsertPetFeatureState(context.Context, *domainfeature.PetFeatureState) error {
 	return nil
 }
-func (r *fix84NPCMemFeatureRepo) GetActiveMount(context.Context, int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
-}
 func (r *fix84NPCMemFeatureRepo) PPVEChallengeNextFloor(context.Context, int64, int, int, string) (*domainfeature.PPVEChallengeResult, error) {
 	return nil, nil
 }

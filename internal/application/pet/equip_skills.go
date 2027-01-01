@@ -22,6 +22,7 @@ func (s *Service) syncPetEquipSkills(ctx context.Context, p *domainpet.Pet) {
 	if p == nil || s.itemRepo == nil || s.gameDataManager == nil {
 		return
 	}
+	nowMs := s.now().UnixMilli()
 	colors := map[string]int{}
 	for _, slot := range []int{domainpet.AttributeOneEquipSlot, domainpet.AttributeTwoEquipSlot} {
 		itemID := p.EquipmentItemID(slot)
@@ -29,7 +30,7 @@ func (s *Service) syncPetEquipSkills(ctx context.Context, p *domainpet.Pet) {
 			continue
 		}
 		item, err := s.itemRepo.FindByID(ctx, itemID)
-		if err != nil || item == nil || item.CharacterID != p.CharacterID {
+		if err != nil || item == nil || item.CharacterID != p.CharacterID || domainitem.IsExpiredAt(item, nowMs) {
 			continue
 		}
 		if code := s.petEquSkillCode(item); code != "" {

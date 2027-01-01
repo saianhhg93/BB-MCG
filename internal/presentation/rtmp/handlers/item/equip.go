@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strconv"
 
+	appitem "mcgame-server/internal/application/item"
 	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	domainmw "mcgame-server/internal/domain/magicweapon"
@@ -120,8 +121,12 @@ func (h *Handler) EquipOn(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 
 	displaced, err := h.itemService.EquipItem(ctx.Context, characterID, itemID, domainitem.EquipSlot(slotID))
 	if err != nil {
-		if pkgerrors.Is(err, pkgerrors.ErrInsufficientLevel) && ctx.Connection != nil {
-			_ = ctx.Connection.SendCallback("onSystemMidMsgOrNote", "Cấp độ không đủ!")
+		if ctx.Connection != nil {
+			if pkgerrors.Is(err, pkgerrors.ErrInsufficientLevel) {
+				_ = ctx.Connection.SendCallback("onSystemMidMsgOrNote", "Cấp độ không đủ!")
+			} else if pkgerrors.Is(err, pkgerrors.ErrItemExpired) {
+				_ = ctx.Connection.SendCallback("onSystemMidMsg", "Trang bị đã hết hạn!")
+			}
 		}
 		return rtmp.ErrorToResponse(err), nil
 	}
@@ -205,15 +210,8 @@ func (h *Handler) EquipOff(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		h.logger.Error("Failed to unequip item", zap.Error(err))
 		return nil, err
 	}
-	if ctx.Connection != nil && h.isFlyerEquipChange(int(targetSlot), unequipped) {
-		ctx.Connection.SetFlying(false)
-	}
 	if unequipID == -1 {
 		unequipID = unequipped.ID
-	}
-
-	if domainmw.IsAnyMWPosition(int(targetSlot) + 1) {
-		h.syncArtifactSkills(ctx, characterID, 0)
 	}
 
 	if len(args) >= 2 {
@@ -225,16 +223,12 @@ func (h *Handler) EquipOff(ctx *rtmp.RPCContext, args []interface{}) (interface{
 			}
 		}
 	}
-	char, _ := h.charService.GetByID(ctx.Context, characterID)
-	ctx.Connection.SendCallback("onMoveItem", float64(oldSid), float64(unequipped.CalculateSID()), float64(unequipID))
 
-	if char != nil {
-		h.syncHPMPAfterEquipChange(ctx.Context, ctx.Connection, char)
-		refreshed := rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
-		ctx.Connection.SendCallback("onEquipActiveList", h.itemService.BuildEquipActiveList(ctx.Context, characterID))
-		h.sendUnequipAppearanceCallbacks(ctx, refreshed, unequipped)
-		ctx.Connection.SendCallback("stoneSealOnEquipChange")
-	}
+	h.finishEquipRemoval(ctx, characterID, int(targetSlot), unequipped, func() {
+		if ctx.Connection != nil {
+			ctx.Connection.SendCallback("onMoveItem", float64(oldSid), float64(unequipped.CalculateSID()), float64(unequipID))
+		}
+	})
 
 	h.logger.Info("Item unequipped",
 		zap.Int64("character_id", characterID),
@@ -244,4 +238,37 @@ func (h *Handler) EquipOff(ctx *rtmp.RPCContext, args []interface{}) (interface{
 	h.checkBagCapacityWarning(ctx, characterID)
 
 	return nil, nil
+}
+
+func (h *Handler) finishEquipRemoval(ctx *rtmp.RPCContext, charID int64, slotIndex int, removed *domainitem.Item, sendSlotCallback func()) {
+	if sendSlotCallback != nil {
+		sendSlotCallback()
+	}
+	if ctx != nil && ctx.Connection != nil && h.isFlyerEquipChange(slotIndex, removed) {
+		ctx.Connection.SetFlying(false)
+	}
+	if domainmw.IsAnyMWPosition(slotIndex + 1) {
+		h.syncArtifactSkills(ctx, charID, 0)
+	}
+	if h.charService == nil || ctx == nil || ctx.Connection == nil {
+		return
+	}
+	char, _ := h.charService.GetByID(ctx.Context, charID)
+	if char != nil {
+		h.syncHPMPAfterEquipChange(ctx.Context, ctx.Connection, char)
+		refreshed := rtmputils.RefreshAndPushCharacterStats(ctx, h.itemService, char)
+		ctx.Connection.SendCallback("onEquipActiveList", h.itemService.BuildEquipActiveList(ctx.Context, charID))
+		h.sendUnequipAppearanceCallbacks(ctx, refreshed, removed)
+		ctx.Connection.SendCallback("stoneSealOnEquipChange")
+	}
+}
+
+func (h *Handler) NotifyExpiredEquippedDeleted(ctx *rtmp.RPCContext, charID int64, purged appitem.PurgedEquipment) {
+	if ctx == nil || ctx.Connection == nil || purged.Item == nil {
+		return
+	}
+	h.finishEquipRemoval(ctx, charID, purged.SlotIndex, purged.Item, func() {
+		_ = ctx.Connection.SendCallback("onDelCharactorSlot", float64(purged.Item.ID), float64(purged.SID))
+	})
+	_ = ctx.Connection.SendCallback("onSystemMidMsg", fmt.Sprintf("%s của bạn đã hết hạn!", purged.Name))
 }

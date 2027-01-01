@@ -36,9 +36,9 @@ func (t *mgFix27Transport) WriteCommandSync(_ context.Context, m string, a []int
 	return t.WriteCommand(context.Background(), m, a)
 }
 func (t *mgFix27Transport) WriteResult(context.Context, int64, interface{}) error { return nil }
-func (t *mgFix27Transport) WriteError(context.Context, int64, error) error       { return nil }
-func (t *mgFix27Transport) Kind() string                                        { return "mock" }
-func (t *mgFix27Transport) Close() error                                        { return nil }
+func (t *mgFix27Transport) WriteError(context.Context, int64, error) error        { return nil }
+func (t *mgFix27Transport) Kind() string                                          { return "mock" }
+func (t *mgFix27Transport) Close() error                                          { return nil }
 func (t *mgFix27Transport) find(m string) (mgFix27Cmd, bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -116,9 +116,6 @@ func (r *mgFix27FeatRepo) ListPetFeatureStates(context.Context, int64) ([]*domai
 }
 func (r *mgFix27FeatRepo) UpsertPetFeatureState(context.Context, *domainfeature.PetFeatureState) error {
 	return nil
-}
-func (r *mgFix27FeatRepo) GetActiveMount(context.Context, int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
 }
 func (r *mgFix27FeatRepo) PPVEChallengeNextFloor(context.Context, int64, int, int, string) (*domainfeature.PPVEChallengeResult, error) {
 	return nil, nil

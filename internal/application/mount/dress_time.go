@@ -20,7 +20,11 @@ func (s *Service) lockState(charID int64) func() {
 }
 
 func (s *Service) dressExpired(expiryMs int64) bool {
-	return expiryMs > permanentExpiry && expiryMs <= s.nowFunc().UnixMilli()
+	now := time.Now()
+	if s != nil && s.nowFunc != nil {
+		now = s.nowFunc()
+	}
+	return expiryMs > permanentExpiry && expiryMs <= now.UnixMilli()
 }
 
 func (s *Service) extendExpiry(currentMs int64, added time.Duration) int64 {
@@ -60,4 +64,34 @@ func (s *Service) AddDressTime(ctx context.Context, charID int64, dressID, minut
 		return 0, err
 	}
 	return expiry, nil
+}
+
+func (s *Service) PurgeExpiredDresses(ctx context.Context, charID int64) (bool, error) {
+	if s == nil || s.featureRepo == nil || charID <= 0 {
+		return false, nil
+	}
+	defer s.lockState(charID)()
+	state, err := s.loadState(ctx, charID)
+	if err != nil {
+		return false, err
+	}
+	removed := false
+	for id, expiry := range state.ExtraDresses {
+		if s.dressExpired(expiry) {
+			delete(state.ExtraDresses, id)
+			removed = true
+		}
+	}
+	if !removed {
+		return false, nil
+	}
+	if state.UseDress > 0 {
+		if _, owned := s.ownedDresses(state)[state.UseDress]; !owned {
+			state.UseDress = noDress
+		}
+	}
+	if err := s.saveState(ctx, charID, state); err != nil {
+		return false, err
+	}
+	return true, nil
 }

@@ -58,10 +58,6 @@ func (f *fakeRepo) UpsertPetFeatureState(_ context.Context, _ *domainfeature.Pet
 	return nil
 }
 
-func (f *fakeRepo) GetActiveMount(_ context.Context, _ int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
-}
-
 func (f *fakeRepo) PPVEChallengeNextFloor(_ context.Context, _ int64, _ int, _ int, _ string) (*domainfeature.PPVEChallengeResult, error) {
 	return nil, nil
 }
@@ -697,10 +693,6 @@ func (r *lockedRepo) ListPetFeatureStates(_ context.Context, _ int64) ([]*domain
 
 func (r *lockedRepo) UpsertPetFeatureState(_ context.Context, _ *domainfeature.PetFeatureState) error {
 	return nil
-}
-
-func (r *lockedRepo) GetActiveMount(_ context.Context, _ int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
 }
 
 func (r *lockedRepo) PPVEChallengeNextFloor(_ context.Context, _ int64, _ int, _ int, _ string) (*domainfeature.PPVEChallengeResult, error) {

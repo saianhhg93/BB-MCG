@@ -381,7 +381,7 @@ func (h *Handler) validateBeginFlying(ctx context.Context, characterID int64) er
 		return pkgerrors.ErrCannotEquip
 	}
 
-	equippedItems, err := h.itemService.GetEquipment(ctx, characterID)
+	equippedItems, err := h.itemService.GetActiveEquipment(ctx, characterID)
 	if err != nil {
 		return err
 	}

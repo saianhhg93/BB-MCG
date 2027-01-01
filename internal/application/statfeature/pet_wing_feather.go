@@ -5,6 +5,7 @@ import (
 	"context"
 	"strconv"
 
+	domainitem "mcgame-server/internal/domain/item"
 	domainpet "mcgame-server/internal/domain/pet"
 )
 
@@ -16,8 +17,9 @@ func (s *Service) applyCharWingPetFeatherBonuses(ctx context.Context, charID int
 	if err != nil {
 		return
 	}
+	nowMs := s.now().UnixMilli()
 	for _, eq := range equipped {
-		if eq == nil || eq.Properties == nil {
+		if eq == nil || eq.Properties == nil || domainitem.IsExpiredAt(eq, nowMs) {
 			continue
 		}
 		isWing := eq.SlotIndex == 22

@@ -13,6 +13,8 @@ import (
 
 var deletePaths = map[string]string{
 	"item/expiry.go:UseOrConsumePreferredItem":        "guarded",
+	"item/expiry_purge.go:PurgeExpiredEquipped":       "hard-deletes expired equipped gear per K6 after re-reading and verifying real expiry",
+	"item/gift_grant.go:RollbackGrantedStacks":        "takes back giftcode items when redemption fails mid-grant",
 	"item/ledger.go:Take":                             "guarded",
 	"item/ledger.go:Undo":                             "takes back a product that was just made",
 	"item/potion.go:FullRecoverByItem":                "only consumables",
@@ -31,6 +33,7 @@ var deletePaths = map[string]string{
 	"item/service.go:UseItem":                         "gear is put on, not used up",
 	"item/service.go:UseItemOnTarget":                 "guarded",
 	"item/use_multi.go:UseMultiItem":                  "only consumables",
+	"pet/expiry_purge.go:PurgeExpiredPetEquipment":    "hard-deletes expired equipped pet gear per K6 after re-reading and verifying real expiry",
 	"pet/material.go:consumeBagStack":                 "guarded",
 	"pet/skill_books.go:consumePetSkillBookItem":      "guarded in the caller",
 	"pet/skill_delete.go:consumePetSkillDeleteItem":   "guarded",

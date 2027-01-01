@@ -7,7 +7,7 @@
         "build": "next build",
         "start": "next start",
         "lint": "next lint",
-        "test": "node --test tests/access.test.ts tests/gm-events.test.ts tests/server-settings.test.ts tests/activity-schedule.test.ts tests/gold-digging.test.ts tests/item-facts.test.ts tests/item-categories.test.ts tests/item-options.test.ts tests/navigation.test.ts",
+        "test": "node --test tests/access.test.ts tests/gm-events.test.ts tests/server-settings.test.ts tests/activity-schedule.test.ts tests/gold-digging.test.ts tests/item-facts.test.ts tests/item-categories.test.ts tests/item-options.test.ts tests/navigation.test.ts tests/gift-code-validation.test.ts",
         "typecheck": "tsgo --noEmit",
         "typecheck:tsc": "tsc --noEmit",
         "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,css,scss,md}\"",

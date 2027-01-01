@@ -12,9 +12,9 @@ import (
 	domainitem "mcgame-server/internal/domain/item"
 	domainpet "mcgame-server/internal/domain/pet"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+	pkgstats "mcgame-server/internal/domain/stats"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
-	pkgstats "mcgame-server/internal/domain/stats"
 
 	"go.uber.org/zap"
 )
@@ -64,9 +64,6 @@ func (r *auditFeatureRepo) GetCharacterProgression(_ context.Context, _ int64) (
 }
 func (r *auditFeatureRepo) ListCharacterFeatureStates(_ context.Context, charID int64) ([]*domainfeature.CharacterFeatureState, error) {
 	return r.states[charID], nil
-}
-func (r *auditFeatureRepo) GetActiveMount(_ context.Context, _ int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
 }
 
 func mustRawRecords(t *testing.T, items []map[string]interface{}) []json.RawMessage {

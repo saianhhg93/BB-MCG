@@ -56,9 +56,6 @@ func (r *ppveFeatureRepo) GetCharacterProgression(ctx context.Context, charID in
 func (r *ppveFeatureRepo) UpsertCharacterSoulProgression(ctx context.Context, charID int64, soulLevel int, soulExp int64) error {
 	return nil
 }
-func (r *ppveFeatureRepo) GetActiveMount(ctx context.Context, charID int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
-}
 func (r *ppveFeatureRepo) PPVEChallengeNextFloor(ctx context.Context, charID int64, maxFloor int, freeChallenges int, today string) (*domainfeature.PPVEChallengeResult, error) {
 	return nil, nil
 }

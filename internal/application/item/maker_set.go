@@ -26,7 +26,7 @@ func (s *Service) CalculateMakerSet(ctx context.Context, charID int64) MakerSetR
 	if s == nil || s.itemRepo == nil {
 		return MakerSetResult{}
 	}
-	equipment, err := s.GetEquipment(ctx, charID)
+	equipment, err := s.GetActiveEquipment(ctx, charID)
 	if err != nil {
 		return MakerSetResult{}
 	}
@@ -116,7 +116,7 @@ func (s *Service) ApplyCharacterMakerSetState(ctx context.Context, char *charact
 	if s == nil || s.itemRepo == nil {
 		return
 	}
-	equipment, err := s.GetEquipment(ctx, char.ID)
+	equipment, err := s.GetActiveEquipment(ctx, char.ID)
 	if err != nil {
 		return
 	}

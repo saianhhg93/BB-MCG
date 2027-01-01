@@ -23,7 +23,7 @@ func (s *Service) AggregateEquipmentStats(ctx context.Context, charID int64) cha
 	}
 
 	if s.itemRepo != nil {
-		equipment, err := s.GetEquipment(ctx, charID)
+		equipment, err := s.GetActiveEquipment(ctx, charID)
 		if err != nil {
 			s.logger.Warn("AggregateEquipmentStats: failed to get equipment",
 				zap.Int64("character_id", charID),

@@ -46,9 +46,6 @@ func (r *fakeFeatureRepo) ListPetFeatureStates(ctx context.Context, petID int64)
 func (r *fakeFeatureRepo) UpsertPetFeatureState(ctx context.Context, state *domainfeature.PetFeatureState) error {
 	return nil
 }
-func (r *fakeFeatureRepo) GetActiveMount(ctx context.Context, charID int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
-}
 func (r *fakeFeatureRepo) PPVEChallengeNextFloor(ctx context.Context, charID int64, maxFloor int, freeChallenges int, today string) (*domainfeature.PPVEChallengeResult, error) {
 	return nil, nil
 }

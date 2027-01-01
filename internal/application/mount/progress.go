@@ -11,20 +11,24 @@ package mount
 import (
 	"context"
 	"math/rand"
-)
 
-const maxMountLevelProbe = 60
+	domainfeature "mcgame-server/internal/domain/statfeature"
+)
 
 func (s *Service) computeLevel(exp int, upLv int) int {
 	if s.gameData == nil {
 		return 0
 	}
+	maxTableLv := domainfeature.MaxMountLevel(s.gameData)
 	level := 0
-	for lvl := 0; lvl <= maxMountLevelProbe; lvl++ {
+	for lvl := 0; lvl <= maxTableLv; lvl++ {
 		row := s.gameData.FindMountByTypeAndLevel(1, lvl)
 		if row != nil && exp >= int(row.Exp) {
 			level = lvl + 1
 		}
+	}
+	if maxTableLv > 0 && level > maxTableLv {
+		level = maxTableLv
 	}
 	if cap := s.levelCap(upLv); cap > 0 && level > cap {
 		level = cap

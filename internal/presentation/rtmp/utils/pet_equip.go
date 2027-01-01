@@ -46,3 +46,20 @@ func SendPetEquipOn(conn *rtmp.Connection, result *apppet.PetEquipOnResult) {
 		"newSid": result.NewItemID,
 	})
 }
+
+func SendPetEquipRemovalCallbacks(conn *rtmp.Connection, p *domainpet.Pet, slot int, itemID int64, sendSlotCallback func()) {
+	if conn == nil || p == nil {
+		return
+	}
+	if sendSlotCallback != nil {
+		sendSlotCallback()
+	}
+	_ = conn.SendCallback("onUpdatePet", float64(p.ID), fmt.Sprintf("equ%d", slot), float64(0))
+	SendPetSkillSlots(conn, p, slot)
+	SendPetPropRefresh(conn, p)
+	_ = conn.SendCallback("onPetEquipOff", map[string]interface{}{
+		"pid": p.ID,
+		"pos": slot,
+		"sid": itemID,
+	})
+}

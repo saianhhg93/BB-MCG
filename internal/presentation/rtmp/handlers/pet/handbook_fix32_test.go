@@ -34,9 +34,9 @@ func (t *petHBTransport) WriteCommandSync(_ context.Context, m string, a []inter
 	return t.WriteCommand(context.Background(), m, a)
 }
 func (t *petHBTransport) WriteResult(context.Context, int64, interface{}) error { return nil }
-func (t *petHBTransport) WriteError(context.Context, int64, error) error       { return nil }
-func (t *petHBTransport) Kind() string                                        { return "mock" }
-func (t *petHBTransport) Close() error                                        { return nil }
+func (t *petHBTransport) WriteError(context.Context, int64, error) error        { return nil }
+func (t *petHBTransport) Kind() string                                          { return "mock" }
+func (t *petHBTransport) Close() error                                          { return nil }
 func (t *petHBTransport) has(m string) bool {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -102,12 +102,6 @@ func (r *petHBFeatureRepo) ListPetFeatureStates(context.Context, int64) ([]*doma
 	return nil, nil
 }
 func (r *petHBFeatureRepo) UpsertPetFeatureState(context.Context, *domainfeature.PetFeatureState) error {
-	return nil
-}
-func (r *petHBFeatureRepo) GetActiveMount(context.Context, int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
-}
-func (r *petHBFeatureRepo) UpsertActiveMount(context.Context, *domainfeature.ActiveMount) error {
 	return nil
 }
 func (r *petHBFeatureRepo) GetAwakenLevelBonuses(context.Context, int) (int, int, int, error) {

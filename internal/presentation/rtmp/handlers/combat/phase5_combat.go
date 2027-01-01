@@ -9,6 +9,7 @@ import (
 	"time"
 
 	appbattle "mcgame-server/internal/application/battle"
+	appgiftcode "mcgame-server/internal/application/giftcode"
 	appstatfeature "mcgame-server/internal/application/statfeature"
 	domainchar "mcgame-server/internal/domain/character"
 	combatdomain "mcgame-server/internal/domain/combat"
@@ -16,11 +17,6 @@ import (
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/infrastructure/rtmp"
 )
-
-type GiftCodeRedeemer interface {
-	RedeemGiftCode(ctx context.Context, code string, charID int64) (bool, error)
-	RedeemGiftCodeV2(ctx context.Context, code string, charID int64) (bool, int64, int64, int, int, error)
-}
 
 const (
 	bloodBagMaxDays  = 365
@@ -37,8 +33,8 @@ func (h *Handler) SetStatFeatureRepo(repo domainfeature.Repository) {
 	h.featureRepo = repo
 }
 
-func (h *Handler) SetGiftCodeRepo(repo GiftCodeRedeemer) {
-	h.giftCodeRepo = repo
+func (h *Handler) SetGiftCodeService(svc *appgiftcode.Service) {
+	h.giftCodeService = svc
 }
 
 func (h *Handler) BattleRoundReady(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {

@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import {
@@ -56,6 +56,15 @@ import {
     GiftCodeCampaignView,
     giftCodeService,
 } from "@/services/gift-code.service"
+import {
+    GIFTCODE_DEFAULT_PREFIX,
+    GIFTCODE_DEFAULT_TOTAL_LENGTH,
+    GIFTCODE_MAX_LENGTH,
+    GIFTCODE_MIN_LENGTH,
+    generateGiftCodeWithTotalLength,
+    validateGiftCode,
+    validateGiftCodeGenerator,
+} from "@/lib/gift-code-validation"
 import { GiftCodeRewardBuilder } from "./_components/gift-code-reward-builder"
 import {
     type GiftCodeFormState,
@@ -88,14 +97,16 @@ function createRandomBytes(length: number): Uint8Array {
     return bytes
 }
 
-function generateLocalGiftCode(prefix: string, randomLength: number): string {
-    const safeLength = randomLength > 0 ? randomLength : 8
-    const bytes = createRandomBytes(safeLength)
-    let code = prefix
-    for (const value of bytes) {
-        code += giftCodeAlphabet[value % giftCodeAlphabet.length]
-    }
-    return code
+function generateLocalGiftCode(prefix: string, totalLength: number): string {
+    const safeLength =
+        totalLength > 0 ? totalLength : GIFTCODE_DEFAULT_TOTAL_LENGTH
+    const bytes = createRandomBytes(Math.max(1, safeLength))
+    let cursor = 0
+    return generateGiftCodeWithTotalLength(prefix, safeLength, max => {
+        const value = bytes[cursor % bytes.length]
+        cursor += 1
+        return value % max
+    })
 }
 
 function toRFC3339FromDate(date: Date | undefined, endOfDay: boolean): string {
@@ -445,6 +456,13 @@ export default function GiftCodesPage() {
 
         const generateCount = parseInteger(form.generateCount, 0)
         const explicitCodes = parseCodesInput(form.codesText)
+        for (const rawCode of explicitCodes) {
+            const check = validateGiftCode(rawCode)
+            if (!check.valid) {
+                setFormError(check.reason || "Mã quà tặng không hợp lệ.")
+                return null
+            }
+        }
         const payload: GiftCodeCampaignCreatePayload = {
             campaignKey: form.campaignKey.trim(),
             name: form.name.trim(),
@@ -460,10 +478,25 @@ export default function GiftCodesPage() {
         }
 
         if (generateCount > 0 && explicitCodes.length === 0) {
+            const totalLength = parseInteger(
+                form.generateLength,
+                GIFTCODE_DEFAULT_TOTAL_LENGTH
+            )
+            const genCheck = validateGiftCodeGenerator(
+                form.generatePrefix,
+                totalLength,
+                generateCount
+            )
+            if (!genCheck.valid) {
+                setFormError(
+                    genCheck.reason || "Cấu hình tự sinh mã không hợp lệ."
+                )
+                return null
+            }
             payload.generate = {
-                prefix: form.generatePrefix.trim(),
+                prefix: genCheck.prefix,
                 count: generateCount,
-                length: parseInteger(form.generateLength, 8),
+                length: totalLength,
             }
         }
 
@@ -547,27 +580,23 @@ export default function GiftCodesPage() {
         setFormError("")
 
         const count = parseInteger(form.generateCount, 0)
-        const randomLength = parseInteger(form.generateLength, 8)
-        const prefix = form.generatePrefix.trim().toUpperCase()
-
-        if (count <= 0 || count > 500) {
-            setFormError("Số lượng generate phải từ 1 đến 500.")
-            return
-        }
-        if (randomLength < 4 || randomLength > 64) {
-            setFormError("Độ dài random phải từ 4 đến 64 ký tự.")
-            return
-        }
-        if (prefix.length + randomLength > 64) {
-            setFormError(
-                "Tổng độ dài prefix + random phải nhỏ hơn hoặc bằng 64 ký tự."
-            )
+        const totalLength = parseInteger(
+            form.generateLength,
+            GIFTCODE_DEFAULT_TOTAL_LENGTH
+        )
+        const check = validateGiftCodeGenerator(
+            form.generatePrefix,
+            totalLength,
+            count
+        )
+        if (!check.valid) {
+            setFormError(check.reason || "Cấu hình tự sinh mã không hợp lệ.")
             return
         }
 
         const generated = new Set<string>()
         while (generated.size < count) {
-            generated.add(generateLocalGiftCode(prefix, randomLength))
+            generated.add(generateLocalGiftCode(check.prefix, totalLength))
         }
 
         setForm(prev => ({
@@ -1058,6 +1087,20 @@ export default function GiftCodesPage() {
                                                         {totalCodesInForm} code
                                                         trong ô nhập.
                                                     </p>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        Quy tắc client: chỉ gồm{" "}
+                                                        <span className="font-mono">
+                                                            A–Z, 0–9
+                                                        </span>
+                                                        , dài{" "}
+                                                        {GIFTCODE_MIN_LENGTH}–
+                                                        {GIFTCODE_MAX_LENGTH} ký
+                                                        tự, và phải bắt đầu bằng{" "}
+                                                        <span className="font-mono">
+                                                            N / G / D / A / O
+                                                        </span>{" "}
+                                                        hoặc dài đúng 9 ký tự.
+                                                    </p>
                                                 </div>
 
                                                 <Card className="border-dashed">
@@ -1067,7 +1110,7 @@ export default function GiftCodesPage() {
                                                                 Prefix
                                                             </Label>
                                                             <Input
-                                                                placeholder="Ví dụ: S1NEW"
+                                                                placeholder={`Mặc định: ${GIFTCODE_DEFAULT_PREFIX}`}
                                                                 value={
                                                                     form.generatePrefix
                                                                 }
@@ -1112,13 +1155,18 @@ export default function GiftCodesPage() {
                                                             </div>
                                                             <div className="flex flex-col gap-2">
                                                                 <Label>
-                                                                    Độ dài
-                                                                    random
+                                                                    Tổng độ dài
+                                                                    mã (gồm tiền
+                                                                    tố)
                                                                 </Label>
                                                                 <Input
                                                                     type="number"
-                                                                    min={4}
-                                                                    max={64}
+                                                                    min={
+                                                                        GIFTCODE_MIN_LENGTH
+                                                                    }
+                                                                    max={
+                                                                        GIFTCODE_MAX_LENGTH
+                                                                    }
                                                                     value={
                                                                         form.generateLength
                                                                     }

@@ -1,9 +1,8 @@
-// Phase 5 migrated combat-misc and stub RPCs: inInstanceMap, ex, gg, gtg, uc.
+// Phase 5 migrated combat-misc and stub RPCs: inInstanceMap, ex, gg, gtg.
 package combat
 
 import (
 	"fmt"
-	"strings"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
@@ -14,8 +13,6 @@ const (
 	guildMapTemplateID = 49
 	ggExchangeRate     = 10
 	gtgRewardMoneyBind = 10000
-	ucRewardMoneyBind  = 50000
-	ucRewardGoldBind   = 50
 )
 
 func (h *Handler) InInstanceMap(_ *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -118,55 +115,5 @@ func (h *Handler) ClaimSystemGift(ctx *rtmp.RPCContext, _ []interface{}) (interf
 	}
 	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"moneyBind": char.MoneyBind})
 	_ = ctx.Connection.SendCallback("onSystemMidMsg", fmt.Sprintf("Nhận thành công %d Bạc Khóa từ quà hệ thống.", gtgRewardMoneyBind))
-	return nil, nil
-}
-
-func (h *Handler) RedeemGiftCodeRPC(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if ctx == nil || ctx.Connection == nil || h.charService == nil || len(args) < 1 {
-		return nil, nil
-	}
-	rawCode, ok := args[0].(string)
-	if !ok {
-		return nil, nil
-	}
-	code := strings.ToUpper(strings.TrimSpace(rawCode))
-	if len(code) < 6 || len(code) > 12 {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Mã kích hoạt không hợp lệ.")
-		return nil, nil
-	}
-	charID := ctx.Connection.GetCharacterID()
-	if charID <= 0 {
-		return nil, nil
-	}
-	if h.giftCodeRepo == nil {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Hệ thống mã quà tặng tạm bảo trì.")
-		return nil, nil
-	}
-	okRedeem, moneyBind, goldBind, itemID, itemQty, err := h.giftCodeRepo.RedeemGiftCodeV2(ctx.Context, code, charID)
-	if err != nil || !okRedeem {
-		_ = ctx.Connection.SendCallback("onSystemMidMsg", "Mã kích hoạt đã được sử dụng hoặc không hợp lệ.")
-		return nil, nil
-	}
-	char, err := h.charService.GetByID(ctx.Context, charID)
-	if err != nil || char == nil {
-		return nil, nil
-	}
-	if moneyBind > 0 {
-		_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyMoneyBind, moneyBind)
-	}
-	if goldBind > 0 {
-		_, _ = char.AddBasicCurrency(domainchar.BasicCurrencyGoldBind, goldBind)
-	}
-	_ = h.charService.Save(ctx.Context, char)
-	if itemID > 0 && itemQty > 0 && h.itemService != nil {
-		if added, addErr := h.itemService.AddItemWithBind(ctx.Context, charID, itemID, 2, itemQty, true); addErr == nil && added != nil {
-			_ = ctx.Connection.SendCallback("onAddCharactorSlot", added.ToDTO())
-		}
-	}
-	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
-		"moneyBind": char.MoneyBind,
-		"goldBind":  char.GoldBind,
-	})
-	_ = ctx.Connection.SendCallback("onSystemMidMsg", fmt.Sprintf("Đổi mã %s thành công: +%d Bạc Khóa, +%d Vàng Khóa.", code, moneyBind, goldBind))
 	return nil, nil
 }

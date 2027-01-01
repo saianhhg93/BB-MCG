@@ -37,6 +37,9 @@ func (s *Service) validateEquipPlacement(ctx context.Context, charID int64, cand
 	if candidate.IsBroken() {
 		return pkgerrors.ErrItemBroken
 	}
+	if IsEquipmentExpiredAt(candidate, s.now()) {
+		return pkgerrors.ErrItemExpired
+	}
 	if s.isPetEquipmentItem(candidate) {
 		return pkgerrors.ErrCannotEquip
 	}

@@ -105,10 +105,6 @@ func (r *StatFeatures) ListPetFeatureStates(context.Context, int64) ([]*domainfe
 	return nil, nil
 }
 
-func (r *StatFeatures) GetActiveMount(context.Context, int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
-}
-
 type Pets struct {
 	domainpet.Repository
 	mu   sync.Mutex

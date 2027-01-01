@@ -92,12 +92,6 @@ func (r *hbFix32FeatureRepo) ListPetFeatureStates(context.Context, int64) ([]*do
 func (r *hbFix32FeatureRepo) UpsertPetFeatureState(context.Context, *domainfeature.PetFeatureState) error {
 	return nil
 }
-func (r *hbFix32FeatureRepo) GetActiveMount(context.Context, int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
-}
-func (r *hbFix32FeatureRepo) UpsertActiveMount(context.Context, *domainfeature.ActiveMount) error {
-	return nil
-}
 func (r *hbFix32FeatureRepo) GetAwakenLevelBonuses(context.Context, int) (int, int, int, error) {
 	return 0, 0, 0, nil
 }

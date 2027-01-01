@@ -18,7 +18,6 @@ type testRepository struct {
 	progression    *domainfeature.CharacterProgression
 	characterState []*domainfeature.CharacterFeatureState
 	petState       []*domainfeature.PetFeatureState
-	activeMount    *domainfeature.ActiveMount
 }
 
 func (r *testRepository) GetCharacterProgression(ctx context.Context, charID int64) (*domainfeature.CharacterProgression, error) {
@@ -45,10 +44,6 @@ func (r *testRepository) UpsertPetFeatureState(ctx context.Context, state *domai
 	return nil
 }
 
-func (r *testRepository) GetActiveMount(ctx context.Context, charID int64) (*domainfeature.ActiveMount, error) {
-	return r.activeMount, nil
-}
-
 func (r *testRepository) PPVEChallengeNextFloor(_ context.Context, _ int64, _ int, _ int, _ string) (*domainfeature.PPVEChallengeResult, error) {
 	return nil, nil
 }
@@ -66,11 +61,17 @@ func TestAggregateCharacterStatBonusesAppliesMultipleSystems(t *testing.T) {
 			{CharacterID: 7, FeatureKey: domainfeature.FeatureMagicArray, State: map[string]interface{}{"starsNow": map[string]interface{}{"0": 2, "1": 1}}},
 			{CharacterID: 7, FeatureKey: domainfeature.FeatureExplorerMedal, State: map[string]interface{}{"info": "1|0"}},
 			{CharacterID: 7, FeatureKey: domainfeature.FeatureWarSprite, State: map[string]interface{}{"wObj": map[string]interface{}{"1": 1101}, "bObj": map[string]interface{}{"1": 2110}}},
+			{CharacterID: 7, FeatureKey: domainfeature.FeatureMount, State: map[string]interface{}{"lv": 2, "upLv": 0}},
 		},
-		activeMount: &domainfeature.ActiveMount{CharacterID: 7, MountID: 1, Level: 2, IsActive: true},
 	}
 
 	service := NewService(repo, zap.NewNop())
+	c7 := domainchar.NewCharacter(domainchar.NewCharacter(
+		[16]byte{}, "", 1, 0,
+	).AccountID, "Hero7", 1, 0)
+	c7.ID = 7
+	c7.ClassRank = 1
+	service.SetCharacterRepository(&mountTestCharRepo{c: c7})
 	service.SetGameDataManager(loadTestManager(t, map[string][]map[string]interface{}{
 		models.TableAwakening: {
 			{"id": 2, "prop1": 4, "prop_num1": 490, "prop2": 5, "prop_num2": 392},

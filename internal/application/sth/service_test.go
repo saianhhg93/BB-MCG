@@ -17,7 +17,9 @@ type sthCharRepo struct {
 	c *domainchar.Character
 }
 
-func (r *sthCharRepo) FindByID(context.Context, int64) (*domainchar.Character, error) { return r.c, nil }
+func (r *sthCharRepo) FindByID(context.Context, int64) (*domainchar.Character, error) {
+	return r.c, nil
+}
 func (r *sthCharRepo) Update(_ context.Context, c *domainchar.Character) error {
 	r.c = c
 	return nil
@@ -30,7 +32,9 @@ type sthFeatRepo struct {
 func (r *sthFeatRepo) GetCharacterProgression(context.Context, int64) (*domainfeature.CharacterProgression, error) {
 	return nil, nil
 }
-func (r *sthFeatRepo) UpsertCharacterSoulProgression(context.Context, int64, int, int64) error { return nil }
+func (r *sthFeatRepo) UpsertCharacterSoulProgression(context.Context, int64, int, int64) error {
+	return nil
+}
 func (r *sthFeatRepo) ListCharacterFeatureStates(context.Context, int64) ([]*domainfeature.CharacterFeatureState, error) {
 	var out []*domainfeature.CharacterFeatureState
 	for _, st := range r.states {
@@ -47,9 +51,6 @@ func (r *sthFeatRepo) ListPetFeatureStates(context.Context, int64) ([]*domainfea
 }
 func (r *sthFeatRepo) UpsertPetFeatureState(context.Context, *domainfeature.PetFeatureState) error {
 	return nil
-}
-func (r *sthFeatRepo) GetActiveMount(context.Context, int64) (*domainfeature.ActiveMount, error) {
-	return nil, nil
 }
 func (r *sthFeatRepo) PPVEChallengeNextFloor(context.Context, int64, int, int, string) (*domainfeature.PPVEChallengeResult, error) {
 	return nil, nil

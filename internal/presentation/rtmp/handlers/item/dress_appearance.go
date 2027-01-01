@@ -26,7 +26,7 @@ func (h *Handler) pushDressState(ctx *rtmp.RPCContext, char *character.Character
 
 	dressStar := 0
 	weaponStar := 0
-	if equipment, err := h.itemService.GetEquipment(ctx.Context, char.ID); err == nil {
+	if equipment, err := h.itemService.GetActiveEquipment(ctx.Context, char.ID); err == nil {
 		for _, it := range equipment {
 			if it == nil {
 				continue
