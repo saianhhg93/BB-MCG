@@ -1,6 +1,6 @@
 // Stage 2: the whole team gets the same ten questions, each member answers all of them, and the team may be wrong three times.
 //
-// Right answers are judged here only. The pool holds 1,184 different questions, so one set never shows the same text twice.
+// Right answers are judged here only. The pool holds 1,186 different questions, so one set never shows the same text twice.
 package skypark
 
 import (

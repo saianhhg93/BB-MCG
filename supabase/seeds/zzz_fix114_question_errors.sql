@@ -566,4 +566,313 @@ WHERE id IN (926, 3674, 4874) AND trim(t) = 'Tổ chức “Năng lưọng nguy�
 UPDATE data.data_tbl_answer SET t = 'Hai người đánh máy có thể đánh được 2 trang trong vòng 5 phút. Hỏi để đánh được 20 trang trong vòng 10 phút thì phải có bao nhiêu người?'
 WHERE id IN (1112, 3861) AND trim(t) = 'Hai người đánh máy có thể đánh được 2 trang trong vòng 5 phút. Hỏi để đánh được 20 trang trong vòng 10 phút thì phải có bào nhiêu người?' AND trim(r) = 'B';
 
+UPDATE data.data_tbl_answer SET t = 'Thủ đô nào sau đây được đặt theo tên con sông chảy qua thành phố?', d = 'Canberra'
+WHERE id IN (6, 1205, 1442, 3954) AND trim(t) = 'Phần lớn thủ đô các nước đều được đặt tên theo tên nhân vật lịch sử, thủ đô nào sau đây Không như vậy?' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET t = 'Tàu thuyền phát tín hiệu SOS để báo điều gì?', d = 'Gặp nguy hiểm'
+WHERE id IN (14, 1213, 1450, 3962) AND trim(t) = 'Sáu tiếng còi ngắn của tàu có ý nghĩa gì?' AND trim(r) = 'D';
+
+UPDATE data.data_tbl_answer SET t = 'Loại tên lửa nào bay thấp và khó bị phát hiện?', a = 'Tên lửa hành trình', b = 'Tên lửa phòng không', c = 'Tên lửa đạn đạo', d = 'Pháo phản lực'
+WHERE id IN (35, 1234, 1471, 3983) AND trim(t) = 'Loại tên lửa nào khi bay có độ cao thấp và có tính ẩn giấu cao?' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Vũ khí dùng máy gia tốc bắn ra chùm hạt tốc độ cao gọi là gì?', c = 'Vũ khí chùm hạt'
+WHERE id IN (38, 1237, 1474, 3986) AND trim(t) = 'Vũ khí hạt gia tốc là chỉ loại vũ khí nào?' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET t = 'Loại tàu chiến nào chở được nhiều máy bay nhất?', a = 'Tàu ngầm', b = 'Tàu sân bay', c = 'Tàu khu trục', d = 'Tàu tuần tra'
+WHERE id IN (44, 1243, 1335, 1480, 3992) AND trim(t) = 'Tàu chiến chủ lực nào có sức chứa lớn nhất?' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET t = 'Áo chống đạn hiện đại thường được làm bằng vật liệu gì?', d = 'Sợi Kevlar'
+WHERE id IN (46, 1245, 1337, 1482, 3994) AND trim(t) = 'Áo chống đạn được làm bằng vật liệu gì?' AND trim(r) = 'D';
+
+UPDATE data.data_tbl_answer SET d = 'Không ai trong số này'
+WHERE id IN (61, 1260, 1352, 1497, 4009) AND trim(t) = 'Trong 3 chị em nhà họ Tống thì ai là phu nhân của Tôn Trung Sơn' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET a = 'Chữ hình nêm', d = 'Chữ Latinh'
+WHERE id IN (66, 1265, 1357, 1502, 4014) AND trim(t) = 'Chữ giáp cốt thuộc loại văn tự nào?' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET t = 'Trường đại học nào lâu đời nhất nước Mỹ?', r = 'B'
+WHERE id IN (69, 1268, 1360, 1505, 4017) AND trim(t) = 'Trường đại học nào có quy mô lớn nhất trên thế giới?' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Cư dân bản địa châu Phi chủ yếu thuộc chủng tộc nào (theo sách Địa lí)?', a = 'Nê-grô-ít', b = 'Ơ-rô-pê-ô-ít', c = 'Môn-gô-lô-ít', d = 'Ô-xtra-lô-ít'
+WHERE id IN (75, 1274, 1366, 1511, 4023) AND trim(t) = 'Chủng tộc nào có màu da đen trong số 3 chủng tộc lớn trên thế giới?' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET b = 'Hoa Mộc Lan tòng quân'
+WHERE id IN (88, 1379, 1524, 4036) AND trim(t) = 'Tác phẩm nào không phải 1 trong Tứ đại truyền thuyết dân gian Trung Quốc?' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET t = 'Trên thế giới hiện có khoảng bao nhiêu ngôn ngữ?', b = 'Gần 3000', c = 'Gần 5000', d = 'Hơn 7000', r = 'D'
+WHERE id IN (100, 1391, 1536, 4048) AND trim(t) = 'Trên thế giới có khoảng bao nhiêu ngôn ngữ?' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET t = 'Ngày nào tưởng niệm việc chúa Jesus bị đóng đinh trên thập tự giá?', c = 'Thứ Sáu Tuần Thánh'
+WHERE id IN (108, 1399, 1544, 4056) AND trim(t) = 'Ngày lễ nào là ngày chúa Jesus bị chết khi đóng đinh trên thập tự giá?' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET t = 'Năm 2018, quốc gia nào bỏ lệnh cấm phụ nữ lái xe?'
+WHERE id IN (109, 1400, 1545, 4057) AND trim(t) = 'Quốc gia nào cấm phụ nữ để lộ gương mặt trước mặt người lạ?' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Trước năm 2014, mỗi hiệp khúc côn cầu trên cỏ kéo dài bao nhiêu phút?', r = 'A'
+WHERE id IN (134, 1425, 1570, 4082) AND trim(t) = 'Thời gian nửa hiệp của một trận khúc côn cầu là bao nhiêu phút?' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET t = 'Năm 2016, đại giáo sĩ nước nào tuyên bố cờ vua là điều bị cấm?'
+WHERE id IN (136, 1427, 1572, 4084) AND trim(t) = 'Quốc gia nào cấm môn cờ vua cờ tướng với lý do Tốt có thể đánh tướng?' AND trim(r) = 'D';
+
+UPDATE data.data_tbl_answer SET t = 'Eo biển nào nằm giữa châu Á và châu Âu?', b = 'Eo Bosphorus', c = 'Eo Gibraltar', d = 'Eo Bering'
+WHERE id IN (145, 1436, 1581, 4093) AND trim(t) = 'Eo biển nổi tiếng nối liền giữa châu Á và châu Âu?' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET t = 'Kênh đào nhân tạo nào dài nhất thế giới?', b = 'Kênh đào Suez', d = 'Kênh đào Kiel'
+WHERE id IN (146, 1582, 4094) AND trim(t) = 'Con sông vận chuyển dài nhất trên thế giới là con sông nào?' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Thai phụ cần bổ sung chất nào để phòng dị tật ống thần kinh cho thai nhi?', a = 'Sắt', b = 'Axit folic'
+WHERE id IN (150, 1586, 4098) AND trim(t) = 'Thai phụ cần bổ sung loại nguyên tố nào để có lợi cho sức khoẻ thai nhi?' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET t = 'Phim có ký hiệu PG nghĩa là gì?', a = 'Cấm người dưới 16 tuổi', b = 'Trẻ em nên xem cùng phụ huynh', c = 'Ai cũng có thể tự xem', d = 'Chỉ dành cho người trên 18 tuổi'
+WHERE id IN (157, 1593, 4105) AND trim(t) = 'Phim được đóng ký hiệu PG là chỉ thể loại phim gì?' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET t = 'Ai là người sáng lập công ty dầu mỏ Standard Oil của Mỹ?', c = 'Rockefeller', d = 'Carnegie'
+WHERE id IN (180, 1616, 4128) AND trim(t) = 'Tập đoàn tài chính lớn nhất ở Mỹ?' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET t = 'Một số điện trên công tơ bằng bao nhiêu?', a = '100 Wh', b = '1000 Wh', c = '1 Wh', d = '10 Wh'
+WHERE id IN (182, 1618, 4130) AND trim(t) = 'Biểu thị lượng điện tiêu thụ trên điện kế là gì?' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET a = 'Mayakovsky', b = 'Nikolai Ostrovsky', d = 'Lev Tolstoy'
+WHERE id IN (186, 1622, 4134) AND trim(t) = 'Thép đã tôi thế đấy là tác phẩm của ai?' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET t = 'Môn nào sau đây ở Thế vận hội chỉ dành cho nữ?', a = 'Xà đơn', b = 'Bơi tự do', c = 'Thể dục nghệ thuật', d = 'Cử tạ'
+WHERE id IN (191, 1627, 4139) AND trim(t) = 'Môn thể thao duy nhất trong Thế Vận Hội chỉ dành cho nữ tham gia?' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET t = 'Bệnh sốt xuất huyết do động vật nào truyền?'
+WHERE id IN (203, 1639, 4151) AND trim(t) = 'Bệnh sốt cao là do động vật nào truyền nhiễm?' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET t = 'Máu của đa số loài ốc có màu gì khi chứa oxy?', d = 'Xanh lam', r = 'D'
+WHERE id IN (206, 1642, 4154) AND trim(t) = 'Máu ốc đồng có màu gì?' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET t = 'Con người thường chỉ nhịn uống nước được khoảng bao nhiêu ngày?', a = '3 ngày', b = '15 ngày', c = '30 ngày', d = '60 ngày', r = 'A'
+WHERE id IN (210, 1646, 4158) AND trim(t) = 'Sức chịu đựng của con người khá cao, có thể nhịn đói trong bao nhiêu ngày?' AND trim(r) = 'D';
+
+UPDATE data.data_tbl_answer SET t = 'Phần lớn nam giới ngừng cao thêm ở độ tuổi nào?', b = '25-30', c = '35-40', d = '45-50', r = 'A'
+WHERE id IN (212, 1648, 4160) AND trim(t) = 'Độ tuổi nào cố định chiều cao của con người?' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET t = 'Số cặp chân của rết trưởng thành có đặc điểm gì?', a = 'Luôn là số chẵn', b = 'Luôn là số lẻ', c = 'Luôn đúng 50 cặp', d = 'Luôn đúng 10 cặp'
+WHERE id IN (219, 1655, 4167) AND trim(t) = 'Loài rết có bao nhiêu chân?' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET b = 'Chim sẻ', c = 'Thỏ', d = 'Trâu'
+WHERE id IN (220, 1656, 4168) AND trim(t) = 'Loài nào là thiên địch của loài chuột?' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET c = 'Cá chép'
+WHERE id IN (223, 1659, 4171) AND trim(t) = 'Động vật nào không phải là cá?' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET t = 'Sông nào có dòng chính chảy qua nhiều quốc gia nhất thế giới?'
+WHERE id IN (250, 1692, 4198) AND trim(t) = 'Dòng sông chảy qua nhiều quốc gia nhất trên thế giới?' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Nước nào sau đây không nằm lọt trong lãnh thổ nước khác?', b = 'San Marino', d = 'Lesotho'
+WHERE id IN (262, 3005, 4210) AND trim(t) = 'Trên thế giới có 4 quốc gia nằm trong quốc gia khác, nước nào sau đây không phải là 1 trong 4 nước đó?' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET t = 'Chữ T đóng trên thư, tem biểu thị ý nghĩa gì?', a = 'Thư thiếu cước phí', b = 'Tem kỷ niệm', c = 'Thư bảo đảm', d = 'Tây Ban Nha'
+WHERE id IN (280, 3023, 4228) AND trim(t) = 'Chữ T trên con tem biểu thị ý nghĩa gì' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Từ ballet (múa ba lê) được tiếng Anh mượn từ tiếng nước nào?', a = 'Đức'
+WHERE id IN (302, 3045, 4250) AND trim(t) = 'Từ bale trong múa bale bắt nguồn từ quốc gia nào?' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET t = 'Chim gõ kiến dùng bộ phận nào để bắt sâu trong thân cây?', a = 'Lưỡi dài', b = 'Móng vuốt', c = 'Đôi cánh', d = 'Cái đuôi'
+WHERE id IN (313, 3056, 4261) AND trim(t) = 'Chim dùng cơ quan nào để bắt sâu dưới đất?' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Lĩnh vực nào sau đây không có giải Nobel?', a = 'Văn học', r = 'D'
+WHERE id IN (318, 3061, 4266) AND trim(t) = 'Giải thưởng chính của giải Nobel là trao cho nhà khoa học ở lĩnh vực nào?' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET c = 'Nhân hàm'
+WHERE id IN (338, 3081, 4286) AND trim(t) = 'Nhân sâm có rất nhiều tên gọi, tên gọi nào dưới đây không phải là nhân sâm?' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Quốc gia nào ở châu Phi có đông người da trắng nhất?'
+WHERE id IN (365, 3108, 4313) AND trim(t) = 'QG nào ở Châu Phi có tỉ lệ người da trắng xấp xỉ tỉ lệ người da đen?' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET c = 'Hoa giấy'
+WHERE id IN (380, 3123, 4328) AND trim(t) = 'Loài hoa nào không dùng để ướp trà?' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET t = 'Vật phẩm mua bằng loại tiền nào sẽ bị khóa?', b = 'Vàng', c = 'Kim phiếu và ngân phiếu', d = 'Không loại nào'
+WHERE id IN (386, 3129, 4334) AND trim(t) = 'Loại tiền nào dùng để mua vật phẩm chưa bị khoá trong shop?' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET t = 'Nhân vật cấp bao nhiêu thì dùng được Quy Nguyên Châu?', a = 'Mọi cấp độ'
+WHERE id IN (396, 3139, 4344) AND trim(t) = 'Người chơi có cấp độ bao nhiêu mới có thể sử dụng Quy Nguyên Châu để tẩy điểm?' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Quái vật nào nói câu: Ta sẽ cho ngươi biết thế nào là kungfu!', a = 'Gấu Mật', b = 'Gấu Bùn', c = 'Gấu Đen Khổng Lồ', d = 'Gấu Trúc Kungfu'
+WHERE id IN (398, 3141, 4346) AND trim(t) = 'Chiêu Kim Ngưu Cường Vũ thích hợp với pet loại nào sử dụng?' AND trim(r) = 'D';
+
+UPDATE data.data_tbl_answer SET t = 'Quái vật nào nói câu: Ta được gọi là Vua của muôn thú, ngươi sợ chưa?', a = 'Gấu Mật', b = 'Kê Vương', c = 'Sư Tử Khổng Lồ', d = 'Bối Long'
+WHERE id IN (444, 3188, 4392) AND trim(t) = 'Cấp độ bao nhiêu thì có thể tiêu diệt Phản quân đại tướng?' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET t = 'Nhân vật từ cấp bao nhiêu mới nhận được nhiệm vụ Trả Lời Câu Hỏi?', r = 'B'
+WHERE id IN (477, 3221, 4425) AND trim(t) = 'Cấp độ tối thiểu bao nhiêu mới có thể tham gia trả lời câu hỏi?' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Thăng tinh trang bị từ 8 lên 9 sao mà thất bại thì trang bị còn mấy sao?', a = '0', b = '6', c = '7', d = '8', r = 'A'
+WHERE id IN (491, 3235, 4439) AND trim(t) = 'Khi thăng cấp vật phẩm từ 4 lên 5 sao thì khi thất bại, cấp độ trang bị sẽ giảm như thế nào?' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET t = 'Ai là huấn luyện viên của Manchester United từ năm 1986 đến năm 2013?'
+WHERE id IN (520, 3264, 4468) AND trim(t) = 'Phong độ là nhất thời, đẳng cấp là mãi mãi là câu nói bất hủ của ai?' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET t = 'Năm 1804, vua Gia Long đặt quốc hiệu nước ta là gì?'
+WHERE id IN (544, 3288, 4492) AND trim(t) = 'Thời nhà Nguyễn (1804-1884) nước ta có danh hiệu là gì?' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Vua Minh Mạng đổi quốc hiệu nước ta thành gì?'
+WHERE id IN (545, 3289, 4493) AND trim(t) = 'Thời vua Minh Mạng (1820-1840) nước ta có danh hiệu là gì?' AND trim(r) = 'D';
+
+UPDATE data.data_tbl_answer SET t = 'Định lý về ba cạnh của tam giác vuông mang tên nhà toán học nào?'
+WHERE id IN (559, 3303, 4507) AND trim(t) = 'Nhà toán học đã chứng minh được tổng 3 góc của một tam giác bằng 180 độ?' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET t = 'Biển chỉ dẫn giao thông ở Việt Nam thường có hình gì?', b = 'Vuông hoặc chữ nhật', d = 'Hình bát giác'
+WHERE id IN (576, 3320, 4524) AND trim(t) = 'Biển báo hướng dẫn có hình gì?' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET t = 'Thời Bắc thuộc, chính quyền phương Bắc truyền bá tư tưởng nào để cai trị nước ta?', b = 'Đạo Thiên chúa', c = 'Đạo Hồi', d = 'Nho giáo', r = 'D'
+WHERE id IN (583, 3327, 4531) AND trim(t) = 'Các triều đại phong kiến phương Bắc đã truyền bá tôn giáo nào vào nước ta và có ảnh hưởng lớn ?' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Miền nào nước ta có mạng lưới sông ngòi, kênh rạch dày đặc nhất?'
+WHERE id IN (601, 3345, 4549) AND trim(t) = 'Trong 3 miền Bắc, Trung, Nam, miền nào có nhiều sông nhất?' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET t = 'Món bánh cuốn trứng là đặc sản của vùng nào?', a = 'Miền núi phía Bắc', b = 'Tây Nguyên', c = 'Nam Bộ', d = 'Nam Trung Bộ', r = 'A'
+WHERE id IN (616, 3360, 4564) AND trim(t) = 'Món bánh cuốn trứng thuộc ẩm thực miền nào?' AND trim(r) = 'D';
+
+UPDATE data.data_tbl_answer SET a = 'Sao Mai và Sao Hôm', c = 'Sao Chổi'
+WHERE id IN (636, 3381, 4584) AND trim(t) = 'Tên dân gian của Venus -Kim tinh (sao Kim) ?' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Từ "tôn giáo" trong tiếng Việt thuộc loại từ nào?', a = 'Từ Hán Việt', b = 'Từ thuần Việt', c = 'Từ mượn tiếng Pháp', d = 'Từ mượn tiếng Anh'
+WHERE id IN (655, 3400, 4603) AND trim(t) = 'Thuật ngữ tôn giáo có nguồn gốc từ?' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Loại đàn nào của Việt Nam chỉ có 1 dây?', a = 'Đàn bầu'
+WHERE id IN (677, 1288, 3422, 4625) AND trim(t) = 'Một loại nhạc cụ của Việt Nam được mệnh danh là Violon 1 dây?' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Ca sĩ nào có biệt danh Công chúa bong bóng?'
+WHERE id IN (698, 1309, 3443, 4646) AND trim(t) = 'Ca sĩ nào sau đây đã từng đoạt giải Miss Audition năm 2006' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET t = 'Khu vực Đông Nam Á có bao nhiêu quốc gia?', c = '11'
+WHERE id IN (756, 3502, 4704) AND trim(t) = 'Điểm thi đấu SEA Games phải treo bao nhiêu lá cờ?' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET c = 'Đá bazan', d = 'Đá granit'
+WHERE id IN (782, 1198, 3528, 3947, 4730) AND trim(t) = 'Loại đá nào được hình thành từ xác động vật?' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Loại hạt nào từng nảy mầm sau khoảng 1.300 năm?', d = 'Hạt sen'
+WHERE id IN (786, 3532, 4734) AND trim(t) = 'Loại hạt nào có khả năng tồn tại lâu nhất?' AND trim(r) = 'D';
+
+UPDATE data.data_tbl_answer SET t = 'Động vật trên cạn nào có da dày nhất?', d = 'Ngựa'
+WHERE id IN (787, 804, 3533, 3550, 4735, 4752) AND trim(t) = 'Loài động vật nào có da dày nhất?' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET t = 'Ai là người làm ra bánh chưng, bánh giầy trong truyền thuyết thời vua Hùng?', a = 'Mai An Tiêm', b = 'Thạch Sanh', c = 'Lang Liêu', d = 'Chử Đồng Tử'
+WHERE id IN (800, 3546, 4748) AND trim(t) = 'Truyện sự tích Trầu cau theo truyền thuyết đã xảy ra vào thời vua Hùng thứ bao nhiêu?' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET t = 'Hãng phim nào tạo ra nhân vật chuột Mickey?'
+WHERE id IN (808, 3554, 4756) AND trim(t) = 'Xưởng phim hoạt hình lớn nhất thế giới ?' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET t = 'Con rết trưởng thành có ít nhất bao nhiêu cặp chân?', a = '5', b = '8', c = '10', d = '15'
+WHERE id IN (822, 3568, 4770) AND trim(t) = 'Con rết có bao nhiêu cặp chân?' AND trim(r) = 'D';
+
+UPDATE data.data_tbl_answer SET t = 'Cuộc thi Miss Teen 2009 đã được tổ chức ở đâu?'
+WHERE id IN (829, 3575, 4777) AND trim(t) = 'Missteen 2009 sẽ được tổ chức ở đâu ?' AND trim(r) = 'D';
+
+UPDATE data.data_tbl_answer SET t = 'Quái vật nào nói câu: Ta là băng tuyết của thiên đường, là hoa tươi của đại dương.', a = 'Lan Thảo Tinh', b = 'Yêu Hoa Mê Hoặc', c = 'Yêu Hoa Diệp Hồn'
+WHERE id IN (840, 3587, 4788) AND trim(t) = 'Ai nói câu Ta là băng tuyết của thiên đường, là hoa tươi của hải dương.' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET t = 'Quái vật nào nói câu: Ta là động vật quý hiếm, dám động vào ta à?', a = 'Gấu Đen Khổng Lồ', b = 'Gấu Trúc', c = 'Gấu Tuyết', d = 'Độc Nhãn Tinh'
+WHERE id IN (843, 3590, 4791) AND trim(t) = 'Quái vật nào trong Vua Pháp Thuật nói câu: Ta là thú quý hiếm được liệt và danh sách đỏ, dám giết ta à.' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET t = 'Rễ cây hút nước từ đất chủ yếu nhờ hiện tượng gì?', a = 'Thẩm thấu', c = 'Bay hơi', d = 'Hô hấp'
+WHERE id IN (844, 3591, 4792) AND trim(t) = 'Nhờ hiện tượng gì mà rễ cây có thể hút nước dễ dàng?' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Đế chế có diện tích lớn nhất trong lịch sử là:', c = 'Đế quốc Anh'
+WHERE id IN (865, 3612, 4813) AND trim(t) = 'Đế chế lớn nhất trong lịch sử loài người là:' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET d = 'Nguyễn Trãi'
+WHERE id IN (881, 3628, 4829) AND trim(t) = 'Ông tổ nghề Tuồng là ai?' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Ai chủ trương phát hành tiền giấy đầu tiên ở nước ta năm 1396?', a = 'Trần Hưng Đạo', b = 'Lý Thường Kiệt', c = 'Hồ Quý Ly', d = 'Mạc Đăng Dung'
+WHERE id IN (902, 3650, 4850) AND trim(t) = 'Tiền giấy của nước ta được phát minh ở thời kì nào?' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET t = 'Khoảng ngày 22/12 hằng năm, Nam Cực có hiện tượng gì?', a = 'Mặt trời không lặn', b = 'Đêm kéo dài 24 giờ', c = 'Ngày dài bằng đêm', d = 'Nhật thực'
+WHERE id IN (917, 3665, 4865) AND trim(t) = 'Ngày duy nhất trong năm ở Nam Cực mà mặt trời xuất hiện 24 giờ?' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Bài hát Tiến quân ca được sáng tác vào năm nào?', r = 'A'
+WHERE id IN (923, 3671, 4871) AND trim(t) = 'Bài hát “Tiến quốc ca” trở thành quốc ca của nước ta vào năm bao nhiêu?' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET b = 'Madrid', d = 'Helsinki'
+WHERE id IN (930, 3678, 4878) AND trim(t) = 'Thành phố nào được mệnh danh là Venice của phương Bắc' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Nước nào có nhiều người dùng đũa nhất thế giới?', r = 'A'
+WHERE id IN (936, 3684, 4884) AND trim(t) = 'Người nào trên thế giới sử dụng đũa nhiều nhất?' AND trim(r) = 'D';
+
+UPDATE data.data_tbl_answer SET d = '5', r = 'D'
+WHERE id IN (981, 3729) AND trim(t) = 'Hoàn thành 1 Nhiệm vụ thần tu, nhận bao nhiêu điểm năng nổ' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Vượt Ảo Ma Tháp dạng thường 1 lần và nhận thưởng, nhận bao nhiêu điểm năng nổ'
+WHERE id IN (986, 3734) AND trim(t) = 'Thành công đột phá 40 tầng Ảo Ma Tháp, nhận bao nhiêu điểm năng nổ' AND trim(r) = 'D';
+
+UPDATE data.data_tbl_answer SET t = 'Vượt Ảo Ma Tháp dạng thường 2 lần và nhận thưởng, nhận bao nhiêu điểm năng nổ'
+WHERE id IN (987, 3735) AND trim(t) = 'Thành công đột phá 80 tầng Ảo Ma Tháp, nhận bao nhiêu điểm năng nổ' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET t = 'Vượt Ảo Ma Tháp dạng thường 3 lần và nhận thưởng, nhận bao nhiêu điểm năng nổ'
+WHERE id IN (988, 3736) AND trim(t) = 'Thành công đột phá 120 tầng Ảo Ma Tháp, nhận bao nhiêu điểm năng nổ' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Vượt Ảo Ma Tháp dạng khiêu chiến 1 lần và nhận thưởng, nhận bao nhiêu điểm năng nổ'
+WHERE id IN (989, 3737) AND trim(t) = 'Thành công đột phá 160 tầng Ảo Ma Tháp, nhận bao nhiêu điểm năng nổ' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET t = 'Hoàn thành 1 Nhiệm Vụ Trừ Ma, nhận bao nhiêu điểm năng nổ', a = '1', b = '2', c = '3', d = '4'
+WHERE id IN (994, 3742) AND trim(t) = 'Hoàn thành Nhiệm vụ Phi Ma Tấn Công, nhận bao nhiêu điểm năng nổ' AND trim(r) = 'D';
+
+UPDATE data.data_tbl_answer SET t = 'Hoàn thành 1 Nhiệm Vụ Trị An, nhận bao nhiêu điểm năng nổ', r = 'D'
+WHERE id IN (995, 3743) AND trim(t) = 'Hoàn thành Nhiệm vụ Phản Quân Đại Tướng, nhận bao nhiêu điểm năng nổ' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET t = 'Thu thập Năng Lượng Tự Nhiên một lần, nhận bao nhiêu điểm năng nổ'
+WHERE id IN (996, 3744) AND trim(t) = 'Hoàn thành Nhiệm vụ Truy Bắt Phi Tặc, nhận bao nhiêu điểm năng nổ' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET r = 'C'
+WHERE id IN (1003, 3752) AND trim(t) = 'Trong trận đấu Pet, chủ động khiêu chiến người khác, nhận bao nhiêu điểm năng nổ' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Phím tắt của Bay/Xuống (Phím tắt F);'
+WHERE id IN (1010, 3759) AND trim(t) = 'Phím tắt của Giao diện bạn bè (Phím tắt F);' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET t = 'Tuyến đường sắt công cộng đầu tiên dùng tàu hơi nước khai trương năm nào?'
+WHERE id IN (1067, 3816) AND trim(t) = 'Tàu hoả hơi nước ra đời năm nào?' AND trim(r) = 'D';
+
+UPDATE data.data_tbl_answer SET t = 'Talet nổi tiếng vì đã dự đoán được hiện tượng nào?', a = 'Động đất', b = 'Nhật thực', c = 'Núi lửa phun', d = 'Sóng thần'
+WHERE id IN (1078, 3827) AND trim(t) = 'Nhà toán học Talet trở nên nổi tiếng vì đã đoán ra quỹ đạo hình elip của cái gì ?' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET r = 'C'
+WHERE id IN (1099, 3848) AND trim(t) = 'Chủ tịch đầu tiên của Hội LHTN Việt Nam là' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Quái vật nào nói câu: Khi nào mới lên được chức đội trưởng đây?', a = 'Ốc Vệ Sĩ', b = 'Ốc Đội Trưởng', c = 'Ốc Tiểu Binh', d = 'Tiểu Hải Tinh'
+WHERE id IN (1106, 3855) AND trim(t) = 'Sự kiện Truy Bắt Hải Tặc thứ tư diễn ra thời gian nào ?' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Quái vật nào nói câu: Ta là cụ tổ của các loài nấm.', a = 'Nấm Xanh', b = 'Nấm Đỏ', c = 'Nấm Vương', d = 'Nấm Kim Điệp'
+WHERE id IN (1107, 3856) AND trim(t) = 'Sự kiện Truy Bắt Hải Tặc thứ ba diễn ra thời gian nào ?' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET t = 'Quái vật nào nói câu: Ai nói sao biển không thể sinh sống ở sa mạc chứ?', a = 'Tiểu Hải Tinh', b = 'Thạch Hải Tinh', c = 'Hấp Huyết Hải Tinh', d = 'Cát Hải Tinh'
+WHERE id IN (1108, 3857) AND trim(t) = 'Sự kiện Truy Bắt Hải Tặc thứ hai diễn ra thời gian nào ?' AND trim(r) = 'D';
+
+UPDATE data.data_tbl_answer SET t = 'Quái vật nào nói câu: Ta không ăn mật ong mà chỉ thích uống nước đá thôi.', a = 'Gấu Mật', b = 'Gấu Bùn', c = 'Gấu Trúc', d = 'Gấu Tuyết'
+WHERE id IN (1109, 3858) AND trim(t) = 'Sự kiện Bảo Vệ Gia Tộc thứ năm diễn ra thời gian nào ?' AND trim(r) = 'D';
+
+UPDATE data.data_tbl_answer SET t = 'Quái vật nào nói câu: Huynh đệ, có muốn nhập hội không?', a = 'Cương Thi', b = 'Đạo Tặc', c = 'Dê Ngốc', d = 'Hỏa Kê'
+WHERE id IN (1110, 3859) AND trim(t) = 'Đấu trường Võ Đài Đông Huyền (diễn ra vào thứ 2 hàng tuần): 1 điểm sự kiện đổi được bao nhiêu kim phiếu ?' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET t = 'Vỏ trấu đối với hạt gạo cũng giống như bao thư đối với:', r = 'A'
+WHERE id IN (1126, 3875) AND trim(t) = 'Mối quan hệ giữa ruột đối với ngũ cốc tương tự như bao thư đối với :' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET t = 'Ai đã có công phát hiện ra hai nguyên tố phóng xạ Radi và Poloni?', b = 'Einstein', c = 'Rutherford', d = 'Marie và Pierre Curie'
+WHERE id IN (1151, 3900) AND trim(t) = 'Ai đã có công phát hiện ra hai nguyên tố phóng xạ Radi và Poloni' AND trim(r) = 'D';
+
+UPDATE data.data_tbl_answer SET t = 'Vào ngày trăng tròn (Poya), Sri Lanka cấm bán thứ gì?', a = 'Ô tô', b = 'Gạo', c = 'Sữa', d = 'Rượu bia'
+WHERE id IN (1158, 3907) AND trim(t) = 'Theo luật mới của Sri Lanka (một đảo quốc với đa số dân theo Phật giáo ở Nam Á) vào ngày trăng tròn không được.' AND trim(r) = 'D';
+
+UPDATE data.data_tbl_answer SET t = 'Dải vải thắt ngang lưng khi mặc kimono gọi là gì?', a = 'Obi', b = 'Geta', c = 'Tabi', d = 'Haori'
+WHERE id IN (1171, 3920) AND trim(t) = 'Điều đặc biệt Kimono y phục truyền thống của Nhật Bản là?' AND trim(r) = 'A';
+
+UPDATE data.data_tbl_answer SET t = 'Dân tộc Kinh chiếm khoảng bao nhiêu % dân số Việt Nam?', a = '65%', c = '75%'
+WHERE id IN (1174, 3923) AND trim(t) = 'Bạn cho biết khoảng bao nhiêu % dân số Việt Nam sử dụng tiếng Việt.' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET t = 'Nước nào dưới đây tiêu thụ mì ăn liền nhiều nhất?'
+WHERE id IN (1176, 3925) AND trim(t) = 'Nước nào tiêu thụ mì ăn liền nhiều nhất thế Giới?' AND trim(r) = 'C';
+
+UPDATE data.data_tbl_answer SET t = 'Khi đi dã ngoại nếu gặp mưa sấm có thể trú dưới cây đại thụ ở gần đó.'
+WHERE id IN (4917) AND trim(t) = 'Khi đi dã ngoại nếu gặp mưa sấm có thể trú dưới cây đại thụ ở cần đó.' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET t = 'Ráng đỏ rực lúc bình minh báo hiệu thời tiết hôm đó sẽ rất đẹp.'
+WHERE id IN (4923) AND trim(t) = 'Buổi sáng thức dậy nhìn thấy ánh sáng bình minh báo hiệu thời tiết hôm nay rất tốt' AND trim(r) = 'B';
+
+UPDATE data.data_tbl_answer SET t = 'Buổi sáng thấy giọt sương đọng trên mạng nhện, chứng tỏ hôm nay thời tiết khô ráo.'
+WHERE id IN (4930) AND trim(t) = 'Buổi sáng nhìn thấy trên mạng nhện có bọt nước, chứng tỏ hôm nay thời tiết khô ráo.' AND trim(r) = 'A';
+
 COMMIT;
