@@ -50,6 +50,10 @@ func (h *Handler) NpcFuncClick(ctx *rtmp.RPCContext, args []interface{}) (interf
 		return nil, nil
 	}
 
+	if charID, err := strconv.ParseInt(ctx.CharacterID, 10, 64); err == nil && npcID == skyParkGateNPC && h.skyPark != nil && h.skyPark.Click(ctx, charID, npcID) {
+		return nil, nil
+	}
+
 	if h.gameData != nil {
 		npc := h.gameData.GetNPC(npcID)
 		if npc != nil {
@@ -155,6 +159,9 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		return nil, nil
 	}
 	if h.zombieLair != nil && h.zombieLair.Click(ctx, characterID, npcID) {
+		return nil, nil
+	}
+	if h.skyPark != nil && h.skyPark.Click(ctx, characterID, npcID) {
 		return nil, nil
 	}
 	npcID, spawn, valid := h.resolveDungeonSpawn(ctx, characterID, npcID)
@@ -579,10 +586,8 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 			}
 		}
 
-		content := "Lễ hội Công Viên Trên Không hiện chưa mở, hãy quay lại sau nhé!"
-		options := h.prependQuestOptionIfAvailable(ctx, characterID, npcID, []map[string]interface{}{
-			{"label": "Quy tắc", "func": fmt.Sprintf("park_rules_%d", npcID)},
-		})
+		content, choices := h.skyParkMenu()
+		options := h.prependQuestOptionIfAvailable(ctx, characterID, npcID, choices)
 
 		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName, content, options); err != nil {
 			h.logger.Error("Failed to send onList callback", zap.Error(err))

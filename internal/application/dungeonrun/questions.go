@@ -10,7 +10,7 @@ import (
 
 const QuizLetters = "ABCD"
 
-func usableQuestion(q *models.AnswerTemplate) (int, bool) {
+func UsableQuestion(q *models.AnswerTemplate) (int, bool) {
 	if q == nil || strings.TrimSpace(q.T) == "" {
 		return 0, false
 	}
@@ -34,7 +34,7 @@ func PickQuestion(all []*models.AnswerTemplate) (*models.AnswerTemplate, int, bo
 	start := rand.Intn(len(all))
 	for i := range all {
 		q := all[(start+i)%len(all)]
-		if correct, ok := usableQuestion(q); ok {
+		if correct, ok := UsableQuestion(q); ok {
 			return q, correct, true
 		}
 	}

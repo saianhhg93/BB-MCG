@@ -153,6 +153,9 @@ func (h *Handler) ExchangeItem(ctx *rtmp.RPCContext, args []interface{}) (interf
 		currKey = "cbM"
 	}
 	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{currKey: res.NewPoints})
+	if res.Used != nil {
+		return res.Used, nil
+	}
 
 	return 1, nil
 }

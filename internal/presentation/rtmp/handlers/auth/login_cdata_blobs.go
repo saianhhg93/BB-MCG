@@ -198,7 +198,7 @@ func applyM6CDataScalars(
 	cData["tl"] = "0"
 	cData["tn"] = ""
 	cData["tp"] = "0"
-	cData["tkyyhp"] = 0
+	cData["tkyyhp"] = char.SkyParkTickets
 	cData["txkcp"] = 0
 	cData["totalActpoint"] = "0"
 	cData["totalBp"] = "0"

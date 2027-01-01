@@ -1410,6 +1410,8 @@ func (s *Service) addCurrency(c *character.Character, currencyType int, amount i
 		c.ShopGold += amount
 	case character.CurrencyMCBeans:
 		c.MCBeans += amount
+	case character.CurrencySkyPark:
+		c.SkyParkTickets += amount
 	default:
 		return errors.New("unsupported currency type")
 	}

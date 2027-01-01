@@ -96,6 +96,7 @@ type SkillInfo struct {
 	Artifact       *ArtifactSkillProfile
 	Class          *ClassSkillProfile
 	CreatureDebuff *BuffSpec
+	HealMaxHPPct   int
 	TurnProc       *TurnProc
 }
 

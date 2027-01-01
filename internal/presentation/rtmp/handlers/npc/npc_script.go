@@ -87,6 +87,9 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if h.zombieLair != nil && h.zombieLair.Script(ctx, characterID, funcID) {
 		return nil, nil
 	}
+	if h.skyPark != nil && h.skyPark.Script(ctx, characterID, funcID) {
+		return nil, nil
+	}
 	if h.angelBlessing != nil && h.angelBlessing.Script(ctx, characterID, funcID) {
 		return nil, nil
 	}
@@ -277,37 +280,6 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 
 	if strings.HasPrefix(funcID, "hmt_") {
 		return nil, h.runTowerScript(ctx, characterID, funcID)
-	}
-
-	if strings.HasPrefix(funcID, "park_enter_") {
-		idStr := funcID[len("park_enter_"):]
-		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", npcID, "Tính năng này chưa mở.")
-		return nil, nil
-	}
-
-	if strings.HasPrefix(funcID, "park_status_") {
-		idStr := funcID[len("park_status_"):]
-		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", npcID, "Tính năng này chưa mở.")
-		return nil, nil
-	}
-
-	if strings.HasPrefix(funcID, "park_rules_") {
-		rules := `1. Tổ đội tham gia Công Viên Trên Không, hoàn thành mỗi màn chơi đều nhận thưởng tương ứng
-2. Công Viên Trên Không có thể vào/ra bất kỳ lúc nào; màn chưa vượt qua có thể tiếp tục lần sau, cũng có thể chơi cùng đội khác, nhưng mỗi màn chỉ được nhận thưởng một lần
-3. Nếu tiến độ trong đội không giống nhau, sẽ lấy tiến độ cao nhất để tiếp tục. Những màn chưa hoàn thành trước đó sẽ không thể quay lại nhận thưởng, hãy cố gắng tổ đội với người có tiến độ tương đương
-4. Bí kíp vượt ải có thể giảm độ khó một số màn; trong thời gian mở Công Viên Trên Không, hoàn thành 10 vòng nhiệm vụ học viện, nhiệm vụ trị an hoặc nhiệm vụ 200 vòng đều có xác suất rơi bí kíp
-5. Tiến độ Công Viên Trên Không sẽ được đặt lại sau bảo trì thứ Năm hằng tuần`
-		ctx.Connection.SendCallback("a", rules)
-		return nil, nil
-	}
-
-	if strings.HasPrefix(funcID, "park_shop_") {
-		if err := ctx.Connection.SendCallbackSync("openShopById", 7); err != nil {
-			h.logger.Error("Failed to send openShopById callback", zap.Error(err))
-		}
-		return nil, nil
 	}
 
 	if strings.HasPrefix(funcID, "army_get_title_") {

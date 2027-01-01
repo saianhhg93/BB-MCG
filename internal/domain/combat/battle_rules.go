@@ -1,6 +1,6 @@
 // Special rules one battle may carry: its own round limit, a round window in which it must be won, enemies that must live,
 // die early or die in order, twins that revive each other, a tide that heals the team, a boss that changes phase,
-// and players who are stronger for this battle only.
+// players who are stronger for this battle only, and enemies that cast skills in turn (battle_enemy_skills.go).
 //
 // A battle without rules behaves exactly as before, with the usual 30 rounds.
 package combat
@@ -30,6 +30,8 @@ type BattleRules struct {
 	LeadHP         int
 	PhaseHPPct     int
 	PhaseSkills    [][]int
+	EnemySkills    map[int][]int
+	HealSkills     []int
 	Card           *BattleCard
 }
 
@@ -143,6 +145,9 @@ func (b *Battle) ruledCommand(npc *Participant) *BattleCommand {
 	rules := b.Rules()
 	if rules == nil {
 		return nil
+	}
+	if cmd := b.castInTurn(npc, rules); cmd != nil {
+		return cmd
 	}
 	if rules.captive(npc) {
 		return &BattleCommand{ActorID: npc.ID, ActionType: ClientActionTimeout}

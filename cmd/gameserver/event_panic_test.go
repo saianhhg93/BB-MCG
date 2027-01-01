@@ -15,6 +15,7 @@ import (
 	demonhallhandler "mcgame-server/internal/presentation/rtmp/handlers/demonhall"
 	guildwarhandler "mcgame-server/internal/presentation/rtmp/handlers/guildwar"
 	miragehandler "mcgame-server/internal/presentation/rtmp/handlers/mirage"
+	skyparkhandler "mcgame-server/internal/presentation/rtmp/handlers/skypark"
 	sunkenhandler "mcgame-server/internal/presentation/rtmp/handlers/sunken"
 	treasurehunthandler "mcgame-server/internal/presentation/rtmp/handlers/treasurehunt"
 	warspacehandler "mcgame-server/internal/presentation/rtmp/handlers/warspace"
@@ -43,6 +44,9 @@ func TestEventLoopsSurvivePanics(t *testing.T) {
 		},
 		"mirage": func(l *zap.Logger) func(context.Context) {
 			return miragehandler.NewHandler(miragehandler.Deps{Logger: l}).Run
+		},
+		"sky park": func(l *zap.Logger) func(context.Context) {
+			return skyparkhandler.NewHandler(skyparkhandler.Deps{Logger: l}).Run
 		},
 		"sunken city": func(l *zap.Logger) func(context.Context) {
 			return sunkenhandler.NewHandler(sunkenhandler.Deps{Logger: l}).Run

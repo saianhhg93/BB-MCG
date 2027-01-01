@@ -169,7 +169,9 @@ func (tp *TurnProcessor) executeSkill(actor *Participant, cmd *BattleCommand) []
 		actions = append(actions, damageActions...)
 	}
 
-	if info.BuffID > 0 && info.BuffRate > 0 {
+	if actor.isCreatureActor() && info.CreatureDebuff != nil {
+		actions = append(actions, tp.applyCreatureDebuff(actor, targets, info)...)
+	} else if info.BuffID > 0 && info.BuffRate > 0 {
 		actions = append(actions, tp.applySkillBuff(actor, targets, info)...)
 	}
 
@@ -192,7 +194,11 @@ func (tp *TurnProcessor) executeHealSkill(actor *Participant, cmd *BattleCommand
 	effID := skillImpactEffect(sk)
 	actions := make([]*BattleAction, 0, len(targets))
 	for i, target := range targets {
-		heal := tp.heal(target, CalculateHealing(tp.effective(actor), sk))
+		amount := CalculateHealing(tp.effective(actor), sk)
+		if info.HealMaxHPPct > 0 {
+			amount = target.MaxHP * info.HealMaxHPPct / 100
+		}
+		heal := tp.heal(target, amount)
 		act := &BattleAction{
 			Round:          tp.battle.CurrentRound,
 			ActorID:        actor.ID,

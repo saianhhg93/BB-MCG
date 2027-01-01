@@ -95,6 +95,7 @@ import (
 	appstatfeature "mcgame-server/internal/application/statfeature"
 	appsth "mcgame-server/internal/application/sth"
 	appstoneseal "mcgame-server/internal/application/stoneseal"
+	appskypark "mcgame-server/internal/application/skypark"
 	appsunken "mcgame-server/internal/application/sunken"
 	apptitle "mcgame-server/internal/application/title"
 	apptower "mcgame-server/internal/application/tower"
@@ -108,6 +109,7 @@ import (
 	appzombielair "mcgame-server/internal/application/zombielair"
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
+	domainskypark "mcgame-server/internal/domain/skypark"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/infrastructure/adminhttp"
 	"mcgame-server/internal/infrastructure/cache"
@@ -193,6 +195,7 @@ import (
 	sthhandler "mcgame-server/internal/presentation/rtmp/handlers/sth"
 	stonesealhandler "mcgame-server/internal/presentation/rtmp/handlers/stoneseal"
 	stubhandler "mcgame-server/internal/presentation/rtmp/handlers/stub"
+	skyparkhandler "mcgame-server/internal/presentation/rtmp/handlers/skypark"
 	sunkenhandler "mcgame-server/internal/presentation/rtmp/handlers/sunken"
 	titlehandler "mcgame-server/internal/presentation/rtmp/handlers/title"
 	towerhandler "mcgame-server/internal/presentation/rtmp/handlers/tower"
@@ -204,6 +207,7 @@ import (
 	winghandler "mcgame-server/internal/presentation/rtmp/handlers/wing"
 	worldbosshandler "mcgame-server/internal/presentation/rtmp/handlers/worldboss"
 	zombielairhandler "mcgame-server/internal/presentation/rtmp/handlers/zombielair"
+	"mcgame-server/pkg/gametime"
 	"mcgame-server/pkg/guard"
 )
 
@@ -758,6 +762,8 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	shopService.SetGuildContributionSync(guildService)
 	shopService.SetVIPShopRepository(postgres.NewVIPShopRepository(gameDb))
 	shopService.SetLogger(log)
+	shopService.SetCreditUseStore(postgres.NewCreditUseRepository(gameDb))
+	shopService.AddEventCreditShop(appskypark.ShopID, func() bool { return domainskypark.IsOpen(gametime.Now()) })
 	shopHandler := shophandler.NewHandler(log, shopService)
 	shopHandler.SetGameDataManager(gameDataManager)
 	shopHandler.SetAccountRepository(accountRepo)
@@ -1247,6 +1253,15 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	sunkenHandler.RegisterHandlers(dispatcher)
 	stageDispatcher.Register(appsunken.StageKey, sunkenHandler.OnStageBattleEnd)
 	npcHandler.AddSpawnRunner(appsunken.DungeonKey, sunkenHandler)
+	skyParkHandler := skyparkhandler.NewHandler(skyparkhandler.Deps{
+		Park: appskypark.NewService(dungeonRunService, postgres.NewSkyParkRepository(gameDb), charService, gameDataManager, log), Runs: dungeonRunService,
+		Groups: groupService, Chars: charService, Items: itemService, Achievements: achievementService, Battles: combatHandler, Scenes: sceneHandler,
+		Places: sceneService, Server: rtmpServer, Logger: log,
+	})
+	skyParkHandler.RegisterHandlers(dispatcher)
+	stageDispatcher.Register(appskypark.StageKey, skyParkHandler.OnStageBattleEnd)
+	npcHandler.AddSpawnRunner(appskypark.DungeonKey, skyParkHandler)
+	npcHandler.SetSkyPark(skyParkHandler)
 
 	towerService := apptower.NewService(dungeonRunService, postgres.NewTowerRepository(gameDb), gameDataManager, log)
 	instanceService.SetTowerRecords(towerService)
@@ -1316,6 +1331,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	var asuraHandler *asurahandler.Handler
 	combatHandler.SetPostBattleClearHook(func(ctx context.Context, charID int64) {
 		sunkenHandler.AfterBattle(ctx, charID)
+		skyParkHandler.AfterBattle(ctx, charID)
 		towerHandler.AfterBattle(ctx, charID)
 		mazeHandler.AfterBattle(ctx, charID)
 		demonHallHandler.AfterBattle(ctx, charID)
@@ -1333,6 +1349,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		instanceHandler.HandleStageLogin(ctx, char)
 		dungeonLifecycle.HandlePostLogin(ctx, char)
 		sunkenHandler.OnLogin(ctx, char.ID)
+		skyParkHandler.OnLogin(ctx, char.ID)
 		towerHandler.OnLogin(char.ID)
 		mazeHandler.OnLogin(char.ID)
 		demonHallHandler.OnLogin(char.ID)
@@ -1560,6 +1577,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	defer lifecycleCancel()
 	eventLifecycleScheduler.Start(lifecycleCtx)
 	go sunkenHandler.Run(lifecycleCtx)
+	go skyParkHandler.Run(lifecycleCtx)
 	go zombieLairHandler.Run(lifecycleCtx)
 	go demonHallHandler.Run(lifecycleCtx)
 	go guildWarHandler.Run(lifecycleCtx)

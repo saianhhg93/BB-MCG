@@ -57,6 +57,7 @@ const (
 	CurrencyPetChip  = 26 // CURRENCY_PET_CHIP
 	CurrencyShopGold = 61 // CURRENCY_SHOP_GOLD
 	CurrencyMCBeans  = 64 // CURRENCY_MC_BEANS
+	CurrencySkyPark  = 72 // CURRENCY_TKYYH
 
 	CurrencyMagicCrystalRec   = 73
 	CurrencyMagicCrystalPre   = 74
@@ -212,6 +213,7 @@ type Character struct {
 	PetGuardIn          int
 	ShopGold            int // ID 61
 	MCBeans             int // ID 64
+	SkyParkTickets      int // ID 72
 
 	MagicCrystalRec   int
 	MagicCrystalPre   int
@@ -436,6 +438,7 @@ func NewCharacter(accountID uuid.UUID, name string, classID, gender int) *Charac
 		PetGuardIn:       0,
 		ShopGold:         0,
 		MCBeans:          0,
+		SkyParkTickets:   0,
 
 		MagicCrystalRec:   0,
 		MagicCrystalPre:   0,
@@ -876,6 +879,7 @@ func (c *Character) ToDTO() map[string]interface{} {
 		"petguardin":       c.PetGuardIn,
 		"shopGold":         c.ShopGold,
 		"mcbeans":          c.MCBeans,
+		"tkyyhpointV2":     c.SkyParkTickets,
 		"magiccystalrec":   c.MagicCrystalRec,
 		"magiccystalpre":   c.MagicCrystalPre,
 		"magiccystallimit": c.MagicCrystalLimit,
@@ -1197,6 +1201,12 @@ func (c *Character) DeductCurrency(currencyType int, amount int) error {
 		}
 		c.MCBeans -= amount
 
+	case CurrencySkyPark:
+		if c.SkyParkTickets < amount {
+			return errors.New("not enough sky park tickets")
+		}
+		c.SkyParkTickets -= amount
+
 	case CurrencyMagicCrystalRec:
 		if c.MagicCrystalRec < amount {
 			return errors.New("not enough magic crystal recovery dust")
@@ -1453,6 +1463,8 @@ func (c *Character) AddCurrency(currencyType int, amount int) error {
 		c.ShopGold += amount
 	case CurrencyMCBeans:
 		c.MCBeans += amount
+	case CurrencySkyPark:
+		c.SkyParkTickets += amount
 	case CurrencyMagicCrystalRec:
 		c.MagicCrystalRec += amount
 	case CurrencyMagicCrystalPre:

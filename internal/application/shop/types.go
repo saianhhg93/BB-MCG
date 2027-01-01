@@ -30,6 +30,7 @@ type ExchangeResult struct {
 	CurrencyKey   string                   `json:"currencyKey,omitempty"`
 	ItemData      map[string]interface{}   `json:"itemData"`
 	AddedItemDTOs []map[string]interface{} `json:"addedItemDtos"`
+	Used          map[string]int           `json:"used,omitempty"`
 }
 
 // RepairResult contains the result of repairing items

@@ -60,6 +60,7 @@ var gameCurrencyDescriptors = map[int]CurrencyDescriptor{
 	CurrencyShowTime:         {TypeID: CurrencyShowTime, ClientKey: "explorerPnt", Label: "Điểm ShowTime"},
 	CurrencyShopGold:         {TypeID: CurrencyShopGold, ClientKey: "shishangdian", Label: "Vàng Shop"},
 	CurrencyAnniConsume:      {TypeID: CurrencyAnniConsume, ClientKey: "st2312Pnt", Label: "Điểm Tiêu Hao Chu Niên"},
+	CurrencySkyPark:          {TypeID: CurrencySkyPark, ClientKey: "tkyyhpointV2", Label: "Vé Hội Vui Chơi", AlwaysPersist: true},
 	CurrencyMCBeans:          {TypeID: CurrencyMCBeans, ClientKey: "mcbeans", Label: "MC Beans"},
 	CurrencyPetArenaAct:      {TypeID: CurrencyPetArenaAct, ClientKey: "petPK_202504", Label: "Điểm hoạt động đấu trường thú"},
 	CurrencyShowTime2:        {TypeID: CurrencyShowTime2, ClientKey: "txkc2508p", Label: "Điểm ShowTime 2"},
@@ -302,6 +303,7 @@ func init() {
 	registerIntGameKV(CurrencyShopGold, func(c *Character) int { return c.ShopGold }, func(c *Character, v int) { c.ShopGold = v })
 	registerIntGameKV(CurrencyAnniConsume, func(c *Character) int { return c.AnniConsumePoint }, func(c *Character, v int) { c.AnniConsumePoint = v })
 	registerIntGameKV(CurrencyMCBeans, func(c *Character) int { return c.MCBeans }, func(c *Character, v int) { c.MCBeans = v })
+	registerIntGameKV(CurrencySkyPark, func(c *Character) int { return c.SkyParkTickets }, func(c *Character, v int) { c.SkyParkTickets = v })
 	registerIntGameKV(CurrencyPetArenaAct, func(c *Character) int { return c.PetArenaActPoint }, func(c *Character, v int) { c.PetArenaActPoint = v })
 	registerIntGameKV(CurrencyShowTime2, func(c *Character) int { return c.ShowTime2Point }, func(c *Character, v int) { c.ShowTime2Point = v })
 	registerInlineIntGameKV(

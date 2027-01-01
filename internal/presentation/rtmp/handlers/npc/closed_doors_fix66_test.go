@@ -14,8 +14,6 @@ func TestFIX66D5_ClosedEmptyMapDoorsBlocked(t *testing.T) {
 		"hmt_challenge_start_200",
 		"hmt_tele_515_200",
 		"hmt_reset_confirm_200",
-		"park_enter_421",
-		"park_status_421",
 	} {
 		tr := &mockNPCTransport{}
 		conn := rtmp.NewConnection(1, nil, nil, zap.NewNop())

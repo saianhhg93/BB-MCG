@@ -176,6 +176,7 @@ func (s *Service) completeLoopChildQuestUnlocked(ctx context.Context, charID int
 		charLevel = char.Level
 	}
 	milestoneGrants, milestoneMedalID := rollLoopMilestoneDrops(state.LoopID, newFt, charLevel, s.gameDataManager, s.roll)
+	milestoneGrants = append(milestoneGrants, skyParkNoteDrop(state.LoopID, newFt, s.now(), s.roll)...)
 	if len(milestoneGrants) > 0 {
 		grants = append(grants, milestoneGrants...)
 	}

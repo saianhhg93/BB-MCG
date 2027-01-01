@@ -55,6 +55,8 @@ type ShopService interface {
 	SetLogger(logger *zap.Logger)
 	SetFishingContestDesk(desk FishingContestDesk)
 	AddShopGate(shopID int, isOpen func() bool)
+	AddEventCreditShop(shopID int, isOpen func() bool)
+	SetCreditUseStore(store CreditUseStore)
 }
 
 type shopService struct {
@@ -65,6 +67,8 @@ type shopService struct {
 	contribSync GuildContributionSync
 	fishingDesk FishingContestDesk
 	eventGates  map[int]func() bool
+	creditGates map[int]func() bool
+	creditUses  CreditUseStore
 	logger      *zap.Logger
 	vipMu       sync.Mutex
 	vipBuyLocks sync.Map
@@ -610,7 +614,7 @@ func (s *shopService) resolveSellUnitPrice(it *pkgitem.Item) int64 {
 	return 1
 }
 
-func (s *shopService) ExchangeItem(ctx context.Context, characterID int64, creditID string, amount int) (*ExchangeResult, error) {
+func (s *shopService) exchangeItem(ctx context.Context, characterID int64, creditID string, amount int) (*ExchangeResult, error) {
 	if amount <= 0 || amount > maxShopPurchaseAmount {
 		return nil, errors.New("invalid exchange amount")
 	}
@@ -783,15 +787,6 @@ func (s *shopService) RepairItems(ctx context.Context, characterID int64, repair
 
 	return &RepairResult{
 		NewMoney: result.NewMoney,
-	}, nil
-}
-
-func (s *shopService) GetUpdateLimit(_ context.Context, _ int64) (*UpdateLimitResult, error) {
-	return &UpdateLimitResult{
-		DayDict:   make(map[string]int),
-		WeekDict:  make(map[string]int),
-		MonthDict: make(map[string]int),
-		TotalDict: make(map[string]int),
 	}, nil
 }
 
