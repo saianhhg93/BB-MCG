@@ -1,27 +1,13 @@
-// Quiz, Questioning Contest, GM Tickets, MQDT Team Quiz, and CardGamePoker (9 RPCs).
+// Quiz, Questioning Contest, GM Tickets, and CardGamePoker (7 RPCs).
 package minigame
 
 import (
 	"context"
 	"strings"
-	"sync"
 
 	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/pkg/gametime"
-
-	"go.uber.org/zap"
-)
-
-type mqdtSession struct {
-	leaderID int64
-	qList    []int
-	process  map[int64]int
-}
-
-var (
-	mqdtMu       sync.Mutex
-	mqdtSessions = make(map[int64]*mqdtSession)
 )
 
 func (s *Service) pickRandomQuestionIDs(count int) []int {
@@ -249,87 +235,4 @@ func (s *Service) SubmitQuestion(ctx context.Context, charID int64, ticketID int
 		_, _ = s.rankRepo.UpsertQuizTicket(ctx, ticketID, charID, title, contact, content, gametime.InICT(s.nowFn()).Format("2006-01-02 15:04:05"))
 	}
 	return s.GetQuestionList(ctx, charID, 0)
-}
-
-func (s *Service) AnswerMQDT(ctx context.Context, leaderID, charID int64, choice string) map[string]interface{} {
-	if leaderID <= 0 {
-		leaderID = charID
-	}
-	mqdtMu.Lock()
-	sess := mqdtSessions[leaderID]
-	if sess == nil || len(sess.qList) == 0 {
-		ids := s.pickRandomQuestionIDs(10)
-		if len(ids) == 0 {
-			ids = []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
-		}
-		sess = &mqdtSession{
-			leaderID: leaderID,
-			qList:    ids,
-			process:  map[int64]int{charID: 0},
-		}
-		mqdtSessions[leaderID] = sess
-	}
-	curIdx := sess.process[charID]
-	isCorrect := false
-	if curIdx < len(sess.qList) {
-		q := s.lookupQuestion(sess.qList[curIdx])
-		cNorm := normalizeAnswerLetter(choice)
-		if q == nil || normalizeAnswerLetter(q.R) == cNorm {
-			isCorrect = true
-		}
-		if isCorrect {
-			sess.process[charID] = curIdx + 1
-		}
-	}
-	mqdtMu.Unlock()
-	if isCorrect {
-		if _, err := s.pay(ctx, charID, prize{money: 3000, exp: 5000}, nil); err != nil {
-			s.logger.Error("team quiz answer not rewarded, question asked again", zap.Int64("char_id", charID), zap.Error(err))
-			isCorrect = false
-		}
-	}
-	mqdtMu.Lock()
-	if !isCorrect {
-		sess.process[charID] = curIdx
-	}
-	procCopy := make(map[string]int, len(sess.process))
-	for k, v := range sess.process {
-		procCopy[itoaInt(int(k))] = v
-	}
-	qCopy := make([]int, len(sess.qList))
-	copy(qCopy, sess.qList)
-	mqdtMu.Unlock()
-	return map[string]interface{}{
-		"leader_cid": leaderID,
-		"process":    procCopy,
-		"qList":      qCopy,
-		"isCorrect":  isCorrect,
-	}
-}
-
-func (s *Service) CompleteMQDT(ctx context.Context, leaderID, charID int64) (*domainchar.Character, bool) {
-	if leaderID > 0 && leaderID != charID {
-		return nil, false
-	}
-	mqdtMu.Lock()
-	sess := mqdtSessions[charID]
-	done := sess != nil && sess.process[charID] >= len(sess.qList)
-	if done {
-		delete(mqdtSessions, charID)
-	}
-	mqdtMu.Unlock()
-	if !done {
-		return nil, false
-	}
-	c, err := s.pay(ctx, charID, prize{money: 50000, exp: 80000}, nil)
-	if err != nil {
-		s.logger.Error("team quiz reward kept for later", zap.Int64("char_id", charID), zap.Error(err))
-		mqdtMu.Lock()
-		if mqdtSessions[charID] == nil {
-			mqdtSessions[charID] = sess
-		}
-		mqdtMu.Unlock()
-		return nil, false
-	}
-	return c, true
 }

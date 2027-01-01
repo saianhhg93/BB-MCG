@@ -99,8 +99,6 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("submitQuestion", h.SubmitQuestion)
 	dispatcher.Register("subQuestionApply", h.SubQuestionApply)
 	dispatcher.Register("dropQuestion", h.DropQuestion)
-	dispatcher.Register("answerMQDT", h.AnswerMQDT)
-	dispatcher.Register("completeMQDT", h.CompleteMQDT)
 	dispatcher.Register("initCardPlayPanel", h.InitCardPlayPanel)
 	dispatcher.Register("startGame", h.StartGame)
 	dispatcher.Register("changeCard", h.ChangeCard)

@@ -70,21 +70,28 @@ func TestPayoutsAndPurchasesSurviveFailures(t *testing.T) {
 		run   func(r *rig)
 		item  bool
 	}{
-		"diabetes":       {nil, func(r *rig) { r.DiaBetesGetAward(ctx, 1) }, false},
-		"diabetes rank":  {nil, func(r *rig) { r.DiabetesGetRankAward(ctx, 1) }, false},
-		"diabetes buy":   {nil, func(r *rig) { r.DiabetesBuy(ctx, 1) }, false},
-		"duidui":         {func(r *rig) { r.GetDuiduipengGameInfo(ctx, 1); r.edit("duiduipeng", map[string]interface{}{"score": 60}) }, func(r *rig) { r.GetDuiduipengGameAward(ctx, 1) }, false},
-		"duidui buy":     {nil, func(r *rig) { r.BuyTimesDuiduipengGame(ctx, 1) }, false},
-		"sudoku":         {func(r *rig) { r.GetSudokuGameInfo(ctx, 1); r.edit("sudoku", map[string]interface{}{"score": 60}) }, func(r *rig) { r.GetSudokuGameAward(ctx, 1) }, false},
-		"sudoku buy":     {nil, func(r *rig) { r.BuyTimesSudokuGame(ctx, 1) }, false},
-		"quiz":           {nil, func(r *rig) { r.SelAnswer(ctx, 1, "A") }, false},
-		"contest":        {func(r *rig) { r.SubQuestionApply(ctx, 1) }, func(r *rig) { r.SubAnswer(ctx, 1, "A") }, false},
-		"step silver":    {nil, func(r *rig) { r.GetSmallGameStepAward(ctx, 1, "money", 2, 0) }, false},
-		"step goods":     {nil, func(r *rig) { r.GetSmallGameStepAward(ctx, 1, "goods", 2, 0) }, true},
-		"horse":          {nil, func(r *rig) { r.HorseRaceGetAward(ctx, 1) }, false},
-		"horse rank":     {nil, func(r *rig) { r.HorseRaceGetRankAward(ctx, 1) }, false},
-		"monopoly box":   {func(r *rig) { r.edit("monopoly", map[string]interface{}{"state": 1, "initialized": true, "pendingRoll": true, "index": 6}) }, func(r *rig) { r.MonopolyBoxAward(ctx, 1) }, true},
-		"monopoly start": {func(r *rig) { r.edit("monopoly", map[string]interface{}{"state": 1, "initialized": true, "pendingStartAward": true}) }, func(r *rig) { r.MonopolyStartAward(ctx, 1) }, false},
+		"diabetes":      {nil, func(r *rig) { r.DiaBetesGetAward(ctx, 1) }, false},
+		"diabetes rank": {nil, func(r *rig) { r.DiabetesGetRankAward(ctx, 1) }, false},
+		"diabetes buy":  {nil, func(r *rig) { r.DiabetesBuy(ctx, 1) }, false},
+		"duidui": {func(r *rig) {
+			r.GetDuiduipengGameInfo(ctx, 1)
+			r.edit("duiduipeng", map[string]interface{}{"score": 60})
+		}, func(r *rig) { r.GetDuiduipengGameAward(ctx, 1) }, false},
+		"duidui buy":  {nil, func(r *rig) { r.BuyTimesDuiduipengGame(ctx, 1) }, false},
+		"sudoku":      {func(r *rig) { r.GetSudokuGameInfo(ctx, 1); r.edit("sudoku", map[string]interface{}{"score": 60}) }, func(r *rig) { r.GetSudokuGameAward(ctx, 1) }, false},
+		"sudoku buy":  {nil, func(r *rig) { r.BuyTimesSudokuGame(ctx, 1) }, false},
+		"quiz":        {nil, func(r *rig) { r.SelAnswer(ctx, 1, "A") }, false},
+		"contest":     {func(r *rig) { r.SubQuestionApply(ctx, 1) }, func(r *rig) { r.SubAnswer(ctx, 1, "A") }, false},
+		"step silver": {nil, func(r *rig) { r.GetSmallGameStepAward(ctx, 1, "money", 2, 0) }, false},
+		"step goods":  {nil, func(r *rig) { r.GetSmallGameStepAward(ctx, 1, "goods", 2, 0) }, true},
+		"horse":       {nil, func(r *rig) { r.HorseRaceGetAward(ctx, 1) }, false},
+		"horse rank":  {nil, func(r *rig) { r.HorseRaceGetRankAward(ctx, 1) }, false},
+		"monopoly box": {func(r *rig) {
+			r.edit("monopoly", map[string]interface{}{"state": 1, "initialized": true, "pendingRoll": true, "index": 6})
+		}, func(r *rig) { r.MonopolyBoxAward(ctx, 1) }, true},
+		"monopoly start": {func(r *rig) {
+			r.edit("monopoly", map[string]interface{}{"state": 1, "initialized": true, "pendingStartAward": true})
+		}, func(r *rig) { r.MonopolyStartAward(ctx, 1) }, false},
 		"triple town":    {nil, func(r *rig) { r.TripleTownTakeAward(ctx, 1) }, false},
 		"hula":           {nil, func(r *rig) { r.HulaNpcAward(ctx, 1, 1) }, false},
 		"wasteland":      {nil, func(r *rig) { r.WastelandGetAward(ctx, 1) }, false},
@@ -135,36 +142,5 @@ func TestPayoutsAndPurchasesSurviveFailures(t *testing.T) {
 				t.Fatal("nothing happened after the failures ended")
 			}
 		})
-	}
-}
-
-func TestTeamQuizFailures(t *testing.T) {
-	ctx := context.Background()
-	r := newRig()
-	t.Cleanup(func() { mqdtMu.Lock(); delete(mqdtSessions, 1); mqdtMu.Unlock() })
-	if _, ok := r.CompleteMQDT(ctx, 1, 1); ok || r.chars.Now().MoneyBind != 0 {
-		t.Fatal("team quiz paid without a quiz")
-	}
-	r.chars.FailSave = true
-	if res := r.AnswerMQDT(ctx, 1, 1, "A"); res["isCorrect"] != false || res["process"].(map[string]int)["1"] != 0 {
-		t.Fatalf("unpaid answer counted: %v", res)
-	}
-	r.chars.FailSave = false
-	for i := 0; i < 2; i++ {
-		if res := r.AnswerMQDT(ctx, 1, 1, "A"); res["isCorrect"] != true {
-			t.Fatalf("answer %d: %v", i, res)
-		}
-	}
-	silver := r.chars.Now().MoneyBind
-	r.chars.FailSave = true
-	if _, ok := r.CompleteMQDT(ctx, 1, 1); ok {
-		t.Fatal("completed without payment")
-	}
-	r.chars.FailSave = false
-	if _, ok := r.CompleteMQDT(ctx, 1, 1); !ok || r.chars.Now().MoneyBind != silver+50000 {
-		t.Fatalf("reward lost: silver=%d", r.chars.Now().MoneyBind)
-	}
-	if _, ok := r.CompleteMQDT(ctx, 1, 1); ok {
-		t.Fatal("completed twice")
 	}
 }

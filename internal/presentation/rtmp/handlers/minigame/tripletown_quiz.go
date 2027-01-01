@@ -1,4 +1,4 @@
-// TripleTown, Hula, Quiz, GM Tickets, MQDT, and CardGamePoker RTMP handlers (14 RPCs).
+// TripleTown, Hula, Quiz, GM Tickets, and CardGamePoker RTMP handlers (12 RPCs).
 package minigame
 
 import (
@@ -220,28 +220,4 @@ func (h *Handler) SubmitQuestion(ctx *rtmp.RPCContext, args []interface{}) (inte
 	list := h.service.SubmitQuestion(ctx.Context, charID, id, title, contact, content)
 	_ = ctx.Connection.SendCallback("onGetQuestionList", 0, list)
 	return true, nil
-}
-
-func (h *Handler) AnswerMQDT(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	charID, ok := charIDFromCtx(ctx)
-	if !ok || h.service == nil || len(args) < 3 {
-		return map[string]interface{}{"isCorrect": false}, nil
-	}
-	leaderID := parseInt64Arg(args[0])
-	choice := parseStringArg(args[2])
-	return h.service.AnswerMQDT(ctx.Context, leaderID, charID, choice), nil
-}
-
-func (h *Handler) CompleteMQDT(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	charID, ok := charIDFromCtx(ctx)
-	if !ok || h.service == nil {
-		return false, nil
-	}
-	leaderID := charID
-	if len(args) > 0 {
-		leaderID = parseInt64Arg(args[0])
-	}
-	char, ok := h.service.CompleteMQDT(ctx.Context, leaderID, charID)
-	sendCharUPP(ctx, char)
-	return ok, nil
 }

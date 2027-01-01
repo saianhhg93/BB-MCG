@@ -26,7 +26,7 @@ func TestMinigameHandlersRegistrationAndDispatch(t *testing.T) {
 		"wastelandChangeBox", "wastelandGetAward", "wastelandGetRankAward", "wastelandSetBox", "summerGameWasteland",
 		"xcdsDiabetesBuy", "xcdsEndThisRound", "XCDSGetAward", "XCDSMoveBox", "XCDSOpenShop", "XCDSRefresh", "XCDSStartNewRound",
 		"tripleTownEnter", "tripleTownChangeTurn", "tripleTownSyncTrunInfo", "tripleTownTakeAward", "hulaEntraHole",
-		"getQuestionList", "selAnswer", "subAnswer", "submitQuestion", "subQuestionApply", "dropQuestion", "answerMQDT", "completeMQDT",
+		"getQuestionList", "selAnswer", "subAnswer", "submitQuestion", "subQuestionApply", "dropQuestion",
 		"initCardPlayPanel", "startGame", "changeCard", "getCardAward", "addPlayTime",
 	}
 
