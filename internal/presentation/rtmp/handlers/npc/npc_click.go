@@ -579,12 +579,9 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 			}
 		}
 
-		content := "Lễ hội Công Viên Trên Không đang diễn ra cực kỳ sôi động! Mỗi tuần đều có trải nghiệm hấp dẫn và phần thưởng phong phú, mau rủ bạn bè cùng tham gia nhé!\n[Giới hạn cấp 50 trở lên]"
+		content := "Lễ hội Công Viên Trên Không hiện chưa mở, hãy quay lại sau nhé!"
 		options := h.prependQuestOptionIfAvailable(ctx, characterID, npcID, []map[string]interface{}{
-			{"label": "Vào phụ bản", "func": fmt.Sprintf("park_enter_%d", npcID)},
-			{"label": "Tra tiến độ", "func": fmt.Sprintf("park_status_%d", npcID)},
 			{"label": "Quy tắc", "func": fmt.Sprintf("park_rules_%d", npcID)},
-			{"label": "Cửa hàng điểm", "func": fmt.Sprintf("park_shop_%d", npcID)},
 		})
 
 		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName, content, options); err != nil {
