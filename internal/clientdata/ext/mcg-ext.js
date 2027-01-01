@@ -133,3 +133,354 @@
     }
     setInterval(tick, 500);
 })();
+(() => {
+    const MAIN_BUTTON = "mcgGoldButton";
+    const ARENA_BUTTON = "mcgKingButton";
+    const YELLOW = 0xffe08a;
+    const WHITE = 0xffffff;
+    const GREEN = 0x9cff7a;
+    const ITEM = 29;
+    const PET_ROWS = 12;
+    const GOODS_ROWS = 12;
+    const page = window;
+    const views = new Map();
+    let parts = [];
+    let taps = new Map();
+    let icons = new Map();
+    let king = null;
+    let waitEnds = 0;
+    let team = null;
+    let picked = "";
+    let petPage = 0;
+    let gold = null;
+    let goods = null;
+    let goodsPage = 0;
+    let hint = "";
+    let asked = 0;
+    const world = () => page.__mc.screens.current;
+    const layer = (name) => page.cc.director.getScene()?.getChildByPath(`Canvas/world/${name}`);
+    const sizeOf = (node) => node.components.find((c) => c.contentSize).contentSize;
+    function part(type, props, styles = {}, id = null) {
+        const name = id ?? `${type}${parts.length}`;
+        parts.push({ type, id: name, events: {}, styles, props, children: [] });
+        return name;
+    }
+    const box = (x, y, width, height) => part("Canvas", { x, y, width, height, styleName: "CanvasBorder" });
+    const text = (x, y, width, words, color = WHITE, id = null) => part("Label", { x, y, width, text: words }, { color }, id);
+    const item = (x, y, id) => icons.set(part("Canvas", { x, y, width: 42, height: 42, styleName: "CanvasBorder" }), id);
+    function press(x, y, width, label, action) {
+        taps.set(part("BasicGlowButton", { x, y, width, label, styleName: "BtnStdRed" }), action);
+    }
+    function build(name, width, height, target, at, base, children, title = "") {
+        const root = { type: base, id: null, events: {}, styles: {}, props: { width, height }, children };
+        const style = base === "DragableCanvas" ? { styleName: "StandardContent" } : {};
+        const bindings = title ? [{ target: "title", prop: "text", expr: JSON.stringify(title) }] : [];
+        page.__mc.ui.data.layouts[name] = { class: name, path: "", base, ctor: { width, height, ...style }, root, bindings };
+        const size = sizeOf(target);
+        const view = page.__mc.ui.build(name, { at: { pw: size.width, ph: size.height, props: at, styles: {} } });
+        view.root.name = name;
+        target.addChild(view.root);
+        return view;
+    }
+    function open(name, title, width, height, draw) {
+        const old = views.get(name);
+        parts = [];
+        taps = new Map();
+        icons = new Map();
+        part("BasicTitleCanvas", {}, {}, "title");
+        draw();
+        const target = layer("PanelLayer");
+        const view = build(name, width, height, target, { x: 290, y: 90 }, "DragableCanvas", parts, title);
+        if (old?.root.isValid) {
+            view.root.setPosition(old.root.position);
+            old.root.destroy();
+        }
+        views.set(name, view);
+        for (const [id, action] of taps)
+            view.ids.get(id).on("click", action);
+        for (const [id, goodsId] of icons)
+            drawIcon(view.ids.get(id), goodsId);
+        view.composites.get("title").get("btnClose").getChildByName("tapClose").on("click", () => {
+            close(name);
+            if (name === "mcgKingTeam")
+                drawKing();
+        });
+    }
+    function drawIcon(node, id) {
+        const row = world().game.data.templates.get(ITEM, id);
+        if (!row)
+            return;
+        const tip = world().tip;
+        tip.icon(node, "icon", row.iconCode, tip.ticket, row.colorCode);
+        node.on("touch-end", () => {
+            hint = `${row.name}: ${row.description}`;
+            drawGold();
+        });
+    }
+    function close(name) {
+        views.get(name)?.root.destroy();
+        views.delete(name);
+    }
+    async function ask(method, ...args) {
+        try {
+            return await world().game.net.call(method, args);
+        }
+        catch {
+            return null;
+        }
+    }
+    const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+    const waiting = () => Math.max(Math.ceil((waitEnds - Date.now()) / 1000), 0);
+    async function kingCall(method, ...args) {
+        const view = await ask(method, ...args);
+        if (!view)
+            return null;
+        takeKing(view);
+        drawKing();
+        return view;
+    }
+    function takeKing(view) {
+        king = { rows: [], log: [], note: "", time: "", pnt: 0, ...view };
+        waitEnds = Date.now() + Number(view.wait ?? 0) * 1000;
+    }
+    async function fight(cid) {
+        const view = await kingCall("petArenaKingFight", cid);
+        if (view?.bid)
+            replay(view.bid);
+    }
+    function replay(bid) {
+        close("mcgKing");
+        void ask("replayPetFight", bid);
+    }
+    function drawKing() {
+        open("mcgKing", "Thú Vương Tranh Bá", 700, 440, () => {
+            box(20, 39, 272, 190);
+            box(20, 232, 272, 196);
+            box(300, 39, 380, 389);
+            text(30, 48, 250, king.rank > 0 ? `Hạng hiện tại: ${king.rank}` : "Chưa có hạng", YELLOW);
+            king.time.split(", ").forEach((line, i) => text(30, 178 + i * 22, 255, line));
+            if (king.paid && king.state === 1) {
+                text(30, 74, 130, `Lượt hôm nay: ${king.today}/${king.max}`);
+                press(165, 72, 118, `Thêm (${king.turnPrice} vàng)`, () => void kingCall("addPetFightNumKing", king.max));
+                text(30, 100, 130, `Chờ: ${clock(waiting())}`, WHITE, "wait");
+                if (waiting() > 0)
+                    press(165, 98, 118, `Bỏ chờ (${Math.ceil(waiting() / 30)} vàng)`, () => void kingCall("clearKingArenaCD"));
+                text(30, 126, 250, `Chuỗi thắng: ${king.streak ?? 0}`);
+            }
+            text(30, 152, 250, `Điểm đấu pet: ${king.pnt}`);
+            king.log.slice(0, 7).forEach((row, i) => {
+                text(28, 242 + i * 26, 205, row.text);
+                press(235, 240 + i * 26, 50, "Xem", () => replay(row.bid));
+            });
+            if (king.state === 1 && !king.paid)
+                press(320, 52, 190, `Mua vé (${king.ticketPrice} kim phiếu)`, () => void kingCall("payKingTicket"));
+            if (king.state === 1 && king.paid)
+                press(320, 52, 120, "Xếp đội hình", () => void openTeam());
+            if (king.state === 2 && king.award > 0) {
+                text(320, 54, 200, `Thưởng hạng: ${king.award} điểm`, YELLOW);
+                if (!king.claimed)
+                    press(540, 52, 110, "Nhận thưởng", () => void kingCall("getPetRankAwardKing"));
+            }
+            text(312, 82, 358, king.note, GREEN);
+            text(315, 106, 40, "Hạng", YELLOW);
+            text(360, 106, 160, "Người chơi", YELLOW);
+            text(530, 106, 60, "Tỉ lệ thắng", YELLOW);
+            king.rows.forEach((row, i) => {
+                const y = 130 + i * 26;
+                const color = row.me ? GREEN : WHITE;
+                text(315, y, 40, String(row.rank), color);
+                text(360, y, 170, row.name, color);
+                text(530, y, 60, row.rate, color);
+                if (king.state === 1 && king.placed && !row.me)
+                    press(605, y - 2, 60, "Đấu", () => void fight(row.cid));
+            });
+        });
+    }
+    async function openTeam() {
+        const conf = await ask("getPetArenaKingConf");
+        if (!conf?.pets)
+            return;
+        team = conf;
+        team.seats = { ...conf.seats };
+        picked = "";
+        petPage = 0;
+        close("mcgKing");
+        drawTeam("");
+    }
+    const petOf = (id) => team.pets.find((pet) => pet.id === id);
+    function seat(index) {
+        if (!picked)
+            delete team.seats[index];
+        else {
+            const kind = petOf(picked)?.kind;
+            for (const key of Object.keys(team.seats)) {
+                if (key === index || petOf(team.seats[key])?.kind === kind)
+                    delete team.seats[key];
+            }
+            if (Object.keys(team.seats).length >= team.limit)
+                return drawTeam(`Chỉ xếp được tối đa ${team.limit} pet.`);
+            team.seats[index] = picked;
+            picked = "";
+        }
+        drawTeam("");
+    }
+    async function saveTeam() {
+        const view = await ask("petArenaKingTicket", team.seats);
+        if (!view)
+            return;
+        takeKing(view);
+        if (!view.saved)
+            return drawTeam(view.note);
+        close("mcgKingTeam");
+        drawKing();
+    }
+    function drawTeam(note) {
+        open("mcgKingTeam", "Đội hình Thú Vương", 600, 430, () => {
+            box(20, 39, 250, 379);
+            box(278, 39, 302, 379);
+            const last = Math.max(Math.ceil(team.pets.length / PET_ROWS) - 1, 0);
+            const used = new Set(Object.values(team.seats));
+            team.pets.slice(petPage * PET_ROWS, (petPage + 1) * PET_ROWS).forEach((pet, i) => {
+                const y = 48 + i * 27;
+                text(28, y + 2, 165, `[${pet.level}] ${pet.name} ${pet.grow}`, used.has(pet.id) ? GREEN : WHITE);
+                press(200, y, 62, picked === pet.id ? "Đang chọn" : "Chọn", () => {
+                    picked = picked === pet.id ? "" : pet.id;
+                    drawTeam("");
+                });
+            });
+            if (last > 0) {
+                press(40, 384, 60, "Trước", () => { petPage = Math.max(petPage - 1, 0); drawTeam(""); });
+                text(125, 386, 50, `${petPage + 1}/${last + 1}`);
+                press(185, 384, 60, "Sau", () => { petPage = Math.min(petPage + 1, last); drawTeam(""); });
+            }
+            text(290, 48, 130, "Hàng sau", YELLOW);
+            text(435, 48, 130, "Hàng trước", YELLOW);
+            for (let i = 0; i < 10; i++) {
+                const id = team.seats[String(i)];
+                press(i < 5 ? 288 : 432, 72 + (i % 5) * 40, 138, id ? (petOf(id)?.name ?? "?") : "Trống", () => seat(String(i)));
+            }
+            text(290, 280, 280, "Chọn pet bên trái rồi bấm vào ô muốn đặt.");
+            text(290, 300, 280, "Bấm vào ô đã có pet để bỏ ra.");
+            text(290, 326, 280, note, GREEN);
+            text(290, 360, 120, `Đã xếp: ${used.size}/${team.limit}`);
+            press(430, 356, 138, "Lưu đội hình", () => void saveTeam());
+        });
+    }
+    async function goldCall(method, ...args) {
+        const view = await ask(method, ...args);
+        if (!view)
+            return;
+        gold = view;
+        hint = "";
+        if (gold.open)
+            drawGold();
+        else {
+            close("mcgGold");
+            if (view.note)
+                world().game.sysMidNoteText(view.note);
+        }
+    }
+    async function openGoods() {
+        const reply = await ask("initTreasureTaojinWithList");
+        if (!reply?.open)
+            return;
+        goods = reply.list;
+        goodsPage = 0;
+        drawGold();
+    }
+    function drawGold() {
+        open("mcgGold", "Đào Kim Ma Lực", 600, 430, () => {
+            press(25, 40, 110, "Kệ hàng", () => { goods = null; drawGold(); });
+            press(140, 40, 130, "Tất cả mặt hàng", () => void openGoods());
+            text(290, 43, 290, `Mở đến ${gold.until}`, YELLOW);
+            box(20, 68, 560, 350);
+            if (goods)
+                drawGoods(goods);
+            else
+                drawShelf();
+        });
+    }
+    function drawShelf() {
+        gold.rows.forEach((row, i) => {
+            const x = 30 + i * 136;
+            box(x, 80, 130, 210);
+            item(x + 47, 95, row.id);
+            text(x + 6, 145, 118, row.name, YELLOW);
+            text(x + 6, 168, 118, `Số lượng: ${row.num}`);
+            text(x + 6, 190, 118, row.bought ? "Đã mua" : `Giá: ${row.price} vàng`, row.bought ? GREEN : WHITE);
+            if (row.bought)
+                return;
+            press(x + 15, 220, 100, "Mua", () => void goldCall("buyTreasureTaojinItem", i, row.id, row.price));
+            press(x + 15, 252, 100, "Đổi (6 vàng)", () => void goldCall("freshCharTreasureTaojinSingle", i));
+        });
+        const cost = gold.free > 0 ? 0 : 20;
+        press(60, 310, 210, cost ? "Làm mới cả kệ (20 vàng)" : `Làm mới miễn phí (còn ${gold.free})`, () => void goldCall("freshCharTreasureTaojin", cost));
+        if (gold.canBundle)
+            press(320, 310, 210, `Mua cả 4 (${gold.bundle} vàng)`, () => void goldCall("buyTreasureTaojinItemWithDiscount", gold.bundle));
+        text(40, 350, 520, hint || gold.note || "Bấm vào hình để xem công dụng.", GREEN);
+        text(40, 380, 520, "Mua cả 4 món cùng lúc được giảm 10%. Mua hết kệ sẽ được xếp hàng mới miễn phí.");
+    }
+    function drawGoods(list) {
+        const last = Math.max(Math.ceil(list.length / GOODS_ROWS) - 1, 0);
+        text(40, 76, 250, "Vật phẩm", YELLOW);
+        text(330, 76, 100, "Giá (vàng)", YELLOW);
+        text(450, 76, 100, "Tỉ lệ ra", YELLOW);
+        list.slice(goodsPage * GOODS_ROWS, (goodsPage + 1) * GOODS_ROWS).forEach((row, i) => {
+            const y = 98 + i * 23;
+            text(40, y, 280, `${row.name} x${row.num}`);
+            text(330, y, 100, String(row.price));
+            text(450, y, 100, row.rate);
+        });
+        if (last === 0)
+            return;
+        press(190, 384, 70, "Trước", () => { goodsPage = Math.max(goodsPage - 1, 0); drawGold(); });
+        text(285, 386, 50, `${goodsPage + 1}/${last + 1}`);
+        press(340, 384, 70, "Sau", () => { goodsPage = Math.min(goodsPage + 1, last); drawGold(); });
+    }
+    function button(name, target, x, y, label, action) {
+        const inner = { type: "BasicGlowButton", id: "button", events: {}, styles: {}, props: { width: 90, label, styleName: "BtnStdRed" }, children: [] };
+        build(name, 90, 28, target, { x, y }, "Canvas", [inner]).ids.get("button").on("click", action);
+    }
+    function tickArena() {
+        const panels = world().vm;
+        const panel = panels?.created(panels.id("PANEL_PET_ARENA"));
+        const root = panel?.built?.root;
+        if (!panel?.visible || !root || root.getChildByName(ARENA_BUTTON))
+            return;
+        button(ARENA_BUTTON, root, 20, 8, "Thú Vương", () => {
+            panels.changeVisible(panels.id("PANEL_PET_ARENA"));
+            void kingCall("getPetArenaKingData");
+        });
+    }
+    async function tickGold() {
+        const main = layer("MainLayer");
+        if (!main)
+            return;
+        if (Date.now() - asked > 300000) {
+            asked = Date.now();
+            const view = await ask("initTreasureTaojin");
+            if (view)
+                gold = view;
+        }
+        const shown = main.getChildByName(MAIN_BUTTON);
+        if (!gold?.open || world().inBattle)
+            shown?.destroy();
+        else if (!shown)
+            button(MAIN_BUTTON, main, 320, 60, "Đào Kim", () => { goods = null; void goldCall("initTreasureTaojin"); });
+    }
+    function tickWait() {
+        const label = views.get("mcgKing")?.ids.get("wait")?.components.find((c) => typeof c.string === "string");
+        if (label)
+            label.string = `Chờ: ${clock(waiting())}`;
+    }
+    function tick() {
+        if (!page.__mc?.flow?.inWorld || !page.cc || !world()?.game) {
+            asked = 0;
+            return;
+        }
+        tickArena();
+        tickWait();
+        void tickGold();
+    }
+    setInterval(tick, 500);
+})();
