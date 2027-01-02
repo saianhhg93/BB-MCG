@@ -382,11 +382,7 @@ func (p *Pet) Effective() stats.EffectiveStats {
 
 	es.Set(stats.PropCritRate, rateFloat("finalCritical"))
 	critDmg := petStatNumberValue(p.Property["finalCriticalDamage"])
-	if critDmg >= float64(stats.BaseCritDmgPercent) {
-		es.Set(stats.PropCritDmgBonus, int64(math.Round((critDmg-float64(stats.BaseCritDmgPercent))*10)))
-	} else {
-		es.Set(stats.PropCritDmgBonus, int64(math.Round(max(0, critDmg)*10)))
-	}
+	es.Set(stats.PropCritDmgBonus, int64(math.Round(max(0, critDmg)*10)))
 
 	es.Set(stats.PropCounter, rateFloat("finalCounter"))
 	es.Set(stats.PropCombo, rateFloat("finalCombo"))

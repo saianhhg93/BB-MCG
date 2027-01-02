@@ -16,10 +16,11 @@ import (
 )
 
 const (
-	changeSoulMoneyCost   int64 = 50000
-	changeSoulMinQuality        = 20
-	noticeSoulNeedQuality       = "Phải là trang bị trác việt tím trở lên đã khóa và có linh hồn!"
-	noticeSoulNeedStone         = "Số lượng nguyên liệu không đủ!"
+	changeSoulMoneyCost     int64 = 50000
+	changeSoulMinQuality          = 20
+	noticeSoulNeedQuality         = "Phải là trang bị trác việt tím trở lên đã khóa và có linh hồn!"
+	noticeSoulNeedStone           = "Số lượng nguyên liệu không đủ!"
+	noticeSoulGroupMismatch       = "Thuộc tính linh hồn hiện tại không thuộc nhóm của trang bị này, hãy dùng Đổi toàn bộ để đổi sang nhóm mới"
 )
 
 var changeSoulMaterialByLevel = [...]struct{ maxLevel, templateID int }{
@@ -68,20 +69,20 @@ func changeSoulPropertyInt(value interface{}) int {
 	}
 }
 
-func changeSoulPoolForPosition(position int) []int {
-	return appitem.SoulPoolForPosition(position)
+func changeSoulPoolForEquip(position, equipType int) []int {
+	return appitem.SoulPoolForEquip(position, equipType)
 }
 
-func changeSoulPropRange(propType, templateCap int) (int, int) {
-	return appitem.SoulPropRange(propType, templateCap)
+func changeSoulPropRange(propType int) (int, int, bool) {
+	return appitem.SoulPropRange(propType)
 }
 
-func changeSoulRollPropType(position int) int {
-	return appitem.RollSoulPropType(position)
+func changeSoulRollPropType(position, equipType int) int {
+	return appitem.RollSoulPropType(position, equipType)
 }
 
-func changeSoulRollPropNum(propType, templateCap int) int {
-	return appitem.RollSoulPropNum(propType, templateCap)
+func changeSoulRollPropNum(propType int) int {
+	return appitem.RollSoulPropNum(propType)
 }
 
 func (h *Handler) ChangeSoul(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -114,6 +115,12 @@ func (h *Handler) ChangeSoul(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	if !gear.IsBound || soul <= 0 || changePrefixCurrentQuality(gear, changePrefixCurrentColorCode(gear)) < changeSoulMinQuality {
 		return refuse(noticeSoulNeedQuality)
 	}
+	if len(changeSoulPoolForEquip(int(tpl.Position), int(tpl.Type))) == 0 {
+		return refuse(noticeCraftWrongItems)
+	}
+	if mode == 2 && !appitem.SoulPropAllowedForEquip(int(tpl.Position), int(tpl.Type), soul) {
+		return refuse(noticeSoulGroupMismatch)
+	}
 	stone := table.recipeMaterial(craftMaterialRef{idx: stoneID}, changeSoulRequiredMaterial(int(tpl.ReqLevel)), 0)
 	if stone == nil {
 		return refuse(noticeCraftWrongItems)
@@ -124,9 +131,12 @@ func (h *Handler) ChangeSoul(ctx *rtmp.RPCContext, args []interface{}) (interfac
 
 	rolledType := soul
 	if mode == 1 {
-		rolledType = changeSoulRollPropType(int(tpl.Position))
+		rolledType = changeSoulRollPropType(int(tpl.Position), int(tpl.Type))
 	}
-	rolled := changeSoulRollPropNum(rolledType, int(tpl.ActivePropNum))
+	rolled := changeSoulRollPropNum(rolledType)
+	if rolledType <= 0 || rolled <= 0 {
+		return refuse(noticeCraftWrongItems)
+	}
 	if !table.take(stone.ID, int(mode)) || !table.payMoney(changeSoulMoneyCost*mode) {
 		return refuse("")
 	}

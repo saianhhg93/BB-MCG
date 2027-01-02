@@ -63,18 +63,22 @@ const (
 )
 
 type EquipmentStatBonuses struct {
-	Flat      map[int]int
-	Percent   map[int]int
-	Float     map[int]float64
-	FinalAdds map[int]float64
+	Flat         map[int]int
+	FlatFloat    map[int]float64
+	Percent      map[int]int
+	PercentFloat map[int]float64
+	Float        map[int]float64
+	FinalAdds    map[int]float64
 }
 
 func NewEquipmentStatBonuses() EquipmentStatBonuses {
 	return EquipmentStatBonuses{
-		Flat:      make(map[int]int),
-		Percent:   make(map[int]int),
-		Float:     make(map[int]float64),
-		FinalAdds: make(map[int]float64),
+		Flat:         make(map[int]int),
+		FlatFloat:    make(map[int]float64),
+		Percent:      make(map[int]int),
+		PercentFloat: make(map[int]float64),
+		Float:        make(map[int]float64),
+		FinalAdds:    make(map[int]float64),
 	}
 }
 
@@ -82,14 +86,62 @@ func (b *EquipmentStatBonuses) AddFlat(propType, value int) {
 	if propType <= 0 || value == 0 {
 		return
 	}
+	if b.Flat == nil {
+		b.Flat = make(map[int]int)
+	}
 	b.Flat[propType] += value
+}
+
+func splitWholeAndFrac(value float64) (int, float64) {
+	if rounded := math.Round(value); math.Abs(value-rounded) < 1e-9 {
+		return int(rounded), 0
+	}
+	whole := math.Trunc(value)
+	return int(whole), value - whole
+}
+
+func (b *EquipmentStatBonuses) AddFlatFloat(propType int, value float64) {
+	if propType <= 0 || value == 0 {
+		return
+	}
+	whole, frac := splitWholeAndFrac(value)
+	if whole != 0 {
+		b.AddFlat(propType, whole)
+	}
+	if frac == 0 {
+		return
+	}
+	if b.FlatFloat == nil {
+		b.FlatFloat = make(map[int]float64)
+	}
+	b.FlatFloat[propType] += frac
 }
 
 func (b *EquipmentStatBonuses) AddPercent(propType, value int) {
 	if propType <= 0 || value == 0 {
 		return
 	}
+	if b.Percent == nil {
+		b.Percent = make(map[int]int)
+	}
 	b.Percent[propType] += value
+}
+
+func (b *EquipmentStatBonuses) AddPercentFloat(propType int, value float64) {
+	if propType <= 0 || value == 0 {
+		return
+	}
+	whole, frac := splitWholeAndFrac(value)
+	if whole != 0 {
+		b.AddPercent(propType, whole)
+	}
+	if frac == 0 {
+		return
+	}
+	if b.PercentFloat == nil {
+		b.PercentFloat = make(map[int]float64)
+	}
+	b.PercentFloat[propType] += frac
 }
 
 func (b *EquipmentStatBonuses) AddFloat(propType int, value float64) {
@@ -353,41 +405,114 @@ func NormalizeRatePropValue(_ int, rawValue float64) float64 {
 }
 
 func (c *Character) ApplyEquipmentBonuses(bonuses EquipmentStatBonuses) {
-	if len(bonuses.Flat) == 0 && len(bonuses.Percent) == 0 && len(bonuses.Float) == 0 && len(bonuses.FinalAdds) == 0 {
+	if len(bonuses.Flat) == 0 && len(bonuses.FlatFloat) == 0 && len(bonuses.Percent) == 0 && len(bonuses.PercentFloat) == 0 && len(bonuses.Float) == 0 && len(bonuses.FinalAdds) == 0 {
 		return
 	}
 
-	hasAttrBonus := bonuses.Flat[PropStrength] != 0 ||
-		bonuses.Flat[PropAgility] != 0 ||
-		bonuses.Flat[PropStamina] != 0 ||
-		bonuses.Flat[PropIntelligence] != 0 ||
-		bonuses.Flat[PropSpirit] != 0
+	flatSum := func(propType int) float64 {
+		return float64(bonuses.Flat[propType]) + bonuses.FlatFloat[propType]
+	}
+	pctSum := func(propType int) float64 {
+		return float64(bonuses.Percent[propType]) + bonuses.PercentFloat[propType]
+	}
 
-	if hasAttrBonus {
-		c.Strength += bonuses.Flat[PropStrength]
-		c.Agility += bonuses.Flat[PropAgility]
-		c.Stamina += bonuses.Flat[PropStamina]
-		c.Intelligence += bonuses.Flat[PropIntelligence]
-		c.Spirit += bonuses.Flat[PropSpirit]
+	dStr := int(math.Round(flatSum(PropStrength)))
+	dAgi := int(math.Round(flatSum(PropAgility)))
+	dSta := int(math.Round(flatSum(PropStamina)))
+	dInt := int(math.Round(flatSum(PropIntelligence)))
+	dSpi := int(math.Round(flatSum(PropSpirit)))
+	if dStr != 0 || dAgi != 0 || dSta != 0 || dInt != 0 || dSpi != 0 {
+		c.Strength += dStr
+		c.Agility += dAgi
+		c.Stamina += dSta
+		c.Intelligence += dInt
+		c.Spirit += dSpi
 		c.RecalculateStats()
 	}
 
+	baseHit := c.Hit
+	baseDodge := c.Dodge
+	baseCritical := c.Critical
+	hitExtra := flatSum(PropHit)
+	dodgeExtra := flatSum(PropDodge)
+	critExtra := flatSum(PropCritical)
+	exactHit := float64(baseHit) + hitExtra + bonuses.FinalAdds[8]
+	exactDodge := float64(baseDodge) + dodgeExtra + bonuses.FinalAdds[9]
+	exactCritical := float64(baseCritical) + critExtra + bonuses.FinalAdds[13]
+	c.Hit = int(math.Trunc(exactHit))
+	c.Dodge = int(math.Trunc(exactDodge))
+	c.FinalCounter += flatSum(PropCounter)
+	c.FinalCombo += flatSum(PropCombo)
+	c.Critical = baseCritical + int(math.Round(critExtra))
+	c.FinalRebornRate += flatSum(PropRebornRate)
+
+	critDmgBonus := bonuses.Float[PropCriticalDamage] + flatSum(PropCriticalDamage)
 	for propType, value := range bonuses.Flat {
 		if propType >= PropStrength && propType <= PropSpirit {
 			continue
 		}
+		if propType == PropHit || propType == PropDodge || propType == PropCounter || propType == PropCombo || propType == PropCritical || propType == PropRebornRate || propType == PropCriticalDamage {
+			continue
+		}
+		if propType == PropMaxHP || propType == PropMaxMP || propType == PropMaxSP || propType == PropAttack || propType == PropMagicAttack || propType == PropDefense || propType == PropMagicDef || propType == PropSpeed {
+			continue
+		}
 		c.addFlatBonus(propType, value)
 	}
+	for propType, value := range bonuses.FlatFloat {
+		if propType >= PropStrength && propType <= PropSpirit {
+			continue
+		}
+		if propType == PropHit || propType == PropDodge || propType == PropCounter || propType == PropCombo || propType == PropCritical || propType == PropRebornRate || propType == PropCriticalDamage {
+			continue
+		}
+		if propType == PropMaxHP || propType == PropMaxMP || propType == PropMaxSP || propType == PropAttack || propType == PropMagicAttack || propType == PropDefense || propType == PropMagicDef || propType == PropSpeed {
+			continue
+		}
+		if UsesFloatBonus(propType) {
+			c.addFloatBonus(propType, value)
+		}
+	}
+
+	applyFlatAndPct := func(base int, propType int) int {
+		if bonuses.PercentFloat[propType] == 0 && bonuses.FlatFloat[propType] == 0 {
+			withFlat := base + bonuses.Flat[propType]
+			if pct := bonuses.Percent[propType]; pct != 0 {
+				return applyPct(withFlat, pct)
+			}
+			return withFlat
+		}
+		combined := float64(base) + flatSum(propType)
+		if pct := pctSum(propType); pct != 0 {
+			return int(math.Round(combined * (1.0 + pct/100.0)))
+		}
+		return int(math.Round(combined))
+	}
+	c.MaxHP = applyFlatAndPct(c.MaxHP, PropMaxHP)
+	c.MaxMP = applyFlatAndPct(c.MaxMP, PropMaxMP)
+	c.MaxSP = applyFlatAndPct(c.MaxSP, PropMaxSP)
+	c.Attack = applyFlatAndPct(c.Attack, PropAttack)
+	c.MagicAttack = applyFlatAndPct(c.MagicAttack, PropMagicAttack)
+	c.Defense = applyFlatAndPct(c.Defense, PropDefense)
+	c.MagicDefense = applyFlatAndPct(c.MagicDefense, PropMagicDef)
+	c.Speed = applyFlatAndPct(c.Speed, PropSpeed)
 
 	for propType, value := range bonuses.Float {
+		if propType == PropCriticalDamage {
+			continue
+		}
 		c.addFloatBonus(propType, value)
 	}
 
-	for propType, pct := range bonuses.Percent {
-		c.applyPercentBonus(propType, pct)
-	}
+	baseCritBonus := float64(CriticalDamageBonus(c.CriticalDmg))
+	exactCritBonus := baseCritBonus + critDmgBonus + bonuses.FinalAdds[71]
+	c.CriticalDmg = BaseCriticalDamagePercent + int(math.Round(exactCritBonus))
 
 	c.syncFinalFields()
+	c.FinalCriticalDamage = exactCritBonus
+	c.FinalHit = exactHit
+	c.FinalDodge = exactDodge
+	c.FinalCritical = exactCritical
 	applyFinalAdds(c, bonuses)
 	if c.MaxHP > 0 && c.CurrentHP > c.MaxHP {
 		c.CurrentHP = c.MaxHP
@@ -397,12 +522,8 @@ func (c *Character) ApplyEquipmentBonuses(bonuses EquipmentStatBonuses) {
 func applyFinalAdds(c *Character, bonuses EquipmentStatBonuses) {
 	for rawPropID, value := range bonuses.FinalAdds {
 		switch rawPropID {
-		case 8:
-			c.FinalHit += value
-		case 9:
-			c.FinalDodge += value
-		case 13:
-			c.FinalCritical += value
+		case 8, 9, 13, 71:
+			continue
 		case 14:
 			c.FinalDefy += value
 		case finalAddLuck:
@@ -413,8 +534,6 @@ func applyFinalAdds(c *Character, bonuses EquipmentStatBonuses) {
 			c.FinalRebornRate += value
 		case 61:
 			c.FinalResiDefy += value
-		case 71:
-			c.FinalCriticalDamage += value
 		}
 	}
 }
@@ -440,11 +559,11 @@ func (c *Character) addFlatBonus(propType, value int) {
 	case PropDodge:
 		c.Dodge += value
 	case PropCounter:
-		c.FinalCounter += value
+		c.FinalCounter += float64(value)
 	case PropSpeed:
 		c.Speed += value
 	case PropCombo:
-		c.FinalCombo += value
+		c.FinalCombo += float64(value)
 	case PropCritical:
 		c.Critical += value
 	case PropRebornRate:
@@ -477,7 +596,8 @@ func (c *Character) addFloatBonus(propType int, value float64) {
 	case PropFinalMagicBonus:
 		c.FinalEnhMagicHurt += value
 	case PropCriticalDamage:
-		c.CriticalDmg += int(math.Round(value))
+		c.FinalCriticalDamage += value
+		c.CriticalDmg = BaseCriticalDamagePercent + int(math.Round(c.FinalCriticalDamage))
 	case PropBreakReborn:
 		c.FinalBreakReborn += value
 	case PropResiDizzy:
@@ -510,31 +630,6 @@ func (c *Character) addFloatBonus(propType int, value float64) {
 		c.FinalReduceHurt2 += value
 	case PropRebornRate:
 		c.FinalRebornRate += value
-	}
-}
-
-func (c *Character) applyPercentBonus(propType, pct int) {
-	if pct == 0 {
-		return
-	}
-
-	switch propType {
-	case PropMaxHP:
-		c.MaxHP = applyPct(c.MaxHP, pct)
-	case PropMaxMP:
-		c.MaxMP = applyPct(c.MaxMP, pct)
-	case PropMaxSP:
-		c.MaxSP = applyPct(c.MaxSP, pct)
-	case PropAttack:
-		c.Attack = applyPct(c.Attack, pct)
-	case PropMagicAttack:
-		c.MagicAttack = applyPct(c.MagicAttack, pct)
-	case PropDefense:
-		c.Defense = applyPct(c.Defense, pct)
-	case PropMagicDef:
-		c.MagicDefense = applyPct(c.MagicDefense, pct)
-	case PropSpeed:
-		c.Speed = applyPct(c.Speed, pct)
 	}
 }
 

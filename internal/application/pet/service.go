@@ -785,6 +785,9 @@ func mergePetEquipmentBonuses(base, extra domainpet.EquipmentStatBonuses) domain
 	for propType, value := range base.Flat {
 		merged.AddFlat(propType, value)
 	}
+	for propType, value := range base.FlatFloat {
+		merged.AddFlatFloat(propType, value)
+	}
 	for propType, value := range base.Percent {
 		merged.AddPercent(propType, value)
 	}
@@ -796,6 +799,9 @@ func mergePetEquipmentBonuses(base, extra domainpet.EquipmentStatBonuses) domain
 	}
 	for propType, value := range extra.Flat {
 		merged.AddFlat(propType, value)
+	}
+	for propType, value := range extra.FlatFloat {
+		merged.AddFlatFloat(propType, value)
 	}
 	for propType, value := range extra.Percent {
 		merged.AddPercent(propType, value)

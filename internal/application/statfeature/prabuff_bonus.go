@@ -14,8 +14,6 @@
 package statfeature
 
 import (
-	"math"
-
 	domainchar "mcgame-server/internal/domain/character"
 )
 
@@ -55,12 +53,12 @@ func applyPraBuffBonus(bonuses *domainchar.EquipmentStatBonuses, state map[strin
 		bonuses.AddFloat(domainchar.PropFinalMagicReduce, float64(praBuffDefEffect[lvl])/100.0)
 	}
 	if lvl := praBuffLevel(state, "peoAttack"); lvl > 0 {
-		pct := int(math.Round(float64(praBuffAtkEffect[lvl]) / 100.0))
-		bonuses.AddPercent(domainchar.PropAttack, pct)
-		bonuses.AddPercent(domainchar.PropMagicAttack, pct)
+		pct := float64(praBuffAtkEffect[lvl]) / 100.0
+		bonuses.AddPercentFloat(domainchar.PropAttack, pct)
+		bonuses.AddPercentFloat(domainchar.PropMagicAttack, pct)
 	}
 	if lvl := praBuffLevel(state, "peoSpeed"); lvl > 0 {
-		pct := int(math.Round(float64(praBuffSpdEffect[lvl]) / 100.0))
-		bonuses.AddPercent(domainchar.PropSpeed, pct)
+		pct := float64(praBuffSpdEffect[lvl]) / 100.0
+		bonuses.AddPercentFloat(domainchar.PropSpeed, pct)
 	}
 }

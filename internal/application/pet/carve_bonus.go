@@ -4,7 +4,6 @@ package pet
 
 import (
 	"context"
-	"math"
 	"strconv"
 
 	domainpet "mcgame-server/internal/domain/pet"
@@ -47,7 +46,7 @@ func (s *Service) carveBonuses(ctx context.Context, charID int64) domainpet.Equi
 func addCarveProp(bonuses *domainpet.EquipmentStatBonuses, prop int, value float64) {
 	switch prop {
 	case 1, 2, 4, 5, 6, 7, 11:
-		bonuses.AddFlat(prop, int(math.Round(value)))
+		bonuses.AddFlatFloat(prop, value)
 	default:
 		bonuses.AddFeatureFloat(prop, value)
 	}

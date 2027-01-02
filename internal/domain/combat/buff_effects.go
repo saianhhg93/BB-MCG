@@ -5,6 +5,8 @@
 // A buff that changes numbers still counts on its last turn: it ends at the start of the turn after its round count.
 package combat
 
+import "math"
+
 const (
 	propMaxHP          = 1
 	propAttack         = 4
@@ -199,9 +201,15 @@ func (p *Participant) addBuffProp(base *Participant, prop BuffProp, percent bool
 	case propDodge:
 		p.Dodge = max(p.Dodge+int(prop.Value), 0)
 	case propCounter:
-		p.Counter = points(p.Counter)
+		total := max(0, float64(p.Counter)+p.CounterFraction+prop.Value)
+		whole := math.Floor(total)
+		p.Counter = int(whole)
+		p.CounterFraction = total - whole
 	case propCombo:
-		p.Combo = points(p.Combo)
+		total := max(0, float64(p.Combo)+p.ComboFraction+prop.Value)
+		whole := math.Floor(total)
+		p.Combo = int(whole)
+		p.ComboFraction = total - whole
 	case propCritical:
 		p.CriticalPct = share(p.CriticalPct, p.Critical)
 		p.Critical = points(p.Critical)

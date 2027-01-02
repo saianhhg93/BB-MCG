@@ -136,3 +136,64 @@ test("equipment holeNum sends 0 explicitly and omits template choice", () => {
     })
     assert.equal("holeNum" in tplHoles, false)
 })
+
+test("soul options split offhand position 7 by templateType and use uncapped maxes", () => {
+    const shieldOpts = lib.getSoulOptionsForItem(7, 200, 0)
+    assert.deepEqual(
+        shieldOpts.map((o: { type: number; max: number }) => [o.type, o.max]),
+        [
+            [5, 14],
+            [6, 14],
+            [7, 8],
+            [8, 16],
+        ]
+    )
+
+    const daggerOpts = lib.getSoulOptionsForItem(7, 203, 0)
+    assert.deepEqual(
+        daggerOpts.map((o: { type: number; max: number }) => [o.type, o.max]),
+        [
+            [1, 14],
+            [2, 14],
+            [3, 6],
+            [4, 6],
+        ]
+    )
+
+    const shield = makeItem({
+        templateType: 200,
+        meta: {
+            color: 3,
+            equipPosition: 7,
+            socketCount: 3,
+            bindPropNum: 10,
+            expireMinutes: 0,
+            activeEquipId: 0,
+            stats: [{ type: 1, value: 1 }, { type: 1, value: 1 }, { type: 1, value: 1 }, { type: 1, value: 1 }, { type: 3, value: 2 }],
+        },
+    })
+    assert.equal(
+        lib.validateItemOptionsForm(shield, {
+            ...lib.createDefaultItemOptionsState(),
+            soulType: "5",
+            soulValue: "14",
+        }),
+        null
+    )
+    assert.notEqual(
+        lib.validateItemOptionsForm(shield, {
+            ...lib.createDefaultItemOptionsState(),
+            soulType: "1",
+            soulValue: "2",
+        }),
+        null
+    )
+    assert.equal(
+        lib.validateItemOptionsForm(shield, {
+            ...lib.createDefaultItemOptionsState(),
+            soulType: "3",
+            soulValue: "2",
+        }),
+        null
+    )
+})

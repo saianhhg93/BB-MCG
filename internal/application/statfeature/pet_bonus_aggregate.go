@@ -3,7 +3,6 @@ package statfeature
 
 import (
 	"context"
-	"math"
 	"strconv"
 
 	domainpet "mcgame-server/internal/domain/pet"
@@ -275,7 +274,7 @@ func applyNormalizedPetFeatureProp(bonuses *domainpet.EquipmentStatBonuses, prop
 	}
 	switch propID {
 	case 1, 2, 4, 5, 6, 7, 11:
-		bonuses.AddFlat(propID, int(math.Round(value)))
+		bonuses.AddFlatFloat(propID, value)
 	default:
 		bonuses.AddFeatureFloat(propID, value)
 	}

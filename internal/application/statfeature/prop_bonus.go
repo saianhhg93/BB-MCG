@@ -1,10 +1,9 @@
-// Adds one feature prop to the character bonuses. Points are whole numbers; Chính Xác and Né (props 8 and 9) keep their
-// decimals through FinalAdds, because the clients print them with decimals and a rune gives less than one point.
+// Adds one feature prop to the character bonuses. Flat and percent feature bonuses preserve fractional remainders
+// through AddFlatFloat and AddPercentFloat until final aggregation; Hit and Dodge (props 8 and 9) accumulate through
+// FinalAdds[8]/[9] so whole points and fractional decimals stay separated.
 package statfeature
 
 import (
-	"math"
-
 	domainchar "mcgame-server/internal/domain/character"
 )
 
@@ -38,19 +37,14 @@ func applyCharacterPropBonus(bonuses *domainchar.EquipmentStatBonuses, propID in
 }
 
 func addFlatKeepingDecimals(bonuses *domainchar.EquipmentStatBonuses, statProp int, value float64) {
-	rawPropID := 0
 	switch statProp {
 	case domainchar.PropHit:
-		rawPropID = 8
+		bonuses.AddFinal(8, value)
 	case domainchar.PropDodge:
-		rawPropID = 9
+		bonuses.AddFinal(9, value)
 	default:
-		bonuses.AddFlat(statProp, int(math.Round(value)))
-		return
+		bonuses.AddFlatFloat(statProp, value)
 	}
-	whole := math.Trunc(value)
-	bonuses.AddFlat(statProp, int(whole))
-	bonuses.AddFinal(rawPropID, value-whole)
 }
 
 func applyPercentCharacterPropBonus(bonuses *domainchar.EquipmentStatBonuses, propID int, rawValue float64) {
@@ -65,7 +59,7 @@ func applyPercentCharacterPropBonus(bonuses *domainchar.EquipmentStatBonuses, pr
 
 	value := normalizeRawPropValue(statProp, rawValue)
 	if domainchar.IsPercentScalableProp(statProp) {
-		bonuses.AddPercent(statProp, int(math.Round(value)))
+		bonuses.AddPercentFloat(statProp, value)
 		return
 	}
 
@@ -73,14 +67,14 @@ func applyPercentCharacterPropBonus(bonuses *domainchar.EquipmentStatBonuses, pr
 	case domainchar.PropMaxHP, domainchar.PropMaxMP, domainchar.PropMaxSP,
 		domainchar.PropAttack, domainchar.PropMagicAttack, domainchar.PropDefense,
 		domainchar.PropMagicDef, domainchar.PropSpeed:
-		bonuses.AddPercent(statProp, int(math.Round(value)))
+		bonuses.AddPercentFloat(statProp, value)
 	case domainchar.PropCritical, domainchar.PropDefy:
-		bonuses.AddFlat(statProp, int(math.Round(value)))
+		bonuses.AddFlatFloat(statProp, value)
 	default:
 		if domainchar.UsesFloatBonus(statProp) {
 			bonuses.AddFloat(statProp, value)
 			return
 		}
-		bonuses.AddFlat(statProp, int(math.Round(value)))
+		bonuses.AddFlatFloat(statProp, value)
 	}
 }

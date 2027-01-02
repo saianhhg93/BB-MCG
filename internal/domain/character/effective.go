@@ -25,14 +25,14 @@ func (c *Character) Effective() stats.EffectiveStats {
 		crit = float64(c.Critical)
 	}
 	es.Set(stats.PropCritRate, int64(math.Round(crit*10)))
-	critDmg := c.FinalCriticalDamage
-	if critDmg == 0 {
-		critDmg = float64(c.CriticalDmg)
+	critBonus := c.FinalCriticalDamage
+	if critBonus == 0 && c.CriticalDmg > BaseCriticalDamagePercent {
+		critBonus = float64(c.CriticalDmg - BaseCriticalDamagePercent)
 	}
-	es.Set(stats.PropCritDmgBonus, int64(math.Round(max(0, critDmg-float64(BaseCriticalDamagePercent))*10)))
+	es.Set(stats.PropCritDmgBonus, int64(math.Round(max(0, critBonus)*10)))
 
-	es.Set(stats.PropCounter, int64(c.FinalCounter)*10)
-	es.Set(stats.PropCombo, int64(c.FinalCombo)*10)
+	es.Set(stats.PropCounter, int64(math.Round(c.FinalCounter*10)))
+	es.Set(stats.PropCombo, int64(math.Round(c.FinalCombo*10)))
 
 	es.Set(stats.PropDefy, int64(math.Round(c.FinalDefy*10)))
 	es.Set(stats.PropMagDefy, int64(math.Round(c.FinalDefy*10)))
@@ -48,14 +48,14 @@ func (c *Character) Effective() stats.EffectiveStats {
 	es.Set(stats.PropMagDmgCut, int64(math.Round(c.FinalReduceHurt2*10)))
 
 	es.Set(stats.PropDeathImmune, stats.FromPercent(c.FinalRebornRate))
-	es.Set(stats.PropBreakDeathImmune, int64(c.FinalBreakReborn*10))
+	es.Set(stats.PropBreakDeathImmune, int64(math.Round(c.FinalBreakReborn*10)))
 
 	es.Set(stats.PropDebuffHit, int64(math.Round(c.FinalDebuffSuccRate*10)))
 	es.Set(stats.PropResistDebuff, int64(math.Round(c.FinalDebuffResiRate*10)))
-	es.Set(stats.PropStunAcc, int64(c.FinalDizzy*10))
-	es.Set(stats.PropConfuseAcc, int64(c.FinalConfusion*10))
-	es.Set(stats.PropResistStun, int64(c.FinalResiDizzy*10))
-	es.Set(stats.PropResistConfuse, int64(c.FinalResiConfusion*10))
+	es.Set(stats.PropStunAcc, int64(math.Round(c.FinalDizzy*10)))
+	es.Set(stats.PropConfuseAcc, int64(math.Round(c.FinalConfusion*10)))
+	es.Set(stats.PropResistStun, int64(math.Round(c.FinalResiDizzy*10)))
+	es.Set(stats.PropResistConfuse, int64(math.Round(c.FinalResiConfusion*10)))
 
 	return es
 }

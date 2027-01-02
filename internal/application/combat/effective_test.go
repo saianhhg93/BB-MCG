@@ -128,7 +128,7 @@ func TestPetEffective_BasicProps(t *testing.T) {
 	pet.Property["finalHit"] = 120
 	pet.Property["finalDodge"] = 60
 	pet.Property["finalCritical"] = 20
-	pet.Property["finalCriticalDamage"] = 180
+	pet.Property["finalCriticalDamage"] = 30
 	pet.Property["finalCounter"] = 5
 	pet.Property["finalCombo"] = 8
 	pet.Property["finalDefy"] = 3
@@ -175,5 +175,23 @@ func TestPetEffective_BasicProps(t *testing.T) {
 		if got := es.Get(tc.id); got != tc.want {
 			t.Errorf("%s (PropID %d): got %d, want %d", tc.name, tc.id, got, tc.want)
 		}
+	}
+}
+
+func TestFix118B3_CritDmgBonusOver150(t *testing.T) {
+	p := &domainpet.Pet{Property: map[string]interface{}{"finalCriticalDamage": 160.0}}
+	pes := p.Effective()
+	if got := pes.Get(stats.PropCritDmgBonus); got != 1600 {
+		t.Fatalf("pet bonus 160: got %d, want 1600", got)
+	}
+	c := &character.Character{CriticalDmg: 150, FinalCriticalDamage: 160.5}
+	ces := c.Effective()
+	if got := ces.Get(stats.PropCritDmgBonus); got != 1605 {
+		t.Fatalf("char bonus 160.5: got %d, want 1605", got)
+	}
+	cLow := &character.Character{CriticalDmg: 100, FinalCriticalDamage: 0}
+	cesLow := cLow.Effective()
+	if got := cesLow.Get(stats.PropCritDmgBonus); got != 0 {
+		t.Fatalf("char CriticalDmg=100 FinalCriticalDamage=0: got %d, want 0", got)
 	}
 }

@@ -279,8 +279,8 @@ func TestFIX118_QiLingEquipStatsAndEffective(t *testing.T) {
 	if worn.CriticalDmg-base.CriticalDmg != 16 {
 		t.Fatalf("CriticalDmg delta=%d, want 16", worn.CriticalDmg-base.CriticalDmg)
 	}
-	if math.Abs((worn.FinalCriticalDamage-base.FinalCriticalDamage)-16.0) > 1e-6 {
-		t.Fatalf("FinalCriticalDamage delta=%v, want 16.0", worn.FinalCriticalDamage-base.FinalCriticalDamage)
+	if math.Abs((worn.FinalCriticalDamage-base.FinalCriticalDamage)-15.5) > 1e-6 {
+		t.Fatalf("FinalCriticalDamage delta=%v, want 15.5", worn.FinalCriticalDamage-base.FinalCriticalDamage)
 	}
 
 	if err := repo.MoveItem(ctx, eq.ID, domainitem.SlotTypeBag, 0); err != nil {

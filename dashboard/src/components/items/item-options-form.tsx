@@ -48,8 +48,8 @@ export function ItemOptionsForm({
     const soulOptions = profile.showSoul
         ? getSoulOptionsForItem(
               item.meta?.equipPosition ?? 0,
-              tplSoul?.type ?? 0,
-              tplSoul?.value ?? 0
+              item.templateType,
+              tplSoul?.type ?? 0
           )
         : []
 

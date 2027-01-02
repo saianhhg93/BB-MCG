@@ -14,6 +14,7 @@ const (
 
 type EquipmentStatBonuses struct {
 	Flat         map[int]int
+	FlatFloat    map[int]float64
 	Percent      map[int]int
 	PercentFloat map[int]float64
 	Float        map[int]float64
@@ -22,6 +23,7 @@ type EquipmentStatBonuses struct {
 func NewEquipmentStatBonuses() EquipmentStatBonuses {
 	return EquipmentStatBonuses{
 		Flat:         make(map[int]int),
+		FlatFloat:    make(map[int]float64),
 		Percent:      make(map[int]int),
 		PercentFloat: make(map[int]float64),
 		Float:        make(map[int]float64),
@@ -36,6 +38,31 @@ func (b *EquipmentStatBonuses) AddFlat(propType, value int) {
 		b.Flat = make(map[int]int)
 	}
 	b.Flat[propType] += value
+}
+
+func (b *EquipmentStatBonuses) AddFlatFloat(propType int, value float64) {
+	if b == nil || propType <= 0 || value == 0 {
+		return
+	}
+	var whole int
+	var frac float64
+	if rounded := math.Round(value); math.Abs(value-rounded) < 1e-9 {
+		whole = int(rounded)
+	} else {
+		w := math.Trunc(value)
+		whole = int(w)
+		frac = value - w
+	}
+	if whole != 0 {
+		b.AddFlat(propType, whole)
+	}
+	if frac == 0 {
+		return
+	}
+	if b.FlatFloat == nil {
+		b.FlatFloat = make(map[int]float64)
+	}
+	b.FlatFloat[propType] += frac
 }
 
 func (b *EquipmentStatBonuses) AddPercent(propType, value int) {
@@ -100,7 +127,7 @@ func (b *EquipmentStatBonuses) AddFeatureFloat(rawPropID int, value float64) {
 }
 
 func (b EquipmentStatBonuses) IsZero() bool {
-	return len(b.Flat) == 0 && len(b.Percent) == 0 && len(b.PercentFloat) == 0 && len(b.Float) == 0
+	return len(b.Flat) == 0 && len(b.FlatFloat) == 0 && len(b.Percent) == 0 && len(b.PercentFloat) == 0 && len(b.Float) == 0
 }
 
 func (p *Pet) SetEquipmentBonuses(bonuses EquipmentStatBonuses) {
@@ -122,31 +149,35 @@ func (p *Pet) applyEquipmentBonuses() {
 		p.Property = make(map[string]interface{})
 	}
 
-	p.applyEquipmentFlatBonuses(p.equipmentBonuses.Flat)
+	p.applyEquipmentFlatBonuses(p.equipmentBonuses.Flat, p.equipmentBonuses.FlatFloat)
 	p.applyEquipmentFloatBonuses(p.equipmentBonuses.Float)
 	p.applyEquipmentPercentBonuses(p.equipmentBonuses.Percent, p.equipmentBonuses.PercentFloat)
 }
 
-func (p *Pet) applyEquipmentFlatBonuses(flat map[int]int) {
-	if len(flat) == 0 {
+func (p *Pet) applyEquipmentFlatBonuses(flat map[int]int, flatFloat map[int]float64) {
+	if len(flat) == 0 && len(flatFloat) == 0 {
 		return
 	}
 
-	p.MaxHP += flat[1]
-	p.MaxMP += flat[2]
+	sum := func(propID int) float64 {
+		return float64(flat[propID]) + flatFloat[propID]
+	}
+
+	p.MaxHP += int(math.Round(sum(1)))
+	p.MaxMP += int(math.Round(sum(2)))
 
 	p.Property["finalHp"] = p.MaxHP
 	p.Property["finalMp"] = p.MaxMP
-	p.Property["finalAttack"] = petCombatStatIntValue(p.Property, "finalAttack") + flat[4]
-	p.Property["finalMAttack"] = petCombatStatIntValue(p.Property, "finalMAttack") + flat[5]
-	p.Property["finalDefence"] = petCombatStatIntValue(p.Property, "finalDefence") + flat[6]
-	p.Property["finalMDefence"] = petCombatStatIntValue(p.Property, "finalMDefence") + flat[7]
-	p.Property["finalSpeed"] = petCombatStatIntValue(p.Property, "finalSpeed") + flat[11]
+	p.Property["finalAttack"] = petCombatStatIntValue(p.Property, "finalAttack") + int(math.Round(sum(4)))
+	p.Property["finalMAttack"] = petCombatStatIntValue(p.Property, "finalMAttack") + int(math.Round(sum(5)))
+	p.Property["finalDefence"] = petCombatStatIntValue(p.Property, "finalDefence") + int(math.Round(sum(6)))
+	p.Property["finalMDefence"] = petCombatStatIntValue(p.Property, "finalMDefence") + int(math.Round(sum(7)))
+	p.Property["finalSpeed"] = petCombatStatIntValue(p.Property, "finalSpeed") + int(math.Round(sum(11)))
 	for propID, key := range petRateKeys {
-		p.addRate(key, float64(flat[propID]))
+		p.addRate(key, sum(propID))
 	}
 
-	if expBonus := flat[25]; expBonus != 0 {
+	if expBonus := int(math.Round(sum(25))); expBonus != 0 {
 		p.Property["petBattleExpPct"] = expBonus
 	} else {
 		delete(p.Property, "petBattleExpPct")

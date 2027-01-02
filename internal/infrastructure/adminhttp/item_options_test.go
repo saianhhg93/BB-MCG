@@ -330,9 +330,60 @@ func TestFix115_SoulStarExpiryAndLegacyCompatibility(t *testing.T) {
 	}
 	if rec := postSendItemJSON(srv, map[string]interface{}{
 		"playerId": 101, "itemId": 1002, "templateTableId": 19, "count": 1,
-		"options": map[string]interface{}{"propLines": []map[string]interface{}{{"slot": "active", "type": 7, "value": 5}}},
+		"options": map[string]interface{}{"propLines": []map[string]interface{}{{"slot": "active", "type": 7, "value": 8}}},
+	}); rec.Code != http.StatusOK {
+		t.Fatalf("armor soul type 7 value 8 should pass (max 8), got %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := postSendItemJSON(srv, map[string]interface{}{
+		"playerId": 101, "itemId": 1002, "templateTableId": 19, "count": 1,
+		"options": map[string]interface{}{"propLines": []map[string]interface{}{{"slot": "active", "type": 7, "value": 9}}},
 	}); rec.Code != http.StatusBadRequest {
-		t.Fatalf("armor soul type 7 value 5 should fail (max 4), got %d %s", rec.Code, rec.Body.String())
+		t.Fatalf("armor soul type 7 value 9 should fail (max 8), got %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := postSendItemJSON(srv, map[string]interface{}{
+		"playerId": 101, "itemId": 1001, "templateTableId": 19, "count": 1,
+		"options": map[string]interface{}{"propLines": []map[string]interface{}{{"slot": "active", "type": 1, "value": 14}}},
+	}); rec.Code != http.StatusOK {
+		t.Fatalf("weapon soul type 1 value 14 should pass (max 14), got %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := postSendItemJSON(srv, map[string]interface{}{
+		"playerId": 101, "itemId": 1002, "templateTableId": 19, "count": 1,
+		"options": map[string]interface{}{"propLines": []map[string]interface{}{{"slot": "active", "type": 8, "value": 16}}},
+	}); rec.Code != http.StatusOK {
+		t.Fatalf("armor soul type 8 value 16 should pass (max 16), got %d %s", rec.Code, rec.Body.String())
+	}
+	tplProv := srv.templateProvider.(*expiryTestTemplateProvider)
+	tplProv.equips[1004] = &models.EquiptTemplateTemplate{ID: 1004, Name: "Thuẫn", Kind: 1, Position: 7, Type: 200, ReqLevel: 50, StackMax: 1, ColorCode: 3, ActivePropType: 3, ActivePropNum: 2}
+	tplProv.equips[1005] = &models.EquiptTemplateTemplate{ID: 1005, Name: "Chủy Thủ", Kind: 1, Position: 7, Type: 203, ReqLevel: 50, StackMax: 1, ColorCode: 3, ActivePropType: 1, ActivePropNum: 2}
+	if rec := postSendItemJSON(srv, map[string]interface{}{
+		"playerId": 101, "itemId": 1004, "templateTableId": 19, "count": 1,
+		"options": map[string]interface{}{"propLines": []map[string]interface{}{{"slot": "active", "type": 5, "value": 14}}},
+	}); rec.Code != http.StatusOK {
+		t.Fatalf("offhand shield pos=7 type=200 should allow defense soul 5=14, got %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := postSendItemJSON(srv, map[string]interface{}{
+		"playerId": 101, "itemId": 1004, "templateTableId": 19, "count": 1,
+		"options": map[string]interface{}{"propLines": []map[string]interface{}{{"slot": "active", "type": 1, "value": 2}}},
+	}); rec.Code != http.StatusBadRequest {
+		t.Fatalf("offhand shield pos=7 type=200 should reject attack soul 1, got %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := postSendItemJSON(srv, map[string]interface{}{
+		"playerId": 101, "itemId": 1004, "templateTableId": 19, "count": 1,
+		"options": map[string]interface{}{"propLines": []map[string]interface{}{{"slot": "active", "type": 3, "value": 2}}},
+	}); rec.Code != http.StatusOK {
+		t.Fatalf("offhand shield exact template default (3,2) should pass, got %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := postSendItemJSON(srv, map[string]interface{}{
+		"playerId": 101, "itemId": 1005, "templateTableId": 19, "count": 1,
+		"options": map[string]interface{}{"propLines": []map[string]interface{}{{"slot": "active", "type": 1, "value": 14}}},
+	}); rec.Code != http.StatusOK {
+		t.Fatalf("offhand dagger pos=7 type=203 should allow attack soul 1=14, got %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := postSendItemJSON(srv, map[string]interface{}{
+		"playerId": 101, "itemId": 1005, "templateTableId": 19, "count": 1,
+		"options": map[string]interface{}{"propLines": []map[string]interface{}{{"slot": "active", "type": 5, "value": 2}}},
+	}); rec.Code != http.StatusBadRequest {
+		t.Fatalf("offhand dagger pos=7 type=203 should reject defense soul 5, got %d %s", rec.Code, rec.Body.String())
 	}
 
 	if rec := postSendItemJSON(srv, map[string]interface{}{

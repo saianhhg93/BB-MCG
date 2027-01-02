@@ -242,10 +242,16 @@ func validateSoulPair(tpl *adminSendItemTemplate, soulType, soulValue int) error
 		}
 		return nil
 	}
-	if !appitem.IsValidSoulType(tpl.Position, tpl.ActiveProp, soulType) {
-		return fmt.Errorf("linh hồn (activeProp=%d) không thuộc nhóm hợp lệ cho vị trí %d", soulType, tpl.Position)
+	if tpl.ActiveProp > 0 && tpl.ActivePropNum > 0 && soulType == tpl.ActiveProp && soulValue == tpl.ActivePropNum {
+		return nil
 	}
-	minVal, maxVal := appitem.SoulPropRange(soulType, tpl.ActivePropNum)
+	if !appitem.SoulPropAllowedForEquip(tpl.Position, tpl.TemplateType, soulType) {
+		return fmt.Errorf("linh hồn (activeProp=%d) không thuộc nhóm hợp lệ cho vị trí %d loại %d", soulType, tpl.Position, tpl.TemplateType)
+	}
+	minVal, maxVal, ok := appitem.SoulPropRange(soulType)
+	if !ok {
+		return fmt.Errorf("linh hồn (activeProp=%d) không hợp lệ", soulType)
+	}
 	if soulValue < minVal || soulValue > maxVal {
 		return fmt.Errorf("giá trị linh hồn (activePropNum=%d) cho loại %d phải trong khoảng %d-%d", soulValue, soulType, minVal, maxVal)
 	}

@@ -107,7 +107,10 @@ export const EQUIP_ELEMENT_OPTIONS: ReadonlyArray<SelectOption> = [
     { value: "6", label: "Hỏa" },
 ]
 
-export const SOUL_ATTACK_POSITIONS = new Set([3, 6, 7, 8, 9, 11, 50, 51, 52, 56])
+export const SOUL_ATTACK_POSITIONS = new Set([3, 6, 8, 9, 11])
+export const SOUL_DEFENSE_POSITIONS = new Set([1, 2, 4, 5, 10, 12])
+export const SOUL_OFFHAND_ATTACK_TYPES = new Set([202, 203, 204])
+export const SOUL_OFFHAND_DEFENSE_TYPES = new Set([200, 201, 205])
 
 export const SOUL_OPTIONS: ReadonlyArray<{
     type: number
@@ -116,14 +119,14 @@ export const SOUL_OPTIONS: ReadonlyArray<{
     min: number
     max: number
 }> = [
-    { type: 1, label: "Công vật lý", group: "attack", min: 1, max: 6 },
-    { type: 2, label: "Công ma pháp", group: "attack", min: 1, max: 6 },
+    { type: 1, label: "Công vật lý", group: "attack", min: 1, max: 14 },
+    { type: 2, label: "Công ma pháp", group: "attack", min: 1, max: 14 },
     { type: 3, label: "Bạo kích", group: "attack", min: 1, max: 6 },
     { type: 4, label: "Xuyên Phòng Ngự", group: "attack", min: 1, max: 6 },
-    { type: 5, label: "Giảm sát thương vật lý", group: "defense", min: 1, max: 6 },
-    { type: 6, label: "Giảm sát thương ma pháp", group: "defense", min: 1, max: 6 },
-    { type: 7, label: "Giảm sát thương", group: "defense", min: 1, max: 4 },
-    { type: 8, label: "Tăng HP", group: "defense", min: 1, max: 6 },
+    { type: 5, label: "Giảm sát thương vật lý", group: "defense", min: 1, max: 14 },
+    { type: 6, label: "Giảm sát thương ma pháp", group: "defense", min: 1, max: 14 },
+    { type: 7, label: "Giảm sát thương", group: "defense", min: 1, max: 8 },
+    { type: 8, label: "Tăng HP", group: "defense", min: 1, max: 16 },
 ]
 
 export const EXPIRY_MODE_OPTIONS: ReadonlyArray<{
@@ -194,18 +197,28 @@ export function getItemOptionProfile(item: ItemOptionSubject): ItemOptionProfile
     }
 }
 
+export function getSoulGroupForItem(
+    equipPosition: number,
+    templateType: number
+): "attack" | "defense" | null {
+    if (SOUL_ATTACK_POSITIONS.has(equipPosition)) return "attack"
+    if (SOUL_DEFENSE_POSITIONS.has(equipPosition)) return "defense"
+    if (equipPosition === 7) {
+        if (SOUL_OFFHAND_ATTACK_TYPES.has(templateType)) return "attack"
+        if (SOUL_OFFHAND_DEFENSE_TYPES.has(templateType)) return "defense"
+    }
+    return null
+}
+
 export function getSoulOptionsForItem(
     equipPosition: number,
-    templateActiveProp = 0,
-    templateActivePropNum = 0
+    templateType: number,
+    templateActiveProp = 0
 ) {
-    const group = SOUL_ATTACK_POSITIONS.has(equipPosition) ? "attack" : "defense"
+    const group = getSoulGroupForItem(equipPosition, templateType)
     return SOUL_OPTIONS.filter(
-        opt => opt.group === group || (templateActiveProp > 0 && opt.type === templateActiveProp)
-    ).map(opt => ({
-        ...opt,
-        max: Math.max(opt.min, templateActivePropNum > 0 ? Math.min(opt.max, templateActivePropNum) : opt.max),
-    }))
+        opt => (group !== null && opt.group === group) || (templateActiveProp > 0 && opt.type === templateActiveProp)
+    )
 }
 
 export function maxWingHolePerSide(color: number): number {
@@ -292,11 +305,18 @@ export function validateItemOptionsForm(item: ItemOptionSubject, state: ItemOpti
         const st = Number.parseInt(state.soulType, 10)
         const sv = Number.parseInt(state.soulValue || "0", 10)
         const tplSoul = item.meta?.stats?.[4]
-        const opts = getSoulOptionsForItem(item.meta?.equipPosition ?? 0, tplSoul?.type ?? 0, tplSoul?.value ?? 0)
-        const matched = opts.find(o => o.type === st)
-        if (!matched) return "Loại linh hồn không hợp lệ cho trang bị này"
-        if (!Number.isFinite(sv) || sv < matched.min || sv > matched.max) {
-            return `Giá trị linh hồn phải từ ${matched.min}% đến ${matched.max}%`
+        const isTemplateDefault =
+            (tplSoul?.type ?? 0) > 0 &&
+            (tplSoul?.value ?? 0) > 0 &&
+            st === tplSoul?.type &&
+            sv === tplSoul?.value
+        if (!isTemplateDefault) {
+            const group = getSoulGroupForItem(item.meta?.equipPosition ?? 0, item.templateType)
+            const matched = SOUL_OPTIONS.find(o => group !== null && o.group === group && o.type === st)
+            if (!matched) return "Loại linh hồn không hợp lệ cho trang bị này"
+            if (!Number.isFinite(sv) || sv < matched.min || sv > matched.max) {
+                return `Giá trị linh hồn phải từ ${matched.min}% đến ${matched.max}%`
+            }
         }
     }
 

@@ -63,9 +63,13 @@ func copyCharStatsToParticipant(p *combat.Participant, c *character.Character) {
 	p.Hit = c.Hit
 	p.Dodge = c.Dodge
 	p.Critical = c.Critical
-	p.CriticalDmg = c.CriticalDmg
-	p.Counter = c.FinalCounter
-	p.Combo = c.FinalCombo
+	critBonus := c.FinalCriticalDamage
+	if critBonus == 0 && c.CriticalDmg > combat.BaseCriticalDamage {
+		critBonus = float64(c.CriticalDmg - combat.BaseCriticalDamage)
+	}
+	p.CriticalDmg, p.CriticalDmgFraction = splitRate(float64(combat.BaseCriticalDamage) + max(0, critBonus))
+	p.Counter, p.CounterFraction = splitRate(c.FinalCounter)
+	p.Combo, p.ComboFraction = splitRate(c.FinalCombo)
 	p.HitFraction = c.ExactHit() - float64(c.Hit)
 	p.DodgeFraction = c.ExactDodge() - float64(c.Dodge)
 	p.PraDef = int(math.Round(c.FinalDefy))
@@ -144,14 +148,9 @@ func (s *Service) buildPetParticipantFromPet(ctx context.Context, battlePet *dom
 	petParticipant.Hit, petParticipant.HitFraction = splitRate(petPropFloat(battlePet.Property, "finalHit"))
 	petParticipant.Dodge, petParticipant.DodgeFraction = splitRate(petPropFloat(battlePet.Property, "finalDodge"))
 	petParticipant.Critical = combatStats["critical"]
-	petParticipant.CriticalDmg = combatStats["criticalDmg"]
-	if petParticipant.CriticalDmg <= 0 {
-		petParticipant.CriticalDmg = 150
-	} else if petParticipant.CriticalDmg < 150 {
-		petParticipant.CriticalDmg = 150 + petParticipant.CriticalDmg
-	}
-	petParticipant.Counter = combatStats["counter"]
-	petParticipant.Combo = combatStats["combo"]
+	petParticipant.CriticalDmg, petParticipant.CriticalDmgFraction = splitRate(float64(combat.BaseCriticalDamage) + max(0, petPropFloat(battlePet.Property, "finalCriticalDamage")))
+	petParticipant.Counter, petParticipant.CounterFraction = splitRate(petPropFloat(battlePet.Property, "finalCounter"))
+	petParticipant.Combo, petParticipant.ComboFraction = splitRate(petPropFloat(battlePet.Property, "finalCombo"))
 	petParticipant.PraDefPct = petPropFloat(battlePet.Property, "finalDefy")
 	petParticipant.PraMagDefPct = petParticipant.PraDefPct
 	petParticipant.PraDef = int(math.Round(petParticipant.PraDefPct))

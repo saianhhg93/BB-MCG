@@ -3,7 +3,6 @@ package statfeature
 
 import (
 	"context"
-	"math"
 	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
@@ -306,7 +305,7 @@ func applyHeiyaoshiPropBonus(bonuses *domainchar.EquipmentStatBonuses, propID in
 		bonuses.AddFloat(statProp, applyValue)
 		return
 	}
-	bonuses.AddFlat(statProp, int(math.Round(rawValue)))
+	bonuses.AddFlatFloat(statProp, rawValue)
 }
 
 func (s *Service) applyPMDailyBuffBonus(bonuses *domainchar.EquipmentStatBonuses, state map[string]interface{}) {

@@ -307,9 +307,9 @@ type Character struct {
 	FinalAgility        int
 	FinalAttack         float64
 	FinalBreakReborn    float64
-	FinalCombo          int
+	FinalCombo          float64
 	FinalConfusion      float64
-	FinalCounter        int
+	FinalCounter        float64
 	FinalCritical       float64
 	FinalCriticalDamage float64
 	FinalDebuffResiRate float64
@@ -952,9 +952,9 @@ func (c *Character) ToDTO() map[string]interface{} {
 		"finalAgility":        c.FinalAgility,
 		"finalAttack":         c.FinalAttack,
 		"finalBreakReborn":    c.FinalBreakReborn,
-		"finalCombo":          c.FinalCombo,
+		"finalCombo":          stats.WholeOrFloat(c.FinalCombo),
 		"finalConfusion":      c.FinalConfusion,
-		"finalCounter":        c.FinalCounter,
+		"finalCounter":        stats.WholeOrFloat(c.FinalCounter),
 		"finalCritical":       c.FinalCritical,
 		"finalCriticalDamage": c.FinalCriticalDamage,
 		"finalDebuffResiRate": c.FinalDebuffResiRate,

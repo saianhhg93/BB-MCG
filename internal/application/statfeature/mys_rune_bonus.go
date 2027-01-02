@@ -33,7 +33,7 @@ func (s *Service) applyMysteryTreasureBonus(bonuses *domainchar.EquipmentStatBon
 				continue
 			}
 			if int(tpl.Per) == 1 {
-				bonuses.AddPercent(propID, int(val))
+				applyPercentCharacterPropBonus(bonuses, propID, val)
 				continue
 			}
 			if propID == 13 {

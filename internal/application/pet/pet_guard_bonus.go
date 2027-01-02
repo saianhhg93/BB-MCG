@@ -3,7 +3,6 @@ package pet
 
 import (
 	"context"
-	"math"
 	"strconv"
 
 	"mcgame-server/internal/domain/character"
@@ -138,7 +137,7 @@ func applyPetGuardPropBonus(bonuses *domainpet.EquipmentStatBonuses, propID int,
 	}
 	switch propID {
 	case 1, 2, 4, 5, 6, 7, 11:
-		bonuses.AddFlat(propID, int(math.Round(value)))
+		bonuses.AddFlatFloat(propID, value)
 	case 59, 60, 62, 63, 71:
 		bonuses.AddFeatureFloat(propID, value*100.0)
 	case 13, 14, 31, 61, 72:

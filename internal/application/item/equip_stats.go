@@ -64,8 +64,14 @@ func mergeEquipmentStatBonuses(dst *character.EquipmentStatBonuses, src characte
 	for propType, value := range src.Flat {
 		dst.AddFlat(propType, value)
 	}
+	for propType, value := range src.FlatFloat {
+		dst.AddFlatFloat(propType, value)
+	}
 	for propType, value := range src.Percent {
 		dst.AddPercent(propType, value)
+	}
+	for propType, value := range src.PercentFloat {
+		dst.AddPercentFloat(propType, value)
 	}
 	for propType, value := range src.Float {
 		dst.AddFloat(propType, value)

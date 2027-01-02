@@ -34,11 +34,11 @@ func (s *Service) aggregateAdvancedEquipStats(eq *domainitem.Item, bonuses *char
 						pos = int(tpl.Position)
 					}
 					if isAttackEquipPosition(pos) {
-						addEquipmentPropBonus(bonuses, int(sub.Prop1), int(math.Round(sub.PropNum1)))
-						addEquipmentPropBonus(bonuses, int(sub.Prop2), int(math.Round(sub.PropNum2)))
+						addSublimationPropBonus(bonuses, int(sub.Prop1), sub.PropNum1)
+						addSublimationPropBonus(bonuses, int(sub.Prop2), sub.PropNum2)
 					} else {
-						addEquipmentPropBonus(bonuses, int(sub.Prop3), int(math.Round(sub.PropNum3)))
-						addEquipmentPropBonus(bonuses, int(sub.Prop4), int(math.Round(sub.PropNum4)))
+						addSublimationPropBonus(bonuses, int(sub.Prop3), sub.PropNum3)
+						addSublimationPropBonus(bonuses, int(sub.Prop4), sub.PropNum4)
 					}
 				}
 			}
@@ -80,10 +80,29 @@ func (s *Service) aggregateAdvancedEquipStats(eq *domainitem.Item, bonuses *char
 					}
 					continue
 				}
-				bonuses.AddFlat(statProp, int(math.Round(val)))
+				bonuses.AddFlatFloat(statProp, val)
 			}
 		}
 	}
+}
+
+func addSublimationPropBonus(bonuses *character.EquipmentStatBonuses, rawProp int, value float64) {
+	if bonuses == nil || rawProp <= 0 || value == 0 {
+		return
+	}
+	statProp := character.EquipmentPropToStat(rawProp)
+	if statProp == 0 {
+		return
+	}
+	if character.EquipmentPropUsesPercent(rawProp) {
+		bonuses.AddPercentFloat(statProp, value)
+		return
+	}
+	if character.UsesFloatBonus(statProp) {
+		bonuses.AddFloat(statProp, value)
+		return
+	}
+	bonuses.AddFlatFloat(statProp, value)
 }
 
 func floatFromAny(v interface{}) (float64, bool) {

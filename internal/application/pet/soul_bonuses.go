@@ -4,8 +4,6 @@
 package pet
 
 import (
-	"math"
-
 	domainpet "mcgame-server/internal/domain/pet"
 )
 
@@ -41,7 +39,7 @@ func (s *Service) petSoulBonuses(p *domainpet.Pet) domainpet.EquipmentStatBonuse
 func addSoulBonus(bonuses *domainpet.EquipmentStatBonuses, propID int, value float64) {
 	switch propID {
 	case 1, 2, 4, 5, 6, 7, 11:
-		bonuses.AddFlat(propID, int(math.Round(value)))
+		bonuses.AddFlatFloat(propID, value)
 	case soulPropResiDefy:
 		bonuses.AddFeatureFloat(propID, value/100)
 	case soulPropDebuffResist:

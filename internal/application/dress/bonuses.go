@@ -4,7 +4,6 @@ package dress
 
 import (
 	"context"
-	"math"
 	"strconv"
 
 	domainchar "mcgame-server/internal/domain/character"
@@ -66,5 +65,5 @@ func applyDressPropBonus(bonuses *domainchar.EquipmentStatBonuses, propID int, r
 		return
 	}
 
-	bonuses.AddFlat(statProp, int(math.Round(value)))
+	bonuses.AddFlatFloat(statProp, value)
 }

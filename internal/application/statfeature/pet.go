@@ -3,7 +3,6 @@ package statfeature
 
 import (
 	"context"
-	"math"
 	"strconv"
 	"time"
 
@@ -141,7 +140,7 @@ func applyPRSPetTemplate(bonuses *domainpet.EquipmentStatBonuses, propTypes [8]f
 func applyPRSPetPropBonus(bonuses *domainpet.EquipmentStatBonuses, propID int, value float64) {
 	switch propID {
 	case 1, 2, 4, 5, 6, 7, 11:
-		bonuses.AddFlat(propID, int(math.Round(value)))
+		bonuses.AddFlatFloat(propID, value)
 	case 13, 14, 31, 34, 59, 60, 61, 62, 63:
 		bonuses.AddFeatureFloat(propID, value/100.0)
 	}

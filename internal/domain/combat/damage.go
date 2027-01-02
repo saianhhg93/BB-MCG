@@ -73,13 +73,18 @@ func CalculateCounterDamage(defender, attacker *Participant) *DamageResult {
 	return CalculateDamage(defender, attacker, sk)
 }
 
+func criticalDamageMultiplierFloat(totalOrBonus int, fraction float64) float64 {
+	bonus := max(0, float64(criticalDamageBonus(totalOrBonus))+fraction)
+	return float64(BaseCriticalDamage) / 100.0 * (1.0 + bonus/100.0)
+}
+
 func CheckCombo(attacker *Participant) bool {
-	comboChance := clampFloat(float64(attacker.Combo)/100.0, 0, MaxComboChance)
+	comboChance := clampFloat((float64(attacker.Combo)+attacker.ComboFraction)/100.0, 0, MaxComboChance)
 	return rand.Float64() < comboChance
 }
 
 func CheckCounter(defender *Participant) bool {
-	counterChance := clampFloat(float64(defender.Counter)/100.0, 0, MaxCounterChance)
+	counterChance := clampFloat((float64(defender.Counter)+defender.CounterFraction)/100.0, 0, MaxCounterChance)
 	return rand.Float64() < counterChance
 }
 
@@ -305,7 +310,7 @@ func CalculateDamageWithAccuracy(attacker, defender *Participant, sk *skill.Skil
 
 	if rand.Float64() < effectiveCritChance {
 		result.IsCritical = true
-		critMultiplier := criticalDamageMultiplier(attacker.CriticalDmg)
+		critMultiplier := criticalDamageMultiplierFloat(attacker.CriticalDmg, attacker.CriticalDmgFraction)
 		damage *= critMultiplier
 	}
 

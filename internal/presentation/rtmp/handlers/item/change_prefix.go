@@ -117,9 +117,11 @@ func (h *Handler) remodelGear(gear *domainitem.Item, tpl *gamedatamodels.EquiptT
 	h.itemService.RefitEquipment(gear, tpl, quality)
 	appitem.SetGearBound(gear)
 	if soul > 0 {
-		rolled := appitem.RollSoulPropType(int(tpl.Position))
-		gear.Properties["activeProp"] = rolled
-		gear.Properties["activePropNum"] = appitem.RollSoulPropNum(rolled, int(tpl.ActivePropNum))
+		rolled := appitem.RollSoulPropType(int(tpl.Position), int(tpl.Type))
+		if rolled > 0 {
+			gear.Properties["activeProp"] = rolled
+			gear.Properties["activePropNum"] = appitem.RollSoulPropNum(rolled)
+		}
 	}
 }
 

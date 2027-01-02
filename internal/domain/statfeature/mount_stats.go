@@ -2,7 +2,6 @@
 package statfeature
 
 import (
-	"math"
 	"strconv"
 
 	domainchar "mcgame-server/internal/domain/character"
@@ -126,7 +125,7 @@ func ApplyMountStateBonus(bonuses *domainchar.EquipmentStatBonuses, state map[st
 	addFlat := func(propID int, basic, per float64) {
 		total := basic * (1 + per/100)
 		if total != 0 {
-			bonuses.AddFlat(propID, int(math.Round(total)))
+			bonuses.AddFlatFloat(propID, total)
 		}
 	}
 	addFlat(domainchar.PropMaxHP, lifeBasic, lifePer)
