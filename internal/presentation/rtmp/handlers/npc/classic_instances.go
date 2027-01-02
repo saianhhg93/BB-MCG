@@ -1,4 +1,5 @@
-// Map boss click handler for NPCTypeBattle (10) NPCs with sub_type="all" or schedule_boss entries,
+// Map boss click handler for NPCTypeBattle (10) NPCs with sub_type="all" or schedule_boss entries
+// (quest-id sub_types are gated in quest_npc_battle_gate.go),
 // plus classic 7-instance NPC 199 menu/entry and Hành Lang Vô Tận (HLVT) guardian combat.
 package npc
 
@@ -45,6 +46,10 @@ func (h *Handler) tryHandleMapBossNPCClick(ctx *rtmp.RPCContext, characterID int
 	subType := strings.TrimSpace(npcTemplate.SubType)
 	hasRows := len(h.gameData.GetNpcCreaturesByNid(npcID)) > 0
 	if !strings.EqualFold(subType, "all") && !hasRows {
+		return false, nil, nil
+	}
+	questIDs := filterPositiveInts(npcTemplate.ParsePipeDelimitedInts(subType))
+	if len(questIDs) > 0 && !h.questNPCNeedsBattle(ctx.Context, characterID, npcID, questIDs) {
 		return false, nil, nil
 	}
 
