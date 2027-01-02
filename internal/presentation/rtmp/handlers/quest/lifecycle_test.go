@@ -340,6 +340,8 @@ func TestTakeQuest_GrantsConfiguredQuestStartItems(t *testing.T) {
 		{name: "quest 160", questID: 160, itemID: 335, itemName: "Thuoc Thu Nghiem", expectedSlot: domainitem.SlotTypeQuestBag, expectedAmount: 1},
 		{name: "quest 162", questID: 162, itemID: 515, itemName: "Mau Thuc An Cua Ve Si", expectedSlot: domainitem.SlotTypeQuestBag, expectedAmount: 1},
 		{name: "quest 164", questID: 164, itemID: 517, itemName: "Canh Giai Doc", expectedSlot: domainitem.SlotTypeQuestBag, expectedAmount: 1},
+		{name: "quest 1263", questID: 1263, itemID: 971, itemName: "Khoi Thit Ky Quai", expectedSlot: domainitem.SlotTypeQuestBag, expectedAmount: 1},
+		{name: "quest 1835", questID: 1835, itemID: 1445, itemName: "Thanh Kiem", expectedSlot: domainitem.SlotTypeQuestBag, expectedAmount: 1},
 	}
 
 	for _, tt := range tests {
@@ -402,6 +404,12 @@ func TestTakeQuest_GrantsConfiguredQuestStartItems(t *testing.T) {
 			}
 			if progress.Objectives[0].Current != tt.expectedAmount {
 				t.Fatalf("expected collected amount %d, got %d", tt.expectedAmount, progress.Objectives[0].Current)
+			}
+			if _, _, err := questService.CompleteQuest(context.Background(), 1, tt.questID); err != nil {
+				t.Fatalf("finish quest with the granted item: %v", err)
+			}
+			if left, _ := itemRepo.FindByCharacterAndSlotType(context.Background(), 1, tt.expectedSlot); len(left) != 0 {
+				t.Fatalf("granted item must be handed in, %d left", len(left))
 			}
 		})
 	}

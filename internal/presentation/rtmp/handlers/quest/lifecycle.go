@@ -26,6 +26,8 @@ var questStartItemGrants = map[int][]questStartItemGrant{
 	160:  {{templateID: 335, amount: 1}},
 	162:  {{templateID: 515, amount: 1}},
 	164:  {{templateID: 517, amount: 1}},
+	1263: {{templateID: 971, amount: 1}},
+	1835: {{templateID: 1445, amount: 1}},
 	4671: {{templateID: 2263, amount: 1}},
 	7667: {{templateID: 4843, amount: 1}},
 }
