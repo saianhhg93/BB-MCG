@@ -151,7 +151,7 @@ func (s *Service) LearnSkill(ctx context.Context, charID int64, skillID int) (*d
 		return nil, err
 	}
 
-	return s.createNormalSkill(ctx, charID, skillID, template, char)
+	return s.createNormalSkill(ctx, charID, skillID, template, char, false)
 }
 
 func (s *Service) LearnStarterSkill(ctx context.Context, charID int64, skillID int) (*domainskill.CharacterSkill, error) {
@@ -160,16 +160,21 @@ func (s *Service) LearnStarterSkill(ctx context.Context, charID int64, skillID i
 		return nil, err
 	}
 
-	return s.createNormalSkill(ctx, charID, skillID, template, char)
+	return s.createNormalSkill(ctx, charID, skillID, template, char, true)
 }
 
-func (s *Service) createNormalSkill(ctx context.Context, charID int64, skillID int, template *models.SkillTemplate, char *domainchar.Character) (*domainskill.CharacterSkill, error) {
+func (s *Service) createNormalSkill(ctx context.Context, charID int64, skillID int, template *models.SkillTemplate, char *domainchar.Character, idempotent bool) (*domainskill.CharacterSkill, error) {
 	existing, err := s.skillRepo.FindByCharacterAndSkill(ctx, charID, skillID)
 	if err == nil && existing != nil {
 		return existing, nil
 	}
 	if err != nil && !pkgerrors.Is(err, pkgerrors.ErrNotFound) {
 		return nil, err
+	}
+	if fam, famErr := s.checkExistingSkillFamily(ctx, charID, template, idempotent); famErr != nil {
+		return nil, famErr
+	} else if fam != nil {
+		return fam, nil
 	}
 
 	sk := domainskill.NewCharacterSkill(charID, skillID)

@@ -88,6 +88,8 @@ func (h *Handler) MoveItem(ctx *rtmp.RPCContext, args []interface{}) (interface{
 	h.logger.Debug("Item moved success", zap.Int("from_sid", fromSlot), zap.Int("to_sid", toSlot))
 
 	if toSlotType == domainitem.SlotTypeTempBag {
+		it.SlotType = toSlotType
+		it.SlotIndex = toSlotIndex
 		items, _ := h.itemService.GetAllItems(ctx.Context, characterID)
 		normalCount := 0
 		mxCount := 0

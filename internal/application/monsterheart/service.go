@@ -196,6 +196,9 @@ func (s *Service) AddToBag(ctx context.Context, charID int64, heartType, heartTe
 	if heartTemplateID <= 0 || count <= 0 {
 		return nil, ErrInvalidBox
 	}
+	unlock := s.lockCharacter(charID)
+	defer unlock()
+
 	state, err := s.Load(ctx, charID)
 	if err != nil {
 		return nil, err
@@ -214,4 +217,35 @@ func (s *Service) AddHeartToBag(ctx context.Context, charID int64, heartType, he
 		return nil, err
 	}
 	return state.Encode(), nil
+}
+
+func (s *Service) RemoveFromBag(ctx context.Context, charID int64, heartType, heartTemplateID, count int) (*State, error) {
+	if heartTemplateID <= 0 || count <= 0 {
+		return nil, ErrInvalidBox
+	}
+	unlock := s.lockCharacter(charID)
+	defer unlock()
+
+	state, err := s.Load(ctx, charID)
+	if err != nil {
+		return nil, err
+	}
+	cat := CategoryFromHeartType(heartType)
+	if entry, ok := state.Bag[cat][heartTemplateID]; !ok || entry.N < count {
+		foundCat, found := state.CategoryOf(heartTemplateID)
+		if !found || state.Bag[foundCat][heartTemplateID].N < count {
+			return nil, ErrItemNotInBag
+		}
+		cat = foundCat
+	}
+	consumeStateBagHeart(state, cat, heartTemplateID, count)
+	if err := s.saveState(ctx, charID, state); err != nil {
+		return nil, fmt.Errorf("monsterheart: save after remove bag: %w", err)
+	}
+	return state, nil
+}
+
+func (s *Service) RemoveHeartFromBag(ctx context.Context, charID int64, heartType, heartTemplateID, count int) error {
+	_, err := s.RemoveFromBag(ctx, charID, heartType, heartTemplateID, count)
+	return err
 }

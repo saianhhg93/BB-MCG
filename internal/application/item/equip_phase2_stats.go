@@ -61,6 +61,16 @@ func (s *Service) aggregateAdvancedEquipStats(eq *domainitem.Item, bonuses *char
 				if statProp == 0 {
 					continue
 				}
+				if propID == 8 || propID == 9 {
+					whole := math.Trunc(val)
+					bonuses.AddFlat(statProp, int(whole))
+					bonuses.AddFinal(propID, val-whole)
+					continue
+				}
+				if propID == 13 {
+					bonuses.AddFinal(propID, val)
+					continue
+				}
 				if character.UsesFloatBonus(statProp) {
 					switch propID {
 					case 59, 60, 62, 63:

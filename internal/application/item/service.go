@@ -64,6 +64,7 @@ type BuffAwardService interface {
 
 type MonsterHeartGranter interface {
 	AddHeartToBag(ctx context.Context, charID int64, heartType, heartTemplateID, count int) (map[string]interface{}, error)
+	RemoveHeartFromBag(ctx context.Context, charID int64, heartType, heartTemplateID, count int) error
 }
 
 type DailyActPointGranter interface {
@@ -1157,9 +1158,17 @@ func (s *Service) UseItem(ctx context.Context, char *character.Character, itemID
 		if err := s.checkEquipLevelRequirement(ctx, char.ID, char, it); err != nil {
 			return nil, nil, err
 		}
-		displaced, err := s.EquipItem(ctx, char.ID, itemID, -1) // -1 for auto-slot
+		displaced, err := s.EquipItem(ctx, char.ID, itemID, -1)
 		if err != nil {
 			return nil, nil, err
+		}
+
+		updated, err := s.itemRepo.FindByID(ctx, itemID)
+		if err != nil {
+			return nil, nil, err
+		}
+		if updated != nil {
+			it = updated
 		}
 
 		result := map[string]interface{}{
@@ -1169,7 +1178,6 @@ func (s *Service) UseItem(ctx context.Context, char *character.Character, itemID
 			result["displaced"] = displaced
 		}
 
-		// Note: We return the item itself. It's now moved to an equipment slot.
 		return it, result, nil
 	}
 

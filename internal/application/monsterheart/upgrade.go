@@ -19,6 +19,9 @@ func (s *Service) OpenHoleByGold(ctx context.Context, charID int64, box, holePos
 	if s.charRepo == nil {
 		return nil, ErrCharMissing
 	}
+	unlock := s.lockCharacter(charID)
+	defer unlock()
+
 	char, err := s.charRepo.FindByID(ctx, charID)
 	if err != nil || char == nil {
 		return nil, ErrCharMissing
@@ -58,6 +61,10 @@ func (s *Service) OpenHoleByDiamond(ctx context.Context, charID int64, box, hole
 	if s.itemService == nil {
 		return nil, ErrInsufficientMaterial
 	}
+	unlockItems := s.itemService.LockCharacter(charID)
+	defer unlockItems()
+	unlock := s.lockCharacter(charID)
+	defer unlock()
 
 	reqTID, reqColor, reqNum := s.holeDiamondCost(box, holePos)
 	deltas, err := s.consumeBagItemsByTIDAndColor(ctx, charID, reqTID, reqColor, reqNum, hintItemID)
@@ -80,6 +87,9 @@ func (s *Service) ResolveHeart(ctx context.Context, charID int64, heartTplID, co
 	if heartTplID <= 0 || count <= 0 || s.charRepo == nil {
 		return nil, ErrInvalidHeartTemplate
 	}
+	unlock := s.lockCharacter(charID)
+	defer unlock()
+
 	state, err := s.Load(ctx, charID)
 	if err != nil {
 		return nil, err
@@ -124,6 +134,9 @@ func (s *Service) UpgradeBox(ctx context.Context, charID int64, box int) (*Upgra
 	if s.charRepo == nil {
 		return nil, ErrCharMissing
 	}
+	unlock := s.lockCharacter(charID)
+	defer unlock()
+
 	state, err := s.Load(ctx, charID)
 	if err != nil {
 		return nil, err
@@ -174,6 +187,9 @@ func (s *Service) UpgradeHeartItem(
 	if s.charRepo == nil {
 		return nil, ErrCharMissing
 	}
+	unlock := s.lockCharacter(charID)
+	defer unlock()
+
 	state, err := s.Load(ctx, charID)
 	if err != nil {
 		return nil, err

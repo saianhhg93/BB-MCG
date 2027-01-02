@@ -32,7 +32,8 @@ type PlayerData struct {
 	deletedPets   []int64
 	deletedQuests []int64
 
-	mu sync.RWMutex
+	saveMu sync.Mutex
+	mu     sync.RWMutex
 }
 
 func NewPlayerData(charID int64) *PlayerData {
@@ -138,16 +139,19 @@ func (p *PlayerData) MarkCharacterDirty() {
 }
 
 func (p *PlayerData) SetItem(it *item.Item) {
+	if it == nil {
+		return
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.Items[it.ID] = it
+	p.Items[it.ID] = it.Clone()
 	p.dirtyItems[it.ID] = true
 }
 
 func (p *PlayerData) GetItem(id int64) *item.Item {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
-	return p.Items[id]
+	return p.Items[id].Clone()
 }
 
 func (p *PlayerData) GetItems() []*item.Item {
@@ -155,7 +159,7 @@ func (p *PlayerData) GetItems() []*item.Item {
 	defer p.mu.RUnlock()
 	items := make([]*item.Item, 0, len(p.Items))
 	for _, it := range p.Items {
-		items = append(items, it)
+		items = append(items, it.Clone())
 	}
 	return items
 }
@@ -169,22 +173,28 @@ func (p *PlayerData) DeleteItem(id int64) {
 }
 
 func (p *PlayerData) AddItemWithoutDirty(it *item.Item) {
+	if it == nil {
+		return
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.Items[it.ID] = it
+	p.Items[it.ID] = it.Clone()
 }
 
 func (p *PlayerData) SetSkill(sk *skill.CharacterSkill) {
+	if sk == nil {
+		return
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.Skills[sk.ID] = sk
+	p.Skills[sk.ID] = cloneCharacterSkill(sk)
 	p.dirtySkills[sk.ID] = true
 }
 
 func (p *PlayerData) GetSkill(id int64) *skill.CharacterSkill {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
-	return p.Skills[id]
+	return cloneCharacterSkill(p.Skills[id])
 }
 
 func (p *PlayerData) GetSkills() []*skill.CharacterSkill {
@@ -192,7 +202,7 @@ func (p *PlayerData) GetSkills() []*skill.CharacterSkill {
 	defer p.mu.RUnlock()
 	skills := make([]*skill.CharacterSkill, 0, len(p.Skills))
 	for _, sk := range p.Skills {
-		skills = append(skills, sk)
+		skills = append(skills, cloneCharacterSkill(sk))
 	}
 	return skills
 }
@@ -206,9 +216,12 @@ func (p *PlayerData) DeleteSkill(id int64) {
 }
 
 func (p *PlayerData) AddSkillWithoutDirty(sk *skill.CharacterSkill) {
+	if sk == nil {
+		return
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.Skills[sk.ID] = sk
+	p.Skills[sk.ID] = cloneCharacterSkill(sk)
 }
 
 func (p *PlayerData) SetPet(pt *pet.Pet) {
@@ -295,16 +308,19 @@ func (p *PlayerData) AddPetWithoutDirty(pt *pet.Pet) {
 }
 
 func (p *PlayerData) SetQuest(q *quest.QuestProgress) {
+	if q == nil {
+		return
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.Quests[q.ID] = q
+	p.Quests[q.ID] = cloneQuestProgress(q)
 	p.dirtyQuests[q.ID] = true
 }
 
 func (p *PlayerData) GetQuest(id int64) *quest.QuestProgress {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
-	return p.Quests[id]
+	return cloneQuestProgress(p.Quests[id])
 }
 
 func (p *PlayerData) GetQuests() []*quest.QuestProgress {
@@ -312,7 +328,7 @@ func (p *PlayerData) GetQuests() []*quest.QuestProgress {
 	defer p.mu.RUnlock()
 	quests := make([]*quest.QuestProgress, 0, len(p.Quests))
 	for _, q := range p.Quests {
-		quests = append(quests, q)
+		quests = append(quests, cloneQuestProgress(q))
 	}
 	return quests
 }
@@ -338,9 +354,12 @@ func (p *PlayerData) CancelDeletedQuest(id int64) {
 }
 
 func (p *PlayerData) AddQuestWithoutDirty(q *quest.QuestProgress) {
+	if q == nil {
+		return
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.Quests[q.ID] = q
+	p.Quests[q.ID] = cloneQuestProgress(q)
 }
 
 type DirtySnapshot struct {
@@ -359,40 +378,5 @@ type DirtySnapshot struct {
 func (p *PlayerData) GetDirtySnapshot() *DirtySnapshot {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
-
-	snapshot := &DirtySnapshot{
-		Character:     p.Character.Clone(),
-		DirtyChar:     p.dirtyChar,
-		DirtyItems:    make(map[int64]*item.Item),
-		DirtySkills:   make(map[int64]*skill.CharacterSkill),
-		DirtyPets:     make(map[int64]*pet.Pet),
-		DirtyQuests:   make(map[int64]*quest.QuestProgress),
-		DeletedItems:  append([]int64{}, p.deletedItems...),
-		DeletedSkills: append([]int64{}, p.deletedSkills...),
-		DeletedPets:   append([]int64{}, p.deletedPets...),
-		DeletedQuests: append([]int64{}, p.deletedQuests...),
-	}
-
-	for id := range p.dirtyItems {
-		if it, ok := p.Items[id]; ok {
-			snapshot.DirtyItems[id] = it
-		}
-	}
-	for id := range p.dirtySkills {
-		if sk, ok := p.Skills[id]; ok {
-			snapshot.DirtySkills[id] = sk
-		}
-	}
-	for id := range p.dirtyPets {
-		if pt, ok := p.Pets[id]; ok {
-			snapshot.DirtyPets[id] = pt
-		}
-	}
-	for id := range p.dirtyQuests {
-		if q, ok := p.Quests[id]; ok {
-			snapshot.DirtyQuests[id] = q
-		}
-	}
-
-	return snapshot
+	return p.buildDirtySnapshotLocked()
 }

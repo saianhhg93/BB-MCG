@@ -9,6 +9,7 @@ import (
 
 	appitem "mcgame-server/internal/application/item"
 	appmystre "mcgame-server/internal/application/mysterytreasure"
+	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -79,6 +80,10 @@ func (h *Handler) UseMultiItem(ctx *rtmp.RPCContext, args []interface{}) (interf
 		return rtmp.ErrorToResponse(err), nil
 	}
 
+	if mhKey := h.findMonsterHeartKeyItem(ctx, charID, slotID); mhKey != nil {
+		return h.useMonsterHeartKeyBatch(ctx, char, mhKey, num, targetType, petID)
+	}
+
 	if box := h.findPackageItem(ctx, charID, slotID); box != nil && !h.usedOnPet(targetType, box) {
 		if response, handled := h.useSummonStone(ctx, charID, box); handled {
 			return response, nil
@@ -136,6 +141,71 @@ func (h *Handler) UseMultiItem(ctx *rtmp.RPCContext, args []interface{}) (interf
 		zap.Int("count", consumed),
 		zap.Int("target_type", targetType))
 
+	return map[string]interface{}{
+		"success": true,
+		"count":   consumed,
+	}, nil
+}
+
+func (h *Handler) findMonsterHeartKeyItem(ctx *rtmp.RPCContext, charID, slotID int64) *domainitem.Item {
+	if h.gameData == nil {
+		return nil
+	}
+	it, err := h.itemService.GetItemByID(ctx.Context, charID, slotID)
+	if err != nil || it == nil {
+		slotType, slotIdx := domainitem.ParseSID(int(slotID))
+		it, err = h.itemService.GetItemInSlot(ctx.Context, charID, slotType, slotIdx)
+		if err != nil || it == nil {
+			return nil
+		}
+	}
+	if it.IsEquipment() || !appitem.IsMonsterHeartKeyTemplate(h.gameData.GetItem(it.TemplateID)) {
+		return nil
+	}
+	return it
+}
+
+func (h *Handler) useMonsterHeartKeyBatch(ctx *rtmp.RPCContext, char *domainchar.Character, key *domainitem.Item, num int, targetType int, petID int64) (interface{}, error) {
+	if num < 1 {
+		return rtmp.ErrorToResponse(pkgerrors.ErrInvalidInput), nil
+	}
+	if key.StackCount < num {
+		return rtmp.ErrorToResponse(pkgerrors.ErrInsufficientItems), nil
+	}
+	oldSID := key.CalculateSID()
+	uctx := &appitem.UseContext{TargetType: targetType, TargetID: petID}
+	var lastItem *domainitem.Item
+	var lastResult map[string]interface{}
+	var firstErr error
+	consumed := 0
+	for consumed < num {
+		used, res, err := h.itemService.UseItem(ctx.Context, char, key.ID, uctx)
+		if err != nil {
+			firstErr = err
+			break
+		}
+		consumed++
+		lastItem = used
+		lastResult = res
+		if ok, _ := res["consumed"].(bool); !ok {
+			break
+		}
+	}
+	if consumed == 0 && firstErr != nil {
+		h.notify(ctx, appitem.RefusalText(firstErr, firstErr.Error()))
+		return rtmp.ErrorToResponse(firstErr), nil
+	}
+	if lastItem != nil && consumed > 0 {
+		if lastItem.StackCount <= 0 {
+			ctx.Connection.SendCallback("onDelCharactorSlot", float64(lastItem.ID), float64(oldSID))
+		} else {
+			ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(lastItem))
+		}
+	}
+	h.sendEffectCallbacks(ctx, lastResult, char)
+	if h.eventBus != nil && lastItem != nil && consumed > 0 {
+		h.eventBus.EmitItemUsed(ctx.Context, char.ID, int64(lastItem.TemplateID), consumed)
+	}
 	return map[string]interface{}{
 		"success": true,
 		"count":   consumed,

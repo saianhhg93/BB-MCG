@@ -36,6 +36,9 @@ func (h *Handler) sendEffectCallbacks(ctx *rtmp.RPCContext, result map[string]in
 	if updatedPets, ok := result["updated_pets"].([]*domainpet.Pet); ok && len(updatedPets) > 0 {
 		sendUpdatedPetCallbacks(ctx.Connection, updatedPets)
 	}
+	if wire, ok := result["monster_heart_wire"].(map[string]interface{}); ok && wire != nil {
+		ctx.Connection.SendCallback("updateMonsterHeartPanel", wire)
+	}
 	if delta, ok := result["talent_stone_delta"].(map[string]interface{}); ok {
 		ctx.Connection.SendCallback("onAddTalentStoneInBag", delta)
 	}

@@ -139,7 +139,11 @@ func (h *Handler) EquipOn(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 	}
 
 	if displaced != nil {
-		ctx.Connection.SendCallback("onMoveItem", float64(1+slotID), float64(displaced.CalculateSID()), float64(displaced.ID))
+		sourceSID := 1 + slotID
+		if itAfter != nil {
+			sourceSID = itAfter.CalculateSID()
+		}
+		ctx.Connection.SendCallback("onMoveItem", float64(sourceSID), float64(displaced.CalculateSID()), float64(displaced.ID))
 		h.checkBagCapacityWarning(ctx, characterID)
 	}
 

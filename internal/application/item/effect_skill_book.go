@@ -11,6 +11,7 @@ import (
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
+	pkgerrors "mcgame-server/pkg/errors"
 )
 
 type skillBookEffectHandler struct {
@@ -62,6 +63,9 @@ func (h *skillBookEffectHandler) Apply(ctx context.Context, uctx *UseContext, ch
 	}
 
 	if _, err := h.itemService.skillService.LearnSkill(ctx, char.ID, skillID); err != nil {
+		if pkgerrors.Is(err, pkgerrors.ErrAlreadyExists) {
+			return nil, fmt.Errorf("bạn đã học kỹ năng [%s]", skill.Name)
+		}
 		return nil, err
 	}
 

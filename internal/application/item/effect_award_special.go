@@ -11,6 +11,7 @@ import (
 	appbuff "mcgame-server/internal/application/buff"
 	domainbuff "mcgame-server/internal/domain/buff"
 	"mcgame-server/internal/domain/character"
+	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
 )
@@ -46,6 +47,9 @@ func (h *awardEffectHandler) grantSkillAward(ctx context.Context, charID int64, 
 
 	learned, err := h.itemService.skillService.LearnSkill(ctx, charID, skillID)
 	if err != nil {
+		if pkgerrors.Is(err, pkgerrors.ErrAlreadyExists) {
+			return skillID, false, nil
+		}
 		return 0, false, err
 	}
 	if learned == nil {

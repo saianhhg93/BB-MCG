@@ -114,17 +114,20 @@ func (h *Handler) execRestrain(ctx *rtmp.RPCContext, charID, equID, dustID int64
 }
 
 func (h *Handler) GetQiLingProp(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	if ctx == nil {
+		return rtmp.NullResult, nil
+	}
 	charID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
 	if err != nil || len(args) < 1 {
-		return nil, nil
+		return rtmp.NullResult, nil
 	}
 	equID, ok := parseFlexibleInt64(args[0])
 	if !ok || equID <= 0 {
-		return nil, nil
+		return rtmp.NullResult, nil
 	}
 	props, err := h.itemService.GetQiLingProp(ctx.Context, charID, equID)
 	if err != nil || len(props) == 0 {
-		return nil, nil
+		return rtmp.NullResult, nil
 	}
 	return props, nil
 }

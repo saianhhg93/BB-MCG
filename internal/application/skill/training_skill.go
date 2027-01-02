@@ -30,7 +30,7 @@ func (s *Service) LearnTrainingSkill(ctx context.Context, charID int64, skillID 
 	if err != nil {
 		return nil, err
 	}
-	sk, err := s.createNormalSkill(ctx, charID, skillID, template, char)
+	sk, err := s.createNormalSkill(ctx, charID, skillID, template, char, true)
 	if err != nil && charged {
 		s.refundNormalSkillCost(ctx, char, detail)
 	}

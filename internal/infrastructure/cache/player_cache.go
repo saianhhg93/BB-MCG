@@ -33,6 +33,7 @@ const (
 
 type PlayerCache struct {
 	activeSessions map[int64]*PlayerData
+	pendingEvict   map[int64]bool
 	hotStates      map[int64]*HotStateBuffer
 	mu             sync.RWMutex
 
@@ -60,6 +61,7 @@ func NewPlayerCache(
 ) *PlayerCache {
 	cache := &PlayerCache{
 		activeSessions: make(map[int64]*PlayerData),
+		pendingEvict:   make(map[int64]bool),
 		hotStates:      make(map[int64]*HotStateBuffer),
 		charRepo:       charRepo,
 		itemRepo:       itemRepo,
@@ -180,6 +182,7 @@ func (c *PlayerCache) debugLoggerLoop() {
 func (c *PlayerCache) LoadPlayer(ctx context.Context, charID int64) (*PlayerData, error) {
 	c.mu.Lock()
 	if existing, ok := c.activeSessions[charID]; ok {
+		delete(c.pendingEvict, charID)
 		c.mu.Unlock()
 		return existing, nil
 	}
@@ -188,9 +191,11 @@ func (c *PlayerCache) LoadPlayer(ctx context.Context, charID int64) (*PlayerData
 	if cachedData, err := c.loadFromRedis(ctx, charID); err == nil && cachedData != nil {
 		c.mu.Lock()
 		if existing, ok := c.activeSessions[charID]; ok {
+			delete(c.pendingEvict, charID)
 			c.mu.Unlock()
 			return existing, nil
 		}
+		delete(c.pendingEvict, charID)
 		c.activeSessions[charID] = cachedData
 		c.mu.Unlock()
 		c.logger.Debug("Player data loaded from Redis", zap.Int64("character_id", charID))
@@ -240,9 +245,11 @@ func (c *PlayerCache) LoadPlayer(ctx context.Context, charID int64) (*PlayerData
 
 	c.mu.Lock()
 	if existing, ok := c.activeSessions[charID]; ok {
+		delete(c.pendingEvict, charID)
 		c.mu.Unlock()
 		return existing, nil
 	}
+	delete(c.pendingEvict, charID)
 	c.activeSessions[charID] = data
 	c.mu.Unlock()
 
@@ -279,179 +286,18 @@ func (c *PlayerCache) SavePlayer(ctx context.Context, charID int64) error {
 	c.mu.RLock()
 	data, ok := c.activeSessions[charID]
 	c.mu.RUnlock()
-
-	if !ok || !data.IsDirty() {
+	if !ok {
 		return nil
 	}
-
-	if err := c.saveToRedis(ctx, data); err != nil {
-		c.logger.Warn("Failed to update Redis cache", zap.Int64("character_id", charID), zap.Error(err))
-	}
-
-	return c.persistPlayerData(ctx, data)
+	return c.savePlayerSerialized(ctx, data)
 }
 
 func (c *PlayerCache) SaveAndEvict(ctx context.Context, charID int64) error {
-	c.mu.Lock()
-	data, ok := c.activeSessions[charID]
-	if !ok {
-		c.mu.Unlock()
-		return nil
-	}
-	delete(c.activeSessions, charID)
-	c.mu.Unlock()
-
-	if data.IsDirty() {
-		if err := c.persistPlayerData(ctx, data); err != nil {
-			c.logger.Error("Failed to persist player data on eviction",
-				zap.Int64("character_id", charID),
-				zap.Error(err))
-			return err
-		}
-	}
-
-	if err := c.deleteFromRedis(ctx, charID); err != nil {
-		c.logger.Warn("Failed to delete player data from Redis",
-			zap.Int64("character_id", charID),
-			zap.Error(err))
-	}
-
-	c.logger.Info("Player data saved and evicted from cache",
-		zap.Int64("character_id", charID))
-	return nil
+	return c.saveAndEvictSerialized(ctx, charID)
 }
 
 func (c *PlayerCache) SaveAllDirty(ctx context.Context) (*center.SaveStats, error) {
-	c.mu.RLock()
-	charIDs := make([]int64, 0, len(c.activeSessions))
-	for id := range c.activeSessions {
-		charIDs = append(charIDs, id)
-	}
-	totalCached := len(c.activeSessions)
-	c.mu.RUnlock()
-
-	stats := &center.SaveStats{
-		TotalCached: totalCached,
-	}
-
-	for _, charID := range charIDs {
-		c.mu.RLock()
-		data, ok := c.activeSessions[charID]
-		c.mu.RUnlock()
-
-		if !ok {
-			continue
-		}
-
-		if data.IsDirty() {
-			stats.DirtyCount++
-
-			if err := c.saveToRedis(ctx, data); err != nil {
-				c.logger.Warn("Failed to update Redis cache during SaveAllDirty",
-					zap.Int64("character_id", charID),
-					zap.Error(err))
-			}
-
-			if err := c.persistPlayerData(ctx, data); err != nil {
-				c.logger.Error("Failed to persist player data",
-					zap.Int64("character_id", charID),
-					zap.Error(err))
-			} else {
-				stats.SavedCount++
-			}
-		}
-	}
-
-	return stats, nil
-}
-
-func (c *PlayerCache) persistPlayerData(ctx context.Context, data *PlayerData) error {
-	snapshot := data.GetDirtySnapshot()
-	hadFailure := false
-
-	if snapshot.DirtyChar && snapshot.Character != nil {
-		if err := c.charRepo.Update(ctx, snapshot.Character); err != nil {
-			return err
-		}
-	}
-
-	if err := c.stageDirtyItemMoves(ctx, snapshot.DirtyItems); err != nil {
-		hadFailure = true
-	}
-
-	for _, itemID := range snapshot.DeletedItems {
-		if err := c.itemRepo.Delete(ctx, itemID); err != nil {
-			c.logger.Warn("Failed to delete item",
-				zap.Int64("item_id", itemID),
-				zap.Error(err))
-			hadFailure = true
-		}
-	}
-
-	if err := c.applyDirtyItemUpdates(ctx, snapshot.DirtyItems); err != nil {
-		hadFailure = true
-	}
-
-	for _, sk := range snapshot.DirtySkills {
-		if err := c.skillRepo.Update(ctx, sk); err != nil {
-			c.logger.Warn("Failed to update skill",
-				zap.Int64("skill_id", sk.ID),
-				zap.Error(err))
-			hadFailure = true
-		}
-	}
-
-	for _, skillID := range snapshot.DeletedSkills {
-		if err := c.skillRepo.Delete(ctx, skillID); err != nil {
-			c.logger.Warn("Failed to delete skill",
-				zap.Int64("skill_id", skillID),
-				zap.Error(err))
-			hadFailure = true
-		}
-	}
-
-	for _, pt := range snapshot.DirtyPets {
-		if err := c.petRepo.Save(ctx, pt); err != nil {
-			c.logger.Warn("Failed to save pet",
-				zap.Int64("pet_id", pt.ID),
-				zap.Error(err))
-			hadFailure = true
-		}
-	}
-
-	for _, petID := range snapshot.DeletedPets {
-		if err := c.petRepo.Delete(ctx, petID); err != nil {
-			c.logger.Warn("Failed to delete pet",
-				zap.Int64("pet_id", petID),
-				zap.Error(err))
-			hadFailure = true
-		}
-	}
-
-	for _, q := range snapshot.DirtyQuests {
-		if err := c.questRepo.Update(ctx, q); err != nil {
-			c.logger.Warn("Failed to update quest",
-				zap.Int64("quest_id", q.ID),
-				zap.Error(err))
-			hadFailure = true
-		}
-	}
-
-	for _, questID := range snapshot.DeletedQuests {
-		if err := c.questRepo.Delete(ctx, questID); err != nil {
-			c.logger.Warn("Failed to delete quest",
-				zap.Int64("quest_id", questID),
-				zap.Error(err))
-			hadFailure = true
-		}
-	}
-
-	if hadFailure {
-		return fmt.Errorf("failed to persist one or more cached entities")
-	}
-
-	data.ClearDirty()
-	return nil
+	return c.saveAllDirtySerialized(ctx)
 }
 
 func sortedDirtyItems(dirtyItems map[int64]*item.Item) []*item.Item {
@@ -473,70 +319,6 @@ func sortedDirtyItems(dirtyItems map[int64]*item.Item) []*item.Item {
 	return items
 }
 
-func (c *PlayerCache) stageDirtyItemMoves(ctx context.Context, dirtyItems map[int64]*item.Item) error {
-	if len(dirtyItems) == 0 {
-		return nil
-	}
-
-	items := sortedDirtyItems(dirtyItems)
-	hadFailure := false
-	stageIndex := 0
-
-	for _, it := range items {
-		stored, err := c.itemRepo.FindByID(ctx, it.ID)
-		if err != nil || stored == nil {
-			continue
-		}
-		if stored.SlotType == it.SlotType && stored.SlotIndex == it.SlotIndex {
-			continue
-		}
-
-		tempCopy := *it
-		tempCopy.SlotType = it.SlotType
-		tempCopy.SlotIndex = -1000000 - stageIndex
-		stageIndex++
-
-		if err := c.itemRepo.Update(ctx, &tempCopy); err != nil {
-			c.logger.Warn("Failed to stage item before final update",
-				zap.Int64("item_id", it.ID),
-				zap.Int("slot_type", int(it.SlotType)),
-				zap.Int("slot_index", it.SlotIndex),
-				zap.Error(err))
-			hadFailure = true
-		}
-	}
-
-	if hadFailure {
-		return fmt.Errorf("failed to stage dirty items")
-	}
-
-	return nil
-}
-
-func (c *PlayerCache) applyDirtyItemUpdates(ctx context.Context, dirtyItems map[int64]*item.Item) error {
-	if len(dirtyItems) == 0 {
-		return nil
-	}
-
-	items := sortedDirtyItems(dirtyItems)
-	hadFailure := false
-
-	for _, it := range items {
-		if err := c.itemRepo.Update(ctx, it); err != nil {
-			c.logger.Warn("Failed to update item",
-				zap.Int64("item_id", it.ID),
-				zap.Error(err))
-			hadFailure = true
-		}
-	}
-
-	if hadFailure {
-		return fmt.Errorf("failed to persist dirty items")
-	}
-
-	return nil
-}
-
 func (c *PlayerCache) GetCachedPlayerIDs() []int64 {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
@@ -553,6 +335,7 @@ func (c *PlayerCache) InvalidateCharacter(ctx context.Context, charID int64) err
 		buf.StopSync()
 		delete(c.hotStates, charID)
 	}
+	delete(c.pendingEvict, charID)
 	delete(c.activeSessions, charID)
 	c.mu.Unlock()
 
@@ -585,8 +368,6 @@ func (c *PlayerCache) saveToRedis(ctx context.Context, data *PlayerData) error {
 	}
 
 	data.mu.RLock()
-	defer data.mu.RUnlock()
-
 	dto := struct {
 		CharacterID int64
 		Character   *character.Character
@@ -604,6 +385,7 @@ func (c *PlayerCache) saveToRedis(ctx context.Context, data *PlayerData) error {
 	}
 
 	bytes, err := json.Marshal(dto)
+	data.mu.RUnlock()
 	if err != nil {
 		return err
 	}

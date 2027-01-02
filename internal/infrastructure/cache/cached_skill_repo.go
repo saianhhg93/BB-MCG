@@ -1,12 +1,11 @@
-// CachedSkillRepository wraps skill.Repository with caching.
-// Create writes to DB (needs ID), other writes update cache only.
-// Delete tracks deleted IDs for batch persistence.
+// CachedSkillRepository wraps skill.Repository with session-authoritative reads when online.
 package cache
 
 import (
 	"context"
 
 	"mcgame-server/internal/domain/skill"
+	pkgerrors "mcgame-server/pkg/errors"
 )
 
 type CachedSkillRepository struct {
@@ -32,10 +31,7 @@ func (r *CachedSkillRepository) FindByID(ctx context.Context, id int64) (*skill.
 
 func (r *CachedSkillRepository) FindByCharacterID(ctx context.Context, charID int64) ([]*skill.CharacterSkill, error) {
 	if data := r.cache.GetPlayer(charID); data != nil {
-		skills := data.GetSkills()
-		if len(skills) > 0 {
-			return skills, nil
-		}
+		return data.GetSkills(), nil
 	}
 
 	if r.cache.coldLoader != nil {
@@ -50,12 +46,12 @@ func (r *CachedSkillRepository) FindByCharacterID(ctx context.Context, charID in
 
 func (r *CachedSkillRepository) FindByCharacterAndSkill(ctx context.Context, charID int64, skillID int) (*skill.CharacterSkill, error) {
 	if data := r.cache.GetPlayer(charID); data != nil {
-		skills := data.GetSkills()
-		for _, sk := range skills {
+		for _, sk := range data.GetSkills() {
 			if sk.SkillID == skillID {
 				return sk, nil
 			}
 		}
+		return nil, pkgerrors.ErrNotFound
 	}
 
 	if r.cache.coldLoader != nil {
@@ -74,12 +70,12 @@ func (r *CachedSkillRepository) FindByCharacterAndSkill(ctx context.Context, cha
 
 func (r *CachedSkillRepository) FindBySlot(ctx context.Context, charID int64, slot int) (*skill.CharacterSkill, error) {
 	if data := r.cache.GetPlayer(charID); data != nil {
-		skills := data.GetSkills()
-		for _, sk := range skills {
+		for _, sk := range data.GetSkills() {
 			if sk.SlotPosition != nil && *sk.SlotPosition == slot {
 				return sk, nil
 			}
 		}
+		return nil, pkgerrors.ErrNotFound
 	}
 
 	if r.cache.coldLoader != nil {
@@ -109,7 +105,7 @@ func (r *CachedSkillRepository) Create(ctx context.Context, sk *skill.CharacterS
 			if skillMap == nil {
 				skillMap = make(map[int64]*skill.CharacterSkill)
 			}
-			skillMap[sk.ID] = sk
+			skillMap[sk.ID] = cloneCharacterSkill(sk)
 			_ = r.cache.coldLoader.SaveSkills(ctx, sk.CharacterID, skillMap)
 		}
 	}
@@ -124,7 +120,7 @@ func (r *CachedSkillRepository) Update(ctx context.Context, sk *skill.CharacterS
 	if r.cache.coldLoader != nil {
 		skillMap, _ := r.cache.coldLoader.GetSkills(ctx, sk.CharacterID)
 		if skillMap != nil {
-			skillMap[sk.ID] = sk
+			skillMap[sk.ID] = cloneCharacterSkill(sk)
 			_ = r.cache.coldLoader.SaveSkills(ctx, sk.CharacterID, skillMap)
 		}
 	}
@@ -193,12 +189,12 @@ func (r *CachedSkillRepository) UpdateCooldown(ctx context.Context, id int64, co
 
 func (r *CachedSkillRepository) HasSkill(ctx context.Context, charID int64, skillID int) (bool, error) {
 	if data := r.cache.GetPlayer(charID); data != nil {
-		skills := data.GetSkills()
-		for _, sk := range skills {
+		for _, sk := range data.GetSkills() {
 			if sk.SkillID == skillID {
 				return true, nil
 			}
 		}
+		return false, nil
 	}
 
 	if r.cache.coldLoader != nil {

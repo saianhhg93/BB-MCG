@@ -35,6 +35,11 @@ func (f *fakeMonsterHeartGranter) AddHeartToBag(ctx context.Context, charID int6
 	return map[string]interface{}{"bag": map[string]interface{}{}}, nil
 }
 
+func (f *fakeMonsterHeartGranter) RemoveHeartFromBag(_ context.Context, _ int64, _, _, count int) error {
+	f.count -= count
+	return nil
+}
+
 func TestSpecialItems_MonsterHeart_Courage_Festival_Title_Fashion_SecretPassage(t *testing.T) {
 	logger := zap.NewNop()
 	repo := newItemServiceTestRepo()
@@ -46,7 +51,7 @@ func TestSpecialItems_MonsterHeart_Courage_Festival_Title_Fashion_SecretPassage(
 			`{"id":5324,"name":"Thời Trang Black Rock Shooter (1 Ngày)","type":550,"use_type":1,"t":129600}`,
 			`{"id":5349,"name":"Huy Chương ”Thời Trang Siêu Cool”","type":550,"use_type":1,"description":"Sử dụng nhận danh hiệu Thời Trang Siêu Cool"}`,
 			`{"id":5353,"name":"Mảnh Dũng Khí Chiến Hồn","type":550,"use_type":1,"description":"Tăng 50 Dũng Khí Thạch"}`,
-			`{"id":5649,"name":"Ma Tâm (Khoáng Thạch Tử Tức)","type":550,"use_type":1,"color":3,"description":"Nhận Ma Tâm tương ứng (Xem ở Túi Ma Tâm)"}`,
+			`{"id":5649,"name":"Ma Tâm (Khoáng Thạch Tử Tức)","type":550,"use_type":1,"propl_num":1645,"color":0,"description":"Nhận Ma Tâm tương ứng (Xem ở Túi Ma Tâm)"}`,
 			`{"id":6918,"name":"Mảnh vỡ: Top 1 Festival Thần Thú Nhóm A","type":550,"use_type":1,"description":"3 mảnh vỡ đổi lấy danh hiệu vĩnh viễn tương ứng"}`,
 		},
 		"TBL_EQUIPT_TEMPLATE": {
@@ -56,6 +61,7 @@ func TestSpecialItems_MonsterHeart_Courage_Festival_Title_Fashion_SecretPassage(
 			`{"id":362,"n":"Thời Trang Siêu Cool"}`,
 		},
 		"TBL_CREATUREH_HEART": {
+			`{"id":1645,"name":"Khoáng Thạch Tử Tức (Vong Linh Thuẫn)","type":5,"color":0}`,
 			`{"id":1648,"name":"Khoáng Thạch Tử Tức (Vong Linh Thuẫn)","type":5,"color":3}`,
 		},
 	})
@@ -117,8 +123,8 @@ func TestSpecialItems_MonsterHeart_Courage_Festival_Title_Fashion_SecretPassage(
 	}
 
 	res5649 := useTpl(5, 5649)
-	if mhSvc.heartID != 1648 || mhSvc.heartType != 5 || res5649["monster_heart_wire"] == nil {
-		t.Fatalf("expected MonsterHeart 1648 type 5, got id=%d type=%d wire=%v", mhSvc.heartID, mhSvc.heartType, res5649["monster_heart_wire"])
+	if mhSvc.heartID != 1645 || mhSvc.heartType != 5 || res5649["monster_heart_wire"] == nil {
+		t.Fatalf("expected MonsterHeart 1645 type 5, got id=%d type=%d wire=%v", mhSvc.heartID, mhSvc.heartType, res5649["monster_heart_wire"])
 	}
 
 	res6918 := useTpl(6, 6918)

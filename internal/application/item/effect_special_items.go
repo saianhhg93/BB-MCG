@@ -100,25 +100,33 @@ func tryHandleSpouseTeleportItem(tpl *models.ItemTemplateTemplate) (*ItemEffectR
 	return res, true
 }
 
+func IsMonsterHeartKeyTemplate(tpl *models.ItemTemplateTemplate) bool {
+	if tpl == nil || int(tpl.Type) != 550 {
+		return false
+	}
+	ln := strings.ToLower(strings.TrimSpace(tpl.Name))
+	ld := strings.ToLower(tpl.Description)
+	return strings.HasPrefix(ln, "ma tâm (") || strings.Contains(ld, "túi ma tâm")
+}
+
 func (h *questItemEffectHandler) tryHandleMonsterHeartItem(
 	ctx context.Context,
 	char *character.Character,
 	tpl *models.ItemTemplateTemplate,
 ) (*ItemEffectResult, bool, error) {
-	ln := strings.ToLower(tpl.Name)
-	ld := strings.ToLower(tpl.Description)
-	if !strings.HasPrefix(ln, "ma tâm (") && !strings.Contains(ld, "túi ma tâm") {
+	if !IsMonsterHeartKeyTemplate(tpl) {
 		return nil, false, nil
 	}
 	if h.gameData == nil || h.service == nil || h.service.monsterHeartGranter == nil || char == nil {
-		return nil, false, nil
+		return nil, true, fmt.Errorf("dịch vụ Ma Tâm chưa sẵn sàng")
 	}
-	baseName := extractParenHeartName(tpl.Name)
-	wantColor := parseMonsterHeartColor(tpl)
-	hearts := h.gameData.GetAllCreatureHearts()
-	matched := findBestCreatureHeart(hearts, baseName, wantColor)
+	heartID := int(tpl.ProplNum)
+	if heartID <= 0 {
+		return nil, true, fmt.Errorf("chìa Ma Tâm %d thiếu propl_num hợp lệ", int(tpl.ID))
+	}
+	matched := h.gameData.GetCreaturehHeart(heartID)
 	if matched == nil {
-		return nil, false, nil
+		return nil, true, fmt.Errorf("không tìm thấy Ma Tâm tương ứng (propl_num=%d)", heartID)
 	}
 	wire, err := h.service.monsterHeartGranter.AddHeartToBag(ctx, char.ID, int(matched.Type), int(matched.ID), 1)
 	if err != nil {
@@ -128,60 +136,14 @@ func (h *questItemEffectHandler) tryHandleMonsterHeartItem(
 	res.ConsumeItem = true
 	res.MonsterHeartWire = wire
 	res.Message = fmt.Sprintf("Nhận được Ma Tâm %s (xem tại Túi Ma Tâm).", matched.Name)
+	heartType := int(matched.Type)
+	matchedID := int(matched.ID)
+	charID := char.ID
+	granter := h.service.monsterHeartGranter
+	res.Rollback = func(rctx context.Context) error {
+		return granter.RemoveHeartFromBag(rctx, charID, heartType, matchedID, 1)
+	}
 	return res, true, nil
-}
-
-func extractParenHeartName(name string) string {
-	start := strings.Index(name, "(")
-	end := strings.Index(name, ")")
-	if start >= 0 && end > start+1 {
-		return strings.TrimSpace(name[start+1 : end])
-	}
-	return strings.TrimSpace(strings.TrimPrefix(name, "Ma Tâm"))
-}
-
-func parseMonsterHeartColor(tpl *models.ItemTemplateTemplate) int {
-	combined := tpl.Name + " " + tpl.Description
-	switch {
-	case strings.Contains(combined, "[Đỏ]") || strings.Contains(strings.ToLower(combined), "đỏ"):
-		return 5
-	case strings.Contains(combined, "[Cam]") || strings.Contains(strings.ToLower(combined), "cam"):
-		return 4
-	case strings.Contains(combined, "[Tím]") || strings.Contains(strings.ToLower(combined), "tím"):
-		return 3
-	case strings.Contains(combined, "[Lam]") || strings.Contains(strings.ToLower(combined), "lam"):
-		return 2
-	case strings.Contains(combined, "[Lục]") || strings.Contains(strings.ToLower(combined), "lục"):
-		return 1
-	}
-	if int(tpl.Color) > 0 {
-		return int(tpl.Color)
-	}
-	return 3
-}
-
-func findBestCreatureHeart(hearts []*models.CreaturehHeartTemplate, baseName string, wantColor int) *models.CreaturehHeartTemplate {
-	normBase := strings.TrimSpace(normalizePetSummonText(baseName))
-	if normBase == "" {
-		return nil
-	}
-	var fallback *models.CreaturehHeartTemplate
-	for _, h := range hearts {
-		if h == nil {
-			continue
-		}
-		hn := normalizePetSummonText(h.Name)
-		if !strings.Contains(hn, normBase) {
-			continue
-		}
-		if int(h.Color) == wantColor {
-			return h
-		}
-		if fallback == nil {
-			fallback = h
-		}
-	}
-	return fallback
 }
 
 func tryHandleCourageShardItem(char *character.Character, tpl *models.ItemTemplateTemplate) (*ItemEffectResult, bool, error) {
