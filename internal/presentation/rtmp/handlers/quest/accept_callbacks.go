@@ -51,6 +51,9 @@ func (h *Handler) PushQuestAcceptedCallbacks(ctx *rtmp.RPCContext, characterID i
 				}
 			}
 		}
+		for _, id := range h.keyItemConsumerNPCs(questID) {
+			uniqueNPCs[id] = true
+		}
 		if len(uniqueNPCs) > 0 {
 			npcIDs := make([]int, 0, len(uniqueNPCs))
 			for id := range uniqueNPCs {

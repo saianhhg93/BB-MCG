@@ -26,6 +26,13 @@ type questStartItemGrant struct {
 }
 
 var questStartItemGrants = map[int][]questStartItemGrant{
+	125: {
+		{templateID: 587, amount: 1},
+		{templateID: 588, amount: 1},
+		{templateID: 589, amount: 1},
+		{templateID: 590, amount: 1},
+		{templateID: 591, amount: 1},
+	},
 	160:  {{templateID: 335, amount: 1}},
 	162:  {{templateID: 515, amount: 1}},
 	164:  {{templateID: 517, amount: 1}},
@@ -109,6 +116,16 @@ func (h *Handler) pendingQuestStartGrants(ctx context.Context, characterID int64
 			pending = append(pending, questStartItemGrant{templateID: grant.templateID, amount: grant.amount - held})
 			continue
 		}
+		if consumers := h.keyItemConsumers(grant.templateID); len(consumers) > 0 {
+			missing, err := h.missingKeyItems(ctx, characterID, grant, consumers)
+			if err != nil {
+				return nil, err
+			}
+			if missing > 0 {
+				pending = append(pending, questStartItemGrant{templateID: grant.templateID, amount: missing})
+			}
+			continue
+		}
 		pending = append(pending, grant)
 	}
 	return pending, nil
@@ -188,24 +205,16 @@ func (h *Handler) BackfillQuestStartItemsForNPC(ctx *rtmp.RPCContext, characterI
 	}
 	failed := false
 	grantedAny := false
+	var followUpNPCs []int
 	for _, qp := range active {
 		if qp == nil || qp.Status != domainquest.QuestStatusActive || qp.IsComplete() || !eligible[qp.QuestID] {
 			continue
 		}
 		for _, grant := range h.resolveQuestStartGrants(qp.QuestID) {
-			reqQty, isReq := h.questRequiredItemAmount(qp.QuestID, grant.templateID)
-			if !isReq {
+			missing, countErr := h.missingBackfillAmount(ctx.Context, characterID, qp.QuestID, grant)
+			if countErr != nil || missing <= 0 {
 				continue
 			}
-			want := grant.amount
-			if reqQty < want {
-				want = reqQty
-			}
-			held, countErr := h.itemService.CountCarriedItemsByTemplate(ctx.Context, characterID, grant.templateID, domainitem.TableItemTemplate, -1)
-			if countErr != nil || held >= want {
-				continue
-			}
-			missing := want - held
 			addedItem, addErr := h.itemService.AddItemToSlot(ctx.Context, characterID, grant.templateID, domainitem.ItemTypeQuest, missing, false, domainitem.SlotTypeQuestBag)
 			if addErr != nil {
 				h.logger.Warn("Failed to backfill quest start item", zap.Int64("character_id", characterID), zap.Int("quest_id", qp.QuestID), zap.Int("item_id", grant.templateID), zap.Error(addErr))
@@ -214,6 +223,7 @@ func (h *Handler) BackfillQuestStartItemsForNPC(ctx *rtmp.RPCContext, characterI
 			}
 			h.sendQuestStartItemCallbacks(ctx, questStartItemGrant{templateID: grant.templateID, amount: missing}, addedItem)
 			grantedAny = true
+			followUpNPCs = append(followUpNPCs, h.keyItemConsumerNPCs(qp.QuestID)...)
 		}
 	}
 	unlock()
@@ -222,7 +232,26 @@ func (h *Handler) BackfillQuestStartItemsForNPC(ctx *rtmp.RPCContext, characterI
 	}
 	if grantedAny && h.questNotify != nil {
 		h.questNotify.PushCollectQuestNpcStates(ctx, characterID)
+		if len(followUpNPCs) > 0 {
+			h.questNotify.PushNpcQuestStates(ctx, characterID, followUpNPCs)
+		}
 	}
+}
+
+func (h *Handler) missingBackfillAmount(ctx context.Context, characterID int64, questID int, grant questStartItemGrant) (int, error) {
+	reqQty, isReq := h.questRequiredItemAmount(questID, grant.templateID)
+	if !isReq {
+		consumers := h.keyItemConsumers(grant.templateID)
+		if len(consumers) == 0 {
+			return 0, nil
+		}
+		return h.missingKeyItems(ctx, characterID, grant, consumers)
+	}
+	held, err := h.itemService.CountCarriedItemsByTemplate(ctx, characterID, grant.templateID, domainitem.TableItemTemplate, -1)
+	if err != nil {
+		return 0, err
+	}
+	return max(min(grant.amount, reqQty)-held, 0), nil
 }
 
 func (h *Handler) eligibleBackfillQuestsForNPC(npcID int) map[int]bool {
@@ -237,7 +266,7 @@ func (h *Handler) eligibleBackfillQuestsForNPC(npcID int) map[int]bool {
 			continue
 		}
 		for _, grant := range grants {
-			if _, isReq := h.questRequiredItemAmount(qid, grant.templateID); isReq {
+			if _, isReq := h.questRequiredItemAmount(qid, grant.templateID); isReq || len(h.keyItemConsumers(grant.templateID)) > 0 {
 				if eligible == nil {
 					eligible = make(map[int]bool)
 				}

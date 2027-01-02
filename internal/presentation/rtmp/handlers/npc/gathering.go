@@ -305,7 +305,8 @@ func (h *Handler) startFishing(ctx *rtmp.RPCContext, characterID int64, npc *mod
 }
 
 func (h *Handler) sendFishingTempReward(ctx *rtmp.RPCContext, characterID int64, npc *models.NpcTemplate) error {
-	return h.sendTempBagReward(ctx, characterID, fishingRewardTemplateIDForNPC(npc), h.getItemTemplateName(fishingRewardTemplateIDForNPC(npc)))
+	templateID := h.fishingCatchTemplateID(ctx.Context, characterID, npc)
+	return h.sendTempBagReward(ctx, characterID, templateID, h.getItemTemplateName(templateID))
 }
 
 func (h *Handler) sendHerbTempReward(ctx *rtmp.RPCContext, characterID int64, npc *models.NpcTemplate) error {

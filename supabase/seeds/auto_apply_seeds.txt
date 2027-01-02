@@ -49,3 +49,4 @@ apply zzz_fix113_gold_digging_prices.sql
 apply zzz_fix114_question_errors.sql
 apply zzz_fix77b_duplicate_box_rewards.sql
 apply zzz_fix121_quest_start_grants.sql
+apply zzz_fix122_stuck_quests.sql

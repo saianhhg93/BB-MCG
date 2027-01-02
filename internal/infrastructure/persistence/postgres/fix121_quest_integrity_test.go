@@ -8,8 +8,8 @@
 //   - Code gameplay sources: 1951 (3791, h/npc/quest_quiz.go),
 //     5048 (2489,2490) and 5396 (2481,2482) (app/farm/service.go).
 //   - CHUA RO (not granted per K3): 1334 (1010), 1816 (182), 5032 (2824, type 550).
-//   - THIEU NGUON KHAC (not granted per K2): 5048 (2368).
-//   - Parcel bag chain 126-129 (587-590): the parcel is a prerequisite to accept, so a grant on accept cannot help.
+//   - FIX_122: 5048 (2368) is caught in level 7 schools (h/npc/fishing_quest_catch.go);
+//     126-129 (587-590) get their parcels from quest 125 (h/quest/start_grants.go).
 package postgres
 
 import (
@@ -60,11 +60,11 @@ func TestFix121_QuestStartGrantsIntegrity(t *testing.T) {
 		{1334, 1010}: "CHUA RO",
 		{1816, 182}:  "CHUA RO",
 		{5032, 2824}: "CHUA RO type 550",
-		{126, 587}:   "parcel bag chain",
-		{5048, 2368}: "THIEU NGUON KHAC",
-		{127, 588}:   "parcel bag chain",
-		{128, 589}:   "parcel bag chain",
-		{129, 590}:   "parcel bag chain",
+		{126, 587}:   "granted by quest 125",
+		{5048, 2368}: "code source h/npc/fishing_quest_catch.go",
+		{127, 588}:   "granted by quest 125",
+		{128, 589}:   "granted by quest 125",
+		{129, 590}:   "granted by quest 125",
 	}
 
 	const query = `
