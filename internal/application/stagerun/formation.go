@@ -130,6 +130,8 @@ func BuildFormation(gm *gamedata.Manager, stageKey string, floor int, maxPlayerL
 		t.MagicAttack = matk
 		t.Defense = bossBase.Defense
 		t.MagicDefense = bossBase.MagicDefense
+		t.RawDefense = bossBase.RawDefense
+		t.RawMagicDefense = bossBase.RawMagicDefense
 		t.Speed = bossBase.Speed
 		t.Hit = bossBase.Hit
 		t.Dodge = bossBase.Dodge
@@ -152,6 +154,8 @@ func BuildFormation(gm *gamedata.Manager, stageKey string, floor int, maxPlayerL
 		t.MagicAttack = scalePct(floorBossMAtk, MinionAtkPct)
 		t.Defense = minionBase.Defense
 		t.MagicDefense = minionBase.MagicDefense
+		t.RawDefense = minionBase.RawDefense
+		t.RawMagicDefense = minionBase.RawMagicDefense
 		t.Speed = minionBase.Speed
 		t.Hit = minionBase.Hit
 		t.Dodge = minionBase.Dodge

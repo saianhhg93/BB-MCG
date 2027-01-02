@@ -31,7 +31,7 @@ func (tp *TurnProcessor) executeClassDamage(actor *Participant, cmd *BattleComma
 		actor.SkillRampCounts[cmd.SkillID] = rampCount + 1
 	}
 
-	origHit, origPra, origPraPct, origCritPct := actor.Hit, actor.PraDef, actor.PraDefPct, actor.CriticalPct
+	origHit, origPra, origPraPct, origPraMag, origPraMagPct, origCritPct := actor.Hit, actor.PraDef, actor.PraDefPct, actor.PraMagDef, actor.PraMagDefPct, actor.CriticalPct
 	chainMatched := false
 	if profile.Element > 0 && actor.ElementChain != nil {
 		if actor.ElementChain.ExpiresRound == tp.battle.CurrentRound && slices.Contains(actor.ElementChain.Elements, profile.Element) {
@@ -46,15 +46,23 @@ func (tp *TurnProcessor) executeClassDamage(actor *Participant, cmd *BattleComma
 		actor.Hit += profile.HitDelta
 	}
 	if profile.PenetrationDelta != 0 {
-		actor.PraDefPct = resolvePctStat(actor.PraDefPct, actor.PraDef) + profile.PenetrationDelta
-		actor.PraDef += int(profile.PenetrationDelta)
+		newPhys := max(0.0, resolvePctStat(actor.PraDefPct, actor.PraDef)+profile.PenetrationDelta)
+		actor.PraDefPct = newPhys
+		actor.PraDef = int(math.Round(newPhys))
+		newMag := max(0.0, resolvePctStat(actor.PraMagDefPct, actor.PraMagDef)+profile.PenetrationDelta)
+		actor.PraMagDefPct = newMag
+		actor.PraMagDef = int(math.Round(newMag))
 	}
 	if profile.DoublePenetration {
-		actor.PraDefPct = resolvePctStat(actor.PraDefPct, actor.PraDef) * 2
-		actor.PraDef *= 2
+		newPhys := max(0.0, resolvePctStat(actor.PraDefPct, actor.PraDef)*2)
+		actor.PraDefPct = newPhys
+		actor.PraDef = int(math.Round(newPhys))
+		newMag := max(0.0, resolvePctStat(actor.PraMagDefPct, actor.PraMagDef)*2)
+		actor.PraMagDefPct = newMag
+		actor.PraMagDef = int(math.Round(newMag))
 	}
 	defer func() {
-		actor.Hit, actor.PraDef, actor.PraDefPct, actor.CriticalPct = origHit, origPra, origPraPct, origCritPct
+		actor.Hit, actor.PraDef, actor.PraDefPct, actor.PraMagDef, actor.PraMagDefPct, actor.CriticalPct = origHit, origPra, origPraPct, origPraMag, origPraMagPct, origCritPct
 	}()
 
 	var actions, after []*BattleAction

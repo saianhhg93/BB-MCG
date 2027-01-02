@@ -64,6 +64,7 @@ func TestFIX69_OneOrangeRuneDecidesACloseRoll(t *testing.T) {
 
 func fix69Damage(magic bool, setup func(a, d *Participant)) float64 {
 	a, d := fix69Pair()
+	a.Attack, a.MagicAttack = 1000, 1000
 	d.Defense, d.MagicDefense = 400, 400
 	setup(a, d)
 	sk := &skill.SkillTemplate{SkillType: skill.SkillTypePhysical, Multiplier: 10}

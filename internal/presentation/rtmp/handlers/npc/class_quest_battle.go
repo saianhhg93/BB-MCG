@@ -53,8 +53,8 @@ func applyClassQuestBattleScale(questID int, tpl appcombat.NPCTemplateData) appc
 	tpl.Life = scaleClassBattleStat(tpl.Life, hpPct)
 	tpl.Attack = scaleClassBattleStat(tpl.Attack, atkPct)
 	tpl.MagicAttack = scaleClassBattleStat(tpl.MagicAttack, atkPct)
-	tpl.Defense = scaleClassBattleStat(tpl.Defense, defPct)
-	tpl.MagicDefense = scaleClassBattleStat(tpl.MagicDefense, defPct)
+	tpl.RawDefense, tpl.Defense = appcombat.ScaleRawDefenseForLevel(tpl.RawDefenseOrDefense(), tpl.Level, defPct)
+	tpl.RawMagicDefense, tpl.MagicDefense = appcombat.ScaleRawDefenseForLevel(tpl.RawMagicDefenseOrDefense(), tpl.Level, defPct)
 	return tpl
 }
 

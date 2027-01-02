@@ -164,9 +164,11 @@ func (tp *TurnProcessor) effective(p *Participant) *Participant {
 		copied.addMissingHPAttack(p, effect.Buff)
 		if effect.Buff.ResiDefyBonus != 0 {
 			copied.ResiDefyPct = max(resolvePctStat(copied.ResiDefyPct, copied.ResiDefy)+effect.Buff.ResiDefyBonus, 0)
+			copied.ResiDefy = int(math.Round(copied.ResiDefyPct))
 		}
 		if effect.Buff.ResiCritBonus != 0 {
 			copied.ResiCriticalPct = max(resolvePctStat(copied.ResiCriticalPct, copied.ResiCritical)+effect.Buff.ResiCritBonus, 0)
+			copied.ResiCritical = int(math.Round(copied.ResiCriticalPct))
 		}
 	}
 	return &copied
@@ -179,7 +181,6 @@ func (p *Participant) addBuffProp(base *Participant, prop BuffProp, percent bool
 		}
 		return max(current+int(prop.Value), 0)
 	}
-	points := func(current int) int { return max(current+int(prop.Value), 0) }
 	share := func(current float64, fallback int) float64 {
 		return max(resolvePctStat(current, fallback)+prop.Value, 0)
 	}
@@ -212,10 +213,12 @@ func (p *Participant) addBuffProp(base *Participant, prop BuffProp, percent bool
 		p.ComboFraction = total - whole
 	case propCritical:
 		p.CriticalPct = share(p.CriticalPct, p.Critical)
-		p.Critical = points(p.Critical)
+		p.Critical = int(math.Round(p.CriticalPct))
 	case propPenetration:
 		p.PraDefPct = share(p.PraDefPct, p.PraDef)
 		p.PraMagDefPct = share(p.PraMagDefPct, p.PraMagDef)
+		p.PraDef = int(math.Round(p.PraDefPct))
+		p.PraMagDef = int(math.Round(p.PraMagDefPct))
 	case propReducePhysical, propCutPhysical:
 		p.ReduceHurt1 += int(prop.Value)
 	case propReduceMagic, propCutMagic:

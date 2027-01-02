@@ -23,8 +23,10 @@ type NPCTemplateData struct {
 	MaxMP                  int
 	Attack                 int
 	Defense                int
+	RawDefense             int
 	MagicAttack            int
 	MagicDefense           int
+	RawMagicDefense        int
 	Speed                  int
 	Hit                    int
 	Dodge                  int
@@ -76,9 +78,13 @@ func scaleTemplateToLevel(template NPCTemplateData, level int) NPCTemplateData {
 	scaled.Level = level
 	scaled.Life = maxInt(100+level*20, scaleTemplateStat(template.Life, ratio))
 	scaled.Attack = maxInt(20+level*3, scaleTemplateStat(template.Attack, ratio))
-	scaled.Defense = maxInt(10+level*2, scaleTemplateStat(template.Defense, ratio))
+	rawDef := scaleTemplateStat(template.RawDefenseOrDefense(), ratio)
+	rawMDef := scaleTemplateStat(template.RawMagicDefenseOrDefense(), ratio)
+	scaled.RawDefense, scaled.Defense = ScaleRawDefenseForLevel(rawDef, level, 100)
+	scaled.RawMagicDefense, scaled.MagicDefense = ScaleRawDefenseForLevel(rawMDef, level, 100)
+	scaled.Defense = maxInt(10+level*2, scaled.Defense)
 	scaled.MagicAttack = maxInt(15+level*2, scaleTemplateStat(template.MagicAttack, ratio))
-	scaled.MagicDefense = maxInt(10+level, scaleTemplateStat(template.MagicDefense, ratio))
+	scaled.MagicDefense = maxInt(10+level, scaled.MagicDefense)
 	scaled.Speed = maxInt(100+level, 100+scaleTemplateStat(maxInt(0, template.Speed-100), ratio))
 	scaled.Hit = maxInt(100, 100+scaleTemplateStat(maxInt(0, template.Hit-100), ratio))
 	if template.Dodge > 0 {
@@ -99,6 +105,34 @@ func scaleTemplateStat(value int, ratio float64) int {
 		return 1
 	}
 	return scaled
+}
+
+func (t NPCTemplateData) RawDefenseOrDefense() int {
+	if t.RawDefense > 0 {
+		return t.RawDefense
+	}
+	return t.Defense
+}
+
+func (t NPCTemplateData) RawMagicDefenseOrDefense() int {
+	if t.RawMagicDefense > 0 {
+		return t.RawMagicDefense
+	}
+	return t.MagicDefense
+}
+
+func ScaleRawDefenseForLevel(rawDef int, level int, pcts ...int) (int, int) {
+	if rawDef <= 0 {
+		return 0, 0
+	}
+	scaled := rawDef
+	for i, pct := range pcts {
+		scaled = scaled * pct / 100
+		if i == 0 && scaled < 1 && pct > 0 {
+			scaled = 1
+		}
+	}
+	return scaled, stats.ScaleCreatureDefense(scaled, level)
 }
 
 func maxInt(a, b int) int {
@@ -136,30 +170,34 @@ func CalculateCreatureStats(creature *models.CreatureTemplate, level int) NPCTem
 	mpMult := stats.CreatureMPLevelMultiplier(level)
 	result.MaxHP = stats.ApplyCreatureLifeMultiplier(int(float64(result.MaxHP)*hpMult), creature.Life)
 	result.MaxMP = int(float64(result.MaxMP) * mpMult)
+	rawDef := stats.ScaleCreatureCombatStat(result.Defense, level)
+	rawMDef := stats.ScaleCreatureCombatStat(result.MagicDefense, level)
 	result.Attack = stats.ScaleCreatureCombatStat(result.Attack, level)
-	result.Defense = stats.ScaleCreatureCombatStat(result.Defense, level)
+	result.Defense = stats.ScaleCreatureDefense(rawDef, level)
 	result.MagicAttack = stats.ScaleCreatureCombatStat(result.MagicAttack, level)
-	result.MagicDefense = stats.ScaleCreatureCombatStat(result.MagicDefense, level)
+	result.MagicDefense = stats.ScaleCreatureDefense(rawMDef, level)
 
 	return NPCTemplateData{
-		ID:           int(creature.ID),
-		Name:         creature.Name,
-		Level:        level,
-		ResCode:      int(creature.ResCode),
-		IconCode:     int(creature.IconCode),
-		ColorCode:    int(creature.ColorCode),
-		Life:         result.MaxHP,
-		MaxMP:        result.MaxMP,
-		Attack:       result.Attack,
-		Defense:      result.Defense,
-		MagicAttack:  result.MagicAttack,
-		MagicDefense: result.MagicDefense,
-		Speed:        result.Speed,
-		Hit:          result.Hit,
-		Dodge:        result.Dodge,
-		Critical:     result.Critical,
-		ResiDefy:     normalizeCreatureResiDefy(creature.ResiDefy),
-		Element:      domainelement.NormalizeClientElementValue(creature.Element),
+		ID:              int(creature.ID),
+		Name:            creature.Name,
+		Level:           level,
+		ResCode:         int(creature.ResCode),
+		IconCode:        int(creature.IconCode),
+		ColorCode:       int(creature.ColorCode),
+		Life:            result.MaxHP,
+		MaxMP:           result.MaxMP,
+		Attack:          result.Attack,
+		Defense:         result.Defense,
+		RawDefense:      rawDef,
+		MagicAttack:     result.MagicAttack,
+		MagicDefense:    result.MagicDefense,
+		RawMagicDefense: rawMDef,
+		Speed:           result.Speed,
+		Hit:             result.Hit,
+		Dodge:           result.Dodge,
+		Critical:        result.Critical,
+		ResiDefy:        normalizeCreatureResiDefy(creature.ResiDefy),
+		Element:         domainelement.NormalizeClientElementValue(creature.Element),
 	}
 }
 

@@ -167,8 +167,8 @@ func TestDesertTreasureBattle_GroupRosterM35Q3AndQ8(t *testing.T) {
 		t.Fatalf("expected 1 Pharaoh enemy, got %d", len(enemies))
 	}
 	p := enemies[0]
-	if p.MaxHP != 16919 || p.Attack != 1247 || p.Defense != 1512 {
-		t.Fatalf("Pharaoh in-battle M35 mismatch: HP=%d Atk=%d Def=%d (want 16919/1247/1512)", p.MaxHP, p.Attack, p.Defense)
+	if p.MaxHP != 16919 || p.Attack != 1247 || p.Defense != 1397 {
+		t.Fatalf("Pharaoh in-battle M35 mismatch: HP=%d Atk=%d Def=%d (want 16919/1247/1397)", p.MaxHP, p.Attack, p.Defense)
 	}
 	_ = bRepo.Remove(starter.last.ID)
 	starter.last = nil

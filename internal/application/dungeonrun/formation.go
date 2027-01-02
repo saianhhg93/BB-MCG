@@ -53,8 +53,8 @@ func BuildFormation(src CreatureSource, level int, scale StatScale, fighters []F
 		look.Life = scaleStat(base.Life, scale.HP) * f.HPPct / FullPercent
 		look.Attack = scaleStat(base.Attack, scale.Atk) * f.AtkPct / FullPercent
 		look.MagicAttack = scaleStat(base.MagicAttack, scale.Atk) * f.AtkPct / FullPercent
-		look.Defense = scaleStat(base.Defense, scale.Def) * f.DefPct / FullPercent
-		look.MagicDefense = scaleStat(base.MagicDefense, scale.Def) * f.DefPct / FullPercent
+		look.RawDefense, look.Defense = appcombat.ScaleRawDefenseForLevel(base.RawDefenseOrDefense(), level, scale.Def, f.DefPct)
+		look.RawMagicDefense, look.MagicDefense = appcombat.ScaleRawDefenseForLevel(base.RawMagicDefenseOrDefense(), level, scale.Def, f.DefPct)
 		look.Speed, look.Hit, look.Dodge, look.Critical = base.Speed, base.Hit, base.Dodge, base.Critical
 		look.BossFlag = 1
 		if !f.Lead {

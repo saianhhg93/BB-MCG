@@ -32,7 +32,60 @@ const (
 	CreatureLifeBaseline        = 3500.0
 	CreatureLifeScaleCoeff      = 0.30
 	CreatureLifeScaleCap        = 5.5
+	CreatureDefScaleBase        = 300.0
+	CreatureDefScalePerLevel    = 5.0
+	CreatureDefScaleAtkFactor   = 0.75
 )
+
+type refAttackPoint struct {
+	level int
+	atk   float64
+}
+
+var creatureDefenseRefAttackTable = []refAttackPoint{
+	{1, 300},
+	{30, 2130},
+	{50, 3550},
+	{70, 5550},
+	{90, 8500},
+	{110, 12300},
+	{130, 16300},
+	{150, 19500},
+	{160, 21700},
+	{170, 22500},
+}
+
+func CreatureDefenseRefAttack(level int) float64 {
+	if level <= creatureDefenseRefAttackTable[0].level {
+		return creatureDefenseRefAttackTable[0].atk
+	}
+	for i := 1; i < len(creatureDefenseRefAttackTable); i++ {
+		prev := creatureDefenseRefAttackTable[i-1]
+		cur := creatureDefenseRefAttackTable[i]
+		if level <= cur.level {
+			t := float64(level-prev.level) / float64(cur.level-prev.level)
+			return prev.atk + (cur.atk-prev.atk)*t
+		}
+	}
+	n := len(creatureDefenseRefAttackTable)
+	prev := creatureDefenseRefAttackTable[n-2]
+	last := creatureDefenseRefAttackTable[n-1]
+	slope := (last.atk - prev.atk) / float64(last.level-prev.level)
+	return last.atk + slope*float64(level-last.level)
+}
+
+func ScaleCreatureDefense(oldDef int, level int) int {
+	if oldDef <= 0 {
+		return 0
+	}
+	refAtk := CreatureDefenseRefAttack(level)
+	defScale := max(CreatureDefScaleBase+float64(level)*CreatureDefScalePerLevel, refAtk*CreatureDefScaleAtkFactor)
+	scaled := int(math.Round(refAtk * float64(oldDef) / (defScale + float64(oldDef))))
+	if scaled < 1 {
+		return 1
+	}
+	return scaled
+}
 
 func CreatureHPLevelMultiplier(level int) float64 {
 	if level <= 10 {

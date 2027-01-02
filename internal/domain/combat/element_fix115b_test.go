@@ -98,8 +98,8 @@ func TestFIX115B_SublimationElementMods(t *testing.T) {
 
 	cappedDef := &Participant{Element: 0}
 	cappedDef.SublimeElemReduce[6] = 0.95
-	if got := ComputeCombatElementMultiplier(&Participant{Element: 0}, cappedDef, fireMagic); !almostEqualFloat(got, 1.0-MaxReduceHurtPercent) {
-		t.Fatalf("capped reduction multiplier = %v, want %v", got, 1.0-MaxReduceHurtPercent)
+	if got := ComputeCombatElementMultiplier(&Participant{Element: 0}, cappedDef, fireMagic); !almostEqualFloat(got, 1.0-MaxSublimeElemReduce) {
+		t.Fatalf("capped reduction multiplier = %v, want %v", got, 1.0-MaxSublimeElemReduce)
 	}
 }
 

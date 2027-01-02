@@ -253,8 +253,9 @@ func TestFix81_FormationAndRewardFollowDifficulty(t *testing.T) {
 			t.Fatalf("looks %+v", got[:2])
 		}
 		life := base.Life * M40EliteHP / 100 * pct / 100
-		if got[0].Life != life || got[0].Defense != base.Defense*M40EliteDef/100 || got[1].Defense != got[0].Defense {
-			t.Fatalf("level %d: life %d want %d, defense %d", level, got[0].Life, life, got[0].Defense)
+		_, wantDef := appcombat.ScaleRawDefenseForLevel(base.RawDefenseOrDefense(), 90, M40EliteDef, FullPercent)
+		if got[0].Life != life || got[0].Defense != wantDef || got[1].Defense != got[0].Defense {
+			t.Fatalf("level %d: life %d want %d, defense %d want %d", level, got[0].Life, life, got[0].Defense, wantDef)
 		}
 		if got[1].Life != life*M40FollowerHPPct/100 || got[1].Attack != got[0].Attack*M40FollowerAtkPct/100 {
 			t.Fatalf("follower %+v", got[1])

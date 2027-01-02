@@ -262,14 +262,16 @@ func TestFIX84R1_R2_PatrolAndTraitorBattleStatsScaled(t *testing.T) {
 	if ePatrol.Attack != (basePatrol.Attack*15)/100 {
 		t.Fatalf("patrol 6701 Attack = %d, want %d (15%% of %d)", ePatrol.Attack, (basePatrol.Attack*15)/100, basePatrol.Attack)
 	}
-	if ePatrol.Defense != (basePatrol.Defense*25)/100 {
-		t.Fatalf("patrol 6701 Defense = %d, want %d (25%% of %d)", ePatrol.Defense, (basePatrol.Defense*25)/100, basePatrol.Defense)
+	_, wantPatrolDef := appcombat.ScaleRawDefenseForLevel(basePatrol.RawDefenseOrDefense(), basePatrol.Level, 25)
+	if ePatrol.Defense != wantPatrolDef {
+		t.Fatalf("patrol 6701 Defense = %d, want %d (25%% raw of %d)", ePatrol.Defense, wantPatrolDef, basePatrol.RawDefenseOrDefense())
 	}
 	if ePatrol.MagicAttack != (basePatrol.MagicAttack*15)/100 {
 		t.Fatalf("patrol 6701 MagicAttack = %d, want %d (15%% of %d)", ePatrol.MagicAttack, (basePatrol.MagicAttack*15)/100, basePatrol.MagicAttack)
 	}
-	if ePatrol.MagicDefense != (basePatrol.MagicDefense*25)/100 {
-		t.Fatalf("patrol 6701 MagicDefense = %d, want %d (25%% of %d)", ePatrol.MagicDefense, (basePatrol.MagicDefense*25)/100, basePatrol.MagicDefense)
+	_, wantPatrolMDef := appcombat.ScaleRawDefenseForLevel(basePatrol.RawMagicDefenseOrDefense(), basePatrol.Level, 25)
+	if ePatrol.MagicDefense != wantPatrolMDef {
+		t.Fatalf("patrol 6701 MagicDefense = %d, want %d (25%% raw of %d)", ePatrol.MagicDefense, wantPatrolMDef, basePatrol.RawMagicDefenseOrDefense())
 	}
 	if ePatrol.Speed != basePatrol.Speed {
 		t.Fatalf("patrol 6701 Speed changed: got %d, want %d", ePatrol.Speed, basePatrol.Speed)
@@ -295,14 +297,16 @@ func TestFIX84R1_R2_PatrolAndTraitorBattleStatsScaled(t *testing.T) {
 	if eTraitor.Attack != (baseTraitor.Attack*25)/100 {
 		t.Fatalf("traitor 6801 Attack = %d, want %d (25%% of %d)", eTraitor.Attack, (baseTraitor.Attack*25)/100, baseTraitor.Attack)
 	}
-	if eTraitor.Defense != (baseTraitor.Defense*25)/100 {
-		t.Fatalf("traitor 6801 Defense = %d, want %d (25%% of %d)", eTraitor.Defense, (baseTraitor.Defense*25)/100, baseTraitor.Defense)
+	_, wantTraitorDef := appcombat.ScaleRawDefenseForLevel(baseTraitor.RawDefenseOrDefense(), baseTraitor.Level, 25)
+	if eTraitor.Defense != wantTraitorDef {
+		t.Fatalf("traitor 6801 Defense = %d, want %d (25%% raw of %d)", eTraitor.Defense, wantTraitorDef, baseTraitor.RawDefenseOrDefense())
 	}
 	if eTraitor.MagicAttack != (baseTraitor.MagicAttack*25)/100 {
 		t.Fatalf("traitor 6801 MagicAttack = %d, want %d (25%% of %d)", eTraitor.MagicAttack, (baseTraitor.MagicAttack*25)/100, baseTraitor.MagicAttack)
 	}
-	if eTraitor.MagicDefense != (baseTraitor.MagicDefense*25)/100 {
-		t.Fatalf("traitor 6801 MagicDefense = %d, want %d (25%% of %d)", eTraitor.MagicDefense, (baseTraitor.MagicDefense*25)/100, baseTraitor.MagicDefense)
+	_, wantTraitorMDef := appcombat.ScaleRawDefenseForLevel(baseTraitor.RawMagicDefenseOrDefense(), baseTraitor.Level, 25)
+	if eTraitor.MagicDefense != wantTraitorMDef {
+		t.Fatalf("traitor 6801 MagicDefense = %d, want %d (25%% raw of %d)", eTraitor.MagicDefense, wantTraitorMDef, baseTraitor.RawMagicDefenseOrDefense())
 	}
 	if eTraitor.Speed != baseTraitor.Speed {
 		t.Fatalf("traitor 6801 Speed changed: got %d, want %d", eTraitor.Speed, baseTraitor.Speed)

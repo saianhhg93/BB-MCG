@@ -16,8 +16,7 @@ var usePermilleV2 = os.Getenv("COMBAT_PERMILLE_V2") == "1"
 func UsePermilleV2() bool { return usePermilleV2 }
 
 const (
-	maxComboHits       = 11
-	critBaseMultiplier = 2500
+	maxComboHits = 11
 )
 
 type HitFlags struct {
@@ -119,54 +118,46 @@ func resolveOneHit(atk, def *Participant, aStats, dStats *stats.EffectiveStats, 
 		defPropPen = stats.PropDefy
 	}
 
-	skillMulPM := stats.PerMille
-	if sk != nil {
-		skillMulPM = int64(sk.Template.Multiplier * float64(stats.PerMille))
+	skillMul := 1.0
+	skillBase := 0.0
+	var skTpl *skill.SkillTemplate
+	if sk != nil && sk.Template != nil {
+		skTpl = sk.Template
+		if skTpl.Multiplier > 0 {
+			skillMul = skTpl.Multiplier
+		}
+		skillBase = float64(skTpl.BaseDamage)
 	}
 
-	dmgUp := aStats.Get(finalDmgUp)
-	dmgDown := dStats.Get(finalDmgDown)
-	finalDelta := dmgUp - dmgDown
-	if finalDelta <= 0 {
-		r.Damage = 0
-		return r
-	}
-
-	dmg := stats.MulPM(baseAtk, skillMulPM)
-	dmg = stats.MulPM(dmg, finalDelta)
-
-	penChance := stats.ClampPM(aStats.Get(defPropPen) - dStats.Get(stats.PropResistDefy))
-	bypassDef := stats.RollPerMille(rng, penChance)
+	penChance := EffectivePenetrationChance(float64(aStats.Get(defPropPen))/10.0, float64(dStats.Get(stats.PropResistDefy))/10.0)
+	bypassDef := rng.Float64() < penChance
 	r.IsDefBypass = bypassDef
-	if !bypassDef && baseDef > 0 {
-		dmg -= baseDef
+
+	critChance := EffectiveCritChance(float64(aStats.Get(stats.PropCritRate))/10.0, float64(dStats.Get(stats.PropResistCrit))/10.0)
+	isCrit := rng.Float64() < critChance
+	r.IsCrit = isCrit
+
+	enhPct := 0.0
+	if rawUp := aStats.Get(finalDmgUp); rawUp > 0 {
+		enhPct = float64(rawUp-stats.PerMille) / 10.0
 	}
 
-	cut := stats.ClampPM(dStats.Get(dmgCut))
-	dmg = stats.MulPM(dmg, stats.PerMille-cut)
-
-	dmg = max(dmg, 0)
-
-	critChance := stats.ClampPM(aStats.Get(stats.PropCritRate) - dStats.Get(stats.PropResistCrit))
-	if stats.RollPerMille(rng, critChance) {
-		r.IsCrit = true
-		dmg = stats.MulPM(dmg, critBaseMultiplier)
-		if bonus := aStats.Get(stats.PropCritDmgBonus); bonus > 0 {
-			dmg = stats.MulPM(dmg, stats.PerMille+bonus)
-		}
-	}
-
-	if dmg > 0 {
-		var skTpl *skill.SkillTemplate
-		if sk != nil {
-			skTpl = sk.Template
-		}
-		if elemMod := ComputeCombatElementMultiplier(atk, def, skTpl); elemMod != 1.0 {
-			dmg = int64(math.Round(float64(dmg) * elemMod))
-			if dmg < 1 {
-				dmg = 1
-			}
-		}
+	coreDmg := ComputeCoreDamage(CoreDamageInput{
+		Attack:          float64(baseAtk),
+		Defense:         float64(baseDef),
+		SkillMultiplier: skillMul,
+		SkillBaseDamage: skillBase,
+		ReduceHurtPct:   float64(dStats.Get(dmgCut)) / 10.0,
+		CritDmgBonusPct: float64(aStats.Get(stats.PropCritDmgBonus)) / 10.0,
+		EnhHurtPct:      enhPct,
+		FinalCutPct:     float64(dStats.Get(finalDmgDown)) / 10.0,
+		IsPenetrate:     bypassDef,
+		IsCritical:      isCrit,
+	})
+	elemMod := ComputeCombatElementMultiplier(atk, def, skTpl)
+	dmg := int64(math.Round(coreDmg * elemMod))
+	if dmg < 1 {
+		dmg = 1
 	}
 
 	if dmg >= int64(def.CurrentHP) && !def.DeathImmuneUsed {
@@ -208,25 +199,25 @@ func shimEffStats(p *Participant) stats.EffectiveStats {
 	es.Set(stats.PropDodge, int64(p.Dodge))
 	es.Set(stats.PropSpeed, int64(p.Speed))
 
-	es.Set(stats.PropCritRate, int64(p.Critical)*10)
-	critBonus := max(0, int64(p.CriticalDmg)-stats.BaseCritDmgPercent)
-	es.Set(stats.PropCritDmgBonus, critBonus*10)
+	es.Set(stats.PropCritRate, int64(math.Round(resolvePctStat(p.CriticalPct, p.Critical)*10)))
+	critBonus := max(0.0, float64(criticalDamageBonus(p.CriticalDmg))+p.CriticalDmgFraction)
+	es.Set(stats.PropCritDmgBonus, int64(math.Round(critBonus*10)))
 
 	es.Set(stats.PropCounter, int64(p.Counter)*10)
 	es.Set(stats.PropCombo, int64(p.Combo)*10)
 
-	es.Set(stats.PropDefy, int64(p.PraDef)*10)
-	es.Set(stats.PropMagDefy, int64(p.PraMagDef)*10)
-	es.Set(stats.PropResistDefy, int64(p.ResiDefy)*10)
-	es.Set(stats.PropResistCrit, int64(p.ResiCritical)*10)
+	es.Set(stats.PropDefy, int64(math.Round(resolvePctStat(p.PraDefPct, p.PraDef)*10)))
+	es.Set(stats.PropMagDefy, int64(math.Round(resolvePctStat(p.PraMagDefPct, p.PraMagDef)*10)))
+	es.Set(stats.PropResistDefy, int64(math.Round(resolvePctStat(p.ResiDefyPct, p.ResiDefy)*10)))
+	es.Set(stats.PropResistCrit, int64(math.Round(resolvePctStat(p.ResiCriticalPct, p.ResiCritical)*10)))
 
-	es.Set(stats.PropFinalPhysDmgUp, stats.PerMille+int64(p.EnhPhyHurt)*10)
-	es.Set(stats.PropFinalMagDmgUp, stats.PerMille+int64(p.EnhMagicHurt)*10)
+	es.Set(stats.PropFinalPhysDmgUp, stats.PerMille+int64(math.Round(resolvePctStat(p.EnhPhyHurtPct, p.EnhPhyHurt)*10)))
+	es.Set(stats.PropFinalMagDmgUp, stats.PerMille+int64(math.Round(resolvePctStat(p.EnhMagicHurtPct, p.EnhMagicHurt)*10)))
 	es.Set(stats.PropFinalPhysDmgDown, stats.FromPercent(p.FinalCutPhyPct))
 	es.Set(stats.PropFinalMagDmgDown, stats.FromPercent(p.FinalCutMagPct))
 
-	es.Set(stats.PropPhysDmgCut, int64(p.ReduceHurt1)*10)
-	es.Set(stats.PropMagDmgCut, int64(p.ReduceHurt2)*10)
+	es.Set(stats.PropPhysDmgCut, int64(math.Round((float64(p.ReduceHurt1)+p.Reduce1Fraction)*10)))
+	es.Set(stats.PropMagDmgCut, int64(math.Round((float64(p.ReduceHurt2)+p.Reduce2Fraction)*10)))
 	es.Set(stats.PropDeathImmune, stats.FromPercent(p.RebornPct))
 	es.Set(stats.PropBreakDeathImmune, stats.FromPercent(p.BreakRebornPct))
 

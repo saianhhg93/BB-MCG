@@ -21,17 +21,14 @@ const (
 	MeleeBackRowPenalty    = 0.7
 	RangedFrontRowPenalty  = 0.9
 
-	MaxDodgeChance           = 0.5
-	MaxCritChance            = 0.5
-	MaxReduceHurtPercent     = 0.75
-	MaxResiDefyPercent       = 0.8
-	MaxEffectivePenetration  = 0.90
-	DefenseAttackScaleFactor = 0.75
-	MaxComboChance           = 0.30
-	MaxCounterChance         = 0.30
-	ComboDamageMulti         = 0.6
-	CounterDamageMulti       = 0.5
-	BaseCriticalDamage       = 150
+	MaxDodgeChance          = 0.5
+	MaxCritChance           = 0.5
+	MaxEffectivePenetration = 0.90
+	MaxComboChance          = 0.30
+	MaxCounterChance        = 0.30
+	ComboDamageMulti        = 0.6
+	CounterDamageMulti      = 0.5
+	BaseCriticalDamage      = 150
 )
 
 type DamageResult struct {
@@ -41,6 +38,7 @@ type DamageResult struct {
 	IsBlocked        bool
 	IsCounter        bool
 	IsCombo          bool
+	IsPenetrate      bool
 	CounterDamage    int
 	PositionModifier float64
 }
@@ -53,7 +51,7 @@ func criticalDamageBonus(totalOrBonus int) int {
 }
 
 func criticalDamageMultiplier(totalOrBonus int) float64 {
-	return float64(BaseCriticalDamage) / 100.0 * (1.0 + float64(criticalDamageBonus(totalOrBonus))/100.0)
+	return (float64(BaseCriticalDamage) + float64(max(0, criticalDamageBonus(totalOrBonus)))) / 100.0
 }
 
 func CalculateDamage(attacker, defender *Participant, sk *skill.SkillTemplate) *DamageResult {
@@ -75,7 +73,7 @@ func CalculateCounterDamage(defender, attacker *Participant) *DamageResult {
 
 func criticalDamageMultiplierFloat(totalOrBonus int, fraction float64) float64 {
 	bonus := max(0, float64(criticalDamageBonus(totalOrBonus))+fraction)
-	return float64(BaseCriticalDamage) / 100.0 * (1.0 + bonus/100.0)
+	return (float64(BaseCriticalDamage) + bonus) / 100.0
 }
 
 func CheckCombo(attacker *Participant) bool {
@@ -249,74 +247,46 @@ func CalculateDamageWithAccuracy(attacker, defender *Participant, sk *skill.Skil
 
 	isMagic := sk.SkillType == skill.SkillTypeMagic
 
-	var attackStat float64
-	var defense float64
+	var attackStat, defense, penPct, reduceHurtPct, enhPct, finalCutPct float64
 	if isMagic {
 		attackStat = float64(attacker.MagicAttack)
 		defense = float64(defender.MagicDefense)
+		penPct = resolvePctStat(attacker.PraMagDefPct, attacker.PraMagDef)
+		reduceHurtPct = float64(defender.ReduceHurt2) + defender.Reduce2Fraction
+		enhPct = resolvePctStat(attacker.EnhMagicHurtPct, attacker.EnhMagicHurt)
+		finalCutPct = defender.FinalCutMagPct
 	} else {
 		attackStat = float64(attacker.Attack)
 		defense = float64(defender.Defense)
-	}
-	skillMult := sk.Multiplier
-	if skillMult <= 0 {
-		skillMult = 1.0
-	}
-	baseDamage := attackStat*skillMult + float64(sk.BaseDamage)
-
-	var penetration float64
-	if isMagic {
-		penetration = resolvePctStat(attacker.PraMagDefPct, attacker.PraMagDef) / 100.0
-	} else {
-		penetration = resolvePctStat(attacker.PraDefPct, attacker.PraDef) / 100.0
-	}
-	penetration = clampFloat(penetration, 0, 1.0)
-	resiDefy := clampFloat(resolvePctStat(defender.ResiDefyPct, defender.ResiDefy)/100.0, 0, MaxResiDefyPercent)
-	effectivePen := clampFloat(penetration*(1.0-resiDefy), 0, MaxEffectivePenetration)
-
-	effectiveDef := defense * (1.0 - effectivePen)
-	if effectiveDef < 0 {
-		effectiveDef = 0
+		penPct = resolvePctStat(attacker.PraDefPct, attacker.PraDef)
+		reduceHurtPct = float64(defender.ReduceHurt1) + defender.Reduce1Fraction
+		enhPct = resolvePctStat(attacker.EnhPhyHurtPct, attacker.EnhPhyHurt)
+		finalCutPct = defender.FinalCutPhyPct
 	}
 
-	defScale := 300.0 + float64(attacker.Level)*5.0
-	if atkScale := attackStat * DefenseAttackScaleFactor; atkScale > defScale {
-		defScale = atkScale
-	}
-	reduction := defScale / (defScale + effectiveDef)
-	damage := baseDamage * reduction
+	resiDefyPct := resolvePctStat(defender.ResiDefyPct, defender.ResiDefy)
+	penChance := EffectivePenetrationChance(penPct, resiDefyPct)
+	isPenetrate := rand.Float64() < penChance
+	result.IsPenetrate = isPenetrate
 
-	if isMagic {
-		enhPct := resolvePctStat(attacker.EnhMagicHurtPct, attacker.EnhMagicHurt) / 100.0
-		damage *= (1.0 + enhPct)
-	} else {
-		enhPct := resolvePctStat(attacker.EnhPhyHurtPct, attacker.EnhPhyHurt) / 100.0
-		damage *= (1.0 + enhPct)
-	}
+	critPct := resolvePctStat(attacker.CriticalPct, attacker.Critical)
+	critResistPct := resolvePctStat(defender.ResiCriticalPct, defender.ResiCritical)
+	effectiveCritChance := EffectiveCritChance(critPct, critResistPct)
+	isCrit := rand.Float64() < effectiveCritChance
+	result.IsCritical = isCrit
 
-	if isMagic {
-		redPct := clampFloat((float64(defender.ReduceHurt2)+defender.Reduce2Fraction)/100.0, -MaxReduceHurtPercent, MaxReduceHurtPercent)
-		damage *= (1.0 - redPct)
-		damage *= 1.0 - clampFloat(defender.FinalCutMagPct/100.0, 0, MaxReduceHurtPercent)
-	} else {
-		redPct := clampFloat((float64(defender.ReduceHurt1)+defender.Reduce1Fraction)/100.0, -MaxReduceHurtPercent, MaxReduceHurtPercent)
-		damage *= (1.0 - redPct)
-		damage *= 1.0 - clampFloat(defender.FinalCutPhyPct/100.0, 0, MaxReduceHurtPercent)
-	}
-
-	critChance := resolvePctStat(attacker.CriticalPct, attacker.Critical) / 100.0
-	critResist := resolvePctStat(defender.ResiCriticalPct, defender.ResiCritical) / 100.0
-	effectiveCritChance := clampFloat(critChance-critResist, 0, MaxCritChance)
-
-	if rand.Float64() < effectiveCritChance {
-		result.IsCritical = true
-		critMultiplier := criticalDamageMultiplierFloat(attacker.CriticalDmg, attacker.CriticalDmgFraction)
-		damage *= critMultiplier
-	}
-
-	if damage < 1 {
-		damage = 1
-	}
+	damage := ComputeCoreDamage(CoreDamageInput{
+		Attack:          attackStat,
+		Defense:         defense,
+		SkillMultiplier: sk.Multiplier,
+		SkillBaseDamage: float64(sk.BaseDamage),
+		ReduceHurtPct:   reduceHurtPct,
+		CritDmgBonusPct: max(0, float64(criticalDamageBonus(attacker.CriticalDmg))+attacker.CriticalDmgFraction),
+		EnhHurtPct:      enhPct,
+		FinalCutPct:     finalCutPct,
+		IsPenetrate:     isPenetrate,
+		IsCritical:      isCrit,
+	})
 
 	elemMod := ComputeCombatElementMultiplier(attacker, defender, sk)
 	damage *= elemMod

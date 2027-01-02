@@ -57,7 +57,7 @@ func ComputeCombatElementMultiplier(attacker, defender *Participant, sk *skill.S
 	}
 	red := 0.0
 	if attackElem > 0 && defender != nil {
-		red = clampFloat(defender.SublimeElemReduce[attackElem], 0, MaxReduceHurtPercent)
+		red = clampFloat(defender.SublimeElemReduce[attackElem], 0, MaxSublimeElemReduce)
 	}
 
 	sublimeMod := (1.0 + inc) * (1.0 - red)

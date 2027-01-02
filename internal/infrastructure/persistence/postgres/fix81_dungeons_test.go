@@ -63,7 +63,8 @@ func TestFix81_RealDBStatsTable(t *testing.T) {
 					t.Errorf("npc %d has %d followers, want %d", npcID, len(got)-1, want)
 				}
 				pct := spec.DifficultyAt(level).StatPct
-				if got[0].Life != base.Life*rank.HP/100*pct/100 || got[0].Defense != base.Defense*rank.Def/100 {
+				_, wantDef := appcombat.ScaleRawDefenseForLevel(base.RawDefenseOrDefense(), spec.EnemyLevel, rank.Def)
+				if got[0].Life != base.Life*rank.HP/100*pct/100 || got[0].Defense != wantDef {
 					t.Errorf("npc %d level %d: %+v", npcID, level, got[0])
 				}
 				m, mate := got[0], got[len(got)-1]

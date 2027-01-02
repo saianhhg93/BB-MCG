@@ -39,8 +39,8 @@ func ApplyEncounterScale(npcID int, templates []appcombat.NPCTemplateData) []app
 			tpl.Life = scaleStat(tpl.Life, scale.HP)
 			tpl.Attack = scaleStat(tpl.Attack, scale.Atk)
 			tpl.MagicAttack = scaleStat(tpl.MagicAttack, scale.Atk)
-			tpl.Defense = scaleStat(tpl.Defense, scale.Def)
-			tpl.MagicDefense = scaleStat(tpl.MagicDefense, scale.Def)
+			tpl.RawDefense, tpl.Defense = appcombat.ScaleRawDefenseForLevel(tpl.RawDefenseOrDefense(), tpl.Level, scale.Def)
+			tpl.RawMagicDefense, tpl.MagicDefense = appcombat.ScaleRawDefenseForLevel(tpl.RawMagicDefenseOrDefense(), tpl.Level, scale.Def)
 		}
 		out[i] = tpl
 	}

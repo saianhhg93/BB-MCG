@@ -99,8 +99,8 @@ func TestResolveHits_FinalDmgMultiplierZero(t *testing.T) {
 	if len(hits) < 1 {
 		t.Fatal("expected at least 1 result")
 	}
-	if hits[0].Damage != 0 {
-		t.Fatalf("expected damage=0 when GiảmSTCuối > TăngSTCuối, got %d", hits[0].Damage)
+	if hits[0].Damage != 1250 {
+		t.Fatalf("expected damage=1250 with GiảmSTCuối capped at 75%%, got %d", hits[0].Damage)
 	}
 }
 
@@ -114,11 +114,21 @@ func TestResolveHits_XPN_BypassDefEveryHit(t *testing.T) {
 	aStats.Set(stats.PropDefy, 1000)
 	dStats.Set(stats.PropResistDefy, 0)
 
-	hits := resolveHitsWithStats(atk, def, &aStats, &dStats, basicPhysSkill(), rng)
-	for i, h := range hits {
-		if !h.IsDefBypass {
-			t.Errorf("hit %d: expected IsDefBypass=true with XPN=1000", i)
+	bypassed := 0
+	const rolls = 2000
+	for range rolls {
+		hits := resolveHitsWithStats(atk, def, &aStats, &dStats, basicPhysSkill(), rng)
+		if hits[0].IsDefBypass {
+			bypassed++
+			if hits[0].Damage != 1000 {
+				t.Fatalf("bypassed hit dmg = %d, want 1000", hits[0].Damage)
+			}
+		} else if hits[0].Damage != 500 {
+			t.Fatalf("non-bypassed hit dmg = %d, want 500", hits[0].Damage)
 		}
+	}
+	if bypassed < 1700 || bypassed > 1900 {
+		t.Fatalf("bypassed %d of %d, want ~90%% cap", bypassed, rolls)
 	}
 }
 
@@ -205,17 +215,19 @@ func TestResolveHits_Critical_WithCritDmgBonus(t *testing.T) {
 	dStats.Set(stats.PropResistCrit, 0)
 
 	rng := rand.New(rand.NewSource(1))
-	hits := resolveHitsWithStats(atk, def, &aStats, &dStats, basicPhysSkill(), rng)
-	if len(hits) != 1 {
-		t.Fatalf("expected 1 hit, got %d", len(hits))
+	crits := 0
+	const rolls = 2000
+	for range rolls {
+		hits := resolveHitsWithStats(atk, def, &aStats, &dStats, basicPhysSkill(), rng)
+		if hits[0].IsCrit {
+			crits++
+			if hits[0].Damage != 2000 {
+				t.Fatalf("damage with additive ST Bạo +50%%: got %d, want 2000", hits[0].Damage)
+			}
+		}
 	}
-	h := hits[0]
-	if !h.IsCrit {
-		t.Fatal("expected critical hit with CritRate=1000")
-	}
-	want := int64(1000) * 2500 / 1000 * 1500 / 1000
-	if h.Damage != want {
-		t.Fatalf("damage with ST Bạo=500: got %d, want %d", h.Damage, want)
+	if crits < 900 || crits > 1100 {
+		t.Fatalf("crits %d of %d, want ~50%% cap", crits, rolls)
 	}
 }
 

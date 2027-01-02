@@ -360,14 +360,14 @@ func TestNormalizeEncounterTemplateForPlayer_CapsLevelAndStats(t *testing.T) {
 	if normalized.Attack != 100 {
 		t.Fatalf("Attack = %d, want 100", normalized.Attack)
 	}
-	if normalized.Defense != 60 {
-		t.Fatalf("Defense = %d, want 60", normalized.Defense)
+	if normalized.Defense != 73 {
+		t.Fatalf("Defense = %d, want 73", normalized.Defense)
 	}
 	if normalized.MagicAttack != 90 {
 		t.Fatalf("MagicAttack = %d, want 90", normalized.MagicAttack)
 	}
-	if normalized.MagicDefense != 55 {
-		t.Fatalf("MagicDefense = %d, want 55", normalized.MagicDefense)
+	if normalized.MagicDefense != 68 {
+		t.Fatalf("MagicDefense = %d, want 68", normalized.MagicDefense)
 	}
 	if normalized.Speed != 130 {
 		t.Fatalf("Speed = %d, want 130", normalized.Speed)
@@ -423,14 +423,14 @@ func TestCalculateCreatureStats_UsesBaseAttributesForWildCreature(t *testing.T) 
 	if template.Attack != 11 {
 		t.Fatalf("Attack = %d, want 11", template.Attack)
 	}
-	if template.Defense != 16 {
-		t.Fatalf("Defense = %d, want 16", template.Defense)
+	if template.Defense != 15 {
+		t.Fatalf("Defense = %d, want 15", template.Defense)
 	}
 	if template.MagicAttack != 15 {
 		t.Fatalf("MagicAttack = %d, want 15", template.MagicAttack)
 	}
-	if template.MagicDefense != 50 {
-		t.Fatalf("MagicDefense = %d, want 50", template.MagicDefense)
+	if template.MagicDefense != 42 {
+		t.Fatalf("MagicDefense = %d, want 42", template.MagicDefense)
 	}
 	if template.Speed != 115 {
 		t.Fatalf("Speed = %d, want 115", template.Speed)

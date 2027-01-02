@@ -234,7 +234,7 @@ func TestFix118B_CombatCritMultiplierFractionsAndHighBonus(t *testing.T) {
 		}
 	}
 	ratio := (float64(highSum) / float64(highN)) / (float64(baseSum) / float64(baseN))
-	wantRatio := 2.605
+	wantRatio := 2.07
 	if math.Abs(ratio-wantRatio) > 0.08 {
 		t.Fatalf("crit dmg ratio for bonus 160.5 = %.3f, want ~%.3f", ratio, wantRatio)
 	}
