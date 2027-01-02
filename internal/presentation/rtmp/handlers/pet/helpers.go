@@ -102,27 +102,17 @@ func petDTOData(p *domainpet.Pet) map[string]interface{} {
 }
 
 func sendPetPropRefresh(ctx *rtmp.RPCContext, p *domainpet.Pet) {
-	if ctx == nil || ctx.Connection == nil || p == nil {
+	if ctx == nil || ctx.Connection == nil {
 		return
 	}
-	petDTO := petDTOData(p)
-	if prop, ok := petDTO["property"]; ok {
-		_ = ctx.Connection.SendCallback("onRefreshPetProp", map[string]interface{}{
-			"id": p.ID,
-			"s":  prop,
-		})
-	}
+	rtmputils.SendPetPropRefresh(ctx.Connection, p)
 }
 
 func (h *Handler) refreshActivePetProp(ctx *rtmp.RPCContext, charID int64) {
 	if h == nil || h.petService == nil || ctx == nil || ctx.Connection == nil {
 		return
 	}
-	p, err := h.petService.GetActivePet(ctx.Context, charID)
-	if err != nil || p == nil {
-		return
-	}
-	sendPetPropRefresh(ctx, p)
+	rtmputils.RefreshActivePetProp(ctx.Context, ctx.Connection, h.petService, charID)
 }
 
 func (h *Handler) refreshPetByEquippedItem(ctx *rtmp.RPCContext, charID, equID int64) {

@@ -2,6 +2,7 @@
 package medal
 
 import (
+	"errors"
 	"strconv"
 
 	appmedal "mcgame-server/internal/application/medal"
@@ -49,20 +50,15 @@ func (h *Handler) MoveMedal(ctx *rtmp.RPCContext, args []interface{}) (interface
 	res, err := h.service.MoveMedal(ctx.Context, charID, fromSid, toSid)
 	if err != nil {
 		h.logger.Warn("moveMedal failed", zap.Int64("char_id", charID), zap.Error(err))
+		h.pushErrorNotice(ctx, err)
 		return nil, nil
 	}
-	payload := map[string]interface{}{
-		"type":       res.Type,
-		"joinTid":    res.JoinTid,
-		"petJoinTid": res.PetJoinTid,
-		"pa":         entriesToWire(res.ChangedPA),
-		"ba":         entriesToWire(res.ChangedBA),
-	}
-	if res.HasDel {
-		payload["del"] = res.Del
-	}
+	payload := moveResultWire(res)
 	h.push(ctx, "onMoveMedal", payload)
 	h.pushStatRefresh(ctx, charID)
+	if res.PetChanged {
+		h.pushPetPropRefresh(ctx, charID)
+	}
 	return nil, nil
 }
 
@@ -78,9 +74,16 @@ func (h *Handler) UpMedal(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 	res, err := h.service.UpMedal(ctx.Context, charID, index)
 	if err != nil {
 		h.logger.Warn("upMedal failed", zap.Int64("char_id", charID), zap.Error(err))
+		h.pushErrorNotice(ctx, err)
 		return nil, nil
 	}
+	if res.EquipMove != nil {
+		h.push(ctx, "onMoveMedal", moveResultWire(res.EquipMove))
+	}
 	h.pushStatRefresh(ctx, charID)
+	if res.EquipMove != nil && res.EquipMove.PetChanged {
+		h.pushPetPropRefresh(ctx, charID)
+	}
 	wire := opResultWire(res)
 	if ctx != nil && ctx.Connection != nil && ctx.Connection.IsWebSocket() {
 		h.push(ctx, "onUpMedal", wire)
@@ -101,18 +104,64 @@ func (h *Handler) BreakMedal(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	}
 	res, err := h.service.BreakMedal(ctx.Context, charID, index, count, breakType)
 	if err != nil {
-		if err == appmedal.ErrRareProtected {
+		if errors.Is(err, appmedal.ErrRareProtected) {
 			return "ban", nil
 		}
 		h.logger.Warn("breakMedal failed", zap.Int64("char_id", charID), zap.Error(err))
+		h.pushErrorNotice(ctx, err)
 		return nil, nil
 	}
+	if res.EquipMove != nil {
+		h.push(ctx, "onMoveMedal", moveResultWire(res.EquipMove))
+	}
 	h.pushStatRefresh(ctx, charID)
+	if res.EquipMove != nil && res.EquipMove.PetChanged {
+		h.pushPetPropRefresh(ctx, charID)
+	}
 	wire := opResultWire(res)
 	if ctx != nil && ctx.Connection != nil && ctx.Connection.IsWebSocket() {
 		h.push(ctx, "onBreakMedal", wire)
 	}
 	return wire, nil
+}
+
+func (h *Handler) pushErrorNotice(ctx *rtmp.RPCContext, err error) {
+	if msg := medalUserErrorMessage(err); msg != "" {
+		h.push(ctx, "onSystemMidMsgOrNote", msg)
+	}
+}
+
+func medalUserErrorMessage(err error) string {
+	switch {
+	case errors.Is(err, appmedal.ErrWrongSlot):
+		return "Vị trí không đúng"
+	case errors.Is(err, appmedal.ErrLevelTooLow):
+		return "Cấp độ không đủ"
+	case errors.Is(err, appmedal.ErrUpLevelTooLow):
+		return "Cấp độ nhân vật không đủ"
+	case errors.Is(err, appmedal.ErrInsufficient):
+		return "Không đủ kinh nghiệm thăng cấp"
+	case errors.Is(err, appmedal.ErrMaxLevel):
+		return "Đã đạt cấp cao nhất"
+	case errors.Is(err, appmedal.ErrBagFull):
+		return "Túi Ấn Chương đã đầy"
+	default:
+		return ""
+	}
+}
+
+func moveResultWire(res *appmedal.MoveResult) map[string]interface{} {
+	payload := map[string]interface{}{
+		"type":       res.Type,
+		"joinTid":    res.JoinTid,
+		"petJoinTid": res.PetJoinTid,
+		"pa":         entriesToWire(res.ChangedPA),
+		"ba":         entriesToWire(res.ChangedBA),
+	}
+	if res.HasDel {
+		payload["del"] = res.Del
+	}
+	return payload
 }
 
 func opResultWire(res *appmedal.OpResult) map[string]interface{} {

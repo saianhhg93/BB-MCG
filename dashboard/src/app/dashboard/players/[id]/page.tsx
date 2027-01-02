@@ -18,6 +18,7 @@ import { FeatureStateTab } from "./_tabs/feature-state-tab"
 import { GMTab } from "./_tabs/gm-tab"
 import { ItemsTab } from "./_tabs/items-tab"
 import { LifeSkillsTab } from "./_tabs/life-skills-tab"
+import { MedalsTab } from "./_tabs/medals-tab"
 import { OverviewTab } from "./_tabs/overview-tab"
 import { PetsTab } from "./_tabs/pets-tab"
 import { ProgressionTab } from "./_tabs/progression-tab"
@@ -117,6 +118,9 @@ export default function PlayerManagePage({
                         </TabsContent>
                         <TabsContent value="pets" className="mt-0">
                             <PetsTab playerId={playerId} />
+                        </TabsContent>
+                        <TabsContent value="medals" className="mt-0">
+                            <MedalsTab playerId={playerId} />
                         </TabsContent>
                         <TabsContent value="life-skills" className="mt-0">
                             <LifeSkillsTab char={char} playerId={playerId} />

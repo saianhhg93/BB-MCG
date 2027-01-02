@@ -83,6 +83,9 @@ const ACTION_LABELS: Record<string, string> = {
     set_feature_state: "Lưu hệ thống game",
     set_relationship: "Cập nhật quan hệ",
     delete_relationship: "Xóa quan hệ",
+    get_medals: "Tải Ấn Chương",
+    add_medal: "Thêm Ấn Chương",
+    remove_medal: "Xóa Ấn Chương",
 }
 
 function humanizeAction(action: string): string {

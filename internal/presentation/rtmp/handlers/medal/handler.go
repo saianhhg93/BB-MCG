@@ -29,6 +29,7 @@ type Handler struct {
 	service     *appmedal.Service
 	itemService rtmputils.StatRefreshService
 	chars       characterLoader
+	petService  rtmputils.ActivePetReader
 	logger      *zap.Logger
 }
 
@@ -45,6 +46,17 @@ func (h *Handler) SetItemService(svc rtmputils.StatRefreshService) {
 
 func (h *Handler) SetCharacterService(loader characterLoader) {
 	h.chars = loader
+}
+
+func (h *Handler) SetPetService(svc rtmputils.ActivePetReader) {
+	h.petService = svc
+}
+
+func (h *Handler) pushPetPropRefresh(ctx *rtmp.RPCContext, charID int64) {
+	if h == nil || ctx == nil || ctx.Connection == nil || h.petService == nil {
+		return
+	}
+	rtmputils.RefreshActivePetProp(ctx.Context, ctx.Connection, h.petService, charID)
 }
 
 func (h *Handler) pushStatRefresh(ctx *rtmp.RPCContext, charID int64) {

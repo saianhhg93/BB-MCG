@@ -66,6 +66,9 @@ var validActions = map[string]bool{
 	"delete_relationship": true,
 	"grant_pet":           true,
 	"grant_title":         true,
+	"get_medals":          true,
+	"add_medal":           true,
+	"remove_medal":        true,
 }
 
 func (s *Server) handlePlayerAction(w http.ResponseWriter, r *http.Request) {
@@ -172,6 +175,12 @@ func (s *Server) handlePlayerAction(w http.ResponseWriter, r *http.Request) {
 		s.executeGrantPet(w, ctx, charData, req.Payload)
 	case "grant_title":
 		s.executeGrantTitle(w, ctx, charData, req.Payload)
+	case "get_medals":
+		s.executeGetMedals(w, ctx, charData)
+	case "add_medal":
+		s.executeAddMedal(w, ctx, charData, req.Payload)
+	case "remove_medal":
+		s.executeRemoveMedal(w, ctx, charData, req.Payload)
 	}
 }
 

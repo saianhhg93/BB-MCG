@@ -364,6 +364,10 @@ func (m *Manager) GetMedal(id int) *models.MedalTemplate {
 	return m.cache.Load().GetMedal(id)
 }
 
+func (m *Manager) FindMedalByJoin(joinTid string, sid, level int) *models.MedalTemplate {
+	return m.cache.Load().FindMedalByJoin(joinTid, sid, level)
+}
+
 func (m *Manager) GetExplorerMedal(id int) *models.ExplorerMedalTemplate {
 	return m.cache.Load().GetExplorerMedal(id)
 }

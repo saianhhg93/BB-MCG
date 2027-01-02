@@ -175,6 +175,9 @@ export type PlayerActionType =
     | "get_relationships"
     | "set_relationship"
     | "delete_relationship"
+    | "get_medals"
+    | "add_medal"
+    | "remove_medal"
 
 export type Relationship = {
     id: number

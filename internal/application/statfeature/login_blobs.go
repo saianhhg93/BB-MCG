@@ -5,55 +5,12 @@ import (
 	"strconv"
 
 	domainitem "mcgame-server/internal/domain/item"
+	domainmedal "mcgame-server/internal/domain/medal"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 )
 
-func buildMedalInfoJSON(state map[string]interface{}) (string, int) {
-	medalExp := 0
-	if v, ok := intValue(state["exp"]); ok {
-		medalExp = v
-	}
-
-	medalBag := map[string]interface{}{}
-	if bag, ok := state["bag"]; ok {
-		if m, ok := bag.(map[string]interface{}); ok {
-			medalBag = m
-		}
-	}
-
-	petBuff := map[string]interface{}{}
-	if pb, ok := state["petBuff"]; ok {
-		if m, ok := pb.(map[string]interface{}); ok {
-			petBuff = m
-		}
-	}
-
-	charBuff := map[string]interface{}{}
-	if cb, ok := state["charBuff"]; ok {
-		if m, ok := cb.(map[string]interface{}); ok {
-			charBuff = m
-		}
-	}
-
-	checkFlag := false
-	if cf, ok := state["checkFlag"]; ok {
-		if b, ok := cf.(bool); ok {
-			checkFlag = b
-		}
-	}
-
-	obj := map[string]interface{}{
-		"medalExp":  medalExp,
-		"medalBag":  medalBag,
-		"petBuff":   petBuff,
-		"charBuff":  charBuff,
-		"checkFlag": checkFlag,
-	}
-	b, err := json.Marshal(obj)
-	if err != nil {
-		return "{}", medalExp
-	}
-	return string(b), medalExp
+func buildMedalInfoJSON(state map[string]interface{}, lookup domainmedal.Lookup) (string, int) {
+	return buildNormalizedMedalInfoJSON(state, lookup)
 }
 
 func buildSoulBagJSON(progression *domainfeature.CharacterProgression) (string, int64, int64, int64) {
@@ -255,10 +212,11 @@ func buildPetStoneBagJSON(state map[string]interface{}) string {
 }
 
 func BuildLoginBlobs(featureStates map[string]map[string]interface{}, progression *domainfeature.CharacterProgression, equippedByEquipSid map[int]*domainitem.Item, stoneSealAccessor StoneSealItemAccessor) LoginBlobs {
+	medalLookup, _ := stoneSealAccessor.(domainmedal.Lookup)
 	medalInfo := `{"medalExp":0,"medalBag":{},"petBuff":{},"charBuff":{},"checkFlag":false}`
 	medalExp := 0
 	if state := featureStates[domainfeature.FeatureMedal]; len(state) > 0 {
-		medalInfo, medalExp = buildMedalInfoJSON(state)
+		medalInfo, medalExp = buildMedalInfoJSON(state, medalLookup)
 	}
 
 	soulBag, soulExp, soulChip, crystalSid := buildSoulBagJSON(progression)

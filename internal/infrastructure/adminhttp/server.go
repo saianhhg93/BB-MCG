@@ -12,6 +12,7 @@ import (
 	"go.uber.org/zap"
 
 	appactivity "mcgame-server/internal/application/activity"
+	appmedal "mcgame-server/internal/application/medal"
 	apptitle "mcgame-server/internal/application/title"
 	"mcgame-server/internal/domain/character"
 	"mcgame-server/internal/domain/item"
@@ -22,6 +23,7 @@ import (
 	"mcgame-server/internal/infrastructure/cache"
 	"mcgame-server/internal/infrastructure/config"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 )
 
 type SessionProvider interface {
@@ -119,6 +121,12 @@ type TitleGranter interface {
 	GrantTitle(ctx context.Context, characterID int64, titleID int) (apptitle.GrantResult, error)
 }
 
+type MedalManager interface {
+	GetAdminSnapshot(ctx context.Context, charID int64) (*appmedal.AdminSnapshot, error)
+	AdminAddMedal(ctx context.Context, charID int64, medalID, count int) (int, int, error)
+	AdminRemoveMedal(ctx context.Context, charID int64, slot, medalID, count int) (*appmedal.AdminRemoveResult, error)
+}
+
 type WebSocketHandler interface {
 	ServeWebSocket(w http.ResponseWriter, r *http.Request, appName string)
 }
@@ -146,6 +154,8 @@ type Server struct {
 	statRefresher         StatRefresher
 	petGranter            PetGranter
 	titleGranter          TitleGranter
+	medalManager          MedalManager
+	activePetReader       rtmputils.ActivePetReader
 	voiceProvider         VoiceMessageProvider
 	wsHandler             WebSocketHandler
 	onGameDataReload      func()
@@ -232,6 +242,14 @@ func (s *Server) SetPetGranter(granter PetGranter) {
 
 func (s *Server) SetTitleGranter(granter TitleGranter) {
 	s.titleGranter = granter
+}
+
+func (s *Server) SetMedalManager(manager MedalManager) {
+	s.medalManager = manager
+}
+
+func (s *Server) SetActivePetReader(reader rtmputils.ActivePetReader) {
+	s.activePetReader = reader
 }
 
 func (s *Server) SetWebSocketHandler(handler WebSocketHandler) {

@@ -65,9 +65,9 @@ func newTestService(t *testing.T) *Service {
 		}
 	}
 	load(models.TableMedal,
-		`{"id":701,"basic_tid":701,"level":1,"up_exp":100,"exp":20,"q":1,"sid":1}`,
-		`{"id":702,"basic_tid":701,"level":2,"up_exp":300,"exp":50,"q":1,"sid":1}`,
-		`{"id":900,"basic_tid":900,"level":1,"up_exp":100,"exp":40,"q":4,"sid":2}`)
+		`{"id":701,"basic_tid":701,"level":1,"up_exp":100,"exp":20,"q":1,"sid":1001}`,
+		`{"id":702,"basic_tid":701,"level":2,"up_exp":300,"exp":50,"q":1,"sid":1001}`,
+		`{"id":900,"basic_tid":900,"level":1,"up_exp":100,"exp":40,"q":4,"sid":1002}`)
 	return NewService(newFakeRepo(), mgr, zap.NewNop())
 }
 
@@ -80,7 +80,7 @@ func TestState_RoundTripThroughJSON(t *testing.T) {
 	s.CharBuffT = 706
 	s.CheckFlag = true
 
-	raw, err := json.Marshal(s.toPersist())
+	raw, err := json.Marshal(s.ToPersist())
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
@@ -108,7 +108,7 @@ func TestState_RoundTripThroughJSON(t *testing.T) {
 }
 
 func TestToPersist_HasLoginKeys(t *testing.T) {
-	persist := defaultState().toPersist()
+	persist := defaultState().ToPersist()
 	for _, key := range []string{"exp", "bag", "petBuff", "charBuff", "checkFlag"} {
 		if _, ok := persist[key]; !ok {
 			t.Fatalf("toPersist missing login key %q", key)
@@ -206,26 +206,19 @@ func TestMoveMedal_InventoryToEquip(t *testing.T) {
 	}
 }
 
-func TestMoveMedal_ToEngraveSetsBuff(t *testing.T) {
+func TestMoveMedal_ToEngraveRefused(t *testing.T) {
 	svc := newTestService(t)
 	ctx := context.Background()
 	seed := defaultState()
 	seed.Bag[2001] = BagEntry{I: 2001, T: 702, N: 1}
 	_ = svc.saveState(ctx, 1, seed)
 
-	res, err := svc.MoveMedal(ctx, 1, 2001, charEngrave)
-	if err != nil {
-		t.Fatalf("MoveMedal char-equip->char-engrave: %v", err)
-	}
-	if res.Type != moveTypeChar || res.JoinTid != 702 {
-		t.Fatalf("char engrave: type=%d joinTid=%d, want %d/702", res.Type, res.JoinTid, moveTypeChar)
-	}
-	if !res.HasDel || res.Del != 2001 {
-		t.Fatalf("engrave should del source 2001, got HasDel=%v Del=%d", res.HasDel, res.Del)
+	if _, err := svc.MoveMedal(ctx, 1, 2001, charEngrave); !errors.Is(err, ErrWrongSlot) {
+		t.Fatalf("MoveMedal to char-engrave: want ErrWrongSlot, got %v", err)
 	}
 	state, _ := svc.loadState(ctx, 1)
-	if state.CharBuffT != 702 {
-		t.Fatalf("charBuff.t = %d, want 702", state.CharBuffT)
+	if state.CharBuffT != 0 {
+		t.Fatalf("charBuff.t = %d, want 0", state.CharBuffT)
 	}
 	if _, ok := state.Bag[charEngrave]; ok {
 		t.Fatalf("engrave slot must NOT be stored as a bag entry")
@@ -234,16 +227,12 @@ func TestMoveMedal_ToEngraveSetsBuff(t *testing.T) {
 	seed2 := defaultState()
 	seed2.Bag[3] = BagEntry{I: 3, T: 701, N: 1}
 	_ = svc.saveState(ctx, 2, seed2)
-	res2, err := svc.MoveMedal(ctx, 2, 3, petEngrave)
-	if err != nil {
-		t.Fatalf("MoveMedal inv->pet-engrave: %v", err)
-	}
-	if res2.Type != moveTypePet || res2.PetJoinTid != 701 {
-		t.Fatalf("pet engrave: type=%d petJoinTid=%d, want %d/701", res2.Type, res2.PetJoinTid, moveTypePet)
+	if _, err := svc.MoveMedal(ctx, 2, 3, petEngrave); !errors.Is(err, ErrWrongSlot) {
+		t.Fatalf("MoveMedal to pet-engrave: want ErrWrongSlot, got %v", err)
 	}
 	state2, _ := svc.loadState(ctx, 2)
-	if state2.PetBuffT != 701 {
-		t.Fatalf("petBuff.t = %d, want 701", state2.PetBuffT)
+	if state2.PetBuffT != 0 || state2.Bag[3].N != 1 {
+		t.Fatalf("pet engrave refused state: petBuff=%d bag[3]=%+v", state2.PetBuffT, state2.Bag[3])
 	}
 }
 

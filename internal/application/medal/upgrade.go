@@ -1,35 +1,28 @@
-// Medal (Ấn Chương) upgrade / break operations: upMedal and breakMedal.
-//
-// medalExp is the feature-state value state.Exp (NOT a character currency).
-//
-// upMedal: deducts state.Exp by GetMedal(t).UpExp and advances the medal to the next
-// level in its family. The Flash client (MedalPanel.upMedal) resolves the next level
-// by scanning gameDataIndex[TBL_MEDAL][basicTid] for the row whose level == level+1.
-// The server Manager only exposes GetMedal(id) (no family scan accessor, and adding
-// one is disallowed), so the next-level template is probed as the next sequential id
-// t+1 and accepted only when GetMedal(t+1) shares the same basic_tid and has
-// level == current.level+1 — i.e. families are assumed to be laid out as
-// consecutive ids ordered by level (the same sequential-id assumption PRS soul-tree
-// uses). If the probe fails the medal is treated as max level. See assumptions.
-//
-// breakMedal: credits state.Exp by GetMedal(t).Exp*count and removes/reduces the bag
-// entry. Quality from GetMedal(t).Q: rare medals (Q >= rareBreakQuality) are refused
-// and the RPC replies with the literal string "ban" (ErrRareProtected).
+// Medal (Ấn Chương) upgrade and break operations: upMedal and breakMedal.
+// Enforces next-level character level requirement (clevel) and recomputes active
+// engraves whenever an equipped slot is modified.
 package medal
 
-import "context"
+import (
+	"context"
+
+	domainmedal "mcgame-server/internal/domain/medal"
+)
 
 const rareBreakQuality = 4
 
 type OpResult struct {
-	MedalExp int
-	Del      int
-	HasDel   bool
-	BA       map[int]BagEntry
+	MedalExp  int
+	Del       int
+	HasDel    bool
+	BA        map[int]BagEntry
+	EquipMove *MoveResult
 }
 
 type medalView struct {
 	basicTid float64
+	sid      float64
+	clevel   float64
 	level    float64
 	upExp    float64
 	exp      float64
@@ -46,6 +39,8 @@ func (s *Service) medal(tid int) *medalView {
 	}
 	return &medalView{
 		basicTid: tpl.BasicTid,
+		sid:      tpl.Sid,
+		clevel:   tpl.Clevel,
 		level:    tpl.Level,
 		upExp:    tpl.UpExp,
 		exp:      tpl.Exp,
@@ -53,26 +48,27 @@ func (s *Service) medal(tid int) *medalView {
 	}
 }
 
-func (s *Service) nextLevelID(tid int) (int, bool) {
+func (s *Service) nextLevelID(tid int) (int, *medalView, bool) {
 	cur := s.medal(tid)
 	if cur == nil {
-		return 0, false
+		return 0, nil, false
 	}
 	next := s.medal(tid + 1)
 	if next == nil {
-		return 0, false
+		return 0, nil, false
 	}
-	if next.basicTid == cur.basicTid && int(next.level) == int(cur.level)+1 {
-		return tid + 1, true
+	if next.basicTid == cur.basicTid && int(next.sid) == int(cur.sid) && int(next.level) == int(cur.level)+1 {
+		return tid + 1, next, true
 	}
-	return 0, false
+	return 0, nil, false
 }
 
 func (s *Service) UpMedal(ctx context.Context, charID int64, index int) (*OpResult, error) {
-	if index <= 0 {
+	if !isInventory(index) && !isEquipSlot(index) {
 		return nil, ErrInvalidArgs
 	}
-	state, err := s.loadState(ctx, charID)
+	defer s.lockChar(charID)()
+	state, _, err := s.loadNormalizedState(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
@@ -84,28 +80,100 @@ func (s *Service) UpMedal(ctx context.Context, charID int64, index int) (*OpResu
 	if tpl == nil {
 		return nil, ErrUnknownMedal
 	}
-	nextID, ok := s.nextLevelID(entry.T)
+	nextID, nextTpl, ok := s.nextLevelID(entry.T)
 	if !ok {
 		return nil, ErrMaxLevel
+	}
+	charLevel, err := s.characterLevel(ctx, charID)
+	if err != nil {
+		return nil, err
+	}
+	if charLevel >= 0 && charLevel < int(nextTpl.clevel) {
+		return nil, ErrUpLevelTooLow
 	}
 	upExp := int(tpl.upExp)
 	if state.Exp < upExp {
 		return nil, ErrInsufficient
 	}
-	state.Exp -= upExp
-	entry.T = nextID
-	state.Bag[index] = entry
+
+	if isEquipSlot(index) {
+		state.Exp -= upExp
+		entry.T = nextID
+		state.Bag[index] = entry
+		domainmedal.NormalizeState(state, s.gameData)
+		equipMove := &MoveResult{
+			Type:        moveTypeForSlot(index),
+			JoinTid:     state.CharBuffT,
+			PetJoinTid:  state.PetBuffT,
+			ChangedPA:   map[int]BagEntry{index: entry},
+			ChangedBA:   map[int]BagEntry{},
+			PetChanged:  isPetEquip(index),
+			CharChanged: isCharEquip(index),
+		}
+		if err := s.saveState(ctx, charID, state); err != nil {
+			return nil, err
+		}
+		return &OpResult{
+			MedalExp:  state.Exp,
+			BA:        map[int]BagEntry{index: entry},
+			EquipMove: equipMove,
+		}, nil
+	}
+
+	res := &OpResult{BA: map[int]BagEntry{}}
+	stackSlot := state.FindInventoryStackSlot(nextID)
+	if entry.N > 1 {
+		targetSlot := stackSlot
+		if targetSlot == 0 {
+			targetSlot = state.FirstFreeInventorySlot()
+			if targetSlot == 0 {
+				return nil, ErrBagFull
+			}
+		}
+		state.Exp -= upExp
+		entry.N--
+		state.Bag[index] = entry
+		res.BA[index] = entry
+		if stackSlot > 0 {
+			dst := state.Bag[targetSlot]
+			dst.N++
+			state.Bag[targetSlot] = dst
+			res.BA[targetSlot] = dst
+		} else {
+			created := BagEntry{I: targetSlot, T: nextID, N: 1}
+			state.Bag[targetSlot] = created
+			res.BA[targetSlot] = created
+		}
+	} else {
+		state.Exp -= upExp
+		if stackSlot > 0 {
+			delete(state.Bag, index)
+			dst := state.Bag[stackSlot]
+			dst.N++
+			state.Bag[stackSlot] = dst
+			res.BA[stackSlot] = dst
+			res.Del = index
+			res.HasDel = true
+		} else {
+			entry.T = nextID
+			state.Bag[index] = entry
+			res.BA[index] = entry
+		}
+	}
+
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return nil, err
 	}
-	return &OpResult{MedalExp: state.Exp, BA: map[int]BagEntry{index: entry}}, nil
+	res.MedalExp = state.Exp
+	return res, nil
 }
 
 func (s *Service) BreakMedal(ctx context.Context, charID int64, index, count, breakType int) (*OpResult, error) {
 	if index <= 0 || count <= 0 {
 		return nil, ErrInvalidArgs
 	}
-	state, err := s.loadState(ctx, charID)
+	defer s.lockChar(charID)()
+	state, _, err := s.loadNormalizedState(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
@@ -135,6 +203,27 @@ func (s *Service) BreakMedal(ctx context.Context, charID int64, index, count, br
 		state.Bag[index] = entry
 		res.BA[index] = entry
 	}
+
+	if isEquipSlot(index) {
+		domainmedal.NormalizeState(state, s.gameData)
+		em := &MoveResult{
+			Type:        moveTypeForSlot(index),
+			JoinTid:     state.CharBuffT,
+			PetJoinTid:  state.PetBuffT,
+			ChangedPA:   map[int]BagEntry{},
+			ChangedBA:   map[int]BagEntry{},
+			PetChanged:  isPetEquip(index),
+			CharChanged: isCharEquip(index),
+		}
+		if res.HasDel {
+			em.Del = index
+			em.HasDel = true
+		} else {
+			em.ChangedPA[index] = entry
+		}
+		res.EquipMove = em
+	}
+
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return nil, err
 	}

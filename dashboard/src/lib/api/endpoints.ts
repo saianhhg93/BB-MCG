@@ -81,6 +81,7 @@ export const DASHBOARD_API_ENDPOINTS = {
         joinPathSegments("players", playerId, "compensate"),
     playerSendItem: "/players/send-item",
     playerFeatureCatalog: "/players/feature-catalog",
+    playerMedalCatalog: "/players/medal-catalog",
     playerAction: (playerId: string | number) =>
         joinPathSegments("players", playerId, "action"),
     economyTransactions: "/economy/transactions",

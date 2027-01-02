@@ -44,6 +44,7 @@ func (s *Service) AggregateCharacterPetBonuses(ctx context.Context, charID int64
 	s.applyCharContractPetBonuses(ctx, charID, p, &bonuses, featureStates[domainfeature.FeatureContractPet])
 	if isFieldedPet(p) {
 		s.applyDecoPetBonus(&bonuses, featureStates[domainfeature.FeatureDecoHole])
+		s.applyPetMedalBonus(&bonuses, featureStates[domainfeature.FeatureMedal])
 	}
 	s.applyCharWingPetFeatherBonuses(ctx, charID, &bonuses)
 

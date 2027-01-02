@@ -1,4 +1,5 @@
 import {
+    Award,
     Backpack,
     Boxes,
     Coins,
@@ -67,6 +68,12 @@ export const PLAYER_NAV_ITEMS: PlayerNavItem[] = [
         value: "pets",
         label: "Thú cưng",
         icon: PawPrint,
+        category: "TÚI ĐỒ",
+    },
+    {
+        value: "medals",
+        label: "Ấn Chương",
+        icon: Award,
         category: "TÚI ĐỒ",
     },
     {

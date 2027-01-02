@@ -18,7 +18,7 @@ func TestFIX33_StatFeatureAuditFixes(t *testing.T) {
 	em2, _ := json.Marshal(models.ExplorerMedalTemplate{ID: 2, PropType1: 2, PropNum1: 50})
 	_ = mgr.GetCache().LoadTable(models.TableExplorerMedal, []json.RawMessage{em1, em2})
 
-	md, _ := json.Marshal(models.MedalTemplate{ID: 501, PropType: 2, PropVal: 500})
+	md, _ := json.Marshal(models.MedalTemplate{ID: 501, Sid: 2001, PropType: 2, PropVal: 500})
 	_ = mgr.GetCache().LoadTable(models.TableMedal, []json.RawMessage{md})
 
 	mt, _ := json.Marshal(models.MystreTemplate{ID: 701, PropType: 1, PropNum: 200, Per: 0})

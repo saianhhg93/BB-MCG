@@ -112,8 +112,8 @@ func (f *medalFeatureRepo) PPVEChallengeNextFloor(context.Context, int64, int, i
 func TestMedalOperationsPushLiveStatRefresh(t *testing.T) {
 	mgr := gamedata.NewManager(nil, zap.NewNop())
 	rows := []json.RawMessage{
-		json.RawMessage(`{"id":100,"basic_tid":100,"level":1,"up_exp":10,"exp":5,"q":1,"prop_type":1,"prop_val":500}`),
-		json.RawMessage(`{"id":101,"basic_tid":100,"level":2,"up_exp":20,"exp":10,"q":1,"prop_type":1,"prop_val":1000}`),
+		json.RawMessage(`{"id":100,"basic_tid":100,"sid":2001,"level":1,"up_exp":10,"exp":5,"q":1,"prop_type":1,"prop_val":500}`),
+		json.RawMessage(`{"id":101,"basic_tid":100,"sid":2001,"level":2,"up_exp":20,"exp":10,"q":1,"prop_type":1,"prop_val":1000}`),
 	}
 	if err := mgr.GetCache().LoadTable("TBL_MEDAL", rows); err != nil {
 		t.Fatalf("LoadTable TBL_MEDAL: %v", err)

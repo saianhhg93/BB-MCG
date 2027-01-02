@@ -1,23 +1,15 @@
-// Medal (Ấn Chương) application service. Persists the panel state
-// (feature_key='medal') and serves the buildable RPCs: getMedalInfo, moveMedal,
-// arrangeMedalBag (this file) plus upMedal / breakMedal (upgrade.go).
-//
-// medalExp lives inside the feature state (key "exp"), NOT as a character currency,
-// so up/break adjust state.Exp only and never touch charRepo. The service therefore
-// needs only the feature-state repository, the game-data manager (TBL_MEDAL=98 via
-// GetMedal for up/break cost+quality), and a logger.
-//
-// AddMedalToBag is the medal-award write-path (item award-type 36, see
-// item/effect_award.go). It stacks the medal into the inventory and returns the
-// resulting slot + total count so the caller can push the live updateMedalInBag
-// reward to an open MedalPanel (see docs/research/2026-06-14_02_*).
+// Medal (Ấn Chương) application service: panel state persistence, per-character locking,
+// and bag grant/removal/arrange operations.
 package medal
 
 import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 
+	domainchar "mcgame-server/internal/domain/character"
+	domainmedal "mcgame-server/internal/domain/medal"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
 
@@ -30,17 +22,33 @@ var (
 	ErrInvalidArgs   = errors.New("ấn chương: tham số không hợp lệ")
 	ErrSlotEmpty     = errors.New("ấn chương: ô trống")
 	ErrSlotOccupied  = errors.New("ấn chương: ô đã có ấn chương")
-	ErrBagFull       = errors.New("ấn chương: túi ấn chương đã đầy")
+	ErrBagFull       = errors.New("Túi Ấn Chương đã đầy")
 	ErrUnknownMedal  = errors.New("ấn chương: ấn chương không hợp lệ")
-	ErrMaxLevel      = errors.New("ấn chương: ấn chương đã đạt cấp tối đa")
-	ErrInsufficient  = errors.New("ấn chương: không đủ kinh nghiệm ấn chương")
+	ErrWrongSlot     = errors.New("Vị trí không đúng")
+	ErrLevelTooLow   = errors.New("Cấp độ không đủ")
+	ErrUpLevelTooLow = errors.New("Cấp độ nhân vật không đủ")
+	ErrMaxLevel      = errors.New("Đã đạt cấp cao nhất")
+	ErrInsufficient  = errors.New("Không đủ kinh nghiệm thăng cấp")
 	ErrRareProtected = errors.New("ban")
 )
 
+type CharacterReader interface {
+	FindByID(ctx context.Context, id int64) (*domainchar.Character, error)
+}
+
 type Service struct {
 	featureRepo domainfeature.Repository
+	charReader  CharacterReader
 	gameData    *gamedata.Manager
 	logger      *zap.Logger
+	charLocks   sync.Map
+}
+
+func (s *Service) lockChar(charID int64) func() {
+	v, _ := s.charLocks.LoadOrStore(charID, &sync.Mutex{})
+	mu := v.(*sync.Mutex)
+	mu.Lock()
+	return mu.Unlock
 }
 
 func NewService(featureRepo domainfeature.Repository, gameData *gamedata.Manager, logger *zap.Logger) *Service {
@@ -48,6 +56,24 @@ func NewService(featureRepo domainfeature.Repository, gameData *gamedata.Manager
 		logger = zap.NewNop()
 	}
 	return &Service{featureRepo: featureRepo, gameData: gameData, logger: logger}
+}
+
+func (s *Service) SetCharacterReader(reader CharacterReader) {
+	s.charReader = reader
+}
+
+func (s *Service) characterLevel(ctx context.Context, charID int64) (int, error) {
+	if s.charReader == nil {
+		return -1, nil
+	}
+	char, err := s.charReader.FindByID(ctx, charID)
+	if err != nil {
+		return 0, fmt.Errorf("medal: load character: %w", err)
+	}
+	if char == nil {
+		return 0, ErrInvalidArgs
+	}
+	return char.Level, nil
 }
 
 func (s *Service) loadState(ctx context.Context, charID int64) (*State, error) {
@@ -63,156 +89,84 @@ func (s *Service) loadState(ctx context.Context, charID int64) (*State, error) {
 	return defaultState(), nil
 }
 
+func (s *Service) loadNormalizedState(ctx context.Context, charID int64) (*State, bool, error) {
+	state, err := s.loadState(ctx, charID)
+	if err != nil {
+		return nil, false, err
+	}
+	changed := domainmedal.NormalizeState(state, s.gameData)
+	return state, changed, nil
+}
+
 func (s *Service) saveState(ctx context.Context, charID int64, state *State) error {
 	return s.featureRepo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
 		CharacterID: charID,
 		FeatureKey:  featureKey,
-		State:       state.toPersist(),
+		State:       state.ToPersist(),
 	})
 }
 
 func (s *Service) GetInfo(ctx context.Context, charID int64) (map[string]interface{}, error) {
-	state, err := s.loadState(ctx, charID)
+	defer s.lockChar(charID)()
+	state, changed, err := s.loadNormalizedState(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
-	return state.infoWire(), nil
+	if changed {
+		if err := s.saveState(ctx, charID, state); err != nil {
+			return nil, err
+		}
+	}
+	return state.InfoWire(), nil
 }
 
 func (s *Service) AddMedalToBag(ctx context.Context, charID int64, tid, count int) (int, int, error) {
 	if tid <= 0 || count <= 0 {
 		return 0, 0, ErrInvalidArgs
 	}
-	state, err := s.loadState(ctx, charID)
+	if s.gameData == nil || !domainmedal.IsEquippableMedal(s.gameData.GetMedal(tid)) {
+		return 0, 0, ErrUnknownMedal
+	}
+	defer s.lockChar(charID)()
+	state, _, err := s.loadNormalizedState(ctx, charID)
 	if err != nil {
 		return 0, 0, err
 	}
-	for slot, entry := range state.Bag {
-		if isInventory(slot) && entry.T == tid {
-			entry.N += count
-			state.Bag[slot] = entry
-			if err := s.saveState(ctx, charID, state); err != nil {
-				return 0, 0, err
-			}
-			return slot, entry.N, nil
-		}
-	}
-	slot := state.firstFreeInventorySlot()
-	if slot == 0 {
+	slot, total, ok := state.PlaceInBag(tid, count)
+	if !ok {
 		return 0, 0, ErrBagFull
 	}
-	entry := BagEntry{I: slot, T: tid, N: count}
-	state.Bag[slot] = entry
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return 0, 0, err
 	}
-	return slot, entry.N, nil
+	return slot, total, nil
 }
 
 func (s *Service) RemoveMedalFromBag(ctx context.Context, charID int64, tid, count int) error {
 	if tid <= 0 || count <= 0 {
 		return ErrInvalidArgs
 	}
-	state, err := s.loadState(ctx, charID)
+	defer s.lockChar(charID)()
+	state, _, err := s.loadNormalizedState(ctx, charID)
 	if err != nil {
 		return err
 	}
-	for slot, entry := range state.Bag {
-		if isInventory(slot) && entry.T == tid {
-			if entry.N <= count {
-				delete(state.Bag, slot)
-			} else {
-				entry.N -= count
-				state.Bag[slot] = entry
-			}
-			return s.saveState(ctx, charID, state)
+	if slot := state.FindInventoryStackSlot(tid); slot > 0 {
+		entry := state.Bag[slot]
+		if entry.N <= count {
+			delete(state.Bag, slot)
+		} else {
+			entry.N -= count
+			state.Bag[slot] = entry
 		}
+		return s.saveState(ctx, charID, state)
 	}
 	return nil
 }
 
-type MoveResult struct {
-	Type       int
-	JoinTid    int
-	PetJoinTid int
-	Del        int
-	HasDel     bool
-	ChangedPA  map[int]BagEntry
-	ChangedBA  map[int]BagEntry
-}
-
-func (s *Service) MoveMedal(ctx context.Context, charID int64, fromSid, toSid int) (*MoveResult, error) {
-	if fromSid <= 0 || toSid <= 0 || fromSid == toSid {
-		return nil, ErrInvalidArgs
-	}
-	state, err := s.loadState(ctx, charID)
-	if err != nil {
-		return nil, err
-	}
-	src, ok := state.Bag[fromSid]
-	if !ok {
-		return nil, ErrSlotEmpty
-	}
-
-	res := &MoveResult{
-		Type:       moveTypeChar,
-		JoinTid:    state.CharBuffT,
-		PetJoinTid: state.PetBuffT,
-		ChangedPA:  map[int]BagEntry{},
-		ChangedBA:  map[int]BagEntry{},
-	}
-
-	switch {
-	case toSid == petEngrave:
-		if !isInventory(fromSid) && !isPetEquip(fromSid) {
-			return nil, ErrInvalidArgs
-		}
-		state.PetBuffT = src.T
-		delete(state.Bag, fromSid)
-		res.Type = moveTypePet
-		res.PetJoinTid = state.PetBuffT
-		res.Del = fromSid
-		res.HasDel = true
-	case toSid == charEngrave:
-		if !isInventory(fromSid) && !isCharEquip(fromSid) {
-			return nil, ErrInvalidArgs
-		}
-		state.CharBuffT = src.T
-		delete(state.Bag, fromSid)
-		res.Type = moveTypeChar
-		res.JoinTid = state.CharBuffT
-		res.Del = fromSid
-		res.HasDel = true
-	case isEquipSlot(toSid) || isInventory(toSid):
-		if err := validateMoveBetweenSlots(fromSid, toSid); err != nil {
-			return nil, err
-		}
-		dst, hasDst := state.Bag[toSid]
-		src.I = toSid
-		state.Bag[toSid] = src
-		if hasDst {
-			dst.I = fromSid
-			state.Bag[fromSid] = dst
-			recordChange(res, fromSid, dst)
-		} else {
-			delete(state.Bag, fromSid)
-			res.Del = fromSid
-			res.HasDel = true
-		}
-		recordChange(res, toSid, src)
-		res.Type = moveTypeForSlot(toSid)
-	default:
-		return nil, ErrInvalidArgs
-	}
-
-	if err := s.saveState(ctx, charID, state); err != nil {
-		return nil, err
-	}
-	return res, nil
-}
-
 func (s *Service) ArrangeBag(ctx context.Context, charID int64) (map[string]interface{}, error) {
-	state, err := s.loadState(ctx, charID)
+	defer s.lockChar(charID)()
+	state, _, err := s.loadNormalizedState(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
@@ -230,40 +184,7 @@ func (s *Service) ArrangeBag(ctx context.Context, charID int64) (map[string]inte
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return nil, err
 	}
-	return state.bagToWire(), nil
-}
-
-func validateMoveBetweenSlots(fromSid, toSid int) error {
-	if isInventory(fromSid) && isInventory(toSid) {
-		return nil
-	}
-	if isInventory(fromSid) && isEquipSlot(toSid) {
-		return nil
-	}
-	if isEquipSlot(fromSid) && isInventory(toSid) {
-		return nil
-	}
-	if isEquipSlot(fromSid) && isEquipSlot(toSid) {
-		return nil
-	}
-	return ErrInvalidArgs
-}
-
-func moveTypeForSlot(sid int) int {
-	if isPetEquip(sid) {
-		return moveTypePet
-	}
-	return moveTypeChar
-}
-
-func recordChange(res *MoveResult, sid int, entry BagEntry) {
-	if isEquipSlot(sid) {
-		res.ChangedPA[sid] = entry
-		return
-	}
-	if isInventory(sid) {
-		res.ChangedBA[sid] = entry
-	}
+	return state.BagToWire(), nil
 }
 
 func orderedInventory(state *State) []BagEntry {

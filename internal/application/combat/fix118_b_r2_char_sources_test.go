@@ -213,9 +213,9 @@ func TestFix118B_R2_CharacterSourcesPerSourceMatrix(t *testing.T) {
 	t.Run("medal", func(t *testing.T) {
 		gd := gamedata.NewManager(nil, zap.NewNop())
 		loadF2Table(t, gd, models.TableMedal, []models.MedalTemplate{
-			{ID: 101, PropType: 13, PropVal: 65},
-			{ID: 102, PropType: 14, PropVal: 85},
-			{ID: 103, PropType: 71, PropVal: 145},
+			{ID: 101, Sid: 2001, PropType: 13, PropVal: 65},
+			{ID: 102, Sid: 2002, PropType: 14, PropVal: 85},
+			{ID: 103, Sid: 2003, PropType: 71, PropVal: 145},
 		})
 		ch := baseChar()
 		states := []*domainfeature.CharacterFeatureState{{CharacterID: 1, FeatureKey: domainfeature.FeatureMedal, State: map[string]interface{}{"bag": map[string]interface{}{"2001": map[string]interface{}{"t": 101}, "2002": map[string]interface{}{"t": 102}, "2003": map[string]interface{}{"t": 103}}}}}

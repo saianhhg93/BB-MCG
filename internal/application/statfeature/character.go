@@ -223,37 +223,7 @@ func scaleWarSpriteRawValue(propID int, rawValue float64) float64 {
 }
 
 func (s *Service) applyMedalBonus(bonuses *domainchar.EquipmentStatBonuses, state map[string]interface{}) {
-	if bonuses == nil || len(state) == 0 || s.gameDataManager == nil {
-		return
-	}
-	applyTID := func(tid int) {
-		if tid <= 0 {
-			return
-		}
-		template := s.gameDataManager.GetMedal(tid)
-		if template == nil {
-			return
-		}
-		scaled := template.PropVal / 100.0
-		if int(template.PropType) == 13 {
-			bonuses.AddFinal(13, scaled)
-			return
-		}
-		applyScaledFeaturePropBonus(bonuses, int(template.PropType), scaled)
-	}
-	bag := stateValueAsMap(state, "bag")
-	for _, slotKey := range []string{"2001", "2002", "2003", "2004", "2005"} {
-		if entry, ok := bag[slotKey].(map[string]interface{}); ok {
-			if tid, okTID := intValue(entry["t"]); okTID && tid > 0 {
-				applyTID(tid)
-			}
-		}
-	}
-	if buff := stateValueAsMap(state, "charBuff"); len(buff) > 0 {
-		if tid, okTID := intValue(buff["t"]); okTID && tid > 0 {
-			applyTID(tid)
-		}
-	}
+	s.applyCharacterMedalBonus(bonuses, state)
 }
 
 func (s *Service) applyHeiyaoshiBonus(bonuses *domainchar.EquipmentStatBonuses, state map[string]interface{}) {

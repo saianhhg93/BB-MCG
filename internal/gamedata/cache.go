@@ -88,6 +88,7 @@ type Cache struct {
 	warMaps             map[int]*models.WarMapTemplate
 	pmRights            map[int]*models.PmRightTemplate
 	medals              map[int]*models.MedalTemplate
+	medalsByJoin        map[medalJoinKey]*models.MedalTemplate
 	mazes               map[int]*models.MazeTemplate
 	artifacts           map[int]*models.ArtifactTemplate
 	artifactsByTidLevel map[int64]*models.ArtifactTemplate
@@ -228,6 +229,7 @@ func NewCache(logger *zap.Logger) *Cache {
 		warMaps:             make(map[int]*models.WarMapTemplate),
 		pmRights:            make(map[int]*models.PmRightTemplate),
 		medals:              make(map[int]*models.MedalTemplate),
+		medalsByJoin:        make(map[medalJoinKey]*models.MedalTemplate),
 		mazes:               make(map[int]*models.MazeTemplate),
 		artifacts:           make(map[int]*models.ArtifactTemplate),
 		artifactsByTidLevel: make(map[int64]*models.ArtifactTemplate),
@@ -618,6 +620,13 @@ func (c *Cache) loadRecord(tableName string, data json.RawMessage) error {
 			return err
 		}
 		c.medals[t.GetID()] = &t
+		if t.JoinTid != "" && int(t.Level) > 0 {
+			c.medalsByJoin[medalJoinKey{
+				joinTid: t.JoinTid,
+				sid:     int(t.Sid),
+				level:   int(t.Level),
+			}] = &t
+		}
 	case models.TableMaze:
 		var t models.MazeTemplate
 		if err := json.Unmarshal(data, &t); err != nil {
@@ -1667,10 +1676,25 @@ func (c *Cache) GetSoul(id int) *models.SoulTemplate {
 	return c.souls[id]
 }
 
+type medalJoinKey struct {
+	joinTid string
+	sid     int
+	level   int
+}
+
 func (c *Cache) GetMedal(id int) *models.MedalTemplate {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 	return c.medals[id]
+}
+
+func (c *Cache) FindMedalByJoin(joinTid string, sid, level int) *models.MedalTemplate {
+	if joinTid == "" || level <= 0 {
+		return nil
+	}
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.medalsByJoin[medalJoinKey{joinTid: joinTid, sid: sid, level: level}]
 }
 
 func (c *Cache) GetExplorerMedal(id int) *models.ExplorerMedalTemplate {
