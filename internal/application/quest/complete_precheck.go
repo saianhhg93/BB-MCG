@@ -196,7 +196,7 @@ func (s *Service) selectSubmitPetVictims(ctx context.Context, qp *quest.QuestPro
 }
 
 func (s *Service) takeCollectItemsWithLedger(ctx context.Context, ledger *item.Ledger, qp *quest.QuestProgress) ([]map[string]interface{}, error) {
-	if s.itemService == nil || ledger == nil || qp == nil {
+	if s.itemService == nil || ledger == nil || qp == nil || showOnlyItemQuestIDs[qp.QuestID] {
 		return nil, nil
 	}
 	type itemKey struct {
