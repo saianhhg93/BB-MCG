@@ -131,6 +131,10 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		return nil, pkgerrors.ErrUnauthorized
 	}
 
+	if h.questStartGrants != nil && npcID > 0 {
+		h.questStartGrants.BackfillQuestStartItemsForNPC(ctx, characterID, npcID)
+	}
+
 	if handled, err := h.tryHandleFarmNPCClick(ctx, characterID, npcID); handled || err != nil {
 		return nil, err
 	}

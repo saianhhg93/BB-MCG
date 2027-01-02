@@ -787,6 +787,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	shopHandler.SetQuestService(questService)
 	shopHandler.SetQuestNotifyHelper(questNotify)
 	npcHandler.SetQuestNotifyHelper(questNotify)
+	npcHandler.SetQuestStartGrantBackfiller(questHandler)
 	shopHandler.RegisterHandlers(dispatcher)
 	startGMEvents(cleanupCtx, log, configStore, gameDataManager, rtmpServer)
 

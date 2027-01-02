@@ -223,6 +223,10 @@ func (s *Service) GetActiveQuests(ctx context.Context, charID int64) ([]*quest.Q
 	return quests, nil
 }
 
+func (s *Service) FindActiveQuestsRaw(ctx context.Context, charID int64) ([]*quest.QuestProgress, error) {
+	return s.questRepo.FindActiveByCharacter(ctx, charID)
+}
+
 func (s *Service) GetQuestTemplate(id int) *models.QuestTemplate {
 	if s.gameDataManager == nil {
 		return nil

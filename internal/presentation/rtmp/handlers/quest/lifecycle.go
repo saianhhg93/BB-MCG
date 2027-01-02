@@ -7,7 +7,6 @@ import (
 
 	appquest "mcgame-server/internal/application/quest"
 	domainchar "mcgame-server/internal/domain/character"
-	domainitem "mcgame-server/internal/domain/item"
 	domainquest "mcgame-server/internal/domain/quest"
 	"mcgame-server/internal/gamedata/predef"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -16,21 +15,6 @@ import (
 
 	"go.uber.org/zap"
 )
-
-type questStartItemGrant struct {
-	templateID int
-	amount     int
-}
-
-var questStartItemGrants = map[int][]questStartItemGrant{
-	160:  {{templateID: 335, amount: 1}},
-	162:  {{templateID: 515, amount: 1}},
-	164:  {{templateID: 517, amount: 1}},
-	1263: {{templateID: 971, amount: 1}},
-	1835: {{templateID: 1445, amount: 1}},
-	4671: {{templateID: 2263, amount: 1}},
-	7667: {{templateID: 4843, amount: 1}},
-}
 
 func (h *Handler) TakeQuest(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if len(args) != 2 {
@@ -59,6 +43,9 @@ func (h *Handler) TakeQuest(ctx *rtmp.RPCContext, args []interface{}) (interface
 		return map[string]interface{}{"flag": false, "info": msg}, nil
 	}
 	if msg, ok := h.validateDungeonQuestTake(characterID, questID); !ok {
+		return map[string]interface{}{"flag": false, "info": msg}, nil
+	}
+	if msg, ok := h.validateQuestStartGrantBagRoom(ctx.Context, characterID, questID); !ok {
 		return map[string]interface{}{"flag": false, "info": msg}, nil
 	}
 
@@ -122,6 +109,9 @@ func (h *Handler) TakeBuildQuest(ctx *rtmp.RPCContext, args []interface{}) (inte
 	if msg, ok := h.validateClassQuestAcceptMap(ctx, characterID, questID); !ok {
 		return map[string]interface{}{"flag": false, "info": msg}, nil
 	}
+	if msg, ok := h.validateQuestStartGrantBagRoom(ctx.Context, characterID, questID); !ok {
+		return map[string]interface{}{"flag": false, "info": msg}, nil
+	}
 
 	objectives := h.questService.GetInitialObjectives(questID)
 
@@ -133,57 +123,6 @@ func (h *Handler) TakeBuildQuest(ctx *rtmp.RPCContext, args []interface{}) (inte
 	h.PushQuestAcceptedCallbacks(ctx, characterID, questID, npcID, qp, char, feeInfo)
 
 	return nil, nil
-}
-
-func (h *Handler) resolveQuestStartGrants(questID int) []questStartItemGrant {
-	if h.gameDataManager != nil {
-		if tpl := h.gameDataManager.GetQuest(questID); tpl != nil && tpl.StartGrantItem != nil && *tpl.StartGrantItem > 0 {
-			qty := 1
-			if tpl.StartGrantQty != nil && *tpl.StartGrantQty > 0 {
-				qty = *tpl.StartGrantQty
-			}
-			return []questStartItemGrant{{templateID: *tpl.StartGrantItem, amount: qty}}
-		}
-	}
-	if grants, ok := questStartItemGrants[questID]; ok {
-		return grants
-	}
-	return nil
-}
-
-func (h *Handler) grantQuestStartItems(ctx *rtmp.RPCContext, characterID int64, questID int) {
-	if h.itemService == nil {
-		return
-	}
-
-	grants := h.resolveQuestStartGrants(questID)
-	if len(grants) == 0 {
-		return
-	}
-
-	for _, grant := range grants {
-		addedItem, err := h.itemService.AddItemToSlot(ctx.Context, characterID, grant.templateID, domainitem.ItemTypeQuest, grant.amount, false, domainitem.SlotTypeQuestBag)
-		if err != nil {
-			h.logger.Warn("Failed to add quest start item", zap.Int64("character_id", characterID), zap.Int("quest_id", questID), zap.Int("item_id", grant.templateID), zap.Error(err))
-			continue
-		}
-		if addedItem == nil || ctx.Connection == nil {
-			continue
-		}
-
-		itemName := "Item " + strconv.Itoa(grant.templateID)
-		itemKind := 0
-		if h.gameDataManager != nil {
-			if itemTpl := h.gameDataManager.GetItem(grant.templateID); itemTpl != nil {
-				itemName = itemTpl.Name
-				itemKind = int(itemTpl.Kind)
-			}
-		}
-
-		itemDTO := domainitem.BuildAddItemNotice(grant.templateID, grant.amount, grant.amount, addedItem.ColorCode, domainitem.TableItemInstance, itemName, itemKind)
-		ctx.Connection.SendCallback("onAddItem", itemDTO)
-		ctx.Connection.SendCallback("onAddCharactorSlot", addedItem.ToDTO())
-	}
 }
 
 func (h *Handler) FinishQuest(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {

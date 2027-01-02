@@ -42,6 +42,10 @@ type questNotifyPusher interface {
 	PushNpcQuestStates(ctx *rtmp.RPCContext, charID int64, npcIDs []int)
 }
 
+type questStartGrantBackfiller interface {
+	BackfillQuestStartItemsForNPC(ctx *rtmp.RPCContext, characterID int64, npcID int)
+}
+
 type Handler struct {
 	sceneService        *appscene.Service
 	charService         *appchar.Service
@@ -98,6 +102,7 @@ type Handler struct {
 	herbTaskMu          sync.Mutex
 	herbTasks           map[uint32]*herbTask
 	questNotify         questNotifyPusher
+	questStartGrants    questStartGrantBackfiller
 	auctionProvider     auctionListProvider
 	groupStateRefresher func(ctx context.Context, groupID int64)
 	logger              *zap.Logger
@@ -153,6 +158,10 @@ func (h *Handler) SetDailyUseLimiter(limiter appitem.DailyUseLimiter) {
 
 func (h *Handler) SetQuestNotifyHelper(helper questNotifyPusher) {
 	h.questNotify = helper
+}
+
+func (h *Handler) SetQuestStartGrantBackfiller(backfiller questStartGrantBackfiller) {
+	h.questStartGrants = backfiller
 }
 
 func (h *Handler) SetAuctionProvider(provider auctionListProvider) {
