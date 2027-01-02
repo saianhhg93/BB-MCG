@@ -9,6 +9,7 @@ import (
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/domain/quest"
 	"mcgame-server/internal/gamedata/models"
+	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
 )
@@ -112,6 +113,9 @@ func (s *Service) completeLoopChildQuestUnlocked(ctx context.Context, charID int
 
 	qp, err := s.questRepo.FindByCharacterAndQuest(ctx, charID, questID)
 	if err != nil {
+		if pkgerrors.Is(err, pkgerrors.ErrNotFound) {
+			return nil, nil, &QuestRuleError{Message: MsgQuestNotReady}
+		}
 		return nil, nil, err
 	}
 	if qp == nil || qp.Status != quest.QuestStatusActive {

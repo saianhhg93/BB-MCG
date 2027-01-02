@@ -31,6 +31,9 @@ func (s *Service) CompleteQuestWithChoice(ctx context.Context, charID int64, que
 
 	qp, err := s.questRepo.FindByCharacterAndQuest(ctx, charID, questID)
 	if err != nil {
+		if pkgerrors.Is(err, pkgerrors.ErrNotFound) {
+			return nil, nil, &QuestRuleError{Message: MsgQuestNotReady, Err: pkgerrors.ErrInvalidInput}
+		}
 		return nil, nil, err
 	}
 	if qp == nil || qp.Status != quest.QuestStatusActive {

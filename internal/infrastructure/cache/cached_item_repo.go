@@ -23,9 +23,14 @@ func NewCachedItemRepository(cache *PlayerCache, delegate item.Repository) *Cach
 func (r *CachedItemRepository) FindByID(ctx context.Context, id int64) (*item.Item, error) {
 	r.cache.mu.RLock()
 	for _, data := range r.cache.activeSessions {
-		if it := data.GetItem(id); it != nil {
+		it, deleted := data.LookupItem(id)
+		if it != nil {
 			r.cache.mu.RUnlock()
 			return it, nil
+		}
+		if deleted {
+			r.cache.mu.RUnlock()
+			return nil, pkgerrors.ErrItemNotFound
 		}
 	}
 	r.cache.mu.RUnlock()
@@ -110,7 +115,6 @@ func (r *CachedItemRepository) FindEquipped(ctx context.Context, charID int64) (
 }
 
 func (r *CachedItemRepository) Create(ctx context.Context, it *item.Item) error {
-	// First attempt: direct creation
 	err := r.delegate.Create(ctx, it)
 	if err == nil {
 		if data := r.cache.GetPlayer(it.CharacterID); data != nil {
@@ -119,43 +123,39 @@ func (r *CachedItemRepository) Create(ctx context.Context, it *item.Item) error 
 		return nil
 	}
 
-	// Check if the error is a duplicate key violation (race condition)
-	// Check if the error is a duplicate key violation (race condition)
 	if isUniqueViolation(err) {
-		// Force sync for this player: flush dirty items (like the one that just moved) to DB
 		if saveErr := r.cache.SavePlayer(ctx, it.CharacterID); saveErr != nil {
 			return err
 		}
 
-		// Retry Loop: Try up to 5 times to find a free slot
+		if retryErr := r.delegate.Create(ctx, it); retryErr == nil {
+			if data := r.cache.GetPlayer(it.CharacterID); data != nil {
+				data.AddItemWithoutDirty(it)
+			}
+			return nil
+		} else if !isUniqueViolation(retryErr) {
+			return retryErr
+		}
+
 		for attempt := 0; attempt < 5; attempt++ {
-			// AUTO-HEAL: If this is a Bag item, find a NEW empty slot using the updated cache
 			if it.SlotType == item.SlotTypeBag {
 				newSlot, slotErr := r.FindFirstEmptySlot(ctx, it.CharacterID, item.SlotTypeBag, item.DefaultBagSlots)
-				// If we can't find a slot, we can't proceed
 				if slotErr != nil {
 					return slotErr
 				}
 				it.SlotIndex = newSlot
 			}
 
-			// Retry creation
 			if retryErr := r.delegate.Create(ctx, it); retryErr == nil {
-				// SUCCESS
 				if data := r.cache.GetPlayer(it.CharacterID); data != nil {
 					data.AddItemWithoutDirty(it)
 				}
 				return nil
-			} else {
-				// If error is NOT a unique violation, return immediately (real error)
-				if !isUniqueViolation(retryErr) {
-					return retryErr
-				}
-				// If it IS a unique violation, loop again to pick the next slot
+			} else if !isUniqueViolation(retryErr) {
+				return retryErr
 			}
 		}
 
-		// If we ran out of attempts, return the original error (or the last one)
 		return err
 	}
 
@@ -176,13 +176,28 @@ func shouldTrackWarmInventorySlot(slotType item.SlotType, slotIndex int) bool {
 }
 
 func (r *CachedItemRepository) Update(ctx context.Context, it *item.Item) error {
-	if data := r.cache.GetPlayer(it.CharacterID); data != nil {
-		data.SetItem(it)
+	if it == nil {
+		return pkgerrors.ErrInvalidInput
+	}
+	r.cache.mu.RLock()
+	if data, ok := r.cache.activeSessions[it.CharacterID]; ok {
+		updated := data.UpdateItemIfAlive(it)
+		r.cache.mu.RUnlock()
+		if !updated {
+			return pkgerrors.ErrItemNotFound
+		}
 		if r.cache.warmLoader != nil && shouldTrackWarmInventorySlot(it.SlotType, it.SlotIndex) {
 			_ = r.cache.warmLoader.UpdateItem(ctx, it.CharacterID, it.ID, it.SlotType, it.SlotIndex)
 		}
 		return nil
 	}
+	for _, data := range r.cache.activeSessions {
+		if data.HasItemTombstone(it.ID) {
+			r.cache.mu.RUnlock()
+			return pkgerrors.ErrItemNotFound
+		}
+	}
+	r.cache.mu.RUnlock()
 
 	if err := r.delegate.Update(ctx, it); err != nil {
 		return err
@@ -195,24 +210,22 @@ func (r *CachedItemRepository) Update(ctx context.Context, it *item.Item) error 
 }
 
 func (r *CachedItemRepository) Delete(ctx context.Context, id int64) error {
-	var foundInCache bool
-
 	r.cache.mu.RLock()
 	for _, data := range r.cache.activeSessions {
-		if it := data.GetItem(id); it != nil {
-			foundInCache = true
-			data.DeleteItem(id)
+		removed, alreadyDeleted := data.DeleteItemIfAlive(id)
+		if alreadyDeleted {
+			r.cache.mu.RUnlock()
+			return pkgerrors.ErrItemNotFound
+		}
+		if removed != nil {
+			r.cache.mu.RUnlock()
 			if r.cache.warmLoader != nil {
-				_ = r.cache.warmLoader.UpdateItem(ctx, it.CharacterID, 0, it.SlotType, it.SlotIndex)
+				_ = r.cache.warmLoader.UpdateItem(ctx, removed.CharacterID, 0, removed.SlotType, removed.SlotIndex)
 			}
-			break
+			return nil
 		}
 	}
 	r.cache.mu.RUnlock()
-
-	if foundInCache {
-		return nil
-	}
 	return r.delegate.Delete(ctx, id)
 }
 
@@ -226,14 +239,15 @@ func (r *CachedItemRepository) DeleteByCharacterID(ctx context.Context, charID i
 func (r *CachedItemRepository) MoveItem(ctx context.Context, id int64, slotType item.SlotType, slotIndex int) error {
 	r.cache.mu.RLock()
 	for _, data := range r.cache.activeSessions {
-		if it := data.GetItem(id); it != nil {
+		moved, deleted := data.MoveItemIfAlive(id, slotType, slotIndex)
+		if deleted {
 			r.cache.mu.RUnlock()
-			it.SlotType = slotType
-			it.SlotIndex = slotIndex
-			data.SetItem(it)
-
+			return pkgerrors.ErrItemNotFound
+		}
+		if moved != nil {
+			r.cache.mu.RUnlock()
 			if r.cache.warmLoader != nil && shouldTrackWarmInventorySlot(slotType, slotIndex) {
-				_ = r.cache.warmLoader.UpdateItem(ctx, it.CharacterID, id, slotType, slotIndex)
+				_ = r.cache.warmLoader.UpdateItem(ctx, moved.CharacterID, id, slotType, slotIndex)
 			}
 			return nil
 		}
@@ -256,10 +270,13 @@ func (r *CachedItemRepository) MoveItem(ctx context.Context, id int64, slotType 
 func (r *CachedItemRepository) UpdateStack(ctx context.Context, id int64, stackCount int) error {
 	r.cache.mu.RLock()
 	for _, data := range r.cache.activeSessions {
-		if it := data.GetItem(id); it != nil {
+		found, deleted := data.UpdateItemStackIfAlive(id, stackCount)
+		if deleted {
 			r.cache.mu.RUnlock()
-			it.StackCount = stackCount
-			data.SetItem(it)
+			return pkgerrors.ErrItemNotFound
+		}
+		if found {
+			r.cache.mu.RUnlock()
 			return nil
 		}
 	}

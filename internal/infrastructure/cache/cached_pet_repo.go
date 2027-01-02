@@ -7,6 +7,7 @@ import (
 	"context"
 
 	"mcgame-server/internal/domain/pet"
+	pkgerrors "mcgame-server/pkg/errors"
 )
 
 type CachedPetRepository struct {
@@ -19,6 +20,9 @@ func NewCachedPetRepository(cache *PlayerCache, delegate pet.Repository) *Cached
 }
 
 func (r *CachedPetRepository) Save(ctx context.Context, p *pet.Pet) error {
+	if p == nil {
+		return pkgerrors.ErrInvalidInput
+	}
 	if p.ID == 0 {
 		if err := r.delegate.Save(ctx, p); err != nil {
 			return err
@@ -29,11 +33,23 @@ func (r *CachedPetRepository) Save(ctx context.Context, p *pet.Pet) error {
 		r.upsertColdPet(ctx, p)
 		return nil
 	}
-	if data := r.cache.GetPlayer(p.CharacterID); data != nil {
-		data.SetPet(p)
+	r.cache.mu.RLock()
+	if data, ok := r.cache.activeSessions[p.CharacterID]; ok {
+		updated := data.UpdatePetIfAlive(p)
+		r.cache.mu.RUnlock()
+		if !updated {
+			return pkgerrors.ErrNotFound
+		}
 		r.upsertColdPet(ctx, p)
 		return nil
 	}
+	for _, data := range r.cache.activeSessions {
+		if data.HasPetTombstone(p.ID) {
+			r.cache.mu.RUnlock()
+			return pkgerrors.ErrNotFound
+		}
+	}
+	r.cache.mu.RUnlock()
 	if err := r.delegate.Save(ctx, p); err != nil {
 		return err
 	}
@@ -44,9 +60,14 @@ func (r *CachedPetRepository) Save(ctx context.Context, p *pet.Pet) error {
 func (r *CachedPetRepository) FindByID(ctx context.Context, id int64) (*pet.Pet, error) {
 	r.cache.mu.RLock()
 	for _, data := range r.cache.activeSessions {
-		if p := data.GetPet(id); p != nil {
+		p, deleted := data.LookupPet(id)
+		if p != nil {
 			r.cache.mu.RUnlock()
 			return p, nil
+		}
+		if deleted {
+			r.cache.mu.RUnlock()
+			return nil, pkgerrors.ErrNotFound
 		}
 	}
 	r.cache.mu.RUnlock()
@@ -99,10 +120,14 @@ func (r *CachedPetRepository) FindFollowingPet(ctx context.Context, characterID 
 func (r *CachedPetRepository) Delete(ctx context.Context, id int64) error {
 	r.cache.mu.RLock()
 	for _, data := range r.cache.activeSessions {
-		if p := data.GetPet(id); p != nil {
+		removed, alreadyDeleted := data.DeletePetIfAlive(id)
+		if alreadyDeleted {
 			r.cache.mu.RUnlock()
-			data.DeletePet(id)
-			r.deleteColdPet(ctx, p.CharacterID, id)
+			return pkgerrors.ErrNotFound
+		}
+		if removed != nil {
+			r.cache.mu.RUnlock()
+			r.deleteColdPet(ctx, removed.CharacterID, id)
 			return nil
 		}
 	}
@@ -133,34 +158,20 @@ func (r *CachedPetRepository) Count(ctx context.Context, characterID int64) (int
 }
 
 func (r *CachedPetRepository) UpdateFollowState(ctx context.Context, petID int64, isFollowing bool) error {
-	var charID int64
-	var foundInCache bool
-
 	r.cache.mu.RLock()
 	for _, data := range r.cache.activeSessions {
-		if updated, ok := data.UpdatePet(petID, func(p *pet.Pet) { p.IsFollowing = isFollowing }); ok {
-			charID = updated.CharacterID
-			foundInCache = true
-			break
+		updated, deleted := data.UpdatePetFollowIfAlive(petID, isFollowing)
+		if deleted {
+			r.cache.mu.RUnlock()
+			return pkgerrors.ErrNotFound
+		}
+		if updated != nil {
+			r.cache.mu.RUnlock()
+			r.upsertColdPet(ctx, updated)
+			return nil
 		}
 	}
 	r.cache.mu.RUnlock()
-
-	if foundInCache && r.cache.coldLoader != nil {
-		petMap, _ := r.cache.coldLoader.GetPets(ctx, charID)
-		if petMap != nil {
-			if p := petMap[petID]; p != nil {
-				cloned := p.Clone()
-				cloned.IsFollowing = isFollowing
-				petMap[petID] = cloned
-				_ = r.cache.coldLoader.SavePets(ctx, charID, petMap)
-			}
-		}
-	}
-
-	if foundInCache {
-		return nil
-	}
 	return r.delegate.UpdateFollowState(ctx, petID, isFollowing)
 }
 
@@ -202,7 +213,7 @@ func (r *CachedPetRepository) ClearFollowing(ctx context.Context, characterID in
 }
 
 func (r *CachedPetRepository) upsertColdPet(ctx context.Context, p *pet.Pet) {
-	if r.cache.coldLoader == nil || p == nil {
+	if r.cache.coldLoader == nil || r.cache.coldLoader.redisClient == nil || p == nil {
 		return
 	}
 
@@ -211,12 +222,12 @@ func (r *CachedPetRepository) upsertColdPet(ctx context.Context, p *pet.Pet) {
 		return
 	}
 
-	petMap[p.ID] = p
+	petMap[p.ID] = p.Clone()
 	_ = r.cache.coldLoader.SavePets(ctx, p.CharacterID, petMap)
 }
 
 func (r *CachedPetRepository) deleteColdPet(ctx context.Context, characterID int64, petID int64) {
-	if r.cache.coldLoader == nil || characterID == 0 {
+	if r.cache.coldLoader == nil || r.cache.coldLoader.redisClient == nil || characterID == 0 {
 		return
 	}
 
@@ -239,8 +250,22 @@ func (r *CachedPetRepository) TransferOwner(ctx context.Context, petID, fromChar
 		return false, nil
 	}
 	var snapshot *pet.Pet
-	if fromData := r.cache.GetPlayer(fromCharID); fromData != nil {
-		snapshot = fromData.GetPet(petID)
+	r.cache.mu.RLock()
+	if fromData, online := r.cache.activeSessions[fromCharID]; online {
+		pt, deleted := fromData.LookupPet(petID)
+		r.cache.mu.RUnlock()
+		if deleted || pt == nil {
+			return false, nil
+		}
+		snapshot = pt
+	} else {
+		for _, data := range r.cache.activeSessions {
+			if data.HasPetTombstone(petID) {
+				r.cache.mu.RUnlock()
+				return false, nil
+			}
+		}
+		r.cache.mu.RUnlock()
 	}
 	if snapshot == nil {
 		snapshot, _ = r.FindByID(ctx, petID)

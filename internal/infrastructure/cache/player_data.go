@@ -32,6 +32,11 @@ type PlayerData struct {
 	deletedPets   []int64
 	deletedQuests []int64
 
+	tombstonedItems  map[int64]bool
+	tombstonedSkills map[int64]bool
+	tombstonedPets   map[int64]bool
+	tombstonedQuests map[int64]bool
+
 	saveMu sync.Mutex
 	mu     sync.RWMutex
 }
@@ -76,6 +81,7 @@ func (p *PlayerData) ClearDirty() {
 	p.deletedSkills = nil
 	p.deletedPets = nil
 	p.deletedQuests = nil
+	p.clearAllTombstonesLocked()
 }
 
 func (p *PlayerData) SetCharacter(char *character.Character) {
@@ -167,9 +173,7 @@ func (p *PlayerData) GetItems() []*item.Item {
 func (p *PlayerData) DeleteItem(id int64) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	delete(p.Items, id)
-	delete(p.dirtyItems, id)
-	p.deletedItems = append(p.deletedItems, id)
+	p.markDeletedItemLocked(id)
 }
 
 func (p *PlayerData) AddItemWithoutDirty(it *item.Item) {
@@ -178,6 +182,7 @@ func (p *PlayerData) AddItemWithoutDirty(it *item.Item) {
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	p.clearItemTombstoneLocked(it.ID)
 	p.Items[it.ID] = it.Clone()
 }
 
@@ -210,9 +215,7 @@ func (p *PlayerData) GetSkills() []*skill.CharacterSkill {
 func (p *PlayerData) DeleteSkill(id int64) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	delete(p.Skills, id)
-	delete(p.dirtySkills, id)
-	p.deletedSkills = append(p.deletedSkills, id)
+	p.markDeletedSkillLocked(id)
 }
 
 func (p *PlayerData) AddSkillWithoutDirty(sk *skill.CharacterSkill) {
@@ -221,6 +224,7 @@ func (p *PlayerData) AddSkillWithoutDirty(sk *skill.CharacterSkill) {
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	p.clearSkillTombstoneLocked(sk.ID)
 	p.Skills[sk.ID] = cloneCharacterSkill(sk)
 }
 
@@ -286,9 +290,7 @@ func (p *PlayerData) ClearFollowingPets() []*pet.Pet {
 func (p *PlayerData) DeletePet(id int64) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	delete(p.Pets, id)
-	delete(p.dirtyPets, id)
-	p.deletedPets = append(p.deletedPets, id)
+	p.markDeletedPetLocked(id)
 }
 
 func (p *PlayerData) RemovePetWithoutDelete(id int64) {
@@ -304,6 +306,7 @@ func (p *PlayerData) AddPetWithoutDirty(pt *pet.Pet) {
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	p.clearPetTombstoneLocked(pt.ID)
 	p.Pets[pt.ID] = pt.Clone()
 }
 
@@ -336,21 +339,13 @@ func (p *PlayerData) GetQuests() []*quest.QuestProgress {
 func (p *PlayerData) DeleteQuest(id int64) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	delete(p.Quests, id)
-	delete(p.dirtyQuests, id)
-	p.deletedQuests = append(p.deletedQuests, id)
+	p.markDeletedQuestLocked(id)
 }
 
 func (p *PlayerData) CancelDeletedQuest(id int64) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	kept := p.deletedQuests[:0]
-	for _, did := range p.deletedQuests {
-		if did != id {
-			kept = append(kept, did)
-		}
-	}
-	p.deletedQuests = kept
+	p.clearQuestTombstoneLocked(id)
 }
 
 func (p *PlayerData) AddQuestWithoutDirty(q *quest.QuestProgress) {
@@ -359,6 +354,7 @@ func (p *PlayerData) AddQuestWithoutDirty(q *quest.QuestProgress) {
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	p.clearQuestTombstoneLocked(q.ID)
 	p.Quests[q.ID] = cloneQuestProgress(q)
 }
 

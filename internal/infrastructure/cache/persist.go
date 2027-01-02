@@ -9,9 +9,16 @@ import (
 	"mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/domain/quest"
 	"mcgame-server/internal/domain/skill"
+	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
 )
+
+func isPersistNotFound(err error) bool {
+	return pkgerrors.Is(err, pkgerrors.ErrItemNotFound) ||
+		pkgerrors.Is(err, pkgerrors.ErrNotFound) ||
+		pkgerrors.Is(err, pkgerrors.ErrCharacterNotFound)
+}
 
 func newEmptyDirtySnapshot() *DirtySnapshot {
 	return &DirtySnapshot{
@@ -128,21 +135,25 @@ func (p *PlayerData) RestoreFailedDirty(failed *DirtySnapshot) {
 	for _, id := range failed.DeletedItems {
 		if p.Items[id] == nil {
 			p.deletedItems = appendUniqueID(p.deletedItems, id)
+			markTombstone(&p.tombstonedItems, id)
 		}
 	}
 	for _, id := range failed.DeletedSkills {
 		if p.Skills[id] == nil {
 			p.deletedSkills = appendUniqueID(p.deletedSkills, id)
+			markTombstone(&p.tombstonedSkills, id)
 		}
 	}
 	for _, id := range failed.DeletedPets {
 		if p.Pets[id] == nil {
 			p.deletedPets = appendUniqueID(p.deletedPets, id)
+			markTombstone(&p.tombstonedPets, id)
 		}
 	}
 	for _, id := range failed.DeletedQuests {
 		if p.Quests[id] == nil {
 			p.deletedQuests = appendUniqueID(p.deletedQuests, id)
+			markTombstone(&p.tombstonedQuests, id)
 		}
 	}
 }
@@ -158,12 +169,18 @@ func (c *PlayerCache) persistPlayerDataLocked(ctx context.Context, data *PlayerD
 
 	if snapshot.DirtyChar && snapshot.Character != nil {
 		if err := c.charRepo.Update(ctx, snapshot.Character); err != nil {
-			c.logger.Warn("Failed to update character",
-				zap.Int64("character_id", data.CharacterID),
-				zap.Error(err))
-			failed.DirtyChar = true
-			failed.Character = snapshot.Character
-			hadFailure = true
+			if isPersistNotFound(err) {
+				c.logger.Error("Character row not found during persist, dropping dirty flag",
+					zap.Int64("character_id", data.CharacterID),
+					zap.Error(err))
+			} else {
+				c.logger.Warn("Failed to update character",
+					zap.Int64("character_id", data.CharacterID),
+					zap.Error(err))
+				failed.DirtyChar = true
+				failed.Character = snapshot.Character
+				hadFailure = true
+			}
 		}
 	}
 
@@ -174,11 +191,13 @@ func (c *PlayerCache) persistPlayerDataLocked(ctx context.Context, data *PlayerD
 	}
 
 	for _, itemID := range snapshot.DeletedItems {
-		if err := c.itemRepo.Delete(ctx, itemID); err != nil {
+		if err := c.itemRepo.Delete(ctx, itemID); err != nil && !isPersistNotFound(err) {
 			c.logger.Warn("Failed to delete item", zap.Int64("item_id", itemID), zap.Error(err))
 			failed.DeletedItems = append(failed.DeletedItems, itemID)
 			hadFailure = true
+			continue
 		}
+		data.ConfirmDeletedItem(itemID)
 	}
 
 	updatedFailed := c.applyDirtyItemUpdatesTrack(ctx, snapshot.DirtyItems)
@@ -189,6 +208,12 @@ func (c *PlayerCache) persistPlayerDataLocked(ctx context.Context, data *PlayerD
 
 	for _, sk := range snapshot.DirtySkills {
 		if err := c.skillRepo.Update(ctx, sk); err != nil {
+			if isPersistNotFound(err) {
+				c.logger.Error("Skill row not found during persist, dropping dirty flag",
+					zap.Int64("skill_id", sk.ID),
+					zap.Error(err))
+				continue
+			}
 			c.logger.Warn("Failed to update skill", zap.Int64("skill_id", sk.ID), zap.Error(err))
 			failed.DirtySkills[sk.ID] = sk
 			hadFailure = true
@@ -196,15 +221,23 @@ func (c *PlayerCache) persistPlayerDataLocked(ctx context.Context, data *PlayerD
 	}
 
 	for _, skillID := range snapshot.DeletedSkills {
-		if err := c.skillRepo.Delete(ctx, skillID); err != nil {
+		if err := c.skillRepo.Delete(ctx, skillID); err != nil && !isPersistNotFound(err) {
 			c.logger.Warn("Failed to delete skill", zap.Int64("skill_id", skillID), zap.Error(err))
 			failed.DeletedSkills = append(failed.DeletedSkills, skillID)
 			hadFailure = true
+			continue
 		}
+		data.ConfirmDeletedSkill(skillID)
 	}
 
 	for _, pt := range snapshot.DirtyPets {
 		if err := c.petRepo.Save(ctx, pt); err != nil {
+			if isPersistNotFound(err) {
+				c.logger.Error("Pet row not found during persist, dropping dirty flag",
+					zap.Int64("pet_id", pt.ID),
+					zap.Error(err))
+				continue
+			}
 			c.logger.Warn("Failed to save pet", zap.Int64("pet_id", pt.ID), zap.Error(err))
 			failed.DirtyPets[pt.ID] = pt
 			hadFailure = true
@@ -212,15 +245,23 @@ func (c *PlayerCache) persistPlayerDataLocked(ctx context.Context, data *PlayerD
 	}
 
 	for _, petID := range snapshot.DeletedPets {
-		if err := c.petRepo.Delete(ctx, petID); err != nil {
+		if err := c.petRepo.Delete(ctx, petID); err != nil && !isPersistNotFound(err) {
 			c.logger.Warn("Failed to delete pet", zap.Int64("pet_id", petID), zap.Error(err))
 			failed.DeletedPets = append(failed.DeletedPets, petID)
 			hadFailure = true
+			continue
 		}
+		data.ConfirmDeletedPet(petID)
 	}
 
 	for _, q := range snapshot.DirtyQuests {
 		if err := c.questRepo.Update(ctx, q); err != nil {
+			if isPersistNotFound(err) {
+				c.logger.Error("Quest row not found during persist, dropping dirty flag",
+					zap.Int64("quest_id", q.ID),
+					zap.Error(err))
+				continue
+			}
 			c.logger.Warn("Failed to update quest", zap.Int64("quest_id", q.ID), zap.Error(err))
 			failed.DirtyQuests[q.ID] = q
 			hadFailure = true
@@ -228,11 +269,13 @@ func (c *PlayerCache) persistPlayerDataLocked(ctx context.Context, data *PlayerD
 	}
 
 	for _, questID := range snapshot.DeletedQuests {
-		if err := c.questRepo.Delete(ctx, questID); err != nil {
+		if err := c.questRepo.Delete(ctx, questID); err != nil && !isPersistNotFound(err) {
 			c.logger.Warn("Failed to delete quest", zap.Int64("quest_id", questID), zap.Error(err))
 			failed.DeletedQuests = append(failed.DeletedQuests, questID)
 			hadFailure = true
+			continue
 		}
+		data.ConfirmDeletedQuest(questID)
 	}
 
 	if hadFailure {
@@ -263,6 +306,12 @@ func (c *PlayerCache) stageDirtyItemMovesTrack(ctx context.Context, dirtyItems m
 		tempCopy.SlotIndex = -1000000 - stageIndex
 		stageIndex++
 		if err := c.itemRepo.Update(ctx, &tempCopy); err != nil {
+			if isPersistNotFound(err) {
+				c.logger.Error("Item row not found during stage move, dropping dirty flag",
+					zap.Int64("item_id", it.ID),
+					zap.Error(err))
+				continue
+			}
 			c.logger.Warn("Failed to stage item before final update",
 				zap.Int64("item_id", it.ID),
 				zap.Int("slot_type", int(it.SlotType)),
@@ -281,6 +330,12 @@ func (c *PlayerCache) applyDirtyItemUpdatesTrack(ctx context.Context, dirtyItems
 	}
 	for _, it := range sortedDirtyItems(dirtyItems) {
 		if err := c.itemRepo.Update(ctx, it); err != nil {
+			if isPersistNotFound(err) {
+				c.logger.Error("Item row not found during persist, dropping dirty flag",
+					zap.Int64("item_id", it.ID),
+					zap.Error(err))
+				continue
+			}
 			c.logger.Warn("Failed to update item", zap.Int64("item_id", it.ID), zap.Error(err))
 			failed[it.ID] = it
 		}

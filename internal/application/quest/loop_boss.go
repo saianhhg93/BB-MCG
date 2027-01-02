@@ -254,7 +254,7 @@ func (s *Service) ActiveLoopBossForScene(ctx context.Context, charID int64, mapI
 	}
 	if summon != nil && summon.MapID == mapID {
 		qp, err := s.questRepo.FindByCharacterAndQuest(ctx, charID, summon.QuestID)
-		if err == nil && (qp == nil || !loopRoundHasUnfinishedKill(qp.Objectives)) {
+		if pkgerrors.Is(err, pkgerrors.ErrNotFound) || (err == nil && (qp == nil || !loopRoundHasUnfinishedKill(qp.Objectives))) {
 			s.ClearLoopBossSummonWithContext(ctx, charID)
 		} else if err == nil && qp != nil {
 			if tpl := s.gameDataManager.GetNPC(summon.NpcID); tpl != nil {
